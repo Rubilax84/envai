@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use super::release::Version;
 use anyhow::{Context, Result};
 use sha2::{Digest, Sha256};
 
@@ -59,6 +60,12 @@ impl Paths {
     /// the disk saves a 400 MB download.
     pub fn official_versions(&self) -> PathBuf {
         self.home.join(".local/share/claude/versions")
+    }
+
+    /// The version `claude` is without envai: the official installer links it.
+    pub fn usual_version(&self) -> Option<Version> {
+        let target = std::fs::read_link(self.home.join(".local/bin/claude")).ok()?;
+        target.file_name()?.to_str()?.parse().ok()
     }
 }
 

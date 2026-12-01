@@ -857,6 +857,14 @@ fn versions_say_who_uses_them() {
     assert_eq!(lines.len(), 2, "{said}");
     assert!(lines[0].contains("2.1.330") && lines[0].contains("client, app"));
     assert!(lines[1].contains("2.1.9") && lines[1].contains("not used"));
+    for (target, used) in [("versions/2.1.9", true), ("versions/odd", false)] {
+        let link = cli.dir(".local/bin").join("claude");
+        fs::remove_file(&link).ok();
+        std::os::unix::fs::symlink(target, link).unwrap();
+        let said = cli.ok(&["versions"]);
+        let line = said.lines().last().unwrap();
+        assert_eq!(line.contains("main"), used, "{said}");
+    }
 }
 
 #[test]

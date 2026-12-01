@@ -97,11 +97,10 @@ pub fn versions(app: &App) -> Result<()> {
         }
     }
     for profile in app.profiles()?.list {
-        if let Some(installed) = profile.record.and_then(|record| record.installed) {
-            versions
-                .entry(installed.version)
-                .or_default()
-                .push(profile.name);
+        let own = profile.record.and_then(|record| record.installed);
+        let version = own.map(|installed| installed.version);
+        if let Some(version) = version.or_else(|| app.paths.usual_version()) {
+            versions.entry(version).or_default().push(profile.name);
         }
     }
     println!("{}", listing::versions(&versions));
