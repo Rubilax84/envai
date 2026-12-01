@@ -38,7 +38,7 @@ build:
   script:
     - apt-get update -qq && apt-get install -qqy python3-venv >/dev/null
     - python3 -m venv /tools && . /tools/bin/activate
-    - pip install -q --require-hashes --no-deps --only-binary :all: -r ci/build-tools.txt
+    - 'pip install -q --require-hashes --no-deps --only-binary :all: -r ci/build-tools.txt'
     - rustup target add aarch64-apple-darwin x86_64-apple-darwin
     - scripts/build-release.sh
   artifacts:
