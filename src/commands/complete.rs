@@ -83,7 +83,7 @@ enum Wanted<'a> {
     Any(Option<&'a Arg>),
 }
 
-/// What was typed so far.
+/// What was typed so far. Only a long flag takes a value.
 struct Line<'a> {
     wanted: Wanted<'a>,
     /// Behind `--`, where everything is Claude's.
@@ -124,9 +124,8 @@ impl<'a> Line<'a> {
 }
 
 fn is_called(arg: &Arg, word: &str) -> bool {
-    let long = arg.get_long().map(|long| format!("--{long}"));
-    let short = arg.get_short().map(|short| format!("-{short}"));
-    [long, short].iter().flatten().any(|name| name == word)
+    arg.get_long()
+        .is_some_and(|long| word.strip_prefix("--") == Some(long))
 }
 
 /// The last one takes the rest of them, if it takes more than one.

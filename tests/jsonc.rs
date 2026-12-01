@@ -103,6 +103,7 @@ fn what_cannot_be_understood_is_not_touched() {
         "{x: 1}",
         "{/* \"x\": 1}",
         "{\"x\": 1 \"y\": 2}",
+        "{\"x\": 1 \"}",
         "{\"a.b\": 1, \"a.b\": 2}",
         "// only a comment",
     ] {

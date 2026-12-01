@@ -164,9 +164,10 @@ fn jetbrains_types_claude_unless_it_was_told_otherwise() {
     ] {
         command(&world, "WebStorm2026.3", &xml);
         assert_eq!(state(), expected, "{xml}");
+        let ide = found(&world.home, &wrapper(&world)).remove(0);
+        assert!(!ide.can_be_set_up() && !ide.is_set_up(), "{xml}");
     }
     let ide = found(&world.home, &wrapper(&world)).remove(0);
-    assert!(!ide.can_be_set_up() && !ide.is_set_up());
     ide.set_up(&wrapper(&world)).unwrap();
     ide.take_back().unwrap();
 }
@@ -192,7 +193,7 @@ fn only_a_program_with_its_whole_path_is_the_editors_own() {
         named_first(&with_own),
         (Some(own.as_path()), &with_own[1..])
     );
-    for first in ["-p", "own", "/gone/own", "/usr"] {
+    for first in ["-p", "own", "Cargo.toml", "/gone/own", "/usr"] {
         let args = list(first);
         assert_eq!(named_first(&args), (None, &args[..]), "{first}");
     }

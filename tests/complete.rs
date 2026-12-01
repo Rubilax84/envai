@@ -93,6 +93,7 @@ fn every_place_of_a_line_has_its_own_offer() {
         ("config --profile ", "main touch-ran- hand"),
         ("config --profile hand confine ", "on off"),
         ("config confine --profile hand o", "on off"),
+        ("config -profile conf", "confine"),
         ("status --json h", "hand"),
         ("rm -y h", "hand"),
         ("rm --y", "--yes"),
@@ -142,6 +143,24 @@ fn a_name_comes_with_what_it_is() {
     );
     world.write(".claude-a\u{1b}[2Jb/.claude.json", "{}");
     assert!(!lines(&["use", ""]).contains('\u{1b}'));
+}
+
+/// A list can be written by hand.
+#[test]
+fn a_name_that_would_not_be_shown_as_it_is_is_not_offered() {
+    let world = world();
+    let store = RegistryStore::new(world.paths.registry_file());
+    let hand = world.home.join(".claude-hand");
+    let told = store.update(|registry| {
+        let groups = &mut registry.profiles.get_mut(&hand).unwrap().config.groups;
+        groups.insert("a\u{1b}[2Jb".into(), Folders::default());
+        Ok(())
+    });
+    told.unwrap();
+    assert_eq!(
+        offered(&world, "group --profile hand "),
+        "$(touch ran) back"
+    );
 }
 
 #[test]
