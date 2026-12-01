@@ -32,6 +32,10 @@ In `~/work/shop` and everything under it, `claude` is now the work Claude. One
 folder up it is yours again. A login is used by as many folders as you like,
 and you sign in to it once.
 
+![The dashboard: three profiles with their logins and plans, who is at work and
+in which folders, the conversations of one profile, and a group of its
+folders](docs/dashboard.gif)
+
 ## Install
 
 ```

@@ -105,7 +105,9 @@ pub fn files(config: &NestConfig) -> String {
     .into_iter()
     .filter(|(dirs, _)| !dirs.is_empty())
     .map(|(dirs, what)| format!("{} {what}", dirs.len()));
-    let mut parts: Vec<_> = base.into_iter().chain(more).collect();
+    let groups = (!config.groups.is_empty()).then(|| "its groups".into());
+    let parts = base.into_iter().chain(more).chain(groups);
+    let mut parts: Vec<_> = parts.collect();
     match parts.pop() {
         None => "only this folder".into(),
         Some(last) if parts.is_empty() => format!("only this folder and {last}"),

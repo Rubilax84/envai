@@ -15,7 +15,7 @@ const PICKING: [(&str, &str); 5] = [
     ("enter", "save"),
     ("esc", "cancel"),
 ];
-const TALKING: [(&str, &str); 2] = [("enter", "go on with it"), ("esc", "cancel")];
+const TALKING: [(&str, &str); 2] = [("enter", "resume"), ("esc", "close")];
 const GROUPING: [(&str, &str); 4] = [
     ("enter", "its folders"),
     ("n", "new group"),

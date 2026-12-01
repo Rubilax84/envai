@@ -354,22 +354,30 @@ impl Dashboard {
 
     fn pick(&mut self, picker: Picker, key: KeyCode) -> Option<Action> {
         self.message = None;
+        let group = picker.group.clone();
         match picker.press(key) {
             Picked::Going(picker) => self.mode = Mode::Pick(picker),
             Picked::Kept(picker) => {
-                if let Some(name) = picker.group.clone() {
+                if let Some(name) = group {
                     return self.keep_group(picker, name);
                 }
                 let home = self.current()?.home.clone();
                 return Some(Action::Give(home, picker.folders));
             }
-            Picked::Dropped => {}
+            Picked::Dropped => {
+                if let Some(name) = group {
+                    self.back_to_groups(&name);
+                }
+            }
         }
         None
     }
 
-    fn confirm(&self, question: Question, key: KeyCode) -> Option<Action> {
+    fn confirm(&mut self, question: Question, key: KeyCode) -> Option<Action> {
         if key != KeyCode::Char('y') {
+            if let Question::Ungroup(name) = question {
+                self.back_to_groups(&name);
+            }
             return None;
         }
         let home = self.current()?.home.clone();

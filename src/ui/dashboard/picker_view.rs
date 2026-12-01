@@ -42,7 +42,7 @@ fn heading(picker: &Picker, confined: bool) -> Vec<Line<'static>> {
     let below = match (confined, &picker.group) {
         (false, _) => " confine is off: all is open".fg(straw()),
         (true, None) => "".into(),
-        (true, Some(_)) => " A session in one to edit may use them all".dim(),
+        (true, Some(_)) => " A session in an edit folder may use them all".dim(),
     };
     vec![
         Line::from(format!(" {edit} to edit, {read} to read")),

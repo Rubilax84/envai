@@ -165,7 +165,7 @@ fn a_conversation_is_gone_on_with_where_it_was() {
     let shown = screen(&board, 100, 24);
     assert!(shown.contains(" Conversations of work "), "{shown}");
     assert!(shown.contains("▌  first") && shown.contains("1 h ago  ~/work/app"));
-    assert!(shown.contains("1 d 2 h ago") && shown.contains("enter go on with it"));
+    assert!(shown.contains("1 d 2 h ago") && shown.contains("enter resume"));
     for key in [Up, Down, Down, Char('x')] {
         assert_eq!(board.press(key), None);
     }

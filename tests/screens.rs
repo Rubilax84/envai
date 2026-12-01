@@ -1332,3 +1332,13 @@ fn the_ides_are_offered_only_while_one_is_not_set_up() {
         "whoever is there"
     );
 }
+
+#[test]
+fn a_question_that_takes_two_lines_still_shows_its_answers() {
+    for question in [Question::SignOut, Question::Ungroup("api".into())] {
+        let mut board = on("work");
+        board.mode = Mode::Confirm(question.clone());
+        let text = screen(&board, 40, 16);
+        assert!(text.contains("any other key"), "{question:?}\n{text}");
+    }
+}

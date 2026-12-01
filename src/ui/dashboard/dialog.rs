@@ -68,8 +68,9 @@ impl Dashboard {
             .padding(Padding::horizontal(1))
             .title(Line::from(title).bold());
         let room = area.width.saturating_sub(AROUND_TEXT - 1);
+        let is_long = line.width() > room.into() || hint.chars().count() > room.into();
         let mut text = vec![line, Line::raw(""), Line::from(hint.dim())];
-        if hint.chars().count() > room.into() {
+        if is_long {
             text.remove(1);
         }
         frame.render_widget(Clear, area);

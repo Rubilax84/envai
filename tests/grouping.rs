@@ -72,6 +72,10 @@ fn board(world: &World, config: Option<NestConfig>) -> Dashboard {
     Dashboard::new(vec![profile], here, &world.home)
 }
 
+fn board_without(world: &World) -> Dashboard {
+    board(world, Some(NestConfig::default()))
+}
+
 fn press(board: &mut Dashboard, keys: &[KeyCode]) -> Option<Action> {
     keys.iter().map(|key| board.press(*key)).last().flatten()
 }
@@ -112,6 +116,7 @@ fn client(world: &World) -> PathBuf {
 fn the_list_shows_what_each_one_gives() {
     let world = world();
     let mut board = board(&world, Some(two(&world)));
+    assert!(screen(&board).contains("Files     only this folder and its groups"));
     assert!(screen(&board).contains("Groups    back: ~/work/api; to read ~/docs"));
     assert_eq!(board.press(Char('g')), None);
     let text = screen(&board);
@@ -160,7 +165,7 @@ fn the_folders_of_one_are_chosen_as_those_of_the_profile() {
     press(&mut board, &[Char('g'), Down, Enter]);
     let text = screen(&board);
     assert!(text.contains("Folders of the group site"), "{text}");
-    assert!(text.contains("A session in one to edit may use them all"));
+    assert!(text.contains("A session in an edit folder may use them all"));
     assert!(text.contains("1 to edit, 0 to read"), "{text}");
     let Mode::Pick(picker) = &board.mode else {
         panic!("{:?}", board.mode)
@@ -193,7 +198,12 @@ fn escape_leaves_a_group_as_it_was() {
     let mut board = board(&world, Some(two(&world)));
     let keys = [Char('g'), Enter, Char(' '), Esc];
     assert_eq!(press(&mut board, &keys), None);
-    assert!(!matches!(board.mode, Mode::Pick(_)), "{:?}", board.mode);
+    assert_eq!(chosen(&board), "back");
+    press(&mut board, &[Down, Enter, Esc]);
+    assert_eq!(chosen(&board), "site", "on the one that was left");
+    let mut board = board_without(&world);
+    press(&mut board, &[Char('g'), Char('a'), Enter, Esc]);
+    assert_eq!(board.mode, Mode::Browse, "there is no list yet");
 }
 
 #[test]
@@ -245,6 +255,7 @@ fn one_is_forgotten_only_after_a_question() {
         assert!(screen(&board).contains("site"), "{}", screen(&board));
         let forget = Action::Ungroup(client(&world), "site".into());
         assert_eq!(board.press(key), done.then_some(forget));
+        assert_eq!(matches!(board.mode, Mode::Groups(_)), !done);
     }
 }
 
