@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+
 use anyhow::Result;
 
 use super::app::App;
@@ -18,6 +20,15 @@ pub fn run(app: &App, nest: &Nest, version: Option<&str>) -> Result<()> {
     install(app, nest, |message| println!("{message}"))?;
     app.make_typing_work();
     Ok(())
+}
+
+/// The same for a caller who has a place of its own for what is said: a line
+/// on the terminal would lie there when the dashboard is long gone.
+pub fn quietly(app: &App, nest: &Nest) -> Result<String> {
+    let said = RefCell::new("Claude is up to date".to_owned());
+    install(app, nest, |message| *said.borrow_mut() = message.into())?;
+    app.make_typing_work();
+    Ok(said.into_inner())
 }
 
 /// A shared profile can be used before anybody installed a Claude for it, and
@@ -79,7 +90,9 @@ pub fn install(app: &App, nest: &Nest, say: impl Fn(&str)) -> Result<()> {
 
 fn already(version: &Version, channel: &Channel) -> String {
     match channel {
-        Channel::Usual => format!("Claude {version} is already the one your usual Claude is"),
+        Channel::Usual => {
+            format!("Claude {version} is already here, the same as your usual Claude")
+        }
         Channel::Pinned(_) => format!("Claude {version} is already installed"),
         named => format!("Claude {version} is already the newest in {named}"),
     }

@@ -35,9 +35,24 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
     if let Some(base) = &config.base {
         facts.push(("", BaseContents::read(base).summary()));
     }
-    facts.push(("Files", files(config).into()));
+    facts.push(("Files", files(config)));
     facts.push(("Parents", parents(config).into()));
     facts
+}
+
+/// What a setting is for, to a person who sees its name for the first time.
+pub fn meaning(label: &str) -> Option<&'static str> {
+    const MEANINGS: [(&str, &str); 4] = [
+        (
+            "Claude",
+            "The version it runs. Usual is the one outside envai.",
+        ),
+        ("Base", "A folder of skills and rules that profiles share."),
+        ("Files", "What Claude may read and change."),
+        ("Parents", "CLAUDE.md files of the folders above."),
+    ];
+    let found = MEANINGS.iter().find(|(of, _)| *of == label);
+    found.map(|(_, means)| *means)
 }
 
 fn version(record: &Record) -> String {
@@ -47,12 +62,17 @@ fn version(record: &Record) -> String {
     }
 }
 
-pub fn files(config: &NestConfig) -> &'static str {
-    if config.confine {
-        "this folder and the base only"
-    } else {
-        "no limit"
+pub fn files(config: &NestConfig) -> String {
+    if !config.confine {
+        return "no limit".into();
     }
+    let files = match (config.base.is_some(), config.allow_read.len()) {
+        (false, 0) => "this folder",
+        (true, 0) => "this folder and the base",
+        (false, more) => &format!("this folder and {more} more"),
+        (true, more) => &format!("this folder, the base and {more} more"),
+    };
+    format!("{files} only")
 }
 
 pub fn parents(config: &NestConfig) -> &'static str {

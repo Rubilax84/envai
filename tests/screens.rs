@@ -251,7 +251,7 @@ fn a_new_profile_and_a_base_are_typed_too() {
     board.profiles[1].record.as_mut().unwrap().config.base = Some("/Users/x/base".into());
     board.press(Char('b'));
     assert_eq!(board.mode, Mode::Type(Field::Base, "~/base".into()));
-    assert!(screen(&board, 100, 24).contains("Base folder of work"));
+    assert!(screen(&board, 100, 24).contains("Base of work: shared skills and rules"));
     assert_eq!(
         board.press(Enter),
         Some(Action::Base(home("work"), "~/base".into()))
@@ -914,4 +914,72 @@ fn reports_say_what_is_set() {
     assert_eq!(value("Parents"), "their CLAUDE.md is read");
     let settings = report::settings(&NestConfig::default(), home);
     assert!(settings.contains("channel") && settings.contains("usual"));
+}
+
+#[test]
+fn what_a_profile_may_touch_is_told_as_it_is() {
+    let told = |base: bool, allow: &[&str], confine: bool| {
+        let record = Record {
+            config: NestConfig {
+                base: base.then(|| "/Users/x/base".into()),
+                allow_read: allow.iter().map(Into::into).collect(),
+                confine,
+                ..Default::default()
+            },
+            installed: None,
+        };
+        report::settings_facts(&record, Path::new(HOME))
+    };
+    let files = |base, allow: &[&str], confine| {
+        let facts = told(base, allow, confine);
+        facts.into_iter().find(|fact| fact.0 == "Files").unwrap().1
+    };
+    assert_eq!(files(true, &["/a"], false), "no limit");
+    assert_eq!(files(false, &[], true), "this folder only");
+    assert_eq!(files(true, &[], true), "this folder and the base only");
+    assert_eq!(files(false, &["/a"], true), "this folder and 1 more only");
+    assert_eq!(
+        files(true, &["/a", "/b"], true),
+        "this folder, the base and 2 more only"
+    );
+    let facts = told(false, &[], false);
+    assert!(facts.contains(&("Base", "none".into())));
+    assert!(facts.contains(&("Parents", "not read".into())));
+}
+
+#[test]
+fn each_setting_explains_itself_where_there_is_room() {
+    let board = on("work");
+    let tall = screen(&board, 110, 30);
+    for label in ["Claude", "Base", "Files", "Parents"] {
+        let means = report::meaning(label).unwrap();
+        assert!(tall.contains(means), "{label}\n{tall}");
+    }
+    assert_eq!(report::meaning("Account"), None);
+    let fits = |height: u16| !screen(&board, 110, height).contains("pgdn");
+    let explained = |height: u16| screen(&board, 110, height).contains("profiles share.");
+    let least = (10..30).find(|height| fits(*height)).unwrap();
+    assert!(!explained(least + 3), "what is set comes first");
+    assert!(explained(least + 4), "the first height all four lines fit");
+    assert!(!screen(&on("main"), 110, 30).contains("profiles share."));
+    let record = Record {
+        config: NestConfig {
+            base: Some("/Users/x/base".into()),
+            ..Default::default()
+        },
+        installed: None,
+    };
+    let mut list = profiles();
+    for profile in &mut list {
+        profile.record = Some(record.clone());
+    }
+    let mut board = on("work");
+    board.reload(list, here());
+    let text = screen(&board, 110, 30);
+    let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("{what}\n{text}"));
+    assert!(
+        at("~/base") < at("nothing to share") && at("nothing to share") < at("profiles share.")
+    );
+    assert!(at("profiles share.") < at("Files"));
+    assert!(at("Parents") < at("folders above."));
 }

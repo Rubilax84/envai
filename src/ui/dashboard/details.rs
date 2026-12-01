@@ -29,14 +29,21 @@ impl Dashboard {
         if let Some(plan) = listing::plan(profile) {
             title.extend([badge(plan, colour), Span::raw(" ")]);
         }
-        let mut lines = self.places(profile, colour);
-        lines.push(Line::raw(""));
-        lines.extend(self.facts(profile));
         let inner = Block::bordered().inner(area);
         let height = |lines: &[Line]| {
             let text = Paragraph::new(lines.to_vec()).wrap(Wrap { trim: false });
             text.line_count(inner.width)
         };
+        let page = |explained: bool| {
+            let mut lines = self.places(profile, colour);
+            lines.push(Line::raw(""));
+            lines.extend(self.facts(profile, explained));
+            lines
+        };
+        let mut lines = page(true);
+        if height(&lines) > inner.height.into() {
+            lines = page(false);
+        }
         if height(&lines) < inner.height.into() {
             lines.insert(0, Line::raw(""));
         }
@@ -59,7 +66,8 @@ impl Dashboard {
         frame.render_widget(text.block(block).scroll((scroll, 0)), area);
     }
 
-    fn facts(&self, profile: &Profile) -> Vec<Line<'static>> {
+    /// Each setting explains itself where there is room for it.
+    fn facts(&self, profile: &Profile, explained: bool) -> Vec<Line<'static>> {
         let signed_in = profile.identity.signed_in;
         let account = listing::account(profile);
         let account = if signed_in {
@@ -80,9 +88,16 @@ impl Dashboard {
             return lines;
         }
         let record = profile.record.clone().unwrap_or_default();
+        let mut means = None;
         for (label, value) in report::settings_facts(&record, &self.home) {
+            if !label.is_empty() {
+                lines.extend(means.take());
+            }
             lines.push(fact(label, Span::raw(value)));
+            let found = report::meaning(label).filter(|_| explained);
+            means = means.or(found.map(|means| fact("", means.dim())));
         }
+        lines.extend(means);
         lines
     }
 

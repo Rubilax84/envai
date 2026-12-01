@@ -116,9 +116,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             app.make_typing_work();
             Ok(said)
         }
-        Action::Update(home) => {
-            update::run(app, &nest(app, home)?, None).map(|()| "Claude is up to date".into())
-        }
+        Action::Update(home) => update::quietly(app, &nest(app, home)?),
         Action::Confine(home, on) => {
             let value = if *on { "on" } else { "off" };
             config::set(app, &nest(app, home)?, Key::Confine, value)?;

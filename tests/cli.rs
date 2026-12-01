@@ -1036,7 +1036,7 @@ fn update_to_the_usual_version_says_so() {
     usual_is(&cli, "2.1.330");
     let said = cli.ok(&["update", "--to", "usual"]);
     assert!(
-        said.contains("already the one your usual Claude is"),
+        said.contains("already here, the same as your usual Claude"),
         "{said}"
     );
     let channel = cli.record().unwrap().config.channel.to_string();

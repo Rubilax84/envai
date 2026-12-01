@@ -67,7 +67,7 @@ fn wanted(field: Field, name: &str) -> (String, &'static str) {
     match field {
         Field::Name => (format!(" Rename {name} "), "enter save   esc cancel"),
         Field::Base => (
-            format!(" Base folder of {name} "),
+            format!(" Base of {name}: shared skills and rules "),
             "enter save   esc cancel   empty for none",
         ),
         Field::NewProfile => (
