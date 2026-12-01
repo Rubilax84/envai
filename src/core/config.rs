@@ -1,0 +1,204 @@
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Result, bail};
+use serde::{Deserialize, Serialize};
+
+use super::fsutil::{expand_home, tilde};
+use super::release::Channel;
+
+/// What a person can set for one folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct NestConfig {
+    pub base: Option<PathBuf>,
+    pub channel: Channel,
+    pub confine: bool,
+    pub allow_read: Vec<PathBuf>,
+    pub inherit: bool,
+    pub env: BTreeMap<String, String>,
+    pub env_keep: Vec<String>,
+    pub args: Vec<String>,
+}
+
+impl Default for NestConfig {
+    fn default() -> Self {
+        Self {
+            base: None,
+            channel: Channel::Stable,
+            confine: false,
+            allow_read: Vec::new(),
+            inherit: false,
+            env: BTreeMap::new(),
+            env_keep: Vec::new(),
+            args: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Key {
+    Base,
+    Channel,
+    Confine,
+    AllowRead,
+    Inherit,
+    Env,
+    EnvKeep,
+    Args,
+}
+
+impl Key {
+    pub const ALL: [Key; 8] = [
+        Key::Base,
+        Key::Channel,
+        Key::Confine,
+        Key::AllowRead,
+        Key::Inherit,
+        Key::Env,
+        Key::EnvKeep,
+        Key::Args,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Key::Base => "base",
+            Key::Channel => "channel",
+            Key::Confine => "confine",
+            Key::AllowRead => "allow-read",
+            Key::Inherit => "inherit",
+            Key::Env => "env",
+            Key::EnvKeep => "env-keep",
+            Key::Args => "args",
+        }
+    }
+
+    pub fn help(self) -> &'static str {
+        match self {
+            Key::Base => "folder with shared skills, rules and settings, or none",
+            Key::Channel => "stable, latest, or a version such as 2.1.330",
+            Key::Confine => "keep Claude's file access inside the folder",
+            Key::AllowRead => "extra folders readable while confined, comma separated",
+            Key::Inherit => "read CLAUDE.md of the parent folders too",
+            Key::Env => "NAME=value pairs for Claude, comma separated",
+            Key::EnvKeep => "ANTHROPIC_* and CLAUDE_* variables let through",
+            Key::Args => "arguments added to every launch, comma separated",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self> {
+        match Self::ALL.into_iter().find(|key| key.name() == raw) {
+            Some(key) => Ok(key),
+            None => {
+                let known: Vec<_> = Self::ALL.iter().map(|key| key.name()).collect();
+                bail!("no setting called '{raw}'. Settings: {}", known.join(", "))
+            }
+        }
+    }
+}
+
+/// The variable that places the profile. Setting it by hand would point the
+/// folder at another login, which is the one thing this tool prevents.
+pub const CONFIG_DIR_VAR: &str = "CLAUDE_CONFIG_DIR";
+
+impl NestConfig {
+    pub fn get(&self, key: Key, home: &Path) -> String {
+        match key {
+            Key::Base => self
+                .base
+                .as_ref()
+                .map_or("none".into(), |path| tilde(path, home)),
+            Key::Channel => self.channel.to_string(),
+            Key::Confine => on_off(self.confine).into(),
+            Key::AllowRead => join(self.allow_read.iter().map(|path| tilde(path, home))),
+            Key::Inherit => on_off(self.inherit).into(),
+            Key::Env => join(
+                self.env
+                    .iter()
+                    .map(|(name, value)| format!("{name}={value}")),
+            ),
+            Key::EnvKeep => join(self.env_keep.iter().cloned()),
+            Key::Args => join(self.args.iter().cloned()),
+        }
+    }
+
+    pub fn set(&mut self, key: Key, raw: &str, home: &Path) -> Result<()> {
+        match key {
+            Key::Base if matches!(raw, "none" | "") => self.base = None,
+            Key::Base => self.base = Some(existing_dir(raw, home)?),
+            Key::Channel => self.channel = raw.parse()?,
+            Key::Confine => self.confine = parse_bool(raw)?,
+            Key::AllowRead => {
+                self.allow_read = split(raw)
+                    .map(|item| existing_dir(item, home))
+                    .collect::<Result<_>>()?;
+            }
+            Key::Inherit => self.inherit = parse_bool(raw)?,
+            Key::Env => self.env = split(raw).map(parse_env).collect::<Result<_>>()?,
+            Key::EnvKeep => {
+                self.env_keep = split(raw)
+                    .map(|name| checked_name(name).map(str::to_owned))
+                    .collect::<Result<_>>()?;
+            }
+            Key::Args => self.args = split(raw).map(str::to_owned).collect(),
+        }
+        Ok(())
+    }
+}
+
+fn on_off(value: bool) -> &'static str {
+    if value { "on" } else { "off" }
+}
+
+fn join(items: impl Iterator<Item = String>) -> String {
+    let joined = items.collect::<Vec<_>>().join(",");
+    if joined.is_empty() {
+        "none".into()
+    } else {
+        joined
+    }
+}
+
+fn split(raw: &str) -> impl Iterator<Item = &str> {
+    let raw = if raw == "none" { "" } else { raw };
+    raw.split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+}
+
+fn parse_bool(raw: &str) -> Result<bool> {
+    match raw {
+        "on" | "true" | "yes" | "1" => Ok(true),
+        "off" | "false" | "no" | "0" => Ok(false),
+        _ => bail!("expected on or off, got '{raw}'"),
+    }
+}
+
+fn parse_env(raw: &str) -> Result<(String, String)> {
+    let Some((name, value)) = raw.split_once('=') else {
+        bail!("expected NAME=value, got '{raw}'")
+    };
+    Ok((checked_name(name)?.to_owned(), value.to_owned()))
+}
+
+fn checked_name(name: &str) -> Result<&str> {
+    let valid = !name.is_empty()
+        && !name.starts_with(|c: char| c.is_ascii_digit())
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if !valid {
+        bail!("'{name}' is not a variable name")
+    }
+    if name == CONFIG_DIR_VAR {
+        bail!("{CONFIG_DIR_VAR} is set by claude-nest: it is what keeps the login in this folder")
+    }
+    Ok(name)
+}
+
+pub fn existing_dir(raw: &str, home: &Path) -> Result<PathBuf> {
+    let path = expand_home(raw, home);
+    match path.canonicalize() {
+        Ok(real) if real.is_dir() => Ok(real),
+        Ok(_) => bail!("{raw} is not a folder"),
+        Err(_) => bail!("there is no folder {raw}"),
+    }
+}

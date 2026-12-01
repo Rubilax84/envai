@@ -1,0 +1,22 @@
+use anyhow::{Result, bail};
+
+use super::app::App;
+use super::run::spawn;
+use crate::core::account;
+use crate::core::nest::Nest;
+
+pub fn sign_in(app: &App, nest: &Nest) -> Result<()> {
+    if !spawn(app, nest, nest.root(), &["auth", "login"])?.success() {
+        bail!("Claude did not sign in. Try again with claude-nest login")
+    }
+    let account = account::read(nest, &app.record(nest)?, &app.paths)?;
+    println!("Signed in as {}, only in this folder", account.label());
+    Ok(())
+}
+
+pub fn sign_out(app: &App, nest: &Nest) -> Result<()> {
+    if !spawn(app, nest, nest.root(), &["auth", "logout"])?.success() {
+        bail!("Claude did not sign out")
+    }
+    Ok(())
+}

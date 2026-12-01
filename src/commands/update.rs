@@ -1,0 +1,48 @@
+use anyhow::Result;
+
+use super::app::App;
+use crate::core::fsutil::tilde;
+use crate::core::install::verify;
+use crate::core::nest::Nest;
+use crate::core::release::{Channel, Version};
+use crate::ui::progress::InstallBar;
+
+/// Also the way back from a damaged install: it puts the same version in
+/// again when the one in the folder is not intact.
+pub fn run(app: &App, nest: &Nest) -> Result<()> {
+    install(app, nest, |message| println!("{message}"))
+}
+
+/// `say` is how the caller speaks: a plain line, or a step of the wizard.
+pub fn install(app: &App, nest: &Nest, say: impl Fn(&str)) -> Result<()> {
+    nest.create()?;
+    let record = app.record(nest)?;
+    let installer = app.installer();
+    let version = installer.releases.resolve(&record.config.channel)?;
+    let intact = record
+        .installed
+        .as_ref()
+        .is_some_and(|installed| installed.version == version && verify(nest, installed).is_ok());
+    if intact {
+        say(&already(&version, &record.config.channel));
+        return Ok(());
+    }
+    let bar = InstallBar::default();
+    let installed = installer.install(nest, &version, &bar).inspect_err(|_| {
+        bar.fail("Claude was not installed");
+    })?;
+    app.change(nest, |record| {
+        record.installed = Some(installed);
+        Ok(())
+    })?;
+    let done = format!("Claude {version} is in {}", tilde(nest.root(), app.home()));
+    bar.finish(&done, say);
+    Ok(())
+}
+
+fn already(version: &Version, channel: &Channel) -> String {
+    match channel {
+        Channel::Pinned(_) => format!("Claude {version} is already installed"),
+        named => format!("Claude {version} is already the newest in {named}"),
+    }
+}

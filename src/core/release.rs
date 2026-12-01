@@ -1,0 +1,205 @@
+use std::fmt;
+use std::io::Read;
+use std::str::FromStr;
+use std::time::Duration;
+
+use anyhow::{Context, Result, anyhow, bail};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// A version that is safe to put into a path or an address.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct Version(String);
+
+impl FromStr for Version {
+    type Err = anyhow::Error;
+
+    fn from_str(raw: &str) -> Result<Self> {
+        let (numbers, suffix) = match raw.split_once('-') {
+            Some((numbers, suffix)) => (numbers, Some(suffix)),
+            None => (raw, None),
+        };
+        let parts: Vec<&str> = numbers.split('.').collect();
+        let numeric = parts.len() == 3
+            && parts
+                .iter()
+                .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()));
+        let plain = suffix.is_none_or(|s| {
+            !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        });
+        if numeric && plain {
+            Ok(Self(raw.into()))
+        } else {
+            bail!("'{raw}' is not a version")
+        }
+    }
+}
+
+impl TryFrom<String> for Version {
+    type Error = anyhow::Error;
+    fn try_from(raw: String) -> Result<Self> {
+        raw.parse()
+    }
+}
+
+impl From<Version> for String {
+    fn from(version: Version) -> Self {
+        version.0
+    }
+}
+
+impl fmt::Display for Version {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub enum Channel {
+    Stable,
+    Latest,
+    Pinned(Version),
+}
+
+impl FromStr for Channel {
+    type Err = anyhow::Error;
+
+    fn from_str(raw: &str) -> Result<Self> {
+        match raw {
+            "stable" => Ok(Self::Stable),
+            "latest" => Ok(Self::Latest),
+            other => other
+                .parse()
+                .map(Self::Pinned)
+                .map_err(|_| anyhow!("expected stable, latest or a version, got '{other}'")),
+        }
+    }
+}
+
+impl TryFrom<String> for Channel {
+    type Error = anyhow::Error;
+    fn try_from(raw: String) -> Result<Self> {
+        raw.parse()
+    }
+}
+
+impl From<Channel> for String {
+    fn from(channel: Channel) -> Self {
+        channel.to_string()
+    }
+}
+
+impl fmt::Display for Channel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Stable => f.write_str("stable"),
+            Self::Latest => f.write_str("latest"),
+            Self::Pinned(version) => version.fmt(f),
+        }
+    }
+}
+
+/// What the release manifest promises about one binary.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Artifact {
+    pub sha256: String,
+    pub size: u64,
+}
+
+/// Where Claude Code comes from.
+pub trait ReleaseSource {
+    fn resolve(&self, channel: &Channel) -> Result<Version>;
+    fn artifact(&self, version: &Version) -> Result<Artifact>;
+    fn open(&self, version: &Version) -> Result<Box<dyn Read>>;
+}
+
+const RELEASES: &str = "https://downloads.claude.ai/claude-code-releases";
+const SMALL_BODY: u64 = 1024 * 1024;
+
+/// The address the official installer downloads from.
+pub struct OfficialReleases {
+    agent: ureq::Agent,
+}
+
+impl Default for OfficialReleases {
+    fn default() -> Self {
+        let config = ureq::Agent::config_builder()
+            .https_only(true)
+            .timeout_connect(Some(Duration::from_secs(15)))
+            .timeout_recv_response(Some(Duration::from_secs(30)))
+            .user_agent("claude-nest")
+            .build();
+        Self {
+            agent: config.into(),
+        }
+    }
+}
+
+impl OfficialReleases {
+    fn text(&self, path: &str) -> Result<String> {
+        let address = format!("{RELEASES}/{path}");
+        let mut response = self
+            .agent
+            .get(&address)
+            .call()
+            .with_context(|| format!("cannot reach {address}"))?;
+        Ok(response
+            .body_mut()
+            .with_config()
+            .limit(SMALL_BODY)
+            .read_to_string()?)
+    }
+}
+
+impl ReleaseSource for OfficialReleases {
+    fn resolve(&self, channel: &Channel) -> Result<Version> {
+        match channel {
+            Channel::Pinned(version) => Ok(version.clone()),
+            named => self.text(&named.to_string())?.trim().parse(),
+        }
+    }
+
+    fn artifact(&self, version: &Version) -> Result<Artifact> {
+        parse_manifest(
+            &self.text(&format!("{version}/manifest.json"))?,
+            platform()?,
+        )
+    }
+
+    fn open(&self, version: &Version) -> Result<Box<dyn Read>> {
+        let address = format!("{RELEASES}/{version}/{}/claude", platform()?);
+        let response = self
+            .agent
+            .get(&address)
+            .call()
+            .with_context(|| format!("cannot download {address}"))?;
+        Ok(Box::new(response.into_body().into_reader()))
+    }
+}
+
+pub fn parse_manifest(json: &str, platform: &str) -> Result<Artifact> {
+    let manifest: Value =
+        serde_json::from_str(json).context("the release manifest is not readable")?;
+    let entry = &manifest["platforms"][platform];
+    let sha256 = entry["checksum"].as_str().unwrap_or_default();
+    if sha256.len() != 64 || !sha256.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')) {
+        bail!("the release manifest has no checksum for {platform}")
+    }
+    let size = entry["size"]
+        .as_u64()
+        .context("the release manifest has no size")?;
+    Ok(Artifact {
+        sha256: sha256.into(),
+        size,
+    })
+}
+
+fn platform() -> Result<&'static str> {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => Ok("darwin-arm64"),
+        ("macos", "x86_64") => Ok("darwin-x64"),
+        (os, arch) => bail!("claude-nest runs on macOS, not on {os} {arch}"),
+    }
+}

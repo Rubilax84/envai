@@ -1,0 +1,332 @@
+mod support;
+
+use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::fs;
+use std::path::Path;
+
+use claude_nest::core::launch::{Launch, passes, prepare};
+use claude_nest::core::nest::Nest;
+use claude_nest::core::registry::Record;
+use serde_json::Value;
+use support::*;
+
+const PRINT_ENV: &str = "#!/bin/sh\nenv\n";
+
+fn ready(world: &World, nest: &Nest, record: &Record, list: &[&str]) -> anyhow::Result<Launch> {
+    prepare(
+        nest,
+        record,
+        &world.paths,
+        nest.root(),
+        &args(list),
+        env(&[("PATH", "/usr/bin:/bin")]),
+    )
+}
+
+fn sent(launch: &Launch) -> Vec<String> {
+    launch
+        .command
+        .get_args()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect()
+}
+
+fn settings_of(launch: &Launch) -> Value {
+    let sent = sent(launch);
+    assert_eq!(sent[0], "--settings");
+    assert_eq!(
+        sent.iter()
+            .filter(|arg| arg.starts_with("--settings"))
+            .count(),
+        1,
+        "{sent:?}"
+    );
+    serde_json::from_slice(&fs::read(&sent[1]).unwrap()).unwrap()
+}
+
+#[test]
+fn runs_the_folders_binary_on_the_folders_profile() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    let mut launch = ready(&world, &nest, &record, &["-p", "hi"]).unwrap();
+    assert_eq!(Path::new(launch.command.get_program()), nest.binary());
+    assert_eq!(sent(&launch)[2..], ["-p", "hi"]);
+    let output = launch.command.output().unwrap();
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        text.contains(&format!("CLAUDE_CONFIG_DIR={}", nest.profile().display())),
+        "{text}"
+    );
+    assert!(text.contains("DISABLE_UPDATES=1"));
+    assert!(launch.moved.is_none());
+}
+
+#[test]
+fn no_key_of_the_outer_shell_gets_in() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    record.config.env = BTreeMap::from([
+        ("LANG".into(), "C".into()),
+        ("CLAUDE_CODE_USE_VERTEX".into(), "own".into()),
+    ]);
+    record.config.env_keep = vec!["ANTHROPIC_BASE_URL".into()];
+    let outer = env(&[
+        ("ANTHROPIC_API_KEY", "leak"),
+        ("ANTHROPIC_AUTH_TOKEN", "leak"),
+        ("CLAUDE_CODE_OAUTH_TOKEN", "leak"),
+        ("CLAUDE_CONFIG_DIR", "leak"),
+        ("CLAUDECODE", "leak"),
+        ("ANTHROPIC_BASE_URL", "kept"),
+        ("EDITOR", "vim"),
+        ("LANG", "outer"),
+    ]);
+    let mut launch = prepare(&nest, &record, &world.paths, nest.root(), &[], outer).unwrap();
+    let text = String::from_utf8(launch.command.output().unwrap().stdout).unwrap();
+    assert!(!text.contains("leak"), "{text}");
+    assert!(
+        !text.contains("CARGO_MANIFEST_DIR"),
+        "only what was handed over: {text}"
+    );
+    for wanted in [
+        "ANTHROPIC_BASE_URL=kept",
+        "EDITOR=vim",
+        "LANG=C",
+        "CLAUDE_CODE_USE_VERTEX=own",
+    ] {
+        assert!(text.contains(wanted), "{wanted} in {text}");
+    }
+}
+
+#[test]
+fn the_profile_cannot_be_moved_by_the_registry_itself() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    record.config.env = BTreeMap::from([("CLAUDE_CONFIG_DIR".into(), "/elsewhere".into())]);
+    let mut launch = ready(&world, &nest, &record, &[]).unwrap();
+    let text = String::from_utf8(launch.command.output().unwrap().stdout).unwrap();
+    assert!(
+        text.contains(&format!("CLAUDE_CONFIG_DIR={}\n", nest.profile().display())),
+        "{text}"
+    );
+}
+
+#[test]
+fn names_that_only_look_alike_pass() {
+    for (name, passed) in [
+        ("ANTHROPIC_API_KEY", false),
+        ("CLAUDE_X", false),
+        ("CLAUDECODE", false),
+        ("CLAUDECODE_X", true),
+        ("MY_CLAUDE_X", true),
+        ("PATH", true),
+    ] {
+        assert_eq!(passes(name.as_ref(), &[]), passed, "{name}");
+    }
+    assert!(passes("CLAUDE_X".as_ref(), &["CLAUDE_X".into()]));
+}
+
+#[test]
+fn refuses_outside_the_folder_and_accepts_below_it() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    let start = |cwd: &Path| prepare(&nest, &record, &world.paths, cwd, &[], Vec::new());
+    let below = world.root().join("src/deep");
+    fs::create_dir_all(&below).unwrap();
+    assert_eq!(
+        start(&below).unwrap().command.get_current_dir(),
+        Some(below.as_path())
+    );
+    for outside in [
+        world.home.clone(),
+        world.home.join("work"),
+        world.home.join("work/app2"),
+    ] {
+        assert!(
+            start(&outside)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("works only in")
+        );
+    }
+}
+
+#[test]
+fn claudes_own_update_is_stopped_only_as_a_command() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    for own in ["update", "upgrade", "install"] {
+        let error = ready(&world, &nest, &record, &[own]).err().unwrap();
+        assert!(error.to_string().contains("claude-nest update"), "{error}");
+    }
+    assert!(ready(&world, &nest, &record, &["-p", "update"]).is_ok());
+}
+
+#[test]
+fn an_unfinished_or_tampered_install_does_not_run() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    fs::write(nest.binary(), "#!/bin/sh\nevil\n").unwrap();
+    assert!(ready(&world, &nest, &record, &[]).is_err());
+    record.installed = None;
+    assert!(
+        ready(&world, &nest, &record, &[])
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("claude-nest update")
+    );
+}
+
+#[test]
+fn a_restored_binary_runs_and_its_new_stamp_is_reported() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    fs::copy(nest.binary(), nest.dir().join("backup")).unwrap();
+    fs::rename(nest.dir().join("backup"), nest.binary()).unwrap();
+    assert!(ready(&world, &nest, &record, &[]).unwrap().moved.is_some());
+}
+
+#[test]
+fn a_committed_nest_does_not_run() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    git(nest.root(), &["init", "-q"]);
+    assert!(
+        ready(&world, &nest, &record, &[]).is_ok(),
+        "ignored by its own .gitignore"
+    );
+    git(nest.root(), &["add", "-f", ".claude-nest/bin/claude"]);
+    assert!(
+        ready(&world, &nest, &record, &[])
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("git")
+    );
+}
+
+#[test]
+fn base_settings_then_the_callers_then_the_isolation() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    world.write(
+        "base/settings.json",
+        r#"{"model":"base","theme":"base","claudeMdExcludes":["/base"]}"#,
+    );
+    record.config.base = Some(world.home.join("base"));
+    record.config.confine = true;
+    let own = r#"{"model":"own","sandbox":{"enabled":false},"permissions":{"blockReadsOutsideWorkingDirectories":false}}"#;
+    let file = world.write("work/app/own.json", own);
+    for list in [
+        vec!["--settings", own, "-p", "hi"],
+        vec!["-p", "hi", "--settings", "own.json"],
+        vec!["--settings", file.to_str().unwrap(), "-p", "hi"],
+    ] {
+        let launch = ready(&world, &nest, &record, &list).unwrap();
+        let settings = settings_of(&launch);
+        assert_eq!(settings["model"], "own");
+        assert_eq!(settings["theme"], "base");
+        assert_eq!(
+            settings["sandbox"]["enabled"], true,
+            "the isolation has the last word"
+        );
+        assert_eq!(
+            settings["permissions"]["blockReadsOutsideWorkingDirectories"],
+            true
+        );
+        assert!(settings["claudeMdExcludes"].as_array().unwrap().len() > 3);
+        assert_eq!(sent(&launch)[2..], ["-p", "hi"]);
+    }
+    let joined = format!("--settings={own}");
+    assert_eq!(
+        settings_of(&ready(&world, &nest, &record, &[&joined]).unwrap())["model"],
+        "own"
+    );
+}
+
+#[test]
+fn bad_settings_stop_the_launch() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    world.write("work/app/list.json", "[]");
+    world.write("work/app/broken.json", "{");
+    for list in [
+        vec!["--settings"],
+        vec!["--settings", "{"],
+        vec!["--settings", "gone.json"],
+        vec!["--settings", "list.json"],
+        vec!["--settings", "broken.json"],
+    ] {
+        assert!(ready(&world, &nest, &record, &list).is_err(), "{list:?}");
+    }
+}
+
+#[test]
+fn what_follows_two_dashes_is_the_prompt() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    let launch = ready(&world, &nest, &record, &["-p", "--", "--settings", "x"]).unwrap();
+    assert_eq!(sent(&launch)[2..], ["-p", "--", "--settings", "x"]);
+}
+
+#[test]
+fn the_folders_arguments_come_before_the_callers() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    record.config.args = vec!["--model".into(), "opus".into()];
+    let launch = ready(&world, &nest, &record, &["hi"]).unwrap();
+    assert_eq!(sent(&launch)[2..], ["--model", "opus", "hi"]);
+}
+
+#[test]
+fn the_same_settings_are_one_private_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    let first = sent(&ready(&world, &nest, &record, &[]).unwrap())[1].clone();
+    let again = sent(&ready(&world, &nest, &record, &[]).unwrap())[1].clone();
+    assert_eq!(first, again);
+    assert_eq!(fs::read_dir(nest.settings_dir()).unwrap().count(), 1);
+    assert_eq!(
+        fs::metadata(&first).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    fs::write(&first, "{}").unwrap();
+    let launch = ready(&world, &nest, &record, &[]).unwrap();
+    assert!(
+        settings_of(&launch)["claudeMdExcludes"].is_array(),
+        "an edited file is written again"
+    );
+}
+
+#[test]
+fn the_base_is_synced_on_every_start_and_a_lost_one_stops_it() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    world.write("base/skills/one/SKILL.md", "x");
+    record.config.base = Some(world.home.join("base"));
+    ready(&world, &nest, &record, &[]).unwrap();
+    world.write("base/skills/two/SKILL.md", "x");
+    ready(&world, &nest, &record, &[]).unwrap();
+    assert!(nest.profile().join("skills/two").exists());
+    fs::create_dir_all(nest.profile().join("skills/three")).unwrap();
+    world.write("base/skills/three/SKILL.md", "x");
+    assert_eq!(
+        ready(&world, &nest, &record, &[]).unwrap().shadowed,
+        ["skills/three"]
+    );
+    fs::remove_dir_all(world.home.join("base")).unwrap();
+    assert!(ready(&world, &nest, &record, &[]).is_err());
+}
+
+#[test]
+fn arguments_that_are_not_unicode_arrive_as_they_were() {
+    use std::os::unix::ffi::OsStringExt;
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    let raw = vec![OsString::from_vec(vec![0xff, b'x'])];
+    let launch = prepare(&nest, &record, &world.paths, nest.root(), &raw, Vec::new()).unwrap();
+    assert_eq!(launch.command.get_args().nth(2).unwrap(), raw[0]);
+}

@@ -1,0 +1,185 @@
+use std::path::{Path, PathBuf};
+
+use super::base::{self, Memory};
+use super::install::{AnthropicSignature, SignatureCheck, sha256_of};
+use super::isolation;
+use super::nest::Nest;
+use super::paths::Paths;
+use super::registry::Record;
+use super::shell::Shell;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Good,
+    Attention,
+    Broken,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    pub verdict: Verdict,
+    pub title: String,
+    pub detail: String,
+}
+
+impl Finding {
+    fn new(verdict: Verdict, title: &str, detail: impl Into<String>) -> Self {
+        Self {
+            verdict,
+            title: title.into(),
+            detail: detail.into(),
+        }
+    }
+}
+
+pub struct Examined<'a> {
+    pub nest: &'a Nest,
+    pub record: &'a Record,
+    pub paths: &'a Paths,
+    pub shell: Option<Shell>,
+}
+
+/// One question each. A new check is a new function in the list.
+type Check = fn(&Examined) -> Finding;
+pub const CHECKS: [Check; 7] = [
+    installed,
+    signed,
+    untracked,
+    private,
+    base_linked,
+    hooked,
+    parent_skills,
+];
+
+pub fn examine(examined: &Examined) -> Vec<Finding> {
+    CHECKS.iter().map(|check| check(examined)).collect()
+}
+
+fn installed(e: &Examined) -> Finding {
+    const TITLE: &str = "Claude is the one that was installed";
+    let Some(installed) = &e.record.installed else {
+        return Finding::new(
+            Verdict::Broken,
+            TITLE,
+            "not installed; run claude-nest update",
+        );
+    };
+    match sha256_of(&e.nest.binary()) {
+        Ok(sha) if sha == installed.sha256 => {
+            Finding::new(Verdict::Good, TITLE, format!("{}", installed.version))
+        }
+        Ok(_) => Finding::new(Verdict::Broken, TITLE, "replaced; run claude-nest update"),
+        Err(_) => Finding::new(Verdict::Broken, TITLE, "missing; run claude-nest update"),
+    }
+}
+
+fn signed(e: &Examined) -> Finding {
+    const TITLE: &str = "Signed by Anthropic";
+    match AnthropicSignature.check(&e.nest.binary()) {
+        Ok(()) => Finding::new(Verdict::Good, TITLE, "macOS confirms it"),
+        Err(_) => Finding::new(Verdict::Broken, TITLE, "no valid signature"),
+    }
+}
+
+fn untracked(e: &Examined) -> Finding {
+    const TITLE: &str = "Out of git's reach";
+    match e.nest.refuse_if_tracked() {
+        Ok(()) => Finding::new(Verdict::Good, TITLE, "nothing of it is committed"),
+        Err(error) => Finding::new(Verdict::Broken, TITLE, error.to_string()),
+    }
+}
+
+fn private(e: &Examined) -> Finding {
+    use std::os::unix::fs::PermissionsExt;
+    const TITLE: &str = "Profile is yours alone";
+    match std::fs::metadata(e.nest.profile()) {
+        Ok(meta) if meta.permissions().mode() & 0o077 == 0 => {
+            Finding::new(Verdict::Good, TITLE, "no other user can read it")
+        }
+        Ok(_) => Finding::new(
+            Verdict::Attention,
+            TITLE,
+            format!(
+                "others can read it; run chmod 700 '{}'",
+                e.nest.profile().display()
+            ),
+        ),
+        Err(_) => Finding::new(Verdict::Broken, TITLE, "missing; run claude-nest update"),
+    }
+}
+
+fn base_linked(e: &Examined) -> Finding {
+    const TITLE: &str = "Base is within reach";
+    let Some(base) = &e.record.config.base else {
+        return Finding::new(Verdict::Good, TITLE, "this folder has no base");
+    };
+    let checked = base::check(base)
+        .and_then(|()| base::settings(base).map(drop))
+        .and_then(|()| isolation::memory_of(base, e.nest, &e.record.config, e.paths));
+    match checked {
+        Ok(Memory::Link | Memory::AlreadyRead) => Finding::new(
+            Verdict::Good,
+            TITLE,
+            base::BaseContents::read(base).summary(),
+        ),
+        Err(error) => Finding::new(Verdict::Broken, TITLE, error.to_string()),
+    }
+}
+
+fn hooked(e: &Examined) -> Finding {
+    const TITLE: &str = "Typing claude reaches the nest";
+    match e.shell {
+        Some(shell) if shell.is_hooked(&e.paths.home) => {
+            Finding::new(Verdict::Good, TITLE, "the shell hook is in place")
+        }
+        Some(shell) => Finding::new(
+            Verdict::Attention,
+            TITLE,
+            format!(
+                "add this line to {}: {}",
+                super::fsutil::tilde(&shell.rc_file(&e.paths.home), &e.paths.home),
+                shell.rc_line()
+            ),
+        ),
+        None => Finding::new(
+            Verdict::Attention,
+            TITLE,
+            "unknown shell; use claude-nest run",
+        ),
+    }
+}
+
+/// Claude has no setting that shuts a parent's skills out, so the person is
+/// at least told. They stop at the repository root.
+fn parent_skills(e: &Examined) -> Finding {
+    const TITLE: &str = "No skills from the parent folders";
+    let found = parents_with_skills(e.nest.root(), &e.paths.home);
+    match found.first() {
+        None => Finding::new(Verdict::Good, TITLE, "none found"),
+        Some(dir) => Finding::new(
+            Verdict::Attention,
+            TITLE,
+            format!(
+                "{} is read too; git init in this folder stops it",
+                super::fsutil::tilde(dir, &e.paths.home)
+            ),
+        ),
+    }
+}
+
+fn parents_with_skills(root: &Path, home: &Path) -> Vec<PathBuf> {
+    if root.join(".git").exists() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    for dir in root.ancestors().skip(1).take_while(|dir| *dir != home) {
+        let skills = dir.join(".claude/skills");
+        if skills.is_dir() {
+            found.push(skills);
+        }
+        if dir.join(".git").exists() {
+            break;
+        }
+    }
+    found
+}

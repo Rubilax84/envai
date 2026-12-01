@@ -1,0 +1,195 @@
+use std::ffi::{OsStr, OsString};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use anyhow::{Context, Result, bail};
+use serde_json::Value;
+
+use super::base;
+use super::config::{CONFIG_DIR_VAR, NestConfig};
+use super::fsutil::{private_dir, write_atomic};
+use super::install::{Installed, Integrity, Stamp, verify};
+use super::isolation;
+use super::nest::Nest;
+use super::paths::Paths;
+use super::registry::Record;
+
+/// Everything checked and ready to run.
+pub struct Launch {
+    pub command: Command,
+    pub shadowed: Vec<String>,
+    /// Set when the binary was restored from a backup and its stamp has to
+    /// be remembered anew.
+    pub moved: Option<Stamp>,
+}
+
+/// Commands that would replace the official Claude outside the folder.
+const OWN_UPDATES: [&str; 3] = ["update", "upgrade", "install"];
+
+pub fn prepare(
+    nest: &Nest,
+    record: &Record,
+    paths: &Paths,
+    cwd: &Path,
+    args: &[OsString],
+    outer_env: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Result<Launch> {
+    if !cwd.starts_with(nest.root()) {
+        bail!(
+            "this Claude works only in {}. You are in {}",
+            nest.root().display(),
+            cwd.display()
+        )
+    }
+    if let Some(first) = args
+        .first()
+        .filter(|arg| OWN_UPDATES.iter().any(|own| arg == own))
+    {
+        bail!(
+            "claude {} would change the Claude outside this folder. Run claude-nest update",
+            first.display()
+        )
+    }
+    let installed = installed(record)?;
+    nest.refuse_if_tracked()?;
+    let moved = match verify(nest, installed)? {
+        Integrity::Untouched => None,
+        Integrity::Moved(stamp) => Some(stamp),
+    };
+    let shadowed = sync_base(nest, &record.config, paths)?;
+    let (rest, own_settings) = take_settings(args)?;
+    let settings = write_settings(nest, &record.config, paths, cwd, own_settings)?;
+
+    let mut command = Command::new(nest.binary());
+    command
+        .arg("--settings")
+        .arg(settings)
+        .args(&record.config.args)
+        .args(rest);
+    command.current_dir(cwd);
+    apply_env(&mut command, nest, &record.config, outer_env);
+    Ok(Launch {
+        command,
+        shadowed,
+        moved,
+    })
+}
+
+fn installed(record: &Record) -> Result<&Installed> {
+    record
+        .installed
+        .as_ref()
+        .context("Claude was not installed into this folder to the end. Run claude-nest update")
+}
+
+fn sync_base(nest: &Nest, config: &NestConfig, paths: &Paths) -> Result<Vec<String>> {
+    let Some(base) = &config.base else {
+        return Ok(Vec::new());
+    };
+    let memory = isolation::memory_of(base, nest, config, paths)?;
+    Ok(base::sync(nest, base, memory)?.shadowed)
+}
+
+/// The base's settings, then the caller's own `--settings`, then the
+/// isolation, which nothing overrides.
+fn write_settings(
+    nest: &Nest,
+    config: &NestConfig,
+    paths: &Paths,
+    cwd: &Path,
+    own: Option<OsString>,
+) -> Result<PathBuf> {
+    let mut settings = match &config.base {
+        Some(base) => base::settings(base)?,
+        None => Value::Object(Default::default()),
+    };
+    if let Some(own) = own {
+        isolation::merge(&mut settings, read_own_settings(&own, cwd)?);
+    }
+    isolation::merge(&mut settings, isolation::settings(nest, config, paths));
+    let bytes = serde_json::to_vec_pretty(&settings)?;
+    private_dir(&nest.settings_dir())?;
+    let file = nest
+        .settings_dir()
+        .join(format!("{}.json", short_hash(&bytes)));
+    if fs::read(&file).is_ok_and(|current| current == bytes) {
+        return Ok(file);
+    }
+    write_atomic(&file, &bytes)?;
+    Ok(file)
+}
+
+fn read_own_settings(own: &OsStr, cwd: &Path) -> Result<Value> {
+    let text = own.to_string_lossy();
+    let value: Value = if text.trim_start().starts_with('{') {
+        serde_json::from_str(&text).context("--settings is not valid JSON")?
+    } else {
+        let file = cwd.join(own);
+        let bytes = fs::read(&file).with_context(|| format!("cannot read {}", file.display()))?;
+        serde_json::from_slice(&bytes)
+            .with_context(|| format!("{} is not valid JSON", file.display()))?
+    };
+    if !value.is_object() {
+        bail!("--settings is not a JSON object")
+    }
+    Ok(value)
+}
+
+/// Pulls `--settings` out of the arguments: Claude takes the last one given,
+/// so the caller's own would otherwise replace the isolation.
+fn take_settings(args: &[OsString]) -> Result<(Vec<OsString>, Option<OsString>)> {
+    let mut rest = Vec::with_capacity(args.len());
+    let mut found = None;
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        if arg == "--" {
+            rest.push(arg.clone());
+            rest.extend(iter.cloned());
+            break;
+        }
+        if arg == "--settings" {
+            found = Some(
+                iter.next()
+                    .context("--settings needs a file or JSON")?
+                    .clone(),
+            );
+        } else if let Some(value) = arg.to_str().and_then(|arg| arg.strip_prefix("--settings=")) {
+            found = Some(value.into());
+        } else {
+            rest.push(arg.clone());
+        }
+    }
+    Ok((rest, found))
+}
+
+/// A key or a token in the shell outranks the folder's login, so nothing of
+/// the outer Claude gets in unless the folder asks for it by name.
+fn apply_env(
+    command: &mut Command,
+    nest: &Nest,
+    config: &NestConfig,
+    outer: impl IntoIterator<Item = (OsString, OsString)>,
+) {
+    command.env_clear();
+    command.envs(
+        outer
+            .into_iter()
+            .filter(|(name, _)| passes(name, &config.env_keep)),
+    );
+    command.envs(&config.env);
+    command.env(CONFIG_DIR_VAR, nest.profile());
+    command.env("DISABLE_UPDATES", "1");
+}
+
+pub fn passes(name: &OsStr, keep: &[String]) -> bool {
+    let name = name.to_string_lossy();
+    let of_claude =
+        name.starts_with("ANTHROPIC_") || name.starts_with("CLAUDE_") || name == "CLAUDECODE";
+    !of_claude || keep.iter().any(|kept| *kept == name)
+}
+
+fn short_hash(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    hex::encode(&Sha256::digest(bytes)[..8])
+}
