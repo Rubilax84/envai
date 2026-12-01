@@ -2,6 +2,7 @@ mod app;
 mod config;
 mod dashboard;
 mod doctor;
+mod group;
 mod init;
 mod login;
 mod profile;
@@ -84,6 +85,8 @@ enum Verb {
         key: Option<String>,
         value: Option<String>,
     },
+    /// Folders that belong together: a confined session in one may use the others
+    Group(GroupArgs),
     /// Install the newest Claude of a profile's channel, or another version
     Update {
         profile: Option<String>,
@@ -133,6 +136,22 @@ pub struct AddArgs {
     pub no_login: bool,
 }
 
+#[derive(Args)]
+pub struct GroupArgs {
+    /// Its name; without one, every group is shown
+    pub name: Option<String>,
+    /// The folders Claude may change; with none, the group is shown
+    pub folders: Vec<String>,
+    /// A folder it may only read; can be given several times
+    #[arg(long)]
+    pub read: Vec<String>,
+    /// Forget the group
+    #[arg(long, requires = "name", conflicts_with_all = ["folders", "read"])]
+    pub remove: bool,
+    #[arg(long)]
+    pub profile: Option<String>,
+}
+
 #[derive(Args, Default)]
 pub struct InitArgs {
     /// The folder, by default the one you are in
@@ -179,6 +198,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             key,
             value,
         }) => config::run(&app, app.target(profile.as_deref())?, key, value),
+        Some(Verb::Group(args)) => group::run(&app, args),
         Some(Verb::Update { profile, to }) => {
             update::run(&app, &app.target(profile.as_deref())?, to.as_deref())
         }

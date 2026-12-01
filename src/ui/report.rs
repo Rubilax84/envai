@@ -5,6 +5,7 @@ use crate::core::account::Account;
 use crate::core::base::BaseContents;
 use crate::core::config::{Key, NestConfig};
 use crate::core::doctor::{Finding, Verdict};
+use crate::core::folders::Folders;
 use crate::core::fsutil::{pasteable, tilde};
 use crate::core::named;
 use crate::core::nest::Nest;
@@ -50,6 +51,11 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
         facts.extend(given(config, home));
     }
     if config.confine {
+        let groups = config.groups.iter().enumerate();
+        facts.extend(groups.map(|(n, (name, folders))| {
+            let label = if n == 0 { "Groups" } else { "" };
+            (label, group(name, folders, home))
+        }));
         facts.push(("Sites", named::told(&config.allow_net)));
         facts.push(("MCP", named::told(&config.allow_mcp)));
     }
@@ -59,13 +65,14 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
 
 /// What a setting is for, to a person who sees its name for the first time.
 pub fn meaning(label: &str) -> Option<&'static str> {
-    const MEANINGS: [(&str, &str); 6] = [
+    const MEANINGS: [(&str, &str); 7] = [
         (
             "Claude",
             "The version it runs. Usual is the one outside envai.",
         ),
         ("Base", "A folder of skills and rules that profiles share."),
         ("Files", "What Claude may read and change."),
+        ("Groups", "A session in a folder of one may use the others."),
         ("Sites", "What its commands may reach on the network."),
         (
             "MCP",
@@ -114,6 +121,22 @@ fn given(config: &NestConfig, home: &Path) -> Vec<(&'static str, String)> {
         .into_iter()
         .chain(read)
         .collect()
+}
+
+/// One group on a line: what may be changed, then what only read.
+pub fn group(name: &str, folders: &Folders, home: &Path) -> String {
+    let list = |dirs: &[PathBuf]| {
+        let names: Vec<_> = dirs.iter().map(|dir| tilde(dir, home)).collect();
+        names.join(", ")
+    };
+    match folders.read.is_empty() {
+        true => format!("{name}: {}", list(&folders.edit)),
+        false => format!(
+            "{name}: {}; to read {}",
+            list(&folders.edit),
+            list(&folders.read)
+        ),
+    }
 }
 
 pub fn parents(config: &NestConfig) -> &'static str {
@@ -264,7 +287,7 @@ pub fn why(name: &str, path: &Path, cwd: &Path, answer: &Answer, home: &Path) ->
         })
     });
     let outside = answer.tools_read.why == Reason::NotAmongFolders;
-    let hint = "A folder is opened by allow-read, and to change it by allow-edit";
+    let hint = "A folder is opened by allow-read or allow-edit, or by a group";
     let hint = outside.then(|| dim(format!("  {hint}")).to_string());
     let lines: Vec<_> = iter::once(title).chain(lines).chain(hint).collect();
     lines.join("\n")
@@ -275,6 +298,7 @@ fn reason(why: &Reason, may: bool, home: &Path) -> String {
         Reason::Here if may => "the folder it starts in",
         Reason::AllowEdit(dir) => return format!("allow-edit {}", tilde(dir, home)),
         Reason::AllowRead(dir) => return format!("allow-read {}", tilde(dir, home)),
+        Reason::Group(name, dir) => return format!("{}, in group {name}", tilde(dir, home)),
         Reason::Base => "the base, which profiles share",
         Reason::Profile => "a profile is shut, login and settings",
         Reason::Started => "git, editors or Claude start it later, without the limits",

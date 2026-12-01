@@ -16,6 +16,12 @@ const PICKING: [(&str, &str); 5] = [
     ("esc", "cancel"),
 ];
 const TALKING: [(&str, &str); 2] = [("enter", "go on with it"), ("esc", "cancel")];
+const GROUPING: [(&str, &str); 4] = [
+    ("enter", "its folders"),
+    ("n", "new group"),
+    ("x", "forget"),
+    ("esc", "close"),
+];
 const COMMON: [(&str, &str); 3] = [("n", "new profile"), ("o", "own login here"), ("q", "quit")];
 
 impl Dashboard {
@@ -31,6 +37,7 @@ impl Dashboard {
         let common = common.map(|pair| (pair, straw()));
         let keys: Vec<_> = match self.mode {
             Mode::Pick(_) => PICKING.map(|pair| (pair, self.colour())).into(),
+            Mode::Groups(_) => GROUPING.map(|pair| (pair, self.colour())).into(),
             Mode::Talk(_) => TALKING.map(|pair| (pair, self.colour())).into(),
             _ => keys.chain(common).collect(),
         };
@@ -76,6 +83,7 @@ impl Dashboard {
                 ("b", "base"),
                 ("c", "confine"),
                 ("f", "folders"),
+                ("g", "groups"),
                 ("w", "sites"),
                 ("m", "mcp"),
                 ("v", "update"),

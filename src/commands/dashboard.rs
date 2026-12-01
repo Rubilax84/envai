@@ -10,7 +10,8 @@ use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers
 
 use super::app::App;
 use super::{
-    InitArgs, config, doctor, init, login, profile, remove, run as launch, show, update, upgrade,
+    InitArgs, config, doctor, group, init, login, profile, remove, run as launch, show, update,
+    upgrade,
 };
 use crate::core::config::{Key, NestConfig};
 use crate::core::nest::Nest;
@@ -110,6 +111,8 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Confine(..)
             | Action::Base(..)
             | Action::Give(..)
+            | Action::Group(..)
+            | Action::Ungroup(..)
             | Action::Sites(..)
             | Action::Servers(..)
     )
@@ -171,6 +174,10 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             let after = config::give(app, &nest(app, home)?, folders.clone())?;
             Ok(counts_from(&after))
         }
+        Action::Group(home, name, folders) => {
+            group::set(app, &nest(app, home)?, name, folders.clone())
+        }
+        Action::Ungroup(home, name) => group::remove(app, &nest(app, home)?, name),
         Action::Sites(home, sites) => {
             let after = config::set(app, &nest(app, home)?, Key::AllowNet, sites)?;
             Ok(counts_from(&after))
@@ -230,6 +237,8 @@ fn resume(app: &App, home: &Path, talk: &Talk) -> Result<String> {
 
 fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<String> {
     let args: Vec<_> = args.iter().map(OsString::from).collect();
+    let real = folder.canonicalize();
+    let folder = real.as_deref().unwrap_or(folder);
     match app.nest_in(profile, folder) {
         Some(nest) => {
             let inside = folder.starts_with(nest.root());

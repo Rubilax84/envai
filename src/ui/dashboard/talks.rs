@@ -11,6 +11,7 @@ use ratatui::text::{Line, Span};
 
 use super::panel::{Panel, bar};
 use super::view::{moss, straw, tail};
+use super::{Action, Dashboard, Mode};
 use crate::core::fsutil::tilde;
 use crate::core::sessions::Session;
 use crate::core::talks::{Talk, recent};
@@ -41,7 +42,7 @@ enum State {
 }
 
 /// What a key came to.
-pub(super) enum Told {
+enum Told {
     Going(Talks),
     Chosen(Talk),
     /// The chosen one cannot be gone on with, and why.
@@ -51,7 +52,7 @@ pub(super) enum Told {
 
 impl Talks {
     /// None where there were none.
-    pub(super) fn of(home: &Path, live: &[Session]) -> Option<Self> {
+    fn of(home: &Path, live: &[Session]) -> Option<Self> {
         let state = |talk: &Talk| match live.iter().any(|session| session.id == talk.id) {
             true => State::Open,
             false if talk.folder.is_dir() => State::Closed,
@@ -65,7 +66,7 @@ impl Talks {
         (!list.is_empty()).then_some(Self { list, selected: 0 })
     }
 
-    pub(super) fn press(mut self, key: KeyCode) -> Told {
+    fn press(mut self, key: KeyCode) -> Told {
         match key {
             KeyCode::Esc | KeyCode::Char('q') => return Told::Dropped,
             KeyCode::Enter => {
@@ -119,6 +120,31 @@ impl Talks {
             Line::from(vec![bar(), Span::raw("  "), title]),
             Line::from(vec![bar(), when.dim(), place.dim(), state]),
         ]
+    }
+}
+
+impl Dashboard {
+    pub(super) fn look_back(&mut self, home: &Path) {
+        match Talks::of(home, self.running(home)) {
+            Some(talks) => self.mode = Mode::Talk(talks),
+            None => self.message = Some(Ok("It has no conversations to go on with".into())),
+        }
+    }
+
+    pub(super) fn talk(&mut self, talks: Talks, key: KeyCode) -> Option<Action> {
+        self.message = None;
+        match talks.press(key) {
+            Told::Going(talks) => self.mode = Mode::Talk(talks),
+            Told::Not(talks, why) => {
+                self.mode = Mode::Talk(talks);
+                self.message = Some(Err(why.into()));
+            }
+            Told::Chosen(talk) => {
+                return Some(Action::Resume(self.current()?.home.clone(), talk));
+            }
+            Told::Dropped => {}
+        }
+        None
     }
 }
 

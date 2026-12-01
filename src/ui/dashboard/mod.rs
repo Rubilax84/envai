@@ -2,6 +2,7 @@
 
 mod details;
 mod dialog;
+mod groups;
 mod keys;
 mod panel;
 mod picker;
@@ -23,10 +24,10 @@ use crate::core::release::Version;
 use crate::core::sessions::{Live, Session};
 use crate::core::talks::Talk;
 use crate::ui::listing::Starts;
+pub use groups::Listed;
 use picker::Picked;
 pub use picker::Picker;
 pub use talks::Talks;
-use talks::Told;
 
 /// Lines a page key moves the details by.
 const PAGE: u16 = 5;
@@ -39,20 +40,23 @@ pub enum Field {
     Base,
     Sites,
     Servers,
+    NewGroup,
 }
 
 impl Field {
     /// A name is not made of nothing.
     fn is_a_name(self) -> bool {
-        matches!(self, Self::Name | Self::NewProfile)
+        matches!(self, Self::Name | Self::NewProfile | Self::NewGroup)
     }
 }
 
-/// What is done only after a yes: a person would have to sign in again.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What is done only after a yes: it would have to be done all over.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Question {
     SignOut,
     Remove,
+    /// The group of this name is forgotten.
+    Ungroup(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +66,7 @@ pub enum Mode {
     Confirm(Question),
     Pick(Picker),
     Talk(Talks),
+    Groups(Listed),
 }
 
 /// What the person asked for; the command carries it out. A profile is
@@ -81,6 +86,8 @@ pub enum Action {
     Confine(PathBuf, bool),
     Base(PathBuf, String),
     Give(PathBuf, Folders),
+    Group(PathBuf, String, Folders),
+    Ungroup(PathBuf, String),
     Sites(PathBuf, String),
     Servers(PathBuf, String),
     Doctor(PathBuf),
@@ -150,6 +157,10 @@ impl Dashboard {
                 Action::Base(_, text) => Mode::Type(Field::Base, text.clone()),
                 Action::Sites(_, text) => Mode::Type(Field::Sites, text.clone()),
                 Action::Servers(_, text) => Mode::Type(Field::Servers, text.clone()),
+                Action::Group(_, name, folders) => {
+                    let picker = Picker::new(folders.clone(), &self.here.dir, &self.home);
+                    Mode::Pick(picker.of_group(name))
+                }
                 _ => Mode::Browse,
             };
         }
@@ -163,6 +174,10 @@ impl Dashboard {
             Mode::Confirm(question) => self.confirm(question, key),
             Mode::Pick(picker) => self.pick(picker, key),
             Mode::Talk(talks) => self.talk(talks, key),
+            Mode::Groups(listed) => {
+                self.in_groups(listed, key);
+                None
+            }
         }
     }
 
@@ -265,6 +280,10 @@ impl Dashboard {
                 self.mode = Mode::Pick(Picker::new(folders, &self.here.dir, &self.home));
                 None
             }
+            KeyCode::Char('g') => {
+                self.list_groups();
+                None
+            }
             KeyCode::Char('b') => {
                 let base = config.and_then(|config| config.base.as_ref());
                 let base = base.map(|path| tilde(path, &self.home));
@@ -307,9 +326,14 @@ impl Dashboard {
         None
     }
 
-    fn typed(&self, field: Field, text: String) -> Option<Action> {
-        if field == Field::NewProfile {
-            return Some(Action::Add(text));
+    fn typed(&mut self, field: Field, text: String) -> Option<Action> {
+        match field {
+            Field::NewProfile => return Some(Action::Add(text)),
+            Field::NewGroup => {
+                self.name_group(text);
+                return None;
+            }
+            _ => {}
         }
         let profile = self.current()?;
         let home = profile.home.clone();
@@ -318,41 +342,22 @@ impl Dashboard {
             Field::Name => Some(Action::Rename(home, text)),
             Field::Servers => Some(Action::Servers(home, text)),
             Field::Sites => Some(Action::Sites(home, text)),
-            Field::Base | Field::NewProfile => Some(Action::Base(home, text)),
+            Field::Base | Field::NewProfile | Field::NewGroup => Some(Action::Base(home, text)),
         }
     }
 
     fn pick(&mut self, picker: Picker, key: KeyCode) -> Option<Action> {
+        self.message = None;
         match picker.press(key) {
             Picked::Going(picker) => self.mode = Mode::Pick(picker),
-            Picked::Kept(folders) => {
+            Picked::Kept(picker) => {
+                if let Some(name) = picker.group.clone() {
+                    return self.keep_group(picker, name);
+                }
                 let home = self.current()?.home.clone();
-                return Some(Action::Give(home, folders));
+                return Some(Action::Give(home, picker.folders));
             }
             Picked::Dropped => {}
-        }
-        None
-    }
-
-    fn look_back(&mut self, home: &Path) {
-        match Talks::of(home, self.running(home)) {
-            Some(talks) => self.mode = Mode::Talk(talks),
-            None => self.message = Some(Ok("It has no conversations to go on with".into())),
-        }
-    }
-
-    fn talk(&mut self, talks: Talks, key: KeyCode) -> Option<Action> {
-        self.message = None;
-        match talks.press(key) {
-            Told::Going(talks) => self.mode = Mode::Talk(talks),
-            Told::Not(talks, why) => {
-                self.mode = Mode::Talk(talks);
-                self.message = Some(Err(why.into()));
-            }
-            Told::Chosen(talk) => {
-                return Some(Action::Resume(self.current()?.home.clone(), talk));
-            }
-            Told::Dropped => {}
         }
         None
     }
@@ -365,6 +370,7 @@ impl Dashboard {
         Some(match question {
             Question::SignOut => Action::SignOut(home),
             Question::Remove => Action::Remove(home),
+            Question::Ungroup(name) => Action::Ungroup(home, name),
         })
     }
 }

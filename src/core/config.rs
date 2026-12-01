@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::confine::can_hold;
 use super::fsutil::{expand_home, tilde};
+use super::groups::Groups;
 use super::named::{self, Named};
 use super::release::Channel;
 use super::servers;
@@ -25,6 +26,8 @@ pub struct NestConfig {
     pub allow_net: Named,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allow_mcp: Named,
+    #[serde(skip_serializing_if = "Groups::is_empty")]
+    pub groups: Groups,
     pub inherit: bool,
     pub env: BTreeMap<String, String>,
     pub env_keep: Vec<String>,
@@ -41,6 +44,7 @@ impl Default for NestConfig {
             allow_edit: Vec::new(),
             allow_net: None,
             allow_mcp: None,
+            groups: Groups::new(),
             inherit: false,
             env: BTreeMap::new(),
             env_keep: Vec::new(),
@@ -251,7 +255,7 @@ fn checked_name(name: &str) -> Result<&str> {
     Ok(name)
 }
 
-fn editable_dir(raw: &str, home: &Path) -> Result<PathBuf> {
+pub fn editable_dir(raw: &str, home: &Path) -> Result<PathBuf> {
     let dir = existing_dir(raw, home)?;
     if !can_hold(&dir, home) {
         bail!("{raw} holds everything you have. Name the folders Claude works in")

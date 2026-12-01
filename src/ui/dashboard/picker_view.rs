@@ -24,7 +24,10 @@ pub(super) struct Around<'a> {
 
 pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Rect) {
     let panel = Panel {
-        title: format!(" Folders {} may use ", around.name),
+        title: match &picker.group {
+            Some(group) => format!(" Folders of the group {group} "),
+            None => format!(" Folders {} may use ", around.name),
+        },
         colour: around.colour,
         head: heading(picker, around.confined),
         each: 1,
@@ -36,13 +39,14 @@ pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Re
 
 fn heading(picker: &Picker, confined: bool) -> Vec<Line<'static>> {
     let (edit, read) = (picker.folders.edit.len(), picker.folders.read.len());
-    let off = match confined {
-        true => "",
-        false => " confine is off: all is open",
+    let below = match (confined, &picker.group) {
+        (false, _) => " confine is off: all is open".fg(straw()),
+        (true, None) => "".into(),
+        (true, Some(_)) => " A session in one to edit may use them all".dim(),
     };
     vec![
         Line::from(format!(" {edit} to edit, {read} to read")),
-        Line::from(off.fg(straw())),
+        Line::from(below),
     ]
 }
 

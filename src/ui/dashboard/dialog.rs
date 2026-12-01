@@ -8,7 +8,7 @@ use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
 use super::panel::centred;
 use super::view::{clay, straw, tail};
-use super::{Dashboard, Field, Mode, Question, picker_view, talks};
+use super::{Dashboard, Field, Mode, Question, groups, picker_view, talks};
 
 const WIDTH: u16 = 60;
 const HEIGHT: u16 = 5;
@@ -36,15 +36,26 @@ impl Dashboard {
                 };
                 return list.draw(&around, frame, body);
             }
+            Mode::Groups(listed) => {
+                let around = groups::Around {
+                    name: &name,
+                    colour: self.colour(),
+                    home: &self.home,
+                    confined: self.around(&name).confined,
+                };
+                return self.draw_groups(listed, &around, frame, body);
+            }
             Mode::Confirm(question) => {
-                let (title, means, hint) = asked(*question, &name);
+                let (title, means, hint) = asked(question, &name);
                 (title, Line::from(means), hint, clay())
             }
             Mode::Type(field, text) => {
                 let (title, hint) = wanted(*field, &name);
                 let colour = match field {
                     Field::NewProfile => straw(),
-                    Field::Name | Field::Base | Field::Sites | Field::Servers => self.colour(),
+                    Field::Name | Field::Base | Field::Sites | Field::Servers | Field::NewGroup => {
+                        self.colour()
+                    }
                 };
                 let room = area.width.saturating_sub(AROUND_TEXT);
                 let typed = vec![Span::raw(tail(text, room.into())), "▏".fg(colour)];
@@ -82,7 +93,7 @@ impl Dashboard {
     }
 }
 
-fn asked(question: Question, name: &str) -> (String, &'static str, &'static str) {
+fn asked(question: &Question, name: &str) -> (String, &'static str, &'static str) {
     match question {
         Question::SignOut => (
             format!(" Sign out of {name}? "),
@@ -93,6 +104,11 @@ fn asked(question: Question, name: &str) -> (String, &'static str, &'static str)
             format!(" Remove {name}? "),
             "It signs out and goes to the Trash.",
             "y remove   any other key cancels",
+        ),
+        Question::Ungroup(group) => (
+            format!(" Forget the group {group}? "),
+            "Sessions no longer get its folders. The folders stay.",
+            "y forget   any other key cancels",
         ),
     }
 }
@@ -111,6 +127,10 @@ fn wanted(field: Field, name: &str) -> (String, &'static str) {
         Field::Servers => (
             format!(" MCP servers of {name} while confined "),
             "enter save   esc cancel   any, none or their names",
+        ),
+        Field::NewGroup => (
+            format!(" Name of the new group of {name} "),
+            "enter choose its folders   esc cancel",
         ),
         Field::NewProfile => (
             " Name of the new profile ".into(),

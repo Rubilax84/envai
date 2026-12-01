@@ -104,6 +104,7 @@ nor where it could let itself out: among envai's own files or in a profile.
 | `logout [profile]` | sign out |
 | `status [profile]` | one profile closely |
 | `config [key] [value]` | show or change settings; `--profile` for another one |
+| `group [name] [folders]` | folders that belong together, for the sessions in one of them |
 | `update [profile]` | its newest Claude, or the same one repaired; `--to 2.1.330` for that one |
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `upgrade` | the newest envai itself, brought the way this one came |
@@ -163,9 +164,20 @@ the base disappears, Claude does not start without its requirements.
 
 The `usual` channel follows the `claude` you have without envai. Lists are comma
 separated: `envai config allow-edit ~/work/api,~/work/web`. In the dashboard `f`
-gives folders without typing, `w` names the sites
-and `m` the MCP servers. `envai config` names the variables and hides their
+gives folders without typing, `g` makes groups of them, `w` names the sites and
+`m` the MCP servers. `envai config` names the variables and hides their
 values; `envai config env` tells them.
+
+`allow-edit` and `allow-read` are for every session of the profile. A group is
+for the sessions in it:
+
+```
+envai group backend ~/work/api ~/work/web ~/work/proto --read ~/work/docs
+```
+
+A confined session that starts in one of the three may change them all and read
+the docs; one that starts elsewhere gets nothing of it. The same command with
+other folders replaces them, `--remove` forgets the group.
 
 ## How it works
 
@@ -224,7 +236,9 @@ profile gets no files.
   The base, the `allow-read` folders and a profile inside the folder are not
   Claude's to change, by a command or by its editor. The `allow-edit` folders
   are its own as the session's folder is. The lists are the profile's, one for
-  all its sessions, and the folder a session is in may be on them. A folder to
+  all its sessions, and the folder a session is in may be on them; a group's
+  count in and under its folders to edit, beside the profile's, and of two
+  rights to a folder the wider holds. A folder to
   read that holds one to edit, or the session's, opens the folders beside them
   that were there at the start; one to read inside a folder to edit stays as it
   is. Commands cannot change what others start in those folders: git's hooks and

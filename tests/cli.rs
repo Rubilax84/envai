@@ -1365,6 +1365,99 @@ fn a_profile_that_came_into_a_folder_later_is_seen_at_the_start() {
     fs::remove_dir(passing(&there)).expect("its place in /tmp");
 }
 
+#[test]
+fn a_group_is_made_shown_replaced_and_removed() {
+    let cli = Cli::new();
+    let nest = cli.made("client");
+    for dir in ["api", "web", "docs", "w"] {
+        cli.dir(dir);
+    }
+    let group = |args: &[&str]| {
+        let all = [&["group", "--profile", "client"], args].concat();
+        cli.run("w", &all)
+    };
+    let ok = |args: &[&str], said: &str| assert_eq!(group(args), (true, said.into()), "{args:?}");
+    let no = |args: &[&str], why: &str| {
+        let (ok, said) = group(args);
+        assert!(!ok && said.contains(why), "{args:?} {said}");
+    };
+    ok(
+        &[],
+        "No groups yet. Make one: envai group <name> <folders>\n",
+    );
+    no(
+        &["back"],
+        "there is no group 'back'. Make it: envai group back <folders>",
+    );
+    no(&["back", "--remove"], "there is no group 'back'");
+    no(
+        &["back", "--read", "~/docs"],
+        "a group needs a folder to edit",
+    );
+    no(&["back", "~/gone"], "there is no folder ~/gone");
+    no(&["a b", "~/api"], "'a b' is not one");
+    no(&["back", "~/api", "--remove"], "cannot be used with");
+    ok(
+        &["back", "~/api", "--read", "~/docs"],
+        "back: ~/api; to read ~/docs\nIt counts once confine is on\n",
+    );
+    assert!(
+        cli.run("w", &["config", "--profile", "client", "confine", "on"])
+            .0
+    );
+    ok(&["back", "~/api", "../web"], "back: ~/api, ~/web\n");
+    ok(&["docs", "~/docs"], "docs: ~/docs\n");
+    ok(&[], "back: ~/api, ~/web\ndocs: ~/docs\n");
+    ok(&["back"], "back: ~/api, ~/web\n");
+    let (_, all) = cli.run("w", &["config", "--profile", "client"]);
+    assert!(all.contains("  group back: ~/api, ~/web\n"), "{all}");
+    let (_, status) = cli.run("w", &["status", "client"]);
+    let facts = "Groups    back: ~/api, ~/web\n";
+    assert!(status.contains(facts), "{status}");
+    let (_, why) = cli.run("api", &["why", "--profile", "client", "~/web"]);
+    assert!(why.contains("may change it: ~/web, in group back"), "{why}");
+    ok(
+        &["back", "--remove"],
+        "The group back is gone, its folders stay\n",
+    );
+    ok(&[], "docs: ~/docs\n");
+    let there = Nest::on_profile(&cli.dir("w"), &nest.profile(), &cli.world.paths);
+    fs::remove_dir(passing(&there)).expect("the login was asked about");
+}
+
+/// The doors are watched in a group as well, and where it counts.
+#[test]
+fn a_group_opens_no_door() {
+    let cli = Cli::new();
+    let nest = cli.made("client");
+    for dir in ["projects", "api", "w"] {
+        cli.dir(dir);
+    }
+    let client = |dir: &str, args: &[&str]| {
+        let all = [&[args[0], "--profile", "client"], &args[1..]].concat();
+        cli.run(dir, &all)
+    };
+    let (ok, said) = client("w", &["group", "back", "~/api", "~/.config"]);
+    assert!(!ok && said.contains("let itself out"), "{said}");
+    assert!(client("w", &["group"]).1.contains("No groups yet"));
+    assert!(client("w", &["group", "back", "~/projects", "~/api"]).0);
+    assert!(client("w", &["config", "confine", "on"]).0);
+    assert!(client("api", &["run", "where"]).0);
+    let late = Nest::on_profile(&cli.dir("w"), &cli.dir("projects/late"), &cli.world.paths);
+    cli.shared(late.profile(), "late");
+    let (ok, said) = client("api", &["run", "where"]);
+    assert!(
+        !ok && said.contains("could change ~/projects/late"),
+        "{said}"
+    );
+    assert!(said.contains("envai group --profile client back"), "{said}");
+    assert!(client("w", &["run", "where"]).0, "it does not count there");
+    for dir in ["api", "w"] {
+        let there = Nest::on_profile(&cli.dir(dir), &nest.profile(), &cli.world.paths);
+        fs::remove_dir(passing(&there)).expect("its place in /tmp");
+    }
+}
+
 /// A profile in an `.envai` is shut wherever it lies, so its folder may be
 /// given.
 #[test]
@@ -1518,7 +1611,7 @@ fn why_says_what_a_confined_claude_may_and_what_decides() {
             "~/.ssh/id  work in ~/app
   ✗ Claude's tools may not read it: outside the folders it works in
   ✗ its commands may not read it: your home is shut
-  A folder is opened by allow-read, and to change it by allow-edit
+  A folder is opened by allow-read or allow-edit, or by a group
 ",
         ),
     ] {

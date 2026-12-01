@@ -17,12 +17,14 @@ pub struct Picker {
     pub(super) rows: Vec<PathBuf>,
     pub(super) selected: usize,
     home: PathBuf,
+    /// Whose they are, when not the profile's own.
+    pub(super) group: Option<String>,
 }
 
 /// What a key came to.
 pub(super) enum Picked {
     Going(Picker),
-    Kept(Folders),
+    Kept(Picker),
     Dropped,
 }
 
@@ -42,15 +44,23 @@ impl Picker {
             rows: Vec::new(),
             selected: 0,
             home: home.to_path_buf(),
+            group: None,
         };
         picker.look_into(dir, here);
         picker
     }
 
+    pub(super) fn of_group(self, name: &str) -> Self {
+        Self {
+            group: Some(name.into()),
+            ..self
+        }
+    }
+
     pub(super) fn press(mut self, key: KeyCode) -> Picked {
         match key {
             KeyCode::Esc | KeyCode::Char('q') => return Picked::Dropped,
-            KeyCode::Enter => return Picked::Kept(self.folders),
+            KeyCode::Enter => return Picked::Kept(self),
             KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
             KeyCode::Down | KeyCode::Char('j') => {
                 self.selected = (self.selected + 1).min(self.rows.len() - 1);

@@ -20,7 +20,7 @@ pub fn exec(app: &App, profile: Option<&str>, args: &[OsString]) -> Result<()> {
         return Err(usual(&app.cwd).args(args).exec()).context("cannot start Claude");
     }
     let nest = app.target(profile)?;
-    refuse_to_hold(app, &nest)?;
+    refuse_to_hold(app, &nest, &app.cwd)?;
     let mut launch = ready(app, &nest, &app.cwd, args)?;
     warn_of(&launch);
     Err(launch.command.exec()).context("cannot start Claude")
@@ -33,7 +33,7 @@ pub fn usual(cwd: &Path) -> Command {
     claude
 }
 
-fn refuse_to_hold(app: &App, nest: &Nest) -> Result<()> {
+fn refuse_to_hold(app: &App, nest: &Nest, cwd: &Path) -> Result<()> {
     let config = app.record(nest)?.config;
     if !config.confine {
         return Ok(());
@@ -46,7 +46,7 @@ fn refuse_to_hold(app: &App, nest: &Nest) -> Result<()> {
         let door = tilde(&door, app.home());
         format!("from {folder} it could change {door} and let itself out")
     } else {
-        return config::refuse_doors(app, nest, &config);
+        return config::refuse_doors(app, nest, &config, cwd);
     };
     bail!(
         "{name} is confined to the folder it starts in, and {why}. \
@@ -57,7 +57,7 @@ fn refuse_to_hold(app: &App, nest: &Nest) -> Result<()> {
 
 /// A session, from which one comes back.
 pub fn session(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<ExitStatus> {
-    refuse_to_hold(app, nest)?;
+    refuse_to_hold(app, nest, cwd)?;
     let mut launch = ready(app, nest, cwd, args)?;
     warn_of(&launch);
     launch.command.status().context("cannot start Claude")

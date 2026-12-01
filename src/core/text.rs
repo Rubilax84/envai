@@ -16,6 +16,12 @@ pub fn printable_lines(text: &str) -> String {
     lines.join("\n")
 }
 
+/// A name that can be typed without quotes.
+pub fn is_plain_name(name: &str) -> bool {
+    let plain = |c: char| c.is_alphanumeric() || "-_.".contains(c);
+    name.chars().count() <= 24 && name.chars().all(plain) && name.starts_with(char::is_alphanumeric)
+}
+
 fn commands(c: char) -> bool {
     let turns =
         matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');

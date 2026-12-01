@@ -6,6 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use envai::core::confine::passing;
+use envai::core::folders::Folders;
 use envai::core::launch::{Launch, passes, prepare};
 use envai::core::nest::Nest;
 use envai::core::registry::Record;
@@ -327,6 +328,32 @@ fn only_a_confined_folder_is_kept_from_opening_doors() {
             .unwrap();
         assert_eq!(dirs.contains(&"/own".into()), opened);
     }
+}
+
+#[test]
+fn a_group_is_told_only_to_the_sessions_in_it() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    record.config.confine = true;
+    let api = world.home.join("api");
+    let group = Folders {
+        read: vec![world.home.join("docs")],
+        edit: vec![nest.root().into(), api.clone()],
+    };
+    record.config.groups.insert("back".into(), group);
+    let told = |record: &Record| {
+        let settings = settings_of(&ready(&world, &nest, record, &[]).unwrap());
+        ["api", "docs"].map(|dir| {
+            let dir = world.home.join(dir).to_str().unwrap().to_owned();
+            let sandbox = settings["sandbox"]["filesystem"].to_string();
+            let edit = settings["permissions"]["additionalDirectories"].to_string();
+            (sandbox.contains(&dir), edit.contains(&dir))
+        })
+    };
+    assert_eq!(told(&record), [(true, true), (true, true)]);
+    let group = record.config.groups.get_mut("back").unwrap();
+    group.edit = vec![api];
+    assert_eq!(told(&record), [(false, false), (false, false)]);
 }
 
 #[test]

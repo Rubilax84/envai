@@ -9,6 +9,7 @@ pub mod doors;
 pub mod folders;
 pub mod fsutil;
 pub mod git;
+pub mod groups;
 pub mod install;
 pub mod isolation;
 pub mod launch;

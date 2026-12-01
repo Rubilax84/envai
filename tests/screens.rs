@@ -342,7 +342,7 @@ fn only_what_would_change_something_is_offered() {
 #[test]
 fn what_does_not_fit_is_a_page_key_away() {
     let mut board = on("work");
-    let text = screen(&board, 110, 12);
+    let text = screen(&board, 110, 13);
     assert!(
         text.contains("◀ you are here") && !text.contains("Parents"),
         "{text}"
@@ -351,42 +351,42 @@ fn what_does_not_fit_is_a_page_key_away() {
     board.press(PageDown);
     board.press(PageDown);
     board.press(PageDown);
-    let text = screen(&board, 110, 12);
+    let text = screen(&board, 110, 13);
     assert!(
         text.contains("Parents") && text.contains("pgup back"),
         "{text}"
     );
     board.press(PageUp);
     assert!(
-        !screen(&board, 110, 12).contains("Parents"),
+        !screen(&board, 110, 13).contains("Parents"),
         "past the end is no further than the end"
     );
     board.press(PageDown);
-    screen(&board, 110, 12);
+    screen(&board, 110, 13);
     board.press(Down);
     board.press(Up);
     assert!(
-        screen(&board, 110, 12).contains("you are here"),
+        screen(&board, 110, 13).contains("you are here"),
         "another profile is read from its top"
     );
     board.press(PageDown);
     board.press(PageDown);
     board.reload(profiles(), here());
     assert!(
-        screen(&board, 110, 12).contains("Parents"),
+        screen(&board, 110, 13).contains("Parents"),
         "the same one stays where it was"
     );
-    let text = screen(&on("work"), 110, 13);
+    let text = screen(&on("work"), 110, 14);
     assert!(text.contains("pgdn 5 more lines"), "{text}");
-    let text = screen(&on("work"), 110, 17);
-    assert!(text.contains("pgdn 1 more line "), "{text}");
     let text = screen(&on("work"), 110, 18);
+    assert!(text.contains("pgdn 1 more line "), "{text}");
+    let text = screen(&on("work"), 110, 19);
     assert!(!text.contains("pgdn") && !text.contains("pgup"), "{text}");
     let first = |height| {
         let text = screen(&on("work"), 110, height);
         text.lines().nth(4).unwrap().contains("work/api")
     };
-    assert!(first(18) && !first(19), "a line of air where there is room");
+    assert!(first(19) && !first(20), "a line of air where there is room");
 }
 
 #[test]
@@ -396,17 +396,17 @@ fn the_list_is_tight_before_it_is_cut_and_says_when_it_is() {
         let cut = |line: &str| line.chars().take(36).collect::<String>() + "\n";
         at(height).lines().map(cut).collect()
     };
-    let airy = list(26);
+    let airy = list(27);
     assert!(
         airy.contains("main@example.com                \n                  "),
         "{airy}"
     );
-    let tight = list(14);
+    let tight = list(15);
     for name in ["main", "work", "new", "lab"] {
         assert!(tight.contains(name), "{name}\n{tight}");
     }
     assert!(!tight.contains('↓'), "{tight}");
-    let cut = list(12);
+    let cut = list(13);
     assert!(cut.contains('↑') && cut.contains('↓'), "{cut}");
 }
 
@@ -1252,12 +1252,12 @@ fn a_value_is_broken_where_its_place_ends() {
     board.profiles[selected].identity.company = Some("abcdefgh ijklmnop".into());
     board.profiles[selected].identity.login = Login::Held;
     let with_place = |place: u16| {
-        let page = screen(&board, place + 13, 30);
+        let page = screen(&board, place + 13, 40);
         page.contains("Company   abcdefgh ijklmnop")
     };
     let first = (17..40).find(|&place| with_place(place)).unwrap();
     assert_eq!(first, 17);
-    let broken = screen(&board, 16 + 13, 30);
+    let broken = screen(&board, 16 + 13, 40);
     assert!(broken.contains("│ Company   abcdefgh "), "{broken}");
     assert!(broken.contains("│           ijklmnop"), "{broken}");
     let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();

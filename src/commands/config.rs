@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use anyhow::{Result, bail};
 
 use super::app::App;
@@ -16,6 +18,9 @@ pub fn run(app: &App, nest: Nest, key: Option<String>, value: Option<String>) ->
         (None, _) => {
             println!("{}", report::heading(&app.name(&nest)?, &nest, app.home()));
             println!("{}", report::settings(&record.config, app.home()));
+            for (name, folders) in &record.config.groups {
+                println!("  group {}", report::group(name, folders, app.home()));
+            }
         }
         (Some(key), None) => println!("{}", record.config.get(Key::parse(&key)?, app.home())),
         (Some(key), Some(value)) => {
@@ -50,7 +55,7 @@ pub fn give(app: &App, nest: &Nest, folders: Folders) -> Result<NestConfig> {
 
 fn keep(app: &App, nest: &Nest, config: NestConfig) -> Result<NestConfig> {
     if config.allow_edit != app.record(nest)?.config.allow_edit {
-        refuse_doors(app, nest, &config)?;
+        refuse_own_doors(app, nest, &config)?;
     }
     if config.allow_mcp != app.record(nest)?.config.allow_mcp {
         refuse_unknown(app, nest, &config)?;
@@ -82,16 +87,33 @@ fn refuse_unknown(app: &App, nest: &Nest, config: &NestConfig) -> Result<()> {
 
 /// Asked again at every start: a profile may have come into a folder since it
 /// was given.
-pub fn refuse_doors(app: &App, nest: &Nest, config: &NestConfig) -> Result<()> {
+pub fn refuse_doors(app: &App, nest: &Nest, config: &NestConfig, cwd: &Path) -> Result<()> {
+    refuse_own_doors(app, nest, config)?;
+    for (group, folders) in config.groups_of(cwd) {
+        refuse_group_doors(app, nest, group, folders)?;
+    }
+    Ok(())
+}
+
+fn refuse_own_doors(app: &App, nest: &Nest, config: &NestConfig) -> Result<()> {
+    let fix = format!("envai config --profile {} allow-edit", app.name(nest)?);
+    refuse(app, &config.allow_edit, &fix)
+}
+
+pub fn refuse_group_doors(app: &App, nest: &Nest, group: &str, folders: &Folders) -> Result<()> {
+    let fix = format!("envai group --profile {} {group}", app.name(nest)?);
+    refuse(app, &folders.edit, &fix)
+}
+
+fn refuse(app: &App, edit: &[PathBuf], fix: &str) -> Result<()> {
     let doors = app.doors()?;
-    for dir in &config.allow_edit {
+    for dir in edit {
         if let Some(door) = doors.in_reach(dir) {
             bail!(
                 "with {} to edit, Claude could change {} and let itself out. \
-                 Name the folders it works in: envai config --profile {name} allow-edit",
+                 Name the folders it works in: {fix}",
                 tilde(dir, app.home()),
                 tilde(&door, app.home()),
-                name = app.name(nest)?,
             )
         }
     }

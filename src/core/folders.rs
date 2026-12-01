@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
+
 use super::config::NestConfig;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -11,8 +13,9 @@ pub enum Right {
     Edit,
 }
 
-/// The two lists of a profile, as one thing.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// The two lists of a profile, or of a group, as one thing.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Folders {
     pub read: Vec<PathBuf>,
     pub edit: Vec<PathBuf>,
@@ -44,6 +47,18 @@ impl Folders {
     pub fn inherited<'a>(&self, dir: &'a Path) -> Option<(Right, &'a Path)> {
         let mut above = dir.ancestors().skip(1);
         above.find_map(|above| Some((self.given(above)?, above)))
+    }
+
+    /// Of two rights to a folder the wider holds.
+    pub fn add(&mut self, more: &Folders) {
+        for dir in &more.edit {
+            self.give(dir, Some(Right::Edit));
+        }
+        for dir in &more.read {
+            if self.given(dir).is_none() {
+                self.give(dir, Some(Right::Read));
+            }
+        }
     }
 
     pub fn give(&mut self, dir: &Path, right: Option<Right>) {

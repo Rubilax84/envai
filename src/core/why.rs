@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::config::NestConfig;
 use super::confine::{self, CREDENTIALS, GIT, SHUT_BY_SANDBOX, STARTED};
+use super::folders::Folders;
 use super::isolation;
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
@@ -17,6 +18,8 @@ pub enum Reason {
     Here,
     AllowEdit(PathBuf),
     AllowRead(PathBuf),
+    /// A group the session is in gives the folder.
+    Group(String, PathBuf),
     Base,
     Profile,
     /// git, editors or the next Claude start it, without the walls.
@@ -51,7 +54,8 @@ pub struct Answer {
 
 /// `path` under its real name, for a session in `cwd`.
 pub fn explain(path: &Path, nest: &Nest, config: &NestConfig, paths: &Paths, cwd: &Path) -> Answer {
-    let settings = isolation::settings(nest, config, paths);
+    let told = config.in_folder(cwd);
+    let settings = isolation::settings(nest, &told, paths);
     let judge = Judge {
         path,
         nest,
@@ -131,10 +135,12 @@ impl Judge<'_> {
             Reason::Here
         } else if self.config.allow_edit.iter().any(|dir| is(dir)) {
             Reason::AllowEdit(place.into())
+        } else if let Some(given) = self.group_giving(&is, |group| &group.edit) {
+            given
         } else if self.config.base.as_deref().is_some_and(is) {
             Reason::Base
-        } else if let Some(dir) = self.opened_to_read(place) {
-            Reason::AllowRead(dir)
+        } else if let Some(opened) = self.opened_to_read(place) {
+            opened
         } else if is_started(place) {
             Reason::Started
         } else if CREDENTIALS
@@ -153,10 +159,26 @@ impl Judge<'_> {
 
     /// The folder itself, or the one it was opened with: the folders beside
     /// those Claude works in stand for the one that holds them.
-    fn opened_to_read(&self, place: &Path) -> Option<PathBuf> {
+    fn opened_to_read(&self, place: &Path) -> Option<Reason> {
+        if is_started(place) {
+            return None;
+        }
+        let holds = |dir: &Path| place.starts_with(dir);
         let mut opened = self.config.allow_read.iter();
-        let dir = opened.find(|dir| place.starts_with(dir))?;
-        (!is_started(place)).then(|| dir.clone())
+        let own = opened.find(|dir| holds(dir)).cloned();
+        own.map(Reason::AllowRead)
+            .or_else(|| self.group_giving(&holds, |group| &group.read))
+    }
+
+    fn group_giving(
+        &self,
+        fits: &dyn Fn(&Path) -> bool,
+        list: fn(&Folders) -> &Vec<PathBuf>,
+    ) -> Option<Reason> {
+        self.config.groups_of(self.cwd).find_map(|(name, group)| {
+            let dir = list(group).iter().find(|dir| fits(dir))?;
+            Some(Reason::Group(name.into(), dir.clone()))
+        })
     }
 }
 

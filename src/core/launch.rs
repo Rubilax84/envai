@@ -63,28 +63,28 @@ pub fn prepare(
         Integrity::Untouched => None,
         Integrity::Moved(stamp) => Some(stamp),
     };
-    let shadowed = sync_base(nest, &record.config, paths)?;
-    let all: Vec<OsString> = record
-        .config
+    let config = record.config.in_folder(cwd);
+    let shadowed = sync_base(nest, &config, paths)?;
+    let all: Vec<OsString> = config
         .args
         .iter()
         .map(OsString::from)
         .chain(args.iter().cloned())
         .collect();
     let (rest, own_settings) = take_settings(&all)?;
-    let settings = write_settings(nest, &record.config, paths, cwd, own_settings)?;
+    let settings = write_settings(nest, &config, paths, cwd, own_settings)?;
 
     let mut command = Command::new(nest.binary());
     command.arg("--settings").arg(settings);
     if let Some(sources) = isolation::sources(cwd, paths) {
         command.arg("--setting-sources").arg(sources);
     }
-    let taken = servers::take(nest, &record.config, paths, cwd)?;
+    let taken = servers::take(nest, &config, paths, cwd)?;
     command.args(taken.args);
     command.args(rest);
     command.current_dir(cwd);
-    apply_env(&mut command, nest, &record.config, outer_env);
-    if record.config.confine {
+    apply_env(&mut command, nest, &config, outer_env);
+    if config.confine {
         let place = confine::passing(nest);
         own_dir(&place, fs::metadata(&paths.home)?.uid())?;
         command.env(TEMP_DIR_VAR, place);

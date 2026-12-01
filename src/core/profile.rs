@@ -8,6 +8,7 @@ use anyhow::{Context, Result, bail};
 
 use super::claude::{self, Identity, Logins};
 use super::direnv;
+use super::groups::checked_name;
 use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::{Record, Registry};
@@ -124,11 +125,7 @@ impl Profiles {
 
     /// A name that can be typed without quotes and is not taken.
     pub fn check_new_name(&self, name: &str) -> Result<()> {
-        let plain = |c: char| c.is_alphanumeric() || "-_.".contains(c);
-        let fits = !name.is_empty() && name.chars().count() <= 24 && name.chars().all(plain);
-        if !fits || !name.starts_with(char::is_alphanumeric) {
-            bail!("a name is up to 24 letters, digits, dots and dashes, and '{name}' is not one")
-        }
+        checked_name(name)?;
         if self.list.iter().any(|profile| profile.name == name) {
             bail!("there is already a profile '{name}'")
         }
