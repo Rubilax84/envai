@@ -174,7 +174,7 @@ fn confinement_seals_every_way_out() {
     assert!(open.get("sandbox").is_none(), "only where it was asked for");
     let deny = permissions["deny"].as_array().unwrap().iter();
     let of_git = |rule: &&Value| rule.as_str().unwrap().contains("/.git/");
-    assert_eq!(deny.filter(|rule| !of_git(rule)).count(), 10);
+    assert_eq!(deny.filter(|rule| !of_git(rule)).count(), 13);
 }
 
 #[test]

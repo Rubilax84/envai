@@ -106,7 +106,7 @@ fn opened_in(world: &World, read: &[&str], edit: &[&str], place: &str) -> Opened
         let prefix = format!("{}/", world.home.display());
         let all = list.as_array().unwrap().iter();
         let names = all.map(|item| item.as_str().unwrap().replace(&prefix, ""));
-        let foreign = ["/**/", ".config", "/.git/", "/.envai"];
+        let foreign = ["/**/", ".config", "/.git/", "/.claude/", "/.envai"];
         let ours = names.filter(|name| name.contains(place));
         ours.filter(|name| !foreign.iter().any(|part| name.contains(part)))
             .collect()
@@ -282,12 +282,17 @@ fn what_others_start_is_shut_to_commands_in_every_folder_of_claudes() {
         "api/.git/commondir",
         "api/lib/.git/hooks",
         "api/lib/.envai",
+        "app/.git/hooks",
+        "app/.claude/settings.json",
+        "api/.claude/skills",
+        "api/lib/.claude/settings.local.json",
     ] {
         assert!(has(&format!("work/{name}")), "{name} in full");
     }
     for name in [
-        "app/.git/hooks",
         "api/.vscode",
+        "api/new/.claude/settings.json",
+        "api/lib/deep/.claude/settings.json",
         "api/new/.git/hooks",
         "api/lib/deep/.git/hooks",
         "api/.git",
@@ -329,7 +334,7 @@ fn a_git_that_is_a_file_is_shut_to_commands_and_to_the_editors() {
 
 /// Where nothing is asked, nothing else stops an editor.
 #[test]
-fn what_git_starts_is_shut_to_the_editors() {
+fn what_git_and_the_next_claude_start_is_shut_to_the_editors() {
     let world = World::new();
     let config = lists(&world, &[], &["work/api"]);
     let deny = denied_by(&shared_nest(&world), &world, &config);
@@ -341,7 +346,16 @@ fn what_git_starts_is_shut_to_the_editors() {
         for name in ["commondir", "config", "hooks", "modules/**/hooks"] {
             assert!(has(&format!(".git/{name}")), "{dir} {name}");
         }
-        assert!(!has(".git") && !has(".vscode") && !has(".claude/skills"));
+        for name in [
+            ".mcp.json",
+            ".claude/settings.json",
+            ".claude/settings.local.json",
+        ] {
+            assert!(has(name), "{dir} {name}");
+        }
+        for name in [".git", ".vscode", ".idea", ".claude", ".claude/skills"] {
+            assert!(!has(name), "{dir} {name}");
+        }
     }
 }
 
@@ -360,7 +374,7 @@ fn the_profile_of_any_folder_inside_is_shut_to_the_editors() {
     }
     let profiles = deny
         .iter()
-        .filter(|rule| !rule.as_str().unwrap().contains("/.git/"));
+        .filter(|rule| rule.as_str().unwrap().contains("/.envai/"));
     assert_eq!(profiles.count(), 6);
 }
 

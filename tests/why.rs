@@ -140,6 +140,21 @@ fn every_kind_of_place_has_its_answer_and_its_reason() {
             [api(), Started, api(), Started],
         ),
         (
+            "work/app/.claude/settings.local.json",
+            ONLY_READ,
+            [Here, Started, Here, Started],
+        ),
+        (
+            "api/lib/.mcp.json",
+            ONLY_READ,
+            [api(), Started, api(), Started],
+        ),
+        (
+            "work/app/.claude/skills/one",
+            NOT_BY_COMMANDS,
+            [Here, Here, Here, Started],
+        ),
+        (
             "work/app/.vscode/tasks.json",
             NOT_BY_COMMANDS,
             [Here, Here, Here, Started],

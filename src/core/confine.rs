@@ -98,6 +98,13 @@ pub(super) const SHUT_BY_SANDBOX: [&str; 14] = [
     ".zshrc",
 ];
 
+/// What the next Claude starts unasked: hooks and servers.
+const OF_SETTINGS: [&str; 3] = [
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".mcp.json",
+];
+
 /// Of a worktree or a submodule it is a file, and says where git goes.
 pub(super) const GIT: &str = ".git";
 
@@ -213,16 +220,16 @@ pub fn passing(nest: &Nest) -> PathBuf {
 
 /// The sandbox holds the commands; this holds the tools that edit files. They
 /// may edit what they may read unless told, and a profile inside the folder
-/// has hooks and plugins, which run outside the walls. So do git's: nobody
-/// edits those by hand, and where nothing is asked nothing else stops a tool.
+/// has hooks and plugins, which run outside the walls. So do those of git and
+/// of the settings, and where nothing is asked nothing else stops a tool.
 fn unchangeable(nest: &Nest, config: &NestConfig, shared: &[PathBuf]) -> Vec<String> {
     let profile = holds_profile(nest, config).then(|| nest.profile());
     let whole = shared.iter().chain(&profile).map(|dir| escape(dir));
     let inside = own(nest, config).into_iter().flat_map(|dir| {
         let of_git = STARTED.iter().filter(|name| name.starts_with(".git/"));
-        let of_git = of_git.map(|name| name.to_string());
+        let started = of_git.chain(&OF_SETTINGS).map(|name| name.to_string());
         let profiles = PROFILES.map(|name| format!("{name}/**"));
-        let anywhere = profiles.into_iter().chain(of_git);
+        let anywhere = profiles.into_iter().chain(started);
         let files = git_files(dir);
         let files: Vec<_> = files.iter().map(|file| escape(file)).collect();
         let dir = escape(dir);
@@ -240,11 +247,18 @@ fn unchangeable(nest: &Nest, config: &NestConfig, shared: &[PathBuf]) -> Vec<Str
 /// A pattern stops a write and not the renaming of the folder around it, and
 /// a name in full stops both. What is there is told by its name, here and one
 /// folder down: a name of what is not would keep builds from removing theirs.
+/// Builds remove neither the folder itself nor a repository in it. There the
+/// folders of git and of Claude are told before they come, or one made under
+/// another name could take theirs with all that is in it.
 fn started_in(dir: &Path) -> Vec<PathBuf> {
     let names = || STARTED.iter().chain([&NEST_DIR]);
     let anywhere = names().map(|name| dir.join("**").join(name));
     let there = near(dir).into_iter().flat_map(|place| {
-        let there = names().filter(|name| !name.contains('*') && is_begun(&place, name));
+        let stays = place == dir || place.join(GIT).exists();
+        let there = names().filter(|name| {
+            let is_told = stays && name.contains('/') || is_begun(&place, name);
+            is_told && !name.contains('*')
+        });
         let there: Vec<_> = there.map(|name| place.join(name)).collect();
         there
     });

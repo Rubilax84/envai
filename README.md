@@ -226,21 +226,23 @@ profile gets no files.
   read that holds one to edit, or the session's, opens the folders beside them
   that were there at the start; one to read inside a folder to edit stays as it
   is. Commands cannot change what others start in those folders: git's hooks and
-  settings, those of worktrees and submodules too, the editors' and Claude's own,
-  and the profile of any folder. Claude's editor cannot change git's and the
-  profiles; the rest it may, after asking, and in `bypassPermissions` without. A
+  settings, those of worktrees and submodules too, the editors' and Claude's
+  own, and the profile of any folder. Claude's editor cannot change git's, the
+  profiles, `.mcp.json` and Claude's `settings.json` and `settings.local.json`;
+  the rest it may, after asking, and in `bypassPermissions` without. A
   repository a command makes anew, or one that lies deeper than one folder down,
-  can be given hooks by moving its `.git`. Claude's sandbox shuts some more by
-  itself, `git clone`, `git init` and `git worktree add` among it: do those outside. What Claude writes in passing goes to
-  a place of the folder's own instead of the one all sessions share. With
-  `allow-net`, commands reach the sites it names and no others: `github.com` is
-  that one alone, `*.github.com` what is under it. WebFetch and WebSearch go past
-  the sandbox, so they are off. Sites that the base, the project or your own
-  `--settings` allow do not count, those in the profile's own settings do. With
-  `allow-mcp`, Claude is handed the servers it names, as you added them to the
-  profile, and looks for no others: not those of the project, of plugins or
-  agents, whatever they are called, nor your connectors and Chrome. An
-  `--mcp-config` you pass counts too. Memory and
+  can be given hooks by moving its `.git`, and a folder in them that is no
+  repository by moving a `.claude` into it. Claude's sandbox shuts some more by
+  itself, `git clone`, `git init` and `git worktree add` among it: do those
+  outside. What Claude writes in passing goes to a place of the folder's own
+  instead of the one all sessions share. With `allow-net`, commands reach the
+  sites it names and no others: `github.com` is that one alone, `*.github.com`
+  what is under it. WebFetch and WebSearch go past the sandbox, so they are off.
+  Sites that the base, the project or your own `--settings` allow do not count,
+  those in the profile's own settings do. With `allow-mcp`, Claude is handed the
+  servers it names, as you added them to the profile, and looks for no others:
+  not those of the project, of plugins or agents, whatever they are called, nor
+  your connectors and Chrome. An `--mcp-config` you pass counts too. Memory and
   plans of a profile inside the folder are kept in `.envai/memory` and
   `.claude/plans`.
 
