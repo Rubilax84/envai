@@ -59,7 +59,7 @@ const CREDENTIALS: [&str; 4] = [
 
 /// What others start without the walls: git, editors, the next Claude. It
 /// shuts these to commands itself, but only where the session is.
-const STARTED: [&str; 11] = [
+pub(super) const STARTED: [&str; 11] = [
     ".claude/agents",
     ".claude/commands",
     ".claude/hooks",

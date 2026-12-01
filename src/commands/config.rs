@@ -1,9 +1,10 @@
-use anyhow::Result;
+use anyhow::{Result, bail};
 
 use super::app::App;
 use crate::core::base;
 use crate::core::config::{Key, NestConfig};
 use crate::core::folders::Folders;
+use crate::core::fsutil::tilde;
 use crate::core::isolation;
 use crate::core::nest::Nest;
 use crate::ui::report;
@@ -47,12 +48,33 @@ pub fn give(app: &App, nest: &Nest, folders: Folders) -> Result<NestConfig> {
 }
 
 fn keep(app: &App, nest: &Nest, config: NestConfig) -> Result<NestConfig> {
+    if config.allow_edit != app.record(nest)?.config.allow_edit {
+        refuse_doors(app, nest, &config)?;
+    }
     let kept = config.clone();
     app.change(nest, |record| {
         record.config = kept;
         Ok(())
     })?;
     Ok(config)
+}
+
+/// Asked again at every start: a profile may have come into a folder since it
+/// was given.
+pub fn refuse_doors(app: &App, nest: &Nest, config: &NestConfig) -> Result<()> {
+    let doors = app.doors()?;
+    for dir in &config.allow_edit {
+        if let Some(door) = doors.in_reach(dir) {
+            bail!(
+                "with {} to edit, Claude could change {} and let itself out. \
+                 Name the folders it works in: envai config --profile {name} allow-edit",
+                tilde(dir, app.home()),
+                tilde(&door, app.home()),
+                name = app.name(nest)?,
+            )
+        }
+    }
+    Ok(())
 }
 
 /// What the settings would be, checked and not kept.

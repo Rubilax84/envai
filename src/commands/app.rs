@@ -4,6 +4,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::core::claude::{Keychain, usual_profile};
 use crate::core::config::CONFIG_DIR_VAR;
+use crate::core::doors::Doors;
 use crate::core::install::{AnthropicSignature, Installer};
 use crate::core::nest::Nest;
 use crate::core::paths::Paths;
@@ -117,6 +118,16 @@ impl App {
 
     pub fn profiles(&self) -> Result<Profiles> {
         Ok(Profiles::names(&self.store.load()?, &self.paths))
+    }
+
+    /// What no confined Claude may have in the folders it works in.
+    pub fn doors(&self) -> Result<Doors> {
+        let profiles = self
+            .profiles()?
+            .list
+            .into_iter()
+            .map(|profile| profile.home);
+        Ok(Doors::of(&self.paths.config_dir, profiles))
     }
 
     pub fn profiles_with_accounts(&self) -> Result<Profiles> {

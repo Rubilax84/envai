@@ -1149,6 +1149,7 @@ fn a_confined_claude_does_not_start_in_the_home_folder() {
     for dir in [home.as_path(), home.parent().unwrap()] {
         let (ok, said) = start(dir);
         assert!(!ok && said.contains("client is confined"), "{said}");
+        assert!(said.contains("holds everything you have"), "{said}");
         assert!(said.contains("--profile client confine off"), "{said}");
     }
     assert!(start(&cli.dir("w")).1.contains("profiles/client"));
@@ -1273,4 +1274,106 @@ fn a_confined_profile_is_confined_however_it_is_started() {
     assert!(!ok && said.contains("is confined"), "{said}");
     config("off");
     assert!(!which());
+}
+
+/// Its own list, or another profile's hooks, would let Claude out of its walls.
+#[test]
+fn what_would_let_claude_out_is_not_given_to_edit() {
+    let cli = Cli::new();
+    let work = cli.made("work");
+    cli.by_hand();
+    for dir in ["projects/lab", ".claude-hand/skills", ".config/other"] {
+        cli.dir(dir);
+    }
+    cli.world.write(".claude-other/.claude.json", "{}");
+    let give = |profile: &str, dir: &str| {
+        let args = ["config", "--profile", profile, "allow-edit", dir];
+        cli.run("aside", &args)
+    };
+    let config = "~/.config/envai";
+    for (dir, door) in [
+        ("~/.config", config),
+        (config, config),
+        ("~/.config/envai/profiles", config),
+        ("~/.claude-hand", "~/.claude-hand"),
+        ("~/.claude-hand/skills", "~/.claude-hand"),
+        ("~/projects,~/.claude-other", "~/.claude-other"),
+    ] {
+        let (ok, said) = give("work", dir);
+        assert!(!ok && said.contains("let itself out"), "{dir} {said}");
+        assert!(said.contains(door), "{dir} {said}");
+    }
+    let registry = cli.registry();
+    let kept = &registry.record(&work).unwrap().config.allow_edit;
+    assert!(kept.is_empty(), "nothing is kept of a refused list");
+    for (profile, dir) in [
+        ("work", "~/projects"),
+        ("work", "~/.config/other"),
+        ("work", "none"),
+    ] {
+        let (ok, said) = give(profile, dir);
+        assert!(ok, "{profile} {dir} {said}");
+    }
+    let (ok, said) = give("hand", "~/.claude-hand/skills");
+    assert!(!ok && said.contains("let itself out"), "its own: {said}");
+    let (ok, said) = cli.run("aside", &["config", "--profile", "work", "confine", "on"]);
+    assert!(ok, "{said}");
+}
+
+#[test]
+fn a_confined_claude_does_not_start_where_it_could_let_itself_out() {
+    let cli = Cli::new();
+    cli.made("client");
+    cli.run("w", &["config", "--profile", "client", "confine", "on"]);
+    for dir in [".config", ".claude/skills", "w/.git"] {
+        let (ok, said) = cli.run(dir, &["run", "--profile", "client", "where"]);
+        assert!(!ok && said.contains("client is confined"), "{dir} {said}");
+        assert!(said.contains("let itself out"), "{dir} {said}");
+    }
+    cli.run("w", &["config", "--profile", "client", "confine", "off"]);
+    let (ok, said) = cli.run(".config", &["run", "--profile", "client", "where"]);
+    assert!(ok, "{said}");
+}
+
+/// The folder was an ordinary one when it was given.
+#[test]
+fn a_profile_that_came_into_a_folder_later_is_seen_at_the_start() {
+    let cli = Cli::new();
+    let client = cli.made("client");
+    cli.dir("projects");
+    let config = |key: &str, value: &str| {
+        let args = ["config", "--profile", "client", key, value];
+        assert!(cli.run("w", &args).0, "{key} {value}");
+    };
+    let start = || cli.run("w", &["run", "--profile", "client", "where"]);
+    config("allow-edit", "~/projects");
+    config("confine", "on");
+    assert!(start().0);
+    let world = &cli.world;
+    let late = Nest::on_profile(&cli.dir("w"), &cli.dir("projects/late"), &world.paths);
+    cli.shared(late.profile(), "late");
+    let (ok, said) = start();
+    assert!(
+        !ok && said.contains("could change ~/projects/late"),
+        "{said}"
+    );
+    assert!(said.contains("--profile client allow-edit"), "{said}");
+    config("channel", "2.1.330");
+    config("allow-edit", "none");
+    assert!(start().0);
+    let there = Nest::on_profile(&cli.dir("w"), &client.profile(), &world.paths);
+    fs::remove_dir(passing(&there)).expect("its place in /tmp");
+}
+
+/// A profile in an `.envai` is shut wherever it lies, so its folder may be
+/// given.
+#[test]
+fn a_folder_with_a_login_of_its_own_can_be_given_to_edit() {
+    let cli = Cli::new();
+    cli.made("work");
+    let root = cli.nest.root().to_path_buf();
+    assert!(cli.nest.profile().starts_with(&root));
+    let dir = root.to_str().unwrap();
+    let (ok, said) = cli.run("aside", &["config", "--profile", "work", "allow-edit", dir]);
+    assert!(ok, "{said}");
 }

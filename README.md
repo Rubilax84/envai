@@ -85,7 +85,8 @@ nearest one above it that was told, or that has a login of its own; then
 `envai` alone opens the dashboard, where all of this is one key away. Opened in
 your home folder, it offers the profile's own folders to start Claude in: Claude
 asks to trust the home folder at every start, and any other folder once. A
-confined profile does not start in the home folder, which holds everything else.
+confined profile does not start in the home folder, which holds everything else,
+nor where it could let itself out: among envai's own files or in a profile.
 
 | Command | What it does |
 | --- | --- |

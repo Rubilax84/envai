@@ -6,7 +6,7 @@ use std::process::{Command, ExitStatus};
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
-use super::update;
+use super::{config, update};
 use crate::core::config::CONFIG_DIR_VAR;
 use crate::core::confine;
 use crate::core::fsutil::tilde;
@@ -20,7 +20,7 @@ pub fn exec(app: &App, profile: Option<&str>, args: &[OsString]) -> Result<()> {
         return Err(usual(&app.cwd).args(args).exec()).context("cannot start Claude");
     }
     let nest = app.target(profile)?;
-    refuse_all_of_home(app, &nest)?;
+    refuse_to_hold(app, &nest)?;
     update::make_ready(app, &nest)?;
     let mut launch = prepare(app, &nest, &app.cwd, args)?;
     for name in &launch.shadowed {
@@ -36,22 +36,31 @@ pub fn usual(cwd: &Path) -> Command {
     claude
 }
 
-fn refuse_all_of_home(app: &App, nest: &Nest) -> Result<()> {
-    let root = nest.root();
-    if !app.record(nest)?.config.confine || confine::can_hold(root, app.home()) {
+fn refuse_to_hold(app: &App, nest: &Nest) -> Result<()> {
+    let config = app.record(nest)?.config;
+    if !config.confine {
         return Ok(());
     }
+    let root = nest.root();
+    let folder = tilde(root, app.home());
+    let why = if !confine::can_hold(root, app.home()) {
+        format!("{folder} holds everything you have")
+    } else if let Some(door) = app.doors()?.in_reach(root) {
+        let door = tilde(&door, app.home());
+        format!("from {folder} it could change {door} and let itself out")
+    } else {
+        return config::refuse_doors(app, nest, &config);
+    };
     bail!(
-        "{name} is confined to the folder it starts in, and {} holds everything you have. \
+        "{name} is confined to the folder it starts in, and {why}. \
          Start it in a project, or run envai config --profile {name} confine off",
-        tilde(root, app.home()),
         name = app.name(nest)?,
     )
 }
 
 /// A session, from which one comes back.
 pub fn session(app: &App, nest: &Nest, cwd: &Path) -> Result<ExitStatus> {
-    refuse_all_of_home(app, nest)?;
+    refuse_to_hold(app, nest)?;
     spawn(app, nest, cwd, &[])
 }
 

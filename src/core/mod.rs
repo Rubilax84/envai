@@ -5,6 +5,7 @@ pub mod config;
 pub mod confine;
 pub mod direnv;
 pub mod doctor;
+pub mod doors;
 pub mod folders;
 pub mod fsutil;
 pub mod git;
