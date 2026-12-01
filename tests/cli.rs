@@ -7,6 +7,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use envai::core::confine::passing;
 use envai::core::nest::Nest;
 use envai::core::registry::{Record, Registry, RegistryStore};
 use serde_json::Value;
@@ -1158,9 +1159,12 @@ fn a_confined_claude_does_not_start_in_the_home_folder() {
         "{}",
         status.1
     );
+    for dir in [cli.dir("w"), cli.dir("w/in"), home.clone()] {
+        let there = Nest::on_profile(&dir, &client.profile(), &cli.world.paths);
+        fs::remove_dir(passing(&there)).expect("its place in /tmp");
+    }
     confine("off");
     assert!(start(home).0);
-    drop(client);
 }
 
 #[test]
