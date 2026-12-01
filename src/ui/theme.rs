@@ -1,21 +1,37 @@
 use cliclack::{Theme, ThemeState};
 use console::{Style, style};
 
-/// Three colours with a meaning each: straw leads the eye, moss is well,
-/// clay is wrong. Everything else is the terminal's own foreground.
-pub const STRAW: u8 = 179;
-pub const MOSS: u8 = 108;
-pub const CLAY: u8 = 167;
+use super::palette::{self, hue};
+use crate::core::text::printable_lines;
 
-struct NestTheme;
+pub struct NestTheme;
 
 impl Theme for NestTheme {
     fn bar_color(&self, state: &ThemeState) -> Style {
         match state {
-            ThemeState::Active => Style::new().color256(STRAW),
-            ThemeState::Error(_) => Style::new().color256(CLAY),
+            ThemeState::Active => Style::new().color256(palette::current().straw),
+            ThemeState::Error(_) => Style::new().color256(palette::current().clay),
             _ => Style::new().dim(),
         }
+    }
+
+    /// The ones not chosen yet are read to choose by, so they are not dim.
+    fn radio_item(&self, state: &ThemeState, selected: bool, label: &str, hint: &str) -> String {
+        let asking = matches!(state, ThemeState::Active | ThemeState::Error(_));
+        if !asking && !selected {
+            return String::new();
+        }
+        let radio = self.radio_symbol(state, selected);
+        let gap = if radio.is_empty() { "" } else { " " };
+        let label = match selected {
+            true => self.input_style(state).apply_to(label).to_string(),
+            false => label.to_owned(),
+        };
+        let hint = match asking && selected && !hint.is_empty() {
+            true => dim(format!("  {hint}")),
+            false => String::new(),
+        };
+        format!("{radio}{gap}{label}{hint}")
     }
 
     fn info_symbol(&self) -> String {
@@ -28,9 +44,11 @@ impl Theme for NestTheme {
 
     fn state_symbol_color(&self, state: &ThemeState) -> Style {
         match state {
-            ThemeState::Active => Style::new().color256(STRAW),
-            ThemeState::Submit => Style::new().color256(MOSS),
-            ThemeState::Cancel | ThemeState::Error(_) => Style::new().color256(CLAY),
+            ThemeState::Active => Style::new().color256(palette::current().straw),
+            ThemeState::Submit => Style::new().color256(palette::current().moss),
+            ThemeState::Cancel | ThemeState::Error(_) => {
+                Style::new().color256(palette::current().clay)
+            }
         }
     }
 }
@@ -39,23 +57,15 @@ pub fn install() {
     cliclack::set_theme(NestTheme);
 }
 
-/// Every profile has a colour of its own, the same in each list and in the
-/// dashboard. The order is by how far apart they are, not by the rainbow.
-pub const HUES: [u8; 8] = [75, 215, 114, 176, 80, 204, 222, 141];
-
-pub fn hue(index: usize) -> u8 {
-    HUES[index % HUES.len()]
-}
-
 /// The mark: a nest with an egg for every profile, in its colour.
 fn mark(profiles: usize) -> String {
-    let eggs: String = (0..profiles.min(HUES.len()))
+    let eggs: String = (0..profiles.min(palette::current().hues.len()))
         .map(|index| style("●").color256(hue(index)).to_string())
         .collect();
     format!(
         "{}{eggs}{}",
-        style("╰").color256(STRAW),
-        style("╯").color256(STRAW)
+        style("╰").color256(palette::current().straw),
+        style("╯").color256(palette::current().straw)
     )
 }
 
@@ -73,7 +83,7 @@ pub fn badge(index: usize, text: &str) -> String {
     if console::colors_enabled() {
         style(format!(" {text} "))
             .on_color256(hue(index))
-            .color256(16)
+            .color256(palette::current().ink)
             .bold()
             .to_string()
     } else {
@@ -82,15 +92,15 @@ pub fn badge(index: usize, text: &str) -> String {
 }
 
 pub fn accent(text: impl std::fmt::Display) -> String {
-    style(text).color256(STRAW).to_string()
+    style(text).color256(palette::current().straw).to_string()
 }
 
 pub fn good(text: impl std::fmt::Display) -> String {
-    style(text).color256(MOSS).to_string()
+    style(text).color256(palette::current().moss).to_string()
 }
 
 pub fn bad(text: impl std::fmt::Display) -> String {
-    style(text).color256(CLAY).to_string()
+    style(text).color256(palette::current().clay).to_string()
 }
 
 pub fn dim(text: impl std::fmt::Display) -> String {
@@ -99,8 +109,19 @@ pub fn dim(text: impl std::fmt::Display) -> String {
 
 /// The error first, what caused it under it.
 pub fn print_error(error: &anyhow::Error) {
-    eprintln!("{} {error}", style("✗").color256(CLAY).for_stderr());
-    for cause in error.chain().skip(1) {
-        eprintln!("  {}", style(cause).dim().for_stderr());
+    let mark = style("✗").color256(palette::current().clay).for_stderr();
+    for (n, line) in said(error).into_iter().enumerate() {
+        match n {
+            0 => eprintln!("{mark} {line}"),
+            _ => eprintln!("  {}", style(line).dim().for_stderr()),
+        }
     }
+}
+
+/// The same without colours, and without what others may have put into it.
+pub fn said(error: &anyhow::Error) -> Vec<String> {
+    let chain = error.chain();
+    chain
+        .map(|error| printable_lines(&error.to_string()))
+        .collect()
 }

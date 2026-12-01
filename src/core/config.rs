@@ -82,7 +82,7 @@ impl Key {
             Key::Inherit => "read CLAUDE.md of the parent folders too",
             Key::Env => "NAME=value pairs for Claude, comma separated",
             Key::EnvKeep => "ANTHROPIC_* and CLAUDE_* variables let through",
-            Key::Args => "arguments added to every launch, comma separated",
+            Key::Args => "arguments for every start, comma separated",
         }
     }
 
@@ -96,6 +96,8 @@ impl Key {
         }
     }
 }
+
+const HIDDEN: &str = "hidden";
 
 /// The variable that places the profile. Setting it by hand would point the
 /// folder at another login, which is the one thing this tool prevents.
@@ -119,6 +121,26 @@ impl NestConfig {
             ),
             Key::EnvKeep => join(self.env_keep.iter().cloned()),
             Key::Args => join(self.args.iter().cloned()),
+        }
+    }
+
+    /// The same for a screen somebody may be looking over: the variables by
+    /// their names, for a value can be a token. Asked for by name it is told.
+    pub fn shown(&self, key: Key, home: &Path) -> String {
+        match key {
+            Key::Env if !self.env.is_empty() => {
+                format!("{} (values hidden)", join(self.env.keys().cloned()))
+            }
+            key => self.get(key, home),
+        }
+    }
+
+    /// What a script may be given, without the values of the variables.
+    pub fn without_values(&self) -> Self {
+        let hidden = |name: &String| (name.clone(), HIDDEN.to_owned());
+        Self {
+            env: self.env.keys().map(hidden).collect(),
+            ..self.clone()
         }
     }
 

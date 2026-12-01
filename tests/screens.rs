@@ -8,12 +8,15 @@ use envai::core::config::NestConfig;
 use envai::core::install::{Installed, Stamp};
 use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
-use envai::ui::dashboard::{Action, Dashboard, Field, Here, Mode};
+use envai::ui::dashboard::{Action, Dashboard, Field, Here, Mode, Question};
 use envai::ui::listing::{self, Reason, Starts};
+use envai::ui::palette;
 use envai::ui::report;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
-use ratatui::crossterm::event::KeyCode::{self, Backspace, Char, Down, Enter, Esc, Up};
+use ratatui::crossterm::event::KeyCode::{
+    self, Backspace, Char, Down, Enter, Esc, PageDown, PageUp, Up,
+};
 
 const HOME: &str = "/Users/x";
 
@@ -126,10 +129,6 @@ fn each_key_asks_for_its_action() {
         press("work", Char('s')),
         Some(Action::Default(home("work")))
     );
-    assert_eq!(
-        press("work", Char('l')),
-        Some(Action::SignOut(home("work")))
-    );
     assert_eq!(press("new", Char('l')), Some(Action::SignIn(home("new"))));
     assert_eq!(press("work", Char('c')), confine(true));
     assert_eq!(press("work", Char('z')), None);
@@ -177,7 +176,8 @@ fn a_profile_is_asked_only_for_what_it_can_do() {
     ] {
         let mut board = on(name);
         board.press(Char('x'));
-        assert_eq!(board.mode == Mode::ConfirmRemove, offered, "{name}");
+        let asked = board.mode == Mode::Confirm(Question::Remove);
+        assert_eq!(asked, offered, "{name}");
         assert_eq!(
             screen(&on(name), 110, 26).contains("x remove"),
             offered,
@@ -245,7 +245,7 @@ fn a_name_is_typed_in_a_dialog() {
 fn a_new_profile_and_a_base_are_typed_too() {
     let mut board = on("work");
     board.press(Char('n'));
-    assert!(screen(&board, 100, 24).contains("New profile"));
+    assert!(screen(&board, 100, 24).contains("Name of the new profile"));
     board.press(Char('x'));
     assert_eq!(board.press(Enter), Some(Action::Add("x".into())));
     board.profiles[1].record.as_mut().unwrap().config.base = Some("/Users/x/base".into());
@@ -265,6 +265,277 @@ fn a_new_profile_and_a_base_are_typed_too() {
     empty.press(Char('n'));
     empty.press(Char('y'));
     assert_eq!(empty.press(Enter), Some(Action::Add("y".into())));
+}
+
+#[test]
+fn a_name_is_not_made_of_nothing() {
+    for key in ['n', 'r'] {
+        let mut board = on("new");
+        board.press(Char(key));
+        for _ in 0..9 {
+            board.press(Backspace);
+        }
+        assert_eq!(board.press(Enter), None, "{key}");
+        assert!(
+            matches!(board.mode, Mode::Type(_, _)),
+            "{key}: it still asks"
+        );
+    }
+    let mut base = on("work");
+    base.press(Char('b'));
+    let none = Some(Action::Base(home("work"), String::new()));
+    assert_eq!(base.press(Enter), none, "no base is an answer");
+}
+
+#[test]
+fn signing_out_needs_a_y_and_signing_in_does_not() {
+    for (key, action) in [
+        (Char('y'), Some(Action::SignOut(home("work")))),
+        (Enter, None),
+        (Esc, None),
+        (Char('l'), None),
+    ] {
+        let mut board = on("work");
+        assert_eq!(board.press(Char('l')), None);
+        let text = screen(&board, 100, 24);
+        assert!(
+            text.contains("Sign out of work?") && text.contains("y sign out"),
+            "{text}"
+        );
+        assert_eq!(board.press(key), action);
+        assert_eq!(board.mode, Mode::Browse);
+    }
+}
+
+#[test]
+fn only_what_would_change_something_is_offered() {
+    let mut other = on("work");
+    other.profiles[1].is_default = true;
+    assert_eq!(other.press(Char('s')), None);
+    assert!(!screen(&other, 110, 26).contains("s use everywhere else"));
+    let lab = |dir: &str, starts_it: bool| {
+        let mut board = on("lab");
+        board.here.dir = root(dir);
+        board.here.starts = starts(if starts_it { "lab" } else { "work" }, Reason::Default);
+        board
+    };
+    for (dir, starts_it, offered) in [
+        ("shop", false, false),
+        ("lab", true, false),
+        ("lab", false, true),
+    ] {
+        let mut board = lab(dir, starts_it);
+        let action = offered.then(|| Action::Use(home("lab")));
+        assert_eq!(
+            screen(&board, 110, 26).contains("u use here"),
+            offered,
+            "{dir}"
+        );
+        assert_eq!(board.press(Char('u')), action, "{dir} {starts_it}");
+    }
+}
+
+#[test]
+fn what_does_not_fit_is_a_page_key_away() {
+    let mut board = on("work");
+    let text = screen(&board, 110, 12);
+    assert!(
+        text.contains("◀ you are here") && !text.contains("Parents"),
+        "{text}"
+    );
+    assert!(text.contains("pgdn 6 more lines"), "{text}");
+    board.press(PageDown);
+    board.press(PageDown);
+    board.press(PageDown);
+    let text = screen(&board, 110, 12);
+    assert!(
+        text.contains("Parents") && text.contains("pgup back"),
+        "{text}"
+    );
+    board.press(PageUp);
+    assert!(
+        !screen(&board, 110, 12).contains("Parents"),
+        "past the end is no further than the end"
+    );
+    board.press(PageDown);
+    screen(&board, 110, 12);
+    board.press(Down);
+    board.press(Up);
+    assert!(
+        screen(&board, 110, 12).contains("you are here"),
+        "another profile is read from its top"
+    );
+    board.press(PageDown);
+    board.press(PageDown);
+    board.reload(profiles(), here());
+    assert!(
+        screen(&board, 110, 12).contains("Parents"),
+        "the same one stays where it was"
+    );
+    let text = screen(&on("work"), 110, 13);
+    assert!(text.contains("pgdn 5 more lines"), "{text}");
+    let text = screen(&on("work"), 110, 17);
+    assert!(text.contains("pgdn 1 more line "), "{text}");
+    let text = screen(&on("work"), 110, 18);
+    assert!(!text.contains("pgdn") && !text.contains("pgup"), "{text}");
+    let first = |height| {
+        let text = screen(&on("work"), 110, height);
+        text.lines().nth(4).unwrap().contains("work/api")
+    };
+    assert!(first(18) && !first(19), "a line of air where there is room");
+}
+
+#[test]
+fn the_list_is_tight_before_it_is_cut_and_says_when_it_is() {
+    let at = |height| screen(&board(), 110, height);
+    let list = |height: u16| -> String {
+        let cut = |line: &str| line.chars().take(36).collect::<String>() + "\n";
+        at(height).lines().map(cut).collect()
+    };
+    let airy = list(26);
+    assert!(
+        airy.contains("main@example.com                \n                  "),
+        "{airy}"
+    );
+    let tight = list(14);
+    for name in ["main", "work", "new", "lab"] {
+        assert!(tight.contains(name), "{name}\n{tight}");
+    }
+    assert!(!tight.contains('↓'), "{tight}");
+    let cut = list(12);
+    assert!(cut.contains('↑') && cut.contains('↓'), "{cut}");
+}
+
+#[test]
+fn a_long_message_is_read_whole() {
+    let mut board = board();
+    let words: Vec<String> = (0..30).map(|n| format!("word{n}")).collect();
+    board.message = Some(Err(words.join(" ")));
+    let text = screen(&board, 80, 30);
+    assert!(text.contains("word0") && text.contains("word29"), "{text}");
+    board.message = Some(Ok("one\ntwo\u{1b}]0;x\u{7}\u{202e}".into()));
+    let text = screen(&board, 80, 30);
+    assert!(text.contains(" one ") && text.contains(" two"), "{text}");
+    assert!(!text.contains(['\u{1b}', '\u{7}', '\u{202e}']), "{text:?}");
+    assert!(text.contains("two\u{fffd}"), "{text:?}");
+    board.message = Some(Err("line\n".repeat(40)));
+    let text = screen(&board, 80, 30);
+    assert!(
+        text.contains("uses work") && text.contains("q quit"),
+        "{text}"
+    );
+    assert_eq!(text.matches(" line ").count(), 4, "{text}");
+}
+
+#[test]
+fn a_long_folder_gives_way_to_the_profiles_name() {
+    let mut board = board();
+    board.here.dir = root(&"deep/".repeat(40)).join("last");
+    let text = screen(&board, 60, 30);
+    assert!(
+        text.contains("…") && text.contains("/last uses work"),
+        "{text}"
+    );
+    board.here.dir = root("shop");
+    assert!(screen(&board, 60, 30).contains(" ~/work/shop uses work"));
+}
+
+#[test]
+fn details_that_do_not_fit_go_under() {
+    let list = |line| {
+        plain(&listing::list(
+            &profiles(),
+            &starts("x", Reason::Default),
+            Path::new(HOME),
+            line,
+        ))
+    };
+    let whole = "● work  [Team]  work@example.com  Acme\n";
+    assert!(list(whole.trim().chars().count()).contains(whole));
+    assert!(list(whole.trim().chars().count() - 1).contains("work@example.com\n  Acme\n  ├"));
+    assert!(
+        list(1).contains("○ new           not signed in\n  not used"),
+        "nothing to put under"
+    );
+}
+
+#[test]
+fn every_profile_can_be_told_apart_before_it_is_chosen() {
+    let list = profiles();
+    let names = listing::name_width(&list);
+    let say = |n: usize| plain(&listing::choice(n, &list[n], names));
+    assert_eq!(say(1), "work  work@example.com  Team");
+    assert_eq!(say(2), "new   not signed in");
+}
+
+#[test]
+fn a_choice_is_read_before_and_after_it_is_made() {
+    use cliclack::{Theme, ThemeState};
+    profiles();
+    let say = |state: ThemeState, selected, hint| {
+        envai::ui::theme::NestTheme.radio_item(&state, selected, "work", hint)
+    };
+    let asking = || ThemeState::Active;
+    let failed = || ThemeState::Error("x".into());
+    assert!(say(asking(), true, "why").ends_with(" work  why"));
+    assert!(say(asking(), true, "").ends_with(" work"));
+    assert!(say(asking(), false, "why").ends_with(" work"));
+    assert_eq!(say(failed(), false, "why"), "work");
+    assert_eq!(say(ThemeState::Submit, true, "why"), "work");
+    for state in [ThemeState::Submit, ThemeState::Cancel] {
+        assert_eq!(say(state, false, "why"), "");
+    }
+}
+
+/// WCAG 2.1, 1.4.3: 4.5 to 1 for text.
+#[test]
+fn every_colour_reads_as_text_on_its_background() {
+    fn channel(n: u8) -> f64 {
+        let level = [0.0, 95.0, 135.0, 175.0, 215.0, 255.0][usize::from(n)] / 255.0;
+        if level <= 0.03928 {
+            level / 12.92
+        } else {
+            ((level + 0.055f64) / 1.055).powf(2.4)
+        }
+    }
+    fn light(code: u8) -> f64 {
+        let n = code - 16;
+        0.2126 * channel(n / 36) + 0.7152 * channel(n / 6 % 6) + 0.0722 * channel(n % 6)
+    }
+    fn contrast(a: u8, b: u8) -> f64 {
+        let (a, b) = (light(a), light(b));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+    for (palette, background) in [(palette::DARK, 16), (palette::LIGHT, 231)] {
+        let words = [palette.straw, palette.moss, palette.clay];
+        for code in words.iter().chain(&palette.hues) {
+            let ratio = contrast(*code, background);
+            assert!(ratio >= 4.5, "{code} on {background}: {ratio:.2}");
+        }
+        for code in palette.hues {
+            let ratio = contrast(palette.ink, code);
+            assert!(ratio >= 4.5, "{} on {code}: {ratio:.2}", palette.ink);
+        }
+        let mut hues = palette.hues.to_vec();
+        hues.dedup();
+        hues.sort();
+        hues.dedup();
+        assert_eq!(hues.len(), 8, "a colour of its own for each");
+    }
+}
+
+#[test]
+fn the_terminal_decides_and_a_silent_one_is_dark() {
+    use terminal_colorsaurus::ThemeMode::{Dark, Light};
+    assert_eq!(palette::of(Some(Light)), &palette::LIGHT);
+    assert_eq!(palette::of(Some(Dark)), &palette::DARK);
+    assert_eq!(palette::of(None), &palette::DARK);
+    assert_eq!(
+        palette::current(),
+        &palette::DARK,
+        "nobody is asked without a terminal"
+    );
+    assert_eq!(palette::hue(9), palette::DARK.hues[1]);
 }
 
 #[test]
@@ -352,7 +623,8 @@ fn everything_that_matters_is_on_screen_wide_and_narrow() {
     for (width, height) in [(10, 4), (1, 1), (200, 60)] {
         for mode in [
             Mode::Browse,
-            Mode::ConfirmRemove,
+            Mode::Confirm(Question::Remove),
+            Mode::Confirm(Question::SignOut),
             Mode::Type(Field::Name, "x".into()),
         ] {
             let mut board = board();
@@ -398,7 +670,14 @@ fn a_key_is_never_parted_from_its_word() {
 
 #[test]
 fn the_list_says_who_is_where() {
-    let list = |starts| plain(&listing::list(&profiles(), &starts, Path::new(HOME)));
+    let list = |starts| {
+        plain(&listing::list(
+            &profiles(),
+            &starts,
+            Path::new(HOME),
+            usize::MAX,
+        ))
+    };
     let text = list(starts("work", Reason::Told(root("shop"))));
     assert!(
         text.starts_with("╰●●●●╯ envai  4 profiles\n\n● main"),
@@ -436,6 +715,7 @@ fn the_list_says_who_is_where() {
         &profiles()[..1],
         &starts("x", Reason::Default),
         Path::new(HOME),
+        usize::MAX,
     );
     assert!(plain(&one).contains("1 profile\n"));
 }
@@ -523,7 +803,7 @@ fn versions_are_newest_first_with_their_users() {
         plain(&listed),
         "○ 2.1.330-beta  not used\n● 2.1.330       work, lab\n○ 2.1.99        not used"
     );
-    assert!(listing::versions(&Default::default()).contains("envai init"));
+    assert!(listing::versions(&Default::default()).contains("envai add"));
 }
 
 fn plain(text: &str) -> String {
@@ -628,7 +908,7 @@ fn reports_say_what_is_set() {
             .unwrap()
     };
     assert_eq!(value("Account"), "a@b.c");
-    assert_eq!(value("Claude"), "usual, on the first start");
+    assert_eq!(value("Claude"), "installed on the first start (usual)");
     assert_eq!(value("Base"), "~/base");
     assert_eq!(value("Files"), "this folder and the base only");
     assert_eq!(value("Parents"), "their CLAUDE.md is read");

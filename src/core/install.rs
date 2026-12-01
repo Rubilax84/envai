@@ -25,8 +25,9 @@ pub struct Stamp {
 
 impl Stamp {
     pub fn of(path: &Path) -> Result<Self> {
-        let meta = fs::symlink_metadata(path)
-            .with_context(|| format!("there is no Claude at {}", path.display()))?;
+        let meta = fs::symlink_metadata(path).with_context(|| {
+            format!("there is no Claude at {}. Run envai update", path.display())
+        })?;
         if !meta.is_file() {
             bail!("{} is not a file", path.display())
         }

@@ -280,6 +280,66 @@ fn the_folders_arguments_come_before_the_callers() {
     assert_eq!(sent(&launch)[2..], ["--model", "opus", "hi"]);
 }
 
+/// Claude takes the last `--settings`, and the isolation is in ours.
+#[test]
+fn the_profiles_own_settings_argument_is_merged_too() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    for args in [
+        vec!["--settings", r#"{"model":"kept"}"#, "-p"],
+        vec![r#"--settings={"model":"kept"}"#, "-p"],
+    ] {
+        record.config.args = args.into_iter().map(Into::into).collect();
+        let launch = ready(&world, &nest, &record, &["hi"]).unwrap();
+        let settings = settings_of(&launch);
+        assert_eq!(settings["model"], "kept");
+        assert!(settings["claudeMdExcludes"].is_array());
+        assert_eq!(sent(&launch)[2..], ["-p", "hi"]);
+        let launch = ready(&world, &nest, &record, &["--settings", "{}"]).unwrap();
+        assert!(
+            settings_of(&launch).get("model").is_none(),
+            "the caller's is the last"
+        );
+    }
+}
+
+#[test]
+fn only_a_confined_folder_is_kept_from_opening_doors() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    world.write(
+        "base/settings.json",
+        r#"{"sandbox":{"excludedCommands":["x"]}}"#,
+    );
+    record.config.base = Some(world.home.join("base"));
+    let own = r#"{"permissions":{"additionalDirectories":["/own"]}}"#;
+    for (confine, opened) in [(true, false), (false, true)] {
+        record.config.confine = confine;
+        let launch = ready(&world, &nest, &record, &["--settings", own]).unwrap();
+        let settings = settings_of(&launch);
+        assert_eq!(
+            settings["sandbox"].get("excludedCommands").is_some(),
+            opened
+        );
+        let dirs = settings["permissions"]["additionalDirectories"]
+            .as_array()
+            .unwrap();
+        assert_eq!(dirs.contains(&"/own".into()), opened);
+    }
+}
+
+#[test]
+fn what_claude_is_started_from_is_not_its_to_edit() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    let settings = settings_of(&ready(&world, &nest, &record, &[]).unwrap());
+    let deny = settings["permissions"]["deny"].as_array().unwrap();
+    for dir in ["bin", "settings"] {
+        let rule = format!("Edit(/{}/**)", nest.dir().join(dir).display());
+        assert!(deny.contains(&rule.clone().into()), "{rule} in {deny:?}");
+    }
+}
+
 #[test]
 fn the_same_settings_are_one_private_file() {
     use std::os::unix::fs::PermissionsExt;

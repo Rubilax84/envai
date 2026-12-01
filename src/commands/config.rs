@@ -10,12 +10,15 @@ use crate::ui::report;
 pub fn run(app: &App, nest: Nest, key: Option<String>, value: Option<String>) -> Result<()> {
     let record = app.record(&nest)?;
     match (key, value) {
-        (None, _) => println!("{}", report::settings(&record.config, app.home())),
+        (None, _) => {
+            println!("{}", report::heading(&app.name(&nest)?, &nest, app.home()));
+            println!("{}", report::settings(&record.config, app.home()));
+        }
         (Some(key), None) => println!("{}", record.config.get(Key::parse(&key)?, app.home())),
         (Some(key), Some(value)) => {
             let key = Key::parse(&key)?;
             let config = set(app, &nest, key, &value)?;
-            println!("{} is {}", key.name(), config.get(key, app.home()));
+            println!("{} is {}", key.name(), config.shown(key, app.home()));
         }
     }
     Ok(())

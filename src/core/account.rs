@@ -8,6 +8,7 @@ use super::launch;
 use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::Record;
+use super::text::printable;
 
 /// Who is signed in to one folder.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,5 +74,14 @@ pub fn read(nest: &Nest, record: &Record, paths: &Paths) -> Result<Account> {
 }
 
 pub fn parse(stdout: &[u8]) -> Result<Account> {
-    serde_json::from_slice(stdout).context("Claude's answer about the login is not readable")
+    let account: Account = serde_json::from_slice(stdout)
+        .context("Claude's answer about the login is not readable")?;
+    let clean = |text: Option<String>| text.map(|text| printable(&text));
+    Ok(Account {
+        logged_in: account.logged_in,
+        email: clean(account.email),
+        org_name: clean(account.org_name),
+        subscription_type: clean(account.subscription_type),
+        auth_method: clean(account.auth_method),
+    })
 }

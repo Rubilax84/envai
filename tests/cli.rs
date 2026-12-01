@@ -897,6 +897,83 @@ fn a_list_that_cannot_be_read_is_not_a_no() {
     assert!(cli.fails(&["which"]).contains("not readable"));
 }
 
+/// Not even knowing where it is, it must not say no.
+#[test]
+fn a_terminal_without_a_home_is_not_a_no() {
+    let cli = Cli::new();
+    let ask = |args: &[&str]| {
+        let mut command = cli.command(cli.nest.root(), args);
+        command.env_remove("HOME").output().unwrap()
+    };
+    assert_eq!(ask(&["which", "--quiet"]).status.code(), Some(2));
+    assert_eq!(ask(&["which"]).status.code(), Some(1));
+    assert_eq!(ask(&["status"]).status.code(), Some(1));
+}
+
+/// A value of a variable can be a token, and a screen can be shared.
+#[test]
+fn the_values_of_variables_are_told_only_when_asked() {
+    let cli = Cli::new();
+    let set = cli.ok(&["config", "env", "TOKEN=s3cret,B=two"]);
+    assert_eq!(set, "env is B,TOKEN (values hidden)\n");
+    for args in [
+        &["config"][..],
+        &["status"],
+        &["status", "--json"],
+        &["list", "--json"],
+    ] {
+        let said = cli.ok(args);
+        assert!(!said.contains("s3cret"), "{args:?}: {said}");
+    }
+    assert!(
+        cli.ok(&["list", "--json"])
+            .contains("\"TOKEN\": \"hidden\"")
+    );
+    assert_eq!(cli.ok(&["config", "env"]), "B=two,TOKEN=s3cret\n");
+    assert_eq!(cli.record().unwrap().config.env["TOKEN"], "s3cret");
+    assert_eq!(cli.ok(&["config", "env", "none"]), "env is none\n");
+}
+
+#[test]
+fn every_page_about_a_profile_says_whose_it_is() {
+    let cli = Cli::new();
+    cli.made("work");
+    for args in [&["status"][..], &["config"]] {
+        assert!(
+            cli.ok(args).starts_with("● app  ~/work/app\n\n"),
+            "{args:?}"
+        );
+    }
+    let doctor = cli.at(cli.nest.root(), &["doctor", "work"]);
+    let said = String::from_utf8(doctor.stdout).unwrap();
+    assert!(said.starts_with("● work  ~/work/app\n\n"), "{said}");
+}
+
+#[test]
+fn an_error_carries_no_codes_to_the_terminal() {
+    let cli = Cli::new();
+    let said = cli.fails(&["use", "a\u{1b}[2Jb"]);
+    assert!(
+        said.contains("a\u{fffd}[2Jb") && !said.contains('\u{1b}'),
+        "{said:?}"
+    );
+    let base = cli.dir("x\u{1b}[2Jy");
+    fs::write(base.join("settings.json"), "{").unwrap();
+    cli.ok(&["config", "base", "~/x\u{1b}[2Jy"]);
+    let said = cli.fails(&["run"]);
+    assert!(
+        said.contains("not valid JSON") && !said.contains('\u{1b}'),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn a_lost_claude_says_how_to_get_it_back() {
+    let cli = Cli::new();
+    fs::remove_file(cli.nest.binary()).unwrap();
+    assert!(cli.fails(&["status"]).contains("Run envai update"));
+}
+
 #[test]
 fn a_login_of_its_own_ends_what_the_folder_was_told() {
     let cli = Cli::new();

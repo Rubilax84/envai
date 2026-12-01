@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use super::theme::{accent, bad, badge, banner, dim, good, tinted};
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Link, Profile};
+use crate::core::registry::Record;
 use crate::core::release::Version;
 
 /// Why this profile starts in this folder.
@@ -107,9 +108,21 @@ pub fn details(profile: &Profile, home: &Path) -> Vec<String> {
     details
 }
 
-pub fn list(profiles: &[Profile], starts: &Starts, home: &Path) -> String {
-    let names = width(profiles.iter().map(|profile| profile.name.as_str()));
-    let plans = width(profiles.iter().filter_map(plan)) + 2;
+/// How wide the columns are, and the terminal.
+struct Room {
+    names: usize,
+    plans: usize,
+    line: usize,
+}
+
+/// `line` is how wide the terminal is: what does not fit goes under.
+pub fn list(profiles: &[Profile], starts: &Starts, home: &Path, line: usize) -> String {
+    let names = name_width(profiles);
+    let room = Room {
+        names,
+        plans: width(profiles.iter().filter_map(plan)) + 2,
+        line,
+    };
     let count = match profiles.len() {
         1 => "1 profile".into(),
         n => format!("{n} profiles"),
@@ -117,9 +130,20 @@ pub fn list(profiles: &[Profile], starts: &Starts, home: &Path) -> String {
     let mut lines = vec![format!("{}  {}", banner(profiles.len()), dim(count))];
     for (index, profile) in profiles.iter().enumerate() {
         lines.push(String::new());
-        lines.extend(entry(index, profile, starts, home, names, plans));
+        lines.extend(entry(index, profile, starts, home, &room));
     }
     lines.join("\n")
+}
+
+pub fn name_width(profiles: &[Profile]) -> usize {
+    width(profiles.iter().map(|profile| profile.name.as_str()))
+}
+
+/// One line to choose a profile by.
+pub fn choice(index: usize, profile: &Profile, names: usize) -> String {
+    let name = pad(tinted(index, &profile.name), names);
+    let plan = plan(profile).map_or(String::new(), |plan| format!("  {plan}"));
+    format!("{name}  {}{plan}", account(profile))
 }
 
 fn entry(
@@ -127,8 +151,7 @@ fn entry(
     profile: &Profile,
     starts: &Starts,
     home: &Path,
-    names: usize,
-    plans: usize,
+    room: &Room,
 ) -> Vec<String> {
     let signed_in = profile.identity.signed_in;
     let dot = if signed_in {
@@ -136,18 +159,25 @@ fn entry(
     } else {
         dim("○")
     };
-    let name = pad(tinted(index, &profile.name), names);
+    let name = pad(tinted(index, &profile.name), room.names);
     let badge = plan(profile).map_or(String::new(), |plan| badge(index, plan));
     let account = match signed_in {
         true => account(profile),
         false => bad(account(profile)),
     };
-    let mut head = format!("{dot} {name}  {}  {account}", pad(badge, plans));
+    let mut head = format!("{dot} {name}  {}  {account}", pad(badge, room.plans));
     let details = details(profile, home);
-    if !details.is_empty() {
-        head.push_str(&format!("  {}", dim(details.join("  "))));
+    let details = details.join("  ");
+    let one_line = measure_text_width(&head) + 2 + measure_text_width(&details) <= room.line;
+    let mut lines = Vec::new();
+    match (details.is_empty(), one_line) {
+        (true, _) => lines.push(head),
+        (false, true) => {
+            head.push_str(&format!("  {}", dim(details)));
+            lines.push(head);
+        }
+        (false, false) => lines.extend([head, format!("  {}", dim(details))]),
     }
-    let mut lines = vec![head];
     let rows = rows(profile, starts, home);
     if rows.is_empty() {
         lines.push(format!("  {}", dim("not used in any folder")));
@@ -203,7 +233,8 @@ pub fn current(profiles: &[Profile], starts: &Starts, cwd: &Path, home: &Path) -
 
 pub fn versions(versions: &BTreeMap<Version, Vec<String>>) -> String {
     if versions.is_empty() {
-        return "No Claude on this Mac yet. Run envai init in a folder.".into();
+        return "No Claude on this Mac yet. envai add <name> makes a profile and installs one."
+            .into();
     }
     let width = width(versions.keys().map(Version::to_string));
     let lines = versions.iter().rev().map(|(version, users)| {
@@ -242,7 +273,7 @@ pub fn json(profiles: &[Profile]) -> Value {
             "company": profile.identity.company,
             "default": profile.is_default,
             "folders": folders,
-            "record": profile.record,
+            "record": profile.record.as_ref().map(Record::without_values),
         })
     };
     Value::Array(profiles.iter().map(one).collect())

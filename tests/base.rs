@@ -63,6 +63,14 @@ fn the_folders_own_skill_wins_and_survives() {
     fs::write(nest.profile().join("skills/review/SKILL.md"), "own").unwrap();
     let synced = base::sync(&nest, &base, Memory::Link).unwrap();
     assert_eq!(synced.shadowed, ["skills/review"]);
+    let odd = "skills/x\u{1b}[2J";
+    world.write(&format!("base/{odd}/SKILL.md"), "x");
+    fs::create_dir_all(nest.profile().join(odd)).unwrap();
+    let shadowed = base::sync(&nest, &base, Memory::Link).unwrap().shadowed;
+    assert!(
+        shadowed.contains(&"skills/x\u{fffd}[2J".to_owned()),
+        "{shadowed:?}"
+    );
     base::unlink(&nest, &base).unwrap();
     assert_eq!(
         fs::read_to_string(nest.profile().join("skills/review/SKILL.md")).unwrap(),

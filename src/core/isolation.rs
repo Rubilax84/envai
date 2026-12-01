@@ -5,29 +5,12 @@ use serde_json::{Map, Value, json};
 
 use super::base::Memory;
 use super::config::NestConfig;
+use super::confine;
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
 
 const MEMORY_FILES: [&str; 2] = ["CLAUDE.md", "CLAUDE.local.md"];
 const CLAUDE_DIR: &str = ".claude";
-
-/// Toolchains and git settings most builds cannot do without.
-const TOOLCHAINS: [&str; 14] = [
-    ".gitconfig",
-    ".config/git",
-    ".local",
-    ".nvm",
-    ".volta",
-    ".bun",
-    ".npm",
-    ".npmrc",
-    ".cargo",
-    ".rustup",
-    ".pyenv",
-    ".rbenv",
-    "go",
-    "Library/Caches",
-];
 
 /// Where the base stands to what the isolation shuts out.
 pub fn memory_of(base: &Path, nest: &Nest, config: &NestConfig, paths: &Paths) -> Result<Memory> {
@@ -55,10 +38,10 @@ pub fn memory_of(base: &Path, nest: &Nest, config: &NestConfig, paths: &Paths) -
 pub fn settings(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let mut settings = json!({
         "claudeMdExcludes": excludes(nest, config, &paths.home),
-        "permissions": { "deny": secrets(nest) },
+        "permissions": { "deny": shut_files(nest) },
     });
     if config.confine {
-        merge(&mut settings, confinement(nest, config, paths));
+        merge(&mut settings, confine::walls(nest, config, paths));
     }
     settings
 }
@@ -101,35 +84,15 @@ fn shut_dirs(nest: &Nest, inherit: bool, home: &Path) -> Vec<PathBuf> {
     dirs
 }
 
-fn secrets(nest: &Nest) -> Vec<String> {
-    [".credentials.json", ".claude.json"]
-        .iter()
-        .map(|name| format!("Read(/{})", escape(&nest.profile().join(name))))
-        .collect()
-}
-
-fn confinement(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
-    let shared: Vec<&PathBuf> = config.base.iter().chain(&config.allow_read).collect();
-    let mut readable = vec![nest.root().to_path_buf()];
-    readable.extend(shared.iter().map(|path| path.to_path_buf()));
-    readable.extend(TOOLCHAINS.iter().map(|name| paths.home.join(name)));
-    json!({
-        "permissions": {
-            "blockReadsOutsideWorkingDirectories": true,
-            "blockWritesOutsideWorkingDirectories": true,
-            "additionalDirectories": shared,
-        },
-        "sandbox": {
-            "enabled": true,
-            "failIfUnavailable": true,
-            "allowUnsandboxedCommands": false,
-            "filesystem": {
-                "denyRead": [paths.home],
-                "allowRead": readable,
-                "denyWrite": shared,
-            },
-        },
-    })
+/// The login is not Claude's to read, and what envai starts it with is not
+/// Claude's to change: settings are read anew while it runs.
+fn shut_files(nest: &Nest) -> Vec<String> {
+    let secrets = [".credentials.json", ".claude.json"]
+        .map(|name| format!("Read(/{})", escape(&nest.profile().join(name))));
+    let guarded = nest
+        .guarded()
+        .map(|dir| format!("Edit(/{}/**)", escape(&dir)));
+    secrets.into_iter().chain(guarded).collect()
 }
 
 /// Objects merge, lists gather, anything else is replaced by the later one.

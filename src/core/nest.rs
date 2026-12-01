@@ -1,10 +1,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
 
 use super::fsutil::{private_dir, write_atomic};
+use super::git;
 use super::paths::Paths;
 
 pub const NEST_DIR: &str = ".envai";
@@ -76,6 +76,11 @@ impl Nest {
         self.dir().join("settings")
     }
 
+    /// What the folder's Claude is started from, and never changes itself.
+    pub fn guarded(&self) -> [PathBuf; 2] {
+        [self.dir().join("bin"), self.settings_dir()]
+    }
+
     pub fn create(&self) -> Result<()> {
         for dir in [
             self.dir(),
@@ -99,20 +104,10 @@ impl Nest {
         if self.is_shared() {
             return Ok(());
         }
-        let Ok(output) = Command::new("git")
-            .arg("-C")
-            .arg(&self.root)
-            .args(["ls-files", "--", NEST_DIR])
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-        else {
-            return Ok(());
-        };
-        if output.status.success() && !output.stdout.is_empty() {
+        if git::tracks(&self.root, NEST_DIR, std::env::vars_os()) {
             bail!(
                 "git tracks files in {NEST_DIR}, so a commit could replace this Claude or its \
-                 profile. Run: git rm -r --cached {NEST_DIR}"
+                 profile. Run: git rm -r --cached ':(icase){NEST_DIR}'"
             )
         }
         Ok(())

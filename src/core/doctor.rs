@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::base::{self, Memory};
+use super::fsutil::{pasteable, tilde};
 use super::install::{AnthropicSignature, SignatureCheck, sha256_of};
 use super::isolation;
 use super::nest::Nest;
@@ -96,8 +97,8 @@ fn private(e: &Examined) -> Finding {
             Verdict::Attention,
             TITLE,
             format!(
-                "others can read it; run chmod 700 '{}'",
-                e.nest.profile().display()
+                "others can read it; run chmod 700 {}",
+                pasteable(&e.nest.profile(), &e.paths.home)
             ),
         ),
         Err(_) => Finding::new(Verdict::Broken, TITLE, "missing; run envai update"),
@@ -149,7 +150,7 @@ fn parent_skills(e: &Examined) -> Finding {
             TITLE,
             format!(
                 "{} is read too; git init in this folder stops it",
-                super::fsutil::tilde(dir, &e.paths.home)
+                tilde(dir, &e.paths.home)
             ),
         ),
     }

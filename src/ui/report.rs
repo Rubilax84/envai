@@ -43,7 +43,7 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
 fn version(record: &Record) -> String {
     match &record.installed {
         Some(installed) => format!("{} ({})", installed.version, record.config.channel),
-        None => format!("{}, on the first start", record.config.channel),
+        None => format!("installed on the first start ({})", record.config.channel),
     }
 }
 
@@ -63,11 +63,14 @@ pub fn parents(config: &NestConfig) -> &'static str {
     }
 }
 
-pub fn status(nest: &Nest, record: &Record, account: &Account, home: &Path) -> String {
-    let mut lines = vec![
-        format!("{} {}", accent("◡"), tilde(nest.root(), home)),
-        String::new(),
-    ];
+/// Whose page it is, and the folder it works in.
+pub fn heading(name: &str, nest: &Nest, home: &Path) -> String {
+    let place = dim(tilde(nest.root(), home));
+    format!("{} {}  {place}\n", accent("●"), accent(name))
+}
+
+pub fn status(name: &str, nest: &Nest, record: &Record, account: &Account, home: &Path) -> String {
+    let mut lines = vec![heading(name, nest, home)];
     for (label, value) in facts(record, account, home) {
         let value = match label {
             "Account" if account.logged_in => good(value),
@@ -123,7 +126,7 @@ pub fn start(root: &Path, typing: &Typing, home: &Path) -> String {
 
 pub fn settings(config: &NestConfig, home: &Path) -> String {
     let lines = Key::ALL.map(|key| {
-        let value = config.get(key, home);
+        let value = config.shown(key, home);
         format!(
             "  {:<12}{value}\n  {}",
             accent(format!("{:<12}", key.name())),

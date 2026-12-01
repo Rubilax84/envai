@@ -99,7 +99,7 @@ nearest one above it that was told, or that has a login of its own; then
 | `config [key] [value]` | show or change settings; `--profile` for another one |
 | `update [profile]` | install the newest Claude of its channel, or repair it; `--to 2.1.330` for that one |
 | `versions` | the versions of Claude on this Mac and who uses them |
-| `doctor [profile]` | check that it is well sealed |
+| `doctor [profile]` | check that it works and nothing else can use it |
 | `rm [profile]` | sign out and move it to the Trash |
 | `run -- <args>` | run the folder's Claude; or just `claude` |
 
@@ -137,10 +137,10 @@ the base disappears, Claude does not start without its requirements.
 
 ## Settings
 
-| Key | Default | Meaning |
+| Key&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Default | Meaning |
 | --- | --- | --- |
 | `base` | none | folder with shared skills, rules and settings |
-| `channel` | `usual` | `usual` follows the `claude` you have without envai, or `stable`, `latest`, a version such as `2.1.330` |
+| `channel` | `usual` | `usual`, `stable`, `latest`, or a version such as `2.1.330` |
 | `confine` | `off` | keep Claude's file access inside the folder |
 | `allow-read` | none | extra folders readable while confined |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
@@ -148,7 +148,9 @@ the base disappears, Claude does not start without its requirements.
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |
 | `args` | none | arguments added to every launch |
 
-Lists are comma separated: `envai config allow-read ~/docs,~/media`.
+The `usual` channel follows the `claude` you have without envai. Lists are comma
+separated: `envai config allow-read ~/docs,~/media`. `envai config` names the
+variables and hides their values; `envai config env` tells them.
 
 ## How it works
 
@@ -187,10 +189,15 @@ profile gets no files.
   cloned project that ships its own `.envai` is not in it, so none of it runs.
   An `.envrc` is only read, and only one you allowed in direnv. `init`
   refuses to adopt it too. A binary that was replaced, or a `.envai` that
-  was committed, stops the launch.
+  was committed, in capitals or not, stops the launch. Asking git about it runs
+  none of the repository's own programs.
 - **`confine`** adds Claude's own file limits and the macOS sandbox for shell
   commands. Claude reads and writes the folder, reads the base and the usual
-  toolchains, and nothing else under your home.
+  toolchains, and nothing else under your home: not the logins that cargo, git
+  and Linux keyrings keep there. `~/.npmrc` stays readable, for npm does nothing
+  without it: a token in it is readable too. Settings of the base or of your own
+  `--settings` cannot widen these limits, while an `--add-dir` you pass does.
+  Hooks of a project run outside them, once you trusted it in Claude.
 
 ## What it is not
 

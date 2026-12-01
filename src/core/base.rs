@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
 use super::nest::Nest;
+use super::text::printable;
 
 /// The parts of a base a profile can take. Everything else in the folder,
 /// a login included, is left alone: a whole `~/.claude` can be a base.
@@ -95,7 +96,7 @@ pub fn sync(nest: &Nest, base: &Path, memory: Memory) -> Result<Synced> {
     for (link, target) in wanted {
         if !place(&link, &target)? {
             let name = link.strip_prefix(nest.profile()).unwrap_or(&link);
-            synced.shadowed.push(name.display().to_string());
+            synced.shadowed.push(printable(&name.display().to_string()));
         }
     }
     Ok(synced)

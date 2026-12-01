@@ -9,33 +9,43 @@ pub enum Shell {
     Fish,
 }
 
-/// What `which --quiet` exits with when it cannot tell. Anything else that is
-/// not success means the usual Claude, and a wrong guess is another account.
+/// What `which --quiet` exits with when no profile is used here, and when it
+/// cannot tell. Only the first, or no envai at all, means the usual Claude: a
+/// wrong guess, as after a crash, is another account.
+pub const NONE_HERE: i32 = 1;
 pub const CANNOT_TELL: i32 = 2;
 
-const POSIX: &str = r#"# envai: `claude` runs the folder's own Claude inside a nest.
+const POSIX: &str = r#"# envai: `claude` starts the profile this folder uses.
 unalias claude 2>/dev/null
 function claude {
-  local nest=0
-  command envai which --quiet 2>/dev/null || nest=$?
-  case $nest in
+  local answer=0
+  command envai which --quiet 2>/dev/null || answer=$?
+  case $answer in
     0) command envai run -- "$@" ;;
+    1|127) command claude "$@" ;;
     2) command envai which >/dev/null ;;
-    *) command claude "$@" ;;
+    *)
+      echo "envai could not tell which profile works here, so no Claude was started (exit $answer)" >&2
+      return "$answer"
+      ;;
   esac
 }
 "#;
 
-const FISH: &str = r#"# envai: `claude` runs the folder's own Claude inside a nest.
+const FISH: &str = r#"# envai: `claude` starts the profile this folder uses.
 function claude --wraps claude
   command envai which --quiet 2>/dev/null
-  switch $status
+  set -l answer $status
+  switch $answer
     case 0
       command envai run -- $argv
+    case 1 127
+      command claude $argv
     case 2
       command envai which >/dev/null
     case '*'
-      command claude $argv
+      echo "envai could not tell which profile works here, so no Claude was started (exit $answer)" >&2
+      return $answer
   end
 end
 "#;

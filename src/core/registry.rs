@@ -23,6 +23,14 @@ pub struct Record {
 }
 
 impl Record {
+    /// What may be printed: a variable's value can be a token.
+    pub fn without_values(&self) -> Self {
+        Self {
+            config: self.config.without_values(),
+            installed: self.installed.clone(),
+        }
+    }
+
     /// Is the usual Claude, which this one follows, on another version?
     pub fn lags_behind(&self, usual: Option<&Version>) -> bool {
         let (Some(usual), Some(installed)) = (usual, &self.installed) else {

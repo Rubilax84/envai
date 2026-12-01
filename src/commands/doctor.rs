@@ -13,6 +13,7 @@ pub fn run(app: &App, nest: &Nest) -> Result<()> {
         paths: &app.paths,
         terminal: app.terminal(),
     });
+    println!("{}", report::heading(&app.name(nest)?, nest, app.home()));
     println!("{}", report::findings(&findings));
     match findings
         .iter()

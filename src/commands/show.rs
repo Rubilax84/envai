@@ -8,7 +8,7 @@ use super::app::App;
 use crate::core::profile::{Kind, Profiles};
 use crate::core::registry::Why;
 use crate::core::release::Version;
-use crate::core::shell::CANNOT_TELL;
+use crate::core::shell::{CANNOT_TELL, NONE_HERE};
 use crate::core::{account, claude};
 use crate::ui::listing::{self, Reason, Starts};
 use crate::ui::report;
@@ -22,11 +22,14 @@ pub fn status(app: &App, profile: Option<&str>, json: bool) -> Result<()> {
     };
     if json {
         let status = json!({
-            "root": nest.root(), "profile": nest.profile(), "record": record, "account": account,
+            "root": nest.root(), "profile": nest.profile(), "record": record.without_values(), "account": account,
         });
         println!("{}", serde_json::to_string_pretty(&status)?);
     } else {
-        println!("{}", report::status(&nest, &record, &account, app.home()));
+        println!(
+            "{}",
+            report::status(&app.name(&nest)?, &nest, &record, &account, app.home())
+        );
     }
     Ok(())
 }
@@ -40,9 +43,18 @@ pub fn list(app: &App, json: bool) -> Result<()> {
         );
     } else {
         let starts = starts(app, &profiles)?;
-        println!("{}", listing::list(&profiles.list, &starts, app.home()));
+        println!(
+            "{}",
+            listing::list(&profiles.list, &starts, app.home(), line_width())
+        );
     }
     Ok(())
+}
+
+/// A pipe has no edge to run into.
+fn line_width() -> usize {
+    let size = console::Term::stdout().size_checked();
+    size.map_or(usize::MAX, |(_, columns)| columns.into())
 }
 
 pub fn current(app: &App) -> Result<()> {
@@ -119,7 +131,7 @@ pub fn which(app: &App, quiet: bool) -> Result<()> {
     match app.place() {
         Ok(Some(place)) if !quiet => println!("{}", place.root.display()),
         Ok(Some(_)) => {}
-        Ok(None) if quiet => std::process::exit(1),
+        Ok(None) if quiet => std::process::exit(NONE_HERE),
         Ok(None) => drop(app.here()?),
         Err(_) if quiet => std::process::exit(CANNOT_TELL),
         Err(error) => return Err(error),

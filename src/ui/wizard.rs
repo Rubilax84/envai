@@ -31,13 +31,12 @@ pub fn ask(root: &Path, config: &mut NestConfig, asked: &Asked, home: &Path) -> 
 pub fn profile(profiles: &[Profile], root: &Path, home: &Path) -> Result<String> {
     let question = format!("Which profile in {}?", tilde(root, home));
     let mut select = cliclack::select(question);
+    let names = listing::name_width(profiles);
     for (index, profile) in profiles.iter().enumerate() {
-        let plan = listing::plan(profile).unwrap_or_default();
-        let hint = format!("{} {plan}", listing::account(profile));
         select = select.item(
             profile.name.clone(),
-            theme::tinted(index, &profile.name),
-            hint,
+            listing::choice(index, profile, names),
+            "",
         );
     }
     Ok(select.interact()?)

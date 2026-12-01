@@ -12,6 +12,7 @@ use crate::core::config::Key;
 use crate::core::nest::Nest;
 use crate::core::profile::Profiles;
 use crate::ui::dashboard::{Action, Dashboard, Here};
+use crate::ui::palette;
 
 const TICK: Duration = Duration::from_millis(250);
 
@@ -21,6 +22,7 @@ pub fn run(app: &App) -> Result<()> {
     }
     let (profiles, here) = look(app)?;
     let mut board = Dashboard::new(profiles.list, here, app.home());
+    palette::current();
     let mut terminal = ratatui::init();
     let result = session(app, &mut terminal, &mut board);
     ratatui::restore();

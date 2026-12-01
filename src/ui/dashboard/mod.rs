@@ -1,7 +1,11 @@
 //! What the dashboard holds and what a key does to it. `view` draws it.
 
+mod details;
+mod dialog;
+mod keys;
 mod view;
 
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 use ratatui::crossterm::event::KeyCode;
@@ -9,6 +13,9 @@ use ratatui::crossterm::event::KeyCode;
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Link, Profile};
 use crate::ui::listing::Starts;
+
+/// Lines a page key moves the details by.
+const PAGE: u16 = 5;
 
 /// What the person is typing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,11 +25,18 @@ pub enum Field {
     Base,
 }
 
+/// What is done only after a yes: a person would have to sign in again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Question {
+    SignOut,
+    Remove,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mode {
     Browse,
     Type(Field, String),
-    ConfirmRemove,
+    Confirm(Question),
 }
 
 /// What the person asked for; the command carries it out. A profile is
@@ -61,6 +75,8 @@ pub struct Dashboard {
     pub message: Option<Result<String, String>>,
     pub here: Here,
     pub(super) home: PathBuf,
+    /// How far the details are scrolled. The screen holds it to what there is.
+    scroll: Cell<u16>,
 }
 
 impl Dashboard {
@@ -74,6 +90,7 @@ impl Dashboard {
             message: None,
             here,
             home: home.to_path_buf(),
+            scroll: Cell::new(0),
         }
     }
 
@@ -81,7 +98,7 @@ impl Dashboard {
     pub fn reload(&mut self, profiles: Vec<Profile>, here: Here) {
         let was = self.current().map(|profile| profile.home.clone());
         let found = profiles.iter().position(|p| Some(&p.home) == was.as_ref());
-        self.selected = found.unwrap_or(self.selected.min(profiles.len().saturating_sub(1)));
+        self.select(found.unwrap_or(self.selected.min(profiles.len().saturating_sub(1))));
         self.profiles = profiles;
         self.here = here;
     }
@@ -90,12 +107,28 @@ impl Dashboard {
         match std::mem::replace(&mut self.mode, Mode::Browse) {
             Mode::Browse => self.browse(key),
             Mode::Type(field, text) => self.type_in(key, field, text),
-            Mode::ConfirmRemove => self.confirm_remove(key),
+            Mode::Confirm(question) => self.confirm(question, key),
         }
     }
 
     pub(super) fn current(&self) -> Option<&Profile> {
         self.profiles.get(self.selected)
+    }
+
+    /// A profile with one folder of its own can be used in no other, and
+    /// there it starts unasked.
+    pub(super) fn can_be_used_here(&self) -> bool {
+        let starts = &self.here.starts.profile;
+        self.current().is_some_and(|profile| {
+            let own = profile.own_root();
+            own.is_none_or(|root| root == self.here.dir && *starts != profile.home)
+        })
+    }
+
+    /// A profile of its own cannot be the one for everywhere else.
+    pub(super) fn can_be_default(&self) -> bool {
+        self.current()
+            .is_some_and(|profile| profile.kind != Kind::Own && !profile.is_default)
     }
 
     /// The folder the person is in was told to use the selected profile.
@@ -110,13 +143,22 @@ impl Dashboard {
             KeyCode::Char('q') | KeyCode::Esc => return Some(Action::Quit),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
-            KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
+            KeyCode::Up | KeyCode::Char('k') => self.select(self.selected.saturating_sub(1)),
             KeyCode::Down | KeyCode::Char('j') => {
-                self.selected = (self.selected + 1).min(self.profiles.len().saturating_sub(1));
+                self.select((self.selected + 1).min(self.profiles.len().saturating_sub(1)));
             }
+            KeyCode::PageDown => self.scroll.set(self.scroll.get().saturating_add(PAGE)),
+            KeyCode::PageUp => self.scroll.set(self.scroll.get().saturating_sub(PAGE)),
             _ => return self.on_any(key),
         }
         None
+    }
+
+    fn select(&mut self, index: usize) {
+        if index != self.selected {
+            self.scroll.set(0);
+        }
+        self.selected = index;
     }
 
     /// What every profile can do, the usual one included.
@@ -126,12 +168,12 @@ impl Dashboard {
         match key {
             KeyCode::Enter => Some(Action::Open(home)),
             KeyCode::Char('u') if self.is_told_here() => Some(Action::Unuse),
-            KeyCode::Char('u') => Some(Action::Use(home)),
+            KeyCode::Char('u') if self.can_be_used_here() => Some(Action::Use(home)),
             KeyCode::Char('r') => {
                 self.mode = Mode::Type(Field::Name, profile.name.clone());
                 None
             }
-            KeyCode::Char('s') if profile.kind != Kind::Own => Some(Action::Default(home)),
+            KeyCode::Char('s') if self.can_be_default() => Some(Action::Default(home)),
             _ if profile.kind != Kind::Usual => self.on_ours(key),
             _ => None,
         }
@@ -143,7 +185,10 @@ impl Dashboard {
         let home = profile.home.clone();
         let config = profile.record.as_ref().map(|record| &record.config);
         match key {
-            KeyCode::Char('l') if profile.identity.signed_in => Some(Action::SignOut(home)),
+            KeyCode::Char('l') if profile.identity.signed_in => {
+                self.mode = Mode::Confirm(Question::SignOut);
+                None
+            }
             KeyCode::Char('l') => Some(Action::SignIn(home)),
             KeyCode::Char('v') => Some(Action::Update(home)),
             KeyCode::Char('d') => Some(Action::Doctor(home)),
@@ -158,7 +203,7 @@ impl Dashboard {
                 None
             }
             KeyCode::Char('x') if matches!(profile.kind, Kind::Made | Kind::Own) => {
-                self.mode = Mode::ConfirmRemove;
+                self.mode = Mode::Confirm(Question::Remove);
                 None
             }
             _ => None,
@@ -168,6 +213,7 @@ impl Dashboard {
     fn type_in(&mut self, key: KeyCode, field: Field, mut text: String) -> Option<Action> {
         match key {
             KeyCode::Esc => return None,
+            KeyCode::Enter if field != Field::Base && text.is_empty() => {}
             KeyCode::Enter => return self.typed(field, text),
             KeyCode::Backspace => {
                 text.pop();
@@ -192,10 +238,14 @@ impl Dashboard {
         }
     }
 
-    fn confirm_remove(&mut self, key: KeyCode) -> Option<Action> {
-        match key {
-            KeyCode::Char('y') => self.current().map(|p| Action::Remove(p.home.clone())),
-            _ => None,
+    fn confirm(&self, question: Question, key: KeyCode) -> Option<Action> {
+        if key != KeyCode::Char('y') {
+            return None;
         }
+        let home = self.current()?.home.clone();
+        Some(match question {
+            Question::SignOut => Action::SignOut(home),
+            Question::Remove => Action::Remove(home),
+        })
     }
 }

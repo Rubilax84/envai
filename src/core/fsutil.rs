@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
+use super::text::printable;
+
 pub const PRIVATE_DIR: u32 = 0o700;
 pub const PRIVATE_FILE: u32 = 0o600;
 
@@ -62,14 +64,15 @@ pub fn pasteable(path: &Path, home: &Path) -> String {
     if short.chars().all(plain) && !short.chars().skip(1).any(|c| c == '~') {
         return short;
     }
-    format!("'{}'", path.display().to_string().replace('\'', "'\\''"))
+    let whole = printable(&path.display().to_string());
+    format!("'{}'", whole.replace('\'', "'\\''"))
 }
 
 /// The way a person would write the path.
 pub fn tilde(path: &Path, home: &Path) -> String {
     match path.strip_prefix(home) {
         Ok(rest) if rest.as_os_str().is_empty() => "~".into(),
-        Ok(rest) => format!("~/{}", rest.display()),
-        Err(_) => path.display().to_string(),
+        Ok(rest) => format!("~/{}", printable(&rest.display().to_string())),
+        Err(_) => printable(&path.display().to_string()),
     }
 }

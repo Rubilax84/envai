@@ -86,6 +86,13 @@ impl App {
         Ok(Profiles::read(&self.store.load()?, &self.paths, &Keychain))
     }
 
+    /// What a person calls it.
+    pub fn name(&self, nest: &Nest) -> Result<String> {
+        let profiles = self.profiles()?;
+        let profile = profiles.at(&nest.profile());
+        Ok(profile.map(|found| found.name.clone()).unwrap_or_default())
+    }
+
     /// A profile made by hand is not in the registry until it is changed.
     pub fn record(&self, nest: &Nest) -> Result<Record> {
         let registry = self.store.load()?;

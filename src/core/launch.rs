@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use super::base;
 use super::config::{CONFIG_DIR_VAR, NestConfig};
+use super::confine;
 use super::fsutil::{private_dir, write_atomic};
 use super::install::{Installed, Integrity, Stamp, verify};
 use super::isolation;
@@ -58,15 +59,18 @@ pub fn prepare(
         Integrity::Moved(stamp) => Some(stamp),
     };
     let shadowed = sync_base(nest, &record.config, paths)?;
-    let (rest, own_settings) = take_settings(args)?;
+    let all: Vec<OsString> = record
+        .config
+        .args
+        .iter()
+        .map(OsString::from)
+        .chain(args.iter().cloned())
+        .collect();
+    let (rest, own_settings) = take_settings(&all)?;
     let settings = write_settings(nest, &record.config, paths, cwd, own_settings)?;
 
     let mut command = Command::new(nest.binary());
-    command
-        .arg("--settings")
-        .arg(settings)
-        .args(&record.config.args)
-        .args(rest);
+    command.arg("--settings").arg(settings).args(rest);
     command.current_dir(cwd);
     apply_env(&mut command, nest, &record.config, outer_env);
     Ok(Launch {
@@ -107,6 +111,9 @@ fn write_settings(
     if let Some(own) = own {
         isolation::merge(&mut settings, read_own_settings(&own, cwd)?);
     }
+    if config.confine {
+        confine::tighten(&mut settings);
+    }
     isolation::merge(&mut settings, isolation::settings(nest, config, paths));
     let bytes = serde_json::to_vec_pretty(&settings)?;
     private_dir(&nest.settings_dir())?;
@@ -136,8 +143,8 @@ fn read_own_settings(own: &OsStr, cwd: &Path) -> Result<Value> {
     Ok(value)
 }
 
-/// Pulls `--settings` out of the arguments: Claude takes the last one given,
-/// so the caller's own would otherwise replace the isolation.
+/// Pulls `--settings` out of the arguments, the profile's and the caller's:
+/// Claude takes the last one given, and it would replace the isolation.
 fn take_settings(args: &[OsString]) -> Result<(Vec<OsString>, Option<OsString>)> {
     let mut rest = Vec::with_capacity(args.len());
     let mut found = None;

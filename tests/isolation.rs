@@ -154,7 +154,11 @@ fn confinement_seals_every_way_out() {
     assert_eq!(sandbox["enabled"], true);
     assert_eq!(sandbox["failIfUnavailable"], true);
     assert_eq!(sandbox["allowUnsandboxedCommands"], false);
-    assert_eq!(sandbox["filesystem"]["denyRead"], json!([world.home]));
+    assert_eq!(sandbox["filesystem"]["denyRead"][0], json!(world.home));
+    let unwritable = sandbox["filesystem"]["denyWrite"].as_array().unwrap();
+    for path in [world.home.join("base"), world.home.join("docs")] {
+        assert!(unwritable.contains(&json!(path)), "{path:?}");
+    }
     let readable = sandbox["filesystem"]["allowRead"].as_array().unwrap();
     for path in [
         world.root(),
@@ -165,10 +169,13 @@ fn confinement_seals_every_way_out() {
         assert!(readable.contains(&json!(path)), "{path:?}");
     }
     assert!(!readable.contains(&json!(world.home)));
+    let open =
+        envai::core::isolation::settings(&world.nest(), &NestConfig::default(), &world.paths);
+    assert!(open.get("sandbox").is_none(), "only where it was asked for");
     assert!(
         permissions["deny"]
             .as_array()
-            .is_some_and(|deny| deny.len() == 2)
+            .is_some_and(|deny| deny.len() == 4)
     );
 }
 

@@ -8,6 +8,8 @@ use std::process::{Command, Stdio};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+use super::text::printable;
+
 pub const USUAL_DIR: &str = ".claude";
 pub const PROFILE_PREFIX: &str = ".claude-";
 const ACCOUNT_FILE: &str = ".claude.json";
@@ -74,8 +76,11 @@ pub fn identity(profile: &Path, home: &Path, logins: &dyn Logins) -> Identity {
     Identity {
         signed_in,
         plan: plan(kind, account.organization_rate_limit_tier.as_deref()),
-        company: account.organization_name.filter(|_| shared),
-        email: account.email_address,
+        company: account
+            .organization_name
+            .filter(|_| shared)
+            .map(|name| printable(&name)),
+        email: account.email_address.map(|email| printable(&email)),
     }
 }
 

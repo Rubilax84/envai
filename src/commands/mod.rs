@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 
-use crate::core::shell::Shell;
+use crate::core::shell::{CANNOT_TELL, Shell};
 use app::App;
 
 #[derive(Parser)]
@@ -91,7 +91,7 @@ enum Verb {
     },
     /// Show the versions of Claude on this Mac and who uses them
     Versions,
-    /// Check that a profile is well sealed
+    /// Check that a profile works and nothing else can use it
     Doctor { profile: Option<String> },
     /// Sign out and move a profile to the Trash
     #[command(visible_alias = "rm")]
@@ -144,7 +144,10 @@ pub struct InitArgs {
 }
 
 pub fn dispatch(cli: Cli) -> Result<()> {
-    let app = App::new()?;
+    let app = match (App::new(), &cli.command) {
+        (Err(_), Some(Verb::Which { quiet: true })) => std::process::exit(CANNOT_TELL),
+        (app, _) => app?,
+    };
     match cli.command {
         None if std::io::stdout().is_terminal() => dashboard::run(&app),
         None => show::list(&app, false),
