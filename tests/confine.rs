@@ -1,5 +1,8 @@
 mod support;
 
+use std::fs;
+use std::os::unix::fs::symlink;
+
 use envai::core::config::NestConfig;
 use envai::core::confine::{keep_notes, passing, tighten, walls};
 use envai::core::nest::Nest;
@@ -74,6 +77,132 @@ fn the_tools_that_edit_leave_what_is_shared_alone() {
     assert_eq!(denied(&world, &elsewhere, &config), shared);
     let none = NestConfig::default();
     assert_eq!(denied(&world, &elsewhere, &none), json!([]));
+}
+
+/// What a list of folders adds to a session in `~/work/app`: what Claude may
+/// work with, what its editors and its commands may not change, what they read.
+fn opened(world: &World, dirs: &[&str]) -> (Vec<String>, Vec<String>, Vec<String>, Vec<String>) {
+    let config = NestConfig {
+        allow_read: dirs.iter().map(|dir| world.home.join(dir)).collect(),
+        ..Default::default()
+    };
+    let home = world.paths.profiles_dir().join("work/home");
+    let nest = Nest::on_profile(&world.root(), &home, &world.paths);
+    let walls = walls(&nest, &config, &world.paths);
+    let under = |list: &Value| -> Vec<String> {
+        let prefix = format!("{}/", world.home.display());
+        let all = list.as_array().unwrap().iter();
+        let names = all.map(|item| item.as_str().unwrap().replace(&prefix, ""));
+        let ours = names.filter(|name| name.contains("work") && !name.contains(".config"));
+        ours.collect()
+    };
+    let (permissions, files) = (&walls["permissions"], &walls["sandbox"]["filesystem"]);
+    (
+        under(&permissions["additionalDirectories"]),
+        under(&permissions["deny"]),
+        under(&files["denyWrite"]),
+        under(&files["allowRead"]),
+    )
+}
+
+fn names(list: &[&str]) -> Vec<String> {
+    list.iter().map(|&name| name.into()).collect()
+}
+
+fn no_edits(list: &[&str]) -> Vec<String> {
+    list.iter().map(|dir| format!("Edit(/{dir}/**)")).collect()
+}
+
+/// A profile is one list for all its folders, so each is in its own list.
+#[test]
+fn a_folder_open_to_the_others_is_not_shut_in_its_own_session() {
+    let world = World::new();
+    let beside = &["work/api"];
+    let (dirs, deny, shut, read) = opened(&world, &["work/app", "work/api"]);
+    assert_eq!(dirs, names(beside));
+    assert_eq!(deny, no_edits(beside));
+    assert_eq!(shut, names(beside));
+    assert_eq!(read, names(&["work/app", "work/app", "work/api"]));
+}
+
+#[test]
+fn a_name_that_only_begins_the_same_is_another_folder() {
+    let world = World::new();
+    let (dirs, _, shut, _) = opened(&world, &["work/ap", "work/app2"]);
+    assert_eq!(dirs, names(&["work/ap", "work/app2"]));
+    assert_eq!(shut, dirs);
+}
+
+#[test]
+fn a_folder_inside_is_still_not_to_be_changed() {
+    let world = World::new();
+    let (_, deny, shut, _) = opened(&world, &["work/app/vendor"]);
+    assert_eq!(deny, no_edits(&["work/app/vendor"]));
+    assert_eq!(shut, names(&["work/app/vendor"]));
+}
+
+/// Shut as a whole, the folder above would shut the session's own.
+#[test]
+fn of_a_folder_above_everything_beside_the_session_is_read_and_not_changed() {
+    let world = World::new();
+    let outside = world.home.join("secret");
+    for dir in ["work/web", "work/api/src", "work/app/src"] {
+        fs::create_dir_all(world.home.join(dir)).unwrap();
+    }
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(world.home.join("work/notes.txt"), "").unwrap();
+    symlink(&outside, world.home.join("work/link")).unwrap();
+    let beside = &["work/api", "work/web"];
+    let (dirs, deny, shut, read) = opened(&world, &["work"]);
+    assert_eq!(dirs, names(beside));
+    assert_eq!(deny, no_edits(beside));
+    assert_eq!(shut, names(beside));
+    assert_eq!(read, names(&["work/app", "work"]));
+}
+
+#[test]
+fn every_level_above_the_session_counts() {
+    let world = World::new();
+    let top = world.home.join("work");
+    for dir in ["app/one/two", "app/beside", "other"] {
+        fs::create_dir_all(top.join(dir)).unwrap();
+    }
+    let config = NestConfig {
+        allow_read: vec![top.clone()],
+        ..Default::default()
+    };
+    let home = world.paths.profiles_dir().join("work/home");
+    let nest = Nest::on_profile(&top.join("app/one/two"), &home, &world.paths);
+    let dirs = walls(&nest, &config, &world.paths)["permissions"]["additionalDirectories"].clone();
+    assert_eq!(dirs, json!([top.join("app/beside"), top.join("other")]));
+}
+
+#[test]
+fn a_folder_above_that_cannot_be_listed_opens_nothing_to_claude() {
+    let world = World::new();
+    let gone = World::new().home.join("gone");
+    let config = NestConfig {
+        allow_read: vec![gone.clone()],
+        ..Default::default()
+    };
+    let nest = Nest::on_profile(&gone.join("app"), &world.home, &world.paths);
+    let walls = walls(&nest, &config, &world.paths);
+    assert_eq!(walls["permissions"]["additionalDirectories"], json!([]));
+}
+
+/// Its hooks run outside the walls.
+#[test]
+fn a_base_is_not_to_be_changed_wherever_it_lies() {
+    let world = World::new();
+    let config = NestConfig {
+        base: Some(world.root()),
+        allow_read: vec![world.root()],
+        ..Default::default()
+    };
+    let home = world.paths.profiles_dir().join("work/home");
+    let nest = Nest::on_profile(&world.root(), &home, &world.paths);
+    let rule = format!("Edit(/{}/**)", world.root().display());
+    assert_eq!(denied(&world, &nest, &config), json!([rule]));
 }
 
 /// Its hooks and plugins run outside the walls at the next start.

@@ -206,10 +206,13 @@ profile gets no files.
   without it: a token in it is readable too. Settings of the base or of your own
   `--settings` cannot widen these limits, while an `--add-dir` you pass does.
   The base, the `allow-read` folders and a profile inside the folder are not
-  Claude's to change, by a command or by its editor. What Claude writes in
-  passing goes to a place of the folder's own instead of the one all sessions
-  share. Memory and plans of a profile inside the folder are kept in
-  `.envai/memory` and `.claude/plans`.
+  Claude's to change, by a command or by its editor. The folder a session is in
+  may be on that list, and stays writable in its own sessions: list the projects
+  of one client, and each reads the others. A listed folder that holds the
+  session's opens the folders beside it that were there at the start. What
+  Claude writes in passing goes to a place of the folder's own instead of the
+  one all sessions share. Memory and plans of a profile inside the folder are
+  kept in `.envai/memory` and `.claude/plans`.
 
 ## What it is not
 

@@ -60,14 +60,12 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let in_home = |names: &[&str]| -> Vec<PathBuf> {
         names.iter().map(|name| paths.home.join(name)).collect()
     };
-    let shared: Vec<PathBuf> = config
-        .base
-        .iter()
-        .chain(&config.allow_read)
-        .cloned()
-        .collect();
+    let mut shared: Vec<PathBuf> = config.base.iter().cloned().collect();
+    let open = config.allow_read.iter();
+    shared.extend(open.flat_map(|dir| besides(dir, nest.root())));
     let mut readable = vec![nest.root().to_path_buf()];
-    readable.extend(shared.iter().cloned());
+    readable.extend(config.base.iter().cloned());
+    readable.extend(config.allow_read.iter().cloned());
     readable.extend(in_home(&TOOLCHAINS));
     let caches = paths.home.join("Library/Caches");
     readable.extend(CACHES.iter().map(|name| caches.join(name)));
@@ -99,6 +97,30 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
             },
         },
     })
+}
+
+/// What a folder open for reading adds to the one the session is in. The list
+/// is the profile's, so it may name that very folder, or one that holds it:
+/// shut for writing as a whole, it would shut the session's own. The folders
+/// beside it stand for it then.
+fn besides(open: &Path, root: &Path) -> Vec<PathBuf> {
+    if !root.starts_with(open) {
+        return vec![open.into()];
+    }
+    let way = root.ancestors().take_while(|dir| *dir != open);
+    way.filter_map(Path::parent)
+        .flat_map(folders_in)
+        .filter(|dir| !root.starts_with(dir))
+        .collect()
+}
+
+/// Not the links: what they lead to may lie anywhere.
+fn folders_in(dir: &Path) -> Vec<PathBuf> {
+    let entries = fs::read_dir(dir).into_iter().flatten().flatten();
+    let folders = entries.filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()));
+    let mut folders: Vec<_> = folders.map(|entry| entry.path()).collect();
+    folders.sort();
+    folders
 }
 
 /// Around the home folder there are no walls: everything is inside.
