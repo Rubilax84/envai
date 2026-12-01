@@ -1,4 +1,4 @@
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, ExitStatus};
@@ -10,25 +10,60 @@ use super::{config, update};
 use crate::core::config::CONFIG_DIR_VAR;
 use crate::core::confine;
 use crate::core::fsutil::tilde;
+use crate::core::ide;
 use crate::core::launch::{self, Launch};
 use crate::core::nest::Nest;
 
+const CLAUDE: &str = "claude";
+
+/// What a Claude is started with.
+pub struct Start<'a> {
+    /// The one that starts where the usual Claude is wanted.
+    usual: &'a OsStr,
+    args: &'a [OsString],
+    /// Variables of the outer Claude that are for this one.
+    told: &'a [&'a str],
+}
+
+pub fn typed(args: &[OsString]) -> Start<'_> {
+    Start {
+        usual: OsStr::new(CLAUDE),
+        args,
+        told: &[],
+    }
+}
+
+/// An editor names its own Claude, and tells the one it starts about itself.
+pub fn for_ide(args: &[OsString]) -> Start<'_> {
+    let (own, args) = ide::named_first(args);
+    Start {
+        usual: own.map_or(OsStr::new(CLAUDE), Path::as_os_str),
+        args,
+        told: &ide::TOLD,
+    }
+}
+
 /// Becomes the folder's Claude: signals, the terminal and the exit code are
 /// its own.
-pub fn exec(app: &App, profile: Option<&str>, args: &[OsString]) -> Result<()> {
+pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     if app.wants_usual(profile)? {
-        return Err(usual(&app.cwd).args(args).exec()).context("cannot start Claude");
+        let mut claude = unmoved(start.usual, &app.cwd);
+        return Err(claude.args(start.args).exec()).context("cannot start Claude");
     }
     let nest = app.target(profile)?;
     refuse_to_hold(app, &nest, &app.cwd)?;
-    let mut launch = ready(app, &nest, &app.cwd, args)?;
+    let mut launch = ready(app, &nest, &app.cwd, start.args, start.told)?;
     warn_of(&launch);
     Err(launch.command.exec()).context("cannot start Claude")
 }
 
 /// Claude as it is without envai, whatever the terminal was told.
 pub fn usual(cwd: &Path) -> Command {
-    let mut claude = Command::new("claude");
+    unmoved(OsStr::new(CLAUDE), cwd)
+}
+
+fn unmoved(program: &OsStr, cwd: &Path) -> Command {
+    let mut claude = Command::new(program);
     claude.current_dir(cwd).env_remove(CONFIG_DIR_VAR);
     claude
 }
@@ -58,7 +93,7 @@ fn refuse_to_hold(app: &App, nest: &Nest, cwd: &Path) -> Result<()> {
 /// A session, from which one comes back.
 pub fn session(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<ExitStatus> {
     refuse_to_hold(app, nest, cwd)?;
-    let mut launch = ready(app, nest, cwd, args)?;
+    let mut launch = ready(app, nest, cwd, args, &[])?;
     warn_of(&launch);
     launch.command.status().context("cannot start Claude")
 }
@@ -76,19 +111,21 @@ fn warn_of(launch: &Launch) {
 /// Runs the folder's Claude and comes back.
 pub fn spawn(app: &App, nest: &Nest, cwd: &Path, args: &[&str]) -> Result<ExitStatus> {
     let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-    let mut launch = ready(app, nest, cwd, &args)?;
+    let mut launch = ready(app, nest, cwd, &args, &[])?;
     launch.command.status().context("cannot start Claude")
 }
 
-fn ready(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<Launch> {
+fn ready(app: &App, nest: &Nest, cwd: &Path, args: &[OsString], told: &[&str]) -> Result<Launch> {
     update::make_ready(app, nest)?;
-    prepare(app, nest, cwd, args)
+    prepare(app, nest, cwd, args, told)
 }
 
 /// Where nobody asked for a profile of the folder's own, the folder is read
 /// the way Claude always reads it, its parents included.
-fn prepare(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<Launch> {
+fn prepare(app: &App, nest: &Nest, cwd: &Path, args: &[OsString], told: &[&str]) -> Result<Launch> {
     let mut record = app.record(nest)?;
+    let told = told.iter().map(|name| name.to_string());
+    record.config.env_keep.extend(told);
     if nest.is_shared() && !app.store.load()?.folders.contains_key(nest.root()) {
         record.config.inherit = true;
     }

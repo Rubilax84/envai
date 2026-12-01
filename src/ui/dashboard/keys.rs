@@ -33,7 +33,9 @@ impl Dashboard {
             .into_iter()
             .map(|pair| (pair, self.colour()));
         let newer = self.newer.as_ref().map(|_| ("e", "upgrade envai"));
-        let common = newer.into_iter().chain(COMMON);
+        let ides = format!("set up {}", self.ides.join(", "));
+        let ides = (!self.ides.is_empty()).then_some(("i", ides.as_str()));
+        let common = newer.into_iter().chain(ides).chain(COMMON);
         let common = common.map(|pair| (pair, straw()));
         let keys: Vec<_> = match self.mode {
             Mode::Pick(_) => PICKING.map(|pair| (pair, self.colour())).into(),

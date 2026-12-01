@@ -10,8 +10,8 @@ use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers
 
 use super::app::App;
 use super::{
-    InitArgs, config, doctor, group, init, login, profile, remove, run as launch, show, update,
-    upgrade,
+    InitArgs, config, doctor, group, ide, init, login, profile, remove, run as launch, show,
+    update, upgrade,
 };
 use crate::core::config::{Key, NestConfig};
 use crate::core::nest::Nest;
@@ -33,6 +33,7 @@ pub fn run(app: &App) -> Result<()> {
     let mut board = Dashboard::new(profiles.list, here, app.home());
     palette::current();
     board.newer = upgrade::known(app);
+    board.ides = ide::lacking(app);
     let newer = upgrade::watch(app);
     let mut terminal = ratatui::init();
     let result = session(app, &mut terminal, &mut board, &newer);
@@ -80,6 +81,7 @@ fn session(
         };
         let (profiles, here) = look(app)?;
         board.reload(profiles.list, here);
+        board.ides = ide::lacking(app);
         looked = None;
         board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
@@ -113,6 +115,7 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Give(..)
             | Action::Group(..)
             | Action::Ungroup(..)
+            | Action::Ide
             | Action::Sites(..)
             | Action::Servers(..)
     )
@@ -186,6 +189,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             let after = config::set(app, &nest(app, home)?, Key::AllowMcp, servers)?;
             Ok(counts_from(&after))
         }
+        Action::Ide => ide::set_up_those(app),
         Action::Upgrade => upgrade::become_newer(app),
         Action::Doctor(home) => {
             let outcome = doctor::run(app, &nest(app, home)?);

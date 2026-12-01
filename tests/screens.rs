@@ -1315,3 +1315,20 @@ fn a_hint_is_read_whole_in_a_narrow_dialog() {
     let hint = rows.iter().position(|row| row.contains(hint)).unwrap();
     assert!(rows[hint - 2].contains("any▏"), "{wide}");
 }
+
+#[test]
+fn the_ides_are_offered_only_while_one_is_not_set_up() {
+    let mut board = on("work");
+    assert_eq!(board.press(Char('i')), None);
+    assert!(!screen(&board, 130, 30).contains(" i set up"));
+    board.ides = vec!["VS Code".into(), "Cursor".into()];
+    let text = screen(&board, 130, 30);
+    assert!(text.contains(" i set up VS Code, Cursor"), "{text}");
+    assert_eq!(board.press(Char('i')), Some(Action::Ide));
+    board.profiles.clear();
+    assert_eq!(
+        board.press(Char('i')),
+        Some(Action::Ide),
+        "whoever is there"
+    );
+}

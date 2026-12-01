@@ -1651,3 +1651,186 @@ fn why_speaks_of_the_real_place() {
         assert!(said.starts_with(&format!("{shown}  ")), "{said}");
     }
 }
+
+/// A home with VS Code and its extension in it.
+fn with_vscode(cli: &Cli) -> PathBuf {
+    cli.dir(".vscode/extensions/anthropic.claude-code-2.1.330");
+    let settings = "Library/Application Support/Code/User/settings.json";
+    cli.world.write(settings, "{\n  \"x\": 1 // mine\n}\n")
+}
+
+const WRAPPER: &str = ".config/envai/ide/claude";
+
+#[test]
+fn an_ide_is_set_up_once_and_let_go_again() {
+    let cli = Cli::new();
+    cli.made("client");
+    let ide = |args: &[&str]| cli.run("w", &[&["ide"], args].concat());
+    let (ok, none) = ide(&[]);
+    assert!(ok && none.starts_with("No IDE with Claude in it was found"));
+    assert!(!cli.world.home.join(".config/envai/ide").exists());
+    let settings = with_vscode(&cli);
+    let before = fs::read_to_string(&settings).unwrap();
+    let (_, told) = cli.run("w", &["use", "client"]);
+    let hint = "VS Code starts its own Claude until you run envai ide";
+    assert!(told.contains(hint), "{told}");
+    let wrapper = cli.world.home.join(WRAPPER);
+    let now = "VS Code  now starts the Claude of the folder it has open. Reload its window\n";
+    assert_eq!(ide(&[]), (true, now.into()));
+    let line = format!(
+        "{{\n  \"claudeCode.claudeProcessWrapper\": {wrapper:?},\n  \"x\": 1 // mine\n}}\n"
+    );
+    assert_eq!(fs::read_to_string(&settings).unwrap(), line);
+    let (_, told) = cli.run("w", &["use", "client"]);
+    assert!(!told.contains("envai ide"), "{told}");
+    fs::write(&wrapper, "old").unwrap();
+    let stays = "VS Code  starts the Claude of the folder it has open\n";
+    assert_eq!(ide(&[]), (true, stays.into()));
+    let script = fs::read_to_string(&wrapper).unwrap();
+    assert!(script.starts_with("#!/bin/sh"), "renewed: {script}");
+    let back = "VS Code  starts its own Claude again\n";
+    assert_eq!(ide(&["--undo"]), (true, back.into()));
+    assert_eq!(fs::read_to_string(&settings).unwrap(), before);
+    let nothing = "VS Code  was not set up\n";
+    assert_eq!(ide(&["--undo"]), (true, nothing.into()));
+    for (text, said) in [
+        (
+            "{\"claudeCode.claudeProcessWrapper\": \"/x\"}",
+            "VS Code  was told to start /x, and is left as it is\n",
+        ),
+        (
+            "{oops",
+            "VS Code  is left as it is: it is not one JSON object\n",
+        ),
+    ] {
+        for args in [&[][..], &["--undo"]] {
+            fs::write(&settings, text).unwrap();
+            assert_eq!(ide(args), (true, said.into()));
+            assert_eq!(fs::read_to_string(&settings).unwrap(), text);
+        }
+    }
+    fs::write(&settings, "{}").unwrap();
+    fs::set_permissions(
+        settings.parent().unwrap(),
+        fs::Permissions::from_mode(0o500),
+    )
+    .unwrap();
+    let (ok, said) = ide(&[]);
+    fs::set_permissions(
+        settings.parent().unwrap(),
+        fs::Permissions::from_mode(0o700),
+    )
+    .unwrap();
+    assert!(
+        ok && said.starts_with("VS Code  was not set up: cannot write"),
+        "{said}"
+    );
+}
+
+/// What an editor does: it starts the program it was told, names its own
+/// Claude first, and speaks of itself in variables.
+#[test]
+fn an_editor_gets_the_claude_of_its_folder() {
+    let cli = Cli::new();
+    cli.usual();
+    let nest = cli.made("client");
+    with_vscode(&cli);
+    cli.dir("w");
+    assert!(cli.run("w", &["ide"]).0);
+    let own = cli.world.write(
+        "ext/own",
+        "#!/bin/sh\necho \"own on ${CLAUDE_CONFIG_DIR-nothing}: $*\"\n",
+    );
+    fs::set_permissions(&own, fs::Permissions::from_mode(0o755)).unwrap();
+    let start = |args: &[&str], profile: Option<&Path>| {
+        let mut editor = Command::new(cli.world.home.join(WRAPPER));
+        let home = cli.world.home.to_str().unwrap();
+        editor.args(args).current_dir(cli.dir("w")).env_clear();
+        editor.env("PATH", "/usr/bin:/bin").env("HOME", home);
+        editor.envs(profile.map(|profile| ("CLAUDE_CONFIG_DIR", profile)));
+        editor.stdin(Stdio::null());
+        said(&editor.output().unwrap())
+    };
+    let own = own.to_str().unwrap();
+    let as_it_is = (true, "own on nothing: -p hi\n".to_owned());
+    assert_eq!(
+        start(&[own, "-p", "hi"], None),
+        as_it_is,
+        "nothing was told here"
+    );
+    let by_hand = cli.by_hand().profile();
+    let hands = format!("own on {}: hi\n", by_hand.display());
+    assert_eq!(start(&[own, "hi"], Some(&by_hand)), (true, hands));
+    assert!(cli.run("w", &["use", "main"]).0);
+    assert_eq!(
+        start(&[own, "-p", "hi"], None),
+        as_it_is,
+        "main is the editor's own"
+    );
+    assert_eq!(start(&[own, "-p", "hi"], Some(&by_hand)), as_it_is);
+    assert!(cli.run("w", &["use", "client"]).0);
+    let client = |said: &str| (true, format!("{said}\n"));
+    let home = nest.profile();
+    assert_eq!(start(&[own, "where"], None), client(home.to_str().unwrap()));
+    assert_eq!(start(&["where"], None), client(home.to_str().unwrap()));
+    assert_eq!(
+        start(&[own, "-p", "a b"], None),
+        client("claude ran: -p a b")
+    );
+    assert!(!start(&[own, "fail"], None).0);
+    fs::write(cli.world.paths.registry_file(), "{").unwrap();
+    let (ok, said) = start(&[own, "hi"], None);
+    assert!(!ok && !said.contains("own on"), "no guess: {said}");
+    let wrapper = cli.world.home.join(WRAPPER);
+    let gone = fs::read_to_string(&wrapper)
+        .unwrap()
+        .replace("/envai'", "/gone'");
+    fs::write(&wrapper, gone).unwrap();
+    assert_eq!(start(&[own, "-p", "hi"], None), as_it_is, "without envai");
+}
+
+#[test]
+fn only_an_editor_tells_claude_what_started_it() {
+    let cli = Cli::new();
+    let nest = cli.made("client");
+    cli.store()
+        .update(|r| {
+            let record = r.profiles.get_mut(&nest.profile()).unwrap();
+            *record = cli.world.install(&nest, "#!/bin/sh\nenv\n");
+            record.config.channel = "2.1.330".parse().unwrap();
+            Ok(())
+        })
+        .unwrap();
+    assert!(cli.run("w", &["use", "client"]).0);
+    let env = |args: &[&str]| {
+        let mut command = cli.command(&cli.dir("w"), args);
+        for name in [
+            "CLAUDE_CODE_ENTRYPOINT",
+            "CLAUDE_AGENT_SDK_VERSION",
+            "CLAUDE_CODE_SSE_PORT",
+            "ANTHROPIC_API_KEY",
+            "CLAUDECODE",
+        ] {
+            command.env(name, "7");
+        }
+        said(&command.output().unwrap()).1
+    };
+    for (args, told) in [
+        (&["run", "--ide", "--", "x"][..], true),
+        (&["run", "--", "x"], false),
+    ] {
+        let env = env(args);
+        assert!(env.contains("CLAUDE_CODE_SSE_PORT=7"), "{env}");
+        assert_eq!(env.contains("CLAUDE_CODE_ENTRYPOINT=7"), told, "{env}");
+        assert_eq!(env.contains("CLAUDE_AGENT_SDK_VERSION=7"), told, "{env}");
+        assert!(
+            !env.contains("ANTHROPIC_API_KEY") && !env.contains("CLAUDECODE="),
+            "{env}"
+        );
+    }
+    let kept = cli.registry().profiles[&nest.profile()]
+        .config
+        .env_keep
+        .clone();
+    assert!(kept.is_empty(), "it is for this start alone");
+}

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::{AddArgs, config, login, update};
+use super::{AddArgs, config, ide, login, update};
 use crate::core::config::Key;
 use crate::core::fsutil::{private_dir, tilde};
 use crate::core::nest::{Nest, checked_root};
@@ -25,6 +25,10 @@ pub fn choose(app: &App, name: Option<String>, folder: Option<PathBuf>) -> Resul
     println!("{}", set(app, &name, &root)?);
     let typing = app.make_typing_work();
     println!("{}", report::start(&root, &typing, app.home()));
+    let lacking = ide::lacking(app);
+    if !lacking.is_empty() {
+        println!("{}", report::ides_lacking(&lacking));
+    }
     Ok(())
 }
 

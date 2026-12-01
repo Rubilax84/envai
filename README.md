@@ -107,6 +107,7 @@ nor where it could let itself out: among envai's own files or in a profile.
 | `group [name] [folders]` | folders that belong together, for the sessions in one of them |
 | `update [profile]` | its newest Claude, or the same one repaired; `--to 2.1.330` for that one |
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
+| `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `doctor [profile]` | check that it works and nothing else can use it |
@@ -122,9 +123,17 @@ Typing `claude` works by itself: the first command that needs it adds one line
 to `~/.zshrc` (bash and fish work too). `ENVAI_KEEP_SHELL=1` keeps envai from
 it; `envai run` works without the line.
 
-An IDE or a script that starts Claude by itself does not read that line: give
-it `envai run --` as the command. The Claude desktop app runs its own Claude
-and knows nothing of envai.
+An IDE gets the Claude of the folder it has open. The JetBrains plugin types
+`claude` into the terminal, so there is nothing to do. For VS Code, VSCodium,
+Cursor and Windsurf run `envai ide` once, or press `i` in the dashboard: it
+puts one line into their settings, `claudeCode.claudeProcessWrapper`, and
+`--undo` takes it out. A folder with no profile, or on main, keeps the Claude
+the extension came with. The setting is the extension's; what the extension
+reads by itself, past the Claude it starts, stays with `~/.claude`.
+
+A script that starts Claude by itself does not read the shell's line: give it
+`envai run --` as the command. The Claude desktop app runs its own Claude and
+knows nothing of envai.
 
 ## The base
 

@@ -7,9 +7,11 @@ use crate::core::config::{Key, NestConfig};
 use crate::core::doctor::{Finding, Verdict};
 use crate::core::folders::Folders;
 use crate::core::fsutil::{pasteable, tilde};
+use crate::core::ide::{Ide, State};
 use crate::core::named;
 use crate::core::nest::Nest;
 use crate::core::registry::Record;
+use crate::core::text::printable;
 use crate::core::typing::Typing;
 use crate::core::why::{Answer, Reason};
 
@@ -250,6 +252,40 @@ pub fn findings(findings: &[Finding]) -> String {
         format!("{mark} {}\n  {}", finding.title, dim(&finding.detail))
     });
     lines.collect::<Vec<_>>().join("\n")
+}
+
+pub fn ide(name: &str, said: &str) -> String {
+    format!("{}  {said}", accent(name))
+}
+
+pub fn ide_set_up() -> &'static str {
+    "now starts the Claude of the folder it has open. Reload its window"
+}
+
+pub fn ide_state(ide: &Ide) -> String {
+    match &ide.state {
+        State::Ready if ide.is_set_up() => "starts the Claude of the folder it has open".into(),
+        State::Ready => "types claude into its terminal, which is the folder's one already".into(),
+        State::Unset => "starts its own Claude".into(),
+        State::Taken(other) => format!(
+            "was told to start {}, and is left as it is",
+            printable(other)
+        ),
+        State::Unreadable(why) => format!("is left as it is: {}", printable(why)),
+    }
+}
+
+/// Said where a folder was just told its profile: there it does not hold yet.
+pub fn ides_lacking(names: &[String]) -> String {
+    let (start, own) = match names {
+        [_] => ("starts", "its"),
+        _ => ("start", "their"),
+    };
+    format!(
+        "{} {start} {own} own Claude until you run {}",
+        names.join(" and "),
+        accent("envai ide")
+    )
 }
 
 /// What nothing limits has nothing to explain.

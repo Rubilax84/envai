@@ -3,6 +3,7 @@ mod config;
 mod dashboard;
 mod doctor;
 mod group;
+mod ide;
 mod init;
 mod login;
 mod profile;
@@ -65,6 +66,9 @@ enum Verb {
     Run {
         #[arg(long)]
         profile: Option<String>,
+        /// An editor started this, and the first argument is its own Claude
+        #[arg(long, hide = true)]
+        ide: bool,
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<OsString>,
     },
@@ -100,6 +104,12 @@ enum Verb {
         path: String,
         #[arg(long)]
         profile: Option<String>,
+    },
+    /// Make VS Code and the like start the Claude of the folder they have open
+    Ide {
+        /// Let them start their own Claude again
+        #[arg(long)]
+        undo: bool,
     },
     /// Bring the newest envai itself
     Upgrade,
@@ -189,7 +199,13 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Alias { old, new }) => profile::alias(&app, &old, &new),
         Some(Verb::Default { profile }) => profile::default(&app, profile.as_deref()),
         Some(Verb::Init(args)) => init::run(&app, args),
-        Some(Verb::Run { profile, args }) => run::exec(&app, profile.as_deref(), &args),
+        Some(Verb::Run { profile, ide, args }) => {
+            let start = match ide {
+                true => run::for_ide(&args),
+                false => run::typed(&args),
+            };
+            run::exec(&app, profile.as_deref(), start)
+        }
         Some(Verb::Login { profile }) => login::run(&app, &app.target(profile.as_deref())?),
         Some(Verb::Logout { profile }) => login::sign_out(&app, &app.told(profile.as_deref())?),
         Some(Verb::Status { profile, json }) => show::status(&app, profile.as_deref(), json),
@@ -203,6 +219,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             update::run(&app, &app.target(profile.as_deref())?, to.as_deref())
         }
         Some(Verb::Why { profile, path }) => why::run(&app, profile.as_deref(), &path),
+        Some(Verb::Ide { undo }) => ide::run(&app, undo),
         Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),
         Some(Verb::Doctor { profile }) => doctor::run(&app, &app.target(profile.as_deref())?),

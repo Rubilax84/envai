@@ -207,11 +207,15 @@ fn apply_env(
     command.env("DISABLE_UPDATES", "1");
 }
 
+/// Where the IDE around the terminal listens: a number, the word that goes
+/// with it is in a file.
+const IDE_PORT: &str = "CLAUDE_CODE_SSE_PORT";
+
 pub fn passes(name: &OsStr, keep: &[String]) -> bool {
     let name = name.to_string_lossy();
     let of_claude =
         name.starts_with("ANTHROPIC_") || name.starts_with("CLAUDE_") || name == "CLAUDECODE";
-    !of_claude || keep.iter().any(|kept| *kept == name)
+    !of_claude || name == IDE_PORT || keep.iter().any(|kept| *kept == name)
 }
 
 pub(super) fn short_hash(bytes: &[u8]) -> String {

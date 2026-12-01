@@ -95,6 +95,8 @@ pub enum Action {
     Add(String),
     /// envai itself, not a Claude.
     Upgrade,
+    /// The IDEs of this Mac.
+    Ide,
     /// A login of its own for the folder the person is in.
     Own,
 }
@@ -114,6 +116,8 @@ pub struct Dashboard {
     pub here: Here,
     /// The envai that is out and not here.
     pub newer: Option<Version>,
+    /// The IDEs that start a Claude of their own and need not.
+    pub ides: Vec<String>,
     /// The Claudes at work, and the time they were looked at.
     pub live: Live,
     pub now: SystemTime,
@@ -133,6 +137,7 @@ impl Dashboard {
             message: None,
             here,
             newer: None,
+            ides: Vec::new(),
             live: Live::new(),
             now: SystemTime::now(),
             home: home.to_path_buf(),
@@ -218,6 +223,7 @@ impl Dashboard {
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
             KeyCode::Char('e') if self.newer.is_some() => return Some(Action::Upgrade),
+            KeyCode::Char('i') if !self.ides.is_empty() => return Some(Action::Ide),
             KeyCode::Up | KeyCode::Char('k') => self.select(self.selected.saturating_sub(1)),
             KeyCode::Down | KeyCode::Char('j') => {
                 self.select((self.selected + 1).min(self.profiles.len().saturating_sub(1)));
