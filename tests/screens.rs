@@ -913,7 +913,7 @@ fn reports_say_what_is_set() {
     assert_eq!(value("Account"), "a@b.c");
     assert_eq!(value("Claude"), "installed on the first start (usual)");
     assert_eq!(value("Base"), "~/base");
-    assert_eq!(value("Files"), "this folder and the base only");
+    assert_eq!(value("Files"), "only this folder and the base");
     assert_eq!(value("Parents"), "their CLAUDE.md is read");
     let settings = report::settings(&NestConfig::default(), home);
     assert!(settings.contains("channel") && settings.contains("usual"));
@@ -938,12 +938,30 @@ fn what_a_profile_may_touch_is_told_as_it_is() {
         facts.into_iter().find(|fact| fact.0 == "Files").unwrap().1
     };
     assert_eq!(files(true, &["/a"], false), "no limit");
-    assert_eq!(files(false, &[], true), "this folder only");
-    assert_eq!(files(true, &[], true), "this folder and the base only");
-    assert_eq!(files(false, &["/a"], true), "this folder and 1 more only");
+    assert_eq!(files(false, &[], true), "only this folder");
+    assert_eq!(files(true, &[], true), "only this folder and the base");
+    assert_eq!(
+        files(false, &["/a"], true),
+        "only this folder and 1 to read"
+    );
     assert_eq!(
         files(true, &["/a", "/b"], true),
-        "this folder, the base and 2 more only"
+        "only this folder, the base and 2 to read"
+    );
+    let edit = |base: bool, read: &[&str], edit: &[&str]| {
+        let config = NestConfig {
+            base: base.then(|| "/b".into()),
+            allow_read: read.iter().map(Into::into).collect(),
+            allow_edit: edit.iter().map(Into::into).collect(),
+            confine: true,
+            ..Default::default()
+        };
+        report::files(&config)
+    };
+    assert_eq!(edit(false, &[], &["/a"]), "only this folder and 1 to edit");
+    assert_eq!(
+        edit(true, &["/a"], &["/b", "/c"]),
+        "only this folder, the base, 2 to edit and 1 to read"
     );
     let facts = told(false, &[], false);
     assert!(facts.contains(&("Base", "none".into())));

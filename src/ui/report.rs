@@ -73,13 +73,20 @@ pub fn files(config: &NestConfig) -> String {
     if !config.confine {
         return "no limit".into();
     }
-    let files = match (config.base.is_some(), config.allow_read.len()) {
-        (false, 0) => "this folder",
-        (true, 0) => "this folder and the base",
-        (false, more) => &format!("this folder and {more} more"),
-        (true, more) => &format!("this folder, the base and {more} more"),
-    };
-    format!("{files} only")
+    let base = config.base.is_some().then(|| "the base".to_owned());
+    let more = [
+        (&config.allow_edit, "to edit"),
+        (&config.allow_read, "to read"),
+    ]
+    .into_iter()
+    .filter(|(dirs, _)| !dirs.is_empty())
+    .map(|(dirs, what)| format!("{} {what}", dirs.len()));
+    let mut parts: Vec<_> = base.into_iter().chain(more).collect();
+    match parts.pop() {
+        None => "only this folder".into(),
+        Some(last) if parts.is_empty() => format!("only this folder and {last}"),
+        Some(last) => format!("only this folder, {} and {last}", parts.join(", ")),
+    }
 }
 
 pub fn parents(config: &NestConfig) -> &'static str {

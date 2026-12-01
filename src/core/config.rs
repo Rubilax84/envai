@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
+use super::confine::can_hold;
 use super::fsutil::{expand_home, tilde};
 use super::release::Channel;
 
@@ -15,6 +16,8 @@ pub struct NestConfig {
     pub channel: Channel,
     pub confine: bool,
     pub allow_read: Vec<PathBuf>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub allow_edit: Vec<PathBuf>,
     pub inherit: bool,
     pub env: BTreeMap<String, String>,
     pub env_keep: Vec<String>,
@@ -28,6 +31,7 @@ impl Default for NestConfig {
             channel: Channel::Usual,
             confine: false,
             allow_read: Vec::new(),
+            allow_edit: Vec::new(),
             inherit: false,
             env: BTreeMap::new(),
             env_keep: Vec::new(),
@@ -42,6 +46,7 @@ pub enum Key {
     Channel,
     Confine,
     AllowRead,
+    AllowEdit,
     Inherit,
     Env,
     EnvKeep,
@@ -49,11 +54,12 @@ pub enum Key {
 }
 
 impl Key {
-    pub const ALL: [Key; 8] = [
+    pub const ALL: [Key; 9] = [
         Key::Base,
         Key::Channel,
         Key::Confine,
         Key::AllowRead,
+        Key::AllowEdit,
         Key::Inherit,
         Key::Env,
         Key::EnvKeep,
@@ -66,6 +72,7 @@ impl Key {
             Key::Channel => "channel",
             Key::Confine => "confine",
             Key::AllowRead => "allow-read",
+            Key::AllowEdit => "allow-edit",
             Key::Inherit => "inherit",
             Key::Env => "env",
             Key::EnvKeep => "env-keep",
@@ -79,6 +86,7 @@ impl Key {
             Key::Channel => "usual, stable, latest, or a version such as 2.1.330",
             Key::Confine => "keep Claude's file access inside the folder",
             Key::AllowRead => "extra folders readable while confined, comma separated",
+            Key::AllowEdit => "extra folders it may change while confined, comma separated",
             Key::Inherit => "read CLAUDE.md of the parent folders too",
             Key::Env => "NAME=value pairs for Claude, comma separated",
             Key::EnvKeep => "ANTHROPIC_* and CLAUDE_* variables let through",
@@ -113,6 +121,7 @@ impl NestConfig {
             Key::Channel => self.channel.to_string(),
             Key::Confine => on_off(self.confine).into(),
             Key::AllowRead => join(self.allow_read.iter().map(|path| tilde(path, home))),
+            Key::AllowEdit => join(self.allow_edit.iter().map(|path| tilde(path, home))),
             Key::Inherit => on_off(self.inherit).into(),
             Key::Env => join(
                 self.env
@@ -153,6 +162,11 @@ impl NestConfig {
             Key::AllowRead => {
                 self.allow_read = split(raw)
                     .map(|item| existing_dir(item, home))
+                    .collect::<Result<_>>()?;
+            }
+            Key::AllowEdit => {
+                self.allow_edit = split(raw)
+                    .map(|item| editable_dir(item, home))
                     .collect::<Result<_>>()?;
             }
             Key::Inherit => self.inherit = parse_bool(raw)?,
@@ -214,6 +228,14 @@ fn checked_name(name: &str) -> Result<&str> {
         bail!("{CONFIG_DIR_VAR} is set by envai: it is what keeps the login in this folder")
     }
     Ok(name)
+}
+
+fn editable_dir(raw: &str, home: &Path) -> Result<PathBuf> {
+    let dir = existing_dir(raw, home)?;
+    if !can_hold(&dir, home) {
+        bail!("{raw} holds everything you have. Name the folders Claude works in")
+    }
+    Ok(dir)
 }
 
 pub fn existing_dir(raw: &str, home: &Path) -> Result<PathBuf> {

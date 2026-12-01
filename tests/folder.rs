@@ -185,6 +185,7 @@ fn every_setting_reads_back_as_it_was_set() {
         ("channel", "2.1.330"),
         ("confine", "on"),
         ("allow-read", "~/docs,~/media"),
+        ("allow-edit", "~/media,~/docs"),
         ("inherit", "on"),
         ("env", "A=1,B=x=y"),
         ("env-keep", "ANTHROPIC_BASE_URL"),
@@ -200,6 +201,7 @@ fn every_setting_reads_back_as_it_was_set() {
         ("base", "none", "none"),
         ("confine", "no", "off"),
         ("allow-read", "none", "none"),
+        ("allow-edit", "none", "none"),
         ("env", "", "none"),
         ("args", " a , , b ", "a,b"),
     ] {
@@ -220,6 +222,9 @@ fn a_bad_setting_is_refused() {
         ("channel", "nightly"),
         ("confine", "maybe"),
         ("allow-read", "~/gone"),
+        ("allow-edit", "~/gone"),
+        ("allow-edit", "~"),
+        ("allow-edit", "/"),
         ("inherit", ""),
         ("env", "NAME"),
         ("env", "1A=x"),
@@ -589,4 +594,17 @@ fn a_signature_that_cannot_be_checked_is_not_called_broken() {
     assert_eq!(verdict(&look(true), "Signed"), Verdict::Attention);
     fs::write(nest.binary(), "replaced").unwrap();
     assert_eq!(verdict(&look(true), "Claude is the one"), Verdict::Broken);
+}
+
+/// A list kept before there was a second one is still read, and one that does
+/// not use it is read by what does not know it.
+#[test]
+fn the_folders_to_edit_are_kept_only_when_there_are_some() {
+    let mut config = NestConfig::default();
+    let json = serde_json::to_value(&config).unwrap();
+    assert!(json.get("allow_edit").is_none() && json.get("allow_read").is_some());
+    assert_eq!(serde_json::from_value::<NestConfig>(json).unwrap(), config);
+    config.allow_edit = vec!["/a".into()];
+    let json = serde_json::to_value(&config).unwrap();
+    assert_eq!(serde_json::from_value::<NestConfig>(json).unwrap(), config);
 }

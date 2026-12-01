@@ -148,13 +148,14 @@ the base disappears, Claude does not start without its requirements.
 | `channel` | `usual` | `usual`, `stable`, `latest`, or a version such as `2.1.330` |
 | `confine` | `off` | keep Claude's file access inside the folder |
 | `allow-read` | none | extra folders readable while confined |
+| `allow-edit` | none | extra folders readable and writable while confined |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
 | `env` | none | `NAME=value` pairs for Claude |
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |
 | `args` | none | arguments added to every launch |
 
 The `usual` channel follows the `claude` you have without envai. Lists are comma
-separated: `envai config allow-read ~/docs,~/media`. `envai config` names the
+separated: `envai config allow-edit ~/work/api,~/work/web`. `envai config` names the
 variables and hides their values; `envai config env` tells them.
 
 ## How it works
@@ -206,13 +207,18 @@ profile gets no files.
   without it: a token in it is readable too. Settings of the base or of your own
   `--settings` cannot widen these limits, while an `--add-dir` you pass does.
   The base, the `allow-read` folders and a profile inside the folder are not
-  Claude's to change, by a command or by its editor. The folder a session is in
-  may be on that list, and stays writable in its own sessions: list the projects
-  of one client, and each reads the others. A listed folder that holds the
-  session's opens the folders beside it that were there at the start. What
-  Claude writes in passing goes to a place of the folder's own instead of the
-  one all sessions share. Memory and plans of a profile inside the folder are
-  kept in `.envai/memory` and `.claude/plans`.
+  Claude's to change, by a command or by its editor. The `allow-edit` folders
+  are its own as the session's folder is. The lists are the profile's, one for
+  all its sessions, and the folder a session is in may be on them. A folder to
+  read that holds one to edit, or the session's, opens the folders beside them
+  that were there at the start; one to read inside a folder to edit stays as it
+  is. Commands cannot change what others start in those folders: git's hooks and
+  settings, the editors' and Claude's own, and the profile of any folder. A
+  repository a command makes anew, or one that lies deeper than one folder down,
+  can be given hooks by moving its `.git`. What Claude writes in passing goes to
+  a place of the folder's own instead of the one all sessions share. Memory and
+  plans of a profile inside the folder are kept in `.envai/memory` and
+  `.claude/plans`.
 
 ## What it is not
 

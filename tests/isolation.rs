@@ -175,7 +175,7 @@ fn confinement_seals_every_way_out() {
     assert!(
         permissions["deny"]
             .as_array()
-            .is_some_and(|deny| deny.len() == 7)
+            .is_some_and(|deny| deny.len() == 10)
     );
 }
 

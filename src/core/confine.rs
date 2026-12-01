@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use super::claude::shared_temp;
 use super::config::NestConfig;
 use super::isolation::escape;
-use super::nest::Nest;
+use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
 
 /// Toolchains and git settings most builds cannot do without.
@@ -56,14 +56,35 @@ const CREDENTIALS: [&str; 4] = [
     ".local/share/keyrings",
 ];
 
+/// What others start without the walls: git, editors, the next Claude. It
+/// shuts these to commands itself, but only where the session is.
+const STARTED: [&str; 11] = [
+    ".claude/agents",
+    ".claude/commands",
+    ".claude/hooks",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".claude/skills",
+    ".git/config",
+    ".git/hooks",
+    ".idea",
+    ".mcp.json",
+    ".vscode",
+];
+
+/// A profile of a folder inside, whoever's it is. Beside them lies what Claude
+/// remembers, which its own tools write.
+const PROFILES: [&str; 3] = [".envai/bin", ".envai/home", ".envai/settings"];
+
 pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let in_home = |names: &[&str]| -> Vec<PathBuf> {
         names.iter().map(|name| paths.home.join(name)).collect()
     };
     let mut shared: Vec<PathBuf> = config.base.iter().cloned().collect();
+    let own = own(nest, config);
     let open = config.allow_read.iter();
-    shared.extend(open.flat_map(|dir| besides(dir, nest.root())));
-    let mut readable = vec![nest.root().to_path_buf()];
+    shared.extend(open.flat_map(|dir| besides(dir, &own)));
+    let mut readable: Vec<PathBuf> = own.iter().map(|dir| dir.to_path_buf()).collect();
     readable.extend(config.base.iter().cloned());
     readable.extend(config.allow_read.iter().cloned());
     readable.extend(in_home(&TOOLCHAINS));
@@ -78,13 +99,14 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let mut unwritable = shared.clone();
     unwritable.extend(nest.guarded());
     unwritable.push(nest.profile());
+    unwritable.extend(own.iter().flat_map(|dir| started_in(dir)));
     unwritable.extend(common);
     json!({
         "permissions": {
             "blockReadsOutsideWorkingDirectories": true,
             "blockWritesOutsideWorkingDirectories": true,
-            "additionalDirectories": shared,
-            "deny": unchangeable(nest, &shared),
+            "additionalDirectories": shared.iter().chain(&config.allow_edit).collect::<Vec<_>>(),
+            "deny": unchangeable(nest, config, &shared),
         },
         "sandbox": {
             "enabled": true,
@@ -93,25 +115,31 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
             "filesystem": {
                 "denyRead": unreadable,
                 "allowRead": readable,
+                "allowWrite": config.allow_edit,
                 "denyWrite": unwritable,
             },
         },
     })
 }
 
-/// What a folder open for reading adds to the one the session is in. The list
-/// is the profile's, so it may name that very folder, or one that holds it:
-/// shut for writing as a whole, it would shut the session's own. The folders
-/// beside it stand for it then.
-fn besides(open: &Path, root: &Path) -> Vec<PathBuf> {
-    if !root.starts_with(open) {
+/// The folders Claude works in: the session's, and what it was given besides.
+fn own<'a>(nest: &'a Nest, config: &'a NestConfig) -> Vec<&'a Path> {
+    let given = config.allow_edit.iter().map(PathBuf::as_path);
+    [nest.root()].into_iter().chain(given).collect()
+}
+
+/// What a folder open for reading adds to the ones Claude works in. It may be
+/// one of those, or hold some: shut for writing as a whole, it would shut
+/// them too. The folders beside them stand for it then.
+fn besides(open: &Path, own: &[&Path]) -> Vec<PathBuf> {
+    if own.contains(&open) {
+        return Vec::new();
+    }
+    if !own.iter().any(|dir| dir.starts_with(open)) {
         return vec![open.into()];
     }
-    let way = root.ancestors().take_while(|dir| *dir != open);
-    way.filter_map(Path::parent)
-        .flat_map(folders_in)
-        .filter(|dir| !root.starts_with(dir))
-        .collect()
+    let inside = folders_in(open).into_iter();
+    inside.flat_map(|dir| besides(&dir, own)).collect()
 }
 
 /// Not the links: what they lead to may lie anywhere.
@@ -150,24 +178,52 @@ pub fn passing(nest: &Nest) -> PathBuf {
 /// The sandbox holds the commands; this holds the tools that edit files. They
 /// may edit what they may read unless told, and a profile inside the folder
 /// has hooks and plugins, which run outside the walls.
-fn unchangeable(nest: &Nest, shared: &[PathBuf]) -> Vec<String> {
-    let own = in_the_folder(nest).then(|| nest.profile());
-    shared
-        .iter()
-        .chain(&own)
-        .map(|dir| format!("Edit(/{}/**)", escape(dir)))
+fn unchangeable(nest: &Nest, config: &NestConfig, shared: &[PathBuf]) -> Vec<String> {
+    let profile = holds_profile(nest, config).then(|| nest.profile());
+    let whole = shared.iter().chain(&profile).map(|dir| escape(dir));
+    let inside = own(nest, config).into_iter().flat_map(|dir| {
+        let dir = escape(dir);
+        PROFILES.map(|name| format!("{dir}/**/{name}"))
+    });
+    whole
+        .chain(inside)
+        .map(|dir| format!("Edit(/{dir}/**)"))
         .collect()
 }
 
-fn in_the_folder(nest: &Nest) -> bool {
-    nest.profile().starts_with(nest.root())
+/// A pattern stops a write and not the renaming of the folder around it, and
+/// a name in full stops both. What is there is told by its name, here and one
+/// folder down: a name of what is not would keep builds from removing theirs.
+fn started_in(dir: &Path) -> Vec<PathBuf> {
+    let names = || STARTED.iter().chain([&NEST_DIR]);
+    let anywhere = names().map(|name| dir.join("**").join(name));
+    let mut places = folders_in(dir);
+    places.push(dir.into());
+    let there = places.iter().flat_map(|place| {
+        let there = names().filter(|name| is_begun(place, name));
+        there.map(|name| place.join(name))
+    });
+    anywhere.chain(there).collect()
+}
+
+fn is_begun(place: &Path, name: &str) -> bool {
+    let first = Path::new(name).components().next();
+    first.is_some_and(|first| place.join(first).exists())
+}
+
+fn holds_profile(nest: &Nest, config: &NestConfig) -> bool {
+    let profile = nest.profile();
+    own(nest, config).iter().any(|dir| profile.starts_with(dir))
 }
 
 /// What Claude writes into its profile itself goes elsewhere when the profile
 /// is shut: its memory beside it, its plans where Claude lets them be, which
 /// is under the folder it was started in.
-pub fn keep_notes(settings: &mut Value, nest: &Nest) {
-    let Some(settings) = settings.as_object_mut().filter(|_| in_the_folder(nest)) else {
+pub fn keep_notes(settings: &mut Value, nest: &Nest, config: &NestConfig) {
+    let Some(settings) = settings
+        .as_object_mut()
+        .filter(|_| holds_profile(nest, config))
+    else {
         return;
     };
     for (key, place) in [

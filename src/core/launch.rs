@@ -124,7 +124,7 @@ fn write_settings(
     }
     if config.confine {
         confine::tighten(&mut settings);
-        confine::keep_notes(&mut settings, nest);
+        confine::keep_notes(&mut settings, nest, config);
     }
     isolation::merge(&mut settings, isolation::settings(nest, config, paths));
     let bytes = serde_json::to_vec_pretty(&settings)?;
