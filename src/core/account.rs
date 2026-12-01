@@ -3,7 +3,7 @@ use std::process::Stdio;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-use super::claude::Identity;
+use super::claude::{Identity, Login, UNSEEN};
 use super::launch;
 use super::nest::Nest;
 use super::paths::Paths;
@@ -14,7 +14,8 @@ use super::text::printable;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Account {
-    pub logged_in: bool,
+    /// Nothing when it cannot be told from where this runs.
+    pub logged_in: Option<bool>,
     pub email: Option<String>,
     pub org_name: Option<String>,
     pub subscription_type: Option<String>,
@@ -24,13 +25,24 @@ pub struct Account {
 impl Account {
     pub fn label(&self) -> String {
         match (&self.email, self.logged_in) {
-            (Some(email), true) => email.clone(),
-            (None, true) => self
+            (Some(email), Some(true)) => email.clone(),
+            (None, Some(true)) => self
                 .auth_method
                 .clone()
                 .unwrap_or_else(|| "signed in".into()),
-            (_, false) => "not signed in".into(),
+            (_, Some(false)) => "not signed in".into(),
+            (_, None) => UNSEEN.into(),
         }
+    }
+
+    /// Claude says nobody is signed in when it is its own login that it cannot
+    /// see.
+    pub fn doubted(self, login: Login) -> Self {
+        let logged_in = match self.logged_in {
+            Some(false) if login == Login::Unseen => None,
+            said => said,
+        };
+        Self { logged_in, ..self }
     }
 
     pub fn plan(&self) -> Option<String> {
@@ -51,7 +63,7 @@ impl Account {
 impl From<Identity> for Account {
     fn from(identity: Identity) -> Self {
         Self {
-            logged_in: identity.signed_in,
+            logged_in: identity.login.known(),
             email: identity.email,
             org_name: identity.company,
             subscription_type: identity.plan,

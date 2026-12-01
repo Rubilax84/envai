@@ -3,11 +3,13 @@ use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, ExitStatus};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use super::app::App;
 use super::update;
 use crate::core::config::CONFIG_DIR_VAR;
+use crate::core::confine;
+use crate::core::fsutil::tilde;
 use crate::core::launch::{self, Launch};
 use crate::core::nest::Nest;
 
@@ -18,6 +20,7 @@ pub fn exec(app: &App, profile: Option<&str>, args: &[OsString]) -> Result<()> {
         return Err(usual(&app.cwd).args(args).exec()).context("cannot start Claude");
     }
     let nest = app.target(profile)?;
+    refuse_all_of_home(app, &nest)?;
     update::make_ready(app, &nest)?;
     let mut launch = prepare(app, &nest, &app.cwd, args)?;
     for name in &launch.shadowed {
@@ -31,6 +34,25 @@ pub fn usual(cwd: &Path) -> Command {
     let mut claude = Command::new("claude");
     claude.current_dir(cwd).env_remove(CONFIG_DIR_VAR);
     claude
+}
+
+fn refuse_all_of_home(app: &App, nest: &Nest) -> Result<()> {
+    let root = nest.root();
+    if !app.record(nest)?.config.confine || confine::can_hold(root, app.home()) {
+        return Ok(());
+    }
+    bail!(
+        "{name} is confined to the folder it starts in, and {} holds everything you have. \
+         Start it in a project, or run envai config --profile {name} confine off",
+        tilde(root, app.home()),
+        name = app.name(nest)?,
+    )
+}
+
+/// A session, from which one comes back.
+pub fn session(app: &App, nest: &Nest) -> Result<ExitStatus> {
+    refuse_all_of_home(app, nest)?;
+    spawn(app, nest, nest.root(), &[])
 }
 
 /// Runs the folder's Claude and comes back.

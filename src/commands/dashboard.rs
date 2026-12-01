@@ -166,7 +166,7 @@ fn open(app: &App, home: &Path) -> Result<String> {
     };
     match profile.nest(&folder, &app.paths) {
         Some(nest) => {
-            launch::spawn(app, &nest, nest.root(), &[])?;
+            launch::session(app, &nest)?;
         }
         None => {
             let mut claude = launch::usual(&folder);

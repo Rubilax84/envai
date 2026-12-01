@@ -8,6 +8,7 @@ use ratatui::widgets::{Block, BorderType, Paragraph, Wrap};
 
 use super::Dashboard;
 use super::view::{badge, clay, moss, straw};
+use crate::core::claude::Login;
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
 use crate::ui::listing::{self, Row};
@@ -68,12 +69,12 @@ impl Dashboard {
 
     /// Each setting explains itself where there is room for it.
     fn facts(&self, profile: &Profile, explained: bool) -> Vec<Line<'static>> {
-        let signed_in = profile.identity.signed_in;
+        let signed_in = profile.identity.signed_in();
         let account = listing::account(profile);
-        let account = if signed_in {
-            account.fg(moss())
-        } else {
-            account.fg(clay())
+        let account = match profile.identity.login {
+            Login::Held => account.fg(moss()),
+            Login::Absent => account.fg(clay()),
+            Login::Unseen => account.dim(),
         };
         let mut lines = vec![fact("Account", account)];
         if let Some(company) = profile.identity.company.clone().filter(|_| signed_in) {
@@ -81,10 +82,7 @@ impl Dashboard {
         }
         lines.push(fact("Home", Span::raw(tilde(&profile.home, &self.home))));
         if profile.kind == Kind::Usual {
-            lines.push(fact(
-                "",
-                "Your usual Claude. envai leaves it as it is.".dim(),
-            ));
+            lines.push(fact("", report::USUAL.dim()));
             return lines;
         }
         let record = profile.record.clone().unwrap_or_default();

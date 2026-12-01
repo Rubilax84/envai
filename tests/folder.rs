@@ -469,6 +469,7 @@ fn the_doctor_tells_well_from_broken() {
             record,
             paths: &world.paths,
             terminal,
+            sandboxed: false,
         })
     };
 
@@ -536,6 +537,7 @@ fn parent_skills_stop_at_the_repository_above() {
             record: &record,
             paths: &world.paths,
             terminal: None,
+            sandboxed: false,
         })
     };
     assert_eq!(verdict(&look(), "No skills"), Verdict::Attention);
@@ -566,4 +568,25 @@ fn a_place_of_ones_own_is_a_real_folder_that_only_its_owner_enters() {
     assert!(own_dir(&place, me).is_err(), "open to a group");
     let nowhere = own_dir(&dir.path().join("no/place"), me).unwrap_err();
     assert!(nowhere.to_string().contains("cannot create"), "{nowhere}");
+}
+
+/// Inside Claude's sandbox every signature looks broken. The sum still tells
+/// a binary that was replaced.
+#[test]
+fn a_signature_that_cannot_be_checked_is_not_called_broken() {
+    let world = World::new();
+    let (nest, record) = world.installed("#!/bin/sh\n");
+    let look = |sandboxed| {
+        examine(&Examined {
+            nest: &nest,
+            record: &record,
+            paths: &world.paths,
+            terminal: None,
+            sandboxed,
+        })
+    };
+    assert_eq!(verdict(&look(false), "Signed"), Verdict::Broken);
+    assert_eq!(verdict(&look(true), "Signed"), Verdict::Attention);
+    fs::write(nest.binary(), "replaced").unwrap();
+    assert_eq!(verdict(&look(true), "Claude is the one"), Verdict::Broken);
 }

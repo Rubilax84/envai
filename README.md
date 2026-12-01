@@ -84,7 +84,8 @@ nearest one above it that was told, or that has a login of its own; then
 
 `envai` alone opens the dashboard, where all of this is one key away. Opened in
 your home folder, it offers the profile's own folders to start Claude in: Claude
-asks to trust the home folder at every start, and any other folder once.
+asks to trust the home folder at every start, and any other folder once. A
+confined profile does not start in the home folder, which holds everything else.
 
 | Command | What it does |
 | --- | --- |
@@ -106,7 +107,8 @@ asks to trust the home folder at every start, and any other folder once.
 | `rm [profile]` | sign out and move it to the Trash |
 | `run -- <args>` | run the folder's Claude; or just `claude` |
 
-Without a name, a command speaks of the profile this folder uses. `init` and
+Without a name, a command speaks of the profile that `current` names; `logout`
+and `rm` only of one that envai itself was told. `init` and
 `add` take `--base`; `init` also takes `--channel` and `--confine`, and `--yes`
 asks nothing.
 

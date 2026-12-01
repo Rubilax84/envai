@@ -2,10 +2,11 @@
 mod support;
 
 use std::fs;
+use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use envai::core::claude::{Identity, Logins, account_file, identity};
+use envai::core::claude::{Identity, Keychain, Login, Logins, account_file, identity};
 use envai::core::direnv;
 use envai::core::nest::Nest;
 use envai::core::profile::{Kind, Link, Profile, Profiles};
@@ -16,13 +17,18 @@ use support::*;
 #[derive(Default)]
 struct FakeLogins {
     held: Vec<String>,
+    shut: bool,
     asked: Mutex<Vec<String>>,
 }
 
 impl Logins for FakeLogins {
-    fn has(&self, service: &str) -> bool {
+    fn find(&self, service: &str) -> Login {
         self.asked.lock().unwrap().push(service.into());
-        self.held.iter().any(|held| held == service)
+        match self.held.iter().any(|held| held == service) {
+            true => Login::Held,
+            false if self.shut => Login::Unseen,
+            false => Login::Absent,
+        }
     }
 }
 
@@ -76,13 +82,16 @@ fn the_login_is_looked_for_where_claude_keeps_it() {
         (".claude-work", usual, false),
     ] {
         assert_eq!(
-            who(&world, dir, &[held]).signed_in,
+            who(&world, dir, &[held]).signed_in(),
             signed_in,
             "{dir} {held}"
         );
     }
     world.write(".claude-work/.credentials.json", "{}");
-    assert!(who(&world, ".claude-work", &[]).signed_in, "kept in a file");
+    assert!(
+        who(&world, ".claude-work", &[]).signed_in(),
+        "kept in a file"
+    );
     assert_eq!(account_file(&dir, &world.home), dir.join(".claude.json"));
 }
 
@@ -381,8 +390,8 @@ fn the_accounts_are_read_for_all_at_once() {
         ..Default::default()
     };
     let profiles = Profiles::read(&Registry::default(), &world.paths, &logins);
-    assert!(named(&profiles, "main").identity.signed_in);
-    assert!(!named(&profiles, "a").identity.signed_in);
+    assert!(named(&profiles, "main").identity.signed_in());
+    assert!(!named(&profiles, "a").identity.signed_in());
     assert_eq!(named(&profiles, "a").identity.plan.as_deref(), Some("Team"));
     assert_eq!(logins.asked.lock().unwrap().len(), 2);
 }
@@ -636,6 +645,21 @@ fn at_home_a_profile_offers_its_folders() {
         [app.as_path(), &world.home],
         "a folder that is gone is not offered"
     );
+    let confine = |registry: &mut Registry, on| {
+        let record = registry.profiles.entry(profile.clone()).or_default();
+        record.config.confine = on;
+    };
+    confine(&mut registry, true);
+    assert_eq!(
+        choices(&registry, "a", &world.home),
+        [app.as_path()],
+        "home is no place for a confined one"
+    );
+    let told = std::mem::take(&mut registry.folders);
+    assert_eq!(choices(&registry, "a", &world.home), [world.home.as_path()]);
+    registry.folders = told;
+    confine(&mut registry, false);
+    assert_eq!(choices(&registry, "a", &world.home).len(), 2);
     let work = world.home.join("work");
     assert_eq!(choices(&registry, "a", &work), [work]);
     assert_eq!(
@@ -650,4 +674,66 @@ fn at_home_a_profile_offers_its_folders() {
         [world.home.as_path()],
         "a folder's own profile has one place, which nest() knows"
     );
+}
+
+/// A Claude under `confine` may read neither the account, nor the file with
+/// the login, nor the Keychain. That is no reason to say nobody is signed in.
+#[test]
+fn what_may_not_be_seen_is_not_called_absent() {
+    let world = World::new();
+    let file = world.write(".claude-a/.claude.json", &account("claude_pro", ""));
+    let dir = world.home.join(".claude-a");
+    let shut = |held: &[&str], shut: bool| {
+        let logins = FakeLogins {
+            held: held.iter().map(|name| name.to_string()).collect(),
+            shut,
+            ..Default::default()
+        };
+        identity(&dir, &world.home, &logins)
+    };
+    let hash = hex::encode(Sha256::digest(dir.as_os_str().as_encoded_bytes()));
+    let own = format!("Claude Code-credentials-{}", &hash[..8]);
+    assert_eq!(shut(&[], false).login, Login::Absent);
+    let unseen = shut(&[], true);
+    assert_eq!(unseen.login, Login::Unseen, "the Keychain is shut");
+    assert!(!unseen.signed_in() && unseen.email.is_some());
+    assert_eq!(shut(&[&own], true).login, Login::Held);
+    let mode = |path: &Path, mode| {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    };
+    let kept = world.write(".claude-a/.credentials.json", "{}");
+    assert_eq!(shut(&[], true).login, Login::Held, "in a file");
+    fs::remove_file(&kept).unwrap();
+    fs::create_dir(&kept).unwrap();
+    assert_eq!(shut(&[], false).login, Login::Absent, "a folder is no file");
+    let real = world.write("elsewhere/kept", "{}");
+    fs::remove_dir(&kept).unwrap();
+    symlink(&real, &kept).unwrap();
+    mode(&world.home.join("elsewhere"), 0o000);
+    assert_eq!(shut(&[], false).login, Login::Unseen, "the file is shut");
+    assert_eq!(shut(&[], true).login, Login::Unseen, "both are");
+    assert_eq!(shut(&[&own], false).login, Login::Held, "the other is not");
+    mode(&world.home.join("elsewhere"), 0o700);
+    mode(&file, 0o000);
+    let nothing = shut(&[&own], false);
+    assert_eq!((nothing.login, nothing.email), (Login::Unseen, None));
+    mode(&file, 0o600);
+}
+
+#[test]
+fn a_keychain_that_is_shut_is_not_an_empty_one() {
+    let world = World::new();
+    let nothing = "envai-no-such-login";
+    let ask = || {
+        let home = &world.home;
+        Keychain { home }.find(nothing)
+    };
+    assert_eq!(ask(), Login::Absent, "there is no Keychain at all");
+    let file = world.write("Library/Keychains/login.keychain-db", "");
+    assert_eq!(ask(), Login::Absent);
+    let dir = file.parent().unwrap();
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o000)).unwrap();
+    assert_eq!(ask(), Login::Unseen);
+    assert_eq!(Login::of_keychain(true, dir), Login::Held, "found is found");
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o700)).unwrap();
 }

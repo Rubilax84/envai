@@ -7,7 +7,7 @@ use std::path::Path;
 use std::process::Command;
 
 use envai::core::account;
-use envai::core::claude::{Logins, identity};
+use envai::core::claude::{Login, Logins, identity};
 use envai::core::fsutil::{pasteable, tilde};
 use envai::core::git::tracks;
 use envai::core::shell::Shell;
@@ -118,8 +118,8 @@ fn neither_an_error_nor_its_cause_carries_codes() {
 struct Nobody;
 
 impl Logins for Nobody {
-    fn has(&self, _: &str) -> bool {
-        false
+    fn find(&self, _: &str) -> Login {
+        Login::Absent
     }
 }
 

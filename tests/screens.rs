@@ -3,7 +3,7 @@ mod support;
 use std::path::{Path, PathBuf};
 
 use envai::core::account::{self, Account};
-use envai::core::claude::Identity;
+use envai::core::claude::{Identity, Login};
 use envai::core::config::NestConfig;
 use envai::core::install::{Installed, Stamp};
 use envai::core::profile::{Kind, Link, Profile};
@@ -36,7 +36,10 @@ fn profile(name: &str, kind: Kind, signed_in: bool) -> Profile {
         kind,
         home: home(name),
         identity: Identity {
-            signed_in,
+            login: match signed_in {
+                true => Login::Held,
+                false => Login::Absent,
+            },
             email: Some(format!("{name}@example.com")),
             plan: Some("Team".into()),
             company: Some("Acme".into()),
@@ -829,7 +832,7 @@ fn the_account_is_read_whatever_claude_adds_to_it() {
     assert_eq!(key.plan(), None);
     assert_eq!(
         Account {
-            logged_in: true,
+            logged_in: Some(true),
             ..Default::default()
         }
         .label(),
@@ -894,7 +897,7 @@ fn reports_say_what_is_set() {
     let facts = report::facts(
         &record,
         &Account {
-            logged_in: true,
+            logged_in: Some(true),
             email: Some("a@b.c".into()),
             ..Default::default()
         },
@@ -982,4 +985,84 @@ fn each_setting_explains_itself_where_there_is_room() {
     );
     assert!(at("profiles share.") < at("Files"));
     assert!(at("Parents") < at("folders above."));
+}
+
+/// Seen from a Claude under `confine`.
+#[test]
+fn an_unseen_login_is_called_so_everywhere() {
+    const SAID: &str = "login cannot be seen from here";
+    let mut list = profiles();
+    list[1].identity.login = Login::Unseen;
+    let starts = here().starts;
+    let cwd = root("shop");
+    let home = Path::new(HOME);
+    assert!(envai::ui::listing::current(&list, &starts, &cwd, home).contains(SAID));
+    let listed = envai::ui::listing::list(&list, &starts, home, 200);
+    assert!(
+        listed.contains("○ work  ") && listed.contains(SAID),
+        "{listed}"
+    );
+    assert!(
+        !listed.contains("work@example.com"),
+        "an old address says nothing"
+    );
+    let json = envai::ui::listing::json(&list);
+    let said: Vec<_> = (0..3).map(|n| json[n]["signedIn"].clone()).collect();
+    assert_eq!(said, [true.into(), serde_json::Value::Null, false.into()]);
+    let mut board = on("work");
+    board.reload(list, here());
+    let text = screen(&board, 110, 30);
+    assert_eq!(
+        text.matches(SAID).count(),
+        2,
+        "in the list and beside it\n{text}"
+    );
+    assert!(
+        text.contains("l sign in") && !text.contains("Acme"),
+        "{text}"
+    );
+}
+
+#[test]
+fn claudes_no_is_doubted_where_the_login_cannot_be_seen() {
+    let says = |text: &str, login| account::parse(text.as_bytes()).unwrap().doubted(login);
+    let no = r#"{"loggedIn":false}"#;
+    let yes = r#"{"loggedIn":true,"email":"a@b.c"}"#;
+    assert_eq!(
+        says(no, Login::Unseen).label(),
+        "login cannot be seen from here"
+    );
+    assert_eq!(says(no, Login::Absent).label(), "not signed in");
+    assert_eq!(says(no, Login::Held).label(), "not signed in");
+    assert_eq!(says(yes, Login::Unseen).label(), "a@b.c");
+    let identity = |login| Identity {
+        login,
+        ..Default::default()
+    };
+    for (login, label) in [
+        (Login::Held, "signed in"),
+        (Login::Absent, "not signed in"),
+        (Login::Unseen, "login cannot be seen from here"),
+    ] {
+        assert_eq!(Account::from(identity(login)).label(), label);
+    }
+}
+
+#[test]
+fn a_status_says_where_the_profile_is() {
+    let nest = envai::core::nest::Nest::at(&root("shop"));
+    let account = Account {
+        logged_in: Some(true),
+        email: Some("a@b.c".into()),
+        subscription_type: Some("max".into()),
+        ..Default::default()
+    };
+    let home = Path::new(HOME);
+    let page = report::status("shop", &nest, &Record::default(), &account, home);
+    let at = |what: &str| page.find(what).unwrap_or_else(|| panic!("{what}\n{page}"));
+    assert!(at("Plan") < at("~/work/shop/.envai/home") && at("Home") < at("Claude "));
+    let usual = report::usual_status("main", &home.join(".claude"), &account, home);
+    for said in ["main", "a@b.c", "max", "~/.claude\n", "leaves it as it is"] {
+        assert!(usual.contains(said), "{said}\n{usual}");
+    }
 }

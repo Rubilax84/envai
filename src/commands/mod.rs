@@ -161,7 +161,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Init(args)) => init::run(&app, args),
         Some(Verb::Run { profile, args }) => run::exec(&app, profile.as_deref(), &args),
         Some(Verb::Login { profile }) => login::run(&app, &app.target(profile.as_deref())?),
-        Some(Verb::Logout { profile }) => login::sign_out(&app, &app.target(profile.as_deref())?),
+        Some(Verb::Logout { profile }) => login::sign_out(&app, &app.told(profile.as_deref())?),
         Some(Verb::Status { profile, json }) => show::status(&app, profile.as_deref(), json),
         Some(Verb::Config {
             profile,

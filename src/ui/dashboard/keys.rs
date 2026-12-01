@@ -52,7 +52,7 @@ impl Dashboard {
             keys.push(("s", "use everywhere else"));
         }
         if profile.kind != Kind::Usual {
-            let login = match profile.identity.signed_in {
+            let login = match profile.identity.signed_in() {
                 true => "sign out",
                 false => "sign in",
             };

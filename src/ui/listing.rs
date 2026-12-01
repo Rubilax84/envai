@@ -7,6 +7,7 @@ use console::measure_text_width;
 use serde_json::{Value, json};
 
 use super::theme::{accent, bad, badge, banner, dim, good, tinted};
+use crate::core::claude::{Login, UNSEEN};
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Link, Profile};
 use crate::core::registry::Record;
@@ -71,16 +72,26 @@ pub fn rows(profile: &Profile, starts: &Starts, home: &Path) -> Vec<Row> {
 }
 
 pub fn account(profile: &Profile) -> String {
-    match (&profile.identity.email, profile.identity.signed_in) {
-        (Some(email), true) => email.clone(),
+    match (&profile.identity.email, profile.identity.login) {
+        (Some(email), Login::Held) => email.clone(),
+        (_, Login::Unseen) => UNSEEN.into(),
         _ => "not signed in".into(),
+    }
+}
+
+fn account_line(profile: &Profile) -> String {
+    let account = account(profile);
+    match profile.identity.login {
+        Login::Held => account,
+        Login::Absent => bad(account),
+        Login::Unseen => dim(account),
     }
 }
 
 /// The plan goes with a login: an old one says nothing about now.
 pub fn plan(profile: &Profile) -> Option<&str> {
     let plan = profile.identity.plan.as_deref();
-    plan.filter(|_| profile.identity.signed_in)
+    plan.filter(|_| profile.identity.signed_in())
 }
 
 /// What else tells one profile from another, in a few words.
@@ -90,7 +101,7 @@ pub fn details(profile: &Profile, home: &Path) -> Vec<String> {
         .identity
         .company
         .as_ref()
-        .filter(|_| profile.identity.signed_in)
+        .filter(|_| profile.identity.signed_in())
     {
         details.push(company.clone());
     }
@@ -153,18 +164,14 @@ fn entry(
     home: &Path,
     room: &Room,
 ) -> Vec<String> {
-    let signed_in = profile.identity.signed_in;
-    let dot = if signed_in {
+    let dot = if profile.identity.signed_in() {
         tinted(index, "●")
     } else {
         dim("○")
     };
     let name = pad(tinted(index, &profile.name), room.names);
     let badge = plan(profile).map_or(String::new(), |plan| badge(index, plan));
-    let account = match signed_in {
-        true => account(profile),
-        false => bad(account(profile)),
-    };
+    let account = account_line(profile);
     let mut head = format!("{dot} {name}  {}  {account}", pad(badge, room.plans));
     let details = details(profile, home);
     let details = details.join("  ");
@@ -219,10 +226,7 @@ pub fn current(profiles: &[Profile], starts: &Starts, cwd: &Path, home: &Path) -
         );
     };
     let badge = plan(profile).map_or(String::new(), |plan| format!("{}  ", badge(index, plan)));
-    let account = match profile.identity.signed_in {
-        true => account(profile),
-        false => bad(account(profile)),
-    };
+    let account = account_line(profile);
     format!(
         "{} {}  {badge}{account}\n  {}",
         tinted(index, "●"),
@@ -267,7 +271,7 @@ pub fn json(profiles: &[Profile]) -> Value {
             "name": profile.name,
             "kind": kind_name(profile.kind),
             "home": profile.home,
-            "signedIn": profile.identity.signed_in,
+            "signedIn": profile.identity.login.known(),
             "email": profile.identity.email,
             "plan": profile.identity.plan,
             "company": profile.identity.company,

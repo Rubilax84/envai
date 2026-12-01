@@ -185,7 +185,7 @@ impl Dashboard {
         let home = profile.home.clone();
         let config = profile.record.as_ref().map(|record| &record.config);
         match key {
-            KeyCode::Char('l') if profile.identity.signed_in => {
+            KeyCode::Char('l') if profile.identity.signed_in() => {
                 self.mode = Mode::Confirm(Question::SignOut);
                 None
             }

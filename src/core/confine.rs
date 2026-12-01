@@ -101,6 +101,11 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     })
 }
 
+/// Around the home folder there are no walls: everything is inside.
+pub fn can_hold(root: &Path, home: &Path) -> bool {
+    !home.starts_with(root)
+}
+
 /// Under the system's own name of `/tmp`: the sandbox sees no other.
 fn places(name: &str) -> PathBuf {
     let tmp = Path::new("/tmp");

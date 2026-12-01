@@ -1,24 +1,33 @@
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::io::{self, ErrorKind};
+use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Error, Result};
 use serde_json::json;
 
 use super::app::App;
+use crate::core::account::{self, Account};
+use crate::core::claude::{self, Identity, Keychain, Login};
 use crate::core::profile::{Kind, Profiles};
 use crate::core::registry::Why;
 use crate::core::release::Version;
 use crate::core::shell::{CANNOT_TELL, NONE_HERE};
-use crate::core::{account, claude};
 use crate::ui::listing::{self, Reason, Starts};
 use crate::ui::report;
 
 pub fn status(app: &App, profile: Option<&str>, json: bool) -> Result<()> {
+    if app.wants_usual(profile)? {
+        return usual_status(app, json);
+    }
     let nest = app.target(profile)?;
     let record = app.record(&nest)?;
+    let seen = identity(app, &nest.profile());
     let account = match record.installed {
-        Some(_) => account::read(&nest, &record, &app.paths)?,
-        None => claude::identity(&nest.profile(), app.home(), &claude::Keychain).into(),
+        None => seen.into(),
+        Some(_) => match account::read(&nest, &record, &app.paths) {
+            Err(error) if is_forbidden(&error) && seen.login != Login::Absent => seen.into(),
+            read => read?.doubted(seen.login),
+        },
     };
     if json {
         let status = json!({
@@ -32,6 +41,36 @@ pub fn status(app: &App, profile: Option<&str>, json: bool) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// The one profile envai does not start still has an owner and a place.
+fn usual_status(app: &App, json: bool) -> Result<()> {
+    let profile = claude::usual_profile(app.home());
+    let account: Account = identity(app, &profile).into();
+    if json {
+        let status =
+            json!({"root": app.cwd, "profile": profile, "record": null, "account": account});
+        println!("{}", serde_json::to_string_pretty(&status)?);
+    } else {
+        let profiles = app.profiles()?;
+        let name = profiles.at(&profile).map(|found| found.name.as_str());
+        println!(
+            "{}",
+            report::usual_status(name.unwrap_or_default(), &profile, &account, app.home())
+        );
+    }
+    Ok(())
+}
+
+/// A sandbox lets nothing be prepared for Claude, so it cannot be asked.
+fn is_forbidden(error: &Error) -> bool {
+    let io = error.chain().filter_map(|cause| cause.downcast_ref());
+    io.map(io::Error::kind)
+        .any(|kind| kind == ErrorKind::PermissionDenied)
+}
+
+fn identity(app: &App, profile: &Path) -> Identity {
+    claude::identity(profile, app.home(), &Keychain { home: app.home() })
 }
 
 pub fn list(app: &App, json: bool) -> Result<()> {
@@ -132,7 +171,7 @@ pub fn which(app: &App, quiet: bool) -> Result<()> {
         Ok(Some(place)) if !quiet => println!("{}", place.root.display()),
         Ok(Some(_)) => {}
         Ok(None) if quiet => std::process::exit(NONE_HERE),
-        Ok(None) => drop(app.here()?),
+        Ok(None) => return app.nothing_here(),
         Err(_) if quiet => std::process::exit(CANNOT_TELL),
         Err(error) => return Err(error),
     }

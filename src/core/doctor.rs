@@ -38,6 +38,8 @@ pub struct Examined<'a> {
     pub record: &'a Record,
     pub paths: &'a Paths,
     pub terminal: Option<Terminal>,
+    /// Inside Claude's sandbox macOS calls every signature broken.
+    pub sandboxed: bool,
 }
 
 /// One question each. A new check is a new function in the list.
@@ -74,6 +76,11 @@ fn signed(e: &Examined) -> Finding {
     const TITLE: &str = "Signed by Anthropic";
     match AnthropicSignature.check(&e.nest.binary()) {
         Ok(()) => Finding::new(Verdict::Good, TITLE, "macOS confirms it"),
+        Err(_) if e.sandboxed => Finding::new(
+            Verdict::Attention,
+            TITLE,
+            "macOS cannot tell from inside a sandbox; use a terminal of your own",
+        ),
         Err(_) => Finding::new(Verdict::Broken, TITLE, "no valid signature"),
     }
 }

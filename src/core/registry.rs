@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::claude::usual_profile;
@@ -190,7 +191,11 @@ impl RegistryStore {
         match fs::read(&self.file) {
             Ok(bytes) => serde_json::from_slice(&bytes)
                 .with_context(|| format!("{} is not readable as a registry", self.file.display())),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Registry::default()),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(Registry::default()),
+            Err(error) if error.kind() == ErrorKind::PermissionDenied => bail!(
+                "envai may not read its list from here. A Claude that is confined may not: \
+                 use a terminal of your own"
+            ),
             Err(error) => {
                 Err(error).with_context(|| format!("cannot read {}", self.file.display()))
             }

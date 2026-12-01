@@ -8,7 +8,7 @@ use crate::core::fsutil::tilde;
 use crate::core::nest::Nest;
 
 pub fn run(app: &App, profile: Option<&str>, yes: bool) -> Result<()> {
-    let nest = &app.target(profile)?;
+    let nest = &app.told(profile)?;
     refuse_if_not_ours(app, nest)?;
     if nest.is_shared() && profile.is_none() {
         bail!("other folders may use this profile too. Say its name: envai rm <profile>")

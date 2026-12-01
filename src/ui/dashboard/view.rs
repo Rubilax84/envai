@@ -9,6 +9,7 @@ use ratatui::widgets::{
 };
 
 use super::Dashboard;
+use crate::core::claude::Login;
 use crate::core::fsutil::tilde;
 use crate::core::profile::Profile;
 use crate::ui::listing;
@@ -121,12 +122,11 @@ impl Dashboard {
 
     fn list_lines(&self, n: usize, profile: &Profile) -> Vec<Line<'static>> {
         let colour = tint(hue(n));
-        let signed_in = profile.identity.signed_in;
         let bar = match n == self.selected {
             true => "▌".fg(colour),
             false => Span::raw(" "),
         };
-        let dot = if signed_in {
+        let dot = if profile.identity.signed_in() {
             " ● ".fg(colour)
         } else {
             " ○ ".dim()
@@ -141,10 +141,9 @@ impl Dashboard {
             head.extend([Span::raw("  "), badge(plan, colour)]);
         }
         let account = listing::account(profile);
-        let account = if signed_in {
-            account.dim()
-        } else {
-            account.fg(clay())
+        let account = match profile.identity.login {
+            Login::Held | Login::Unseen => account.dim(),
+            Login::Absent => account.fg(clay()),
         };
         let below = Line::from(vec![bar, Span::raw("   "), account]);
         vec![Line::from(head), below]

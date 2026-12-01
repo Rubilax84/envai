@@ -69,7 +69,10 @@ impl Profile {
         }
         let told = self.folders.keys().filter(|folder| *folder != home);
         let known = told.filter(|folder| folder.is_dir()).cloned();
-        known.chain([cwd.into()]).collect()
+        let known: Vec<_> = known.collect();
+        let confined = self.record.as_ref().is_some_and(|r| r.config.confine);
+        let here = (!confined || known.is_empty()).then(|| cwd.into());
+        known.into_iter().chain(here).collect()
     }
 }
 

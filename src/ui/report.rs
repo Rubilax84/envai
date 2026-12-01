@@ -19,11 +19,18 @@ fn row(label: &str, value: impl std::fmt::Display) -> String {
 
 /// The facts of one profile, as label and value.
 pub fn facts(record: &Record, account: &Account, home: &Path) -> Vec<(&'static str, String)> {
-    let mut facts = vec![("Account", account.label())];
-    facts.extend(account.plan().map(|plan| ("Plan", plan)));
+    let mut facts = who(account);
     facts.extend(settings_facts(record, home));
     facts
 }
+
+fn who(account: &Account) -> Vec<(&'static str, String)> {
+    let plan = account.plan().map(|plan| ("Plan", plan));
+    let account = ("Account", account.label());
+    [account].into_iter().chain(plan).collect()
+}
+
+pub const USUAL: &str = "Your usual Claude. envai leaves it as it is.";
 
 /// What was set for it. The status page and the dashboard show the same.
 pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String)> {
@@ -90,11 +97,31 @@ pub fn heading(name: &str, nest: &Nest, home: &Path) -> String {
 }
 
 pub fn status(name: &str, nest: &Nest, record: &Record, account: &Account, home: &Path) -> String {
-    let mut lines = vec![heading(name, nest, home)];
-    for (label, value) in facts(record, account, home) {
+    let mut facts = facts(record, account, home);
+    let at = facts.iter().position(|(label, _)| *label == "Claude");
+    let kept = ("Home", tilde(&nest.profile(), home));
+    facts.insert(at.unwrap_or_default(), kept);
+    page(heading(name, nest, home), facts, account)
+}
+
+/// There is nothing set in the usual one, and nothing for envai to set.
+pub fn usual_status(name: &str, profile: &Path, account: &Account, home: &Path) -> String {
+    let mut facts = who(account);
+    facts.push(("Home", tilde(profile, home)));
+    facts.push(("", USUAL.into()));
+    page(
+        format!("{} {}\n", accent("●"), accent(name)),
+        facts,
+        account,
+    )
+}
+
+fn page(heading: String, facts: Vec<(&'static str, String)>, account: &Account) -> String {
+    let mut lines = vec![heading];
+    for (label, value) in facts {
         let value = match label {
-            "Account" if account.logged_in => good(value),
-            "Account" => bad(value),
+            "Account" if account.logged_in == Some(true) => good(value),
+            "Account" if account.logged_in == Some(false) => bad(value),
             _ => value,
         };
         lines.push(row(label, value));

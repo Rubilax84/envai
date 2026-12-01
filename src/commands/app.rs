@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use crate::core::claude::Keychain;
+use crate::core::claude::{Keychain, usual_profile};
 use crate::core::config::CONFIG_DIR_VAR;
 use crate::core::install::{AnthropicSignature, Installer};
 use crate::core::nest::Nest;
@@ -49,13 +49,22 @@ impl App {
             .map(PathBuf::from)
     }
 
-    /// The folder's Claude.
+    /// What `current` names: the folder's Claude, or the one of the terminal.
     pub fn here(&self) -> Result<Nest> {
-        let Some(place) = self.place()? else {
-            let registry = self.store.load()?;
-            bail!(report::no_nest(&registry.below(&self.cwd), self.home()))
-        };
-        place.nest(&self.paths).context(USUAL)
+        if let Some(place) = self.place()? {
+            return place.nest(&self.paths).context(USUAL);
+        }
+        let profiles = self.profiles()?;
+        let named = self.named_by_terminal();
+        match named.and_then(|home| profiles.at(&home)) {
+            Some(profile) => profile.nest(&self.cwd, &self.paths).context(USUAL),
+            None => self.nothing_here(),
+        }
+    }
+
+    pub fn nothing_here<T>(&self) -> Result<T> {
+        let registry = self.store.load()?;
+        bail!(report::no_nest(&registry.below(&self.cwd), self.home()))
     }
 
     /// The named profile's Claude, or the folder's when none is named.
@@ -70,11 +79,23 @@ impl App {
             .context(USUAL)
     }
 
+    /// The same for what cannot be taken back. A terminal names a profile for
+    /// what is started in it, and the Claude that runs there is started in it.
+    pub fn told(&self, name: Option<&str>) -> Result<Nest> {
+        if name.is_none() && self.place()?.is_none() {
+            return self.nothing_here();
+        }
+        self.target(name)
+    }
+
     /// Is it the usual Claude that was asked for, by its name or by the folder?
     pub fn wants_usual(&self, name: Option<&str>) -> Result<bool> {
         Ok(match name {
             Some(name) => self.profiles()?.named(name)?.kind == Kind::Usual,
-            None => self.place()?.is_some_and(|p| p.is_usual(&self.paths)),
+            None => match self.place()? {
+                Some(place) => place.is_usual(&self.paths),
+                None => self.named_by_terminal() == Some(usual_profile(self.home())),
+            },
         })
     }
 
@@ -83,7 +104,11 @@ impl App {
     }
 
     pub fn profiles_with_accounts(&self) -> Result<Profiles> {
-        Ok(Profiles::read(&self.store.load()?, &self.paths, &Keychain))
+        Ok(Profiles::read(
+            &self.store.load()?,
+            &self.paths,
+            &Keychain { home: self.home() },
+        ))
     }
 
     /// What a person calls it.

@@ -1,6 +1,7 @@
 use anyhow::{Result, bail};
 
 use super::app::App;
+use crate::core::claude::SANDBOX_VAR;
 use crate::core::doctor::{Examined, Verdict, examine};
 use crate::core::nest::Nest;
 use crate::ui::report;
@@ -12,6 +13,7 @@ pub fn run(app: &App, nest: &Nest) -> Result<()> {
         record: &record,
         paths: &app.paths,
         terminal: app.terminal(),
+        sandboxed: std::env::var_os(SANDBOX_VAR).is_some(),
     });
     println!("{}", report::heading(&app.name(nest)?, nest, app.home()));
     println!("{}", report::findings(&findings));

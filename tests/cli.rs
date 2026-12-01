@@ -3,6 +3,7 @@
 mod support;
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -15,7 +16,8 @@ const CLAUDE: &str = r#"#!/bin/sh
 shift 2
 echo "$*" >> "$CLAUDE_CONFIG_DIR/calls"
 case "$*" in
-  "auth status --json") echo '{"loggedIn":true,"email":"me@example.com"}' ;;
+  "auth status --json") if [ -f "$CLAUDE_CONFIG_DIR/out" ]; then echo '{"loggedIn":false}'; exit 1; fi
+    echo '{"loggedIn":true,"email":"me@example.com"}' ;;
   "auth logout") [ ! -f "$CLAUDE_CONFIG_DIR/stuck" ] ;;
   fail) exit 7 ;;
   where) echo "$CLAUDE_CONFIG_DIR" ;;
@@ -603,7 +605,7 @@ fn main_is_claude_as_it_is() {
         current.contains("main") && current.contains("~/w"),
         "{current}"
     );
-    for verb in ["login", "logout", "status", "update", "doctor", "remove"] {
+    for verb in ["login", "logout", "update", "doctor", "remove"] {
         for args in [&[verb][..], &[verb, "main"]] {
             let (ok, said) = cli.run("w", args);
             assert!(
@@ -1060,4 +1062,170 @@ fn nothing_starts_without_a_claude() {
     cli.world.write(".claude-hand/.claude.json", "{}");
     let (ok, said) = cli.run("aside", &["run", "--profile", "hand", "hi"]);
     assert!(!ok && said.contains("cannot reach"), "{said}");
+}
+
+/// `current` names what starts here. Every command that speaks of it must mean
+/// the same one, and one that cannot be taken back must be told.
+#[test]
+fn every_command_means_the_profile_that_current_names() {
+    let cli = Cli::new();
+    cli.usual();
+    cli.world.write(".claude-hand/.claude.json", "{}");
+    let dir = cli.dir("w");
+    let ask = |args: &[&str]| cli.with_envrc(&dir, args);
+    assert!(ask(&["current"]).1.contains("hand"));
+    for args in [vec!["status"], vec!["doctor"], vec!["config"]] {
+        let (_, said) = ask(&args);
+        assert!(
+            said.contains("hand") && !said.contains("no profile"),
+            "{args:?} {said}"
+        );
+    }
+    for args in [vec!["logout"], vec!["rm", "--yes"], vec!["which"]] {
+        let (ok, said) = ask(&args);
+        assert!(
+            !ok && said.contains("no profile is used in this folder"),
+            "{args:?} {said}"
+        );
+    }
+    let usual = |dir: &Path, args: &[&str]| {
+        let mut command = cli.command(dir, args);
+        let profile = cli.world.home.join(".claude");
+        said(&command.env("CLAUDE_CONFIG_DIR", profile).output().unwrap())
+    };
+    assert!(usual(&dir, &["current"]).1.contains("main"));
+    let (ok, said) = usual(&dir, &["status"]);
+    assert!(ok && said.contains("~/.claude"), "{said}");
+    assert!(
+        usual(&dir, &["run", "hi"])
+            .1
+            .contains("usual claude on nothing: hi")
+    );
+    assert!(!usual(&dir, &["doctor"]).0);
+    let (_, said) = usual(cli.nest.root(), &["run", "where"]);
+    assert!(
+        said.contains(".envai/home"),
+        "what was said goes first: {said}"
+    );
+}
+
+#[test]
+fn the_usual_profile_has_a_status_too() {
+    let cli = Cli::new();
+    cli.usual();
+    assert!(cli.run("told", &["use", "main"]).0);
+    for (dir, args) in [("w", vec!["status", "main"]), ("told", vec!["status"])] {
+        let (ok, said) = cli.run(dir, &args);
+        assert!(
+            ok && said.contains("main") && said.contains("~/.claude"),
+            "{said}"
+        );
+    }
+    let (ok, said) = cli.run("w", &["status", "main", "--json"]);
+    let status: serde_json::Value = serde_json::from_str(&said).unwrap();
+    assert!(ok && status["record"].is_null(), "{said}");
+    assert_eq!(status["account"]["loggedIn"], false);
+    assert!(status["profile"].as_str().unwrap().ends_with("/.claude"));
+    for args in [["status", "nobody"], ["status", "--json"]] {
+        assert!(!cli.run("w", &args).0);
+    }
+}
+
+/// With the home folder for its folder it would reach all there is.
+#[test]
+fn a_confined_claude_does_not_start_in_the_home_folder() {
+    let cli = Cli::new();
+    let client = cli.made("client");
+    let confine = |value: &str| {
+        assert!(
+            cli.run("w", &["config", "--profile", "client", "confine", value])
+                .0
+        );
+    };
+    let start = |cwd: &Path| said(&cli.at(cwd, &["run", "--profile", "client", "where"]));
+    let home = &cli.world.home;
+    confine("on");
+    for dir in [home.as_path(), home.parent().unwrap()] {
+        let (ok, said) = start(dir);
+        assert!(!ok && said.contains("client is confined"), "{said}");
+        assert!(said.contains("--profile client confine off"), "{said}");
+    }
+    assert!(start(&cli.dir("w")).1.contains("profiles/client"));
+    assert!(start(&cli.dir("w/in")).0);
+    let status = said(&cli.at(home, &["status", "client"]));
+    assert!(
+        status.0 && status.1.contains("me@example.com"),
+        "{}",
+        status.1
+    );
+    confine("off");
+    assert!(start(home).0);
+    drop(client);
+}
+
+#[test]
+fn inside_the_walls_envai_says_why_it_sees_nothing() {
+    let cli = Cli::new();
+    let list = cli.world.paths.registry_file();
+    let mode = |path: &Path, mode| {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    };
+    mode(&list, 0o000);
+    for args in [["list"], ["current"], ["doctor"]] {
+        let said = cli.fails(&args);
+        assert!(said.contains("use a terminal of your own"), "{said}");
+    }
+    mode(&list, 0o600);
+    fs::write(cli.nest.profile().join("out"), "").unwrap();
+    assert!(cli.ok(&["status"]).contains("not signed in"));
+    let account = cli.nest.profile().join(".claude.json");
+    fs::write(&account, "{}").unwrap();
+    mode(&account, 0o000);
+    assert!(
+        cli.ok(&["status"])
+            .contains("login cannot be seen from here")
+    );
+    mode(&account, 0o600);
+}
+
+#[test]
+fn in_a_sandbox_the_signature_is_left_for_later() {
+    let cli = Cli::new();
+    let doctor = |sandboxed: bool| {
+        let mut command = cli.command(cli.nest.root(), &["doctor"]);
+        if sandboxed {
+            command.env("SANDBOX_RUNTIME", "1");
+        }
+        said(&command.output().unwrap())
+    };
+    assert!(doctor(false).1.contains("no valid signature"));
+    let (_, said) = doctor(true);
+    assert!(said.contains("use a terminal of your own"), "{said}");
+}
+
+/// A sandbox lets nothing be written, so Claude cannot be asked. What else is
+/// wrong must not look like that.
+#[test]
+fn a_status_that_cannot_ask_claude_tells_what_it_sees() {
+    let cli = Cli::new();
+    let account = r#"{"oauthAccount":{"emailAddress":"seen@b.c"}}"#;
+    fs::write(cli.nest.profile().join(".claude.json"), account).unwrap();
+    let settings = cli.nest.settings_dir();
+    let mode = |path: &Path, mode| {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    };
+    mode(&cli.nest.dir(), 0o500);
+    fs::remove_dir_all(&settings).unwrap_or_default();
+    mode(&settings, 0o500);
+    let login = cli.nest.profile().join(".credentials.json");
+    fs::write(&login, "{}").unwrap();
+    let (ok, said) = said(&cli.at(cli.nest.root(), &["status"]));
+    assert!(ok && said.contains("seen@b.c"), "{said}");
+    fs::remove_file(&login).unwrap();
+    assert!(cli.fails(&["status"]).contains("cannot"), "nothing to tell");
+    fs::write(&login, "{}").unwrap();
+    mode(&settings, 0o700);
+    mode(&cli.nest.dir(), 0o700);
+    fs::write(cli.nest.binary(), "replaced").unwrap();
+    assert!(!cli.at(cli.nest.root(), &["status"]).status.success());
 }
