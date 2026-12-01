@@ -15,7 +15,7 @@ pub fn run(app: &App, nest: &Nest) -> Result<()> {
 
 pub fn sign_in(app: &App, nest: &Nest) -> Result<()> {
     if !spawn(app, nest, nest.root(), &["auth", "login"])?.success() {
-        bail!("Claude did not sign in. Try again with claude-nest login")
+        bail!("Claude did not sign in. Try again with envai login")
     }
     let account = account::read(nest, &app.record(nest)?, &app.paths)?;
     println!("Signed in as {}, only in this folder", account.label());

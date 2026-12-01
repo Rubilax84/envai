@@ -7,11 +7,11 @@ use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
-use claude_nest::core::install::{InstallProgress, Installer, Origin, SignatureCheck};
-use claude_nest::core::nest::Nest;
-use claude_nest::core::paths::Paths;
-use claude_nest::core::registry::Record;
-use claude_nest::core::release::{Artifact, Channel, ReleaseSource, Version};
+use envai::core::install::{InstallProgress, Installer, Origin, SignatureCheck};
+use envai::core::nest::Nest;
+use envai::core::paths::Paths;
+use envai::core::registry::Record;
+use envai::core::release::{Artifact, Channel, ReleaseSource, Version};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
@@ -68,11 +68,7 @@ impl World {
         let signature = FakeSignature::valid();
         let installed = self
             .installer(&releases, &signature)
-            .install(
-                &nest,
-                &version("2.1.330"),
-                &claude_nest::core::install::Quiet,
-            )
+            .install(&nest, &version("2.1.330"), &envai::core::install::Quiet)
             .unwrap();
         (
             nest,

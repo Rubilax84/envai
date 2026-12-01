@@ -129,7 +129,7 @@ impl Default for OfficialReleases {
             .https_only(true)
             .timeout_connect(Some(Duration::from_secs(15)))
             .timeout_recv_response(Some(Duration::from_secs(30)))
-            .user_agent("claude-nest")
+            .user_agent("envai")
             .build();
         Self {
             agent: config.into(),
@@ -200,6 +200,6 @@ fn platform() -> Result<&'static str> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("macos", "aarch64") => Ok("darwin-arm64"),
         ("macos", "x86_64") => Ok("darwin-x64"),
-        (os, arch) => bail!("claude-nest runs on macOS, not on {os} {arch}"),
+        (os, arch) => bail!("envai runs on macOS, not on {os} {arch}"),
     }
 }

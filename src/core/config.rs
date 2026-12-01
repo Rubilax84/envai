@@ -189,7 +189,7 @@ fn checked_name(name: &str) -> Result<&str> {
         bail!("'{name}' is not a variable name")
     }
     if name == CONFIG_DIR_VAR {
-        bail!("{CONFIG_DIR_VAR} is set by claude-nest: it is what keeps the login in this folder")
+        bail!("{CONFIG_DIR_VAR} is set by envai: it is what keeps the login in this folder")
     }
     Ok(name)
 }

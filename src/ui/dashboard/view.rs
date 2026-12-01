@@ -36,7 +36,7 @@ impl Dashboard {
         };
         let title = Line::from(vec![
             " ◡ ".fg(straw()).bold(),
-            "claude-nest".bold(),
+            "envai".bold(),
             format!("  {count}").dim(),
         ]);
         frame.render_widget(Paragraph::new(title), area);

@@ -4,14 +4,14 @@ use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 
-use claude_nest::core::config::{Key, NestConfig};
-use claude_nest::core::doctor::{Examined, Finding, Verdict, examine};
-use claude_nest::core::fsutil::{expand_home, pasteable, tilde};
-use claude_nest::core::nest::{Nest, checked_root};
-use claude_nest::core::registry::{Record, Registry, RegistryStore};
-use claude_nest::core::shell::{Shell, Terminal};
-use claude_nest::core::typing::{Typing, set_up};
-use claude_nest::ui::report;
+use envai::core::config::{Key, NestConfig};
+use envai::core::doctor::{Examined, Finding, Verdict, examine};
+use envai::core::fsutil::{expand_home, pasteable, tilde};
+use envai::core::nest::{Nest, checked_root};
+use envai::core::registry::{Record, Registry, RegistryStore};
+use envai::core::shell::{Shell, Terminal};
+use envai::core::typing::{Typing, set_up};
+use envai::ui::report;
 use support::*;
 
 #[test]
@@ -35,11 +35,7 @@ fn a_nest_is_private_and_ignores_itself() {
 fn a_link_in_place_of_the_nest_is_refused() {
     let world = World::new();
     fs::create_dir_all(world.home.join("elsewhere")).unwrap();
-    symlink(
-        world.home.join("elsewhere"),
-        world.root().join(".claude-nest"),
-    )
-    .unwrap();
+    symlink(world.home.join("elsewhere"), world.root().join(".envai")).unwrap();
     assert!(Nest::at(&world.root()).create().is_err());
 }
 
@@ -320,11 +316,11 @@ fn a_line_of_an_older_version_counts_and_a_comment_does_not() {
     let world = World::new();
     let zsh = terminal(Shell::Zsh, &world);
     for (line, known) in [
-        ("eval \"$(claude-nest shell zsh)\"", true),
-        ("  eval \"$(command claude-nest shell zsh)\" # mine", true),
-        ("# eval \"$(claude-nest shell zsh)\"", false),
-        ("eval \"$(claude-nest shell bash)\"", false),
-        ("  # eval \"$(claude-nest shell zsh)\"", false),
+        ("eval \"$(envai shell zsh)\"", true),
+        ("  eval \"$(command envai shell zsh)\" # mine", true),
+        ("# eval \"$(envai shell zsh)\"", false),
+        ("eval \"$(envai shell bash)\"", false),
+        ("  # eval \"$(envai shell zsh)\"", false),
         ("", false),
     ] {
         world.write(".zshrc", &format!("a=1\n{line}\n"));
@@ -386,16 +382,16 @@ fn the_person_is_told_what_to_type() {
     );
     assert_eq!(
         say(Typing::OpensAnother),
-        "Type claude-nest run in ~/work/app to start it. Plain claude opens your other one"
+        "Type envai run in ~/work/app to start it. Plain claude opens your other one"
     );
 }
 
 /// The line itself, in the shells of this Mac: it sets `claude` up where
-/// claude-nest is, and says nothing where it is not.
+/// envai is, and says nothing where it is not.
 #[test]
 fn the_line_is_quiet_without_the_program() {
     let world = World::new();
-    let program = world.write("bin/claude-nest", "#!/bin/sh\necho 'ready=yes'\n");
+    let program = world.write("bin/envai", "#!/bin/sh\necho 'ready=yes'\n");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
     for (name, shell) in [("zsh", Shell::Zsh), ("bash", Shell::Bash)] {
         for (path, expected) in [
@@ -430,10 +426,10 @@ fn the_hook_sends_claude_to_the_nest_only_inside_one() {
         let world = World::new();
         world.write("bin/claude", "#!/bin/sh\necho \"global $*\"\n");
         world.write(
-            "bin/claude-nest",
+            "bin/envai",
             "#!/bin/sh\ncase $1 in which) [ -f here ];; run) shift 2; for a in \"$@\"; do printf '[%s]' \"$a\"; done;; esac\n",
         );
-        for name in ["claude", "claude-nest"] {
+        for name in ["claude", "envai"] {
             let file = world.home.join("bin").join(name);
             fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
         }
@@ -504,7 +500,7 @@ fn the_doctor_tells_well_from_broken() {
     assert_eq!(verdict(&findings, "No skills"), Verdict::Attention);
 
     git(nest.root(), &["init", "-q"]);
-    git(nest.root(), &["add", "-f", ".claude-nest/bin/claude"]);
+    git(nest.root(), &["add", "-f", ".envai/bin/claude"]);
     world.write("base/settings.json", "{");
     record.config.base = Some(world.home.join("base"));
     fs::remove_file(nest.binary()).unwrap();

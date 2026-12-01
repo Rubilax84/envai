@@ -47,7 +47,7 @@ fn refuse_if_planted(app: &App, nest: &Nest) -> Result<()> {
     if !known && std::fs::symlink_metadata(nest.dir()).is_ok() {
         bail!(
             "{} is there already and you did not make it here: the folder was moved, copied or \
-             downloaded. Look inside, then delete it and run claude-nest init again",
+             downloaded. Look inside, then delete it and run envai init again",
             tilde(&nest.dir(), app.home())
         )
     }

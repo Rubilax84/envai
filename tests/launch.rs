@@ -5,9 +5,9 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 
-use claude_nest::core::launch::{Launch, passes, prepare};
-use claude_nest::core::nest::Nest;
-use claude_nest::core::registry::Record;
+use envai::core::launch::{Launch, passes, prepare};
+use envai::core::nest::Nest;
+use envai::core::registry::Record;
 use serde_json::Value;
 use support::*;
 
@@ -158,7 +158,7 @@ fn claudes_own_update_is_stopped_only_as_a_command() {
     let (nest, record) = world.installed(PRINT_ENV);
     for own in ["update", "upgrade", "install"] {
         let error = ready(&world, &nest, &record, &[own]).err().unwrap();
-        assert!(error.to_string().contains("claude-nest update"), "{error}");
+        assert!(error.to_string().contains("envai update"), "{error}");
     }
     assert!(ready(&world, &nest, &record, &["-p", "update"]).is_ok());
 }
@@ -175,7 +175,7 @@ fn an_unfinished_or_tampered_install_does_not_run() {
             .err()
             .unwrap()
             .to_string()
-            .contains("claude-nest update")
+            .contains("envai update")
     );
 }
 
@@ -197,7 +197,7 @@ fn a_committed_nest_does_not_run() {
         ready(&world, &nest, &record, &[]).is_ok(),
         "ignored by its own .gitignore"
     );
-    git(nest.root(), &["add", "-f", ".claude-nest/bin/claude"]);
+    git(nest.root(), &["add", "-f", ".envai/bin/claude"]);
     assert!(
         ready(&world, &nest, &record, &[])
             .err()

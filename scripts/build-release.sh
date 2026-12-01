@@ -1,12 +1,12 @@
 #!/bin/sh
-# Builds target/dist/claude-nest-macos, one file for both kinds of Mac, and
+# Builds target/dist/envai-macos, one file for both kinds of Mac, and
 # its checksum. Publish them with:
 #
-#   glab release create v<version> target/dist/claude-nest-macos target/dist/claude-nest-macos.sha256
+#   glab release create v<version> target/dist/envai-macos target/dist/envai-macos.sha256
 set -eu
 cd "$(dirname "$0")/.."
 
-NAME=claude-nest
+NAME=envai
 OUT=target/dist
 FILE=$OUT/$NAME-macos
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"

@@ -9,7 +9,7 @@ use std::process::{Command, Output, Stdio};
 use sha2::{Digest, Sha256};
 use support::*;
 
-const PROGRAM: &str = "#!/bin/sh\necho claude-nest 9.9.9\n";
+const PROGRAM: &str = "#!/bin/sh\necho envai 9.9.9\n";
 
 struct Mac {
     world: World,
@@ -30,12 +30,11 @@ impl Mac {
 
     fn publish(&self, release: &str, program: &str) {
         let dir = format!("releases/{release}/downloads");
-        self.world
-            .write(&format!("{dir}/claude-nest-macos"), program);
+        self.world.write(&format!("{dir}/envai-macos"), program);
         let sum = hex::encode(Sha256::digest(program));
         self.world.write(
-            &format!("{dir}/claude-nest-macos.sha256"),
-            &format!("{sum}  claude-nest-macos\n"),
+            &format!("{dir}/envai-macos.sha256"),
+            &format!("{sum}  envai-macos\n"),
         );
     }
 
@@ -62,7 +61,7 @@ impl Mac {
     }
 
     fn installed(&self) -> Option<String> {
-        fs::read_to_string(self.dir().join("claude-nest")).ok()
+        fs::read_to_string(self.dir().join("envai")).ok()
     }
 
     fn run(&self) -> Output {
@@ -84,7 +83,7 @@ impl Mac {
                 format!("{}:/usr/bin:/bin", home.join("stubs").display()),
             )
             .env(
-                "CLAUDE_NEST_RELEASES",
+                "ENVAI_RELEASES",
                 format!("file://{}/releases", home.display()),
             )
             .envs(self.vars.iter().cloned())
@@ -120,7 +119,7 @@ impl Mac {
                     e.unwrap()
                         .file_name()
                         .to_string_lossy()
-                        .starts_with(".claude-nest.")
+                        .starts_with(".envai.")
                 })
             })
         };
@@ -137,12 +136,12 @@ fn installs_an_executable_and_says_how_to_reach_it() {
     let mac = Mac::new();
     let said = mac.ok();
     assert_eq!(mac.installed().as_deref(), Some(PROGRAM));
-    let mode = fs::metadata(mac.dir().join("claude-nest"))
+    let mode = fs::metadata(mac.dir().join("envai"))
         .unwrap()
         .permissions()
         .mode();
     assert_eq!(mode & 0o777, 0o755);
-    assert!(said.contains("claude-nest 9.9.9 is in"), "{said}");
+    assert!(said.contains("envai 9.9.9 is in"), "{said}");
     let line = format!("export PATH=\"{}:$PATH\"", mac.dir().display());
     assert!(
         said.contains("not in your PATH") && said.contains(&line),
@@ -159,18 +158,15 @@ fn in_the_path_it_only_says_how_to_begin() {
     let mac = Mac::new();
     let path = format!("{}:/usr/bin:/bin", mac.dir().display());
     let said = mac.set("PATH", &path).ok();
-    assert!(
-        said.contains("claude-nest init") && !said.contains('!'),
-        "{said}"
-    );
+    assert!(said.contains("envai init") && !said.contains('!'), "{said}");
 }
 
 #[test]
 fn another_copy_that_would_run_instead_is_named() {
     let mac = Mac::new();
-    mac.stub("claude-nest", "#!/bin/sh\n");
+    mac.stub("envai", "#!/bin/sh\n");
     let said = mac.ok();
-    assert!(said.contains("stubs/claude-nest"), "{said}");
+    assert!(said.contains("stubs/envai"), "{said}");
 }
 
 #[test]
@@ -178,11 +174,11 @@ fn replaces_an_older_one_and_a_link_without_following_it() {
     let mac = Mac::new();
     let target = mac.world.write("elsewhere", "mine");
     fs::create_dir_all(mac.dir()).unwrap();
-    symlink(&target, mac.dir().join("claude-nest")).unwrap();
+    symlink(&target, mac.dir().join("envai")).unwrap();
     mac.ok();
     assert_eq!(fs::read_to_string(target).unwrap(), "mine");
-    assert!(!mac.dir().join("claude-nest").is_symlink());
-    mac.publish("permalink/latest", "#!/bin/sh\necho claude-nest 10.0.0\n");
+    assert!(!mac.dir().join("envai").is_symlink());
+    mac.publish("permalink/latest", "#!/bin/sh\necho envai 10.0.0\n");
     assert!(mac.ok().contains("10.0.0"));
 }
 
@@ -190,27 +186,27 @@ fn replaces_an_older_one_and_a_link_without_following_it() {
 fn goes_where_it_is_told_even_with_spaces() {
     let mac = Mac::new();
     let dir = mac.world.home.join("my tools/bin");
-    let mac = mac.set("CLAUDE_NEST_INSTALL_DIR", dir.to_str().unwrap());
+    let mac = mac.set("ENVAI_INSTALL_DIR", dir.to_str().unwrap());
     mac.ok();
-    assert!(dir.join("claude-nest").exists());
+    assert!(dir.join("envai").exists());
     assert!(mac.installed().is_none());
     Mac::new()
-        .set("CLAUDE_NEST_INSTALL_DIR", "bin")
+        .set("ENVAI_INSTALL_DIR", "bin")
         .refuses("full path");
 }
 
 #[test]
 fn a_version_can_be_named_and_cannot_leave_the_releases() {
-    let mac = Mac::new().set("CLAUDE_NEST_VERSION", "0.1.0");
-    mac.publish("v0.1.0", "#!/bin/sh\necho claude-nest 0.1.0\n");
+    let mac = Mac::new().set("ENVAI_VERSION", "0.1.0");
+    mac.publish("v0.1.0", "#!/bin/sh\necho envai 0.1.0\n");
     assert!(mac.ok().contains("0.1.0"));
     for bad in ["../x", "1/2", "v1", "1 2"] {
         Mac::new()
-            .set("CLAUDE_NEST_VERSION", bad)
+            .set("ENVAI_VERSION", bad)
             .refuses("not a version");
     }
     Mac::new()
-        .set("CLAUDE_NEST_VERSION", "7.7.7")
+        .set("ENVAI_VERSION", "7.7.7")
         .refuses("cannot download");
 }
 
@@ -218,23 +214,23 @@ fn a_version_can_be_named_and_cannot_leave_the_releases() {
 fn a_damaged_download_is_refused_over_a_working_one() {
     let mac = Mac::new();
     mac.ok();
-    fs::write(mac.asset("claude-nest-macos"), "#!/bin/sh\necho evil\n").unwrap();
+    fs::write(mac.asset("envai-macos"), "#!/bin/sh\necho evil\n").unwrap();
     mac.refuses("checksum");
 }
 
 #[test]
 fn an_empty_or_missing_checksum_is_not_a_match() {
     let mac = Mac::new();
-    fs::write(mac.asset("claude-nest-macos.sha256"), "").unwrap();
+    fs::write(mac.asset("envai-macos.sha256"), "").unwrap();
     mac.refuses("checksum");
-    fs::remove_file(mac.asset("claude-nest-macos.sha256")).unwrap();
+    fs::remove_file(mac.asset("envai-macos.sha256")).unwrap();
     mac.refuses("cannot download");
 }
 
 #[test]
 fn two_empty_checksums_are_not_a_match() {
     let mac = Mac::new();
-    fs::write(mac.asset("claude-nest-macos.sha256"), "").unwrap();
+    fs::write(mac.asset("envai-macos.sha256"), "").unwrap();
     mac.stub("shasum", "#!/bin/sh\nexit 1\n");
     mac.refuses("checksum");
 }
@@ -259,7 +255,7 @@ fn a_program_this_mac_cannot_run_is_not_installed() {
 fn only_a_mac_of_a_known_kind() {
     for (system, machine, why) in [
         ("Linux", "x86_64", "macOS only"),
-        ("Darwin", "ppc", "no claude-nest for ppc"),
+        ("Darwin", "ppc", "no envai for ppc"),
     ] {
         let mac = Mac::new();
         mac.stub(
@@ -282,7 +278,7 @@ fn only_a_mac_of_a_known_kind() {
 fn nothing_weaker_than_https() {
     let mac = Mac::new();
     mac.stub("curl", "#!/bin/sh\ntouch \"$HOME/asked\"\nexit 1\n");
-    let mac = mac.set("CLAUDE_NEST_RELEASES", "http://127.0.0.1:9/r");
+    let mac = mac.set("ENVAI_RELEASES", "http://127.0.0.1:9/r");
     mac.refuses("over https");
     assert!(
         !mac.world.home.join("asked").exists(),
@@ -290,16 +286,16 @@ fn nothing_weaker_than_https() {
     );
     let mac = Mac::new();
     mac.stub("curl", "#!/bin/sh\necho \"$@\" >&2\nexit 1\n");
-    mac.set("CLAUDE_NEST_RELEASES", "https://127.0.0.1:9/r")
+    mac.set("ENVAI_RELEASES", "https://127.0.0.1:9/r")
         .refuses("--proto =https");
 }
 
 #[test]
 fn a_folder_in_its_place_or_a_closed_one_is_left_alone() {
     let mac = Mac::new();
-    fs::create_dir_all(mac.dir().join("claude-nest/keep")).unwrap();
+    fs::create_dir_all(mac.dir().join("envai/keep")).unwrap();
     mac.refuses("is a folder");
-    assert!(mac.dir().join("claude-nest/keep").exists());
+    assert!(mac.dir().join("envai/keep").exists());
     let mac = Mac::new();
     fs::create_dir_all(mac.dir()).unwrap();
     fs::set_permissions(mac.dir(), fs::Permissions::from_mode(0o555)).unwrap();

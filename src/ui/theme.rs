@@ -43,7 +43,7 @@ pub fn banner() -> String {
     format!(
         "{} {}",
         style("◡").color256(STRAW).bold(),
-        style("claude-nest").bold()
+        style("envai").bold()
     )
 }
 

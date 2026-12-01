@@ -21,7 +21,7 @@ use app::App;
 
 #[derive(Parser)]
 #[command(
-    name = "claude-nest",
+    name = "envai",
     version,
     about = "Claude Code installed into one folder, with a login, skills and rules that work only there",
     after_help = "Run it without a command for the dashboard."

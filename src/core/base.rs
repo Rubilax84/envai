@@ -15,7 +15,7 @@ const REQUIREMENTS: &str = "CLAUDE.md";
 const SETTINGS: &str = "settings.json";
 /// The base's CLAUDE.md arrives as a rule, so the profile's own CLAUDE.md
 /// stays free and `/memory` cannot edit the base by accident.
-const REQUIREMENTS_LINK: &str = "claude-nest-base.md";
+const REQUIREMENTS_LINK: &str = "envai-base.md";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BaseContents {
@@ -131,8 +131,8 @@ pub fn check(base: &Path) -> Result<()> {
         return Ok(());
     }
     bail!(
-        "the base {} is gone. Point to another with claude-nest config base <folder>, \
-         or drop it with claude-nest config base none",
+        "the base {} is gone. Point to another with envai config base <folder>, \
+         or drop it with envai config base none",
         base.display()
     )
 }

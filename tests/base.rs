@@ -2,7 +2,7 @@ mod support;
 
 use std::fs;
 
-use claude_nest::core::base::{self, BaseContents, Memory};
+use envai::core::base::{self, BaseContents, Memory};
 use support::*;
 
 fn world_with_base() -> World {
@@ -25,7 +25,7 @@ fn links_what_a_profile_shares_and_nothing_else() {
     assert!(synced.shadowed.is_empty());
     let profile = nest.profile();
     assert_eq!(
-        fs::read_to_string(profile.join("rules/claude-nest-base.md")).unwrap(),
+        fs::read_to_string(profile.join("rules/envai-base.md")).unwrap(),
         "requirements"
     );
     for path in ["skills/review/SKILL.md", "agents/dev.md", "rules/style.md"] {
@@ -52,12 +52,7 @@ fn follows_the_base_as_it_changes() {
     base::sync(&nest, &base, Memory::Link).unwrap();
     assert!(nest.profile().join("skills/new").exists());
     assert!(!nest.profile().join("skills/review").is_symlink());
-    assert!(
-        !nest
-            .profile()
-            .join("rules/claude-nest-base.md")
-            .is_symlink()
-    );
+    assert!(!nest.profile().join("rules/envai-base.md").is_symlink());
 }
 
 #[test]

@@ -47,7 +47,7 @@ pub fn prepare(
         .filter(|arg| OWN_UPDATES.iter().any(|own| arg == own))
     {
         bail!(
-            "claude {} would change the Claude outside this folder. Run claude-nest update",
+            "claude {} would change the Claude outside this folder. Run envai update",
             first.display()
         )
     }
@@ -80,7 +80,7 @@ fn installed(record: &Record) -> Result<&Installed> {
     record
         .installed
         .as_ref()
-        .context("Claude was not installed into this folder to the end. Run claude-nest update")
+        .context("Claude was not installed into this folder to the end. Run envai update")
 }
 
 fn sync_base(nest: &Nest, config: &NestConfig, paths: &Paths) -> Result<Vec<String>> {

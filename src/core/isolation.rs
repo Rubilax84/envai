@@ -46,7 +46,7 @@ pub fn memory_of(base: &Path, nest: &Nest, config: &NestConfig, paths: &Paths) -
         }
     }
     if base.components().any(|c| c.as_os_str() == NEST_DIR) {
-        bail!("the base {} is inside a nest's own files", base.display())
+        bail!("the base {} is inside a folder's .envai", base.display())
     }
     Ok(Memory::Link)
 }

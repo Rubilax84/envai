@@ -1,6 +1,6 @@
 use clap::Parser;
-use claude_nest::commands::{self, Cli};
-use claude_nest::ui;
+use envai::commands::{self, Cli};
+use envai::ui;
 
 fn main() {
     ui::theme::install();

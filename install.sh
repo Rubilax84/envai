@@ -1,17 +1,17 @@
 #!/bin/sh
-# Installs claude-nest, a ready program for Apple silicon and Intel Macs.
+# Installs envai, a ready program for Apple silicon and Intel Macs.
 #
-#   curl -fsSL https://gitlab.com/dryaglin.andrei/claude-nest/-/raw/main/install.sh | sh
+#   curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
 #
-# CLAUDE_NEST_INSTALL_DIR  where to put it, ~/.local/bin by default
-# CLAUDE_NEST_VERSION      a version such as 0.1.0, the newest by default
+# ENVAI_INSTALL_DIR  where to put it, ~/.local/bin by default
+# ENVAI_VERSION      a version such as 0.1.0, the newest by default
 #
 # It needs no sudo and changes nothing but that one file. Everything is inside
 # functions, so a download of this script that was cut off runs nothing.
 set -eu
 
-RELEASES="${CLAUDE_NEST_RELEASES:-https://gitlab.com/dryaglin.andrei/claude-nest/-/releases}"
-NAME=claude-nest
+RELEASES="${ENVAI_RELEASES:-https://gitlab.com/dryaglin.andrei/envai/-/releases}"
+NAME=envai
 
 fail() {
   printf '✗ %s\n' "$1" >&2
@@ -68,26 +68,26 @@ place() {
 advise() {
   found=$(command -v "$NAME" || true)
   if [ "$found" = "$1/$NAME" ]; then
-    printf 'Run claude-nest init in a folder to begin\n'
+    printf 'Run envai init in a folder to begin\n'
   elif [ -n "$found" ]; then
     printf '! Another one comes first in your PATH: %s\n' "$found"
   else
     printf '! %s is not in your PATH. Add it, for zsh with:\n\n' "$1"
     printf "  echo 'export PATH=\"%s:\$PATH\"' >> ~/.zshrc\n\n" "$1"
-    printf 'Then open a new terminal and run claude-nest init in a folder\n'
+    printf 'Then open a new terminal and run envai init in a folder\n'
   fi
 }
 
 main() {
   check_mac
-  dir="${CLAUDE_NEST_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}"
+  dir="${ENVAI_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}"
   case "$dir" in
     /*) ;;
-    *) fail "CLAUDE_NEST_INSTALL_DIR must be a full path, not '$dir'" ;;
+    *) fail "ENVAI_INSTALL_DIR must be a full path, not '$dir'" ;;
   esac
   allowed=$(protocol "$RELEASES")
-  address=$(release_address "${CLAUDE_NEST_VERSION:-latest}")
-  work=$(mktemp -d "${TMPDIR:-/tmp}/claude-nest.XXXXXX") || fail "cannot make a temporary folder"
+  address=$(release_address "${ENVAI_VERSION:-latest}")
+  work=$(mktemp -d "${TMPDIR:-/tmp}/envai.XXXXXX") || fail "cannot make a temporary folder"
   trap 'rm -rf "$work"' EXIT
   trap 'exit 1' HUP INT TERM
   fetch "$address/$NAME-macos" "$work/$NAME"

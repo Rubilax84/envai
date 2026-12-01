@@ -45,7 +45,7 @@ impl App {
         registry
             .nests
             .remove(nest.root())
-            .with_context(|| format!("{} has no nest", nest.root().display()))
+            .with_context(|| format!("{} is not in the list", nest.root().display()))
     }
 
     pub fn change(
@@ -57,7 +57,7 @@ impl App {
             let record = registry
                 .nests
                 .get_mut(nest.root())
-                .with_context(|| format!("{} has no nest", nest.root().display()))?;
+                .with_context(|| format!("{} is not in the list", nest.root().display()))?;
             change(record)
         })
     }
@@ -78,9 +78,9 @@ impl App {
     }
 
     /// From here on typing `claude` in the folder starts its own.
-    /// `CLAUDE_NEST_KEEP_SHELL=1` leaves the terminal's settings alone.
+    /// `ENVAI_KEEP_SHELL=1` leaves the terminal's settings alone.
     pub fn make_typing_work(&self) -> Typing {
-        let allowed = std::env::var_os("CLAUDE_NEST_KEEP_SHELL").is_none();
+        let allowed = std::env::var_os("ENVAI_KEEP_SHELL").is_none();
         typing::set_up(self.terminal().as_ref(), allowed)
     }
 

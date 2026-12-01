@@ -2,11 +2,11 @@ mod support;
 
 use std::path::{Path, PathBuf};
 
-use claude_nest::core::account::{self, Account};
-use claude_nest::core::config::NestConfig;
-use claude_nest::core::registry::{Record, Registry};
-use claude_nest::ui::dashboard::{Action, Dashboard, Folder, Mode};
-use claude_nest::ui::report;
+use envai::core::account::{self, Account};
+use envai::core::config::NestConfig;
+use envai::core::registry::{Record, Registry};
+use envai::ui::dashboard::{Action, Dashboard, Folder, Mode};
+use envai::ui::report;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::KeyCode::{self, Backspace, Char, Down, Enter, Esc, Up};
@@ -207,7 +207,7 @@ fn everything_that_matters_is_on_screen_wide_and_narrow() {
     for (width, height) in [(120, 24), (80, 24), (60, 30), (40, 34)] {
         let text = screen(&board(), width, height);
         for part in [
-            "claude-nest",
+            "envai",
             "3 folders",
             "Folders",
             "api",
@@ -266,7 +266,7 @@ fn folders_of_one_name_are_told_apart() {
 
 #[test]
 fn enter_keeps_the_base_and_none_drops_it() {
-    use claude_nest::ui::wizard::answer;
+    use envai::ui::wizard::answer;
     assert_eq!(answer("", None), None);
     assert_eq!(answer("", Some("~/base")), Some("~/base".into()));
     assert_eq!(answer("none", Some("~/base")), None);
@@ -310,11 +310,11 @@ fn without_a_nest_the_way_to_the_nearest_is_shown() {
     };
     assert_eq!(
         say(0),
-        "this folder has no nest. Run claude-nest init to install Claude into it"
+        "this folder has no AI of its own. Run envai init to install Claude into it"
     );
     assert_eq!(
         say(1),
-        "this folder has no nest. There is one below:\n    cd ~/work/a\n  Or run claude-nest init to install Claude here"
+        "this folder has no AI of its own. There is one below:\n    cd ~/work/a\n  Or run envai init to install Claude here"
     );
     let three = say(3);
     assert!(
@@ -327,7 +327,7 @@ fn without_a_nest_the_way_to_the_nearest_is_shown() {
     );
     let five = say(5);
     assert!(
-        five.contains("  and 2 more: claude-nest list\n") && !five.contains("work/d"),
+        five.contains("  and 2 more: envai list\n") && !five.contains("work/d"),
         "{five}"
     );
 }
@@ -336,7 +336,7 @@ fn without_a_nest_the_way_to_the_nearest_is_shown() {
 fn reports_say_what_is_set() {
     let home = Path::new(HOME);
     let mut registry = Registry::default();
-    assert!(report::list(&registry, home).contains("claude-nest init"));
+    assert!(report::list(&registry, home).contains("envai init"));
     registry.nests.insert(root("a"), Record::default());
     let config = NestConfig {
         base: Some("/Users/x/base".into()),

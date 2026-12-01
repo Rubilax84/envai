@@ -250,24 +250,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
-name = "claude-nest"
-version = "0.1.2"
-dependencies = [
- "anyhow",
- "clap",
- "cliclack",
- "console",
- "crossterm",
- "hex",
- "ratatui",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "ureq",
-]
-
-[[package]]
 name = "cliclack"
 version = "0.5.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -537,6 +519,24 @@ name = "encode_unicode"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0"
+
+[[package]]
+name = "envai"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "cliclack",
+ "console",
+ "crossterm",
+ "hex",
+ "ratatui",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "ureq",
+]
 
 [[package]]
 name = "equivalent"

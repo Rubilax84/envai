@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use super::fsutil::{private_dir, write_atomic};
 use super::paths::Paths;
 
-pub const NEST_DIR: &str = ".claude-nest";
+pub const NEST_DIR: &str = ".envai";
 
 /// The layout of one nested folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,7 +53,7 @@ impl Nest {
         ] {
             if dir.is_symlink() {
                 bail!(
-                    "{} is a symlink; claude-nest keeps the login in a real folder",
+                    "{} is a symlink; envai keeps the login in a real folder",
                     dir.display()
                 )
             }
@@ -97,8 +97,8 @@ impl Nest {
         let trash = home.join(".Trash");
         let target = (1..)
             .map(|n| match n {
-                1 => trash.join(format!("claude-nest {name}")),
-                _ => trash.join(format!("claude-nest {name} {n}")),
+                1 => trash.join(format!("envai {name}")),
+                _ => trash.join(format!("envai {name} {n}")),
             })
             .find(|path| !path.exists())
             .expect("an unused name exists");
@@ -123,7 +123,7 @@ pub fn checked_root(folder: &Path, paths: &Paths) -> Result<PathBuf> {
         )
     }
     if root.components().any(|part| part.as_os_str() == NEST_DIR) {
-        bail!("{} is inside another nest's own files", root.display())
+        bail!("{} is inside another folder's .envai", root.display())
     }
     Ok(root)
 }

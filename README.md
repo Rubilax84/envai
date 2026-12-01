@@ -1,15 +1,15 @@
-# claude-nest
+# envai
 
 Claude Code installed into one folder, with a login, skills and rules that
 work only there. For macOS.
 
 You have a personal Claude and a work one. The work one belongs to one
 project, with the team's skills and requirements; the personal one belongs
-everywhere else. `claude-nest` keeps them apart without you thinking about it:
+everywhere else. `envai` keeps them apart without you thinking about it:
 
 ```
 cd ~/work/shop
-claude-nest init --base ~/team-claude
+envai init --base ~/team-claude
 claude
 ```
 
@@ -19,7 +19,7 @@ folder up it is yours again.
 ## Install
 
 ```
-curl -fsSL https://gitlab.com/dryaglin.andrei/claude-nest/-/raw/main/install.sh | sh
+curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
 ```
 
 It puts one program for Apple silicon and Intel into `~/.local/bin`, after
@@ -27,8 +27,8 @@ checking its SHA-256. It needs no sudo and does not touch your terminal's
 settings. Run it again to update. To choose the folder or the version:
 
 ```
-curl -fsSL https://gitlab.com/dryaglin.andrei/claude-nest/-/raw/main/install.sh |
-  CLAUDE_NEST_INSTALL_DIR=~/bin CLAUDE_NEST_VERSION=0.1.0 sh
+curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.1.0 sh
 ```
 
 The program is not notarized by Apple: installed this way it runs, but macOS
@@ -38,17 +38,17 @@ tried on an Intel Mac.
 To build it yourself you need [Rust](https://rustup.rs) 1.89 or newer:
 
 ```
-cargo install --locked --git https://gitlab.com/dryaglin.andrei/claude-nest.git
+cargo install --locked --git https://gitlab.com/dryaglin.andrei/envai.git
 ```
 
-Then run `claude-nest init` in a folder. It asks for the base, the version and
+Then run `envai init` in a folder. It asks for the base, the version and
 the limits, installs Claude, makes `claude` work there and signs you in.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `claude-nest` | the dashboard: every folder, its account, its base; `n` nests the folder you are in |
+| `envai` | the dashboard: every folder, its account, its base; `n` nests the folder you are in |
 | `init [folder]` | install Claude into the folder and sign in |
 | `run -- <args>` | run the folder's Claude; or just `claude` |
 | `login`, `logout` | sign in or out of this folder's Claude |
@@ -62,11 +62,11 @@ the limits, installs Claude, makes `claude` work there and signs you in.
 `--no-login` leaves the sign-in for later.
 
 So that typing `claude` starts the right one, `init`, `login` and `update` add
-one line to `~/.zshrc` (bash and fish work too). `CLAUDE_NEST_KEEP_SHELL=1`
-keeps them from it; `claude-nest run` starts the folder's Claude without it.
+one line to `~/.zshrc` (bash and fish work too). `ENVAI_KEEP_SHELL=1`
+keeps them from it; `envai run` starts the folder's Claude without it.
 
 An IDE or a script that starts Claude by itself does not read that line:
-give it `claude-nest run --` as the command. The Claude desktop app runs its
+give it `envai run --` as the command. The Claude desktop app runs its
 own Claude and knows nothing of nests.
 
 ## The base
@@ -102,14 +102,14 @@ the base disappears, Claude does not start without its requirements.
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |
 | `args` | none | arguments added to every launch |
 
-Lists are comma separated: `claude-nest config allow-read ~/docs,~/media`.
+Lists are comma separated: `envai config allow-read ~/docs,~/media`.
 
 ## How it works
 
-`init` creates `.claude-nest` in the folder:
+`init` creates `.envai` in the folder:
 
 ```
-.claude-nest/
+.envai/
   .gitignore     one line, *: git never sees any of this
   bin/claude     Claude Code, an APFS clone that takes no extra disk
   home/          the profile: login, history, the folder's own skills
@@ -129,9 +129,9 @@ Lists are comma separated: `claude-nest config allow-read ~/docs,~/media`.
   if its SHA-256 matches the published manifest and macOS confirms the
   signature.
 - **A repository cannot plant one.** Nested folders are listed outside the
-  folders, in `~/.config/claude-nest/nests.json`. A cloned project that ships
-  its own `.claude-nest` is not in that list, so none of it runs. `init`
-  refuses to adopt it too. A binary that was replaced, or a `.claude-nest` that
+  folders, in `~/.config/envai/nests.json`. A cloned project that ships
+  its own `.envai` is not in that list, so none of it runs. `init`
+  refuses to adopt it too. A binary that was replaced, or a `.envai` that
   was committed, stops the launch.
 - **`confine`** adds Claude's own file limits and the macOS sandbox for shell
   commands. Claude reads and writes the folder, reads the base and the usual
@@ -139,20 +139,20 @@ Lists are comma separated: `claude-nest config allow-read ~/docs,~/media`.
 
 ## What it is not
 
-claude-nest separates accounts and instructions. It is not a wall against you
+envai separates accounts and instructions. It is not a wall against you
 or against other programs: anyone who runs as your user can set
 `CLAUDE_CONFIG_DIR` by hand and use the login elsewhere. `confine` leans on
 Claude Code's own limits and its sandbox, and is as strong as they are.
 
 Skills of a parent folder cannot be shut out when the project is not a git
-repository. `claude-nest doctor` says when that is the case.
+repository. `envai doctor` says when that is the case.
 
-`git clean -fdx` deletes `.claude-nest` with everything else that is ignored.
-Run `claude-nest update` afterwards and sign in again; the history is gone.
+`git clean -fdx` deletes `.envai` with everything else that is ignored.
+Run `envai update` afterwards and sign in again; the history is gone.
 
 ## Try it without touching your setup
 
-`CLAUDE_NEST_DIR=/tmp/try claude-nest init ~/some/folder` keeps the list and
+`ENVAI_DIR=/tmp/try envai init ~/some/folder` keeps the list and
 the download cache in `/tmp/try`.
 
 ## Develop

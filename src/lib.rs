@@ -1,4 +1,4 @@
-//! claude-nest: Claude Code installed into one folder, with a login, skills
+//! envai: Claude Code installed into one folder, with a login, skills
 //! and rules that work only there.
 //!
 //! `core` knows nothing of the terminal; `ui` draws and decides nothing;

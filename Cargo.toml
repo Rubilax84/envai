@@ -1,11 +1,11 @@
 [package]
-name = "claude-nest"
-version = "0.1.2"
+name = "envai"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.89"
 description = "Install Claude Code into one folder, with a login, skills and rules that work only there"
 license = "MIT"
-repository = "https://gitlab.com/dryaglin.andrei/claude-nest"
+repository = "https://gitlab.com/dryaglin.andrei/envai"
 readme = "README.md"
 keywords = ["claude", "cli", "macos", "profile", "isolation"]
 categories = ["command-line-utilities", "development-tools"]

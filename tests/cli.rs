@@ -6,8 +6,8 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use claude_nest::core::nest::Nest;
-use claude_nest::core::registry::{Record, RegistryStore};
+use envai::core::nest::Nest;
+use envai::core::registry::{Record, RegistryStore};
 use serde_json::Value;
 use support::*;
 
@@ -49,7 +49,7 @@ impl Cli {
     }
 
     fn at(&self, cwd: &Path, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_claude-nest"))
+        Command::new(env!("CARGO_BIN_EXE_envai"))
             .args(args)
             .current_dir(cwd)
             .env_clear()
@@ -118,7 +118,7 @@ fn outside_the_folder_there_is_nothing_to_run() {
         let output = cli.at(&cli.world.home, args);
         assert!(!output.status.success(), "{args:?}");
         assert!(
-            String::from_utf8_lossy(&output.stderr).contains("claude-nest init"),
+            String::from_utf8_lossy(&output.stderr).contains("envai init"),
             "{args:?}"
         );
     }
@@ -143,7 +143,7 @@ fn above_the_folder_every_command_points_down_to_it() {
     fs::create_dir(&aside).unwrap();
     let said = String::from_utf8(cli.at(&aside, &["login"]).stderr).unwrap();
     assert!(
-        !said.contains("cd ") && said.contains("claude-nest init"),
+        !said.contains("cd ") && said.contains("envai init"),
         "{said}"
     );
     assert_eq!(cli.calls(), "", "nothing ran");
@@ -163,7 +163,7 @@ fn which_names_the_folder() {
 fn a_planted_nest_never_runs() {
     let cli = Cli::new();
     let cloned = cli.world.home.join("work/cloned");
-    let planted = cloned.join(".claude-nest/bin");
+    let planted = cloned.join(".envai/bin");
     fs::create_dir_all(&planted).unwrap();
     fs::copy(cli.nest.binary(), planted.join("claude")).unwrap();
     let output = cli.at(&cloned, &["run"]);
@@ -266,7 +266,7 @@ fn update_leaves_an_intact_pinned_version_alone() {
 fn the_terminal_can_be_left_alone_and_zsh_can_live_elsewhere() {
     let cli = Cli::new();
     let with = |name, value: &str| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_claude-nest"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_envai"));
         command
             .arg("update")
             .current_dir(cli.nest.root())
@@ -284,7 +284,7 @@ fn the_terminal_can_be_left_alone_and_zsh_can_live_elsewhere() {
                 .success()
         );
     };
-    with("CLAUDE_NEST_KEEP_SHELL", "1");
+    with("ENVAI_KEEP_SHELL", "1");
     assert!(!cli.world.home.join(".zshrc").exists());
     let away = cli.world.home.join("zsh");
     with("ZDOTDIR", away.to_str().unwrap());
@@ -304,10 +304,10 @@ fn remove_asks_signs_out_and_trashes() {
     assert!(cli.fails(&["remove"]).contains("--yes"));
     assert!(cli.record().is_some() && cli.nest.binary().exists());
     let said = cli.ok(&["remove", "--yes"]);
-    assert!(said.contains("~/.Trash/claude-nest app"), "{said}");
+    assert!(said.contains("~/.Trash/envai app"), "{said}");
     assert!(!said.contains("Keychain"));
     assert!(cli.record().is_none() && !cli.nest.dir().exists());
-    let trashed = cli.world.home.join(".Trash/claude-nest app/home/calls");
+    let trashed = cli.world.home.join(".Trash/envai app/home/calls");
     assert!(fs::read_to_string(trashed).unwrap().contains("auth logout"));
 }
 
@@ -342,9 +342,9 @@ fn init_refuses_before_it_writes_anything() {
     let home = cli.at(&cli.world.home, &["init", "--yes"]);
     assert!(String::from_utf8_lossy(&home.stderr).contains("whole home"));
     git(&free, &["init", "-q"]);
-    fs::create_dir_all(free.join(".claude-nest")).unwrap();
-    fs::write(free.join(".claude-nest/x"), "x").unwrap();
-    git(&free, &["add", "-f", ".claude-nest/x"]);
+    fs::create_dir_all(free.join(".envai")).unwrap();
+    fs::write(free.join(".envai/x"), "x").unwrap();
+    git(&free, &["add", "-f", ".envai/x"]);
     let planted = cli.at(&free, &["init", "--yes"]);
     assert!(
         String::from_utf8_lossy(&planted.stderr).contains("git rm"),
@@ -357,7 +357,7 @@ fn init_refuses_before_it_writes_anything() {
 fn init_never_adopts_a_profile_that_came_with_the_folder() {
     let cli = Cli::new();
     let free = cli.world.home.join("work/free");
-    let planted = free.join(".claude-nest/home/settings.json");
+    let planted = free.join(".envai/home/settings.json");
     fs::create_dir_all(planted.parent().unwrap()).unwrap();
     fs::write(&planted, "{}").unwrap();
     let output = cli.at(&free, &["init", "--yes"]);
@@ -365,8 +365,8 @@ fn init_never_adopts_a_profile_that_came_with_the_folder() {
         String::from_utf8_lossy(&output.stderr).contains("did not make it"),
         "{output:?}"
     );
-    fs::remove_dir_all(free.join(".claude-nest")).unwrap();
-    std::os::unix::fs::symlink("/nowhere", free.join(".claude-nest")).unwrap();
+    fs::remove_dir_all(free.join(".envai")).unwrap();
+    std::os::unix::fs::symlink("/nowhere", free.join(".envai")).unwrap();
     let output = cli.at(&free, &["init", "--yes"]);
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("did not make it"),
@@ -405,10 +405,7 @@ fn doctor_fails_when_something_is_broken() {
 fn shell_prints_a_hook_or_says_which_it_knows() {
     let cli = Cli::new();
     for shell in ["zsh", "bash", "fish"] {
-        assert!(
-            cli.ok(&["shell", shell])
-                .contains("claude-nest which --quiet")
-        );
+        assert!(cli.ok(&["shell", shell]).contains("envai which --quiet"));
     }
     assert!(cli.fails(&["shell", "tcsh"]).contains("zsh, bash or fish"));
 }

@@ -15,7 +15,7 @@ pub fn exec(app: &App, args: &[OsString]) -> Result<()> {
     let nest = app.here()?;
     let mut launch = prepare(app, &nest, &app.cwd, args)?;
     for name in &launch.shadowed {
-        eprintln!("claude-nest: the folder's own {name} is used instead of the base's");
+        eprintln!("envai: the folder's own {name} is used instead of the base's");
     }
     Err(launch.command.exec()).context("cannot start Claude")
 }

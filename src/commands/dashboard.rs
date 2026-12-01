@@ -20,7 +20,7 @@ type Answer = (PathBuf, Account);
 
 pub fn run(app: &App) -> Result<()> {
     if !std::io::stdin().is_terminal() {
-        bail!("the dashboard needs a terminal. See claude-nest --help for the commands")
+        bail!("the dashboard needs a terminal. See envai --help for the commands")
     }
     let here = app.here().ok();
     let mut board = Dashboard::new(folders(app)?, here.as_ref().map(Nest::root), app.home());

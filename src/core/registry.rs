@@ -20,7 +20,7 @@ pub struct Record {
 }
 
 /// Every folder this user nested. It lives outside the folders on purpose:
-/// a repository that ships its own `.claude-nest` is not in here, so nothing
+/// a repository that ships its own `.envai` is not in here, so nothing
 /// of it ever runs.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Registry {

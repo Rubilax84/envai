@@ -2,10 +2,10 @@ mod support;
 
 use std::path::PathBuf;
 
-use claude_nest::core::base::Memory;
-use claude_nest::core::config::NestConfig;
-use claude_nest::core::isolation::{memory_of, merge, settings};
-use claude_nest::core::nest::Nest;
+use envai::core::base::Memory;
+use envai::core::config::NestConfig;
+use envai::core::isolation::{memory_of, merge, settings};
+use envai::core::nest::Nest;
 use serde_json::{Value, json};
 use support::*;
 
@@ -111,7 +111,7 @@ fn a_base_where_claude_could_not_read_it_is_refused() {
     assert!(refused(world.home.join(".claude/shared")));
     assert!(refused(world.home.join("work/.claude/shared")));
     assert!(refused(nest.profile()));
-    assert!(refused(world.home.join("other/.claude-nest/home")));
+    assert!(refused(world.home.join("other/.envai/home")));
     assert!(!refused(world.home.join("base")));
     assert!(!refused(world.home.join(".claude-work")));
 }

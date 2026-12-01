@@ -82,7 +82,7 @@ pub fn status(nest: &Nest, record: &Record, account: &Account, home: &Path) -> S
 
 pub fn list(registry: &Registry, home: &Path) -> String {
     if registry.nests.is_empty() {
-        return "No folders yet. Run claude-nest init in the one you want.".into();
+        return "No folders yet. Run envai init in the one you want.".into();
     }
     let width = registry
         .nests
@@ -112,22 +112,22 @@ const SUGGESTED: usize = 3;
 pub fn no_nest(below: &[&Path], home: &Path) -> String {
     let intro = match below.len() {
         0 => {
-            return "this folder has no nest. Run claude-nest init to install Claude into it"
+            return "this folder has no AI of its own. Run envai init to install Claude into it"
                 .into();
         }
-        1 => "this folder has no nest. There is one below:",
-        _ => "this folder has no nest. The nearest are below:",
+        1 => "this folder has no AI of its own. There is one below:",
+        _ => "this folder has no AI of its own. The nearest are below:",
     };
     let mut lines = vec![intro.to_owned()];
     let shown = below.iter().take(SUGGESTED);
     lines.extend(shown.map(|root| format!("    cd {}", pasteable(root, home))));
     if below.len() > SUGGESTED {
         lines.push(format!(
-            "  and {} more: claude-nest list",
+            "  and {} more: envai list",
             below.len() - SUGGESTED
         ));
     }
-    lines.push("  Or run claude-nest init to install Claude here".into());
+    lines.push("  Or run envai init to install Claude here".into());
     lines.join("\n")
 }
 
@@ -144,7 +144,7 @@ pub fn start(root: &Path, typing: &Typing, home: &Path) -> String {
         }
         Typing::OpensAnother => format!(
             "Type {} in {place} to start it. Plain claude opens your other one",
-            accent("claude-nest run")
+            accent("envai run")
         ),
     }
 }

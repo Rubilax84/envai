@@ -3,10 +3,8 @@ mod support;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use claude_nest::core::install::{
-    AnthropicSignature, Integrity, Origin, Quiet, SignatureCheck, verify,
-};
-use claude_nest::core::release::{Channel, Version, parse_manifest};
+use envai::core::install::{AnthropicSignature, Integrity, Origin, Quiet, SignatureCheck, verify};
+use envai::core::release::{Channel, Version, parse_manifest};
 use support::*;
 
 #[test]

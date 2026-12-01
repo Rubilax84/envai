@@ -58,18 +58,14 @@ pub fn examine(examined: &Examined) -> Vec<Finding> {
 fn installed(e: &Examined) -> Finding {
     const TITLE: &str = "Claude is the one that was installed";
     let Some(installed) = &e.record.installed else {
-        return Finding::new(
-            Verdict::Broken,
-            TITLE,
-            "not installed; run claude-nest update",
-        );
+        return Finding::new(Verdict::Broken, TITLE, "not installed; run envai update");
     };
     match sha256_of(&e.nest.binary()) {
         Ok(sha) if sha == installed.sha256 => {
             Finding::new(Verdict::Good, TITLE, format!("{}", installed.version))
         }
-        Ok(_) => Finding::new(Verdict::Broken, TITLE, "replaced; run claude-nest update"),
-        Err(_) => Finding::new(Verdict::Broken, TITLE, "missing; run claude-nest update"),
+        Ok(_) => Finding::new(Verdict::Broken, TITLE, "replaced; run envai update"),
+        Err(_) => Finding::new(Verdict::Broken, TITLE, "missing; run envai update"),
     }
 }
 
@@ -104,7 +100,7 @@ fn private(e: &Examined) -> Finding {
                 e.nest.profile().display()
             ),
         ),
-        Err(_) => Finding::new(Verdict::Broken, TITLE, "missing; run claude-nest update"),
+        Err(_) => Finding::new(Verdict::Broken, TITLE, "missing; run envai update"),
     }
 }
 
@@ -132,13 +128,13 @@ fn hooked(e: &Examined) -> Finding {
         return Finding::new(
             Verdict::Attention,
             TITLE,
-            "not in this shell; use claude-nest run",
+            "not in this shell; use envai run",
         );
     };
     if terminal.is_hooked() {
         return Finding::new(Verdict::Good, TITLE, "in every new terminal");
     }
-    Finding::new(Verdict::Attention, TITLE, "not yet; run claude-nest update")
+    Finding::new(Verdict::Attention, TITLE, "not yet; run envai update")
 }
 
 /// Claude has no setting that shuts a parent's skills out, so the person is

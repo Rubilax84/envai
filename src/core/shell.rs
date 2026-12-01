@@ -9,21 +9,21 @@ pub enum Shell {
     Fish,
 }
 
-const POSIX: &str = r#"# claude-nest: `claude` runs the folder's own Claude inside a nest.
+const POSIX: &str = r#"# envai: `claude` runs the folder's own Claude inside a nest.
 unalias claude 2>/dev/null
 function claude {
-  if command claude-nest which --quiet 2>/dev/null; then
-    command claude-nest run -- "$@"
+  if command envai which --quiet 2>/dev/null; then
+    command envai run -- "$@"
   else
     command claude "$@"
   fi
 }
 "#;
 
-const FISH: &str = r#"# claude-nest: `claude` runs the folder's own Claude inside a nest.
+const FISH: &str = r#"# envai: `claude` runs the folder's own Claude inside a nest.
 function claude --wraps claude
-  if command claude-nest which --quiet 2>/dev/null
-    command claude-nest run -- $argv
+  if command envai which --quiet 2>/dev/null
+    command envai run -- $argv
   else
     command claude $argv
   end
@@ -47,25 +47,21 @@ impl Shell {
         }
     }
 
-    /// Quiet in a terminal where claude-nest is gone or not in PATH.
+    /// Quiet in a terminal where envai is gone or not in PATH.
     pub fn rc_line(self) -> &'static str {
         match self {
-            Self::Zsh => {
-                r#"if command -v claude-nest >/dev/null; then eval "$(claude-nest shell zsh)"; fi"#
-            }
-            Self::Bash => {
-                r#"if command -v claude-nest >/dev/null; then eval "$(claude-nest shell bash)"; fi"#
-            }
-            Self::Fish => "type -q claude-nest; and claude-nest shell fish | source",
+            Self::Zsh => r#"if command -v envai >/dev/null; then eval "$(envai shell zsh)"; fi"#,
+            Self::Bash => r#"if command -v envai >/dev/null; then eval "$(envai shell bash)"; fi"#,
+            Self::Fish => "type -q envai; and envai shell fish | source",
         }
     }
 
     /// What every form of the line has in common, the older ones included.
     fn call(self) -> &'static str {
         match self {
-            Self::Zsh => "claude-nest shell zsh",
-            Self::Bash => "claude-nest shell bash",
-            Self::Fish => "claude-nest shell fish",
+            Self::Zsh => "envai shell zsh",
+            Self::Bash => "envai shell bash",
+            Self::Fish => "envai shell fish",
         }
     }
 

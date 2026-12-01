@@ -9,7 +9,7 @@ pub enum Typing {
 }
 
 /// Makes `claude` folder-aware. A terminal it cannot set up is no reason to
-/// fail: `claude-nest run` works in any.
+/// fail: `envai run` works in any.
 pub fn set_up(terminal: Option<&Terminal>, allowed: bool) -> Typing {
     match terminal {
         Some(terminal) if terminal.is_hooked() => Typing::Works,

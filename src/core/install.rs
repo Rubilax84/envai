@@ -220,7 +220,7 @@ pub fn verify(nest: &Nest, installed: &Installed) -> Result<Integrity> {
     if sha256_of(&binary)? != installed.sha256 {
         bail!(
             "{} is not the Claude that was installed. Nothing was run. \
-             Run claude-nest update to install it again",
+             Run envai update to install it again",
             binary.display()
         )
     }
