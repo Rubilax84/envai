@@ -3,7 +3,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Error, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::claude::usual_profile;
@@ -16,6 +16,7 @@ use super::release::{Channel, Version};
 
 /// One folder as the registry remembers it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Record {
     #[serde(default)]
     pub config: NestConfig,
@@ -45,6 +46,7 @@ impl Record {
 /// a repository that ships its own `.envai` is not in here, so nothing
 /// of it ever runs.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Registry {
     #[serde(default)]
     pub nests: BTreeMap<PathBuf, Record>,
@@ -189,8 +191,7 @@ impl RegistryStore {
 
     pub fn load(&self) -> Result<Registry> {
         match fs::read(&self.file) {
-            Ok(bytes) => serde_json::from_slice(&bytes)
-                .with_context(|| format!("{} is not readable as a registry", self.file.display())),
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|error| self.unread(error)),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(Registry::default()),
             Err(error) if error.kind() == ErrorKind::PermissionDenied => bail!(
                 "envai may not read its list from here. A Claude that is confined may not: \
@@ -199,6 +200,23 @@ impl RegistryStore {
             Err(error) => {
                 Err(error).with_context(|| format!("cannot read {}", self.file.display()))
             }
+        }
+    }
+
+    /// What is in order as JSON and says what this envai does not know was said
+    /// by a newer one. To go on without it could be to go on without walls.
+    fn unread(&self, error: serde_json::Error) -> Error {
+        let newer = error.is_data();
+        let error = Error::new(error);
+        match newer {
+            true => error.context(format!(
+                "this envai is {} and the list was written by a newer one. Run envai upgrade",
+                Version::of_envai()
+            )),
+            false => error.context(format!(
+                "{} is not readable as a registry",
+                self.file.display()
+            )),
         }
     }
 

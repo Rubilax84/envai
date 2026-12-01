@@ -1,0 +1,26 @@
+//! How envai asks a site for something.
+
+use std::time::Duration;
+
+use anyhow::{Context, Result};
+use ureq::{Agent, config::ConfigBuilder, typestate::AgentScope};
+
+const SMALL_BODY: u64 = 1024 * 1024;
+
+/// Over https alone, redirects included, and as nobody in particular.
+pub fn careful() -> ConfigBuilder<AgentScope> {
+    Agent::config_builder()
+        .https_only(true)
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_recv_response(Some(Duration::from_secs(30)))
+        .user_agent("envai")
+}
+
+pub fn text(agent: &Agent, address: &str) -> Result<String> {
+    let mut response = agent
+        .get(address)
+        .call()
+        .with_context(|| format!("cannot reach {address}"))?;
+    let body = response.body_mut().with_config().limit(SMALL_BODY);
+    Ok(body.read_to_string()?)
+}

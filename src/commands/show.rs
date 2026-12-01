@@ -6,6 +6,7 @@ use anyhow::{Error, Result};
 use serde_json::json;
 
 use super::app::App;
+use super::upgrade;
 use crate::core::account::{self, Account};
 use crate::core::claude::{self, Identity, Keychain, Login};
 use crate::core::profile::{Kind, Profiles};
@@ -86,6 +87,9 @@ pub fn list(app: &App, json: bool) -> Result<()> {
             "{}",
             listing::list(&profiles.list, &starts, app.home(), line_width())
         );
+        if let Some(newer) = upgrade::known(app) {
+            eprintln!("{}", listing::newer(&newer));
+        }
     }
     Ok(())
 }

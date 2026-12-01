@@ -9,6 +9,7 @@ mod remove;
 mod run;
 mod show;
 mod update;
+mod upgrade;
 
 use std::ffi::OsString;
 use std::io::IsTerminal;
@@ -89,6 +90,8 @@ enum Verb {
         #[arg(long)]
         to: Option<String>,
     },
+    /// Bring the newest envai itself
+    Upgrade,
     /// Show the versions of Claude on this Mac and who uses them
     Versions,
     /// Check that a profile works and nothing else can use it
@@ -171,6 +174,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Update { profile, to }) => {
             update::run(&app, &app.target(profile.as_deref())?, to.as_deref())
         }
+        Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),
         Some(Verb::Doctor { profile }) => doctor::run(&app, &app.target(profile.as_deref())?),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),

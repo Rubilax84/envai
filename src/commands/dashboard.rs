@@ -1,5 +1,6 @@
 use std::io::IsTerminal;
 use std::path::Path;
+use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -7,10 +8,13 @@ use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 
 use super::app::App;
-use super::{InitArgs, config, doctor, init, login, profile, remove, run as launch, show, update};
+use super::{
+    InitArgs, config, doctor, init, login, profile, remove, run as launch, show, update, upgrade,
+};
 use crate::core::config::Key;
 use crate::core::nest::Nest;
 use crate::core::profile::Profiles;
+use crate::core::release::Version;
 use crate::ui::dashboard::{Action, Dashboard, Here};
 use crate::ui::{palette, wizard};
 
@@ -23,8 +27,10 @@ pub fn run(app: &App) -> Result<()> {
     let (profiles, here) = look(app)?;
     let mut board = Dashboard::new(profiles.list, here, app.home());
     palette::current();
+    board.newer = upgrade::known(app);
+    let newer = upgrade::watch(app);
     let mut terminal = ratatui::init();
-    let result = session(app, &mut terminal, &mut board);
+    let result = session(app, &mut terminal, &mut board, &newer);
     ratatui::restore();
     result
 }
@@ -39,8 +45,16 @@ fn look(app: &App) -> Result<(Profiles, Here)> {
     Ok((profiles, here))
 }
 
-fn session(app: &App, terminal: &mut DefaultTerminal, board: &mut Dashboard) -> Result<()> {
+fn session(
+    app: &App,
+    terminal: &mut DefaultTerminal,
+    board: &mut Dashboard,
+    newer: &Receiver<Version>,
+) -> Result<()> {
     loop {
+        if let Ok(version) = newer.try_recv() {
+            board.newer = Some(version);
+        }
         terminal.draw(|frame| board.draw(frame))?;
         let Some(action) = next_action(board)? else {
             continue;
@@ -138,6 +152,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
                 false => "Kept. It counts once confine is on: press c".into(),
             })
         }
+        Action::Upgrade => upgrade::become_newer(app),
         Action::Doctor(home) => {
             let outcome = doctor::run(app, &nest(app, home)?);
             wait_for_enter()?;

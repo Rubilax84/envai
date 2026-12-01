@@ -56,6 +56,9 @@ impl Dashboard {
         let mut title = vec![Span::raw(" "), "╰".fg(straw())];
         title.extend((0..eggs).map(|n| "●".fg(tint(hue(n)))));
         title.extend(["╯".fg(straw()), " envai".bold()]);
+        if let Some(newer) = &self.newer {
+            title.push(format!("  {newer} is out").fg(straw()));
+        }
         let title = Line::from(title);
         let halves = [Constraint::Length(title.width() as u16), Constraint::Min(0)];
         let [left, right] = Layout::horizontal(halves).areas(area);

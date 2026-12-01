@@ -1,11 +1,12 @@
 use std::fmt;
 use std::io::Read;
 use std::str::FromStr;
-use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use super::net;
 
 /// A version that is safe to put into a path or an address.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -13,6 +14,11 @@ use serde_json::Value;
 pub struct Version(String);
 
 impl Version {
+    /// The one of the program that is running.
+    pub fn of_envai() -> Self {
+        Self(env!("CARGO_PKG_VERSION").into())
+    }
+
     fn numbers(&self) -> Vec<u64> {
         let numbers = self.0.split('-').next().unwrap_or_default();
         numbers
@@ -172,7 +178,6 @@ pub trait ReleaseSource {
 }
 
 const RELEASES: &str = "https://downloads.claude.ai/claude-code-releases";
-const SMALL_BODY: u64 = 1024 * 1024;
 
 /// The address the official installer downloads from.
 pub struct OfficialReleases {
@@ -181,31 +186,15 @@ pub struct OfficialReleases {
 
 impl Default for OfficialReleases {
     fn default() -> Self {
-        let config = ureq::Agent::config_builder()
-            .https_only(true)
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .timeout_recv_response(Some(Duration::from_secs(30)))
-            .user_agent("envai")
-            .build();
         Self {
-            agent: config.into(),
+            agent: net::careful().build().into(),
         }
     }
 }
 
 impl OfficialReleases {
     fn text(&self, path: &str) -> Result<String> {
-        let address = format!("{RELEASES}/{path}");
-        let mut response = self
-            .agent
-            .get(&address)
-            .call()
-            .with_context(|| format!("cannot reach {address}"))?;
-        Ok(response
-            .body_mut()
-            .with_config()
-            .limit(SMALL_BODY)
-            .read_to_string()?)
+        net::text(&self.agent, &format!("{RELEASES}/{path}"))
     }
 }
 

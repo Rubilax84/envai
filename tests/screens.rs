@@ -1104,3 +1104,17 @@ fn a_status_says_where_the_profile_is() {
         assert!(usual.contains(said), "{said}\n{usual}");
     }
 }
+
+#[test]
+fn a_newer_envai_is_offered_only_when_it_is_out() {
+    let mut board = board();
+    assert_eq!(board.press(Char('e')), None);
+    assert!(!screen(&board, 100, 24).contains("upgrade envai"));
+    board.newer = Some("9.0.0".parse().unwrap());
+    for width in [100, 60] {
+        let shown = screen(&board, width, 30);
+        assert!(shown.contains("envai  9.0.0 is out"), "{shown}");
+        assert!(shown.contains("e upgrade envai"), "{shown}");
+    }
+    assert_eq!(board.press(Char('e')), Some(Action::Upgrade));
+}

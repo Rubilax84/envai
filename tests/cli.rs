@@ -1377,3 +1377,61 @@ fn a_folder_with_a_login_of_its_own_can_be_given_to_edit() {
     let (ok, said) = cli.run("aside", &["config", "--profile", "work", "allow-edit", dir]);
     assert!(ok, "{said}");
 }
+
+#[test]
+fn a_list_of_a_newer_envai_is_not_gone_on_without() {
+    let cli = Cli::new();
+    cli.made("client");
+    let file = cli.world.paths.registry_file();
+    let list = fs::read_to_string(&file).unwrap();
+    for (known, unknown) in [
+        ("{", "{\"sets\": {},"),
+        ("\"config\": {", "\"walls\": true, \"config\": {"),
+        ("\"config\": {", "\"config\": {\"allow_all\": true,"),
+    ] {
+        fs::write(&file, list.replacen(known, unknown, 1)).unwrap();
+        for args in [&["ls"][..], &["run", "--profile", "client", "where"]] {
+            let (ok, said) = cli.run("w", args);
+            assert!(!ok && said.contains("envai upgrade"), "{unknown} {said}");
+        }
+    }
+    fs::write(&file, &list[..list.len() - 2]).unwrap();
+    let (ok, said) = cli.run("w", &["ls"]);
+    assert!(!ok && said.contains("not readable"), "{said}");
+    fs::write(&file, &list).unwrap();
+    assert!(cli.run("w", &["ls"]).0);
+}
+
+/// What a script reads stays what it was, and nobody is told who asked not to.
+#[test]
+fn a_newer_envai_is_named_beside_the_list() {
+    let cli = Cli::new();
+    let list = |silent: bool, args: &[&str]| {
+        let mut command = cli.command(&cli.dir("w"), args);
+        if silent {
+            command.env("ENVAI_NO_UPDATE_CHECK", "1");
+        }
+        let output = command.output().unwrap();
+        let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+        (text(&output.stdout), text(&output.stderr))
+    };
+    assert!(list(false, &["ls"]).1.is_empty());
+    let newest = |version: &str| {
+        let cache = &cli.world.paths.cache_dir;
+        fs::create_dir_all(cache).unwrap();
+        fs::write(cache.join("newest"), version).unwrap();
+    };
+    newest("99.0.0");
+    let (out, err) = list(false, &["ls"]);
+    assert!(err.contains("envai 99.0.0 is out: envai upgrade"), "{err}");
+    assert!(!out.contains("99.0.0"));
+    assert!(list(true, &["ls"]).1.is_empty());
+    assert!(list(false, &["ls", "--json"]).1.is_empty());
+    newest(env!("CARGO_PKG_VERSION"));
+    assert!(list(false, &["ls"]).1.is_empty());
+    let (ok, said) = cli.run("w", &["upgrade"]);
+    assert!(
+        !ok && said.contains("cannot reach https://gitlab.com"),
+        "{said}"
+    );
+}

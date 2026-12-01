@@ -312,3 +312,8 @@ fn pad(text: String, to: usize) -> String {
     let missing = to.saturating_sub(measure_text_width(&text));
     text + &" ".repeat(missing)
 }
+
+/// Beside the list and not in it: a script that reads the list is not told.
+pub fn newer(version: &Version) -> String {
+    dim(format!("\nenvai {version} is out: envai upgrade")).to_string()
+}

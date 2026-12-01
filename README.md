@@ -103,6 +103,7 @@ nor where it could let itself out: among envai's own files or in a profile.
 | `status [profile]` | one profile closely |
 | `config [key] [value]` | show or change settings; `--profile` for another one |
 | `update [profile]` | its newest Claude, or the same one repaired; `--to 2.1.330` for that one |
+| `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `doctor [profile]` | check that it works and nothing else can use it |
 | `rm [profile]` | sign out and move it to the Trash |
@@ -195,6 +196,12 @@ profile gets no files.
   on. When that moves, the next start brings the profile to it. If that cannot
   be done, as without a network, the version that is there starts. A `channel`
   of its own turns this off.
+- **It looks for a newer envai.** The dashboard asks GitLab once a day which
+  release is the newest, sends nothing but that question, and offers it with
+  `e`; `ENVAI_NO_UPDATE_CHECK=1` keeps it from asking. Typing `claude` never
+  asks. `envai upgrade` puts a file in only if it matches the published
+  checksum and starts; Homebrew's own is left to `brew upgrade`. A list that a
+  newer envai wrote is refused, never read in part.
 - **A repository cannot plant one.** The list is kept outside the folders. A
   cloned project that ships its own `.envai` is not in it, so none of it runs.
   An `.envrc` is only read, and only one you allowed in direnv. Where it names

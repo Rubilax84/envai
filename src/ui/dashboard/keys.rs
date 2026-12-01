@@ -25,7 +25,9 @@ impl Dashboard {
             .key_list()
             .into_iter()
             .map(|pair| (pair, self.colour()));
-        let common = COMMON.into_iter().map(|pair| (pair, straw()));
+        let newer = self.newer.as_ref().map(|_| ("e", "upgrade envai"));
+        let common = newer.into_iter().chain(COMMON);
+        let common = common.map(|pair| (pair, straw()));
         let keys: Vec<_> = match self.mode {
             Mode::Pick(_) => PICKING.map(|pair| (pair, self.colour())).into(),
             _ => keys.chain(common).collect(),

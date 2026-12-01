@@ -15,6 +15,7 @@ use ratatui::crossterm::event::KeyCode;
 use crate::core::folders::Folders;
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Link, Profile};
+use crate::core::release::Version;
 use crate::ui::listing::Starts;
 use picker::Picked;
 pub use picker::Picker;
@@ -64,6 +65,8 @@ pub enum Action {
     Doctor(PathBuf),
     Remove(PathBuf),
     Add(String),
+    /// envai itself, not a Claude.
+    Upgrade,
     /// A login of its own for the folder the person is in.
     Own,
 }
@@ -81,6 +84,8 @@ pub struct Dashboard {
     pub mode: Mode,
     pub message: Option<Result<String, String>>,
     pub here: Here,
+    /// The envai that is out and not here.
+    pub newer: Option<Version>,
     pub(super) home: PathBuf,
     /// How far the details are scrolled. The screen holds it to what there is.
     scroll: Cell<u16>,
@@ -96,6 +101,7 @@ impl Dashboard {
             mode: Mode::Browse,
             message: None,
             here,
+            newer: None,
             home: home.to_path_buf(),
             scroll: Cell::new(0),
         }
@@ -151,6 +157,7 @@ impl Dashboard {
             KeyCode::Char('q') | KeyCode::Esc => return Some(Action::Quit),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
+            KeyCode::Char('e') if self.newer.is_some() => return Some(Action::Upgrade),
             KeyCode::Up | KeyCode::Char('k') => self.select(self.selected.saturating_sub(1)),
             KeyCode::Down | KeyCode::Char('j') => {
                 self.select((self.selected + 1).min(self.profiles.len().saturating_sub(1)));
