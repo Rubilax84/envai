@@ -94,10 +94,11 @@ nearest one above it that was told, or that has a login of its own; then
 | `alias <old> <new>` | another name for a profile; folders stay on it |
 | `default [profile]` | what starts everywhere else |
 | `init [folder]` | a login of the folder's own |
-| `login`, `logout [profile]` | sign in or out |
+| `login [profile]` | sign in |
+| `logout [profile]` | sign out |
 | `status [profile]` | one profile closely |
 | `config [key] [value]` | show or change settings; `--profile` for another one |
-| `update [profile]` | install the newest Claude of its channel, or repair it; `--to 2.1.330` for that one |
+| `update [profile]` | its newest Claude, or the same one repaired; `--to 2.1.330` for that one |
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `doctor [profile]` | check that it works and nothing else can use it |
 | `rm [profile]` | sign out and move it to the Trash |
