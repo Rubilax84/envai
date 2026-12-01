@@ -69,12 +69,14 @@ publish:
   extends: .release
   image: registry.gitlab.com/gitlab-org/cli:v1.124.0
   needs: [upload]
+  # The note goes through a file: GitLab puts what is under `release:` into a
+  # shell line as it stands, and would run whatever the note has in backticks.
   script:
-    - echo "$CI_COMMIT_TAG"
+    - printf '%s\n' "$CI_COMMIT_TAG_MESSAGE" >release-note.md
   release:
     tag_name: $CI_COMMIT_TAG
     name: $CI_COMMIT_TAG
-    description: $CI_COMMIT_TAG_MESSAGE
+    description: release-note.md
     assets:
       links:
         - name: envai-macos
