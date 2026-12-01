@@ -194,7 +194,8 @@ profile gets no files.
   of its own turns this off.
 - **A repository cannot plant one.** The list is kept outside the folders. A
   cloned project that ships its own `.envai` is not in it, so none of it runs.
-  An `.envrc` is only read, and only one you allowed in direnv. `init`
+  An `.envrc` is only read, and only one you allowed in direnv. Where it names
+  a profile, `claude` goes past envai, unless the profile is confined. `init`
   refuses to adopt it too. A binary that was replaced, or a `.envai` that
   was committed, in capitals or not, stops the launch. Asking git about it runs
   none of the repository's own programs.

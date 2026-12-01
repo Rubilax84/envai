@@ -120,11 +120,8 @@ pub fn starts(app: &App, profiles: &Profiles) -> Result<Starts> {
         });
     }
     if let Some(profile) = app.named_by_terminal() {
-        let folders = profiles.at(&profile).map(|found| &found.folders);
-        let said = app
-            .cwd
-            .ancestors()
-            .find(|dir| folders.is_some_and(|f| f.contains_key(*dir)));
+        let found = profiles.at(&profile);
+        let said = found.and_then(|found| found.folder_of(&app.cwd));
         let reason = Reason::Terminal(said.map(Into::into));
         return Ok(Starts { profile, reason });
     }
@@ -167,8 +164,13 @@ fn names_in(dir: &PathBuf) -> Vec<Version> {
 
 /// The terminal asks this on every `claude`, so it only reads the registry.
 pub fn which(app: &App, quiet: bool) -> Result<()> {
-    match app.place() {
-        Ok(Some(place)) if !quiet => println!("{}", place.root.display()),
+    let root = || match app.place()? {
+        Some(place) => Ok(Some(place.root)),
+        None if app.confined_by_terminal()? => Ok(Some(app.here()?.root().to_path_buf())),
+        None => Ok(None),
+    };
+    match root() {
+        Ok(Some(root)) if !quiet => println!("{}", root.display()),
         Ok(Some(_)) => {}
         Ok(None) if quiet => std::process::exit(NONE_HERE),
         Ok(None) => return app.nothing_here(),

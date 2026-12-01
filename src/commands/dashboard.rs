@@ -164,9 +164,16 @@ fn open(app: &App, home: &Path) -> Result<String> {
     let Some(folder) = wizard::place(&choices, app.home())? else {
         return Ok("Nothing was started".into());
     };
-    match profile.nest(&folder, &app.paths) {
+    let here = folder == app.cwd;
+    let nest = match here {
+        true => app.nest_of(profile),
+        false => profile.nest(&folder, &app.paths),
+    };
+    match nest {
         Some(nest) => {
-            launch::session(app, &nest)?;
+            let inside = here && app.cwd.starts_with(nest.root());
+            let cwd = if inside { &app.cwd } else { nest.root() };
+            launch::session(app, &nest, cwd)?;
         }
         None => {
             let mut claude = launch::usual(&folder);

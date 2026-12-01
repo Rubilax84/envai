@@ -1233,3 +1233,44 @@ fn a_status_that_cannot_ask_claude_tells_what_it_sees() {
     fs::write(cli.nest.binary(), "replaced").unwrap();
     assert!(!cli.at(cli.nest.root(), &["status"]).status.success());
 }
+
+/// Typing `claude` asks `which`: a no sends it past envai, and past the walls.
+#[test]
+fn a_confined_profile_is_confined_however_it_is_started() {
+    let cli = Cli::new();
+    cli.by_hand();
+    let dir = cli.dir("w");
+    let config = |value: &str| {
+        let args = ["config", "--profile", "hand", "confine", value];
+        assert!(cli.run("w", &args).0);
+    };
+    let which = || cli.with_envrc(&dir, &["which", "--quiet"]).0;
+    assert!(!which(), "nothing holds it, so the terminal has its way");
+    config("on");
+    assert!(which());
+    let (ok, said) = cli.with_envrc(&dir, &["which"]);
+    assert!(ok && said.trim() == dir.to_str().unwrap(), "{said}");
+    let (ok, said) = cli.with_envrc(&dir, &["run", "where"]);
+    assert!(ok && said.contains(".claude-hand"), "{said}");
+    let there = Nest::on_profile(&dir, &cli.world.home.join(".claude-hand"), &cli.world.paths);
+    fs::remove_dir(passing(&there)).expect("it ran inside the walls");
+    assert!(!cli.run("w", &["which", "--quiet"]).0, "another terminal");
+    let file = cli
+        .world
+        .write("w/.envrc", "export CLAUDE_CONFIG_DIR=~/.claude-hand\n");
+    let allowed = ".local/share/direnv/allow/one";
+    cli.world.write(allowed, file.to_str().unwrap());
+    let (_, said) = cli.with_envrc(&cli.dir("w/in"), &["which"]);
+    assert_eq!(
+        said.trim(),
+        dir.to_str().unwrap(),
+        "the folder that was meant"
+    );
+    let (ok, said) = cli.with_envrc(&dir.join("in"), &["run", "--profile", "hand", "where"]);
+    assert!(ok, "{said}");
+    fs::remove_dir(passing(&there)).expect("the same walls from a subfolder");
+    let (ok, said) = cli.with_envrc(&cli.world.home, &["run", "where"]);
+    assert!(!ok && said.contains("is confined"), "{said}");
+    config("off");
+    assert!(!which());
+}

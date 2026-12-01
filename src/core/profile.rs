@@ -61,6 +61,11 @@ impl Profile {
         }
     }
 
+    /// The folder it uses around `cwd`.
+    pub fn folder_of<'a>(&self, cwd: &'a Path) -> Option<&'a Path> {
+        cwd.ancestors().find(|dir| self.folders.contains_key(*dir))
+    }
+
     /// Where a person who stands in `cwd` may want this profile. Claude asks
     /// to trust the home folder at every start, and no other folder twice.
     pub fn choices(&self, cwd: &Path, home: &Path) -> Vec<PathBuf> {

@@ -50,9 +50,9 @@ fn refuse_all_of_home(app: &App, nest: &Nest) -> Result<()> {
 }
 
 /// A session, from which one comes back.
-pub fn session(app: &App, nest: &Nest) -> Result<ExitStatus> {
+pub fn session(app: &App, nest: &Nest, cwd: &Path) -> Result<ExitStatus> {
     refuse_all_of_home(app, nest)?;
-    spawn(app, nest, nest.root(), &[])
+    spawn(app, nest, cwd, &[])
 }
 
 /// Runs the folder's Claude and comes back.

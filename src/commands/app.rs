@@ -7,7 +7,7 @@ use crate::core::config::CONFIG_DIR_VAR;
 use crate::core::install::{AnthropicSignature, Installer};
 use crate::core::nest::Nest;
 use crate::core::paths::Paths;
-use crate::core::profile::{Kind, Profiles};
+use crate::core::profile::{Kind, Profile, Profiles};
 use crate::core::registry::{Place, Record, RegistryStore};
 use crate::core::release::OfficialReleases;
 use crate::core::shell::{Shell, Terminal};
@@ -49,6 +49,16 @@ impl App {
             .map(PathBuf::from)
     }
 
+    /// Claude goes past envai where the terminal names the profile, but not
+    /// past the walls that were put around it.
+    pub fn confined_by_terminal(&self) -> Result<bool> {
+        let Some(profile) = self.named_by_terminal() else {
+            return Ok(false);
+        };
+        let record = self.store.load()?.profiles.remove(&profile);
+        Ok(record.is_some_and(|record| record.config.confine))
+    }
+
     /// What `current` names: the folder's Claude, or the one of the terminal.
     pub fn here(&self) -> Result<Nest> {
         if let Some(place) = self.place()? {
@@ -57,9 +67,15 @@ impl App {
         let profiles = self.profiles()?;
         let named = self.named_by_terminal();
         match named.and_then(|home| profiles.at(&home)) {
-            Some(profile) => profile.nest(&self.cwd, &self.paths).context(USUAL),
+            Some(profile) => self.nest_of(profile).context(USUAL),
             None => self.nothing_here(),
         }
+    }
+
+    /// In the folder it uses, or just where the person is.
+    pub fn nest_of(&self, profile: &Profile) -> Option<Nest> {
+        let root = profile.folder_of(&self.cwd).unwrap_or(&self.cwd);
+        profile.nest(root, &self.paths)
     }
 
     pub fn nothing_here<T>(&self) -> Result<T> {
@@ -75,7 +91,7 @@ impl App {
         let place = self.place()?.filter(|place| place.profile == profile.home);
         place
             .and_then(|place| place.nest(&self.paths))
-            .or_else(|| profile.nest(&self.cwd, &self.paths))
+            .or_else(|| self.nest_of(profile))
             .context(USUAL)
     }
 
