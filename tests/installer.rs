@@ -334,3 +334,28 @@ fn the_readme_and_the_script_give_one_address() {
         "{line}"
     );
 }
+
+/// `brew install` takes what the formula names.
+#[test]
+fn the_formula_names_the_version_and_its_checksum() {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/scripts/formula.sh");
+    let sha = "ab".repeat(32);
+    let run = |args: &[&str]| {
+        let output = Command::new("sh").arg(script).args(args).output().unwrap();
+        let printed = String::from_utf8(output.stdout).unwrap();
+        output.status.success().then_some(printed)
+    };
+    let formula = run(&["1.20.3", &sha]).unwrap();
+    assert!(formula.contains("/releases/v1.20.3/downloads/envai-macos\""));
+    assert!(formula.contains(&format!("sha256 \"{sha}\"")));
+    assert!(formula.contains("#{bin}/envai --version"));
+    for bad in [
+        &["1.20.3"][..],
+        &["", &sha],
+        &["1.2\"", &sha],
+        &["1.20.3", &sha[1..]],
+        &["1.20.3", &format!("{}Z", &sha[1..])],
+    ] {
+        assert_eq!(run(bad), None, "{bad:?}");
+    }
+}

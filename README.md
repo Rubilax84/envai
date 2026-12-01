@@ -44,7 +44,14 @@ folder or the version:
 
 ```
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.2.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.2.1 sh
+```
+
+With Homebrew, `brew upgrade envai` then updates it:
+
+```
+brew tap envai/tap https://gitlab.com/dryaglin.andrei/envai.git
+brew install envai/tap/envai
 ```
 
 The program is not notarized by Apple: installed this way it runs, but macOS
@@ -212,7 +219,8 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 
 GitLab runs the same on every push. A tag `v<version>` is built there for both
 kinds of Mac with `scripts/build-release.sh` and published as a release; the
-tag's text is its note.
+tag's text is its note. `scripts/formula.sh` then prints `Formula/envai.rb` for
+Homebrew, with the checksum published beside the program.
 
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
 `src/commands` joins them. What is particular to Claude Code is in
