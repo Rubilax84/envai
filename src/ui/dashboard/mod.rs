@@ -128,6 +128,20 @@ impl Dashboard {
         self.here = here;
     }
 
+    /// What was typed is not lost with the action: it is there to be put right.
+    pub fn answer(&mut self, action: &Action, outcome: Result<String, String>) {
+        if outcome.is_err() {
+            self.mode = match action {
+                Action::Rename(_, text) => Mode::Type(Field::Name, text.clone()),
+                Action::Base(_, text) => Mode::Type(Field::Base, text.clone()),
+                Action::Sites(_, text) => Mode::Type(Field::Sites, text.clone()),
+                Action::Servers(_, text) => Mode::Type(Field::Servers, text.clone()),
+                _ => Mode::Browse,
+            };
+        }
+        self.message = Some(outcome);
+    }
+
     pub fn press(&mut self, key: KeyCode) -> Option<Action> {
         match std::mem::replace(&mut self.mode, Mode::Browse) {
             Mode::Browse => self.browse(key),
@@ -254,7 +268,10 @@ impl Dashboard {
 
     fn type_in(&mut self, key: KeyCode, field: Field, mut text: String) -> Option<Action> {
         match key {
-            KeyCode::Esc => return None,
+            KeyCode::Esc => {
+                self.message = None;
+                return None;
+            }
             KeyCode::Enter if field.is_a_name() && text.is_empty() => {}
             KeyCode::Enter => return self.typed(field, text),
             KeyCode::Backspace => {

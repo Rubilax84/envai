@@ -4,7 +4,7 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Flex, Layout, Rect};
 use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph};
+use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
 use super::view::{clay, straw, tail};
 use super::{Dashboard, Field, Mode, Question, picker_view};
@@ -46,9 +46,16 @@ impl Dashboard {
             .border_style(Style::new().fg(colour))
             .padding(Padding::horizontal(1))
             .title(Line::from(title).bold());
-        let text = vec![line, Line::raw(""), Line::from(hint.dim())];
+        let room = area.width.saturating_sub(AROUND_TEXT - 1);
+        let mut text = vec![line, Line::raw(""), Line::from(hint.dim())];
+        if hint.chars().count() > room.into() {
+            text.remove(1);
+        }
         frame.render_widget(Clear, area);
-        frame.render_widget(Paragraph::new(text).block(block), area);
+        frame.render_widget(
+            Paragraph::new(text).wrap(Wrap { trim: true }).block(block),
+            area,
+        );
     }
 }
 

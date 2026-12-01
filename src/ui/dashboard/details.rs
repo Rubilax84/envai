@@ -1,5 +1,6 @@
 //! The selected profile: its facts and where it is used.
 
+use console::measure_text_width;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Style, Stylize};
@@ -38,7 +39,7 @@ impl Dashboard {
         let page = |explained: bool| {
             let mut lines = self.places(profile, colour);
             lines.push(Line::raw(""));
-            lines.extend(self.facts(profile, explained));
+            lines.extend(self.facts(profile, explained, inner.width.into()));
             lines
         };
         let mut lines = page(true);
@@ -68,7 +69,8 @@ impl Dashboard {
     }
 
     /// Each setting explains itself where there is room for it.
-    fn facts(&self, profile: &Profile, explained: bool) -> Vec<Line<'static>> {
+    fn facts(&self, profile: &Profile, explained: bool, width: usize) -> Vec<Line<'static>> {
+        let fact = |label, value| fact(label, value, width.saturating_sub(LABEL + 1));
         let signed_in = profile.identity.signed_in();
         let account = listing::account(profile);
         let account = match profile.identity.login {
@@ -76,26 +78,26 @@ impl Dashboard {
             Login::Absent => account.fg(clay()),
             Login::Unseen => account.dim(),
         };
-        let mut lines = vec![fact("Account", account)];
+        let mut lines = fact("Account", account);
         if let Some(company) = profile.identity.company.clone().filter(|_| signed_in) {
-            lines.push(fact("Company", Span::raw(company)));
+            lines.extend(fact("Company", Span::raw(company)));
         }
-        lines.push(fact("Home", Span::raw(tilde(&profile.home, &self.home))));
+        lines.extend(fact("Home", Span::raw(tilde(&profile.home, &self.home))));
         if profile.kind == Kind::Usual {
-            lines.push(fact("", report::USUAL.dim()));
+            lines.extend(fact("", report::USUAL.dim()));
             return lines;
         }
         let record = profile.record.clone().unwrap_or_default();
         let mut means = None;
         for (label, value) in report::settings_facts(&record, &self.home) {
             if !label.is_empty() {
-                lines.extend(means.take());
+                lines.extend(means.take().into_iter().flatten());
             }
-            lines.push(fact(label, Span::raw(value)));
+            lines.extend(fact(label, Span::raw(value)));
             let found = report::meaning(label).filter(|_| explained);
             means = means.or(found.map(|means| fact("", means.dim())));
         }
-        lines.extend(means);
+        lines.extend(means.into_iter().flatten());
         lines
     }
 
@@ -121,6 +123,30 @@ impl Dashboard {
     }
 }
 
-fn fact(label: &'static str, value: Span<'static>) -> Line<'static> {
-    Line::from(vec![format!(" {label:<LABEL$}").dim(), value])
+/// What does not fit goes on under the value, not under the label.
+fn fact(label: &'static str, value: Span<'static>, room: usize) -> Vec<Line<'static>> {
+    let line = |(n, text): (usize, String)| {
+        let label = if n == 0 { label } else { "" };
+        let label = format!(" {label:<LABEL$}").dim();
+        Line::from(vec![label, Span::styled(text, value.style)])
+    };
+    let rows = in_rows(&value.content, room).into_iter().enumerate();
+    rows.map(line).collect()
+}
+
+/// A word wider than the room is a row of its own.
+fn in_rows(text: &str, room: usize) -> Vec<String> {
+    let mut rows = vec![String::new()];
+    for word in text.split(' ') {
+        let row = rows.last_mut().expect("there is always one");
+        if row.is_empty() {
+            row.push_str(word);
+        } else if measure_text_width(row) + 1 + measure_text_width(word) > room {
+            rows.push(word.into());
+        } else {
+            row.push(' ');
+            row.push_str(word);
+        }
+    }
+    rows
 }

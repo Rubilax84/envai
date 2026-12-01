@@ -1212,3 +1212,102 @@ fn servers_are_typed_and_shown_while_confined() {
     }
     assert_eq!(on("main").press(Char('m')), None);
 }
+
+#[test]
+fn a_long_value_goes_on_under_itself() {
+    let mut board = on("work");
+    let selected = board.selected;
+    let sites = ["api.example.com", "registry.example.org", "github.com"];
+    board.profiles[selected].record = Some(Record {
+        config: NestConfig {
+            confine: true,
+            allow_net: Some(sites.map(String::from).into()),
+            ..Default::default()
+        },
+        installed: None,
+    });
+    let narrow = screen(&board, 80, 30);
+    assert!(
+        narrow.contains("│ Sites     only api.example.com,"),
+        "{narrow}"
+    );
+    let on = "│           registry.example.org,";
+    assert!(narrow.contains(on), "{narrow}");
+    let wide = screen(&board, 130, 30);
+    let one = "Sites     only api.example.com, registry.example.org, github.com";
+    assert!(wide.contains(one), "{wide}");
+    let edge = screen(&board, 73, 40);
+    assert!(edge.contains("registry.example.org,"), "{edge}");
+}
+
+/// A value as wide as its place is not broken, one sign wider is.
+#[test]
+fn a_value_is_broken_where_its_place_ends() {
+    let mut board = on("work");
+    let selected = board.selected;
+    board.profiles[selected].identity.company = Some("abcdefgh ijklmnop".into());
+    board.profiles[selected].identity.login = Login::Held;
+    let with_place = |place: u16| {
+        let page = screen(&board, place + 13, 30);
+        page.contains("Company   abcdefgh ijklmnop")
+    };
+    let first = (17..40).find(|&place| with_place(place)).unwrap();
+    assert_eq!(first, 17);
+    let broken = screen(&board, 16 + 13, 30);
+    assert!(broken.contains("│ Company   abcdefgh "), "{broken}");
+    assert!(broken.contains("│           ijklmnop"), "{broken}");
+    let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
+    terminal.draw(|frame| board.draw(frame)).unwrap();
+    let buffer = terminal.backend().buffer();
+    let dim = |text: &str| {
+        let cells = buffer.content();
+        let at = |n: usize| cells[n..n + text.len()].iter().map(|c| c.symbol());
+        let found = (0..cells.len() - text.len())
+            .find(|&n| at(n).eq(text.split("").skip(1).take(text.len())));
+        cells[found.unwrap()]
+            .modifier
+            .contains(ratatui::style::Modifier::DIM)
+    };
+    assert!(dim("The version it runs") && !dim("abcdefgh"));
+}
+
+#[test]
+fn what_was_typed_is_there_after_a_no() {
+    for (action, field) in [
+        (Action::Sites(home("work"), "a".into()), Some(Field::Sites)),
+        (
+            Action::Servers(home("work"), "a".into()),
+            Some(Field::Servers),
+        ),
+        (Action::Base(home("work"), "a".into()), Some(Field::Base)),
+        (Action::Rename(home("work"), "a".into()), Some(Field::Name)),
+        (Action::Confine(home("work"), true), None),
+    ] {
+        let mut board = on("work");
+        board.answer(&action, Ok("kept".into()));
+        assert_eq!(board.mode, Mode::Browse);
+        assert_eq!(board.message, Some(Ok("kept".into())));
+        board.answer(&action, Err("it is not a site".into()));
+        let mode = field.map_or(Mode::Browse, |field| Mode::Type(field, "a".into()));
+        assert_eq!(board.mode, mode);
+        let page = screen(&board, 80, 24);
+        assert!(page.contains("✗ it is not a site"), "{page}");
+        board.press(Esc);
+        assert_eq!((board.mode, board.message), (Mode::Browse, None));
+    }
+}
+
+#[test]
+fn a_hint_is_read_whole_in_a_narrow_dialog() {
+    let mut board = on("work");
+    board.press(Char('w'));
+    let narrow = screen(&board, 40, 24);
+    for word in ["enter save", "esc cancel", "none or", "*.npmjs.org"] {
+        assert!(narrow.contains(word), "{word}\n{narrow}");
+    }
+    let wide = screen(&board, 80, 24);
+    let hint = "enter save   esc cancel   any, none or *.npmjs.org,…";
+    let rows: Vec<_> = wide.lines().collect();
+    let hint = rows.iter().position(|row| row.contains(hint)).unwrap();
+    assert!(rows[hint - 2].contains("any▏"), "{wide}");
+}

@@ -69,7 +69,7 @@ fn session(
         };
         let (profiles, here) = look(app)?;
         board.reload(profiles.list, here);
-        board.message = Some(outcome.map_err(|error| format!("{error:#}")));
+        board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
 }
 
