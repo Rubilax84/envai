@@ -1,0 +1,249 @@
+//! Who is at work, and what was said before, on the screen.
+mod support;
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+use envai::core::claude::Identity;
+use envai::core::profile::{Kind, Profile};
+use envai::core::sessions::{Live, Session};
+use envai::ui::ago::since;
+use envai::ui::dashboard::{Action, Dashboard, Here, Mode};
+use envai::ui::listing::{self, Reason, Starts};
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
+use ratatui::crossterm::event::KeyCode::{Char, Down, Enter, Esc, Up};
+use support::*;
+
+const NOW: u64 = 1_800_000_000;
+
+fn now() -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::from_secs(NOW)
+}
+
+fn profile(world: &World, name: &str, kind: Kind) -> Profile {
+    Profile {
+        name: name.into(),
+        kind,
+        home: world.home.join(name),
+        identity: Identity::default(),
+        record: None,
+        folders: Default::default(),
+        is_default: false,
+    }
+}
+
+fn starts(world: &World) -> Starts {
+    Starts {
+        profile: world.home.join("usual"),
+        reason: Reason::Default,
+    }
+}
+
+fn board(world: &World) -> Dashboard {
+    console::set_colors_enabled(false);
+    let list = vec![
+        profile(world, "usual", Kind::Usual),
+        profile(world, "work", Kind::Found),
+    ];
+    let here = Here {
+        dir: world.root(),
+        starts: starts(world),
+    };
+    let mut board = Dashboard::new(list, here, &world.home);
+    board.now = now();
+    board
+}
+
+fn session(id: &str, folder: PathBuf, seconds_ago: u64) -> Session {
+    Session {
+        id: id.into(),
+        folder,
+        since: (NOW - seconds_ago) * 1000,
+        status: Some("busy".into()),
+        from: None,
+    }
+}
+
+fn screen(board: &Dashboard, width: u16, height: u16) -> String {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal.draw(|frame| board.draw(frame)).unwrap();
+    let buffer = terminal.backend().buffer();
+    let line = |y| (0..width).map(move |x| buffer[(x, y)].symbol());
+    let lines = (0..height).map(|y| line(y).collect::<String>());
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// A conversation in `folder`, so long before now.
+fn said(world: &World, profile: &str, id: &str, folder: &Path, text: &str, hours: u64) {
+    let line = serde_json::json!({
+        "type": "user", "cwd": folder, "message": {"content": text},
+    });
+    let path = format!("{profile}/projects/x/{id}.jsonl");
+    let path = world.write(&path, &line.to_string());
+    let file = fs::File::options().write(true).open(path).unwrap();
+    let at = now() - Duration::from_secs(hours * 3600);
+    file.set_modified(at).unwrap();
+}
+
+#[test]
+fn time_is_told_in_words() {
+    let words = |secs| since(now() - Duration::from_secs(secs), now());
+    assert_eq!(words(0), "under a minute");
+    assert_eq!(words(59), "under a minute");
+    assert_eq!(words(60), "1 min");
+    assert_eq!(words(3599), "59 min");
+    assert_eq!(words(3600), "1 h");
+    assert_eq!(words(7500), "2 h 5 min");
+    assert_eq!(words(86400), "1 d");
+    assert_eq!(words(86400 * 3 + 3600 * 4 + 60), "3 d 4 h");
+    let ahead = now() + Duration::from_secs(60);
+    assert_eq!(
+        since(ahead, now()),
+        "under a minute",
+        "the clock was set back"
+    );
+}
+
+#[test]
+fn who_is_at_work_is_on_the_screen() {
+    let world = World::new();
+    let mut board = board(&world);
+    assert!(!screen(&board, 100, 24).contains("Running"));
+    let sessions = vec![
+        session("a", world.root(), 7500),
+        Session {
+            status: None,
+            from: Some("desktop app"),
+            ..session("b", world.home.join("work/api"), 60)
+        },
+    ];
+    board.live = Live::from([(world.home.join("work"), sessions)]);
+    let of_another = screen(&board, 100, 24);
+    assert!(of_another.contains("work  ▶ 2"), "{of_another}");
+    assert!(!of_another.contains("Running"));
+    board.selected = 1;
+    let shown = screen(&board, 100, 24);
+    assert!(
+        shown.contains("Running   ~/work/app, 2 h 5 min, busy"),
+        "{shown}"
+    );
+    assert!(shown.contains("          ~/work/api, 1 min, desktop app"));
+}
+
+#[test]
+fn the_list_says_who_is_at_work() {
+    let world = World::new();
+    console::set_colors_enabled(false);
+    let profiles = [
+        profile(&world, "usual", Kind::Usual),
+        profile(&world, "work", Kind::Found),
+    ];
+    let live = Live::from([(world.home.join("work"), vec![session("a", world.root(), 0)])]);
+    let listed = listing::list(&profiles, &starts(&world), &live, &world.home, 200);
+    let at_work: Vec<_> = listed.lines().filter(|l| l.contains('▶')).collect();
+    assert_eq!(at_work.len(), 1, "{listed}");
+    assert!(at_work[0].starts_with("  ▶ ~/work/app, ") && at_work[0].ends_with(", busy"));
+    let json = listing::json(&profiles, &live);
+    assert_eq!(json[0]["running"], serde_json::json!([]));
+    assert_eq!(json[1]["running"][0]["id"], "a");
+    assert_eq!(
+        json[1]["running"][0]["folder"],
+        world.root().to_str().unwrap()
+    );
+}
+
+#[test]
+fn a_conversation_is_gone_on_with_where_it_was() {
+    let world = World::new();
+    let mut board = board(&world);
+    board.selected = 1;
+    said(&world, "work", "a", &world.root(), "first", 1);
+    said(&world, "work", "b", &world.root(), "second", 26);
+    assert_eq!(board.press(Char('h')), None);
+    let shown = screen(&board, 100, 24);
+    assert!(shown.contains(" Conversations of work "), "{shown}");
+    assert!(shown.contains("▌  first") && shown.contains("1 h ago  ~/work/app"));
+    assert!(shown.contains("1 d 2 h ago") && shown.contains("enter go on with it"));
+    for key in [Up, Down, Down, Char('x')] {
+        assert_eq!(board.press(key), None);
+    }
+    let Some(Action::Resume(home, talk)) = board.press(Enter) else {
+        panic!("it goes on")
+    };
+    assert_eq!(home, world.home.join("work"));
+    assert_eq!((talk.id.as_str(), talk.folder), ("b", world.root()));
+    assert_eq!(board.mode, Mode::Browse);
+    board.press(Char('h'));
+    for key in [Char('j'), Char('j'), Char('k')] {
+        board.press(key);
+    }
+    assert!(matches!(board.press(Enter), Some(Action::Resume(_, talk)) if talk.id == "a"));
+    for key in [Esc, Char('q')] {
+        board.press(Char('h'));
+        assert_eq!(board.press(key), None);
+        assert_eq!(board.mode, Mode::Browse);
+    }
+}
+
+#[test]
+fn the_usual_one_has_its_conversations_too() {
+    let world = World::new();
+    let mut board = board(&world);
+    board.press(Char('h'));
+    assert_eq!(board.mode, Mode::Browse);
+    let said_so = board.message.clone().unwrap().unwrap();
+    assert!(said_so.contains("no conversations"), "{said_so}");
+    said(&world, "usual", "a", &world.root(), "first", 1);
+    board.press(Char('h'));
+    assert!(matches!(board.press(Enter), Some(Action::Resume(..))));
+}
+
+#[test]
+fn one_that_is_open_or_has_no_folder_is_not_gone_on_with() {
+    let world = World::new();
+    let mut board = board(&world);
+    said(&world, "usual", "a", &world.root(), "first", 1);
+    said(&world, "usual", "b", &world.home.join("gone"), "second", 2);
+    let sessions = vec![session("a", world.root(), 1)];
+    board.live = Live::from([(world.home.join("usual"), sessions)]);
+    board.press(Char('h'));
+    let shown = screen(&board, 100, 24);
+    assert!(shown.contains("~/work/app  open now"), "{shown}");
+    assert!(shown.contains("~/gone  the folder is gone"), "{shown}");
+    assert_eq!(board.press(Enter), None);
+    assert!(
+        board
+            .message
+            .clone()
+            .unwrap()
+            .unwrap_err()
+            .contains("open already")
+    );
+    assert!(matches!(board.mode, Mode::Talk(_)));
+    board.press(Down);
+    assert_eq!(board.message, None);
+    assert_eq!(board.press(Enter), None);
+    assert!(board.message.clone().unwrap().unwrap_err().contains("gone"));
+    board.press(Esc);
+    assert_eq!((board.message, board.mode), (None, Mode::Browse));
+}
+
+#[test]
+fn many_are_scrolled_and_a_long_title_gives_way() {
+    let world = World::new();
+    let mut board = board(&world);
+    for n in 0..60 {
+        let text = format!("{n:02} {}", "long ".repeat(30));
+        said(&world, "usual", &format!("t{n}"), &world.root(), &text, n);
+    }
+    board.press(Char('h'));
+    let shown = screen(&board, 60, 20);
+    assert!(shown.contains("00 long") && shown.contains('…') && shown.contains('↓'));
+    for _ in 0..70 {
+        board.press(Down);
+    }
+    let shown = screen(&board, 60, 20);
+    assert!(shown.contains("49 long"), "fifty of them: {shown}");
+}

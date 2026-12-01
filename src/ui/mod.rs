@@ -1,3 +1,4 @@
+pub mod ago;
 pub mod dashboard;
 pub mod listing;
 pub mod palette;

@@ -11,6 +11,7 @@ use crate::core::paths::Paths;
 use crate::core::profile::{Kind, Profile, Profiles};
 use crate::core::registry::{Place, Record, RegistryStore};
 use crate::core::release::OfficialReleases;
+use crate::core::sessions::{self, Live, Ps};
 use crate::core::shell::{Shell, Terminal};
 use crate::core::typing::{self, Typing};
 use crate::ui::report;
@@ -75,7 +76,12 @@ impl App {
 
     /// In the folder it uses, or just where the person is.
     pub fn nest_of(&self, profile: &Profile) -> Option<Nest> {
-        let root = profile.folder_of(&self.cwd).unwrap_or(&self.cwd);
+        self.nest_in(profile, &self.cwd)
+    }
+
+    /// The same for somebody in `folder`.
+    pub fn nest_in(&self, profile: &Profile, folder: &Path) -> Option<Nest> {
+        let root = profile.folder_of(folder).unwrap_or(folder);
         profile.nest(root, &self.paths)
     }
 
@@ -128,6 +134,12 @@ impl App {
             .into_iter()
             .map(|profile| profile.home);
         Ok(Doors::of(&self.paths.config_dir, profiles))
+    }
+
+    /// The Claudes at work in these profiles.
+    pub fn live(&self, profiles: &[Profile]) -> Live {
+        let homes = profiles.iter().map(|profile| profile.home.as_path());
+        sessions::live(homes, &Ps)
     }
 
     pub fn profiles_with_accounts(&self) -> Result<Profiles> {

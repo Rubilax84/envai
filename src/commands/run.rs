@@ -56,9 +56,9 @@ fn refuse_to_hold(app: &App, nest: &Nest) -> Result<()> {
 }
 
 /// A session, from which one comes back.
-pub fn session(app: &App, nest: &Nest, cwd: &Path) -> Result<ExitStatus> {
+pub fn session(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<ExitStatus> {
     refuse_to_hold(app, nest)?;
-    let mut launch = ready(app, nest, cwd, &[])?;
+    let mut launch = ready(app, nest, cwd, args)?;
     warn_of(&launch);
     launch.command.status().context("cannot start Claude")
 }

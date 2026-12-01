@@ -3,24 +3,16 @@
 use std::path::Path;
 
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::layout::Rect;
+use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{
-    Block, BorderType, Clear, List, ListItem, ListState, Paragraph, Scrollbar,
-    ScrollbarOrientation, ScrollbarState,
-};
 
-use super::dialog::centred;
+use super::panel::{Panel, bar};
 use super::picker::Picker;
 use super::view::{moss, straw, tail};
 use crate::core::folders::Right;
 use crate::core::fsutil::tilde;
 use crate::core::text::printable;
-
-const WIDTH: u16 = 68;
-/// The borders, the totals and the line under them.
-const AROUND_ROWS: u16 = 4;
 
 pub(super) struct Around<'a> {
     pub name: &'a str,
@@ -31,29 +23,15 @@ pub(super) struct Around<'a> {
 }
 
 pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Rect) {
-    let wanted = picker.rows.len() as u16 + AROUND_ROWS;
-    let area = centred(body, WIDTH, wanted.min(body.height));
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(around.colour))
-        .title(Line::from(format!(" Folders {} may use ", around.name)).bold());
-    let inner = block.inner(area);
-    frame.render_widget(Clear, area);
-    frame.render_widget(block, area);
-    let [head, list] = Layout::vertical([Constraint::Length(2), Constraint::Min(1)]).areas(inner);
-    frame.render_widget(Paragraph::new(heading(picker, around.confined)), head);
-    let width = usize::from(list.width);
-    let rows = (0..picker.rows.len()).map(|n| ListItem::new(row(picker, n, around, width)));
-    let mut state = ListState::default().with_selected(Some(picker.selected));
-    frame.render_stateful_widget(List::new(rows), list, &mut state);
-    if picker.rows.len() > list.height.into() {
-        let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
-            .begin_symbol(Some("↑"))
-            .end_symbol(Some("↓"))
-            .style(Style::new().dim());
-        let mut state = ScrollbarState::new(picker.rows.len()).position(picker.selected);
-        frame.render_stateful_widget(bar, list, &mut state);
-    }
+    let panel = Panel {
+        title: format!(" Folders {} may use ", around.name),
+        colour: around.colour,
+        head: heading(picker, around.confined),
+        each: 1,
+        rows: picker.rows.len(),
+        selected: picker.selected,
+    };
+    panel.draw(frame, body, |n, width| vec![row(picker, n, around, width)]);
 }
 
 fn heading(picker: &Picker, confined: bool) -> Vec<Line<'static>> {
@@ -70,10 +48,7 @@ fn heading(picker: &Picker, confined: bool) -> Vec<Line<'static>> {
 
 fn row(picker: &Picker, n: usize, around: &Around, width: usize) -> Line<'static> {
     let folder = &picker.rows[n];
-    let bar = match n == picker.selected {
-        true => "▌".fg(around.colour),
-        false => Span::raw(" "),
-    };
+    let bar = bar(n == picker.selected, around.colour);
     let name = match n {
         0 => tilde(folder, around.home),
         _ => format!("  {}", name_of(folder)),

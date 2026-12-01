@@ -1,7 +1,8 @@
+use std::ffi::OsString;
 use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::mpsc::Receiver;
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result, bail};
 use ratatui::DefaultTerminal;
@@ -13,12 +14,15 @@ use super::{
 };
 use crate::core::config::{Key, NestConfig};
 use crate::core::nest::Nest;
-use crate::core::profile::Profiles;
+use crate::core::profile::{Profile, Profiles};
 use crate::core::release::Version;
+use crate::core::talks::Talk;
 use crate::ui::dashboard::{Action, Dashboard, Here};
 use crate::ui::{palette, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
+/// How old the news of who is at work may be.
+const LOOK: Duration = Duration::from_secs(3);
 
 pub fn run(app: &App) -> Result<()> {
     if !std::io::stdin().is_terminal() {
@@ -51,9 +55,15 @@ fn session(
     board: &mut Dashboard,
     newer: &Receiver<Version>,
 ) -> Result<()> {
+    let mut looked: Option<Instant> = None;
     loop {
         if let Ok(version) = newer.try_recv() {
             board.newer = Some(version);
+        }
+        if looked.is_none_or(|at| at.elapsed() >= LOOK) {
+            board.live = app.live(&board.profiles);
+            board.now = SystemTime::now();
+            looked = Some(Instant::now());
         }
         terminal.draw(|frame| board.draw(frame))?;
         let Some(action) = next_action(board)? else {
@@ -69,6 +79,7 @@ fn session(
         };
         let (profiles, here) = look(app)?;
         board.reload(profiles.list, here);
+        looked = None;
         board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
 }
@@ -129,6 +140,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
     match action {
         Action::Quit => Ok(String::new()),
         Action::Open(home) => open(app, home),
+        Action::Resume(home, talk) => resume(app, home, talk),
         Action::Use(home) => {
             let said = profile::set(app, &name(app, home)?, &app.cwd)?;
             app.make_typing_work();
@@ -206,20 +218,27 @@ fn open(app: &App, home: &Path) -> Result<String> {
     let Some(folder) = wizard::place(&choices, app.home())? else {
         return Ok("Nothing was started".into());
     };
-    let here = folder == app.cwd;
-    let nest = match here {
-        true => app.nest_of(profile),
-        false => profile.nest(&folder, &app.paths),
-    };
-    match nest {
+    start(app, profile, &folder, &[])
+}
+
+/// A conversation goes on where it was.
+fn resume(app: &App, home: &Path, talk: &Talk) -> Result<String> {
+    let profiles = app.profiles()?;
+    let profile = profiles.at(home).context("that profile is gone")?;
+    start(app, profile, &talk.folder, &["--resume", &talk.id])
+}
+
+fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<String> {
+    let args: Vec<_> = args.iter().map(OsString::from).collect();
+    match app.nest_in(profile, folder) {
         Some(nest) => {
-            let inside = here && app.cwd.starts_with(nest.root());
-            let cwd = if inside { &app.cwd } else { nest.root() };
-            launch::session(app, &nest, cwd)?;
+            let inside = folder.starts_with(nest.root());
+            let cwd = if inside { folder } else { nest.root() };
+            launch::session(app, &nest, cwd, &args)?;
         }
         None => {
-            let mut claude = launch::usual(&folder);
-            claude.status().context("cannot start Claude")?;
+            let mut claude = launch::usual(folder);
+            claude.args(args).status().context("cannot start Claude")?;
         }
     }
     Ok(format!("Back from {}", profile.name))

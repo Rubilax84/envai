@@ -76,16 +76,17 @@ fn identity(app: &App, profile: &Path) -> Identity {
 
 pub fn list(app: &App, json: bool) -> Result<()> {
     let profiles = app.profiles_with_accounts()?;
+    let live = app.live(&profiles.list);
     if json {
         println!(
             "{}",
-            serde_json::to_string_pretty(&listing::json(&profiles.list))?
+            serde_json::to_string_pretty(&listing::json(&profiles.list, &live))?
         );
     } else {
         let starts = starts(app, &profiles)?;
         println!(
             "{}",
-            listing::list(&profiles.list, &starts, app.home(), line_width())
+            listing::list(&profiles.list, &starts, &live, app.home(), line_width())
         );
         if let Some(newer) = upgrade::known(app) {
             eprintln!("{}", listing::newer(&newer));

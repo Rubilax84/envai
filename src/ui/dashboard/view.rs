@@ -143,6 +143,10 @@ impl Dashboard {
         if let Some(plan) = listing::plan(profile) {
             head.extend([Span::raw("  "), badge(plan, colour)]);
         }
+        let running = self.running(&profile.home).len();
+        if running > 0 {
+            head.push(format!("  ▶ {running}").fg(moss()));
+        }
         let account = listing::account(profile);
         let account = match profile.identity.login {
             Login::Held | Login::Unseen => account.dim(),

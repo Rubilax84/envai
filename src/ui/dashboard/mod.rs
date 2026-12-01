@@ -3,12 +3,15 @@
 mod details;
 mod dialog;
 mod keys;
+mod panel;
 mod picker;
 mod picker_view;
+mod talks;
 mod view;
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use ratatui::crossterm::event::KeyCode;
 
@@ -17,9 +20,13 @@ use crate::core::fsutil::tilde;
 use crate::core::named;
 use crate::core::profile::{Kind, Link, Profile};
 use crate::core::release::Version;
+use crate::core::sessions::{Live, Session};
+use crate::core::talks::Talk;
 use crate::ui::listing::Starts;
 use picker::Picked;
 pub use picker::Picker;
+pub use talks::Talks;
+use talks::Told;
 
 /// Lines a page key moves the details by.
 const PAGE: u16 = 5;
@@ -54,6 +61,7 @@ pub enum Mode {
     Type(Field, String),
     Confirm(Question),
     Pick(Picker),
+    Talk(Talks),
 }
 
 /// What the person asked for; the command carries it out. A profile is
@@ -62,6 +70,7 @@ pub enum Mode {
 pub enum Action {
     Quit,
     Open(PathBuf),
+    Resume(PathBuf, Talk),
     Use(PathBuf),
     Unuse,
     SignIn(PathBuf),
@@ -98,6 +107,9 @@ pub struct Dashboard {
     pub here: Here,
     /// The envai that is out and not here.
     pub newer: Option<Version>,
+    /// The Claudes at work, and the time they were looked at.
+    pub live: Live,
+    pub now: SystemTime,
     pub(super) home: PathBuf,
     /// How far the details are scrolled. The screen holds it to what there is.
     scroll: Cell<u16>,
@@ -114,6 +126,8 @@ impl Dashboard {
             message: None,
             here,
             newer: None,
+            live: Live::new(),
+            now: SystemTime::now(),
             home: home.to_path_buf(),
             scroll: Cell::new(0),
         }
@@ -148,11 +162,16 @@ impl Dashboard {
             Mode::Type(field, text) => self.type_in(key, field, text),
             Mode::Confirm(question) => self.confirm(question, key),
             Mode::Pick(picker) => self.pick(picker, key),
+            Mode::Talk(talks) => self.talk(talks, key),
         }
     }
 
     pub(super) fn current(&self) -> Option<&Profile> {
         self.profiles.get(self.selected)
+    }
+
+    pub(super) fn running(&self, home: &Path) -> &[Session] {
+        self.live.get(home).map_or(&[], Vec::as_slice)
     }
 
     /// A profile with one folder of its own can be used in no other, and
@@ -208,6 +227,10 @@ impl Dashboard {
         let home = profile.home.clone();
         match key {
             KeyCode::Enter => Some(Action::Open(home)),
+            KeyCode::Char('h') => {
+                self.look_back(&home);
+                None
+            }
             KeyCode::Char('u') if self.is_told_here() => Some(Action::Unuse),
             KeyCode::Char('u') if self.can_be_used_here() => Some(Action::Use(home)),
             KeyCode::Char('r') => {
@@ -307,6 +330,29 @@ impl Dashboard {
                 return Some(Action::Give(home, folders));
             }
             Picked::Dropped => {}
+        }
+        None
+    }
+
+    fn look_back(&mut self, home: &Path) {
+        match Talks::of(home, self.running(home)) {
+            Some(talks) => self.mode = Mode::Talk(talks),
+            None => self.message = Some(Ok("It has no conversations to go on with".into())),
+        }
+    }
+
+    fn talk(&mut self, talks: Talks, key: KeyCode) -> Option<Action> {
+        self.message = None;
+        match talks.press(key) {
+            Told::Going(talks) => self.mode = Mode::Talk(talks),
+            Told::Not(talks, why) => {
+                self.mode = Mode::Talk(talks);
+                self.message = Some(Err(why.into()));
+            }
+            Told::Chosen(talk) => {
+                return Some(Action::Resume(self.current()?.home.clone(), talk));
+            }
+            Told::Dropped => {}
         }
         None
     }

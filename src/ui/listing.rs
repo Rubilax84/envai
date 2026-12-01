@@ -2,16 +2,19 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use console::measure_text_width;
 use serde_json::{Value, json};
 
+use super::ago::since_millis;
 use super::theme::{accent, bad, badge, banner, dim, good, tinted};
 use crate::core::claude::{Login, UNSEEN};
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Link, Profile};
 use crate::core::registry::Record;
 use crate::core::release::Version;
+use crate::core::sessions::{Live, Session};
 
 /// Why this profile starts in this folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -71,6 +74,15 @@ pub fn rows(profile: &Profile, starts: &Starts, home: &Path) -> Vec<Row> {
     rows
 }
 
+/// One Claude at work: where, how long, and what it is at.
+pub fn running(session: &Session, now: SystemTime, home: &Path) -> String {
+    let place = tilde(&session.folder, home);
+    let lasts = since_millis(session.since, now);
+    let more = session.status.as_deref().into_iter().chain(session.from);
+    let parts = [place.as_str(), lasts.as_str()].into_iter().chain(more);
+    parts.collect::<Vec<_>>().join(", ")
+}
+
 pub fn account(profile: &Profile) -> String {
     match (&profile.identity.email, profile.identity.login) {
         (Some(email), Login::Held) => email.clone(),
@@ -127,7 +139,13 @@ struct Room {
 }
 
 /// `line` is how wide the terminal is: what does not fit goes under.
-pub fn list(profiles: &[Profile], starts: &Starts, home: &Path, line: usize) -> String {
+pub fn list(
+    profiles: &[Profile],
+    starts: &Starts,
+    live: &Live,
+    home: &Path,
+    line: usize,
+) -> String {
     let names = name_width(profiles);
     let room = Room {
         names,
@@ -142,6 +160,10 @@ pub fn list(profiles: &[Profile], starts: &Starts, home: &Path, line: usize) -> 
     for (index, profile) in profiles.iter().enumerate() {
         lines.push(String::new());
         lines.extend(entry(index, profile, starts, home, &room));
+        for session in live.get(&profile.home).into_iter().flatten() {
+            let value = running(session, SystemTime::now(), home);
+            lines.push(format!("  {} {}", good("▶"), dim(value)));
+        }
     }
     lines.join("\n")
 }
@@ -260,7 +282,7 @@ pub fn versions(versions: &BTreeMap<Version, Vec<String>>) -> String {
     lines.collect::<Vec<_>>().join("\n")
 }
 
-pub fn json(profiles: &[Profile]) -> Value {
+pub fn json(profiles: &[Profile], live: &Live) -> Value {
     let one = |profile: &Profile| {
         let folders: BTreeMap<String, &str> = profile
             .folders
@@ -277,6 +299,7 @@ pub fn json(profiles: &[Profile]) -> Value {
             "company": profile.identity.company,
             "default": profile.is_default,
             "folders": folders,
+            "running": live.get(&profile.home).into_iter().flatten().collect::<Vec<_>>(),
             "record": profile.record.as_ref().map(Record::without_values),
         })
     };

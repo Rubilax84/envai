@@ -15,6 +15,7 @@ const PICKING: [(&str, &str); 5] = [
     ("enter", "save"),
     ("esc", "cancel"),
 ];
+const TALKING: [(&str, &str); 2] = [("enter", "go on with it"), ("esc", "cancel")];
 const COMMON: [(&str, &str); 3] = [("n", "new profile"), ("o", "own login here"), ("q", "quit")];
 
 impl Dashboard {
@@ -30,6 +31,7 @@ impl Dashboard {
         let common = common.map(|pair| (pair, straw()));
         let keys: Vec<_> = match self.mode {
             Mode::Pick(_) => PICKING.map(|pair| (pair, self.colour())).into(),
+            Mode::Talk(_) => TALKING.map(|pair| (pair, self.colour())).into(),
             _ => keys.chain(common).collect(),
         };
         for ((key, what), colour) in keys {
@@ -54,7 +56,7 @@ impl Dashboard {
         let Some(profile) = self.current() else {
             return keys;
         };
-        keys.push(("enter", "open"));
+        keys.extend([("enter", "open"), ("h", "history")]);
         if self.is_told_here() {
             keys.push(("u", "stop using here"));
         } else if self.can_be_used_here() {

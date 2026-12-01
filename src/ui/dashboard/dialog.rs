@@ -1,13 +1,14 @@
 //! What stands over the screen: a field to type in, or a question.
 
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Flex, Layout, Rect};
+use ratatui::layout::Rect;
 use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
+use super::panel::centred;
 use super::view::{clay, straw, tail};
-use super::{Dashboard, Field, Mode, Question, picker_view};
+use super::{Dashboard, Field, Mode, Question, picker_view, talks};
 
 const WIDTH: u16 = 60;
 const HEIGHT: u16 = 5;
@@ -25,6 +26,15 @@ impl Dashboard {
             Mode::Pick(picker) => {
                 let around = self.around(&name);
                 return picker_view::draw(picker, &around, frame, body);
+            }
+            Mode::Talk(list) => {
+                let around = talks::Around {
+                    name: &name,
+                    colour: self.colour(),
+                    home: &self.home,
+                    now: self.now,
+                };
+                return list.draw(&around, frame, body);
             }
             Mode::Confirm(question) => {
                 let (title, means, hint) = asked(*question, &name);
@@ -107,15 +117,4 @@ fn wanted(field: Field, name: &str) -> (String, &'static str) {
             "enter make it and sign in   esc cancel",
         ),
     }
-}
-
-pub(super) fn centred(area: Rect, width: u16, height: u16) -> Rect {
-    let [row] = Layout::vertical([Constraint::Length(height)])
-        .flex(Flex::Center)
-        .areas(area);
-    let width = width.min(area.width.saturating_sub(2));
-    let [place] = Layout::horizontal([Constraint::Length(width)])
-        .flex(Flex::Center)
-        .areas(row);
-    place
 }

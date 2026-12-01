@@ -1,0 +1,142 @@
+//! The conversations a profile had, to go on with one.
+
+use std::path::Path;
+use std::time::SystemTime;
+
+use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
+use ratatui::layout::Rect;
+use ratatui::style::{Color, Stylize};
+use ratatui::text::{Line, Span};
+
+use super::panel::{Panel, bar};
+use super::view::{moss, straw, tail};
+use crate::core::fsutil::tilde;
+use crate::core::sessions::Session;
+use crate::core::talks::{Talk, recent};
+use crate::ui::ago::since;
+
+/// What is older is found faster by Claude's own search.
+const MOST: usize = 50;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Talks {
+    list: Vec<Known>,
+    selected: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Known {
+    talk: Talk,
+    state: State,
+}
+
+/// Can it be gone on with?
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum State {
+    Closed,
+    Open,
+    /// Its folder is not there any more.
+    Stranded,
+}
+
+/// What a key came to.
+pub(super) enum Told {
+    Going(Talks),
+    Chosen(Talk),
+    /// The chosen one cannot be gone on with, and why.
+    Not(Talks, &'static str),
+    Dropped,
+}
+
+impl Talks {
+    /// None where there were none.
+    pub(super) fn of(home: &Path, live: &[Session]) -> Option<Self> {
+        let state = |talk: &Talk| match live.iter().any(|session| session.id == talk.id) {
+            true => State::Open,
+            false if talk.folder.is_dir() => State::Closed,
+            false => State::Stranded,
+        };
+        let known = |talk| Known {
+            state: state(&talk),
+            talk,
+        };
+        let list: Vec<_> = recent(home, MOST).into_iter().map(known).collect();
+        (!list.is_empty()).then_some(Self { list, selected: 0 })
+    }
+
+    pub(super) fn press(mut self, key: KeyCode) -> Told {
+        match key {
+            KeyCode::Esc | KeyCode::Char('q') => return Told::Dropped,
+            KeyCode::Enter => {
+                let known = &self.list[self.selected];
+                return match known.state {
+                    State::Closed => Told::Chosen(known.talk.clone()),
+                    State::Open => Told::Not(self, "It is open already, in another window"),
+                    State::Stranded => Told::Not(self, "The folder it was in is gone"),
+                };
+            }
+            KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.selected = (self.selected + 1).min(self.list.len() - 1);
+            }
+            _ => {}
+        }
+        Told::Going(self)
+    }
+
+    pub(super) fn draw(&self, around: &Around, frame: &mut Frame, body: Rect) {
+        let panel = Panel {
+            title: format!(" Conversations of {} ", around.name),
+            colour: around.colour,
+            head: Vec::new(),
+            each: 2,
+            rows: self.list.len(),
+            selected: self.selected,
+        };
+        panel.draw(frame, body, |n, width| self.row(n, around, width));
+    }
+
+    fn row(&self, n: usize, around: &Around, width: usize) -> Vec<Line<'static>> {
+        let Known { talk, state } = &self.list[n];
+        let selected = n == self.selected;
+        let bar = || bar(selected, around.colour);
+        let title = Span::raw(head(&talk.title, width.saturating_sub(4)));
+        let title = match selected {
+            true => title.bold(),
+            false => title,
+        };
+        let when = format!("  {} ago  ", since(talk.when, around.now));
+        let state = match state {
+            State::Closed => Span::raw(""),
+            State::Open => "  open now".fg(moss()),
+            State::Stranded => "  the folder is gone".fg(straw()),
+        };
+        let taken = 2 + when.chars().count() + state.width();
+        let place = tilde(&talk.folder, around.home);
+        let place = tail(&place, width.saturating_sub(taken));
+        vec![
+            Line::from(vec![bar(), Span::raw("  "), title]),
+            Line::from(vec![bar(), when.dim(), place.dim(), state]),
+        ]
+    }
+}
+
+pub(super) struct Around<'a> {
+    pub name: &'a str,
+    pub colour: Color,
+    pub home: &'a Path,
+    pub now: SystemTime,
+}
+
+/// The beginning of a title says more than its end.
+fn head(text: &str, width: usize) -> String {
+    match text.chars().count() > width {
+        true => text
+            .chars()
+            .take(width.saturating_sub(1))
+            .chain(['…'])
+            .collect(),
+        false => text.into(),
+    }
+}

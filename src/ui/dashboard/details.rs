@@ -12,7 +12,7 @@ use super::view::{badge, clay, moss, straw};
 use crate::core::claude::Login;
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
-use crate::ui::listing::{self, Row};
+use crate::ui::listing::{self, Row, running};
 use crate::ui::report;
 
 const LABEL: usize = 10;
@@ -78,7 +78,13 @@ impl Dashboard {
             Login::Absent => account.fg(clay()),
             Login::Unseen => account.dim(),
         };
-        let mut lines = fact("Account", account);
+        let mut lines = Vec::new();
+        for (n, session) in self.running(&profile.home).iter().enumerate() {
+            let label = if n == 0 { "Running" } else { "" };
+            let value = running(session, self.now, &self.home);
+            lines.extend(fact(label, value.fg(moss())));
+        }
+        lines.extend(fact("Account", account));
         if let Some(company) = profile.identity.company.clone().filter(|_| signed_in) {
             lines.extend(fact("Company", Span::raw(company)));
         }

@@ -8,6 +8,7 @@ use envai::core::config::NestConfig;
 use envai::core::install::{Installed, Stamp};
 use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
+use envai::core::sessions::Live;
 use envai::ui::dashboard::{Action, Dashboard, Field, Here, Mode, Question};
 use envai::ui::listing::{self, Reason, Starts};
 use envai::ui::palette;
@@ -449,6 +450,7 @@ fn details_that_do_not_fit_go_under() {
         plain(&listing::list(
             &profiles(),
             &starts("x", Reason::Default),
+            &Live::new(),
             Path::new(HOME),
             line,
         ))
@@ -677,6 +679,7 @@ fn the_list_says_who_is_where() {
         plain(&listing::list(
             &profiles(),
             &starts,
+            &Live::new(),
             Path::new(HOME),
             usize::MAX,
         ))
@@ -717,6 +720,7 @@ fn the_list_says_who_is_where() {
     let one = listing::list(
         &profiles()[..1],
         &starts("x", Reason::Default),
+        &Live::new(),
         Path::new(HOME),
         usize::MAX,
     );
@@ -1035,7 +1039,7 @@ fn an_unseen_login_is_called_so_everywhere() {
     let cwd = root("shop");
     let home = Path::new(HOME);
     assert!(envai::ui::listing::current(&list, &starts, &cwd, home).contains(SAID));
-    let listed = envai::ui::listing::list(&list, &starts, home, 200);
+    let listed = envai::ui::listing::list(&list, &starts, &Live::new(), home, 200);
     assert!(
         listed.contains("○ work  ") && listed.contains(SAID),
         "{listed}"
@@ -1044,7 +1048,7 @@ fn an_unseen_login_is_called_so_everywhere() {
         !listed.contains("work@example.com"),
         "an old address says nothing"
     );
-    let json = envai::ui::listing::json(&list);
+    let json = envai::ui::listing::json(&list, &Live::new());
     let said: Vec<_> = (0..3).map(|n| json[n]["signedIn"].clone()).collect();
     assert_eq!(said, [true.into(), serde_json::Value::Null, false.into()]);
     let mut board = on("work");

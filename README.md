@@ -82,7 +82,9 @@ nearest one above it that was told, or that has a login of its own; then
 
 ## Commands
 
-`envai` alone opens the dashboard, where all of this is one key away. Opened in
+`envai` alone opens the dashboard, where all of this is one key away. It shows
+which Claudes are at work, where and for how long, and `h` lists the
+conversations of a profile: Enter goes on with one in its folder. Opened in
 your home folder, it offers the profile's own folders to start Claude in: Claude
 asks to trust the home folder at every start, and any other folder once. A
 confined profile does not start in the home folder, which holds everything else,
@@ -90,7 +92,7 @@ nor where it could let itself out: among envai's own files or in a profile.
 
 | Command | What it does |
 | --- | --- |
-| `ls` | every profile, its account, its plan and its folders; `--json` for scripts |
+| `ls` | every profile, its account, its folders and who works on it now; `--json` for scripts |
 | `current` | what `claude` starts in this folder, and why |
 | `use [profile] [folder]` | this folder uses the profile; without a name it offers a list |
 | `unuse [folder]` | the folder goes back to what starts without it |

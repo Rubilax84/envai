@@ -1,0 +1,79 @@
+//! A list that stands over the screen: what it is drawn in.
+
+use ratatui::Frame;
+use ratatui::layout::{Constraint, Flex, Layout, Rect};
+use ratatui::style::{Color, Style, Stylize};
+use ratatui::text::{Line, Text};
+use ratatui::widgets::{
+    Block, BorderType, Clear, List, ListItem, ListState, Paragraph, Scrollbar,
+    ScrollbarOrientation, ScrollbarState,
+};
+
+const WIDTH: u16 = 68;
+const BORDERS: u16 = 2;
+
+pub(super) struct Panel<'a> {
+    pub title: String,
+    pub colour: Color,
+    /// What stands above the rows and does not move with them.
+    pub head: Vec<Line<'a>>,
+    /// How many lines a row takes.
+    pub each: u16,
+    pub rows: usize,
+    pub selected: usize,
+}
+
+impl<'a> Panel<'a> {
+    /// `row` draws one, for so wide a place.
+    pub(super) fn draw(
+        self,
+        frame: &mut Frame,
+        body: Rect,
+        row: impl Fn(usize, usize) -> Vec<Line<'a>>,
+    ) {
+        let head = self.head.len() as u16;
+        let rows = (self.rows as u16).saturating_mul(self.each);
+        let wanted = rows.saturating_add(head + BORDERS);
+        let area = centred(body, WIDTH, wanted.min(body.height));
+        let block = Block::bordered()
+            .border_type(BorderType::Rounded)
+            .border_style(Style::new().fg(self.colour))
+            .title(Line::from(self.title).bold());
+        let inner = block.inner(area);
+        frame.render_widget(Clear, area);
+        frame.render_widget(block, area);
+        let parts = [Constraint::Length(head), Constraint::Min(1)];
+        let [above, list] = Layout::vertical(parts).areas(inner);
+        frame.render_widget(Paragraph::new(self.head), above);
+        let items = (0..self.rows).map(|n| ListItem::new(Text::from(row(n, list.width.into()))));
+        let mut state = ListState::default().with_selected(Some(self.selected));
+        frame.render_stateful_widget(List::new(items), list, &mut state);
+        if rows > list.height {
+            let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
+                .begin_symbol(Some("↑"))
+                .end_symbol(Some("↓"))
+                .style(Style::new().dim());
+            let mut state = ScrollbarState::new(self.rows).position(self.selected);
+            frame.render_stateful_widget(bar, list, &mut state);
+        }
+    }
+}
+
+pub(super) fn centred(area: Rect, width: u16, height: u16) -> Rect {
+    let [row] = Layout::vertical([Constraint::Length(height)])
+        .flex(Flex::Center)
+        .areas(area);
+    let width = width.min(area.width.saturating_sub(2));
+    let [place] = Layout::horizontal([Constraint::Length(width)])
+        .flex(Flex::Center)
+        .areas(row);
+    place
+}
+
+/// The selected row is marked by more than its weight.
+pub(super) fn bar(selected: bool, colour: Color) -> ratatui::text::Span<'static> {
+    match selected {
+        true => "▌".fg(colour),
+        false => " ".into(),
+    }
+}
