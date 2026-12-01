@@ -905,3 +905,82 @@ fn a_login_of_its_own_ends_what_the_folder_was_told() {
     cli.ok(&["init", "--yes"]);
     assert!(cli.ok(&["run", "where"]).contains("work/app/.envai/home"));
 }
+
+/// Makes this the version `claude` is without envai.
+fn usual_is(cli: &Cli, version: &str) {
+    let link = cli.dir(".local/bin").join("claude");
+    let _ = fs::remove_file(&link);
+    std::os::unix::fs::symlink(format!("../share/claude/versions/{version}"), link).unwrap();
+}
+
+/// Nothing can be downloaded here: what could not be done is said, and Claude
+/// starts all the same.
+#[test]
+fn a_claude_that_cannot_follow_the_usual_one_starts_as_it_is() {
+    let cli = Cli::new();
+    let profile = cli.made("work");
+    let follow = |nest: &Nest| {
+        cli.store()
+            .update(|r| {
+                r.record_mut(nest).unwrap().config.channel = "usual".parse()?;
+                Ok(())
+            })
+            .unwrap();
+    };
+    follow(&cli.nest);
+    follow(&profile);
+    for (args, version, says) in [
+        (&["run", "hi"][..], None, false),
+        (&["run", "hi"], Some("2.1.330"), false),
+        (&["run", "hi"], Some("2.1.331"), true),
+        (&["run", "--profile", "work", "hi"], Some("2.1.331"), true),
+    ] {
+        if let Some(version) = version {
+            usual_is(&cli, version);
+        }
+        let output = cli.at(cli.nest.root(), args);
+        let said = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "{args:?} {said}");
+        assert_eq!(output.stdout, b"claude ran: hi\n", "{args:?}");
+        assert_eq!(said.contains("Claude 2.1.330 starts"), says, "{said}");
+    }
+    cli.store()
+        .update(|r| {
+            r.record_mut(&cli.nest).unwrap().config.channel = "2.1.330".parse()?;
+            Ok(())
+        })
+        .unwrap();
+    assert!(cli.at(cli.nest.root(), &["run", "hi"]).stderr.is_empty());
+}
+
+#[test]
+fn update_to_the_usual_version_says_so() {
+    let cli = Cli::new();
+    usual_is(&cli, "2.1.330");
+    let said = cli.ok(&["update", "--to", "usual"]);
+    assert!(
+        said.contains("already the one your usual Claude is"),
+        "{said}"
+    );
+    let channel = cli.record().unwrap().config.channel.to_string();
+    assert_eq!(channel, "usual");
+    assert!(
+        cli.fails(&["update", "--to", "nightly"])
+            .contains("usual, stable, latest")
+    );
+}
+
+#[test]
+fn nothing_starts_without_a_claude() {
+    let cli = Cli::new();
+    cli.store()
+        .update(|r| {
+            r.record_mut(&cli.nest).unwrap().installed = None;
+            Ok(())
+        })
+        .unwrap();
+    assert!(!cli.fails(&["run", "hi"]).contains("cannot reach"));
+    cli.world.write(".claude-hand/.claude.json", "{}");
+    let (ok, said) = cli.run("aside", &["run", "--profile", "hand", "hi"]);
+    assert!(!ok && said.contains("cannot reach"), "{said}");
+}

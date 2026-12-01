@@ -81,6 +81,8 @@ impl fmt::Display for Version {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub enum Channel {
+    /// The version `claude` is without envai.
+    Usual,
     Stable,
     Latest,
     Pinned(Version),
@@ -91,12 +93,13 @@ impl FromStr for Channel {
 
     fn from_str(raw: &str) -> Result<Self> {
         match raw {
+            "usual" => Ok(Self::Usual),
             "stable" => Ok(Self::Stable),
             "latest" => Ok(Self::Latest),
             other => other
                 .parse()
                 .map(Self::Pinned)
-                .map_err(|_| anyhow!("expected stable, latest or a version, got '{other}'")),
+                .map_err(|_| anyhow!("expected usual, stable, latest or a version, got '{other}'")),
         }
     }
 }
@@ -117,9 +120,39 @@ impl From<Channel> for String {
 impl fmt::Display for Channel {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Usual => f.write_str("usual"),
             Self::Stable => f.write_str("stable"),
             Self::Latest => f.write_str("latest"),
             Self::Pinned(version) => version.fmt(f),
+        }
+    }
+}
+
+impl Channel {
+    /// The version to install. Where there is no usual Claude to take it
+    /// from, it is the newest stable one.
+    pub fn version(&self, usual: Option<Version>, releases: &dyn ReleaseSource) -> Result<Version> {
+        match self {
+            Self::Usual => usual.map_or_else(|| releases.newest(Line::Stable), Ok),
+            Self::Stable => releases.newest(Line::Stable),
+            Self::Latest => releases.newest(Line::Latest),
+            Self::Pinned(version) => Ok(version.clone()),
+        }
+    }
+}
+
+/// What Anthropic publishes a newest version of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Line {
+    Stable,
+    Latest,
+}
+
+impl Line {
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::Stable => "stable",
+            Self::Latest => "latest",
         }
     }
 }
@@ -133,7 +166,7 @@ pub struct Artifact {
 
 /// Where Claude Code comes from.
 pub trait ReleaseSource {
-    fn resolve(&self, channel: &Channel) -> Result<Version>;
+    fn newest(&self, line: Line) -> Result<Version>;
     fn artifact(&self, version: &Version) -> Result<Artifact>;
     fn open(&self, version: &Version) -> Result<Box<dyn Read>>;
 }
@@ -177,11 +210,8 @@ impl OfficialReleases {
 }
 
 impl ReleaseSource for OfficialReleases {
-    fn resolve(&self, channel: &Channel) -> Result<Version> {
-        match channel {
-            Channel::Pinned(version) => Ok(version.clone()),
-            named => self.text(&named.to_string())?.trim().parse(),
-        }
+    fn newest(&self, line: Line) -> Result<Version> {
+        self.text(line.path())?.trim().parse()
     }
 
     fn artifact(&self, version: &Version) -> Result<Artifact> {

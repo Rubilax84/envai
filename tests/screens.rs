@@ -628,10 +628,10 @@ fn reports_say_what_is_set() {
             .unwrap()
     };
     assert_eq!(value("Account"), "a@b.c");
-    assert_eq!(value("Claude"), "stable, on the first start");
+    assert_eq!(value("Claude"), "usual, on the first start");
     assert_eq!(value("Base"), "~/base");
     assert_eq!(value("Files"), "this folder and the base only");
     assert_eq!(value("Parents"), "their CLAUDE.md is read");
     let settings = report::settings(&NestConfig::default(), home);
-    assert!(settings.contains("channel") && settings.contains("stable"));
+    assert!(settings.contains("channel") && settings.contains("usual"));
 }

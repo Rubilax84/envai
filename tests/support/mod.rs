@@ -11,7 +11,7 @@ use envai::core::install::{InstallProgress, Installer, Origin, SignatureCheck};
 use envai::core::nest::Nest;
 use envai::core::paths::Paths;
 use envai::core::registry::Record;
-use envai::core::release::{Artifact, Channel, ReleaseSource, Version};
+use envai::core::release::{Artifact, Line, ReleaseSource, Version};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
@@ -116,8 +116,12 @@ impl FakeReleases {
 }
 
 impl ReleaseSource for FakeReleases {
-    fn resolve(&self, _: &Channel) -> Result<Version> {
-        "2.1.330".parse()
+    fn newest(&self, line: Line) -> Result<Version> {
+        match line {
+            Line::Stable => "2.1.330",
+            Line::Latest => "2.1.333",
+        }
+        .parse()
     }
 
     fn artifact(&self, _: &Version) -> Result<Artifact> {

@@ -20,13 +20,23 @@ pub fn run(app: &App, nest: &Nest, version: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// A shared profile can be used before anybody installed a Claude for it. The
-/// output belongs to the Claude that starts next.
+/// A shared profile can be used before anybody installed a Claude for it, and
+/// one that follows the usual Claude is brought to its version. The output
+/// belongs to the Claude that starts next.
 pub fn make_ready(app: &App, nest: &Nest) -> Result<()> {
-    if nest.is_shared() && app.record(nest)?.installed.is_none() {
-        install(app, nest, |message| eprintln!("{message}"))?;
+    let record = app.record(nest)?;
+    let put_in = || install(app, nest, |message| eprintln!("{message}"));
+    match &record.installed {
+        None if nest.is_shared() => put_in(),
+        Some(installed) if record.lags_behind(app.paths.usual_version().as_ref()) => {
+            if let Err(error) = put_in() {
+                let version = &installed.version;
+                eprintln!("envai: Claude {version} starts, a new one was not installed: {error:#}");
+            }
+            Ok(())
+        }
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 /// `say` is how the caller speaks: a plain line, or a step of the wizard.
@@ -34,7 +44,10 @@ pub fn install(app: &App, nest: &Nest, say: impl Fn(&str)) -> Result<()> {
     nest.create()?;
     let record = app.record(nest)?;
     let installer = app.installer();
-    let version = installer.releases.resolve(&record.config.channel)?;
+    let version = record
+        .config
+        .channel
+        .version(app.paths.usual_version(), installer.releases)?;
     let intact = record
         .installed
         .as_ref()
@@ -51,6 +64,11 @@ pub fn install(app: &App, nest: &Nest, say: impl Fn(&str)) -> Result<()> {
         record.installed = Some(installed);
         Ok(())
     })?;
+    if let Some(old) = record.installed
+        && !app.store.load()?.uses(&old.version)
+    {
+        installer.forget(&old.version);
+    }
     let done = match nest.is_shared() {
         true => format!("Claude {version} is ready"),
         false => format!("Claude {version} is in {}", tilde(nest.root(), app.home())),
@@ -61,6 +79,7 @@ pub fn install(app: &App, nest: &Nest, say: impl Fn(&str)) -> Result<()> {
 
 fn already(version: &Version, channel: &Channel) -> String {
     match channel {
+        Channel::Usual => format!("Claude {version} is already the one your usual Claude is"),
         Channel::Pinned(_) => format!("Claude {version} is already installed"),
         named => format!("Claude {version} is already the newest in {named}"),
     }

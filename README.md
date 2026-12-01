@@ -134,7 +134,7 @@ the base disappears, Claude does not start without its requirements.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `base` | none | folder with shared skills, rules and settings |
-| `channel` | `stable` | `stable`, `latest`, or a version such as `2.1.330` |
+| `channel` | `usual` | `usual` follows the `claude` you have without envai, or `stable`, `latest`, a version such as `2.1.330` |
 | `confine` | `off` | keep Claude's file access inside the folder |
 | `allow-read` | none | extra folders readable while confined |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
@@ -173,6 +173,10 @@ profile gets no files.
   installer uses, or from the copy already on your Mac, and is installed only
   if its SHA-256 matches the published manifest and macOS confirms the
   signature.
+- **It keeps up with yours.** A profile runs the version your plain `claude` is
+  on. When that moves, the next start brings the profile to it. If that cannot
+  be done, as without a network, the version that is there starts. A `channel`
+  of its own turns this off.
 - **A repository cannot plant one.** The list is kept outside the folders. A
   cloned project that ships its own `.envai` is not in it, so none of it runs.
   An `.envrc` is only read, and only one you allowed in direnv. `init`

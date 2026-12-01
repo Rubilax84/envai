@@ -11,6 +11,7 @@ use super::fsutil::{private_dir, write_atomic};
 use super::install::Installed;
 use super::nest::Nest;
 use super::paths::Paths;
+use super::release::{Channel, Version};
 
 /// One folder as the registry remembers it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -19,6 +20,16 @@ pub struct Record {
     pub config: NestConfig,
     #[serde(default)]
     pub installed: Option<Installed>,
+}
+
+impl Record {
+    /// Is the usual Claude, which this one follows, on another version?
+    pub fn lags_behind(&self, usual: Option<&Version>) -> bool {
+        let (Some(usual), Some(installed)) = (usual, &self.installed) else {
+            return false;
+        };
+        self.config.channel == Channel::Usual && installed.version != *usual
+    }
 }
 
 /// Every folder this user nested. It lives outside the folders on purpose:
@@ -84,6 +95,12 @@ impl Place {
 }
 
 impl Registry {
+    /// Does any folder or profile have this version?
+    pub fn uses(&self, version: &Version) -> bool {
+        let mut records = self.nests.values().chain(self.profiles.values());
+        records.any(|record| matches!(&record.installed, Some(i) if i.version == *version))
+    }
+
     /// What starts in `dir`: the innermost folder that says so, then the
     /// default. `None` is the usual Claude, as nobody said otherwise. A
     /// profile a folder was told to use goes before the one inside it.

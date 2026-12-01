@@ -96,7 +96,12 @@ fn channel(current: &Channel) -> Result<Channel> {
         return Ok(current.clone());
     }
     Ok(cliclack::select("Claude version")
-        .item(Channel::Stable, "Stable", "about a week old, recommended")
+        .item(
+            Channel::Usual,
+            "Usual",
+            "the one your usual Claude is, recommended",
+        )
+        .item(Channel::Stable, "Stable", "about a week old")
         .item(Channel::Latest, "Latest", "the newest release")
         .initial_value(current.clone())
         .interact()?)

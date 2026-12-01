@@ -1,6 +1,6 @@
 [package]
 name = "envai"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.89"
 description = "Which Claude works in which folder: every login on a Mac, kept apart and seen at once"

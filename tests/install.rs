@@ -4,7 +4,8 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
 use envai::core::install::{AnthropicSignature, Integrity, Origin, Quiet, SignatureCheck, verify};
-use envai::core::release::{Channel, Version, parse_manifest};
+use envai::core::registry::{Record, Registry};
+use envai::core::release::{Channel, Line, Version, parse_manifest};
 use support::*;
 
 #[test]
@@ -186,10 +187,72 @@ fn versions_cannot_leave_their_folder() {
 
 #[test]
 fn channels_read_back_as_written() {
-    for raw in ["stable", "latest", "2.1.330"] {
+    for raw in ["usual", "stable", "latest", "2.1.330"] {
         assert_eq!(raw.parse::<Channel>().unwrap().to_string(), raw);
     }
     assert!("nightly".parse::<Channel>().is_err());
+}
+
+#[test]
+fn a_channel_says_which_version_to_install() {
+    let releases = FakeReleases::of(b"claude");
+    let of = |channel: &str, usual: Option<&str>| {
+        let channel: Channel = channel.parse().unwrap();
+        let version = channel.version(usual.map(version), &releases);
+        version.unwrap().to_string()
+    };
+    let usual = Some("2.1.331");
+    assert_eq!(of("usual", usual), "2.1.331");
+    assert_eq!(of("usual", None), "2.1.330");
+    assert_eq!(of("stable", usual), "2.1.330");
+    assert_eq!(of("latest", usual), "2.1.333");
+    assert_eq!(of("2.1.9", usual), "2.1.9");
+    assert_eq!(Line::Stable.path(), "stable");
+    assert_eq!(Line::Latest.path(), "latest");
+}
+
+#[test]
+fn only_one_that_follows_the_usual_claude_lags_behind() {
+    let world = World::new();
+    let (_, record) = world.installed("claude");
+    let usual = version("2.1.331");
+    assert!(record.lags_behind(Some(&usual)));
+    assert!(record.lags_behind(Some(&version("2.1.329"))));
+    assert!(!record.lags_behind(Some(&version("2.1.330"))));
+    assert!(!record.lags_behind(None));
+    for channel in ["stable", "latest", "2.1.330"] {
+        let mut other = record.clone();
+        other.config.channel = channel.parse().unwrap();
+        assert!(!other.lags_behind(Some(&usual)), "{channel}");
+    }
+    let mut empty = record;
+    empty.installed = None;
+    assert!(!empty.lags_behind(Some(&usual)));
+}
+
+#[test]
+fn a_version_is_kept_for_as_long_as_something_uses_it() {
+    let world = World::new();
+    let (nest, record) = world.installed("claude");
+    let (used, unused) = (version("2.1.330"), version("2.1.331"));
+    let root = nest.root().to_path_buf();
+    let mut registry = Registry::default();
+    assert!(!registry.uses(&used));
+    registry.nests.insert(root.clone(), Record::default());
+    assert!(!registry.uses(&used));
+    registry.profiles.insert(root.clone(), record.clone());
+    assert!(registry.uses(&used) && !registry.uses(&unused));
+    registry.profiles.clear();
+    registry.nests.insert(root, record);
+    assert!(registry.uses(&used) && !registry.uses(&unused));
+
+    let (releases, signature) = (FakeReleases::of(b"claude"), FakeSignature::valid());
+    let installer = world.installer(&releases, &signature);
+    let kept = world.paths.cache_dir.join("2.1.330");
+    installer.forget(&unused);
+    assert!(kept.is_file());
+    installer.forget(&used);
+    assert!(!kept.exists() && nest.binary().is_file());
 }
 
 #[test]

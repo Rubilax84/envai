@@ -25,7 +25,7 @@ impl Default for NestConfig {
     fn default() -> Self {
         Self {
             base: None,
-            channel: Channel::Stable,
+            channel: Channel::Usual,
             confine: false,
             allow_read: Vec::new(),
             inherit: false,
@@ -76,7 +76,7 @@ impl Key {
     pub fn help(self) -> &'static str {
         match self {
             Key::Base => "folder with shared skills, rules and settings, or none",
-            Key::Channel => "stable, latest, or a version such as 2.1.330",
+            Key::Channel => "usual, stable, latest, or a version such as 2.1.330",
             Key::Confine => "keep Claude's file access inside the folder",
             Key::AllowRead => "extra folders readable while confined, comma separated",
             Key::Inherit => "read CLAUDE.md of the parent folders too",

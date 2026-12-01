@@ -85,7 +85,7 @@ enum Verb {
     /// Install the newest Claude of a profile's channel, or another version
     Update {
         profile: Option<String>,
-        /// stable, latest, or a version such as 2.1.330
+        /// usual (the one plain claude is), stable, latest, or a version such as 2.1.330
         #[arg(long)]
         to: Option<String>,
     },
@@ -129,7 +129,7 @@ pub struct InitArgs {
     /// Folder with shared skills, agents, commands, rules, CLAUDE.md and settings.json
     #[arg(long)]
     pub base: Option<String>,
-    /// stable, latest, or a version such as 2.1.330
+    /// usual (the one plain claude is), stable, latest, or a version such as 2.1.330
     #[arg(long)]
     pub channel: Option<String>,
     /// Keep Claude's file access inside the folder

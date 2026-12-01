@@ -114,6 +114,12 @@ impl Installer<'_> {
         self.place(&cached, nest, version, &artifact)
     }
 
+    /// Drops the kept copy of a version nothing uses any more: a Claude that
+    /// follows the usual one would otherwise leave 400 MB behind each time.
+    pub fn forget(&self, version: &Version) {
+        let _ = fs::remove_file(self.cache_dir.join(version.to_string()));
+    }
+
     fn cached(
         &self,
         version: &Version,
