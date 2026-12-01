@@ -1,4 +1,5 @@
 mod app;
+mod complete;
 mod config;
 mod dashboard;
 mod doctor;
@@ -127,6 +128,12 @@ enum Verb {
     /// Print what makes `claude` folder-aware; envai sets it up by itself
     #[command(hide = true)]
     Shell { shell: String },
+    /// Print what Tab offers; the shells ask it
+    #[command(hide = true)]
+    Complete {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        words: Vec<String>,
+    },
     /// Print the folder whose Claude starts here, or fail
     #[command(hide = true)]
     Which {
@@ -149,14 +156,15 @@ pub struct AddArgs {
 #[derive(Args)]
 pub struct GroupArgs {
     /// Its name; without one, every group is shown
-    pub name: Option<String>,
+    #[arg(value_name = "NAME")]
+    pub group: Option<String>,
     /// The folders Claude may change; with none, the group is shown
     pub folders: Vec<String>,
     /// A folder it may only read; can be given several times
     #[arg(long)]
     pub read: Vec<String>,
     /// Forget the group
-    #[arg(long, requires = "name", conflicts_with_all = ["folders", "read"])]
+    #[arg(long, requires = "group", conflicts_with_all = ["folders", "read"])]
     pub remove: bool,
     #[arg(long)]
     pub profile: Option<String>,
@@ -225,7 +233,12 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Doctor { profile }) => doctor::run(&app, &app.target(profile.as_deref())?),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),
         Some(Verb::Shell { shell }) => {
-            print!("{}", Shell::parse(&shell)?.hook());
+            let shell = Shell::parse(&shell)?;
+            print!("{}{}", shell.hook(), shell.tab());
+            Ok(())
+        }
+        Some(Verb::Complete { words }) => {
+            complete::run(&app, &words);
             Ok(())
         }
         Some(Verb::Which { quiet }) => show::which(&app, quiet),

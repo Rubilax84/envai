@@ -125,19 +125,20 @@ fn given(config: &NestConfig, home: &Path) -> Vec<(&'static str, String)> {
         .collect()
 }
 
-/// One group on a line: what may be changed, then what only read.
+/// One group on a line.
 pub fn group(name: &str, folders: &Folders, home: &Path) -> String {
+    format!("{name}: {}", group_folders(folders, home))
+}
+
+/// What may be changed, then what only read.
+pub fn group_folders(folders: &Folders, home: &Path) -> String {
     let list = |dirs: &[PathBuf]| {
         let names: Vec<_> = dirs.iter().map(|dir| tilde(dir, home)).collect();
         names.join(", ")
     };
     match folders.read.is_empty() {
-        true => format!("{name}: {}", list(&folders.edit)),
-        false => format!(
-            "{name}: {}; to read {}",
-            list(&folders.edit),
-            list(&folders.read)
-        ),
+        true => list(&folders.edit),
+        false => format!("{}; to read {}", list(&folders.edit), list(&folders.read)),
     }
 }
 

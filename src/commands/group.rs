@@ -10,7 +10,7 @@ use crate::ui::report;
 
 pub fn run(app: &App, args: GroupArgs) -> Result<()> {
     let nest = app.target(args.profile.as_deref())?;
-    let Some(name) = &args.name else {
+    let Some(name) = &args.group else {
         return show(app, &nest);
     };
     if args.remove {

@@ -1,0 +1,238 @@
+//! What Tab offers, as the shells get it.
+
+mod support;
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
+
+use envai::core::folders::Folders;
+use envai::core::registry::{Record, RegistryStore};
+use envai::core::shell::Shell;
+use support::*;
+
+/// Two profiles made by hand, and a folder that was told to use one.
+fn world() -> World {
+    let world = World::new();
+    for name in [".claude-hand", ".claude-$(touch ran)"] {
+        world.write(&format!("{name}/.claude.json"), "{}");
+    }
+    let hand = world.home.join(".claude-hand");
+    let store = RegistryStore::new(world.paths.registry_file());
+    let told = store.update(|registry| {
+        let group = Folders {
+            read: vec![world.home.join("docs")],
+            edit: vec![world.home.join("api")],
+        };
+        let mut record = Record::default();
+        for name in ["back", "$(touch ran)"] {
+            record.config.groups.insert(name.into(), group.clone());
+        }
+        registry.profiles.insert(hand.clone(), record);
+        registry.folders.insert(world.root(), hand);
+        Ok(())
+    });
+    told.unwrap();
+    world
+}
+
+fn envai(world: &World, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_envai"))
+        .args(args)
+        .current_dir(world.root())
+        .env_clear()
+        .env("HOME", &world.home)
+        .stdin(Stdio::null())
+        .output()
+        .unwrap()
+}
+
+/// The names alone, on one line.
+fn offered(world: &World, line: &str) -> String {
+    let words: Vec<_> = line.split(' ').collect();
+    let output = envai(world, &[&["complete", "--"], &words[..]].concat());
+    assert!(
+        output.status.success() && output.stderr.is_empty(),
+        "{line}"
+    );
+    let text = String::from_utf8(output.stdout).unwrap();
+    let names = text.lines().map(|line| line.split('\t').next().unwrap());
+    names.collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn every_place_of_a_line_has_its_own_offer() {
+    let world = world();
+    for (line, expected) in [
+        ("u", "use unuse update upgrade"),
+        ("ls", "ls"),
+        ("shell", ""),
+        ("use ", "main touch-ran- hand"),
+        ("use ha", "hand"),
+        ("use hand ", ":dirs"),
+        ("use hand x ", ""),
+        ("unuse x", ":dirs"),
+        ("rm h", "hand"),
+        ("alias h", "hand"),
+        ("alias hand ", ""),
+        ("add ", ""),
+        ("add --b", "--base"),
+        ("add x --base ", ":dirs"),
+        ("config con", "confine"),
+        ("config confine ", "on off"),
+        ("config inherit o", "on off"),
+        ("config channel ", "usual stable latest"),
+        ("config base ", ":dirs"),
+        ("config allow-read ", ":dirs"),
+        ("config allow-edit ", ":dirs"),
+        ("config allow-net a", "any"),
+        ("config allow-mcp ", "any none"),
+        ("config env ", ""),
+        ("config nope ", ""),
+        ("config --profile ", "main touch-ran- hand"),
+        ("config --profile hand confine ", "on off"),
+        ("config confine --profile hand o", "on off"),
+        ("status --json h", "hand"),
+        ("rm -y h", "hand"),
+        ("rm --y", "--yes"),
+        ("update --to l", "latest"),
+        ("group ", "$(touch ran) back"),
+        ("group x", ""),
+        ("group --profile hand ", "$(touch ran) back"),
+        ("group --profile main ", ""),
+        ("group back ", ":dirs"),
+        ("group back x ", ":dirs"),
+        ("group back x --read ", ":dirs"),
+        ("why ", ":files"),
+        ("why --profile hand ", ":files"),
+        ("run ", ""),
+        ("run --", "--profile"),
+        ("run -- -", ""),
+        ("run --profile hand -- --", ""),
+        ("ide --", "--undo"),
+        ("nope ", ""),
+        ("--version", ""),
+    ] {
+        assert_eq!(offered(&world, line), expected, "{line:?}");
+    }
+    assert!(offered(&world, "").starts_with("list ls current use"));
+    assert!(
+        !offered(&world, "").contains("which"),
+        "hidden ones are not for hands"
+    );
+    assert!(!offered(&world, "run --").contains("--ide"));
+    let none = envai(&world, &["complete"]);
+    assert!(none.status.success() && none.stdout.is_empty());
+}
+
+#[test]
+fn a_name_comes_with_what_it_is() {
+    let world = world();
+    let lines = |words: &[&str]| {
+        let output = envai(&world, &[&["complete", "--"], words].concat());
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert_eq!(lines(&["use", "ha"]), "hand\t~/.claude-hand\n");
+    assert_eq!(lines(&["group", "b"]), "back\t~/api; to read ~/docs\n");
+    assert_eq!(lines(&["upg"]), "upgrade\tBring the newest envai itself\n");
+    assert_eq!(
+        lines(&["config", "conf"]),
+        "confine\tkeep Claude's file access inside the folder\n"
+    );
+    world.write(".claude-a\u{1b}[2Jb/.claude.json", "{}");
+    assert!(!lines(&["use", ""]).contains('\u{1b}'));
+}
+
+#[test]
+fn a_list_that_cannot_be_read_offers_no_names() {
+    let world = world();
+    world.write(".config/envai/nests.json", "{");
+    assert_eq!(offered(&world, "use "), "");
+    assert_eq!(offered(&world, "group "), "");
+    assert_eq!(offered(&world, "upg"), "upgrade");
+}
+
+/// A shell that has what `envai shell` prints, then `script`.
+fn shell(world: &World, program: &str, shell: &str, script: &str) -> String {
+    fs::create_dir_all(world.home.join("bin")).unwrap();
+    let link = world.home.join("bin/envai");
+    let _ = std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_envai"), &link);
+    let hook = envai(world, &["shell", shell]).stdout;
+    let text = format!("{}\n{script}\n", String::from_utf8(hook).unwrap());
+    let file = world.write("script", &text);
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+    let output = Command::new(program)
+        .arg(file)
+        .current_dir(world.root())
+        .env_clear()
+        .env("HOME", &world.home)
+        .env(
+            "PATH",
+            format!("{}/bin:/usr/bin:/bin", world.home.display()),
+        )
+        .output()
+        .unwrap();
+    assert!(
+        output.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+/// What a folder is called is never a command to a shell.
+#[test]
+fn bash_takes_the_names_as_they_are() {
+    let world = world();
+    let script = r#"
+COMP_WORDS=(envai use '') COMP_CWORD=2; _envai; printf '[%s]' "${COMPREPLY[@]}"
+COMP_WORDS=(envai group '') COMP_CWORD=2; _envai; printf '[%s]' "${COMPREPLY[@]}"
+COMP_WORDS=(envai use hand x) COMP_CWORD=2; _envai; printf '[%s]' "${COMPREPLY[@]}"
+COMP_WORDS=(envai use hand '') COMP_CWORD=3; _envai; echo "${#COMPREPLY[@]}"
+complete -p envai"#;
+    let said = shell(&world, "/bin/bash", "bash", script);
+    let expected = "[main][touch-ran-][hand][$(touch ran)][back][hand]0\ncomplete -o bashdefault -o default -F _envai envai\n";
+    assert_eq!(said, expected);
+    assert!(!world.root().join("ran").exists());
+}
+
+#[test]
+fn zsh_takes_the_names_as_they_are() {
+    let world = world();
+    if !Path::new("/bin/zsh").exists() {
+        return;
+    }
+    let script = r#"
+_envai_ask use ''; printf '[%s]' $names
+_envai_ask group ''; printf '[%s]' $names
+_envai_ask use hand ''; echo $kind $#names
+compctl -L | grep envai
+compdef() { echo compdef $* }
+eval "$(envai shell zsh)""#;
+    let said = shell(&world, "/bin/zsh", "zsh", script);
+    let expected = "[main][touch-ran-][hand][$(touch ran)][back]:dirs 0\ncompctl -K _envai_older + -f envai\ncompdef _envai envai\n";
+    assert_eq!(said, expected);
+    assert!(!world.root().join("ran").exists());
+}
+
+#[test]
+fn fish_takes_the_names_as_they_are() {
+    let world = world();
+    if !Path::new("/usr/bin/fish").exists() {
+        return;
+    }
+    let script = "complete -C 'envai use ha'\ncomplete -C 'envai upg'";
+    let said = shell(&world, "/usr/bin/fish", "fish", script);
+    assert_eq!(
+        said,
+        "hand\t~/.claude-hand\nupgrade\tBring the newest envai itself\n"
+    );
+}
+
+#[test]
+fn each_shell_gets_its_own() {
+    assert!(Shell::Zsh.tab().contains("compdef _envai envai"));
+    assert!(Shell::Bash.tab().contains("complete -o bashdefault"));
+    assert!(Shell::Fish.tab().contains("complete -c envai -f"));
+}

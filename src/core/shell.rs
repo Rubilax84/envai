@@ -50,6 +50,75 @@ function claude --wraps claude
 end
 "#;
 
+/// Without its own completion set up zsh has the older one, which knows
+/// nothing of what a name means.
+const ZSH_TAB: &str = r#"
+function _envai_ask {
+  names=() shown=() kind=
+  local name about
+  while IFS=$'\t' read -r name about; do
+    case $name in
+      :*) kind=$name ;;
+      *) names+=("$name") shown+=("${(r:14:)name}  $about") ;;
+    esac
+  done < <(command envai complete -- "$@" 2>/dev/null)
+}
+function _envai {
+  local -a names shown
+  local kind
+  _envai_ask "${(@Q)words[2,CURRENT-1]}" "${(Q)PREFIX}"
+  case $kind in
+    :dirs) _files -/ ;;
+    :files) _files ;;
+    *) compadd -l -d shown -a names ;;
+  esac
+}
+function _envai_older {
+  local -a names shown words
+  local kind at
+  read -cA words
+  read -cn at
+  _envai_ask "${(@Q)words[2,at]}"
+  reply=("${names[@]}")
+}
+if (( $+functions[compdef] )); then
+  compdef _envai envai
+else
+  compctl -K _envai_older + -f envai
+fi
+"#;
+
+/// Where it offers nothing, bash goes on with the files.
+const BASH_TAB: &str = r#"
+function _envai {
+  local name about
+  COMPREPLY=()
+  while IFS=$'\t' read -r name about; do
+    case $name in
+      :*) ;;
+      *) COMPREPLY+=("$name") ;;
+    esac
+  done < <(command envai complete -- "${COMP_WORDS[@]:1:COMP_CWORD}" 2>/dev/null)
+}
+complete -o bashdefault -o default -F _envai envai
+"#;
+
+const FISH_TAB: &str = r#"
+function __envai_offers
+  set -l words (commandline -opc)
+  set -l offers (command envai complete -- $words[2..-1] (commandline -ct) 2>/dev/null)
+  switch "$offers[1]"
+    case ':dirs*'
+      __fish_complete_directories (commandline -ct)
+    case ':files*'
+      __fish_complete_path (commandline -ct)
+    case '*'
+      printf '%s\n' $offers
+  end
+end
+complete -c envai -f -a '(__envai_offers)'
+"#;
+
 impl Shell {
     pub fn parse(raw: &str) -> Result<Self> {
         match Path::new(raw).file_name().and_then(|name| name.to_str()) {
@@ -64,6 +133,15 @@ impl Shell {
         match self {
             Self::Zsh | Self::Bash => POSIX,
             Self::Fish => FISH,
+        }
+    }
+
+    /// Makes Tab finish what is typed to envai.
+    pub fn tab(self) -> &'static str {
+        match self {
+            Self::Zsh => ZSH_TAB,
+            Self::Bash => BASH_TAB,
+            Self::Fish => FISH_TAB,
         }
     }
 
