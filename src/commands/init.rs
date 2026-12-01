@@ -93,6 +93,7 @@ fn register(app: &App, nest: &Nest, config: NestConfig) -> Result<()> {
             crate::core::base::unlink(nest, old)?;
         }
         record.config = config;
+        registry.folders.remove(nest.root());
         Ok(())
     })
 }

@@ -20,10 +20,11 @@ pub fn run(app: &App, nest: &Nest, version: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// A shared profile can be used before anybody installed a Claude for it.
+/// A shared profile can be used before anybody installed a Claude for it. The
+/// output belongs to the Claude that starts next.
 pub fn make_ready(app: &App, nest: &Nest) -> Result<()> {
     if nest.is_shared() && app.record(nest)?.installed.is_none() {
-        install(app, nest, |message| println!("{message}"))?;
+        install(app, nest, |message| eprintln!("{message}"))?;
     }
     Ok(())
 }

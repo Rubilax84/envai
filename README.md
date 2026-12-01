@@ -157,7 +157,8 @@ Lists are comma separated: `envai config allow-read ~/docs,~/media`.
 ```
 
 What envai needs for a profile that was there before is under `profiles/` too,
-so nothing is added to yours. A folder told to use a profile gets no files.
+so nothing is added to yours, unless you give it a base. A folder told to use a
+profile gets no files.
 
 - **The login stays where it is.** Claude runs with `CLAUDE_CONFIG_DIR` set to
   the profile. macOS Keychain keys the login by that path, so a copied or moved

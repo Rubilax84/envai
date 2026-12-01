@@ -44,7 +44,11 @@ pub fn run(app: &App, profile: Option<&str>, yes: bool) -> Result<()> {
 /// the move nothing could delete that entry.
 pub fn remove(app: &App, nest: &Nest) -> Result<String> {
     refuse_if_not_ours(app, nest)?;
-    let signed_out = login::sign_out(app, nest);
+    let nobody_ran_it = nest.is_shared() && app.record(nest)?.installed.is_none();
+    let signed_out = match nobody_ran_it {
+        true => Ok(()),
+        false => login::sign_out(app, nest),
+    };
     let trashed = nest.move_to_trash(app.home())?;
     app.store.update(|registry| {
         registry.forget(&nest.profile());

@@ -405,12 +405,22 @@ fn the_hook_sends_claude_to_the_nest_only_inside_one() {
     for (shell, args, aliases) in [
         ("zsh", ["-f", "-s"], "setopt aliases"),
         ("bash", ["--norc", "-s"], "shopt -s expand_aliases"),
+        ("fish", ["--no-config", "--private"], "true"),
     ] {
+        if shell == "fish"
+            && std::process::Command::new(shell)
+                .arg("-v")
+                .output()
+                .is_err()
+        {
+            eprintln!("no fish here; GitLab has one");
+            continue;
+        }
         let world = World::new();
         world.write("bin/claude", "#!/bin/sh\necho \"global $*\"\n");
         world.write(
             "bin/envai",
-            "#!/bin/sh\ncase $1 in which) [ -f here ];; run) shift 2; for a in \"$@\"; do printf '[%s]' \"$a\"; done;; esac\n",
+            "#!/bin/sh\ncase $1 in which) [ -f broken ] && { echo broken >&2; exit 2; }; [ -f here ];; run) shift 2; for a in \"$@\"; do printf '[%s]' \"$a\"; done;; esac\n",
         );
         for name in ["claude", "envai"] {
             let file = world.home.join("bin").join(name);
@@ -419,7 +429,7 @@ fn the_hook_sends_claude_to_the_nest_only_inside_one() {
         let hook = Shell::parse(shell).unwrap().hook();
         let script = world.write(
             "script",
-            &format!("{aliases}\nalias claude=nothing\n{hook}\nclaude 'a b' -p\ntouch here\nclaude 'a b' -p\n"),
+            &format!("{aliases}\nalias claude=nothing\n{hook}\nclaude 'a b' -p\ntouch here\nclaude 'a b' -p\ntouch broken\nclaude || echo ' stopped'\n"),
         );
         let path = format!("{}:/usr/bin:/bin", world.home.join("bin").display());
         let output = std::process::Command::new(shell)
@@ -431,7 +441,11 @@ fn the_hook_sends_claude_to_the_nest_only_inside_one() {
             .unwrap();
         let errors = String::from_utf8_lossy(&output.stderr);
         let text = String::from_utf8(output.stdout).unwrap();
-        assert_eq!(text, "global a b -p\n[a b][-p]", "{shell}: {errors}");
+        assert_eq!(
+            text, "global a b -p\n[a b][-p] stopped\n",
+            "{shell}: {errors}"
+        );
+        assert!(errors.contains("broken"), "{shell} says why: {errors}");
     }
 }
 

@@ -8,6 +8,7 @@ use super::app::App;
 use crate::core::profile::{Kind, Profiles};
 use crate::core::registry::Why;
 use crate::core::release::Version;
+use crate::core::shell::CANNOT_TELL;
 use crate::core::{account, claude};
 use crate::ui::listing::{self, Reason, Starts};
 use crate::ui::report;
@@ -116,11 +117,13 @@ fn names_in(dir: &PathBuf) -> Vec<Version> {
 
 /// The terminal asks this on every `claude`, so it only reads the registry.
 pub fn which(app: &App, quiet: bool) -> Result<()> {
-    match app.place()? {
-        Some(place) if !quiet => println!("{}", place.root.display()),
-        Some(_) => {}
-        None if quiet => std::process::exit(1),
-        None => drop(app.here()?),
+    match app.place() {
+        Ok(Some(place)) if !quiet => println!("{}", place.root.display()),
+        Ok(Some(_)) => {}
+        Ok(None) if quiet => std::process::exit(1),
+        Ok(None) => drop(app.here()?),
+        Err(_) if quiet => std::process::exit(CANNOT_TELL),
+        Err(error) => return Err(error),
     }
     Ok(())
 }

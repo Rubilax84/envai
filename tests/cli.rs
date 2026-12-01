@@ -869,3 +869,31 @@ fn current_says_what_claude_starts() {
     let (ok, said) = said(&command.env("CLAUDE_CONFIG_DIR", "/opt/x").output().unwrap());
     assert!(ok && said.contains("/opt/x"), "{said}");
 }
+
+#[test]
+fn what_was_never_installed_is_removed_without_a_download() {
+    let cli = Cli::new();
+    assert!(!cli.run("w", &["add", "new"]).0);
+    let (ok, said) = cli.run("w", &["rm", "new", "--yes"]);
+    assert!(ok && !said.contains("Keychain"), "{said}");
+    assert!(cli.registry().profiles.is_empty());
+}
+
+/// Anything but an answer must not end in another account.
+#[test]
+fn a_list_that_cannot_be_read_is_not_a_no() {
+    let cli = Cli::new();
+    fs::write(cli.world.paths.registry_file(), "{").unwrap();
+    let quiet = cli.at(cli.nest.root(), &["which", "--quiet"]);
+    assert_eq!((quiet.status.code(), quiet.stderr.len()), (Some(2), 0));
+    assert!(cli.fails(&["which"]).contains("not readable"));
+}
+
+#[test]
+fn a_login_of_its_own_ends_what_the_folder_was_told() {
+    let cli = Cli::new();
+    cli.made("client");
+    cli.ok(&["use", "client"]);
+    cli.ok(&["init", "--yes"]);
+    assert!(cli.ok(&["run", "where"]).contains("work/app/.envai/home"));
+}

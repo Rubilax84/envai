@@ -9,23 +9,33 @@ pub enum Shell {
     Fish,
 }
 
+/// What `which --quiet` exits with when it cannot tell. Anything else that is
+/// not success means the usual Claude, and a wrong guess is another account.
+pub const CANNOT_TELL: i32 = 2;
+
 const POSIX: &str = r#"# envai: `claude` runs the folder's own Claude inside a nest.
 unalias claude 2>/dev/null
 function claude {
-  if command envai which --quiet 2>/dev/null; then
-    command envai run -- "$@"
-  else
-    command claude "$@"
-  fi
+  local nest=0
+  command envai which --quiet 2>/dev/null || nest=$?
+  case $nest in
+    0) command envai run -- "$@" ;;
+    2) command envai which >/dev/null ;;
+    *) command claude "$@" ;;
+  esac
 }
 "#;
 
 const FISH: &str = r#"# envai: `claude` runs the folder's own Claude inside a nest.
 function claude --wraps claude
-  if command envai which --quiet 2>/dev/null
-    command envai run -- $argv
-  else
-    command claude $argv
+  command envai which --quiet 2>/dev/null
+  switch $status
+    case 0
+      command envai run -- $argv
+    case 2
+      command envai which >/dev/null
+    case '*'
+      command claude $argv
   end
 end
 "#;
