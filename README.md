@@ -42,7 +42,7 @@ cargo install --locked --git https://gitlab.com/dryaglin.andrei/claude-nest.git
 ```
 
 Then run `claude-nest init` in a folder. It asks for the base, the version and
-the limits, installs Claude, offers to add the shell hook and signs you in.
+the limits, installs Claude, makes `claude` work there and signs you in.
 
 ## Commands
 
@@ -50,22 +50,22 @@ the limits, installs Claude, offers to add the shell hook and signs you in.
 | --- | --- |
 | `claude-nest` | the dashboard: every folder, its account, its base; `n` nests the folder you are in |
 | `init [folder]` | install Claude into the folder and sign in |
-| `run -- <args>` | run the folder's Claude; with the hook, just `claude` |
+| `run -- <args>` | run the folder's Claude; or just `claude` |
 | `login`, `logout` | sign in or out of this folder's Claude |
 | `status`, `list` | this folder, every folder; `--json` for scripts |
 | `config [key] [value]` | show or change the folder's settings |
 | `update` | install the newest Claude of the folder's channel, or repair it |
 | `doctor` | check that the folder is still sealed |
 | `remove` | sign out and move the folder's Claude to the Trash |
-| `shell zsh` | print the hook, for `eval "$(claude-nest shell zsh)"` |
 
 `init` takes `--base`, `--channel` and `--confine`; `--yes` asks nothing and
 `--no-login` leaves the sign-in for later.
 
-Without the hook, `claude` stays your usual one everywhere, the folder
-included: `claude-nest run` starts the folder's. `status` names its account.
+So that typing `claude` starts the right one, `init`, `login` and `update` add
+one line to `~/.zshrc` (bash and fish work too). `CLAUDE_NEST_KEEP_SHELL=1`
+keeps them from it; `claude-nest run` starts the folder's Claude without it.
 
-An IDE or a script that starts Claude by itself does not read the shell hook:
+An IDE or a script that starts Claude by itself does not read that line:
 give it `claude-nest run --` as the command. The Claude desktop app runs its
 own Claude and knows nothing of nests.
 

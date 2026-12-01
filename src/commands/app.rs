@@ -7,7 +7,8 @@ use crate::core::nest::Nest;
 use crate::core::paths::Paths;
 use crate::core::registry::{Record, RegistryStore};
 use crate::core::release::OfficialReleases;
-use crate::core::shell::Shell;
+use crate::core::shell::{Shell, Terminal};
+use crate::core::typing::{self, Typing};
 use crate::ui::report;
 
 /// What every command works with, wired in one place.
@@ -70,17 +71,17 @@ impl App {
         }
     }
 
-    pub fn shell(&self) -> Option<Shell> {
-        std::env::var("SHELL")
-            .ok()
-            .and_then(|raw| Shell::parse(&raw).ok())
+    pub fn terminal(&self) -> Option<Terminal> {
+        let shell = Shell::parse(&std::env::var("SHELL").ok()?).ok()?;
+        let zdotdir = std::env::var_os("ZDOTDIR").map(PathBuf::from);
+        Some(Terminal::new(shell, self.home(), zdotdir.as_deref()))
     }
 
-    pub fn say_how_to_start(&self, root: &Path) {
-        println!("{}", report::start(root, self.shell(), self.home()));
-        if let Some(warning) = report::without_hook(self.shell(), self.home()) {
-            println!("{warning}");
-        }
+    /// From here on typing `claude` in the folder starts its own.
+    /// `CLAUDE_NEST_KEEP_SHELL=1` leaves the terminal's settings alone.
+    pub fn make_typing_work(&self) -> Typing {
+        let allowed = std::env::var_os("CLAUDE_NEST_KEEP_SHELL").is_none();
+        typing::set_up(self.terminal().as_ref(), allowed)
     }
 
     pub fn home(&self) -> &Path {

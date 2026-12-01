@@ -10,7 +10,9 @@ use crate::ui::progress::InstallBar;
 /// Also the way back from a damaged install: it puts the same version in
 /// again when the one in the folder is not intact.
 pub fn run(app: &App, nest: &Nest) -> Result<()> {
-    install(app, nest, |message| println!("{message}"))
+    install(app, nest, |message| println!("{message}"))?;
+    app.make_typing_work();
+    Ok(())
 }
 
 /// `say` is how the caller speaks: a plain line, or a step of the wizard.

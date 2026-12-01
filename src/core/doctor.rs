@@ -6,7 +6,7 @@ use super::isolation;
 use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::Record;
-use super::shell::Shell;
+use super::shell::Terminal;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
@@ -36,7 +36,7 @@ pub struct Examined<'a> {
     pub nest: &'a Nest,
     pub record: &'a Record,
     pub paths: &'a Paths,
-    pub shell: Option<Shell>,
+    pub terminal: Option<Terminal>,
 }
 
 /// One question each. A new check is a new function in the list.
@@ -127,26 +127,18 @@ fn base_linked(e: &Examined) -> Finding {
 }
 
 fn hooked(e: &Examined) -> Finding {
-    const TITLE: &str = "Typing claude reaches the nest";
-    match e.shell {
-        Some(shell) if shell.is_hooked(&e.paths.home) => {
-            Finding::new(Verdict::Good, TITLE, "the shell hook is in place")
-        }
-        Some(shell) => Finding::new(
+    const TITLE: &str = "Typing claude here starts this one";
+    let Some(terminal) = &e.terminal else {
+        return Finding::new(
             Verdict::Attention,
             TITLE,
-            format!(
-                "add this line to {}: {}",
-                super::fsutil::tilde(&shell.rc_file(&e.paths.home), &e.paths.home),
-                shell.rc_line()
-            ),
-        ),
-        None => Finding::new(
-            Verdict::Attention,
-            TITLE,
-            "unknown shell; use claude-nest run",
-        ),
+            "not in this shell; use claude-nest run",
+        );
+    };
+    if terminal.is_hooked() {
+        return Finding::new(Verdict::Good, TITLE, "in every new terminal");
     }
+    Finding::new(Verdict::Attention, TITLE, "not yet; run claude-nest update")
 }
 
 /// Claude has no setting that shuts a parent's skills out, so the person is

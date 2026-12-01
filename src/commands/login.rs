@@ -4,10 +4,12 @@ use super::app::App;
 use super::run::spawn;
 use crate::core::account;
 use crate::core::nest::Nest;
+use crate::ui::report;
 
 pub fn run(app: &App, nest: &Nest) -> Result<()> {
     sign_in(app, nest)?;
-    app.say_how_to_start(nest.root());
+    let typing = app.make_typing_work();
+    println!("{}", report::start(nest.root(), &typing, app.home()));
     Ok(())
 }
 

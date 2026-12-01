@@ -8,7 +8,6 @@ use std::process::{Command, Output, Stdio};
 
 use claude_nest::core::nest::Nest;
 use claude_nest::core::registry::{Record, RegistryStore};
-use claude_nest::core::shell::Shell;
 use serde_json::Value;
 use support::*;
 
@@ -238,13 +237,12 @@ fn login_and_logout_reach_the_folders_claude() {
     let said = cli.ok(&["login"]);
     assert!(said.contains("Signed in as me@example.com"), "{said}");
     assert!(
-        said.contains("claude-nest run") && said.contains("your usual one"),
+        said.ends_with("Open a new terminal and type claude in ~/work/app\n"),
         "{said}"
     );
-    Shell::Zsh.add_hook(&cli.world.home).unwrap();
     let said = cli.ok(&["login"]);
     assert!(
-        said.ends_with("Start it in ~/work/app with claude\n"),
+        said.ends_with("Type claude in ~/work/app to start it\n"),
         "{said}"
     );
     cli.ok(&["logout"]);
@@ -257,9 +255,42 @@ fn login_and_logout_reach_the_folders_claude() {
 fn update_leaves_an_intact_pinned_version_alone() {
     let cli = Cli::new();
     assert!(cli.ok(&["update"]).contains("already"));
+    assert!(
+        cli.world.home.join(".zshrc").exists(),
+        "typing claude works too"
+    );
 }
 
 /// The proxy leads nowhere, so an attempt to download is a failure here.
+#[test]
+fn the_terminal_can_be_left_alone_and_zsh_can_live_elsewhere() {
+    let cli = Cli::new();
+    let with = |name, value: &str| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_claude-nest"));
+        command
+            .arg("update")
+            .current_dir(cli.nest.root())
+            .env_clear();
+        command
+            .env("HOME", &cli.world.home)
+            .env("PATH", "/usr/bin:/bin");
+        assert!(
+            command
+                .env("SHELL", "/bin/zsh")
+                .env(name, value)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    };
+    with("CLAUDE_NEST_KEEP_SHELL", "1");
+    assert!(!cli.world.home.join(".zshrc").exists());
+    let away = cli.world.home.join("zsh");
+    with("ZDOTDIR", away.to_str().unwrap());
+    assert!(away.join(".zshrc").exists() && !cli.world.home.join(".zshrc").exists());
+}
+
 #[test]
 fn update_replaces_a_damaged_one() {
     let cli = Cli::new();
@@ -350,8 +381,8 @@ fn init_again_changes_the_settings_and_keeps_the_rest() {
     cli.world.write("base/skills/one/SKILL.md", "x");
     cli.ok(&["config", "inherit", "on"]);
     let said = cli.ok(&["init", "--yes", "--base", "~/base", "--confine"]);
-    assert!(said.contains("claude-nest run"), "no hook yet: {said}");
-    assert!(said.contains("your usual one"), "{said}");
+    assert!(said.contains("Open a new terminal"), "{said}");
+    assert!(cli.world.home.join(".zshrc").exists());
     let config = cli.record().unwrap().config;
     assert!(config.inherit && config.confine);
     assert_eq!(config.base, Some(cli.world.home.join("base")));

@@ -11,3 +11,4 @@ pub mod paths;
 pub mod registry;
 pub mod release;
 pub mod shell;
+pub mod typing;

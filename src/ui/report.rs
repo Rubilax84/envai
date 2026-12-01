@@ -7,7 +7,7 @@ use crate::core::doctor::{Finding, Verdict};
 use crate::core::fsutil::{pasteable, tilde};
 use crate::core::nest::Nest;
 use crate::core::registry::{Record, Registry};
-use crate::core::shell::Shell;
+use crate::core::typing::Typing;
 
 use super::theme::{accent, bad, dim, good};
 
@@ -131,28 +131,22 @@ pub fn no_nest(below: &[&Path], home: &Path) -> String {
     lines.join("\n")
 }
 
-/// What to type to start the folder's Claude.
-pub fn start(root: &Path, shell: Option<Shell>, home: &Path) -> String {
-    let hooked = shell.is_some_and(|shell| shell.is_hooked(home));
-    let command = if hooked { "claude" } else { "claude-nest run" };
-    format!("Start it in {} with {}", tilde(root, home), accent(command))
-}
-
-/// What plain `claude` runs while the shell has no hook: somebody who has just
-/// signed in would take the account of another folder for this one.
-pub fn without_hook(shell: Option<Shell>, home: &Path) -> Option<String> {
-    let Some(shell) = shell else {
-        return Some("Typing claude there still opens your usual one".into());
-    };
-    if shell.is_hooked(home) {
-        return None;
+/// How the person gets to this folder's Claude from now on.
+pub fn start(root: &Path, typing: &Typing, home: &Path) -> String {
+    let place = tilde(root, home);
+    match typing {
+        Typing::Works => format!("Type {} in {place} to start it", accent("claude")),
+        Typing::WorksInNewTerminals => {
+            format!(
+                "Open a new terminal and type {} in {place}",
+                accent("claude")
+            )
+        }
+        Typing::OpensAnother => format!(
+            "Type {} in {place} to start it. Plain claude opens your other one",
+            accent("claude-nest run")
+        ),
     }
-    Some(format!(
-        "Typing claude there still opens your usual one. To open this one instead:\n    \
-         echo '{}' >> {}\n  and open a new terminal",
-        shell.rc_line(),
-        pasteable(&shell.rc_file(home), home)
-    ))
 }
 
 pub fn settings(config: &NestConfig, home: &Path) -> String {

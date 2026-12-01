@@ -47,42 +47,84 @@ impl Shell {
         }
     }
 
-    pub fn rc_file(self, home: &Path) -> PathBuf {
-        home.join(match self {
-            Self::Zsh => ".zshrc",
-            Self::Bash => ".bash_profile",
-            Self::Fish => ".config/fish/config.fish",
+    /// Quiet in a terminal where claude-nest is gone or not in PATH.
+    pub fn rc_line(self) -> &'static str {
+        match self {
+            Self::Zsh => {
+                r#"if command -v claude-nest >/dev/null; then eval "$(claude-nest shell zsh)"; fi"#
+            }
+            Self::Bash => {
+                r#"if command -v claude-nest >/dev/null; then eval "$(claude-nest shell bash)"; fi"#
+            }
+            Self::Fish => "type -q claude-nest; and claude-nest shell fish | source",
+        }
+    }
+
+    /// What every form of the line has in common, the older ones included.
+    fn call(self) -> &'static str {
+        match self {
+            Self::Zsh => "claude-nest shell zsh",
+            Self::Bash => "claude-nest shell bash",
+            Self::Fish => "claude-nest shell fish",
+        }
+    }
+
+    /// The file it reads in a new terminal. Bash reads the first of three, so
+    /// a new one must not push the person's own aside.
+    fn rc_file(self, dir: &Path) -> PathBuf {
+        match self {
+            Self::Zsh => dir.join(".zshrc"),
+            Self::Fish => dir.join(".config/fish/config.fish"),
+            Self::Bash => [".bash_profile", ".bash_login", ".profile"]
+                .map(|name| dir.join(name))
+                .into_iter()
+                .find(|file| file.exists())
+                .unwrap_or_else(|| dir.join(".bash_profile")),
+        }
+    }
+}
+
+/// The person's shell and the file it starts from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Terminal {
+    pub shell: Shell,
+    pub rc_file: PathBuf,
+}
+
+impl Terminal {
+    /// Zsh alone can keep its files away from home.
+    pub fn new(shell: Shell, home: &Path, zdotdir: Option<&Path>) -> Self {
+        let dir = zdotdir
+            .filter(|dir| shell == Shell::Zsh && dir.is_absolute())
+            .unwrap_or(home);
+        Self {
+            shell,
+            rc_file: shell.rc_file(dir),
+        }
+    }
+
+    pub fn is_hooked(&self) -> bool {
+        std::fs::read_to_string(&self.rc_file).is_ok_and(|text| {
+            text.lines()
+                .map(str::trim_start)
+                .any(|line| !line.starts_with('#') && line.contains(self.shell.call()))
         })
     }
 
-    pub fn rc_line(self) -> &'static str {
-        match self {
-            Self::Zsh => "eval \"$(claude-nest shell zsh)\"",
-            Self::Bash => "eval \"$(claude-nest shell bash)\"",
-            Self::Fish => "claude-nest shell fish | source",
-        }
-    }
-
-    pub fn is_hooked(self, home: &Path) -> bool {
-        std::fs::read_to_string(self.rc_file(home))
-            .is_ok_and(|text| text.lines().any(|line| line.trim() == self.rc_line()))
-    }
-
     /// Adds the line once; a second call changes nothing.
-    pub fn add_hook(self, home: &Path) -> Result<bool> {
+    pub fn add_hook(&self) -> Result<bool> {
         use std::io::Write;
-        if self.is_hooked(home) {
+        if self.is_hooked() {
             return Ok(false);
         }
-        let file = self.rc_file(home);
-        if let Some(parent) = file.parent() {
+        if let Some(parent) = self.rc_file.parent() {
             std::fs::create_dir_all(parent)?;
         }
         let mut rc = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
-            .open(file)?;
-        writeln!(rc, "\n{}", self.rc_line())?;
+            .open(&self.rc_file)?;
+        writeln!(rc, "\n{}", self.shell.rc_line())?;
         Ok(true)
     }
 }

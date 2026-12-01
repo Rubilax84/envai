@@ -30,9 +30,6 @@ pub fn run(app: &App, args: InitArgs) -> Result<()> {
         true => drop(cliclack::log::success(message)),
         false => println!("{message}"),
     })?;
-    if interactive {
-        offer_hook(app)?;
-    }
     if interactive
         && !args.no_login
         && cliclack::confirm("Sign in now?")
@@ -100,23 +97,11 @@ fn register(app: &App, nest: &Nest, config: NestConfig) -> Result<()> {
     })
 }
 
-fn offer_hook(app: &App) -> Result<()> {
-    let Some(shell) = app.shell().filter(|shell| !shell.is_hooked(app.home())) else {
-        return Ok(());
-    };
-    let rc = tilde(&shell.rc_file(app.home()), app.home());
-    let question = format!("Add a line to {rc}, so typing claude here runs this one?");
-    if cliclack::confirm(question).initial_value(true).interact()? {
-        shell.add_hook(app.home())?;
-        cliclack::log::success("Open a new terminal for it to take effect")?;
-    }
-    Ok(())
-}
-
 fn finish(app: &App, root: &Path, interactive: bool) -> Result<()> {
+    let message = report::start(root, &app.make_typing_work(), app.home());
     match interactive {
-        true => cliclack::outro(report::start(root, app.shell(), app.home()))?,
-        false => app.say_how_to_start(root),
+        true => cliclack::outro(message)?,
+        false => println!("{message}"),
     }
     Ok(())
 }

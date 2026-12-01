@@ -9,7 +9,8 @@ use claude_nest::core::doctor::{Examined, Finding, Verdict, examine};
 use claude_nest::core::fsutil::{expand_home, pasteable, tilde};
 use claude_nest::core::nest::{Nest, checked_root};
 use claude_nest::core::registry::{Record, Registry, RegistryStore};
-use claude_nest::core::shell::Shell;
+use claude_nest::core::shell::{Shell, Terminal};
+use claude_nest::core::typing::{Typing, set_up};
 use claude_nest::ui::report;
 use support::*;
 
@@ -275,24 +276,38 @@ fn paths_read_the_way_people_write_them() {
     assert_eq!(tilde(Path::new("/Users/xy"), home), "/Users/xy");
 }
 
+fn terminal(shell: Shell, world: &World) -> Terminal {
+    Terminal::new(shell, &world.home, None)
+}
+
 #[test]
-fn the_hook_is_added_once_and_keeps_the_file() {
-    let world = World::new();
+fn the_terminal_is_set_up_once_and_keeps_its_file() {
     for (shell, rc) in [
         (Shell::Zsh, ".zshrc"),
         (Shell::Bash, ".bash_profile"),
         (Shell::Fish, ".config/fish/config.fish"),
     ] {
+        let world = World::new();
         world.write(rc, "mine=1");
-        assert!(!shell.is_hooked(&world.home));
-        assert!(shell.add_hook(&world.home).unwrap());
-        assert!(!shell.add_hook(&world.home).unwrap());
+        let terminal = terminal(shell, &world);
+        assert!(!terminal.is_hooked());
+        assert!(terminal.add_hook().unwrap());
+        assert!(!terminal.add_hook().unwrap());
         let text = fs::read_to_string(world.home.join(rc)).unwrap();
         assert_eq!(text, format!("mine=1\n{}\n", shell.rc_line()));
-        assert!(shell.is_hooked(&world.home));
+        let others = [Shell::Zsh, Shell::Bash, Shell::Fish];
+        for other in others.into_iter().filter(|other| *other != shell) {
+            assert!(
+                !Terminal {
+                    shell: other,
+                    rc_file: terminal.rc_file.clone()
+                }
+                .is_hooked()
+            );
+        }
     }
     let empty = World::new();
-    assert!(Shell::Fish.add_hook(&empty.home).unwrap());
+    assert!(terminal(Shell::Fish, &empty).add_hook().unwrap());
     assert_eq!(Shell::parse("/bin/zsh").unwrap(), Shell::Zsh);
     assert_eq!(Shell::parse("bash").unwrap(), Shell::Bash);
     assert_eq!(Shell::parse("/opt/fish").unwrap(), Shell::Fish);
@@ -300,39 +315,107 @@ fn the_hook_is_added_once_and_keeps_the_file() {
     assert!(Shell::parse("").is_err());
 }
 
-/// The line a person is told to paste is the one the hook is known by.
 #[test]
-fn until_the_shell_has_the_hook_the_person_is_told() {
+fn a_line_of_an_older_version_counts_and_a_comment_does_not() {
+    let world = World::new();
+    let zsh = terminal(Shell::Zsh, &world);
+    for (line, known) in [
+        ("eval \"$(claude-nest shell zsh)\"", true),
+        ("  eval \"$(command claude-nest shell zsh)\" # mine", true),
+        ("# eval \"$(claude-nest shell zsh)\"", false),
+        ("eval \"$(claude-nest shell bash)\"", false),
+        ("  # eval \"$(claude-nest shell zsh)\"", false),
+        ("", false),
+    ] {
+        world.write(".zshrc", &format!("a=1\n{line}\n"));
+        assert_eq!(zsh.is_hooked(), known, "{line}");
+    }
+}
+
+#[test]
+fn the_file_is_the_one_the_shell_reads() {
     let world = World::new();
     let home = &world.home;
-    let root = home.join("work/app");
+    let away = home.join("zsh");
+    let at = |shell, dir| Terminal::new(shell, home, dir).rc_file;
+    assert_eq!(at(Shell::Zsh, Some(away.as_path())), away.join(".zshrc"));
+    assert_eq!(at(Shell::Zsh, Some(Path::new(""))), home.join(".zshrc"));
     assert_eq!(
-        report::start(&root, None, home),
-        "Start it in ~/work/app with claude-nest run"
+        at(Shell::Fish, Some(away.as_path())),
+        home.join(".config/fish/config.fish")
     );
-    let said = report::without_hook(None, home).unwrap();
-    assert!(said.ends_with("your usual one"), "{said}");
-    for shell in [Shell::Zsh, Shell::Bash, Shell::Fish] {
-        assert!(report::start(&root, Some(shell), home).ends_with("with claude-nest run"));
-        let said = report::without_hook(Some(shell), home).unwrap();
-        let command = said.lines().nth(1).unwrap().trim();
-        let rc = shell.rc_file(home);
-        fs::create_dir_all(rc.parent().unwrap()).unwrap();
-        fs::write(&rc, "mine=1\n").unwrap();
-        let ran = std::process::Command::new("sh")
-            .args(["-c", command])
-            .env("HOME", home)
-            .status();
-        assert!(ran.unwrap().success(), "{command}");
-        assert!(
-            fs::read_to_string(&rc).unwrap().starts_with("mine=1\n"),
-            "{command}"
+    assert_eq!(
+        at(Shell::Bash, Some(away.as_path())),
+        home.join(".bash_profile")
+    );
+    for name in [".profile", ".bash_login", ".bash_profile"] {
+        world.write(name, "");
+        assert_eq!(
+            at(Shell::Bash, None),
+            home.join(name),
+            "a new file would hide it"
         );
-        assert!(
-            report::without_hook(Some(shell), home).is_none(),
-            "{command}"
-        );
-        assert!(report::start(&root, Some(shell), home).ends_with("with claude"));
+    }
+}
+
+#[test]
+fn typing_is_made_to_work_only_where_it_may_and_can() {
+    let world = World::new();
+    let zsh = terminal(Shell::Zsh, &world);
+    assert_eq!(set_up(None, true), Typing::OpensAnother);
+    assert_eq!(set_up(Some(&zsh), false), Typing::OpensAnother);
+    assert!(!zsh.rc_file.exists());
+    assert_eq!(set_up(Some(&zsh), true), Typing::WorksInNewTerminals);
+    assert_eq!(set_up(Some(&zsh), true), Typing::Works);
+    assert_eq!(set_up(Some(&zsh), false), Typing::Works);
+    let stuck = Terminal {
+        shell: Shell::Zsh,
+        rc_file: world.home.join("work"),
+    };
+    assert_eq!(set_up(Some(&stuck), true), Typing::OpensAnother);
+}
+
+#[test]
+fn the_person_is_told_what_to_type() {
+    let world = World::new();
+    let say = |typing| report::start(&world.home.join("work/app"), &typing, &world.home);
+    assert_eq!(say(Typing::Works), "Type claude in ~/work/app to start it");
+    assert_eq!(
+        say(Typing::WorksInNewTerminals),
+        "Open a new terminal and type claude in ~/work/app"
+    );
+    assert_eq!(
+        say(Typing::OpensAnother),
+        "Type claude-nest run in ~/work/app to start it. Plain claude opens your other one"
+    );
+}
+
+/// The line itself, in the shells of this Mac: it sets `claude` up where
+/// claude-nest is, and says nothing where it is not.
+#[test]
+fn the_line_is_quiet_without_the_program() {
+    let world = World::new();
+    let program = world.write("bin/claude-nest", "#!/bin/sh\necho 'ready=yes'\n");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    for (name, shell) in [("zsh", Shell::Zsh), ("bash", Shell::Bash)] {
+        for (path, expected) in [
+            ("/usr/bin:/bin".to_owned(), "[]"),
+            (
+                format!("{}/bin:/usr/bin:/bin", world.home.display()),
+                "[yes]",
+            ),
+        ] {
+            let output = std::process::Command::new(format!("/bin/{name}"))
+                .args(["-c", &format!("{}\necho \"$? [$ready]\"", shell.rc_line())])
+                .env("PATH", path)
+                .output()
+                .unwrap();
+            assert_eq!(
+                String::from_utf8(output.stdout).unwrap(),
+                format!("0 {expected}\n")
+            );
+            assert!(output.stderr.is_empty(), "{name}");
+        }
     }
 }
 
@@ -385,17 +468,17 @@ fn verdict(findings: &[Finding], title: &str) -> Verdict {
 fn the_doctor_tells_well_from_broken() {
     let world = World::new();
     let (nest, mut record) = world.installed("claude");
-    let shell = Some(Shell::Zsh);
-    let look = |record: &Record, shell| {
+    let shell = Some(terminal(Shell::Zsh, &world));
+    let look = |record: &Record, terminal| {
         examine(&Examined {
             nest: &nest,
             record,
             paths: &world.paths,
-            shell,
+            terminal,
         })
     };
 
-    let findings = look(&record, shell);
+    let findings = look(&record, shell.clone());
     assert_eq!(verdict(&findings, "Claude is the one"), Verdict::Good);
     assert_eq!(
         verdict(&findings, "Signed"),
@@ -408,12 +491,12 @@ fn the_doctor_tells_well_from_broken() {
     assert_eq!(verdict(&findings, "Typing"), Verdict::Attention);
     assert_eq!(verdict(&findings, "No skills"), Verdict::Good);
 
-    Shell::Zsh.add_hook(&world.home).unwrap();
+    shell.as_ref().unwrap().add_hook().unwrap();
     world.write("work/.claude/skills/x/SKILL.md", "x");
     record.config.base = Some(world.home.join("gone"));
     fs::set_permissions(nest.profile(), fs::Permissions::from_mode(0o755)).unwrap();
     fs::write(nest.binary(), "evil").unwrap();
-    let findings = look(&record, shell);
+    let findings = look(&record, shell.clone());
     assert_eq!(verdict(&findings, "Claude is the one"), Verdict::Broken);
     assert_eq!(verdict(&findings, "Profile"), Verdict::Attention);
     assert_eq!(verdict(&findings, "Base"), Verdict::Broken);
@@ -439,7 +522,7 @@ fn the_doctor_tells_well_from_broken() {
     world.write("base/settings.json", "{}");
     fs::remove_dir_all(nest.profile()).unwrap();
     record.installed = None;
-    let findings = look(&record, shell);
+    let findings = look(&record, shell.clone());
     assert_eq!(verdict(&findings, "Claude is the one"), Verdict::Broken);
     assert_eq!(verdict(&findings, "Profile"), Verdict::Broken);
     assert_eq!(verdict(&findings, "Base"), Verdict::Good);
@@ -458,7 +541,7 @@ fn parent_skills_stop_at_the_repository_above() {
             nest: &nest,
             record: &record,
             paths: &world.paths,
-            shell: None,
+            terminal: None,
         })
     };
     assert_eq!(verdict(&look(), "No skills"), Verdict::Attention);

@@ -68,7 +68,7 @@ enum Verb {
         #[arg(long, short)]
         yes: bool,
     },
-    /// Print the shell hook that makes `claude` folder-aware
+    /// Print what makes `claude` folder-aware; init, login and update set it up
     Shell { shell: String },
     /// Print the nested folder you are in, or fail
     Which {

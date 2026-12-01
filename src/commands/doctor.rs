@@ -11,7 +11,7 @@ pub fn run(app: &App, nest: &Nest) -> Result<()> {
         nest,
         record: &record,
         paths: &app.paths,
-        shell: app.shell(),
+        terminal: app.terminal(),
     });
     println!("{}", report::findings(&findings));
     match findings
