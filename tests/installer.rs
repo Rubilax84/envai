@@ -25,6 +25,7 @@ impl Mac {
             vars: Vec::new(),
         };
         mac.publish("permalink/latest", PROGRAM);
+        mac.computer("Darwin", "arm64");
         mac
     }
 
@@ -54,6 +55,12 @@ impl Mac {
     fn stub(&self, name: &str, script: &str) {
         let file = self.world.write(&format!("stubs/{name}"), script);
         fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    /// What the script believes it runs on: the tests run on Linux too.
+    fn computer(&self, system: &str, machine: &str) {
+        let script = format!("#!/bin/sh\n[ $1 = -s ] && echo {system} || echo {machine}\n");
+        self.stub("uname", &script);
     }
 
     fn dir(&self) -> PathBuf {
@@ -156,7 +163,8 @@ fn installs_an_executable_and_says_how_to_reach_it() {
 #[test]
 fn in_the_path_it_only_says_how_to_begin() {
     let mac = Mac::new();
-    let path = format!("{}:/usr/bin:/bin", mac.dir().display());
+    let stubs = mac.world.home.join("stubs");
+    let path = format!("{}:{}:/usr/bin:/bin", mac.dir().display(), stubs.display());
     let said = mac.set("PATH", &path).ok();
     assert!(
         said.contains("Run envai to begin") && !said.contains('!'),
@@ -261,18 +269,12 @@ fn only_a_mac_of_a_known_kind() {
         ("Darwin", "ppc", "no envai for ppc"),
     ] {
         let mac = Mac::new();
-        mac.stub(
-            "uname",
-            &format!("#!/bin/sh\n[ $1 = -s ] && echo {system} || echo {machine}\n"),
-        );
+        mac.computer(system, machine);
         mac.refuses(why);
     }
     for machine in ["arm64", "x86_64"] {
         let mac = Mac::new();
-        mac.stub(
-            "uname",
-            &format!("#!/bin/sh\n[ $1 = -s ] && echo Darwin || echo {machine}\n"),
-        );
+        mac.computer("Darwin", machine);
         mac.ok();
     }
 }

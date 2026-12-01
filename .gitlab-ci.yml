@@ -24,10 +24,12 @@ check:
   extends: .rust
   stage: check
   script:
+    - apt-get update -qq && apt-get install -qqy zsh fish >/dev/null
     - rustup component add rustfmt clippy
     - cargo fmt --check
     - cargo clippy --locked --all-targets -- -D warnings
-    - cargo test --locked
+    # Not as root, whom a closed folder does not stop.
+    - useradd person && chown -R person . && su person -c "PATH=$PATH CARGO_HOME=$CARGO_HOME cargo test --locked"
 
 # Also without a tag, so that a release never fails at the build.
 build:

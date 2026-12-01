@@ -25,7 +25,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 cargo zigbuild --release --locked --target universal2-apple-darwin
 cp "$BUILT/universal2-apple-darwin/release/$NAME" "$FILE"
-if grep -aF -e "$PWD" "$FILE"; then
+if grep -aoF -e "$PWD/" -e "$HOME/" "$FILE"; then
   echo "the program carries the paths of this machine" >&2
   exit 1
 fi
