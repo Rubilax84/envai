@@ -50,8 +50,7 @@ curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
 With Homebrew, `brew upgrade envai` then updates it:
 
 ```
-brew tap envai/tap https://gitlab.com/dryaglin.andrei/envai.git
-brew install envai/tap/envai
+brew install rubilax84/tap/envai
 ```
 
 The program is not notarized by Apple: installed this way it runs, but macOS
