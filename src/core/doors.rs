@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::confine::STARTED;
+use super::confine::{GIT, STARTED};
 use super::nest::NEST_DIR;
 
 /// envai's own list and the profiles. A profile in an `.envai` is not among
@@ -19,12 +19,13 @@ impl Doors {
     }
 
     /// What Claude could get out through with this folder to work in. From
-    /// inside an `.envai`, or of what `STARTED` names, the rules that shut them
+    /// inside an `.envai` or a `.git`, or of what `STARTED` names, the rules that shut them
     /// see nothing to shut.
     pub fn in_reach(&self, dir: &Path) -> Option<PathBuf> {
         let touches = |door: &&PathBuf| door.starts_with(dir) || dir.starts_with(door);
         let shut = |place: &&Path| {
-            place.ends_with(NEST_DIR) || STARTED.iter().any(|name| place.ends_with(name))
+            let whole = [NEST_DIR, GIT].into_iter().chain(STARTED);
+            whole.into_iter().any(|name| place.ends_with(name))
         };
         let started = || {
             let around = STARTED.iter().any(|name| holds(dir, name));

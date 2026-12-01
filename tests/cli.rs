@@ -1466,3 +1466,95 @@ fn only_a_server_the_profile_has_can_be_named() {
     let there = Nest::on_profile(&cli.dir("w"), &client.profile(), &cli.world.paths);
     fs::remove_dir(passing(&there)).expect("its place in /tmp");
 }
+
+#[test]
+fn why_says_what_a_confined_claude_may_and_what_decides() {
+    let cli = Cli::new();
+    cli.made("work");
+    for dir in ["app/sub", "api", "docs"] {
+        cli.dir(dir);
+    }
+    let app = |args: &[&str]| cli.run("app", args);
+    assert!(app(&["use", "work"]).0);
+    let (_, open) = app(&["why", "x"]);
+    assert!(open.contains("work is not confined"), "{open}");
+    for (key, value) in [
+        ("confine", "on"),
+        ("allow-edit", "~/api"),
+        ("allow-read", "~/docs"),
+    ] {
+        assert!(app(&["config", key, value]).0);
+    }
+    for (path, expected) in [
+        (
+            "new/file",
+            "~/app/new/file  work in ~/app
+  ✓ Claude's tools may read it: the folder it starts in
+  ✓ Claude's tools may change it: the folder it starts in
+  ✓ its commands may read it: the folder it starts in
+  ✓ its commands may change it: the folder it starts in
+",
+        ),
+        (
+            "~/api/.git/hooks",
+            "~/api/.git/hooks  work in ~/app
+  ✓ Claude's tools may read it: allow-edit ~/api
+  ✗ Claude's tools may not change it: git, editors or Claude start it later, without the limits
+  ✓ its commands may read it: allow-edit ~/api
+  ✗ its commands may not change it: git, editors or Claude start it later, without the limits
+",
+        ),
+        (
+            "../docs",
+            "~/docs  work in ~/app
+  ✓ Claude's tools may read it: allow-read ~/docs
+  ✗ Claude's tools may not change it: allow-read ~/docs
+  ✓ its commands may read it: allow-read ~/docs
+  ✗ its commands may not change it: allow-read ~/docs
+",
+        ),
+        (
+            "~/.ssh/id",
+            "~/.ssh/id  work in ~/app
+  ✗ Claude's tools may not read it: outside the folders it works in
+  ✗ its commands may not read it: your home is shut
+  A folder is opened by allow-read, and to change it by allow-edit
+",
+        ),
+    ] {
+        assert_eq!(app(&["why", path]), (true, expected.into()));
+    }
+    let (_, elsewhere) = cli.run("docs", &["why", "--profile", "work", "~/app"]);
+    assert!(
+        elsewhere.starts_with("~/app  work in ~/docs\n"),
+        "{elsewhere}"
+    );
+    let (_, deeper) = cli.run("app/sub", &["why", ".."]);
+    assert!(deeper.starts_with("~/app  work in ~/app/sub\n"), "{deeper}");
+    assert!(deeper.contains("may not read it: outside the folders"));
+    let (_, usual) = cli.run("docs", &["why", "--profile", "main", "."]);
+    assert!(
+        usual.contains("your usual Claude is not confined"),
+        "{usual}"
+    );
+}
+
+/// A folder may be named through a link, and there may be nothing yet.
+#[test]
+fn why_speaks_of_the_real_place() {
+    let cli = Cli::new();
+    cli.made("work");
+    cli.dir("app");
+    cli.dir("far/inside");
+    std::os::unix::fs::symlink(cli.dir("far"), cli.dir("app").join("near")).unwrap();
+    assert!(cli.run("app", &["use", "work"]).0);
+    assert!(cli.run("app", &["config", "confine", "on"]).0);
+    for (path, shown) in [
+        ("near/inside", "~/far/inside"),
+        ("near/new/one", "~/far/new/one"),
+        ("no/new/one", "~/app/no/new/one"),
+    ] {
+        let (_, said) = cli.run("app", &["why", path]);
+        assert!(said.starts_with(&format!("{shown}  ")), "{said}");
+    }
+}

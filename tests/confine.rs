@@ -259,8 +259,15 @@ fn what_others_start_is_shut_to_commands_in_every_folder_of_claudes() {
             ".claude/settings.json",
             ".claude/settings.local.json",
             ".claude/skills",
+            ".git/commondir",
             ".git/config",
+            ".git/config.worktree",
             ".git/hooks",
+            ".git/modules/**/commondir",
+            ".git/modules/**/config",
+            ".git/modules/**/hooks",
+            ".git/worktrees/*/commondir",
+            ".git/worktrees/*/config.worktree",
             ".idea",
             ".mcp.json",
             ".vscode",
@@ -272,6 +279,7 @@ fn what_others_start_is_shut_to_commands_in_every_folder_of_claudes() {
     for name in [
         "api/.git/hooks",
         "api/.git/config",
+        "api/.git/commondir",
         "api/lib/.git/hooks",
         "api/lib/.envai",
     ] {
@@ -283,8 +291,57 @@ fn what_others_start_is_shut_to_commands_in_every_folder_of_claudes() {
         "api/new/.git/hooks",
         "api/lib/deep/.git/hooks",
         "api/.git",
+        "api/.git/modules/**/hooks",
     ] {
         assert!(!has(&format!("work/{name}")), "{name} is not told in full");
+    }
+}
+
+/// Of a worktree and of a submodule `.git` is a file that says where git goes.
+#[test]
+fn a_git_that_is_a_file_is_shut_to_commands_and_to_the_editors() {
+    let world = World::new();
+    make(
+        &world,
+        &["work/app", "work/api/whole/.git", "work/api/a/deep"],
+    );
+    for dir in ["work/app", "work/api", "work/api/a", "work/api/a/deep"] {
+        world.write(&format!("{dir}/.git"), "gitdir: elsewhere");
+    }
+    let nest = shared_nest(&world);
+    let config = lists(&world, &[], &["work/api"]);
+    let walls = walls(&nest, &config, &world.paths);
+    let shut = walls["sandbox"]["filesystem"]["denyWrite"].as_array();
+    let deny = denied_by(&nest, &world, &config);
+    for (dir, known) in [
+        ("work/app", true),
+        ("work/api", true),
+        ("work/api/a", true),
+        ("work/api/a/deep", false),
+        ("work/api/whole", false),
+    ] {
+        let file = world.home.join(dir).join(".git");
+        let rule = json!(format!("Edit(/{})", file.display()));
+        assert_eq!(shut.unwrap().contains(&json!(file)), known, "{dir}");
+        assert_eq!(deny.contains(&rule), known, "{dir}");
+    }
+}
+
+/// Where nothing is asked, nothing else stops an editor.
+#[test]
+fn what_git_starts_is_shut_to_the_editors() {
+    let world = World::new();
+    let config = lists(&world, &[], &["work/api"]);
+    let deny = denied_by(&shared_nest(&world), &world, &config);
+    for dir in ["work/app", "work/api"] {
+        let has = |name: &str| {
+            let place = world.home.join(dir).join("**").join(name);
+            deny.contains(&json!(format!("Edit(/{})", place.display())))
+        };
+        for name in ["commondir", "config", "hooks", "modules/**/hooks"] {
+            assert!(has(&format!(".git/{name}")), "{dir} {name}");
+        }
+        assert!(!has(".git") && !has(".vscode") && !has(".claude/skills"));
     }
 }
 
@@ -301,7 +358,10 @@ fn the_profile_of_any_folder_inside_is_shut_to_the_editors() {
             assert!(deny.contains(&json!(rule)), "{rule}\n{deny:?}");
         }
     }
-    assert_eq!(deny.len(), 6);
+    let profiles = deny
+        .iter()
+        .filter(|rule| !rule.as_str().unwrap().contains("/.git/"));
+    assert_eq!(profiles.count(), 6);
 }
 
 /// The profile of the session may lie in a folder it was given to edit.

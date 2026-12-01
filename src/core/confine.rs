@@ -50,7 +50,7 @@ const CACHES: [&str; 13] = [
 ];
 
 /// Logins that lie among the toolchains.
-const CREDENTIALS: [&str; 4] = [
+pub(super) const CREDENTIALS: [&str; 4] = [
     ".cargo/credentials",
     ".cargo/credentials.toml",
     ".config/git/credentials",
@@ -59,19 +59,47 @@ const CREDENTIALS: [&str; 4] = [
 
 /// What others start without the walls: git, editors, the next Claude. It
 /// shuts these to commands itself, but only where the session is.
-pub(super) const STARTED: [&str; 11] = [
+pub(super) const STARTED: [&str; 18] = [
     ".claude/agents",
     ".claude/commands",
     ".claude/hooks",
     ".claude/settings.json",
     ".claude/settings.local.json",
     ".claude/skills",
+    ".git/commondir",
     ".git/config",
+    ".git/config.worktree",
     ".git/hooks",
+    ".git/modules/**/commondir",
+    ".git/modules/**/config",
+    ".git/modules/**/hooks",
+    ".git/worktrees/*/commondir",
+    ".git/worktrees/*/config.worktree",
     ".idea",
     ".mcp.json",
     ".vscode",
 ];
+
+/// The sandbox shuts these to commands besides, where the session is.
+pub(super) const SHUT_BY_SANDBOX: [&str; 14] = [
+    ".bash_profile",
+    ".bashrc",
+    ".claude/launch.json",
+    ".claude/loop.md",
+    ".claude/output-styles",
+    ".claude/scheduled_tasks.json",
+    ".claude/workflows",
+    ".git/worktrees",
+    ".gitconfig",
+    ".gitmodules",
+    ".profile",
+    ".ripgreprc",
+    ".zprofile",
+    ".zshrc",
+];
+
+/// Of a worktree or a submodule it is a file, and says where git goes.
+pub(super) const GIT: &str = ".git";
 
 /// A profile of a folder inside, whoever's it is. Beside them lies what Claude
 /// remembers, which its own tools write.
@@ -185,17 +213,27 @@ pub fn passing(nest: &Nest) -> PathBuf {
 
 /// The sandbox holds the commands; this holds the tools that edit files. They
 /// may edit what they may read unless told, and a profile inside the folder
-/// has hooks and plugins, which run outside the walls.
+/// has hooks and plugins, which run outside the walls. So do git's: nobody
+/// edits those by hand, and where nothing is asked nothing else stops a tool.
 fn unchangeable(nest: &Nest, config: &NestConfig, shared: &[PathBuf]) -> Vec<String> {
     let profile = holds_profile(nest, config).then(|| nest.profile());
     let whole = shared.iter().chain(&profile).map(|dir| escape(dir));
     let inside = own(nest, config).into_iter().flat_map(|dir| {
+        let of_git = STARTED.iter().filter(|name| name.starts_with(".git/"));
+        let of_git = of_git.map(|name| name.to_string());
+        let profiles = PROFILES.map(|name| format!("{name}/**"));
+        let anywhere = profiles.into_iter().chain(of_git);
+        let files = git_files(dir);
+        let files: Vec<_> = files.iter().map(|file| escape(file)).collect();
         let dir = escape(dir);
-        PROFILES.map(|name| format!("{dir}/**/{name}"))
+        anywhere
+            .map(move |name| format!("{dir}/**/{name}"))
+            .chain(files)
     });
     whole
+        .map(|dir| format!("{dir}/**"))
         .chain(inside)
-        .map(|dir| format!("Edit(/{dir}/**)"))
+        .map(|path| format!("Edit(/{path})"))
         .collect()
 }
 
@@ -205,13 +243,23 @@ fn unchangeable(nest: &Nest, config: &NestConfig, shared: &[PathBuf]) -> Vec<Str
 fn started_in(dir: &Path) -> Vec<PathBuf> {
     let names = || STARTED.iter().chain([&NEST_DIR]);
     let anywhere = names().map(|name| dir.join("**").join(name));
+    let there = near(dir).into_iter().flat_map(|place| {
+        let there = names().filter(|name| !name.contains('*') && is_begun(&place, name));
+        let there: Vec<_> = there.map(|name| place.join(name)).collect();
+        there
+    });
+    anywhere.chain(there).chain(git_files(dir)).collect()
+}
+
+fn git_files(dir: &Path) -> Vec<PathBuf> {
+    let files = near(dir).into_iter().map(|place| place.join(GIT));
+    files.filter(|file| file.is_file()).collect()
+}
+
+fn near(dir: &Path) -> Vec<PathBuf> {
     let mut places = folders_in(dir);
     places.push(dir.into());
-    let there = places.iter().flat_map(|place| {
-        let there = names().filter(|name| is_begun(place, name));
-        there.map(|name| place.join(name))
-    });
-    anywhere.chain(there).collect()
+    places
 }
 
 fn is_begun(place: &Path, name: &str) -> bool {

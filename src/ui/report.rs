@@ -1,3 +1,4 @@
+use std::iter;
 use std::path::{Path, PathBuf};
 
 use crate::core::account::Account;
@@ -10,6 +11,7 @@ use crate::core::nest::Nest;
 use crate::core::registry::Record;
 
 use crate::core::typing::Typing;
+use crate::core::why::{Answer, Reason};
 
 use super::theme::{accent, bad, dim, good};
 
@@ -226,4 +228,64 @@ pub fn findings(findings: &[Finding]) -> String {
         format!("{mark} {}\n  {}", finding.title, dim(&finding.detail))
     });
     lines.collect::<Vec<_>>().join("\n")
+}
+
+/// What nothing limits has nothing to explain.
+pub fn unlimited(name: &str) -> String {
+    format!("{name} is not confined: it may read and change whatever you may")
+}
+
+pub fn why(name: &str, path: &Path, cwd: &Path, answer: &Answer, home: &Path) -> String {
+    let path = tilde(path, home);
+    let title = format!(
+        "{}  {}",
+        path,
+        dim(format!("{name} in {}", tilde(cwd, home)))
+    );
+    let who = [
+        ("Claude's tools", &answer.tools_read, &answer.tools_change),
+        (
+            "its commands",
+            &answer.commands_read,
+            &answer.commands_change,
+        ),
+    ];
+    let lines = who.into_iter().flat_map(|(who, read, change)| {
+        let lines = match read.may {
+            true => vec![("read", read), ("change", change)],
+            false => vec![("read", read)],
+        };
+        lines.into_iter().map(move |(what, verdict)| {
+            let (mark, may) = match verdict.may {
+                true => (good("✓"), "may"),
+                false => (bad("✗"), "may not"),
+            };
+            let reason = reason(&verdict.why, verdict.may, home);
+            format!("  {mark} {who} {may} {what} it: {}", dim(reason))
+        })
+    });
+    let outside = answer.tools_read.why == Reason::NotAmongFolders;
+    let hint = "A folder is opened by allow-read, and to change it by allow-edit";
+    let hint = outside.then(|| dim(format!("  {hint}")).to_string());
+    let lines: Vec<_> = iter::once(title).chain(lines).chain(hint).collect();
+    lines.join("\n")
+}
+
+fn reason(why: &Reason, may: bool, home: &Path) -> String {
+    let said = match why {
+        Reason::Here if may => "the folder it starts in",
+        Reason::AllowEdit(dir) => return format!("allow-edit {}", tilde(dir, home)),
+        Reason::AllowRead(dir) => return format!("allow-read {}", tilde(dir, home)),
+        Reason::Base => "the base, which profiles share",
+        Reason::Profile => "a profile is shut, login and settings",
+        Reason::Started => "git, editors or Claude start it later, without the limits",
+        Reason::Credentials => "a login is kept there",
+        Reason::Builds => "builds need it",
+        Reason::Passing => "what it writes in passing goes there",
+        Reason::Shared => "other sessions use it too",
+        Reason::Home => "your home is shut",
+        Reason::OutsideHome => "outside your home",
+        Reason::Here | Reason::NotAmongFolders => "outside the folders it works in",
+    };
+    said.into()
 }

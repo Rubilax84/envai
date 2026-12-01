@@ -172,11 +172,9 @@ fn confinement_seals_every_way_out() {
     let open =
         envai::core::isolation::settings(&world.nest(), &NestConfig::default(), &world.paths);
     assert!(open.get("sandbox").is_none(), "only where it was asked for");
-    assert!(
-        permissions["deny"]
-            .as_array()
-            .is_some_and(|deny| deny.len() == 10)
-    );
+    let deny = permissions["deny"].as_array().unwrap().iter();
+    let of_git = |rule: &&Value| rule.as_str().unwrap().contains("/.git/");
+    assert_eq!(deny.filter(|rule| !of_git(rule)).count(), 10);
 }
 
 #[test]

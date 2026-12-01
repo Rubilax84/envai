@@ -10,6 +10,7 @@ mod run;
 mod show;
 mod update;
 mod upgrade;
+mod why;
 
 use std::ffi::OsString;
 use std::io::IsTerminal;
@@ -89,6 +90,13 @@ enum Verb {
         /// usual (the one plain claude is), stable, latest, or a version such as 2.1.330
         #[arg(long)]
         to: Option<String>,
+    },
+    /// Say whether Claude may read and change a path here, and what decides it
+    Why {
+        /// The file or the folder; it need not be there yet
+        path: String,
+        #[arg(long)]
+        profile: Option<String>,
     },
     /// Bring the newest envai itself
     Upgrade,
@@ -174,6 +182,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Update { profile, to }) => {
             update::run(&app, &app.target(profile.as_deref())?, to.as_deref())
         }
+        Some(Verb::Why { profile, path }) => why::run(&app, profile.as_deref(), &path),
         Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),
         Some(Verb::Doctor { profile }) => doctor::run(&app, &app.target(profile.as_deref())?),

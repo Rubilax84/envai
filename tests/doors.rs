@@ -32,6 +32,9 @@ fn a_door_is_in_reach_from_above_from_inside_and_from_itself() {
         ("work/app/.envai", Some("work/app/.envai")),
         ("work/app/.envai/home", Some("work/app/.envai")),
         ("work/app/.git", Some("work/app/.git")),
+        ("work/app/.git/modules/one", Some("work/app/.git")),
+        ("work/app/.git/worktrees/one", Some("work/app/.git")),
+        ("work/app.git/modules", None),
         ("work/app/.git/hooks/in", Some("work/app/.git/hooks")),
         ("work/app/.claude", Some("work/app/.claude")),
         (
