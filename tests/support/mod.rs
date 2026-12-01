@@ -75,6 +75,8 @@ impl World {
             .installer(&releases, &signature)
             .install(nest, &version("2.1.330"), &envai::core::install::Quiet)
             .unwrap();
+        // A file's time on Linux moves in steps of 4 ms, unlike on a Mac.
+        std::thread::sleep(std::time::Duration::from_millis(20));
         Record {
             config: Default::default(),
             installed: Some(installed),
