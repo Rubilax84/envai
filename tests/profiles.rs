@@ -606,3 +606,48 @@ fn a_profile_reads_its_own_memory_and_no_other() {
     assert!(excluded(".claude-a", false).contains(&between));
     assert!(!excluded("work/.claude", false).contains(&between));
 }
+
+/// Claude asks to trust the home folder at every start, so a profile that has
+/// folders offers them there, and nowhere else.
+#[test]
+fn at_home_a_profile_offers_its_folders() {
+    let world = World::new();
+    let app = world.root();
+    let api = world.home.join("work/api");
+    let profile = world.home.join(".claude-a");
+    let mut registry = Registry::default();
+    world.write(".claude-a/.claude.json", "{}");
+    let choices = |registry: &Registry, name: &str, cwd: &Path| {
+        named(&Profiles::names(registry, &world.paths), name).choices(cwd, &world.home)
+    };
+    assert_eq!(choices(&registry, "a", &world.home), [world.home.as_path()]);
+    for folder in [&app, &api, &world.home] {
+        registry.folders.insert(folder.clone(), profile.clone());
+    }
+    fs::create_dir(&api).unwrap();
+    assert_eq!(
+        choices(&registry, "a", &world.home),
+        [api.as_path(), &app, &world.home],
+        "home is there once, and last"
+    );
+    fs::remove_dir(&api).unwrap();
+    assert_eq!(
+        choices(&registry, "a", &world.home),
+        [app.as_path(), &world.home],
+        "a folder that is gone is not offered"
+    );
+    let work = world.home.join("work");
+    assert_eq!(choices(&registry, "a", &work), [work]);
+    assert_eq!(
+        choices(&registry, "main", &world.home),
+        [world.home.as_path()]
+    );
+    fs::create_dir(&api).unwrap();
+    registry.folders.remove(&api);
+    registry.nests.insert(api.clone(), Record::default());
+    assert_eq!(
+        choices(&registry, "api", &world.home),
+        [world.home.as_path()],
+        "a folder's own profile has one place, which nest() knows"
+    );
+}

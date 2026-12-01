@@ -1,5 +1,6 @@
 use std::ffi::{OsStr, OsString};
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -7,9 +8,10 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
 use super::base;
+use super::claude::TEMP_DIR_VAR;
 use super::config::{CONFIG_DIR_VAR, NestConfig};
 use super::confine;
-use super::fsutil::{private_dir, write_atomic};
+use super::fsutil::{own_dir, private_dir, write_atomic};
 use super::install::{Installed, Integrity, Stamp, verify};
 use super::isolation;
 use super::nest::Nest;
@@ -70,9 +72,18 @@ pub fn prepare(
     let settings = write_settings(nest, &record.config, paths, cwd, own_settings)?;
 
     let mut command = Command::new(nest.binary());
-    command.arg("--settings").arg(settings).args(rest);
+    command.arg("--settings").arg(settings);
+    if let Some(sources) = isolation::sources(cwd, paths) {
+        command.arg("--setting-sources").arg(sources);
+    }
+    command.args(rest);
     command.current_dir(cwd);
     apply_env(&mut command, nest, &record.config, outer_env);
+    if record.config.confine {
+        let place = confine::passing(nest);
+        own_dir(&place, fs::metadata(&paths.home)?.uid())?;
+        command.env(TEMP_DIR_VAR, place);
+    }
     Ok(Launch {
         command,
         shadowed,
@@ -113,6 +124,7 @@ fn write_settings(
     }
     if config.confine {
         confine::tighten(&mut settings);
+        confine::keep_notes(&mut settings, nest);
     }
     isolation::merge(&mut settings, isolation::settings(nest, config, paths));
     let bytes = serde_json::to_vec_pretty(&settings)?;

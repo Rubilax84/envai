@@ -12,7 +12,7 @@ use crate::core::config::Key;
 use crate::core::nest::Nest;
 use crate::core::profile::Profiles;
 use crate::ui::dashboard::{Action, Dashboard, Here};
-use crate::ui::palette;
+use crate::ui::{palette, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
 
@@ -157,17 +157,21 @@ fn nest(app: &App, home: &Path) -> Result<Nest> {
     app.target(Some(&name(app, home)?))
 }
 
-/// The selected Claude in the folder the person is in, or in the only folder
-/// it knows.
+/// The selected Claude in the folder the person is in, or in one of its own
+/// when that is the home folder.
 fn open(app: &App, home: &Path) -> Result<String> {
     let profiles = app.profiles()?;
     let profile = profiles.at(home).context("that profile is gone")?;
-    match profile.nest(&app.cwd, &app.paths) {
+    let choices = profile.choices(&app.cwd, app.home());
+    let Some(folder) = wizard::place(&choices, app.home())? else {
+        return Ok("Nothing was started".into());
+    };
+    match profile.nest(&folder, &app.paths) {
         Some(nest) => {
             launch::spawn(app, &nest, nest.root(), &[])?;
         }
         None => {
-            let mut claude = launch::usual(&app.cwd);
+            let mut claude = launch::usual(&folder);
             claude.status().context("cannot start Claude")?;
         }
     }

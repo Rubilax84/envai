@@ -82,7 +82,9 @@ nearest one above it that was told, or that has a login of its own; then
 
 ## Commands
 
-`envai` alone opens the dashboard, where all of this is one key away.
+`envai` alone opens the dashboard, where all of this is one key away. Opened in
+your home folder, it offers the profile's own folders to start Claude in: Claude
+asks to trust the home folder at every start, and any other folder once.
 
 | Command | What it does |
 | --- | --- |
@@ -177,7 +179,9 @@ profile gets no files.
   shell is dropped: a stray API key would outrank the login. `CLAUDE.md` and
   rules of the parent folders are excluded where a folder was told its profile.
   `~/.claude`, which Claude otherwise reads in every project under your home,
-  whichever profile it runs on, is excluded everywhere but in main.
+  whichever profile it runs on, is excluded everywhere but in main. In the home
+  folder itself it would also count as the project's settings, hooks included,
+  so other profiles read only their own there.
 - **The binary is Anthropic's.** It comes from the address the official
   installer uses, or from the copy already on your Mac, and is installed only
   if its SHA-256 matches the published manifest and macOS confirms the
@@ -198,7 +202,11 @@ profile gets no files.
   and Linux keyrings keep there. `~/.npmrc` stays readable, for npm does nothing
   without it: a token in it is readable too. Settings of the base or of your own
   `--settings` cannot widen these limits, while an `--add-dir` you pass does.
-  Hooks of a project run outside them, once you trusted it in Claude.
+  The base, the `allow-read` folders and a profile inside the folder are not
+  Claude's to change, by a command or by its editor. What Claude writes in
+  passing goes to a place of the folder's own instead of the one all sessions
+  share. Memory and plans of a profile inside the folder are kept in
+  `.envai/memory` and `.claude/plans`.
 
 ## What it is not
 
@@ -206,6 +214,11 @@ envai separates accounts and instructions. It is not a wall against you
 or against other programs: anyone who runs as your user can set
 `CLAUDE_CONFIG_DIR` by hand and use the login elsewhere. `confine` leans on
 Claude Code's own limits and its sandbox, and is as strong as they are.
+It limits what Claude does with files, not what Claude is connected to: MCP
+servers, the account's connectors and the programs that plugins, or a project
+you trusted, name as hooks run outside it. Commands can read what lies outside
+your home, such as `/etc` and `/Applications`. Which sites Claude reaches is up
+to Claude's own questions, and in `bypassPermissions` it asks none.
 
 Skills of a parent folder cannot be shut out when the project is not a git
 repository. `envai doctor` says when that is the case.

@@ -12,6 +12,9 @@ use super::text::printable;
 
 pub const USUAL_DIR: &str = ".claude";
 pub const PROFILE_PREFIX: &str = ".claude-";
+/// Where Claude keeps what it writes in passing. Unless told otherwise, all
+/// sessions of a user keep it in one place.
+pub const TEMP_DIR_VAR: &str = "CLAUDE_CODE_TMPDIR";
 const ACCOUNT_FILE: &str = ".claude.json";
 const KEYCHAIN_SERVICE: &str = "Claude Code-credentials";
 
@@ -24,6 +27,14 @@ pub struct Identity {
     pub plan: Option<String>,
     /// Named for a shared plan only: a person's own is their address again.
     pub company: Option<String>,
+}
+
+/// The places sessions share, under both names of the system's.
+pub fn shared_temp(user: u32) -> Vec<PathBuf> {
+    let names = ["claude".to_owned(), format!("claude-{user}")];
+    let dirs = ["/tmp", "/private/tmp"].map(Path::new);
+    let under = |dir: &Path| names.iter().map(|name| dir.join(name)).collect::<Vec<_>>();
+    dirs.into_iter().flat_map(under).collect()
 }
 
 /// Whether the system still holds a login under this name.

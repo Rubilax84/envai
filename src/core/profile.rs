@@ -60,6 +60,17 @@ impl Profile {
             Kind::Found | Kind::Made => Some(Nest::on_profile(root, &self.home, paths)),
         }
     }
+
+    /// Where a person who stands in `cwd` may want this profile. Claude asks
+    /// to trust the home folder at every start, and no other folder twice.
+    pub fn choices(&self, cwd: &Path, home: &Path) -> Vec<PathBuf> {
+        if cwd != home || self.kind == Kind::Own {
+            return vec![cwd.into()];
+        }
+        let told = self.folders.keys().filter(|folder| *folder != home);
+        let known = told.filter(|folder| folder.is_dir()).cloned();
+        known.chain([cwd.into()]).collect()
+    }
 }
 
 pub struct Profiles {

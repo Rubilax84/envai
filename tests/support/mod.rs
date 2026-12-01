@@ -7,6 +7,7 @@ use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
+use envai::core::confine::passing;
 use envai::core::install::{InstallProgress, Installer, Origin, SignatureCheck};
 use envai::core::nest::Nest;
 use envai::core::paths::Paths;
@@ -20,6 +21,12 @@ pub struct World {
     dir: TempDir,
     pub home: PathBuf,
     pub paths: Paths,
+}
+
+impl Drop for World {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir(passing(&Nest::at(&self.root())));
+    }
 }
 
 impl World {

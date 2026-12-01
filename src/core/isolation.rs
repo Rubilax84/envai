@@ -4,6 +4,7 @@ use anyhow::{Result, bail};
 use serde_json::{Map, Value, json};
 
 use super::base::Memory;
+use super::claude;
 use super::config::NestConfig;
 use super::confine;
 use super::nest::{NEST_DIR, Nest};
@@ -66,6 +67,15 @@ fn excludes(nest: &Nest, config: &NestConfig, home: &Path) -> Vec<String> {
     globs
 }
 
+/// In the home folder the usual profile lies where a project keeps its
+/// settings, and its hooks would run in another profile. Only what belongs to
+/// the profile is read there.
+pub fn sources(cwd: &Path, paths: &Paths) -> Option<&'static str> {
+    let usual = claude::usual_profile(&paths.home).canonicalize().ok()?;
+    let project = cwd.join(CLAUDE_DIR).canonicalize().ok()?;
+    (project == usual).then_some("user")
+}
+
 fn shut_dirs(nest: &Nest, inherit: bool, home: &Path) -> Vec<PathBuf> {
     let personal = home.join(CLAUDE_DIR);
     let mut dirs: Vec<PathBuf> = match inherit {
@@ -122,7 +132,7 @@ fn merge_objects(under: &mut Map<String, Value>, over: Map<String, Value>) {
 }
 
 /// A folder called `[draft] (2)` is a name here, not a pattern.
-fn escape(path: &Path) -> String {
+pub(super) fn escape(path: &Path) -> String {
     let mut escaped = String::new();
     for c in path.to_string_lossy().chars() {
         if "*?[]{}()!+@\\".contains(c) {

@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -40,6 +41,27 @@ pub fn profile(profiles: &[Profile], root: &Path, home: &Path) -> Result<String>
         );
     }
     Ok(select.interact()?)
+}
+
+/// Where to start a profile that knows several folders. None is a change of
+/// mind.
+pub fn place(choices: &[PathBuf], home: &Path) -> Result<Option<PathBuf>> {
+    if let [only] = choices {
+        return Ok(Some(only.clone()));
+    }
+    let mut select = cliclack::select("Start Claude in");
+    for folder in choices {
+        let hint = match folder == home {
+            true => "Claude asks to trust the home folder every time",
+            false => "",
+        };
+        select = select.item(folder.clone(), tilde(folder, home), hint);
+    }
+    match select.interact() {
+        Ok(folder) => Ok(Some(folder)),
+        Err(error) if error.kind() == ErrorKind::Interrupted => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// What the command line already answered.

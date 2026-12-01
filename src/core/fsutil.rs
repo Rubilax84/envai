@@ -1,9 +1,9 @@
 use std::fs;
-use std::io::Write;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::io::{ErrorKind, Write};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use super::text::printable;
 
@@ -17,6 +17,28 @@ pub fn private_dir(path: &Path) -> Result<()> {
         .mode(PRIVATE_DIR)
         .create(path)
         .with_context(|| format!("cannot create {}", path.display()))
+}
+
+/// The same in a place anyone may write to, where somebody could have made
+/// it first and be reading along.
+pub fn own_dir(path: &Path, user: u32) -> Result<()> {
+    match fs::DirBuilder::new().mode(PRIVATE_DIR).create(path) {
+        Err(error) if error.kind() != ErrorKind::AlreadyExists => {
+            Err(error).with_context(|| format!("cannot create {}", path.display()))
+        }
+        _ => {
+            let found = fs::symlink_metadata(path)
+                .with_context(|| format!("cannot read {}", path.display()))?;
+            let private = found.mode() & 0o777 == PRIVATE_DIR;
+            if !(found.is_dir() && found.uid() == user && private) {
+                bail!(
+                    "{} is not a folder of yours alone. Delete it and start again",
+                    path.display()
+                )
+            }
+            Ok(())
+        }
+    }
 }
 
 /// Writes through a temporary file, so a reader never sees half of it.

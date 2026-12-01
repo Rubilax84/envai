@@ -1,11 +1,16 @@
 //! The walls of a confined profile: what is open, what stays shut inside
 //! what is open, and what may not move them.
 
+use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 
+use super::claude::shared_temp;
 use super::config::NestConfig;
+use super::isolation::escape;
 use super::nest::Nest;
 use super::paths::Paths;
 
@@ -66,15 +71,22 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     readable.extend(in_home(&TOOLCHAINS));
     let caches = paths.home.join("Library/Caches");
     readable.extend(CACHES.iter().map(|name| caches.join(name)));
+    readable.push(passing(nest));
+    let common = fs::metadata(&paths.home).map_or(Vec::new(), |home| shared_temp(home.uid()));
     let mut unreadable = vec![paths.home.clone()];
     unreadable.extend(in_home(&CREDENTIALS));
+    unreadable.push(places("*"));
+    unreadable.extend(common.iter().cloned());
     let mut unwritable = shared.clone();
     unwritable.extend(nest.guarded());
+    unwritable.push(nest.profile());
+    unwritable.extend(common);
     json!({
         "permissions": {
             "blockReadsOutsideWorkingDirectories": true,
             "blockWritesOutsideWorkingDirectories": true,
             "additionalDirectories": shared,
+            "deny": unchangeable(nest, &shared),
         },
         "sandbox": {
             "enabled": true,
@@ -87,6 +99,56 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
             },
         },
     })
+}
+
+/// Under the system's own name of `/tmp`: the sandbox sees no other.
+fn places(name: &str) -> PathBuf {
+    let tmp = Path::new("/tmp");
+    let tmp = tmp.canonicalize().unwrap_or_else(|_| tmp.to_path_buf());
+    tmp.join(format!("envai-{name}"))
+}
+
+/// What Claude writes in passing goes to a place of the folder's own. Claude
+/// takes one only if the whole path, its own part included, has 44 characters
+/// at most: hence the short name.
+pub fn passing(nest: &Nest) -> PathBuf {
+    let mut hash = Sha256::new();
+    for path in [nest.root(), &nest.profile()] {
+        hash.update(path.as_os_str().as_encoded_bytes());
+        hash.update([0]);
+    }
+    places(&hex::encode(hash.finalize())[..7])
+}
+
+/// The sandbox holds the commands; this holds the tools that edit files. They
+/// may edit what they may read unless told, and a profile inside the folder
+/// has hooks and plugins, which run outside the walls.
+fn unchangeable(nest: &Nest, shared: &[PathBuf]) -> Vec<String> {
+    let own = in_the_folder(nest).then(|| nest.profile());
+    shared
+        .iter()
+        .chain(&own)
+        .map(|dir| format!("Edit(/{}/**)", escape(dir)))
+        .collect()
+}
+
+fn in_the_folder(nest: &Nest) -> bool {
+    nest.profile().starts_with(nest.root())
+}
+
+/// What Claude writes into its profile itself goes elsewhere when the profile
+/// is shut: its memory beside it, its plans where Claude lets them be, which
+/// is under the folder it was started in.
+pub fn keep_notes(settings: &mut Value, nest: &Nest) {
+    let Some(settings) = settings.as_object_mut().filter(|_| in_the_folder(nest)) else {
+        return;
+    };
+    for (key, place) in [
+        ("autoMemoryDirectory", json!(nest.dir().join("memory"))),
+        ("plansDirectory", json!(".claude/plans")),
+    ] {
+        settings.entry(key).or_insert(place);
+    }
 }
 
 /// Lists gather, so what the base and the caller say could open a door in the

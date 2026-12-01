@@ -5,6 +5,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 
+use envai::core::confine::passing;
 use envai::core::launch::{Launch, passes, prepare};
 use envai::core::nest::Nest;
 use envai::core::registry::Record;
@@ -329,6 +330,32 @@ fn only_a_confined_folder_is_kept_from_opening_doors() {
 }
 
 #[test]
+fn only_a_confined_folder_gets_a_place_and_notes_of_its_own() {
+    use std::os::unix::fs::PermissionsExt;
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    let place = passing(&nest);
+    for confine in [false, true] {
+        record.config.confine = confine;
+        let launch = ready(&world, &nest, &record, &[]).unwrap();
+        let mut env = launch.command.get_envs();
+        let told = env.find(|(name, _)| *name == "CLAUDE_CODE_TMPDIR");
+        let place = confine.then(|| place.as_os_str());
+        assert_eq!(told.and_then(|(_, place)| place), place);
+        let notes = settings_of(&launch).get("plansDirectory").is_some();
+        assert_eq!(notes, confine);
+    }
+    let mode = fs::metadata(&place).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+    ready(&world, &nest, &record, &[]).expect("the second start finds it there");
+
+    fs::set_permissions(&place, fs::Permissions::from_mode(0o755)).unwrap();
+    let refused = ready(&world, &nest, &record, &[]).err().unwrap();
+    assert!(refused.to_string().contains("yours alone"), "{refused}");
+    fs::remove_dir(&place).unwrap();
+}
+
+#[test]
 fn what_claude_is_started_from_is_not_its_to_edit() {
     let world = World::new();
     let (nest, record) = world.installed(PRINT_ENV);
@@ -389,4 +416,45 @@ fn arguments_that_are_not_unicode_arrive_as_they_were() {
     let raw = vec![OsString::from_vec(vec![0xff, b'x'])];
     let launch = prepare(&nest, &record, &world.paths, nest.root(), &raw, Vec::new()).unwrap();
     assert_eq!(launch.command.get_args().nth(2).unwrap(), raw[0]);
+}
+
+/// The usual profile lies where the project of the home folder keeps its
+/// settings, and its hooks have no business in another profile.
+#[test]
+fn the_usual_settings_stay_out_of_a_profile_at_home() {
+    let world = World::new();
+    let profile = world.home.join(".claude-other");
+    let nest = Nest::on_profile(&world.home, &profile, &world.paths);
+    nest.create().unwrap();
+    let record = world.install(&nest, PRINT_ENV);
+    let sources = |cwd: &Path, list: &[&str]| {
+        let args = args(list);
+        let launch = prepare(&nest, &record, &world.paths, cwd, &args, env(&[])).unwrap();
+        sent(&launch)[2..].to_vec()
+    };
+    assert_eq!(sources(&world.home, &["hi"]), ["hi"], "there is none yet");
+    world.write(".claude/settings.json", "{}");
+    assert_eq!(
+        sources(&world.home, &["hi"]),
+        ["--setting-sources", "user", "hi"]
+    );
+    assert_eq!(
+        sources(&world.home, &["--setting-sources", "project"])[2..],
+        ["--setting-sources", "project"],
+        "what the person asks for comes last and wins"
+    );
+    assert_eq!(sources(&world.root(), &["hi"]), ["hi"]);
+    world.write("work/app/.claude/settings.json", "{}");
+    assert_eq!(
+        sources(&world.root(), &["hi"]),
+        ["hi"],
+        "a project keeps its settings"
+    );
+    std::os::unix::fs::symlink(world.home.join(".claude"), world.home.join("work/.claude"))
+        .unwrap();
+    assert_eq!(
+        sources(&world.home.join("work"), &["hi"]),
+        ["--setting-sources", "user", "hi"],
+        "the same place by another name"
+    );
 }

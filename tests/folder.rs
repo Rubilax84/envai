@@ -6,6 +6,7 @@ use std::path::Path;
 
 use envai::core::config::{Key, NestConfig};
 use envai::core::doctor::{Examined, Finding, Verdict, examine};
+use envai::core::fsutil::own_dir;
 use envai::core::fsutil::{expand_home, pasteable, tilde};
 use envai::core::nest::{Nest, checked_root};
 use envai::core::registry::{Record, Registry, RegistryStore};
@@ -540,4 +541,29 @@ fn parent_skills_stop_at_the_repository_above() {
     assert_eq!(verdict(&look(), "No skills"), Verdict::Attention);
     git(&world.home.join("work/repo"), &["init", "-q"]);
     assert_eq!(verdict(&look(), "No skills"), Verdict::Good);
+}
+
+#[test]
+fn a_place_of_ones_own_is_a_real_folder_that_only_its_owner_enters() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let dir = tempfile::tempdir().unwrap();
+    let me = fs::metadata(dir.path()).unwrap().uid();
+    let place = dir.path().join("place");
+    own_dir(&place, me).unwrap();
+    own_dir(&place, me).expect("made before, by the same person");
+    let mode = fs::metadata(&place).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+    assert!(own_dir(&place, me + 1).is_err(), "made by somebody else");
+
+    let link = dir.path().join("link");
+    std::os::unix::fs::symlink(&place, &link).unwrap();
+    assert!(own_dir(&link, me).is_err(), "a link to somewhere");
+    let file = dir.path().join("file");
+    fs::write(&file, "").unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(own_dir(&file, me).is_err(), "a file");
+    fs::set_permissions(&place, fs::Permissions::from_mode(0o770)).unwrap();
+    assert!(own_dir(&place, me).is_err(), "open to a group");
+    let nowhere = own_dir(&dir.path().join("no/place"), me).unwrap_err();
+    assert!(nowhere.to_string().contains("cannot create"), "{nowhere}");
 }
