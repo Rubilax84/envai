@@ -18,7 +18,24 @@ folder up it is yours again.
 
 ## Install
 
-You need [Rust](https://rustup.rs) 1.89 or newer.
+```
+curl -fsSL https://gitlab.com/dryaglin.andrei/claude-nest/-/raw/main/install.sh | sh
+```
+
+It puts one program for Apple silicon and Intel into `~/.local/bin`, after
+checking its SHA-256. It needs no sudo and does not touch your terminal's
+settings. Run it again to update. To choose the folder or the version:
+
+```
+curl -fsSL https://gitlab.com/dryaglin.andrei/claude-nest/-/raw/main/install.sh |
+  CLAUDE_NEST_INSTALL_DIR=~/bin CLAUDE_NEST_VERSION=0.1.0 sh
+```
+
+The program is not notarized by Apple: installed this way it runs, but macOS
+stops a copy downloaded in a browser. The Intel half is built and not yet
+tried on an Intel Mac.
+
+To build it yourself you need [Rust](https://rustup.rs) 1.89 or newer:
 
 ```
 cargo install --locked --git https://gitlab.com/dryaglin.andrei/claude-nest.git
@@ -140,6 +157,8 @@ the download cache in `/tmp/try`.
 ```
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
+
+`scripts/build-release.sh` builds the program that `install.sh` downloads.
 
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
 `src/commands` joins them, one file for each verb. Where Claude comes from, and

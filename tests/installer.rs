@@ -1,0 +1,335 @@
+//! install.sh itself, with a release served from a folder.
+mod support;
+
+use std::fs;
+use std::os::unix::fs::{PermissionsExt, symlink};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+use sha2::{Digest, Sha256};
+use support::*;
+
+const PROGRAM: &str = "#!/bin/sh\necho claude-nest 9.9.9\n";
+
+struct Mac {
+    world: World,
+    vars: Vec<(String, String)>,
+}
+
+impl Mac {
+    fn new() -> Self {
+        let world = World::new();
+        fs::create_dir_all(world.home.join("tmp")).unwrap();
+        let mac = Self {
+            world,
+            vars: Vec::new(),
+        };
+        mac.publish("permalink/latest", PROGRAM);
+        mac
+    }
+
+    fn publish(&self, release: &str, program: &str) {
+        let dir = format!("releases/{release}/downloads");
+        self.world
+            .write(&format!("{dir}/claude-nest-macos"), program);
+        let sum = hex::encode(Sha256::digest(program));
+        self.world.write(
+            &format!("{dir}/claude-nest-macos.sha256"),
+            &format!("{sum}  claude-nest-macos\n"),
+        );
+    }
+
+    fn asset(&self, name: &str) -> PathBuf {
+        self.world
+            .home
+            .join("releases/permalink/latest/downloads")
+            .join(name)
+    }
+
+    fn set(mut self, name: &str, value: &str) -> Self {
+        self.vars.push((name.into(), value.into()));
+        self
+    }
+
+    /// A program found before the system's own.
+    fn stub(&self, name: &str, script: &str) {
+        let file = self.world.write(&format!("stubs/{name}"), script);
+        fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    fn dir(&self) -> PathBuf {
+        self.world.home.join(".local/bin")
+    }
+
+    fn installed(&self) -> Option<String> {
+        fs::read_to_string(self.dir().join("claude-nest")).ok()
+    }
+
+    fn run(&self) -> Output {
+        self.run_script(&fs::read(script()).unwrap())
+    }
+
+    /// The way `curl | sh` runs it.
+    fn run_script(&self, text: &[u8]) -> Output {
+        let home = &self.world.home;
+        let file = home.join("script");
+        fs::write(&file, text).unwrap();
+        let output = Command::new("/bin/sh")
+            .current_dir(home)
+            .env_clear()
+            .env("HOME", home)
+            .env("TMPDIR", home.join("tmp"))
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", home.join("stubs").display()),
+            )
+            .env(
+                "CLAUDE_NEST_RELEASES",
+                format!("file://{}/releases", home.display()),
+            )
+            .envs(self.vars.iter().cloned())
+            .stdin(Stdio::from(fs::File::open(file).unwrap()))
+            .output()
+            .unwrap();
+        let left = fs::read_dir(home.join("tmp")).unwrap().count();
+        assert_eq!(left, 0, "the working folder stayed behind");
+        output
+    }
+
+    fn ok(&self) -> String {
+        let output = self.run();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    /// Fails, says why, and leaves no program and no half of one.
+    fn refuses(&self, why: &str) {
+        let before = self.installed();
+        let output = self.run();
+        let said = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(!output.status.success(), "expected: {why}");
+        assert!(said.contains(why), "{why} in {said}");
+        assert_eq!(self.installed(), before);
+        let half = |dir: &Path| {
+            fs::read_dir(dir).is_ok_and(|mut d| {
+                d.any(|e| {
+                    e.unwrap()
+                        .file_name()
+                        .to_string_lossy()
+                        .starts_with(".claude-nest.")
+                })
+            })
+        };
+        assert!(!half(&self.dir()));
+    }
+}
+
+fn script() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("install.sh")
+}
+
+#[test]
+fn installs_an_executable_and_says_how_to_reach_it() {
+    let mac = Mac::new();
+    let said = mac.ok();
+    assert_eq!(mac.installed().as_deref(), Some(PROGRAM));
+    let mode = fs::metadata(mac.dir().join("claude-nest"))
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o755);
+    assert!(said.contains("claude-nest 9.9.9 is in"), "{said}");
+    let line = format!("export PATH=\"{}:$PATH\"", mac.dir().display());
+    assert!(
+        said.contains("not in your PATH") && said.contains(&line),
+        "{said}"
+    );
+    assert!(
+        !mac.world.home.join(".zshrc").exists(),
+        "the terminal's settings are not its business"
+    );
+}
+
+#[test]
+fn in_the_path_it_only_says_how_to_begin() {
+    let mac = Mac::new();
+    let path = format!("{}:/usr/bin:/bin", mac.dir().display());
+    let said = mac.set("PATH", &path).ok();
+    assert!(
+        said.contains("claude-nest init") && !said.contains('!'),
+        "{said}"
+    );
+}
+
+#[test]
+fn another_copy_that_would_run_instead_is_named() {
+    let mac = Mac::new();
+    mac.stub("claude-nest", "#!/bin/sh\n");
+    let said = mac.ok();
+    assert!(said.contains("stubs/claude-nest"), "{said}");
+}
+
+#[test]
+fn replaces_an_older_one_and_a_link_without_following_it() {
+    let mac = Mac::new();
+    let target = mac.world.write("elsewhere", "mine");
+    fs::create_dir_all(mac.dir()).unwrap();
+    symlink(&target, mac.dir().join("claude-nest")).unwrap();
+    mac.ok();
+    assert_eq!(fs::read_to_string(target).unwrap(), "mine");
+    assert!(!mac.dir().join("claude-nest").is_symlink());
+    mac.publish("permalink/latest", "#!/bin/sh\necho claude-nest 10.0.0\n");
+    assert!(mac.ok().contains("10.0.0"));
+}
+
+#[test]
+fn goes_where_it_is_told_even_with_spaces() {
+    let mac = Mac::new();
+    let dir = mac.world.home.join("my tools/bin");
+    let mac = mac.set("CLAUDE_NEST_INSTALL_DIR", dir.to_str().unwrap());
+    mac.ok();
+    assert!(dir.join("claude-nest").exists());
+    assert!(mac.installed().is_none());
+    Mac::new()
+        .set("CLAUDE_NEST_INSTALL_DIR", "bin")
+        .refuses("full path");
+}
+
+#[test]
+fn a_version_can_be_named_and_cannot_leave_the_releases() {
+    let mac = Mac::new().set("CLAUDE_NEST_VERSION", "0.1.0");
+    mac.publish("v0.1.0", "#!/bin/sh\necho claude-nest 0.1.0\n");
+    assert!(mac.ok().contains("0.1.0"));
+    for bad in ["../x", "1/2", "v1", "1 2"] {
+        Mac::new()
+            .set("CLAUDE_NEST_VERSION", bad)
+            .refuses("not a version");
+    }
+    Mac::new()
+        .set("CLAUDE_NEST_VERSION", "7.7.7")
+        .refuses("cannot download");
+}
+
+#[test]
+fn a_damaged_download_is_refused_over_a_working_one() {
+    let mac = Mac::new();
+    mac.ok();
+    fs::write(mac.asset("claude-nest-macos"), "#!/bin/sh\necho evil\n").unwrap();
+    mac.refuses("checksum");
+}
+
+#[test]
+fn an_empty_or_missing_checksum_is_not_a_match() {
+    let mac = Mac::new();
+    fs::write(mac.asset("claude-nest-macos.sha256"), "").unwrap();
+    mac.refuses("checksum");
+    fs::remove_file(mac.asset("claude-nest-macos.sha256")).unwrap();
+    mac.refuses("cannot download");
+}
+
+#[test]
+fn two_empty_checksums_are_not_a_match() {
+    let mac = Mac::new();
+    fs::write(mac.asset("claude-nest-macos.sha256"), "").unwrap();
+    mac.stub("shasum", "#!/bin/sh\nexit 1\n");
+    mac.refuses("checksum");
+}
+
+#[test]
+fn without_a_temporary_folder_nothing_is_fetched() {
+    let mac = Mac::new();
+    mac.stub("mktemp", "#!/bin/sh\nexit 1\n");
+    mac.stub("curl", "#!/bin/sh\ntouch \"$HOME/asked\"\nexit 1\n");
+    mac.refuses("temporary folder");
+    assert!(!mac.world.home.join("asked").exists());
+}
+
+#[test]
+fn a_program_this_mac_cannot_run_is_not_installed() {
+    let mac = Mac::new();
+    mac.publish("permalink/latest", "#!/bin/sh\nexit 126\n");
+    mac.refuses("cannot run");
+}
+
+#[test]
+fn only_a_mac_of_a_known_kind() {
+    for (system, machine, why) in [
+        ("Linux", "x86_64", "macOS only"),
+        ("Darwin", "ppc", "no claude-nest for ppc"),
+    ] {
+        let mac = Mac::new();
+        mac.stub(
+            "uname",
+            &format!("#!/bin/sh\n[ $1 = -s ] && echo {system} || echo {machine}\n"),
+        );
+        mac.refuses(why);
+    }
+    for machine in ["arm64", "x86_64"] {
+        let mac = Mac::new();
+        mac.stub(
+            "uname",
+            &format!("#!/bin/sh\n[ $1 = -s ] && echo Darwin || echo {machine}\n"),
+        );
+        mac.ok();
+    }
+}
+
+#[test]
+fn nothing_weaker_than_https() {
+    let mac = Mac::new();
+    mac.stub("curl", "#!/bin/sh\ntouch \"$HOME/asked\"\nexit 1\n");
+    let mac = mac.set("CLAUDE_NEST_RELEASES", "http://127.0.0.1:9/r");
+    mac.refuses("over https");
+    assert!(
+        !mac.world.home.join("asked").exists(),
+        "nothing is even asked"
+    );
+    let mac = Mac::new();
+    mac.stub("curl", "#!/bin/sh\necho \"$@\" >&2\nexit 1\n");
+    mac.set("CLAUDE_NEST_RELEASES", "https://127.0.0.1:9/r")
+        .refuses("--proto =https");
+}
+
+#[test]
+fn a_folder_in_its_place_or_a_closed_one_is_left_alone() {
+    let mac = Mac::new();
+    fs::create_dir_all(mac.dir().join("claude-nest/keep")).unwrap();
+    mac.refuses("is a folder");
+    assert!(mac.dir().join("claude-nest/keep").exists());
+    let mac = Mac::new();
+    fs::create_dir_all(mac.dir()).unwrap();
+    fs::set_permissions(mac.dir(), fs::Permissions::from_mode(0o555)).unwrap();
+    mac.refuses("cannot write");
+    let mac = Mac::new();
+    mac.world.write(".local", "a file");
+    mac.refuses("cannot create");
+}
+
+#[test]
+fn a_script_cut_off_anywhere_installs_nothing() {
+    let mac = Mac::new();
+    let text = fs::read(script()).unwrap();
+    let end = String::from_utf8_lossy(&text).trim_end().len();
+    for cut in (0..end).step_by(97).chain([end - 1, end - 4]) {
+        mac.run_script(&text[..cut]);
+        assert_eq!(mac.installed(), None, "cut at {cut}");
+    }
+}
+
+#[test]
+fn the_readme_and_the_script_give_one_address() {
+    let readme = fs::read_to_string(script().with_file_name("README.md")).unwrap();
+    let text = fs::read_to_string(script()).unwrap();
+    let line = text
+        .lines()
+        .find(|line| line.contains("curl -fsSL https"))
+        .unwrap();
+    assert!(
+        readme.contains(line.trim_start_matches(['#', ' '])),
+        "{line}"
+    );
+}
