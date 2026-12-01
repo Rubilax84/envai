@@ -5,13 +5,22 @@ use std::sync::mpsc::{Receiver, channel};
 use std::thread;
 use std::time::SystemTime;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use super::app::App;
 use crate::core::release::Version;
 use crate::core::upgrade::{GitLab, Known, Place, SILENCE_VAR};
 
+/// Set by Claude for the commands it keeps inside walls.
+const WALLS_VAR: &str = "SANDBOX_RUNTIME";
+
 pub fn run(app: &App) -> Result<()> {
+    if std::env::var_os(WALLS_VAR).is_some() {
+        bail!(
+            "Claude's sandbox keeps envai from replacing itself. \
+             Run envai upgrade in a terminal of your own"
+        )
+    }
     match bring(app)? {
         Some((version, _)) => println!("envai {version} is here"),
         None => println!("envai {} is the newest", Version::of_envai()),

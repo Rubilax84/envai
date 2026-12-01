@@ -1834,3 +1834,23 @@ fn only_an_editor_tells_claude_what_started_it() {
         .clone();
     assert!(kept.is_empty(), "it is for this start alone");
 }
+
+#[test]
+fn envai_is_not_replaced_from_inside_the_walls() {
+    let cli = Cli::new();
+    let upgrade = |walls: bool| {
+        let mut command = cli.command(&cli.world.root(), &["upgrade"]);
+        command.envs(walls.then_some(("SANDBOX_RUNTIME", "1")));
+        said(&command.output().unwrap())
+    };
+    let (ok, walled) = upgrade(true);
+    assert!(
+        !ok && walled.contains("in a terminal of your own"),
+        "{walled}"
+    );
+    let (ok, open) = upgrade(false);
+    assert!(
+        !ok && open.contains("cannot reach"),
+        "there is no network: {open}"
+    );
+}
