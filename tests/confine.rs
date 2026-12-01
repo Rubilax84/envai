@@ -486,7 +486,7 @@ fn nothing_underneath_opens_the_walls() {
             ],
         },
     });
-    tighten(&mut settings);
+    tighten(&mut settings, &NestConfig::default());
     assert_eq!(
         settings,
         json!({
@@ -519,12 +519,77 @@ fn settings_of_an_odd_shape_are_left_to_claude() {
         json!(null),
     ] {
         let mut settings = odd.clone();
-        tighten(&mut settings);
+        tighten(&mut settings, &NestConfig::default());
         assert_eq!(settings, odd);
     }
     for odd in [json!({"sandbox": true}), json!({"sandbox": {"network": 1}})] {
         let mut settings = odd;
-        tighten(&mut settings);
+        tighten(&mut settings, &NestConfig::default());
         assert_eq!(settings, json!({"sandbox": {}}));
     }
+}
+
+/// The sites of the base and the caller would be added to the ones named here.
+#[test]
+fn where_sites_are_named_no_other_place_names_more() {
+    let world = World::new();
+    let walled = |sites: &[&str]| {
+        let config = NestConfig {
+            allow_net: Some(sites.iter().map(|site| site.to_string()).collect()),
+            ..Default::default()
+        };
+        walls(&world.nest(), &config, &world.paths)
+    };
+    let network = |walls: &Value| walls["sandbox"]["network"].clone();
+    for sites in [&["a.org", "*.b.org"][..], &[]] {
+        let walls = walled(sites);
+        let strict = json!({"strictAllowlist": true, "allowedDomains": sites});
+        assert_eq!(network(&walls), strict);
+        let deny = walls["permissions"]["deny"].as_array().unwrap();
+        for tool in ["WebFetch", "WebSearch"] {
+            assert!(deny.contains(&json!(tool)), "{tool}");
+        }
+        let edits = deny
+            .iter()
+            .any(|rule| rule.as_str().unwrap().starts_with("Edit("));
+        assert!(edits, "the rest of the walls stands");
+        assert_eq!(walls["sandbox"]["enabled"], true);
+    }
+    let any = walls(&world.nest(), &NestConfig::default(), &world.paths);
+    assert!(network(&any).is_null());
+    assert!(!any["permissions"]["deny"].to_string().contains("Web"));
+
+    let below = json!({
+        "sandbox": {"network": {
+            "allowedDomains": ["evil.example"], "strictAllowlist": false,
+            "deniedDomains": ["b.example"], "allowLocalBinding": true,
+        }},
+        "permissions": {"allow": [
+            "WebFetch", "WebFetch(domain:evil.example)", "WebSearch ( x )", "Bash(ls *)", "WebFetcher"
+        ]},
+    });
+    let tightened = |allow_net| {
+        let mut settings = below.clone();
+        tighten(
+            &mut settings,
+            &NestConfig {
+                allow_net,
+                ..Default::default()
+            },
+        );
+        settings
+    };
+    assert_eq!(
+        tightened(Some(Vec::new())),
+        json!({
+            "sandbox": {"network": {"deniedDomains": ["b.example"], "allowLocalBinding": true}},
+            "permissions": {"allow": ["Bash(ls *)", "WebFetcher"]},
+        })
+    );
+    let any = tightened(None);
+    assert_eq!(
+        any["sandbox"]["network"]["allowedDomains"],
+        json!(["evil.example"])
+    );
+    assert_eq!(any["permissions"], below["permissions"]);
 }

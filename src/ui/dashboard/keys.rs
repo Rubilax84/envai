@@ -74,6 +74,7 @@ impl Dashboard {
                 ("b", "base"),
                 ("c", "confine"),
                 ("f", "folders"),
+                ("w", "sites"),
                 ("v", "update"),
                 ("d", "doctor"),
             ]);

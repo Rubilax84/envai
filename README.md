@@ -151,6 +151,7 @@ the base disappears, Claude does not start without its requirements.
 | `confine` | `off` | keep Claude's file access inside the folder |
 | `allow-read` | none | extra folders readable while confined |
 | `allow-edit` | none | extra folders readable and writable while confined |
+| `allow-net` | any | sites its commands may reach while confined: `any`, `none`, or a list |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
 | `env` | none | `NAME=value` pairs for Claude |
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |
@@ -158,7 +159,7 @@ the base disappears, Claude does not start without its requirements.
 
 The `usual` channel follows the `claude` you have without envai. Lists are comma
 separated: `envai config allow-edit ~/work/api,~/work/web`. In the dashboard `f`
-gives folders without typing. `envai config` names the variables and hides their
+gives folders without typing, `w` names the sites. `envai config` names the variables and hides their
 values; `envai config env` tells them.
 
 ## How it works
@@ -225,7 +226,11 @@ profile gets no files.
   settings, the editors' and Claude's own, and the profile of any folder. A
   repository a command makes anew, or one that lies deeper than one folder down,
   can be given hooks by moving its `.git`. What Claude writes in passing goes to
-  a place of the folder's own instead of the one all sessions share. Memory and
+  a place of the folder's own instead of the one all sessions share. With
+  `allow-net`, commands reach the sites it names and no others: `github.com` is
+  that one alone, `*.github.com` what is under it. WebFetch and WebSearch go past
+  the sandbox, so they are off. Sites that the base, the project or your own
+  `--settings` allow do not count, those in the profile's own settings do. Memory and
   plans of a profile inside the folder are kept in `.envai/memory` and
   `.claude/plans`.
 
@@ -238,8 +243,9 @@ Claude Code's own limits and its sandbox, and is as strong as they are.
 It limits what Claude does with files, not what Claude is connected to: MCP
 servers, the account's connectors and the programs that plugins, or a project
 you trusted, name as hooks run outside it. Commands can read what lies outside
-your home, such as `/etc` and `/Applications`. Which sites Claude reaches is up
-to Claude's own questions, and in `bypassPermissions` it asks none.
+your home, such as `/etc` and `/Applications`. Unless `allow-net` names the sites,
+which ones Claude reaches is up to its own questions, and in `bypassPermissions`
+it asks none.
 
 Skills of a parent folder cannot be shut out when the project is not a git
 repository. `envai doctor` says when that is the case.

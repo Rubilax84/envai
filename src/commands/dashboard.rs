@@ -11,7 +11,7 @@ use super::app::App;
 use super::{
     InitArgs, config, doctor, init, login, profile, remove, run as launch, show, update, upgrade,
 };
-use crate::core::config::Key;
+use crate::core::config::{Key, NestConfig};
 use crate::core::nest::Nest;
 use crate::core::profile::Profiles;
 use crate::core::release::Version;
@@ -99,6 +99,7 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Confine(..)
             | Action::Base(..)
             | Action::Give(..)
+            | Action::Sites(..)
     )
 }
 
@@ -114,8 +115,16 @@ fn outside(
     Ok(outcome)
 }
 
+const NEXT_START: &str = "From the next start of Claude";
+
+fn counts_from(config: &NestConfig) -> String {
+    match config.confine {
+        true => NEXT_START.into(),
+        false => "Kept. It counts once confine is on: press c".into(),
+    }
+}
+
 fn carry_out(app: &App, action: &Action) -> Result<String> {
-    const NEXT_START: &str = "From the next start of Claude";
     match action {
         Action::Quit => Ok(String::new()),
         Action::Open(home) => open(app, home),
@@ -147,10 +156,11 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         }
         Action::Give(home, folders) => {
             let after = config::give(app, &nest(app, home)?, folders.clone())?;
-            Ok(match after.confine {
-                true => NEXT_START.into(),
-                false => "Kept. It counts once confine is on: press c".into(),
-            })
+            Ok(counts_from(&after))
+        }
+        Action::Sites(home, sites) => {
+            let after = config::set(app, &nest(app, home)?, Key::AllowNet, sites)?;
+            Ok(counts_from(&after))
         }
         Action::Upgrade => upgrade::become_newer(app),
         Action::Doctor(home) => {

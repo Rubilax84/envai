@@ -7,6 +7,7 @@ use crate::core::doctor::{Finding, Verdict};
 use crate::core::fsutil::{pasteable, tilde};
 use crate::core::nest::Nest;
 use crate::core::registry::Record;
+use crate::core::sites;
 use crate::core::typing::Typing;
 
 use super::theme::{accent, bad, dim, good};
@@ -46,19 +47,23 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
     if config.confine {
         facts.extend(given(config, home));
     }
+    if config.confine {
+        facts.push(("Sites", sites(config)));
+    }
     facts.push(("Parents", parents(config).into()));
     facts
 }
 
 /// What a setting is for, to a person who sees its name for the first time.
 pub fn meaning(label: &str) -> Option<&'static str> {
-    const MEANINGS: [(&str, &str); 4] = [
+    const MEANINGS: [(&str, &str); 5] = [
         (
             "Claude",
             "The version it runs. Usual is the one outside envai.",
         ),
         ("Base", "A folder of skills and rules that profiles share."),
         ("Files", "What Claude may read and change."),
+        ("Sites", "What its commands may reach on the network."),
         ("Parents", "CLAUDE.md files of the folders above."),
     ];
     let found = MEANINGS.iter().find(|(of, _)| *of == label);
@@ -89,6 +94,13 @@ pub fn files(config: &NestConfig) -> String {
         None => "only this folder".into(),
         Some(last) if parts.is_empty() => format!("only this folder and {last}"),
         Some(last) => format!("only this folder, {} and {last}", parts.join(", ")),
+    }
+}
+
+fn sites(config: &NestConfig) -> String {
+    match &config.allow_net {
+        Some(sites) if !sites.is_empty() => format!("only {}", sites.join(", ")),
+        sites => sites::show(sites),
     }
 }
 

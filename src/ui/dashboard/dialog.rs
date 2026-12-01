@@ -34,7 +34,7 @@ impl Dashboard {
                 let (title, hint) = wanted(*field, &name);
                 let colour = match field {
                     Field::NewProfile => straw(),
-                    Field::Name | Field::Base => self.colour(),
+                    Field::Name | Field::Base | Field::Sites => self.colour(),
                 };
                 let room = area.width.saturating_sub(AROUND_TEXT);
                 let typed = vec![Span::raw(tail(text, room.into())), "▏".fg(colour)];
@@ -86,6 +86,10 @@ fn wanted(field: Field, name: &str) -> (String, &'static str) {
         Field::Base => (
             format!(" Base of {name}: shared skills and rules "),
             "enter save   esc cancel   empty for none",
+        ),
+        Field::Sites => (
+            format!(" Sites of {name} while confined "),
+            "enter save   esc cancel   any, none or *.npmjs.org,…",
         ),
         Field::NewProfile => (
             " Name of the new profile ".into(),

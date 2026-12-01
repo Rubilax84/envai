@@ -19,6 +19,7 @@ pub mod profile;
 pub mod registry;
 pub mod release;
 pub mod shell;
+pub mod sites;
 pub mod text;
 pub mod typing;
 pub mod upgrade;

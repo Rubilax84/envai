@@ -1118,3 +1118,54 @@ fn a_newer_envai_is_offered_only_when_it_is_out() {
     }
     assert_eq!(board.press(Char('e')), Some(Action::Upgrade));
 }
+
+#[test]
+fn sites_are_typed_and_shown_while_confined() {
+    let with = |confine: bool, allow_net: Option<&[&str]>| {
+        let mut board = on("work");
+        let sites = allow_net.map(|sites| sites.iter().map(|site| site.to_string()).collect());
+        let selected = board.selected;
+        board.profiles[selected].record = Some(Record {
+            config: NestConfig {
+                confine,
+                allow_net: sites,
+                ..Default::default()
+            },
+            installed: None,
+        });
+        board
+    };
+    for (allow_net, shown, typed) in [
+        (None, "Sites     any", "any"),
+        (Some(&[][..]), "Sites     none", "none"),
+        (
+            Some(&["a.org", "b.org"][..]),
+            "Sites     only a.org, b.org",
+            "a.org,b.org",
+        ),
+    ] {
+        let mut board = with(true, allow_net);
+        let page = screen(&board, 110, 30);
+        assert!(page.contains(shown) && page.contains("w sites"), "{page}");
+        assert!(page.contains(report::meaning("Sites").unwrap()), "{page}");
+        assert!(!screen(&with(false, allow_net), 110, 30).contains("Sites"));
+        assert_eq!(board.press(Char('w')), None);
+        assert_eq!(board.mode, Mode::Type(Field::Sites, typed.into()));
+        let dialog = screen(&board, 110, 30);
+        assert!(dialog.contains("Sites of work while confined"), "{dialog}");
+        assert!(dialog.contains("any, none or *.npmjs.org"), "{dialog}");
+        let saved = Action::Sites(home("work"), typed.into());
+        assert_eq!(board.press(Enter), Some(saved));
+    }
+    let mut board = with(true, None);
+    for key in [Char('w'), Backspace, Backspace, Backspace] {
+        board.press(key);
+    }
+    assert_eq!(
+        board.press(Enter),
+        Some(Action::Sites(home("work"), String::new()))
+    );
+    let mut usual = on("main");
+    assert_eq!(usual.press(Char('w')), None);
+    assert_eq!(usual.mode, Mode::Browse);
+}

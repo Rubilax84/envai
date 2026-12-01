@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use super::claude::shared_temp;
 use super::config::NestConfig;
 use super::folders::folders_in;
-use super::isolation::escape;
+use super::isolation::{escape, merge};
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
 
@@ -102,7 +102,7 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     unwritable.push(nest.profile());
     unwritable.extend(own.iter().flat_map(|dir| started_in(dir)));
     unwritable.extend(common);
-    json!({
+    let mut walls = json!({
         "permissions": {
             "blockReadsOutsideWorkingDirectories": true,
             "blockWritesOutsideWorkingDirectories": true,
@@ -120,6 +120,19 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
                 "denyWrite": unwritable,
             },
         },
+    });
+    if let Some(sites) = &config.allow_net {
+        merge(&mut walls, only(sites));
+    }
+    walls
+}
+
+/// Of the sites, commands reach these. Claude's own tools go past the sandbox,
+/// to any site and to the search, and nothing but all of them can be shut.
+fn only(sites: &[String]) -> Value {
+    json!({
+        "permissions": { "deny": REACHING_OUT },
+        "sandbox": { "network": { "strictAllowlist": true, "allowedDomains": sites } },
     })
 }
 
@@ -229,12 +242,12 @@ pub fn keep_notes(settings: &mut Value, nest: &Nest, config: &NestConfig) {
 /// Lists gather, so what the base and the caller say could open a door in the
 /// walls. Of the sandbox they keep the sites it may reach and what is shut
 /// besides; of the permissions, whatever opens no other folder.
-pub fn tighten(settings: &mut Value) {
+pub fn tighten(settings: &mut Value, config: &NestConfig) {
     let Some(settings) = settings.as_object_mut() else {
         return;
     };
     if let Some(sandbox) = settings.get_mut("sandbox") {
-        *sandbox = kept_of_sandbox(sandbox);
+        *sandbox = kept_of_sandbox(sandbox, config);
     }
     if let Some(permissions) = settings
         .get_mut("permissions")
@@ -242,15 +255,24 @@ pub fn tighten(settings: &mut Value) {
     {
         permissions.remove("additionalDirectories");
         if let Some(allow) = permissions.get_mut("allow").and_then(Value::as_array_mut) {
-            allow.retain(|rule| !rule.as_str().is_some_and(opens_elsewhere));
+            let opens = |rule: &str| {
+                opens_elsewhere(rule) || config.allow_net.is_some() && reaches_out(rule)
+            };
+            allow.retain(|rule| !rule.as_str().is_some_and(opens));
         }
     }
 }
 
-const KEPT_OF_NETWORK: [&str; 3] = ["allowedDomains", "deniedDomains", "allowLocalBinding"];
+const REACHING_OUT: [&str; 2] = ["WebFetch", "WebSearch"];
+/// The last only where no sites were named.
+const KEPT_OF_NETWORK: [&str; 3] = ["deniedDomains", "allowLocalBinding", "allowedDomains"];
 const KEPT_OF_FILES: [&str; 2] = ["denyRead", "denyWrite"];
 
-fn kept_of_sandbox(sandbox: &Value) -> Value {
+fn kept_of_sandbox(sandbox: &Value, config: &NestConfig) -> Value {
+    let of_network = match config.allow_net {
+        Some(_) => &KEPT_OF_NETWORK[..2],
+        None => &KEPT_OF_NETWORK[..],
+    };
     let part = |name: &str, keys: &[&str]| -> Map<String, Value> {
         let part = sandbox.get(name).and_then(Value::as_object);
         part.into_iter()
@@ -260,10 +282,7 @@ fn kept_of_sandbox(sandbox: &Value) -> Value {
             .collect()
     };
     let mut kept = Map::new();
-    for (name, keys) in [
-        ("network", &KEPT_OF_NETWORK[..]),
-        ("filesystem", &KEPT_OF_FILES[..]),
-    ] {
+    for (name, keys) in [("network", of_network), ("filesystem", &KEPT_OF_FILES[..])] {
         let part = part(name, keys);
         if !part.is_empty() {
             kept.insert(name.into(), part.into());
@@ -281,6 +300,12 @@ const FILE_TOOLS: [&str; 7] = [
     "Read",
     "Write",
 ];
+
+/// A site such a rule allows is one that commands may reach too.
+fn reaches_out(rule: &str) -> bool {
+    let tool = rule.split('(').next().unwrap_or_default();
+    REACHING_OUT.contains(&tool.trim())
+}
 
 /// A file rule whose path leaves the folder: from the root, from home, or up.
 fn opens_elsewhere(rule: &str) -> bool {

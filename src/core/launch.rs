@@ -123,7 +123,7 @@ fn write_settings(
         isolation::merge(&mut settings, read_own_settings(&own, cwd)?);
     }
     if config.confine {
-        confine::tighten(&mut settings);
+        confine::tighten(&mut settings, config);
         confine::keep_notes(&mut settings, nest, config);
     }
     isolation::merge(&mut settings, isolation::settings(nest, config, paths));

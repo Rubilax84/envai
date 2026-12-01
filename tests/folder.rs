@@ -608,3 +608,26 @@ fn the_folders_to_edit_are_kept_only_when_there_are_some() {
     let json = serde_json::to_value(&config).unwrap();
     assert_eq!(serde_json::from_value::<NestConfig>(json).unwrap(), config);
 }
+
+#[test]
+fn the_sites_are_kept_only_when_they_were_named() {
+    let home = Path::new("/Users/x");
+    let mut config = NestConfig::default();
+    let json = serde_json::to_value(&config).unwrap();
+    assert!(json.get("allow_net").is_none());
+    assert_eq!(config.get(Key::AllowNet, home), "any");
+    for (raw, shown) in [
+        ("none", "none"),
+        ("b.org,a.org", "a.org,b.org"),
+        ("any", "any"),
+    ] {
+        config.set(Key::AllowNet, raw, home).unwrap();
+        assert_eq!(config.get(Key::AllowNet, home), shown);
+        let json = serde_json::to_value(&config).unwrap();
+        assert_eq!(json.get("allow_net").is_some(), shown != "any");
+        assert_eq!(serde_json::from_value::<NestConfig>(json).unwrap(), config);
+    }
+    config.set(Key::AllowNet, "none", home).unwrap();
+    assert!(config.set(Key::AllowNet, "*", home).is_err());
+    assert_eq!(config.get(Key::AllowNet, home), "none", "kept as it was");
+}
