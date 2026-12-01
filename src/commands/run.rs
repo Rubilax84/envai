@@ -21,14 +21,8 @@ pub fn exec(app: &App, profile: Option<&str>, args: &[OsString]) -> Result<()> {
     }
     let nest = app.target(profile)?;
     refuse_to_hold(app, &nest)?;
-    update::make_ready(app, &nest)?;
-    let mut launch = prepare(app, &nest, &app.cwd, args)?;
-    for name in &launch.shadowed {
-        eprintln!("envai: the folder's own {name} is used instead of the base's");
-    }
-    for name in &launch.missing {
-        eprintln!("envai: there is no MCP server {name} in this profile, it starts without");
-    }
+    let mut launch = ready(app, &nest, &app.cwd, args)?;
+    warn_of(&launch);
     Err(launch.command.exec()).context("cannot start Claude")
 }
 
@@ -64,15 +58,31 @@ fn refuse_to_hold(app: &App, nest: &Nest) -> Result<()> {
 /// A session, from which one comes back.
 pub fn session(app: &App, nest: &Nest, cwd: &Path) -> Result<ExitStatus> {
     refuse_to_hold(app, nest)?;
-    spawn(app, nest, cwd, &[])
+    let mut launch = ready(app, nest, cwd, &[])?;
+    warn_of(&launch);
+    launch.command.status().context("cannot start Claude")
+}
+
+/// What is not as the person set it.
+fn warn_of(launch: &Launch) {
+    for name in &launch.shadowed {
+        eprintln!("envai: the folder's own {name} is used instead of the base's");
+    }
+    for name in &launch.missing {
+        eprintln!("envai: there is no MCP server {name} in this profile, it starts without");
+    }
 }
 
 /// Runs the folder's Claude and comes back.
 pub fn spawn(app: &App, nest: &Nest, cwd: &Path, args: &[&str]) -> Result<ExitStatus> {
-    update::make_ready(app, nest)?;
     let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-    let mut launch = prepare(app, nest, cwd, &args)?;
+    let mut launch = ready(app, nest, cwd, &args)?;
     launch.command.status().context("cannot start Claude")
+}
+
+fn ready(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<Launch> {
+    update::make_ready(app, nest)?;
+    prepare(app, nest, cwd, args)
 }
 
 /// Where nobody asked for a profile of the folder's own, the folder is read

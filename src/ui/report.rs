@@ -9,7 +9,6 @@ use crate::core::fsutil::{pasteable, tilde};
 use crate::core::named;
 use crate::core::nest::Nest;
 use crate::core::registry::Record;
-
 use crate::core::typing::Typing;
 use crate::core::why::{Answer, Reason};
 
