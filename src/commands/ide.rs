@@ -75,7 +75,7 @@ pub fn set_up_those(app: &App) -> Result<String> {
         .find(|(name, said)| lacking.contains(name) && said != report::ide_set_up());
     match failed {
         Some((name, said)) => bail!("{name} {said}"),
-        None => Ok(format!("{}: reload its window", lacking.join(", "))),
+        None => Ok(format!("{} set up. Reload the window", lacking.join(", "))),
     }
 }
 
