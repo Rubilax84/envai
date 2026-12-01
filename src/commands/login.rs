@@ -5,6 +5,12 @@ use super::run::spawn;
 use crate::core::account;
 use crate::core::nest::Nest;
 
+pub fn run(app: &App, nest: &Nest) -> Result<()> {
+    sign_in(app, nest)?;
+    app.say_how_to_start(nest.root());
+    Ok(())
+}
+
 pub fn sign_in(app: &App, nest: &Nest) -> Result<()> {
     if !spawn(app, nest, nest.root(), &["auth", "login"])?.success() {
         bail!("Claude did not sign in. Try again with claude-nest login")

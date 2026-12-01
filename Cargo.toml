@@ -1,6 +1,6 @@
 [package]
 name = "claude-nest"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.89"
 description = "Install Claude Code into one folder, with a login, skills and rules that work only there"

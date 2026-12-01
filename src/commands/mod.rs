@@ -105,7 +105,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         None => show::list(&app, false),
         Some(Verb::Init(args)) => init::run(&app, args),
         Some(Verb::Run { args }) => run::exec(&app, &args),
-        Some(Verb::Login) => login::sign_in(&app, &app.here()?),
+        Some(Verb::Login) => login::run(&app, &app.here()?),
         Some(Verb::Logout) => login::sign_out(&app, &app.here()?),
         Some(Verb::Status { json }) => show::status(&app, json),
         Some(Verb::List { json }) => show::list(&app, json),

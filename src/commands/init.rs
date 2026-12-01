@@ -9,7 +9,7 @@ use crate::core::config::{Key, NestConfig};
 use crate::core::fsutil::tilde;
 use crate::core::isolation;
 use crate::core::nest::{Nest, checked_root};
-use crate::ui::{theme, wizard};
+use crate::ui::{report, theme, wizard};
 
 pub fn run(app: &App, args: InitArgs) -> Result<()> {
     let root = checked_root(args.folder.as_deref().unwrap_or(&app.cwd), &app.paths)?;
@@ -114,16 +114,9 @@ fn offer_hook(app: &App) -> Result<()> {
 }
 
 fn finish(app: &App, root: &Path, interactive: bool) -> Result<()> {
-    let hooked = app.shell().is_some_and(|shell| shell.is_hooked(app.home()));
-    let start = if hooked { "claude" } else { "claude-nest run" };
-    let message = format!(
-        "Start it in {} with {}",
-        tilde(root, app.home()),
-        theme::accent(start)
-    );
     match interactive {
-        true => cliclack::outro(message)?,
-        false => println!("{message}"),
+        true => cliclack::outro(report::start(root, app.shell(), app.home()))?,
+        false => app.say_how_to_start(root),
     }
     Ok(())
 }

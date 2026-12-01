@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use crate::core::install::{AnthropicSignature, Installer};
 use crate::core::nest::Nest;
@@ -8,6 +8,7 @@ use crate::core::paths::Paths;
 use crate::core::registry::{Record, RegistryStore};
 use crate::core::release::OfficialReleases;
 use crate::core::shell::Shell;
+use crate::ui::report;
 
 /// What every command works with, wired in one place.
 pub struct App {
@@ -32,8 +33,10 @@ impl App {
     /// The nest the person stands in.
     pub fn here(&self) -> Result<Nest> {
         let registry = self.store.load()?;
-        let found = registry.containing(&self.cwd).map(|(nest, _)| nest);
-        found.context("this folder has no nest. Run claude-nest init to install Claude into it")
+        match registry.containing(&self.cwd) {
+            Some((nest, _)) => Ok(nest),
+            None => bail!(report::no_nest(&registry.below(&self.cwd), self.home())),
+        }
     }
 
     pub fn record(&self, nest: &Nest) -> Result<Record> {
@@ -71,6 +74,13 @@ impl App {
         std::env::var("SHELL")
             .ok()
             .and_then(|raw| Shell::parse(&raw).ok())
+    }
+
+    pub fn say_how_to_start(&self, root: &Path) {
+        println!("{}", report::start(root, self.shell(), self.home()));
+        if let Some(warning) = report::without_hook(self.shell(), self.home()) {
+            println!("{warning}");
+        }
     }
 
     pub fn home(&self) -> &Path {

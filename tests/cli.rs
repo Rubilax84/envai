@@ -8,6 +8,7 @@ use std::process::{Command, Output, Stdio};
 
 use claude_nest::core::nest::Nest;
 use claude_nest::core::registry::{Record, RegistryStore};
+use claude_nest::core::shell::Shell;
 use serde_json::Value;
 use support::*;
 
@@ -131,6 +132,25 @@ fn outside_the_folder_there_is_nothing_to_run() {
 }
 
 #[test]
+fn above_the_folder_every_command_points_down_to_it() {
+    let cli = Cli::new();
+    for args in [&["login"][..], &["run"], &["status"], &["which"]] {
+        let output = cli.at(&cli.world.home.join("work"), args);
+        assert!(!output.status.success());
+        let said = String::from_utf8(output.stderr).unwrap();
+        assert!(said.contains("    cd ~/work/app\n"), "{args:?}: {said}");
+    }
+    let aside = cli.world.home.join("aside");
+    fs::create_dir(&aside).unwrap();
+    let said = String::from_utf8(cli.at(&aside, &["login"]).stderr).unwrap();
+    assert!(
+        !said.contains("cd ") && said.contains("claude-nest init"),
+        "{said}"
+    );
+    assert_eq!(cli.calls(), "", "nothing ran");
+}
+
+#[test]
 fn which_names_the_folder() {
     let cli = Cli::new();
     assert_eq!(
@@ -215,7 +235,18 @@ fn config_shows_changes_and_refuses() {
 #[test]
 fn login_and_logout_reach_the_folders_claude() {
     let cli = Cli::new();
-    assert!(cli.ok(&["login"]).contains("Signed in as me@example.com"));
+    let said = cli.ok(&["login"]);
+    assert!(said.contains("Signed in as me@example.com"), "{said}");
+    assert!(
+        said.contains("claude-nest run") && said.contains("your usual one"),
+        "{said}"
+    );
+    Shell::Zsh.add_hook(&cli.world.home).unwrap();
+    let said = cli.ok(&["login"]);
+    assert!(
+        said.ends_with("Start it in ~/work/app with claude\n"),
+        "{said}"
+    );
     cli.ok(&["logout"]);
     assert!(cli.calls().contains("auth login\n") && cli.calls().contains("auth logout\n"));
     fs::write(cli.nest.profile().join("stuck"), "").unwrap();
@@ -320,6 +351,7 @@ fn init_again_changes_the_settings_and_keeps_the_rest() {
     cli.ok(&["config", "inherit", "on"]);
     let said = cli.ok(&["init", "--yes", "--base", "~/base", "--confine"]);
     assert!(said.contains("claude-nest run"), "no hook yet: {said}");
+    assert!(said.contains("your usual one"), "{said}");
     let config = cli.record().unwrap().config;
     assert!(config.inherit && config.confine);
     assert_eq!(config.base, Some(cli.world.home.join("base")));

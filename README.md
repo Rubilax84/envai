@@ -62,6 +62,9 @@ the limits, installs Claude, offers to add the shell hook and signs you in.
 `init` takes `--base`, `--channel` and `--confine`; `--yes` asks nothing and
 `--no-login` leaves the sign-in for later.
 
+Without the hook, `claude` stays your usual one everywhere, the folder
+included: `claude-nest run` starts the folder's. `status` names its account.
+
 An IDE or a script that starts Claude by itself does not read the shell hook:
 give it `claude-nest run --` as the command. The Claude desktop app runs its
 own Claude and knows nothing of nests.

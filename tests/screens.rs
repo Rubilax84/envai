@@ -299,6 +299,40 @@ fn the_account_is_read_whatever_claude_adds_to_it() {
 }
 
 #[test]
+fn without_a_nest_the_way_to_the_nearest_is_shown() {
+    let home = Path::new(HOME);
+    let roots: Vec<PathBuf> = ["a", "b", "my c", "d", "e"].map(root).into();
+    let say = |n: usize| {
+        report::no_nest(
+            &roots[..n].iter().map(PathBuf::as_path).collect::<Vec<_>>(),
+            home,
+        )
+    };
+    assert_eq!(
+        say(0),
+        "this folder has no nest. Run claude-nest init to install Claude into it"
+    );
+    assert_eq!(
+        say(1),
+        "this folder has no nest. There is one below:\n    cd ~/work/a\n  Or run claude-nest init to install Claude here"
+    );
+    let three = say(3);
+    assert!(
+        three.contains("The nearest are below:\n    cd ~/work/a\n    cd ~/work/b\n"),
+        "{three}"
+    );
+    assert!(
+        three.contains("    cd '/Users/x/work/my c'\n  Or run"),
+        "{three}"
+    );
+    let five = say(5);
+    assert!(
+        five.contains("  and 2 more: claude-nest list\n") && !five.contains("work/d"),
+        "{five}"
+    );
+}
+
+#[test]
 fn reports_say_what_is_set() {
     let home = Path::new(HOME);
     let mut registry = Registry::default();

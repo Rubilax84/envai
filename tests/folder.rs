@@ -6,10 +6,11 @@ use std::path::Path;
 
 use claude_nest::core::config::{Key, NestConfig};
 use claude_nest::core::doctor::{Examined, Finding, Verdict, examine};
-use claude_nest::core::fsutil::{expand_home, tilde};
+use claude_nest::core::fsutil::{expand_home, pasteable, tilde};
 use claude_nest::core::nest::{Nest, checked_root};
 use claude_nest::core::registry::{Record, Registry, RegistryStore};
 use claude_nest::core::shell::Shell;
+use claude_nest::ui::report;
 use support::*;
 
 #[test]
@@ -95,6 +96,53 @@ fn the_innermost_registered_folder_wins_and_an_unregistered_one_is_nothing() {
     assert_eq!(find("/w/app/inner/x"), Some("/w/app/inner".into()));
     assert_eq!(find("/w/app2"), None);
     assert_eq!(find("/w"), None);
+}
+
+#[test]
+fn the_nests_below_come_nearest_first_and_only_living_ones() {
+    let world = World::new();
+    let dir = |name: &str| world.home.join(name);
+    let mut registry = Registry::default();
+    for name in ["w", "w/a/deep/er", "w/b/one", "w/z", "w-two/x", "w/gone"] {
+        fs::create_dir_all(dir(name)).unwrap();
+        registry.nests.insert(dir(name), Record::default());
+    }
+    fs::remove_dir(dir("w/gone")).unwrap();
+    assert_eq!(
+        registry.below(&dir("w")),
+        [dir("w/z"), dir("w/b/one"), dir("w/a/deep/er")]
+    );
+    assert!(
+        registry.below(&dir("w/z")).is_empty(),
+        "a nest is not below itself"
+    );
+}
+
+#[test]
+fn a_suggested_path_survives_the_shell() {
+    let home = Path::new("/Users/x");
+    for (path, shown) in [
+        ("/Users/x/work/app-1.0_b", "~/work/app-1.0_b"),
+        ("/Users/x", "~"),
+        ("/Users/x/проект", "~/проект"),
+        ("/opt/app", "/opt/app"),
+        ("/Users/x/my app", "'/Users/x/my app'"),
+        ("/Users/x/a~b", "'/Users/x/a~b'"),
+        ("/Users/x/$(id)", "'/Users/x/$(id)'"),
+        ("/Users/x/it's", r"'/Users/x/it'\''s'"),
+    ] {
+        assert_eq!(pasteable(Path::new(path), home), shown);
+    }
+    for path in ["/Users/x/it's; $(id) `x` \"q\" \\", "/opt/a b"] {
+        let command = format!("printf %s {}", pasteable(Path::new(path), home));
+        for shell in ["zsh", "bash"] {
+            let output = std::process::Command::new(shell)
+                .args(["-c", &command])
+                .output()
+                .unwrap();
+            assert_eq!(String::from_utf8(output.stdout).unwrap(), path, "{shell}");
+        }
+    }
 }
 
 #[test]
@@ -250,6 +298,42 @@ fn the_hook_is_added_once_and_keeps_the_file() {
     assert_eq!(Shell::parse("/opt/fish").unwrap(), Shell::Fish);
     assert!(Shell::parse("tcsh").is_err());
     assert!(Shell::parse("").is_err());
+}
+
+/// The line a person is told to paste is the one the hook is known by.
+#[test]
+fn until_the_shell_has_the_hook_the_person_is_told() {
+    let world = World::new();
+    let home = &world.home;
+    let root = home.join("work/app");
+    assert_eq!(
+        report::start(&root, None, home),
+        "Start it in ~/work/app with claude-nest run"
+    );
+    let said = report::without_hook(None, home).unwrap();
+    assert!(said.ends_with("your usual one"), "{said}");
+    for shell in [Shell::Zsh, Shell::Bash, Shell::Fish] {
+        assert!(report::start(&root, Some(shell), home).ends_with("with claude-nest run"));
+        let said = report::without_hook(Some(shell), home).unwrap();
+        let command = said.lines().nth(1).unwrap().trim();
+        let rc = shell.rc_file(home);
+        fs::create_dir_all(rc.parent().unwrap()).unwrap();
+        fs::write(&rc, "mine=1\n").unwrap();
+        let ran = std::process::Command::new("sh")
+            .args(["-c", command])
+            .env("HOME", home)
+            .status();
+        assert!(ran.unwrap().success(), "{command}");
+        assert!(
+            fs::read_to_string(&rc).unwrap().starts_with("mine=1\n"),
+            "{command}"
+        );
+        assert!(
+            report::without_hook(Some(shell), home).is_none(),
+            "{command}"
+        );
+        assert!(report::start(&root, Some(shell), home).ends_with("with claude"));
+    }
 }
 
 /// The real hook in a real shell, with stand-ins for both programs. The

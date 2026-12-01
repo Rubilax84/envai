@@ -54,6 +54,17 @@ pub fn expand_home(raw: &str, home: &Path) -> PathBuf {
     }
 }
 
+/// The path as it can be pasted into a shell. A name with a space or a quote
+/// in it is quoted whole, and `~` is spelled out: quotes would stop it.
+pub fn pasteable(path: &Path, home: &Path) -> String {
+    let short = tilde(path, home);
+    let plain = |c: char| c.is_alphanumeric() || "/._-~+,".contains(c);
+    if short.chars().all(plain) && !short.chars().skip(1).any(|c| c == '~') {
+        return short;
+    }
+    format!("'{}'", path.display().to_string().replace('\'', "'\\''"))
+}
+
 /// The way a person would write the path.
 pub fn tilde(path: &Path, home: &Path) -> String {
     match path.strip_prefix(home) {

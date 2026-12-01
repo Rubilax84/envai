@@ -34,6 +34,19 @@ impl Registry {
         dir.ancestors()
             .find_map(|root| self.nests.get(root).map(|record| (Nest::at(root), record)))
     }
+
+    /// The nests under `dir`, the nearest first. One whose folder was deleted
+    /// is of no help to somebody looking for a place to go.
+    pub fn below(&self, dir: &Path) -> Vec<&Path> {
+        let mut roots: Vec<&Path> = self
+            .nests
+            .keys()
+            .map(PathBuf::as_path)
+            .filter(|root| *root != dir && root.starts_with(dir) && root.is_dir())
+            .collect();
+        roots.sort_by_key(|root| root.components().count());
+        roots
+    }
 }
 
 pub struct RegistryStore {
