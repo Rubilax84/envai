@@ -152,6 +152,7 @@ the base disappears, Claude does not start without its requirements.
 | `allow-read` | none | extra folders readable while confined |
 | `allow-edit` | none | extra folders readable and writable while confined |
 | `allow-net` | any | sites its commands may reach while confined: `any`, `none`, or a list |
+| `allow-mcp` | any | MCP servers it takes while confined: `any`, `none`, or a list |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
 | `env` | none | `NAME=value` pairs for Claude |
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |
@@ -159,7 +160,8 @@ the base disappears, Claude does not start without its requirements.
 
 The `usual` channel follows the `claude` you have without envai. Lists are comma
 separated: `envai config allow-edit ~/work/api,~/work/web`. In the dashboard `f`
-gives folders without typing, `w` names the sites. `envai config` names the variables and hides their
+gives folders without typing, `w` names the sites
+and `m` the MCP servers. `envai config` names the variables and hides their
 values; `envai config env` tells them.
 
 ## How it works
@@ -230,7 +232,11 @@ profile gets no files.
   `allow-net`, commands reach the sites it names and no others: `github.com` is
   that one alone, `*.github.com` what is under it. WebFetch and WebSearch go past
   the sandbox, so they are off. Sites that the base, the project or your own
-  `--settings` allow do not count, those in the profile's own settings do. Memory and
+  `--settings` allow do not count, those in the profile's own settings do. With
+  `allow-mcp`, Claude is handed the servers it names, as you added them to the
+  profile, and looks for no others: not those of the project, of plugins or
+  agents, whatever they are called, nor your connectors and Chrome. An
+  `--mcp-config` you pass counts too. Memory and
   plans of a profile inside the folder are kept in `.envai/memory` and
   `.claude/plans`.
 
@@ -240,9 +246,9 @@ envai separates accounts and instructions. It is not a wall against you
 or against other programs: anyone who runs as your user can set
 `CLAUDE_CONFIG_DIR` by hand and use the login elsewhere. `confine` leans on
 Claude Code's own limits and its sandbox, and is as strong as they are.
-It limits what Claude does with files, not what Claude is connected to: MCP
-servers, the account's connectors and the programs that plugins, or a project
-you trusted, name as hooks run outside it. Commands can read what lies outside
+MCP servers run outside it, so do the programs that plugins, or a project you
+trusted, name as hooks: `allow-mcp` chooses the servers, the hooks are chosen by
+whom you trust. Commands can read what lies outside
 your home, such as `/etc` and `/Applications`. Unless `allow-net` names the sites,
 which ones Claude reaches is up to its own questions, and in `bypassPermissions`
 it asks none.

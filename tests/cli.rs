@@ -1435,3 +1435,34 @@ fn a_newer_envai_is_named_beside_the_list() {
         "{said}"
     );
 }
+
+#[test]
+fn only_a_server_the_profile_has_can_be_named() {
+    let cli = Cli::new();
+    let client = cli.made("client");
+    let config = |value: &str| cli.run("w", &["config", "--profile", "client", "allow-mcp", value]);
+    let (ok, said) = config("git");
+    assert!(
+        !ok && said.contains("no MCP server git") && said.contains("has none"),
+        "{said}"
+    );
+    let account = r#"{"mcpServers": {"git": {"command": "x"}, "db": {"command": "y"}}}"#;
+    fs::write(client.profile().join(".claude.json"), account).unwrap();
+    let (ok, said) = config("git,gone");
+    assert!(
+        !ok && said.contains("server gone") && said.contains("has db, git"),
+        "{said}"
+    );
+    for value in ["git", "git,db", "none", "any"] {
+        let (ok, said) = config(value);
+        assert!(ok, "{said}");
+    }
+    assert!(config("git").0);
+    let confine = |value: &str| cli.run("w", &["config", "--profile", "client", "confine", value]);
+    fs::write(client.profile().join(".claude.json"), "{}").unwrap();
+    assert!(confine("on").0, "what was named before is in nobody's way");
+    let (ok, said) = cli.run("w", &["run", "--profile", "client", "where"]);
+    assert!(ok && said.contains("no MCP server git"), "{said}");
+    let there = Nest::on_profile(&cli.dir("w"), &client.profile(), &cli.world.paths);
+    fs::remove_dir(passing(&there)).expect("its place in /tmp");
+}

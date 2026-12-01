@@ -7,6 +7,7 @@ use crate::core::folders::Folders;
 use crate::core::fsutil::tilde;
 use crate::core::isolation;
 use crate::core::nest::Nest;
+use crate::core::servers;
 use crate::ui::report;
 
 pub fn run(app: &App, nest: Nest, key: Option<String>, value: Option<String>) -> Result<()> {
@@ -51,12 +52,32 @@ fn keep(app: &App, nest: &Nest, config: NestConfig) -> Result<NestConfig> {
     if config.allow_edit != app.record(nest)?.config.allow_edit {
         refuse_doors(app, nest, &config)?;
     }
+    if config.allow_mcp != app.record(nest)?.config.allow_mcp {
+        refuse_unknown(app, nest, &config)?;
+    }
     let kept = config.clone();
     app.change(nest, |record| {
         record.config = kept;
         Ok(())
     })?;
     Ok(config)
+}
+
+fn refuse_unknown(app: &App, nest: &Nest, config: &NestConfig) -> Result<()> {
+    let known = servers::known(&nest.profile(), &app.paths);
+    let mut named = config.allow_mcp.iter().flatten();
+    let Some(unknown) = named.find(|name| !known.contains(*name)) else {
+        return Ok(());
+    };
+    let known: Vec<_> = known.into_iter().collect();
+    let has = match known.is_empty() {
+        true => "none".into(),
+        false => known.join(", "),
+    };
+    bail!(
+        "there is no MCP server {unknown} in this profile, which has {has}. \
+         Add one with claude mcp add -s user"
+    )
 }
 
 /// Asked again at every start: a profile may have come into a folder since it

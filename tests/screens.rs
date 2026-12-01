@@ -1169,3 +1169,46 @@ fn sites_are_typed_and_shown_while_confined() {
     assert_eq!(usual.press(Char('w')), None);
     assert_eq!(usual.mode, Mode::Browse);
 }
+
+#[test]
+fn servers_are_typed_and_shown_while_confined() {
+    let with = |confine: bool, allow_mcp: Option<Vec<String>>| {
+        let mut board = on("work");
+        let config = NestConfig {
+            confine,
+            allow_mcp,
+            ..Default::default()
+        };
+        let selected = board.selected;
+        board.profiles[selected].record = Some(Record {
+            config,
+            installed: None,
+        });
+        board
+    };
+    for (servers, shown, typed) in [
+        (None, "MCP       any", "any"),
+        (Some(vec![]), "MCP       none", "none"),
+        (
+            Some(vec!["db".into(), "git".into()]),
+            "MCP       only db, git",
+            "db,git",
+        ),
+    ] {
+        let mut board = with(true, servers.clone());
+        let page = screen(&board, 110, 30);
+        assert!(page.contains(shown) && page.contains("m mcp"), "{page}");
+        assert!(page.contains(report::meaning("MCP").unwrap()), "{page}");
+        assert!(!screen(&with(false, servers), 110, 30).contains("MCP"));
+        assert_eq!(board.press(Char('m')), None);
+        assert_eq!(board.mode, Mode::Type(Field::Servers, typed.into()));
+        let dialog = screen(&board, 110, 30);
+        assert!(
+            dialog.contains("MCP servers of work while confined"),
+            "{dialog}"
+        );
+        let saved = Action::Servers(home("work"), typed.into());
+        assert_eq!(board.press(Enter), Some(saved));
+    }
+    assert_eq!(on("main").press(Char('m')), None);
+}

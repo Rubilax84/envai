@@ -100,6 +100,7 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Base(..)
             | Action::Give(..)
             | Action::Sites(..)
+            | Action::Servers(..)
     )
 }
 
@@ -160,6 +161,10 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         }
         Action::Sites(home, sites) => {
             let after = config::set(app, &nest(app, home)?, Key::AllowNet, sites)?;
+            Ok(counts_from(&after))
+        }
+        Action::Servers(home, servers) => {
+            let after = config::set(app, &nest(app, home)?, Key::AllowMcp, servers)?;
             Ok(counts_from(&after))
         }
         Action::Upgrade => upgrade::become_newer(app),

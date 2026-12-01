@@ -124,6 +124,9 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     if let Some(sites) = &config.allow_net {
         merge(&mut walls, only(sites));
     }
+    if config.allow_mcp.is_some() {
+        merge(&mut walls, json!({ "disableClaudeAiConnectors": true }));
+    }
     walls
 }
 

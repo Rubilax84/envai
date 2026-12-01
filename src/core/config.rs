@@ -6,8 +6,10 @@ use serde::{Deserialize, Serialize};
 
 use super::confine::can_hold;
 use super::fsutil::{expand_home, tilde};
+use super::named::{self, Named};
 use super::release::Channel;
-use super::sites::{self, Sites};
+use super::servers;
+use super::sites;
 
 /// What a person can set for one folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,7 +22,9 @@ pub struct NestConfig {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub allow_edit: Vec<PathBuf>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub allow_net: Sites,
+    pub allow_net: Named,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow_mcp: Named,
     pub inherit: bool,
     pub env: BTreeMap<String, String>,
     pub env_keep: Vec<String>,
@@ -36,6 +40,7 @@ impl Default for NestConfig {
             allow_read: Vec::new(),
             allow_edit: Vec::new(),
             allow_net: None,
+            allow_mcp: None,
             inherit: false,
             env: BTreeMap::new(),
             env_keep: Vec::new(),
@@ -52,6 +57,7 @@ pub enum Key {
     AllowRead,
     AllowEdit,
     AllowNet,
+    AllowMcp,
     Inherit,
     Env,
     EnvKeep,
@@ -59,13 +65,14 @@ pub enum Key {
 }
 
 impl Key {
-    pub const ALL: [Key; 10] = [
+    pub const ALL: [Key; 11] = [
         Key::Base,
         Key::Channel,
         Key::Confine,
         Key::AllowRead,
         Key::AllowEdit,
         Key::AllowNet,
+        Key::AllowMcp,
         Key::Inherit,
         Key::Env,
         Key::EnvKeep,
@@ -80,6 +87,7 @@ impl Key {
             Key::AllowRead => "allow-read",
             Key::AllowEdit => "allow-edit",
             Key::AllowNet => "allow-net",
+            Key::AllowMcp => "allow-mcp",
             Key::Inherit => "inherit",
             Key::Env => "env",
             Key::EnvKeep => "env-keep",
@@ -95,6 +103,7 @@ impl Key {
             Key::AllowRead => "extra folders readable while confined, comma separated",
             Key::AllowEdit => "extra folders it may change while confined, comma separated",
             Key::AllowNet => "sites it may reach while confined: any, none, or a list",
+            Key::AllowMcp => "MCP servers it takes while confined: any, none, or a list",
             Key::Inherit => "read CLAUDE.md of the parent folders too",
             Key::Env => "NAME=value pairs for Claude, comma separated",
             Key::EnvKeep => "ANTHROPIC_* and CLAUDE_* variables let through",
@@ -130,7 +139,8 @@ impl NestConfig {
             Key::Confine => on_off(self.confine).into(),
             Key::AllowRead => join(self.allow_read.iter().map(|path| tilde(path, home))),
             Key::AllowEdit => join(self.allow_edit.iter().map(|path| tilde(path, home))),
-            Key::AllowNet => sites::show(&self.allow_net),
+            Key::AllowNet => named::show(&self.allow_net),
+            Key::AllowMcp => named::show(&self.allow_mcp),
             Key::Inherit => on_off(self.inherit).into(),
             Key::Env => join(
                 self.env
@@ -178,7 +188,8 @@ impl NestConfig {
                     .map(|item| editable_dir(item, home))
                     .collect::<Result<_>>()?;
             }
-            Key::AllowNet => self.allow_net = sites::parse(raw)?,
+            Key::AllowNet => self.allow_net = named::parse(raw, sites::checked)?,
+            Key::AllowMcp => self.allow_mcp = named::parse(raw, servers::checked)?,
             Key::Inherit => self.inherit = parse_bool(raw)?,
             Key::Env => self.env = split(raw).map(parse_env).collect::<Result<_>>()?,
             Key::EnvKeep => {

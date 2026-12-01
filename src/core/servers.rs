@@ -1,0 +1,105 @@
+//! The MCP servers a confined Claude takes along. They run outside its walls.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result, bail};
+use serde_json::{Map, Value, json};
+
+use super::claude::account_file;
+use super::config::NestConfig;
+use super::fsutil::{private_dir, write_atomic};
+use super::launch::short_hash;
+use super::nest::Nest;
+use super::paths::Paths;
+
+const SERVERS: &str = "mcpServers";
+const PROJECTS: &str = "projects";
+
+pub fn checked(name: &str) -> Result<String> {
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    if !name.chars().all(plain) {
+        bail!("'{name}' is not the name of an MCP server")
+    }
+    Ok(name.into())
+}
+
+/// What Claude is told instead of looking for servers by itself.
+#[derive(Debug, Default)]
+pub struct Taken {
+    pub args: Vec<String>,
+    pub missing: Vec<String>,
+}
+
+/// Claude goes by the name alone, and a project may have a server under any
+/// name. So it is given the servers themselves, as the person added them to the
+/// profile, and looks for no others.
+pub fn take(nest: &Nest, config: &NestConfig, paths: &Paths, cwd: &Path) -> Result<Taken> {
+    let Some(named) = config.allow_mcp.as_ref().filter(|_| config.confine) else {
+        return Ok(Taken::default());
+    };
+    let account = read(&nest.profile(), paths);
+    let mut servers = Map::new();
+    let mut taken = Taken {
+        args: ["--no-chrome", "--strict-mcp-config"]
+            .map(String::from)
+            .into(),
+        ..Default::default()
+    };
+    for name in named {
+        match find(&account, name, cwd) {
+            Some(server) => {
+                servers.insert(name.clone(), server.clone());
+            }
+            None => taken.missing.push(name.clone()),
+        }
+    }
+    if !servers.is_empty() {
+        let file = keep(nest, servers)?;
+        taken.args.push(format!("--mcp-config={file}"));
+    }
+    Ok(taken)
+}
+
+/// What can be named: the servers of the profile, in whatever folder.
+pub fn known(profile: &Path, paths: &Paths) -> BTreeSet<String> {
+    let account = read(profile, paths);
+    let projects = account.get(PROJECTS).and_then(Value::as_object);
+    let places = projects.into_iter().flat_map(Map::values).chain([&account]);
+    let servers = places.filter_map(|place| place.get(SERVERS)?.as_object());
+    servers.flat_map(Map::keys).cloned().collect()
+}
+
+/// Named for the folder or one above it, or else for the whole profile.
+fn find<'a>(account: &'a Value, name: &str, cwd: &Path) -> Option<&'a Value> {
+    let of = |place: &'a Value| place.get(SERVERS)?.get(name);
+    let projects = account.get(PROJECTS);
+    let mut above = cwd
+        .ancestors()
+        .filter_map(|dir| projects?.get(dir.to_str()?));
+    above.find_map(of).or_else(|| of(account))
+}
+
+/// A server may be known by a token: the file is the profile's own, as the one
+/// it was read from.
+fn keep(nest: &Nest, servers: Map<String, Value>) -> Result<String> {
+    let dir = nest.settings_dir();
+    private_dir(&dir)?;
+    let folder = short_hash(nest.root().as_os_str().as_encoded_bytes());
+    let file = dir.join(format!("mcp-{folder}.json"));
+    write_atomic(
+        &file,
+        &serde_json::to_vec_pretty(&json!({ SERVERS: servers }))?,
+    )?;
+    let file = file.to_str().context("the profile's path is not text")?;
+    Ok(file.into())
+}
+
+fn read(profile: &Path, paths: &Paths) -> Value {
+    let file = fs::read(account_file(profile, &paths.home));
+    let account = file
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+    account.unwrap_or_default()
+}

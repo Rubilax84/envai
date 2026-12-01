@@ -14,9 +14,9 @@ use ratatui::crossterm::event::KeyCode;
 
 use crate::core::folders::Folders;
 use crate::core::fsutil::tilde;
+use crate::core::named;
 use crate::core::profile::{Kind, Link, Profile};
 use crate::core::release::Version;
-use crate::core::sites;
 use crate::ui::listing::Starts;
 use picker::Picked;
 pub use picker::Picker;
@@ -31,6 +31,14 @@ pub enum Field {
     NewProfile,
     Base,
     Sites,
+    Servers,
+}
+
+impl Field {
+    /// A name is not made of nothing.
+    fn is_a_name(self) -> bool {
+        matches!(self, Self::Name | Self::NewProfile)
+    }
 }
 
 /// What is done only after a yes: a person would have to sign in again.
@@ -65,6 +73,7 @@ pub enum Action {
     Base(PathBuf, String),
     Give(PathBuf, Folders),
     Sites(PathBuf, String),
+    Servers(PathBuf, String),
     Doctor(PathBuf),
     Remove(PathBuf),
     Add(String),
@@ -226,8 +235,13 @@ impl Dashboard {
                 None
             }
             KeyCode::Char('w') => {
-                let sites = config.map(|config| sites::show(&config.allow_net));
+                let sites = config.map(|config| named::show(&config.allow_net));
                 self.mode = Mode::Type(Field::Sites, sites.unwrap_or_default());
+                None
+            }
+            KeyCode::Char('m') => {
+                let servers = config.map(|config| named::show(&config.allow_mcp));
+                self.mode = Mode::Type(Field::Servers, servers.unwrap_or_default());
                 None
             }
             KeyCode::Char('x') if matches!(profile.kind, Kind::Made | Kind::Own) => {
@@ -241,7 +255,7 @@ impl Dashboard {
     fn type_in(&mut self, key: KeyCode, field: Field, mut text: String) -> Option<Action> {
         match key {
             KeyCode::Esc => return None,
-            KeyCode::Enter if !matches!(field, Field::Base | Field::Sites) && text.is_empty() => {}
+            KeyCode::Enter if field.is_a_name() && text.is_empty() => {}
             KeyCode::Enter => return self.typed(field, text),
             KeyCode::Backspace => {
                 text.pop();
@@ -262,6 +276,7 @@ impl Dashboard {
         match field {
             Field::Name if text == profile.name => None,
             Field::Name => Some(Action::Rename(home, text)),
+            Field::Servers => Some(Action::Servers(home, text)),
             Field::Sites => Some(Action::Sites(home, text)),
             Field::Base | Field::NewProfile => Some(Action::Base(home, text)),
         }

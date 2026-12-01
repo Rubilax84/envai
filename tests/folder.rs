@@ -631,3 +631,22 @@ fn the_sites_are_kept_only_when_they_were_named() {
     assert!(config.set(Key::AllowNet, "*", home).is_err());
     assert_eq!(config.get(Key::AllowNet, home), "none", "kept as it was");
 }
+
+#[test]
+fn the_servers_are_kept_only_when_they_were_named() {
+    let home = Path::new("/Users/x");
+    let mut config = NestConfig::default();
+    let json = serde_json::to_value(&config).unwrap();
+    assert!(json.get("allow_mcp").is_none());
+    assert_eq!(config.get(Key::AllowMcp, home), "any");
+    for (raw, shown) in [("none", "none"), ("b,a", "a,b"), ("any", "any")] {
+        config.set(Key::AllowMcp, raw, home).unwrap();
+        assert_eq!(config.get(Key::AllowMcp, home), shown);
+        let json = serde_json::to_value(&config).unwrap();
+        assert_eq!(json.get("allow_mcp").is_some(), shown != "any");
+        assert_eq!(serde_json::from_value::<NestConfig>(json).unwrap(), config);
+    }
+    config.set(Key::AllowMcp, "none", home).unwrap();
+    assert!(config.set(Key::AllowMcp, "*", home).is_err());
+    assert_eq!(config.get(Key::AllowMcp, home), "none", "kept as it was");
+}

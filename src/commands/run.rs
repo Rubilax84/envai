@@ -26,6 +26,9 @@ pub fn exec(app: &App, profile: Option<&str>, args: &[OsString]) -> Result<()> {
     for name in &launch.shadowed {
         eprintln!("envai: the folder's own {name} is used instead of the base's");
     }
+    for name in &launch.missing {
+        eprintln!("envai: there is no MCP server {name} in this profile, it starts without");
+    }
     Err(launch.command.exec()).context("cannot start Claude")
 }
 

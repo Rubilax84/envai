@@ -5,9 +5,10 @@ use crate::core::base::BaseContents;
 use crate::core::config::{Key, NestConfig};
 use crate::core::doctor::{Finding, Verdict};
 use crate::core::fsutil::{pasteable, tilde};
+use crate::core::named;
 use crate::core::nest::Nest;
 use crate::core::registry::Record;
-use crate::core::sites;
+
 use crate::core::typing::Typing;
 
 use super::theme::{accent, bad, dim, good};
@@ -48,7 +49,8 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
         facts.extend(given(config, home));
     }
     if config.confine {
-        facts.push(("Sites", sites(config)));
+        facts.push(("Sites", named::told(&config.allow_net)));
+        facts.push(("MCP", named::told(&config.allow_mcp)));
     }
     facts.push(("Parents", parents(config).into()));
     facts
@@ -56,7 +58,7 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
 
 /// What a setting is for, to a person who sees its name for the first time.
 pub fn meaning(label: &str) -> Option<&'static str> {
-    const MEANINGS: [(&str, &str); 5] = [
+    const MEANINGS: [(&str, &str); 6] = [
         (
             "Claude",
             "The version it runs. Usual is the one outside envai.",
@@ -64,6 +66,10 @@ pub fn meaning(label: &str) -> Option<&'static str> {
         ("Base", "A folder of skills and rules that profiles share."),
         ("Files", "What Claude may read and change."),
         ("Sites", "What its commands may reach on the network."),
+        (
+            "MCP",
+            "The servers it takes along. They run outside the limits.",
+        ),
         ("Parents", "CLAUDE.md files of the folders above."),
     ];
     let found = MEANINGS.iter().find(|(of, _)| *of == label);
@@ -94,13 +100,6 @@ pub fn files(config: &NestConfig) -> String {
         None => "only this folder".into(),
         Some(last) if parts.is_empty() => format!("only this folder and {last}"),
         Some(last) => format!("only this folder, {} and {last}", parts.join(", ")),
-    }
-}
-
-fn sites(config: &NestConfig) -> String {
-    match &config.allow_net {
-        Some(sites) if !sites.is_empty() => format!("only {}", sites.join(", ")),
-        sites => sites::show(sites),
     }
 }
 

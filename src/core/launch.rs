@@ -17,11 +17,14 @@ use super::isolation;
 use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::Record;
+use super::servers;
 
 /// Everything checked and ready to run.
 pub struct Launch {
     pub command: Command,
     pub shadowed: Vec<String>,
+    /// MCP servers that were named and are not there.
+    pub missing: Vec<String>,
     /// Set when the binary was restored from a backup and its stamp has to
     /// be remembered anew.
     pub moved: Option<Stamp>,
@@ -76,6 +79,8 @@ pub fn prepare(
     if let Some(sources) = isolation::sources(cwd, paths) {
         command.arg("--setting-sources").arg(sources);
     }
+    let taken = servers::take(nest, &record.config, paths, cwd)?;
+    command.args(taken.args);
     command.args(rest);
     command.current_dir(cwd);
     apply_env(&mut command, nest, &record.config, outer_env);
@@ -87,6 +92,7 @@ pub fn prepare(
     Ok(Launch {
         command,
         shadowed,
+        missing: taken.missing,
         moved,
     })
 }
@@ -208,7 +214,7 @@ pub fn passes(name: &OsStr, keep: &[String]) -> bool {
     !of_claude || keep.iter().any(|kept| *kept == name)
 }
 
-fn short_hash(bytes: &[u8]) -> String {
+pub(super) fn short_hash(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     hex::encode(&Sha256::digest(bytes)[..8])
 }

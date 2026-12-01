@@ -1,4 +1,9 @@
-use envai::core::sites::{parse, show};
+use envai::core::named::{Named, parse as any_parse, show};
+use envai::core::sites::checked;
+
+fn parse(raw: &str) -> anyhow::Result<Named> {
+    any_parse(raw, checked)
+}
 
 #[test]
 fn sites_are_named_or_all_or_none() {
