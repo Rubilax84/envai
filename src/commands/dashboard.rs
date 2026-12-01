@@ -79,7 +79,12 @@ fn next_action(board: &mut Dashboard) -> Result<Option<Action>> {
 fn takes_terminal(action: &Action) -> bool {
     !matches!(
         action,
-        Action::Quit | Action::Unuse | Action::Rename(..) | Action::Confine(..) | Action::Base(..)
+        Action::Quit
+            | Action::Unuse
+            | Action::Rename(..)
+            | Action::Confine(..)
+            | Action::Base(..)
+            | Action::Give(..)
     )
 }
 
@@ -125,6 +130,13 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         Action::Base(home, base) => {
             config::set(app, &nest(app, home)?, Key::Base, base)?;
             Ok(NEXT_START.into())
+        }
+        Action::Give(home, folders) => {
+            let after = config::give(app, &nest(app, home)?, folders.clone())?;
+            Ok(match after.confine {
+                true => NEXT_START.into(),
+                false => "Kept. It counts once confine is on: press c".into(),
+            })
         }
         Action::Doctor(home) => {
             let outcome = doctor::run(app, &nest(app, home)?);

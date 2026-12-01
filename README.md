@@ -155,8 +155,9 @@ the base disappears, Claude does not start without its requirements.
 | `args` | none | arguments added to every launch |
 
 The `usual` channel follows the `claude` you have without envai. Lists are comma
-separated: `envai config allow-edit ~/work/api,~/work/web`. `envai config` names the
-variables and hides their values; `envai config env` tells them.
+separated: `envai config allow-edit ~/work/api,~/work/web`. In the dashboard `f`
+gives folders without typing. `envai config` names the variables and hides their
+values; `envai config env` tells them.
 
 ## How it works
 

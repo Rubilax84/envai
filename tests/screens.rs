@@ -963,6 +963,26 @@ fn what_a_profile_may_touch_is_told_as_it_is() {
         edit(true, &["/a"], &["/b", "/c"]),
         "only this folder, the base, 2 to edit and 1 to read"
     );
+    let named = |confine: bool| {
+        let record = Record {
+            config: NestConfig {
+                allow_read: vec![root("docs")],
+                allow_edit: vec![root("shop"), root("api")],
+                confine,
+                ..Default::default()
+            },
+            installed: None,
+        };
+        let facts = report::settings_facts(&record, Path::new(HOME));
+        let names = facts.into_iter().filter(|fact| fact.0.is_empty());
+        names.map(|fact| fact.1).collect::<Vec<_>>()
+    };
+    let each = ["edit ~/work/shop", "edit ~/work/api", "read ~/work/docs"];
+    assert_eq!(named(true), each);
+    assert!(
+        named(false).is_empty(),
+        "nothing is shut, so nothing is opened"
+    );
     let facts = told(false, &[], false);
     assert!(facts.contains(&("Base", "none".into())));
     assert!(facts.contains(&("Parents", "not read".into())));

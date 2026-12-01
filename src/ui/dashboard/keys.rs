@@ -4,10 +4,17 @@
 use ratatui::style::Stylize;
 use ratatui::text::{Line, Span, Text};
 
-use super::Dashboard;
 use super::view::straw;
+use super::{Dashboard, Mode};
 use crate::core::profile::Kind;
 
+const PICKING: [(&str, &str); 5] = [
+    ("space", "edit, read or neither"),
+    ("→", "look inside"),
+    ("←", "go up"),
+    ("enter", "save"),
+    ("esc", "cancel"),
+];
 const COMMON: [(&str, &str); 3] = [("n", "new profile"), ("o", "own login here"), ("q", "quit")];
 
 impl Dashboard {
@@ -19,7 +26,11 @@ impl Dashboard {
             .into_iter()
             .map(|pair| (pair, self.colour()));
         let common = COMMON.into_iter().map(|pair| (pair, straw()));
-        for ((key, what), colour) in keys.chain(common) {
+        let keys: Vec<_> = match self.mode {
+            Mode::Pick(_) => PICKING.map(|pair| (pair, self.colour())).into(),
+            _ => keys.chain(common).collect(),
+        };
+        for ((key, what), colour) in keys {
             let pair = [
                 format!(" {key}").fg(colour).bold(),
                 format!(" {what}  ").dim(),
@@ -60,6 +71,7 @@ impl Dashboard {
                 ("l", login),
                 ("b", "base"),
                 ("c", "confine"),
+                ("f", "folders"),
                 ("v", "update"),
                 ("d", "doctor"),
             ]);

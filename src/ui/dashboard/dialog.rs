@@ -7,7 +7,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph};
 
 use super::view::{clay, straw, tail};
-use super::{Dashboard, Field, Mode, Question};
+use super::{Dashboard, Field, Mode, Question, picker_view};
 
 const WIDTH: u16 = 60;
 const HEIGHT: u16 = 5;
@@ -22,6 +22,10 @@ impl Dashboard {
         let area = centred(body, WIDTH, HEIGHT);
         let (title, line, hint, colour) = match &self.mode {
             Mode::Browse => return,
+            Mode::Pick(picker) => {
+                let around = self.around(&name);
+                return picker_view::draw(picker, &around, frame, body);
+            }
             Mode::Confirm(question) => {
                 let (title, means, hint) = asked(*question, &name);
                 (title, Line::from(means), hint, clay())
@@ -45,6 +49,19 @@ impl Dashboard {
         let text = vec![line, Line::raw(""), Line::from(hint.dim())];
         frame.render_widget(Clear, area);
         frame.render_widget(Paragraph::new(text).block(block), area);
+    }
+}
+
+impl Dashboard {
+    fn around<'a>(&'a self, name: &'a str) -> picker_view::Around<'a> {
+        let record = self.current().and_then(|profile| profile.record.as_ref());
+        picker_view::Around {
+            name,
+            colour: self.colour(),
+            here: &self.here.dir,
+            home: &self.home,
+            confined: record.is_some_and(|record| record.config.confine),
+        }
     }
 }
 
@@ -77,7 +94,7 @@ fn wanted(field: Field, name: &str) -> (String, &'static str) {
     }
 }
 
-fn centred(area: Rect, width: u16, height: u16) -> Rect {
+pub(super) fn centred(area: Rect, width: u16, height: u16) -> Rect {
     let [row] = Layout::vertical([Constraint::Length(height)])
         .flex(Flex::Center)
         .areas(area);

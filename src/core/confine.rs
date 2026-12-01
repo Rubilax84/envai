@@ -10,6 +10,7 @@ use sha2::{Digest, Sha256};
 
 use super::claude::shared_temp;
 use super::config::NestConfig;
+use super::folders::folders_in;
 use super::isolation::escape;
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
@@ -140,15 +141,6 @@ fn besides(open: &Path, own: &[&Path]) -> Vec<PathBuf> {
     }
     let inside = folders_in(open).into_iter();
     inside.flat_map(|dir| besides(&dir, own)).collect()
-}
-
-/// Not the links: what they lead to may lie anywhere.
-fn folders_in(dir: &Path) -> Vec<PathBuf> {
-    let entries = fs::read_dir(dir).into_iter().flatten().flatten();
-    let folders = entries.filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()));
-    let mut folders: Vec<_> = folders.map(|entry| entry.path()).collect();
-    folders.sort();
-    folders
 }
 
 /// Around the home folder there are no walls: everything is inside.

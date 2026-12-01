@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::core::account::Account;
 use crate::core::base::BaseContents;
@@ -43,6 +43,9 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
         facts.push(("", BaseContents::read(base).summary()));
     }
     facts.push(("Files", files(config)));
+    if config.confine {
+        facts.extend(given(config, home));
+    }
     facts.push(("Parents", parents(config).into()));
     facts
 }
@@ -87,6 +90,18 @@ pub fn files(config: &NestConfig) -> String {
         Some(last) if parts.is_empty() => format!("only this folder and {last}"),
         Some(last) => format!("only this folder, {} and {last}", parts.join(", ")),
     }
+}
+
+fn given(config: &NestConfig, home: &Path) -> Vec<(&'static str, String)> {
+    let told = |what: &str, dirs: &[PathBuf]| -> Vec<_> {
+        let names = dirs.iter().map(|dir| tilde(dir, home));
+        names.map(|name| ("", format!("{what} {name}"))).collect()
+    };
+    let read = told("read", &config.allow_read);
+    told("edit", &config.allow_edit)
+        .into_iter()
+        .chain(read)
+        .collect()
 }
 
 pub fn parents(config: &NestConfig) -> &'static str {

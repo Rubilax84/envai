@@ -3,6 +3,8 @@
 mod details;
 mod dialog;
 mod keys;
+mod picker;
+mod picker_view;
 mod view;
 
 use std::cell::Cell;
@@ -10,9 +12,12 @@ use std::path::{Path, PathBuf};
 
 use ratatui::crossterm::event::KeyCode;
 
+use crate::core::folders::Folders;
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Link, Profile};
 use crate::ui::listing::Starts;
+use picker::Picked;
+pub use picker::Picker;
 
 /// Lines a page key moves the details by.
 const PAGE: u16 = 5;
@@ -37,6 +42,7 @@ pub enum Mode {
     Browse,
     Type(Field, String),
     Confirm(Question),
+    Pick(Picker),
 }
 
 /// What the person asked for; the command carries it out. A profile is
@@ -54,6 +60,7 @@ pub enum Action {
     Update(PathBuf),
     Confine(PathBuf, bool),
     Base(PathBuf, String),
+    Give(PathBuf, Folders),
     Doctor(PathBuf),
     Remove(PathBuf),
     Add(String),
@@ -108,6 +115,7 @@ impl Dashboard {
             Mode::Browse => self.browse(key),
             Mode::Type(field, text) => self.type_in(key, field, text),
             Mode::Confirm(question) => self.confirm(question, key),
+            Mode::Pick(picker) => self.pick(picker, key),
         }
     }
 
@@ -196,6 +204,11 @@ impl Dashboard {
                 let on = config.is_some_and(|config| config.confine);
                 Some(Action::Confine(home, !on))
             }
+            KeyCode::Char('f') => {
+                let folders = config.map(Folders::of).unwrap_or_default();
+                self.mode = Mode::Pick(Picker::new(folders, &self.here.dir, &self.home));
+                None
+            }
             KeyCode::Char('b') => {
                 let base = config.and_then(|config| config.base.as_ref());
                 let base = base.map(|path| tilde(path, &self.home));
@@ -236,6 +249,18 @@ impl Dashboard {
             Field::Name => Some(Action::Rename(home, text)),
             Field::Base | Field::NewProfile => Some(Action::Base(home, text)),
         }
+    }
+
+    fn pick(&mut self, picker: Picker, key: KeyCode) -> Option<Action> {
+        match picker.press(key) {
+            Picked::Going(picker) => self.mode = Mode::Pick(picker),
+            Picked::Kept(folders) => {
+                let home = self.current()?.home.clone();
+                return Some(Action::Give(home, folders));
+            }
+            Picked::Dropped => {}
+        }
+        None
     }
 
     fn confirm(&self, question: Question, key: KeyCode) -> Option<Action> {

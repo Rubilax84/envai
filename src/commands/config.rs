@@ -3,6 +3,7 @@ use anyhow::Result;
 use super::app::App;
 use crate::core::base;
 use crate::core::config::{Key, NestConfig};
+use crate::core::folders::Folders;
 use crate::core::isolation;
 use crate::core::nest::Nest;
 use crate::ui::report;
@@ -35,12 +36,23 @@ pub fn set(app: &App, nest: &Nest, key: Key, value: &str) -> Result<NestConfig> 
     {
         base::unlink(nest, old)?;
     }
-    let kept = after.clone();
+    keep(app, nest, after)
+}
+
+/// Both lists at once, for neither says much without the other.
+pub fn give(app: &App, nest: &Nest, folders: Folders) -> Result<NestConfig> {
+    let mut config = app.record(nest)?.config;
+    folders.put_into(&mut config);
+    keep(app, nest, config)
+}
+
+fn keep(app: &App, nest: &Nest, config: NestConfig) -> Result<NestConfig> {
+    let kept = config.clone();
     app.change(nest, |record| {
         record.config = kept;
         Ok(())
     })?;
-    Ok(after)
+    Ok(config)
 }
 
 /// What the settings would be, checked and not kept.
