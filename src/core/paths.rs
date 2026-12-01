@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use sha2::{Digest, Sha256};
 
 /// Where envai keeps what does not belong to one folder.
 #[derive(Debug, Clone)]
@@ -40,9 +41,27 @@ impl Paths {
         self.config_dir.join("nests.json")
     }
 
+    /// Where a new named profile goes.
+    pub fn profiles_dir(&self) -> PathBuf {
+        self.config_dir.join("profiles")
+    }
+
+    /// What envai keeps for a profile: beside it for one it made, away from
+    /// it for one that was there before.
+    pub fn profile_dir(&self, home: &Path) -> PathBuf {
+        match home.parent() {
+            Some(dir) if dir.starts_with(self.profiles_dir()) => dir.to_path_buf(),
+            _ => self.profiles_dir().join(path_hash(home)),
+        }
+    }
+
     /// Where the official installer leaves its binaries: a copy already on
     /// the disk saves a 400 MB download.
     pub fn official_versions(&self) -> PathBuf {
         self.home.join(".local/share/claude/versions")
     }
+}
+
+fn path_hash(path: &Path) -> String {
+    hex::encode(&Sha256::digest(path.as_os_str().as_encoded_bytes())[..6])
 }

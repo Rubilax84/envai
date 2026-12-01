@@ -31,7 +31,7 @@ const TOOLCHAINS: [&str; 14] = [
 
 /// Where the base stands to what the isolation shuts out.
 pub fn memory_of(base: &Path, nest: &Nest, config: &NestConfig, paths: &Paths) -> Result<Memory> {
-    for dir in shut_dirs(nest.root(), config.inherit, &paths.home) {
+    for dir in shut_dirs(nest, config.inherit, &paths.home) {
         if base == dir {
             return Ok(Memory::AlreadyRead);
         }
@@ -54,7 +54,7 @@ pub fn memory_of(base: &Path, nest: &Nest, config: &NestConfig, paths: &Paths) -
 /// The settings that make the folder a nest. They go in last and win.
 pub fn settings(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let mut settings = json!({
-        "claudeMdExcludes": excludes(nest.root(), config, &paths.home),
+        "claudeMdExcludes": excludes(nest, config, &paths.home),
         "permissions": { "deny": secrets(nest) },
     });
     if config.confine {
@@ -66,7 +66,8 @@ pub fn settings(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
 /// Claude reads CLAUDE.md of every folder above, and `~` is above every
 /// project: without this the personal `~/.claude/CLAUDE.md` and rules reach
 /// a profile that has nothing to do with them.
-fn excludes(root: &Path, config: &NestConfig, home: &Path) -> Vec<String> {
+fn excludes(nest: &Nest, config: &NestConfig, home: &Path) -> Vec<String> {
+    let root = nest.root();
     let base = config.base.as_deref();
     let mut globs = Vec::new();
     if !config.inherit {
@@ -74,7 +75,7 @@ fn excludes(root: &Path, config: &NestConfig, home: &Path) -> Vec<String> {
             globs.extend(MEMORY_FILES.map(|name| escape(&dir.join(name))));
         }
     }
-    for dir in shut_dirs(root, config.inherit, home) {
+    for dir in shut_dirs(nest, config.inherit, home) {
         if base != Some(dir.as_path()) {
             globs.push(format!("{}/**", escape(&dir)));
         }
@@ -82,11 +83,12 @@ fn excludes(root: &Path, config: &NestConfig, home: &Path) -> Vec<String> {
     globs
 }
 
-fn shut_dirs(root: &Path, inherit: bool, home: &Path) -> Vec<PathBuf> {
+fn shut_dirs(nest: &Nest, inherit: bool, home: &Path) -> Vec<PathBuf> {
     let personal = home.join(CLAUDE_DIR);
     let mut dirs: Vec<PathBuf> = match inherit {
         true => Vec::new(),
-        false => root
+        false => nest
+            .root()
             .ancestors()
             .skip(1)
             .map(|dir| dir.join(CLAUDE_DIR))
@@ -95,6 +97,7 @@ fn shut_dirs(root: &Path, inherit: bool, home: &Path) -> Vec<PathBuf> {
     if !dirs.contains(&personal) {
         dirs.push(personal);
     }
+    dirs.retain(|dir| *dir != nest.profile());
     dirs
 }
 

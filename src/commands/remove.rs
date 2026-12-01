@@ -7,14 +7,26 @@ use super::login;
 use crate::core::fsutil::tilde;
 use crate::core::nest::Nest;
 
-pub fn run(app: &App, nest: &Nest, yes: bool) -> Result<()> {
+pub fn run(app: &App, profile: Option<&str>, yes: bool) -> Result<()> {
+    let nest = &app.target(profile)?;
+    refuse_if_not_ours(app, nest)?;
+    if nest.is_shared() && profile.is_none() {
+        bail!("other folders may use this profile too. Say its name: envai rm <profile>")
+    }
     if !yes {
         if !std::io::stdin().is_terminal() {
             bail!("remove asks before it acts; pass --yes to skip the question")
         }
+        let what = match nest.is_shared() {
+            true => app
+                .profiles()?
+                .at(&nest.profile())
+                .map(|profile| profile.name.clone()),
+            false => Some(format!("Claude of {}", tilde(nest.root(), app.home()))),
+        };
         let question = format!(
-            "Sign out and move Claude of {} to the Trash?",
-            tilde(nest.root(), app.home())
+            "Sign out and move {} to the Trash?",
+            what.unwrap_or_default()
         );
         if !cliclack::confirm(question)
             .initial_value(false)
@@ -31,18 +43,16 @@ pub fn run(app: &App, nest: &Nest, yes: bool) -> Result<()> {
 /// Signs out first, while the profile is where the Keychain knows it: after
 /// the move nothing could delete that entry.
 pub fn remove(app: &App, nest: &Nest) -> Result<String> {
+    refuse_if_not_ours(app, nest)?;
     let signed_out = login::sign_out(app, nest);
     let trashed = nest.move_to_trash(app.home())?;
     app.store.update(|registry| {
-        registry.nests.remove(nest.root());
+        registry.forget(&nest.profile());
         Ok(())
     })?;
     let place = match trashed {
-        Some(path) => format!(
-            "Claude of this folder is in the Trash: {}",
-            tilde(&path, app.home())
-        ),
-        None => "The folder's Claude was already gone".into(),
+        Some(path) => format!("It is in the Trash: {}", tilde(&path, app.home())),
+        None => "It was already gone".into(),
     };
     Ok(match signed_out {
         Ok(()) => place,
@@ -51,4 +61,14 @@ pub fn remove(app: &App, nest: &Nest) -> Result<String> {
              under Claude Code-credentials"
         ),
     })
+}
+
+fn refuse_if_not_ours(app: &App, nest: &Nest) -> Result<()> {
+    if nest.is_shared() && !nest.profile().starts_with(app.paths.profiles_dir()) {
+        bail!(
+            "{} was not made by envai, so envai does not delete it. envai logout signs out of it",
+            tilde(&nest.profile(), app.home())
+        )
+    }
+    Ok(())
 }

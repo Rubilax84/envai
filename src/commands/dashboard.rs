@@ -1,6 +1,5 @@
 use std::io::IsTerminal;
-use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -8,41 +7,38 @@ use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 
 use super::app::App;
-use super::{InitArgs, config, doctor, init, login, remove, run as launch, update};
-use crate::core::account::{self, Account};
+use super::{InitArgs, config, doctor, init, login, profile, remove, run as launch, show, update};
 use crate::core::config::Key;
 use crate::core::nest::Nest;
-use crate::ui::dashboard::{Action, Dashboard, Folder};
+use crate::core::profile::Profiles;
+use crate::ui::dashboard::{Action, Dashboard, Here};
 
-const TICK: Duration = Duration::from_millis(120);
-
-type Answer = (PathBuf, Account);
+const TICK: Duration = Duration::from_millis(250);
 
 pub fn run(app: &App) -> Result<()> {
     if !std::io::stdin().is_terminal() {
         bail!("the dashboard needs a terminal. See envai --help for the commands")
     }
-    let here = app.here().ok();
-    let mut board = Dashboard::new(folders(app)?, here.as_ref().map(Nest::root), app.home());
-    let (ask, answers) = channel();
-    ask_accounts(app, &board, &ask);
+    let (profiles, here) = look(app)?;
+    let mut board = Dashboard::new(profiles.list, here, app.home());
     let mut terminal = ratatui::init();
-    let result = session(app, &mut terminal, &mut board, &ask, &answers);
+    let result = session(app, &mut terminal, &mut board);
     ratatui::restore();
     result
 }
 
-fn session(
-    app: &App,
-    terminal: &mut DefaultTerminal,
-    board: &mut Dashboard,
-    ask: &Sender<Answer>,
-    answers: &Receiver<Answer>,
-) -> Result<()> {
+fn look(app: &App) -> Result<(Profiles, Here)> {
+    let profiles = app.profiles_with_accounts()?;
+    let starts = show::starts(app, &profiles)?;
+    let here = Here {
+        dir: app.cwd.clone(),
+        starts,
+    };
+    Ok((profiles, here))
+}
+
+fn session(app: &App, terminal: &mut DefaultTerminal, board: &mut Dashboard) -> Result<()> {
     loop {
-        for (root, account) in answers.try_iter() {
-            board.set_account(&root, account);
-        }
         terminal.draw(|frame| board.draw(frame))?;
         let Some(action) = next_action(board)? else {
             continue;
@@ -55,11 +51,9 @@ fn session(
         } else {
             carry_out(app, &action)
         };
-        board.reload(folders(app)?);
+        let (profiles, here) = look(app)?;
+        board.reload(profiles.list, here);
         board.message = Some(outcome.map_err(|error| format!("{error:#}")));
-        if takes_terminal(&action) {
-            ask_accounts(app, board, ask);
-        }
     }
 }
 
@@ -79,10 +73,11 @@ fn next_action(board: &mut Dashboard) -> Result<Option<Action>> {
     Ok(board.press(key.code))
 }
 
+/// Anything that may print, ask or install.
 fn takes_terminal(action: &Action) -> bool {
     !matches!(
         action,
-        Action::Quit | Action::Confine(..) | Action::Base(..)
+        Action::Quit | Action::Unuse | Action::Rename(..) | Action::Confine(..) | Action::Base(..)
     )
 }
 
@@ -99,43 +94,82 @@ fn outside(
 }
 
 fn carry_out(app: &App, action: &Action) -> Result<String> {
+    const NEXT_START: &str = "From the next start of Claude";
     match action {
         Action::Quit => Ok(String::new()),
-        Action::Open(root) => {
-            launch::spawn(app, &Nest::at(root), root, &[])?;
-            Ok("Back from Claude".into())
+        Action::Open(home) => open(app, home),
+        Action::Use(home) => {
+            let said = profile::set(app, &name(app, home)?, &app.cwd)?;
+            app.make_typing_work();
+            Ok(said)
         }
-        Action::SignIn(root) => login::sign_in(app, &Nest::at(root)).map(|()| "Signed in".into()),
-        Action::SignOut(root) => {
-            login::sign_out(app, &Nest::at(root)).map(|()| "Signed out".into())
+        Action::Unuse => profile::unset(app, &app.cwd),
+        Action::SignIn(home) => login::sign_in(app, &nest(app, home)?).map(|()| "Signed in".into()),
+        Action::SignOut(home) => {
+            login::sign_out(app, &nest(app, home)?).map(|()| "Signed out".into())
         }
-        Action::Update(root) => {
-            update::run(app, &Nest::at(root)).map(|()| "Claude is up to date".into())
+        Action::Rename(home, new) => profile::rename(app, &name(app, home)?, new),
+        Action::Default(home) => {
+            let said = profile::make_default(app, &name(app, home)?)?;
+            app.make_typing_work();
+            Ok(said)
         }
-        Action::Confine(root, on) => {
-            config::set(
-                app,
-                &Nest::at(root),
-                Key::Confine,
-                if *on { "on" } else { "off" },
-            )?;
-            Ok("From the next start of Claude".into())
+        Action::Update(home) => {
+            update::run(app, &nest(app, home)?, None).map(|()| "Claude is up to date".into())
         }
-        Action::Base(root, base) => {
-            config::set(app, &Nest::at(root), Key::Base, base)?;
-            Ok("From the next start of Claude".into())
+        Action::Confine(home, on) => {
+            let value = if *on { "on" } else { "off" };
+            config::set(app, &nest(app, home)?, Key::Confine, value)?;
+            Ok(NEXT_START.into())
         }
-        Action::Doctor(root) => {
-            let outcome = doctor::run(app, &Nest::at(root));
+        Action::Base(home, base) => {
+            config::set(app, &nest(app, home)?, Key::Base, base)?;
+            Ok(NEXT_START.into())
+        }
+        Action::Doctor(home) => {
+            let outcome = doctor::run(app, &nest(app, home)?);
             wait_for_enter()?;
             outcome.map(|()| "All is well".into())
         }
-        Action::Remove(root) => remove::remove(app, &Nest::at(root)),
-        Action::Add => {
+        Action::Remove(home) => remove::remove(app, &nest(app, home)?),
+        Action::Add(new) => {
+            let nest = profile::create(app, new, None)?;
+            update::install(app, &nest, |message| println!("{message}"))?;
+            login::sign_in(app, &nest)?;
+            Ok(format!("{new} is ready. Press u to use it in this folder"))
+        }
+        Action::Own => {
             init::run(app, InitArgs::default())?;
-            Ok("Claude is in this folder".into())
+            Ok("This folder has a login of its own".into())
         }
     }
+}
+
+fn name(app: &App, home: &Path) -> Result<String> {
+    let profiles = app.profiles()?;
+    let profile = profiles.at(home).context("that profile is gone")?;
+    Ok(profile.name.clone())
+}
+
+fn nest(app: &App, home: &Path) -> Result<Nest> {
+    app.target(Some(&name(app, home)?))
+}
+
+/// The selected Claude in the folder the person is in, or in the only folder
+/// it knows.
+fn open(app: &App, home: &Path) -> Result<String> {
+    let profiles = app.profiles()?;
+    let profile = profiles.at(home).context("that profile is gone")?;
+    match profile.nest(&app.cwd, &app.paths) {
+        Some(nest) => {
+            launch::spawn(app, &nest, nest.root(), &[])?;
+        }
+        None => {
+            let mut claude = launch::usual(&app.cwd);
+            claude.status().context("cannot start Claude")?;
+        }
+    }
+    Ok(format!("Back from {}", profile.name))
 }
 
 fn wait_for_enter() -> Result<()> {
@@ -144,36 +178,4 @@ fn wait_for_enter() -> Result<()> {
         .read_line(&mut String::new())
         .context("cannot read the key")?;
     Ok(())
-}
-
-fn folders(app: &App) -> Result<Vec<Folder>> {
-    let nests = app.store.load()?.nests;
-    Ok(nests
-        .into_iter()
-        .map(|(root, record)| Folder {
-            root,
-            record,
-            account: None,
-        })
-        .collect())
-}
-
-/// Each folder's Claude takes most of a second to answer, so nobody waits.
-fn ask_accounts(app: &App, board: &Dashboard, ask: &Sender<Answer>) {
-    for folder in &board.folders {
-        let (root, record) = (folder.root.clone(), folder.record.clone());
-        let (paths, ask) = (app.paths.clone(), ask.clone());
-        std::thread::spawn(move || {
-            let account = answer(&root, &record, &paths);
-            let _ = ask.send((root, account));
-        });
-    }
-}
-
-fn answer(
-    root: &Path,
-    record: &crate::core::registry::Record,
-    paths: &crate::core::paths::Paths,
-) -> Account {
-    account::read(&Nest::at(root), record, paths).unwrap_or_default()
 }

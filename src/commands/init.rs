@@ -17,7 +17,7 @@ pub fn run(app: &App, args: InitArgs) -> Result<()> {
     let interactive =
         !args.yes && std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     if interactive {
-        cliclack::intro(theme::banner())?;
+        cliclack::intro(theme::banner(app.profiles()?.list.len()))?;
     }
     let config = choose(app, &nest, &args, interactive)?;
     if let Some(base) = &config.base {

@@ -3,6 +3,7 @@ use std::process::Stdio;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
+use super::claude::Identity;
 use super::launch;
 use super::nest::Nest;
 use super::paths::Paths;
@@ -41,6 +42,19 @@ impl Account {
             None
         } else {
             Some(parts.join(" · "))
+        }
+    }
+}
+
+/// What the profile's files say, when there is no Claude yet to ask.
+impl From<Identity> for Account {
+    fn from(identity: Identity) -> Self {
+        Self {
+            logged_in: identity.signed_in,
+            email: identity.email,
+            org_name: identity.company,
+            subscription_type: identity.plan,
+            auth_method: None,
         }
     }
 }

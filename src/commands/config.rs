@@ -7,8 +7,7 @@ use crate::core::isolation;
 use crate::core::nest::Nest;
 use crate::ui::report;
 
-pub fn run(app: &App, key: Option<String>, value: Option<String>) -> Result<()> {
-    let nest = app.here()?;
+pub fn run(app: &App, nest: Nest, key: Option<String>, value: Option<String>) -> Result<()> {
     let record = app.record(&nest)?;
     match (key, value) {
         (None, _) => println!("{}", report::settings(&record.config, app.home())),
@@ -25,11 +24,7 @@ pub fn run(app: &App, key: Option<String>, value: Option<String>) -> Result<()> 
 /// Checks the whole configuration before any of it is kept.
 pub fn set(app: &App, nest: &Nest, key: Key, value: &str) -> Result<NestConfig> {
     let before = app.record(nest)?.config;
-    let mut after = before.clone();
-    after.set(key, value, app.home())?;
-    if let Some(base) = &after.base {
-        isolation::memory_of(base, nest, &after, &app.paths)?;
-    }
+    let after = changed(app, nest, key, value)?;
     if let Some(old) = before
         .base
         .as_ref()
@@ -43,4 +38,14 @@ pub fn set(app: &App, nest: &Nest, key: Key, value: &str) -> Result<NestConfig> 
         Ok(())
     })?;
     Ok(after)
+}
+
+/// What the settings would be, checked and not kept.
+pub fn changed(app: &App, nest: &Nest, key: Key, value: &str) -> Result<NestConfig> {
+    let mut config = app.record(nest)?.config;
+    config.set(key, value, app.home())?;
+    if let Some(base) = &config.base {
+        isolation::memory_of(base, nest, &config, &app.paths)?;
+    }
+    Ok(config)
 }

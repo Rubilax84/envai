@@ -4,12 +4,17 @@ use super::app::App;
 use super::run::spawn;
 use crate::core::account;
 use crate::core::nest::Nest;
-use crate::ui::report;
+use crate::ui::{report, theme};
 
 pub fn run(app: &App, nest: &Nest) -> Result<()> {
     sign_in(app, nest)?;
     let typing = app.make_typing_work();
-    println!("{}", report::start(nest.root(), &typing, app.home()));
+    let starts_here = app
+        .place()?
+        .is_some_and(|place| place.profile == nest.profile());
+    if starts_here {
+        println!("{}", report::start(nest.root(), &typing, app.home()));
+    }
     Ok(())
 }
 
@@ -18,7 +23,16 @@ pub fn sign_in(app: &App, nest: &Nest) -> Result<()> {
         bail!("Claude did not sign in. Try again with envai login")
     }
     let account = account::read(nest, &app.record(nest)?, &app.paths)?;
-    println!("Signed in as {}, only in this folder", account.label());
+    let scope = if nest.is_shared() {
+        ""
+    } else {
+        ", only in this folder"
+    };
+    println!(
+        "{} {}{scope}",
+        theme::good("✓ Signed in as"),
+        account.label()
+    );
     Ok(())
 }
 

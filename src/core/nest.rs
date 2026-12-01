@@ -9,17 +9,43 @@ use super::paths::Paths;
 
 pub const NEST_DIR: &str = ".envai";
 
-/// The layout of one nested folder.
+/// Where the Claude of a folder keeps its login and everything else.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Keep {
+    /// Inside the folder: nothing else can use it.
+    Folder,
+    /// A profile with a name, which several folders use.
+    Profile { home: PathBuf, dir: PathBuf },
+}
+
+/// One folder and the Claude that works in it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Nest {
     root: PathBuf,
+    keep: Keep,
 }
 
 impl Nest {
     pub fn at(root: &Path) -> Self {
         Self {
             root: root.to_path_buf(),
+            keep: Keep::Folder,
         }
+    }
+
+    /// The folder on a profile it shares with others.
+    pub fn on_profile(root: &Path, home: &Path, paths: &Paths) -> Self {
+        Self {
+            root: root.to_path_buf(),
+            keep: Keep::Profile {
+                home: home.to_path_buf(),
+                dir: paths.profile_dir(home),
+            },
+        }
+    }
+
+    pub fn is_shared(&self) -> bool {
+        matches!(self.keep, Keep::Profile { .. })
     }
 
     pub fn root(&self) -> &Path {
@@ -27,17 +53,23 @@ impl Nest {
     }
 
     pub fn dir(&self) -> PathBuf {
-        self.root.join(NEST_DIR)
+        match &self.keep {
+            Keep::Folder => self.root.join(NEST_DIR),
+            Keep::Profile { dir, .. } => dir.clone(),
+        }
     }
 
     pub fn binary(&self) -> PathBuf {
         self.dir().join("bin/claude")
     }
 
-    /// The profile. macOS Keychain entries are keyed by this path, so the
-    /// login belongs to this folder and to no other.
+    /// The profile. macOS Keychain entries are keyed by this path, so one
+    /// inside the folder belongs to this folder and to no other.
     pub fn profile(&self) -> PathBuf {
-        self.dir().join("home")
+        match &self.keep {
+            Keep::Folder => self.dir().join("home"),
+            Keep::Profile { home, .. } => home.clone(),
+        }
     }
 
     pub fn settings_dir(&self) -> PathBuf {
@@ -51,7 +83,7 @@ impl Nest {
             self.profile(),
             self.settings_dir(),
         ] {
-            if dir.is_symlink() {
+            if dir.is_symlink() && !self.is_shared() {
                 bail!(
                     "{} is a symlink; envai keeps the login in a real folder",
                     dir.display()
@@ -64,6 +96,9 @@ impl Nest {
 
     /// A commit could otherwise replace the binary or the profile on a pull.
     pub fn refuse_if_tracked(&self) -> Result<()> {
+        if self.is_shared() {
+            return Ok(());
+        }
         let Ok(output) = Command::new("git")
             .arg("-C")
             .arg(&self.root)
@@ -88,8 +123,11 @@ impl Nest {
         if !self.dir().exists() {
             return Ok(None);
         }
-        let name = self
-            .root
+        let named_after = match self.is_shared() {
+            true => self.dir(),
+            false => self.root.clone(),
+        };
+        let name = named_after
             .file_name()
             .unwrap_or_default()
             .to_string_lossy()

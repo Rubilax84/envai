@@ -64,19 +64,21 @@ impl World {
     /// A nest whose Claude is a shell script.
     pub fn installed(&self, script: &str) -> (Nest, Record) {
         let nest = self.nest();
+        let record = self.install(&nest, script);
+        (nest, record)
+    }
+
+    pub fn install(&self, nest: &Nest, script: &str) -> Record {
         let releases = FakeReleases::of(script.as_bytes());
         let signature = FakeSignature::valid();
         let installed = self
             .installer(&releases, &signature)
-            .install(&nest, &version("2.1.330"), &envai::core::install::Quiet)
+            .install(nest, &version("2.1.330"), &envai::core::install::Quiet)
             .unwrap();
-        (
-            nest,
-            Record {
-                config: Default::default(),
-                installed: Some(installed),
-            },
-        )
+        Record {
+            config: Default::default(),
+            installed: Some(installed),
+        }
     }
 }
 

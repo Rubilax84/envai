@@ -8,9 +8,32 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// A version that is safe to put into a path or an address.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct Version(String);
+
+impl Version {
+    fn numbers(&self) -> Vec<u64> {
+        let numbers = self.0.split('-').next().unwrap_or_default();
+        numbers
+            .split('.')
+            .map(|part| part.parse().unwrap_or(u64::MAX))
+            .collect()
+    }
+}
+
+/// 2.1.99 comes before 2.1.100.
+impl Ord for Version {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        (self.numbers(), &self.0).cmp(&(other.numbers(), &other.0))
+    }
+}
+
+impl PartialOrd for Version {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
 
 impl FromStr for Version {
     type Err = anyhow::Error;

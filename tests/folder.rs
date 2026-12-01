@@ -79,23 +79,6 @@ fn removal_goes_to_the_trash_and_never_over_another() {
 }
 
 #[test]
-fn the_innermost_registered_folder_wins_and_an_unregistered_one_is_nothing() {
-    let mut registry = Registry::default();
-    for root in ["/w/app", "/w/app/inner"] {
-        registry.nests.insert(root.into(), Record::default());
-    }
-    let find = |dir: &str| {
-        registry
-            .containing(Path::new(dir))
-            .map(|(nest, _)| nest.root().to_path_buf())
-    };
-    assert_eq!(find("/w/app/src"), Some("/w/app".into()));
-    assert_eq!(find("/w/app/inner/x"), Some("/w/app/inner".into()));
-    assert_eq!(find("/w/app2"), None);
-    assert_eq!(find("/w"), None);
-}
-
-#[test]
 fn the_nests_below_come_nearest_first_and_only_living_ones() {
     let world = World::new();
     let dir = |name: &str| world.home.join(name);

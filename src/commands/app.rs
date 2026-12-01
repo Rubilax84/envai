@@ -2,14 +2,19 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
+use crate::core::claude::Keychain;
+use crate::core::config::CONFIG_DIR_VAR;
 use crate::core::install::{AnthropicSignature, Installer};
 use crate::core::nest::Nest;
 use crate::core::paths::Paths;
-use crate::core::registry::{Record, RegistryStore};
+use crate::core::profile::{Kind, Profiles};
+use crate::core::registry::{Place, Record, RegistryStore};
 use crate::core::release::OfficialReleases;
 use crate::core::shell::{Shell, Terminal};
 use crate::core::typing::{self, Typing};
 use crate::ui::report;
+
+const USUAL: &str = "this is your usual Claude. envai leaves it as it is: use claude itself";
 
 /// What every command works with, wired in one place.
 pub struct App {
@@ -31,21 +36,64 @@ impl App {
         })
     }
 
-    /// The nest the person stands in.
-    pub fn here(&self) -> Result<Nest> {
-        let registry = self.store.load()?;
-        match registry.containing(&self.cwd) {
-            Some((nest, _)) => Ok(nest),
-            None => bail!(report::no_nest(&registry.below(&self.cwd), self.home())),
-        }
+    /// What starts in the folder the person is in. A profile the terminal
+    /// itself names, as direnv does, goes before the default.
+    pub fn place(&self) -> Result<Option<Place>> {
+        let place = self.store.load()?.place(&self.cwd, &self.paths);
+        Ok(place.filter(|place| place.is_said() || self.named_by_terminal().is_none()))
     }
 
+    pub fn named_by_terminal(&self) -> Option<PathBuf> {
+        std::env::var_os(CONFIG_DIR_VAR)
+            .filter(|dir| !dir.is_empty())
+            .map(PathBuf::from)
+    }
+
+    /// The folder's Claude.
+    pub fn here(&self) -> Result<Nest> {
+        let Some(place) = self.place()? else {
+            let registry = self.store.load()?;
+            bail!(report::no_nest(&registry.below(&self.cwd), self.home()))
+        };
+        place.nest(&self.paths).context(USUAL)
+    }
+
+    /// The named profile's Claude, or the folder's when none is named.
+    pub fn target(&self, name: Option<&str>) -> Result<Nest> {
+        let Some(name) = name else { return self.here() };
+        let profiles = self.profiles()?;
+        let profile = profiles.named(name)?;
+        let place = self.place()?.filter(|place| place.profile == profile.home);
+        place
+            .and_then(|place| place.nest(&self.paths))
+            .or_else(|| profile.nest(&self.cwd, &self.paths))
+            .context(USUAL)
+    }
+
+    /// Is it the usual Claude that was asked for, by its name or by the folder?
+    pub fn wants_usual(&self, name: Option<&str>) -> Result<bool> {
+        Ok(match name {
+            Some(name) => self.profiles()?.named(name)?.kind == Kind::Usual,
+            None => self.place()?.is_some_and(|p| p.is_usual(&self.paths)),
+        })
+    }
+
+    pub fn profiles(&self) -> Result<Profiles> {
+        Ok(Profiles::names(&self.store.load()?, &self.paths))
+    }
+
+    pub fn profiles_with_accounts(&self) -> Result<Profiles> {
+        Ok(Profiles::read(&self.store.load()?, &self.paths, &Keychain))
+    }
+
+    /// A profile made by hand is not in the registry until it is changed.
     pub fn record(&self, nest: &Nest) -> Result<Record> {
-        let mut registry = self.store.load()?;
-        registry
-            .nests
-            .remove(nest.root())
-            .with_context(|| format!("{} is not in the list", nest.root().display()))
+        let registry = self.store.load()?;
+        match registry.record(nest) {
+            Some(record) => Ok(record.clone()),
+            None if nest.is_shared() => Ok(Record::default()),
+            None => bail!("{} is not in the list", nest.root().display()),
+        }
     }
 
     pub fn change(
@@ -54,9 +102,11 @@ impl App {
         change: impl FnOnce(&mut Record) -> Result<()>,
     ) -> Result<()> {
         self.store.update(|registry| {
+            if nest.is_shared() {
+                registry.profiles.entry(nest.profile()).or_default();
+            }
             let record = registry
-                .nests
-                .get_mut(nest.root())
+                .record_mut(nest)
                 .with_context(|| format!("{} is not in the list", nest.root().display()))?;
             change(record)
         })

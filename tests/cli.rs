@@ -3,11 +3,11 @@
 mod support;
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use envai::core::nest::Nest;
-use envai::core::registry::{Record, RegistryStore};
+use envai::core::registry::{Record, Registry, RegistryStore};
 use serde_json::Value;
 use support::*;
 
@@ -18,8 +18,14 @@ case "$*" in
   "auth status --json") echo '{"loggedIn":true,"email":"me@example.com"}' ;;
   "auth logout") [ ! -f "$CLAUDE_CONFIG_DIR/stuck" ] ;;
   fail) exit 7 ;;
+  where) echo "$CLAUDE_CONFIG_DIR" ;;
   *) echo "claude ran: $*" ;;
 esac
+"#;
+
+/// The Claude that is there without envai.
+const USUAL: &str = r#"#!/bin/sh
+echo "usual claude on ${CLAUDE_CONFIG_DIR-nothing}: $*"
 "#;
 
 struct Cli {
@@ -48,20 +54,80 @@ impl Cli {
         self.store().load().unwrap().nests.remove(self.nest.root())
     }
 
-    fn at(&self, cwd: &Path, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_envai"))
+    fn command(&self, cwd: &Path, args: &[&str]) -> Command {
+        let home = self.world.home.to_str().unwrap();
+        let mut command = Command::new(env!("CARGO_BIN_EXE_envai"));
+        command
             .args(args)
             .current_dir(cwd)
             .env_clear()
-            .envs([
-                ("PATH", "/usr/bin:/bin"),
-                ("SHELL", "/bin/zsh"),
-                ("HOME", self.world.home.to_str().unwrap()),
-            ])
+            .env("PATH", format!("{home}/usual:/usr/bin:/bin"))
+            .envs([("SHELL", "/bin/zsh"), ("HOME", home)])
             .env("HTTPS_PROXY", "http://127.0.0.1:9")
-            .stdin(Stdio::null())
-            .output()
-            .unwrap()
+            .stdin(Stdio::null());
+        command
+    }
+
+    fn at(&self, cwd: &Path, args: &[&str]) -> Output {
+        self.command(cwd, args).output().unwrap()
+    }
+
+    /// In a terminal that names a profile itself, as direnv makes it.
+    fn with_envrc(&self, cwd: &Path, args: &[&str]) -> (bool, String) {
+        let profile = self.world.home.join(".claude-hand");
+        let mut command = self.command(cwd, args);
+        said(&command.env("CLAUDE_CONFIG_DIR", profile).output().unwrap())
+    }
+
+    /// Whether it went well, and everything it said.
+    fn run(&self, dir: &str, args: &[&str]) -> (bool, String) {
+        said(&self.at(&self.dir(dir), args))
+    }
+
+    /// A folder of the home, there from now on.
+    fn dir(&self, dir: &str) -> PathBuf {
+        let dir = self.world.home.join(dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A profile made by `envai add`, with a Claude in it.
+    fn made(&self, name: &str) -> Nest {
+        let home = self.world.paths.profiles_dir().join(name).join("home");
+        self.shared(home, name)
+    }
+
+    /// A profile made by hand, as `~/.claude-hand` is.
+    fn by_hand(&self) -> Nest {
+        self.world.write(".claude-hand/.claude.json", "{}");
+        self.shared(self.world.home.join(".claude-hand"), "hand")
+    }
+
+    fn shared(&self, home: PathBuf, name: &str) -> Nest {
+        fs::create_dir_all(&home).unwrap();
+        let nest = Nest::on_profile(&self.world.home, &home, &self.world.paths);
+        nest.create().unwrap();
+        let mut record = self.world.install(&nest, CLAUDE);
+        record.config.channel = "2.1.330".parse().unwrap();
+        self.store()
+            .update(|r| {
+                r.profiles.insert(home.clone(), record);
+                r.names.insert(home, name.into());
+                Ok(())
+            })
+            .unwrap();
+        nest
+    }
+
+    /// Puts a Claude of its own into the PATH, as every Mac here has.
+    fn usual(&self) {
+        use std::os::unix::fs::PermissionsExt;
+        let file = self.world.write("usual/claude", USUAL);
+        fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    fn registry(&self) -> Registry {
+        self.store().load().unwrap()
     }
 
     fn ok(&self, args: &[&str]) -> String {
@@ -83,6 +149,11 @@ impl Cli {
     fn calls(&self) -> String {
         fs::read_to_string(self.nest.profile().join("calls")).unwrap_or_default()
     }
+}
+
+fn said(output: &Output) -> (bool, String) {
+    let said = [&output.stdout[..], &output.stderr].concat();
+    (output.status.success(), String::from_utf8(said).unwrap())
 }
 
 #[test]
@@ -118,7 +189,7 @@ fn outside_the_folder_there_is_nothing_to_run() {
         let output = cli.at(&cli.world.home, args);
         assert!(!output.status.success(), "{args:?}");
         assert!(
-            String::from_utf8_lossy(&output.stderr).contains("envai init"),
+            String::from_utf8_lossy(&output.stderr).contains("envai use"),
             "{args:?}"
         );
     }
@@ -143,7 +214,7 @@ fn above_the_folder_every_command_points_down_to_it() {
     fs::create_dir(&aside).unwrap();
     let said = String::from_utf8(cli.at(&aside, &["login"]).stderr).unwrap();
     assert!(
-        !said.contains("cd ") && said.contains("envai init"),
+        !said.contains("cd ") && said.contains("envai use"),
         "{said}"
     );
     assert_eq!(cli.calls(), "", "nothing ran");
@@ -196,7 +267,10 @@ fn status_and_list_speak_to_people_and_scripts() {
     assert_eq!(json["account"]["loggedIn"], true);
     assert!(cli.ok(&["list"]).contains("~/work/app"));
     let json: Value = serde_json::from_str(&cli.ok(&["list", "--json"])).unwrap();
-    assert!(json[cli.nest.root().to_str().unwrap()]["installed"].is_object());
+    let own = &json[1];
+    assert_eq!((&own["name"], &own["kind"]), (&"app".into(), &"own".into()));
+    assert_eq!(own["folders"][cli.nest.root().to_str().unwrap()], "own");
+    assert!(own["record"]["installed"].is_object());
     assert!(
         cli.ok(&[]).contains("~/work/app"),
         "no terminal, no dashboard"
@@ -261,7 +335,6 @@ fn update_leaves_an_intact_pinned_version_alone() {
     );
 }
 
-/// The proxy leads nowhere, so an attempt to download is a failure here.
 #[test]
 fn the_terminal_can_be_left_alone_and_zsh_can_live_elsewhere() {
     let cli = Cli::new();
@@ -291,6 +364,7 @@ fn the_terminal_can_be_left_alone_and_zsh_can_live_elsewhere() {
     assert!(away.join(".zshrc").exists() && !cli.world.home.join(".zshrc").exists());
 }
 
+/// The proxy leads nowhere, so an attempt to download is a failure here.
 #[test]
 fn update_replaces_a_damaged_one() {
     let cli = Cli::new();
@@ -408,4 +482,390 @@ fn shell_prints_a_hook_or_says_which_it_knows() {
         assert!(cli.ok(&["shell", shell]).contains("envai which --quiet"));
     }
     assert!(cli.fails(&["shell", "tcsh"]).contains("zsh, bash or fish"));
+}
+
+#[test]
+fn a_folder_uses_the_profile_it_was_told_to() {
+    let cli = Cli::new();
+    let client = cli.made("client");
+    let (dir, home) = (cli.dir("w/a"), client.profile().display().to_string());
+    let (ok, said) = cli.run("w/a", &["use", "client"]);
+    assert!(ok && said.contains("~/w/a uses client") && said.contains("Open a new terminal"));
+    assert_eq!(
+        cli.run("w/a/deep", &["run", "where"]),
+        (true, format!("{home}\n"))
+    );
+    assert_eq!(
+        cli.run("w/a/deep", &["which"]),
+        (true, format!("{}\n", dir.display()))
+    );
+    assert!(!cli.run("w/b", &["run", "where"]).0);
+    assert!(
+        !dir.join(".envai").exists(),
+        "nothing is put into the folder"
+    );
+    assert!(
+        cli.run("w", &["use", "client", "b"])
+            .1
+            .contains("~/w/b uses client")
+    );
+    let profiles = cli.ok(&["ls"]);
+    assert!(
+        profiles.contains("~/w/a") && profiles.contains("~/w/b"),
+        "{profiles}"
+    );
+    let (ok, said) = cli.run("w/a", &["unuse"]);
+    assert!(ok && said.contains("~/w/a is back on main"), "{said}");
+    assert!(cli.run("w/a", &["unuse"]).1.contains("was not told"));
+    assert!(cli.run("", &["unuse", "w/b"]).0);
+    assert!(cli.registry().folders.is_empty());
+}
+
+#[test]
+fn unuse_says_what_starts_from_now_on() {
+    let cli = Cli::new();
+    let client = cli.made("client").profile();
+    for dir in ["w", "w/a", "w/gone"] {
+        assert!(cli.run(dir, &["use", "client"]).0);
+    }
+    assert!(cli.run("w/a", &["unuse"]).1.contains("back on client"));
+    fs::remove_dir(cli.dir("w/gone")).unwrap();
+    assert!(
+        cli.run("w", &["unuse", "gone"]).0,
+        "also of a folder that is no more"
+    );
+    assert_eq!(cli.registry().folders, [(cli.dir("w"), client)].into());
+}
+
+#[test]
+fn use_refuses_what_cannot_work() {
+    let cli = Cli::new();
+    cli.made("client");
+    cli.dir("w");
+    for (dir, args, why) in [
+        ("w", &["use"][..], "say which profile"),
+        ("w", &["use", "x"], "there is no profile 'x'"),
+        ("w", &["use", "app"], "lives inside ~/work/app"),
+        ("", &["use", "client"], "whole home"),
+        ("w", &["use", "client", "gone"], "gone"),
+        ("w", &["default", "app"], "lives inside ~/work/app"),
+        ("w", &["default", "x"], "there is no profile 'x'"),
+    ] {
+        let (ok, said) = cli.run(dir, args);
+        assert!(!ok && said.contains(why), "{args:?}: {said}");
+    }
+    assert!(cli.registry().folders.is_empty() && cli.registry().default.is_none());
+}
+
+#[test]
+fn a_folder_goes_back_to_its_own_login() {
+    let cli = Cli::new();
+    cli.made("client");
+    cli.ok(&["use", "client"]);
+    assert!(cli.ok(&["run", "where"]).contains("profiles/client/home"));
+    cli.ok(&["use", "app"]);
+    assert!(cli.ok(&["run", "where"]).contains("work/app/.envai/home"));
+    assert!(cli.registry().folders.is_empty());
+    assert_eq!(
+        cli.ok(&["run", "--profile", "app", "hi"]),
+        "claude ran: hi\n"
+    );
+    assert!(
+        cli.ok(&["run", "--profile", "client", "where"])
+            .contains("profiles/client")
+    );
+    let (ok, said) = cli.run("w", &["run", "--profile", "app", "hi"]);
+    assert!(!ok && said.contains("works only in"), "{said}");
+}
+
+/// Nothing of envai is between the person and the usual Claude, and an
+/// `.envrc` does not put another account under it.
+#[test]
+fn main_is_claude_as_it_is() {
+    let cli = Cli::new();
+    cli.usual();
+    cli.by_hand();
+    let dir = cli.dir("w");
+    let usual = (true, "usual claude on nothing: hi\n".to_string());
+    assert_eq!(cli.run("w", &["run", "--profile", "main", "hi"]), usual);
+    assert!(
+        !cli.run("w", &["run", "hi"]).0,
+        "the terminal starts claude itself"
+    );
+    assert!(cli.run("w", &["use", "main"]).0);
+    assert_eq!(
+        cli.with_envrc(&dir, &["which", "--quiet"]),
+        (true, String::new())
+    );
+    assert_eq!(cli.with_envrc(&dir, &["run", "hi"]), usual);
+    let (_, current) = cli.with_envrc(&dir, &["current"]);
+    assert!(
+        current.contains("main") && current.contains("~/w"),
+        "{current}"
+    );
+    for verb in ["login", "logout", "status", "update", "doctor", "remove"] {
+        for args in [&[verb][..], &[verb, "main"]] {
+            let (ok, said) = cli.run("w", args);
+            assert!(
+                !ok && said.contains("use claude itself"),
+                "{args:?}: {said}"
+            );
+        }
+    }
+    assert!(
+        !cli.run("w", &["config", "--profile", "main", "confine", "on"])
+            .0
+    );
+    assert!(cli.run("w", &["unuse"]).0);
+}
+
+#[test]
+fn what_the_terminal_names_goes_before_the_default() {
+    let cli = Cli::new();
+    cli.by_hand();
+    cli.made("client");
+    let dir = cli.dir("w");
+    assert_eq!(cli.ok(&["default"]), "main\n");
+    assert!(cli.run("w", &["default", "client"]).0);
+    assert_eq!(cli.ok(&["default"]), "client\n");
+    assert!(
+        cli.run("w", &["run", "where"])
+            .1
+            .contains("profiles/client")
+    );
+    assert!(cli.run("w", &["current"]).1.contains("client"));
+    assert!(!cli.with_envrc(&dir, &["which", "--quiet"]).0);
+    let (_, current) = cli.with_envrc(&dir, &["current"]);
+    assert!(current.contains("hand"), "{current}");
+    let mut empty = cli.command(&dir, &["which", "--quiet"]);
+    assert!(
+        empty
+            .env("CLAUDE_CONFIG_DIR", "")
+            .status()
+            .unwrap()
+            .success()
+    );
+    let app = cli.nest.root();
+    assert!(
+        cli.with_envrc(app, &["run", "where"])
+            .1
+            .contains(".envai/home")
+    );
+    assert!(cli.run("w", &["use", "client"]).0);
+    assert!(
+        cli.with_envrc(&dir, &["which", "--quiet"]).0,
+        "what was said goes first"
+    );
+    assert!(cli.run("w", &["default", "main"]).0);
+    assert_eq!(cli.registry().default, None);
+}
+
+/// Where nobody asked for a profile of the folder's own, its parents are read
+/// as Claude always reads them.
+#[test]
+fn only_a_told_folder_is_shut_from_its_parents() {
+    let cli = Cli::new();
+    let client = cli.made("client");
+    cli.dir("w/told/deep");
+    cli.run("w/told", &["use", "client"]);
+    let shuts = |dir: &str| {
+        fs::remove_dir_all(client.settings_dir()).ok();
+        assert!(cli.run(dir, &["run", "--profile", "client", "hi"]).0);
+        let file = fs::read_dir(client.settings_dir()).unwrap().next().unwrap();
+        let text = fs::read_to_string(file.unwrap().path()).unwrap();
+        text.contains(&format!("{}/CLAUDE.md", cli.world.home.join("w").display()))
+    };
+    assert!(shuts("w/told") && shuts("w/told/deep"));
+    assert!(!shuts("w/free"));
+    cli.ok(&["run", "hi"]);
+    let file = fs::read_dir(cli.nest.settings_dir())
+        .unwrap()
+        .next()
+        .unwrap();
+    let text = fs::read_to_string(file.unwrap().path()).unwrap();
+    let above = cli.world.home.join("work/CLAUDE.md");
+    assert!(
+        text.contains(above.to_str().unwrap()),
+        "a login of its own is shut too"
+    );
+}
+
+#[test]
+fn a_profile_is_made_whole_or_not_at_all() {
+    let cli = Cli::new();
+    let (ok, said) = cli.run("w", &["add", "new", "--base", "~/gone"]);
+    assert!(!ok, "{said}");
+    assert!(!cli.run("w", &["add", "app"]).0);
+    assert!(!cli.run("w", &["add", "../x"]).0);
+    assert!(cli.registry().profiles.is_empty() && !cli.world.paths.profiles_dir().exists());
+    cli.world.write("base/CLAUDE.md", "x");
+    let (ok, said) = cli.run("w", &["add", "new", "--base", "~/base"]);
+    assert!(
+        !ok && said.contains("cannot reach"),
+        "nothing to download from: {said}"
+    );
+    let home = cli.world.paths.profiles_dir().join("new/home");
+    let record = &cli.registry().profiles[&home];
+    assert_eq!(record.config.base, Some(cli.world.home.join("base")));
+    cli.run("w", &["alias", "new", "old"]);
+    cli.run("w", &["add", "new"]);
+    assert!(cli.world.paths.profiles_dir().join("new-2/home").is_dir());
+    assert_eq!(cli.registry().names.len(), 2);
+}
+
+#[test]
+fn another_name_is_the_same_profile() {
+    let cli = Cli::new();
+    let client = cli.made("client");
+    cli.run("w", &["use", "client"]);
+    assert!(
+        cli.ok(&["alias", "client", "acme"])
+            .contains("client is called acme")
+    );
+    assert!(
+        cli.run("w", &["run", "where"])
+            .1
+            .contains("profiles/client/home")
+    );
+    assert!(
+        cli.ok(&["alias", "main", "mine"])
+            .contains("main is called mine")
+    );
+    assert_eq!(cli.ok(&["default"]), "mine\n");
+    assert!(cli.ok(&["status", "acme"]).contains("2.1.330"));
+    for (old, new) in [
+        ("acme", "mine"),
+        ("acme", "a b"),
+        ("client", "x"),
+        ("acme", "acme"),
+    ] {
+        assert!(!cli.run("w", &["alias", old, new]).0, "{old} {new}");
+    }
+    assert_eq!(cli.registry().names[&client.profile()], "acme");
+}
+
+#[test]
+fn a_named_profile_is_reached_from_anywhere() {
+    let cli = Cli::new();
+    let client = cli.made("client");
+    let (ok, said) = cli.run("w", &["login", "client"]);
+    assert!(
+        ok && said.contains("Signed in as me@example.com\n"),
+        "{said}"
+    );
+    assert!(
+        !said.contains("to start it") && !said.contains("new terminal"),
+        "not used here: {said}"
+    );
+    cli.run("w", &["use", "client"]);
+    assert!(
+        cli.run("w", &["login"])
+            .1
+            .contains("Type claude in ~/w to start it")
+    );
+    assert!(
+        cli.run("w", &["login", "app"])
+            .1
+            .contains("only in this folder")
+    );
+    assert!(cli.run("x", &["logout", "client"]).0);
+    let calls = fs::read_to_string(client.profile().join("calls")).unwrap();
+    assert!(calls.contains("auth login") && calls.contains("auth logout"));
+    assert!(
+        cli.run("x", &["config", "--profile", "client", "confine", "on"])
+            .0
+    );
+    assert!(cli.registry().profiles[&client.profile()].config.confine);
+    assert!(cli.run("x", &["update", "client"]).1.contains("already"));
+    assert!(!cli.run("x", &["doctor", "client"]).0);
+    let (_, said) = cli.run("x", &["update", "client", "--to", "2.1.331"]);
+    assert!(said.contains("cannot reach"), "{said}");
+    let channel = cli.registry().profiles[&client.profile()]
+        .config
+        .channel
+        .to_string();
+    assert_eq!(channel, "2.1.331");
+    assert!(!cli.run("x", &["update", "client", "--to", "newest"]).0);
+}
+
+#[test]
+fn a_profile_made_by_hand_is_used_and_never_deleted() {
+    let cli = Cli::new();
+    let hand = cli.by_hand();
+    cli.run("w", &["use", "hand"]);
+    assert!(cli.run("w", &["run", "where"]).1.contains(".claude-hand"));
+    for args in [&["rm", "hand", "--yes"][..], &["rm", "--yes"]] {
+        let (ok, said) = cli.run("w", args);
+        assert!(!ok && said.contains("not made by envai"), "{said}");
+    }
+    assert!(hand.profile().join("calls").exists());
+    assert!(
+        !fs::read_to_string(hand.profile().join("calls"))
+            .unwrap()
+            .contains("logout")
+    );
+    assert_eq!(cli.registry().folders.len(), 1);
+}
+
+#[test]
+fn a_profile_nobody_set_up_yet_shows_what_it_can() {
+    let cli = Cli::new();
+    cli.world.write(".claude-new/.claude.json", "{}");
+    let (ok, said) = cli.run("w", &["status", "new"]);
+    assert!(ok, "{said}");
+    let (ok, said) = cli.run("w", &["use", "new"]);
+    assert!(
+        !ok && said.contains("cannot reach"),
+        "its Claude is put in by itself: {said}"
+    );
+    assert!(!cli.run("w", &["default", "new"]).0);
+    assert!(cli.registry().default.is_none());
+    let (ok, said) = cli.run("w", &["config", "--profile", "new", "confine", "on"]);
+    assert!(ok && said.contains("confine is on"), "{said}");
+    let home = cli.world.home.join(".claude-new");
+    assert!(cli.registry().profiles[&home].config.confine);
+    assert!(cli.registry().folders.is_empty());
+}
+
+#[test]
+fn a_shared_profile_is_removed_by_its_name() {
+    let cli = Cli::new();
+    let client = cli.made("client");
+    cli.run("w", &["use", "client"]);
+    cli.run("w", &["default", "client"]);
+    let (ok, said) = cli.run("w", &["rm", "--yes"]);
+    assert!(!ok && said.contains("Say its name"), "{said}");
+    assert!(cli.run("w", &["rm", "client"]).1.contains("--yes"));
+    assert!(client.profile().exists());
+    let (ok, said) = cli.run("w", &["rm", "client", "--yes"]);
+    assert!(ok && said.contains("~/.Trash/envai client"), "{said}");
+    assert!(!client.dir().exists());
+    let left = cli.registry();
+    assert!(left.profiles.is_empty() && left.names.is_empty() && left.folders.is_empty());
+    assert!(left.default.is_none() && left.nests.len() == 1);
+    assert!(cli.world.home.join("w").exists(), "the folder itself stays");
+}
+
+#[test]
+fn versions_say_who_uses_them() {
+    let cli = Cli::new();
+    cli.made("client");
+    cli.dir(".local/share/claude/versions/2.1.9");
+    cli.dir(".local/share/claude/versions/notes");
+    let said = cli.ok(&["versions"]);
+    let lines: Vec<_> = said.lines().collect();
+    assert_eq!(lines.len(), 2, "{said}");
+    assert!(lines[0].contains("2.1.330") && lines[0].contains("client, app"));
+    assert!(lines[1].contains("2.1.9") && lines[1].contains("not used"));
+}
+
+#[test]
+fn current_says_what_claude_starts() {
+    let cli = Cli::new();
+    assert!(cli.ok(&["current"]).contains("app"));
+    assert!(cli.run("w", &["current"]).1.contains("main"));
+    let stranger = cli.dir("stranger");
+    let mut command = cli.command(&stranger, &["current"]);
+    let (ok, said) = said(&command.env("CLAUDE_CONFIG_DIR", "/opt/x").output().unwrap());
+    assert!(ok && said.contains("/opt/x"), "{said}");
 }

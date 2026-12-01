@@ -1,0 +1,82 @@
+# Every push is checked. A tag v<version> is built for both kinds of Mac and
+# published; the tag's own text becomes the release note.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [check, build, release]
+
+variables:
+  CARGO_HOME: $CI_PROJECT_DIR/target/cargo
+  PACKAGE: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/envai/$CI_COMMIT_TAG
+
+.rust:
+  image: rust:1.100.1-trixie
+  interruptible: true
+  cache:
+    key:
+      files: [Cargo.lock]
+    paths: [target/cargo/registry]
+
+check:
+  extends: .rust
+  stage: check
+  script:
+    - rustup component add rustfmt clippy
+    - cargo fmt --check
+    - cargo clippy --locked --all-targets -- -D warnings
+    - cargo test --locked
+
+# Also without a tag, so that a release never fails at the build.
+build:
+  extends: .rust
+  stage: build
+  script:
+    - apt-get update -qq && apt-get install -qqy python3-venv >/dev/null
+    - python3 -m venv /tools && . /tools/bin/activate
+    - pip install -q --require-hashes --no-deps --only-binary :all: -r ci/build-tools.txt
+    - rustup target add aarch64-apple-darwin x86_64-apple-darwin
+    - scripts/build-release.sh
+  artifacts:
+    paths: [target/dist]
+    expire_in: 1 week
+
+.release:
+  stage: release
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
+upload:
+  extends: [.rust, .release]
+  interruptible: false
+  needs: [check, build]
+  script:
+    - test "$CI_COMMIT_TAG" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+    - cd target/dist && sha256sum -c envai-macos.sha256
+    - |
+      for file in envai-macos envai-macos.sha256; do
+        curl -fsS --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$file" "$PACKAGE/$file"
+      done
+
+publish:
+  extends: .release
+  image: registry.gitlab.com/gitlab-org/cli:v1.124.0
+  needs: [upload]
+  script:
+    - echo "$CI_COMMIT_TAG"
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: $CI_COMMIT_TAG
+    description: $CI_COMMIT_TAG_MESSAGE
+    assets:
+      links:
+        - name: envai-macos
+          url: $PACKAGE/envai-macos
+          filepath: /envai-macos
+          link_type: package
+        - name: envai-macos.sha256
+          url: $PACKAGE/envai-macos.sha256
+          filepath: /envai-macos.sha256
+          link_type: package

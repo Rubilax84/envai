@@ -39,12 +39,46 @@ pub fn install() {
     cliclack::set_theme(NestTheme);
 }
 
-pub fn banner() -> String {
+/// Every profile has a colour of its own, the same in each list and in the
+/// dashboard. The order is by how far apart they are, not by the rainbow.
+pub const HUES: [u8; 8] = [75, 215, 114, 176, 80, 204, 222, 141];
+
+pub fn hue(index: usize) -> u8 {
+    HUES[index % HUES.len()]
+}
+
+/// The mark: a nest with an egg for every profile, in its colour.
+fn mark(profiles: usize) -> String {
+    let eggs: String = (0..profiles.min(HUES.len()))
+        .map(|index| style("●").color256(hue(index)).to_string())
+        .collect();
     format!(
-        "{} {}",
-        style("◡").color256(STRAW).bold(),
-        style("envai").bold()
+        "{}{eggs}{}",
+        style("╰").color256(STRAW),
+        style("╯").color256(STRAW)
     )
+}
+
+pub fn banner(profiles: usize) -> String {
+    format!("{} {}", mark(profiles), style("envai").bold())
+}
+
+pub fn tinted(index: usize, text: impl std::fmt::Display) -> String {
+    style(text).color256(hue(index)).bold().to_string()
+}
+
+/// A word on a block of colour. Without colours it is a word in brackets, as
+/// wide as the block.
+pub fn badge(index: usize, text: &str) -> String {
+    if console::colors_enabled() {
+        style(format!(" {text} "))
+            .on_color256(hue(index))
+            .color256(16)
+            .bold()
+            .to_string()
+    } else {
+        format!("[{text}]")
+    }
 }
 
 pub fn accent(text: impl std::fmt::Display) -> String {

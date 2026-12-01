@@ -4,6 +4,7 @@ mod dashboard;
 mod doctor;
 mod init;
 mod login;
+mod profile;
 mod remove;
 mod run;
 mod show;
@@ -23,7 +24,7 @@ use app::App;
 #[command(
     name = "envai",
     version,
-    about = "Claude Code installed into one folder, with a login, skills and rules that work only there",
+    about = "Which Claude works in which folder: every login on this Mac, kept apart",
     after_help = "Run it without a command for the dashboard."
 )]
 pub struct Cli {
@@ -33,48 +34,92 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 enum Verb {
-    /// Install Claude into this folder and sign in
-    Init(InitArgs),
-    /// Run the folder's Claude; everything after -- goes to it
-    Run {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<OsString>,
-    },
-    /// Sign in to the folder's Claude
-    Login,
-    /// Sign out of the folder's Claude
-    Logout,
-    /// Show this folder
-    Status {
-        #[arg(long)]
-        json: bool,
-    },
-    /// Show every folder
+    /// Show every profile, its account and its folders
+    #[command(visible_alias = "ls")]
     List {
         #[arg(long)]
         json: bool,
     },
-    /// Show or change this folder's settings
+    /// Show what claude starts in this folder, and why
+    Current,
+    /// Use a profile in this folder
+    Use {
+        profile: Option<String>,
+        /// The folder, by default the one you are in
+        folder: Option<PathBuf>,
+    },
+    /// Stop using a profile in this folder
+    Unuse { folder: Option<PathBuf> },
+    /// Make a new profile and sign in
+    Add(AddArgs),
+    /// Give a profile another name
+    Alias { old: String, new: String },
+    /// Show or choose the profile for everywhere else
+    Default { profile: Option<String> },
+    /// Install Claude into this folder, with a login nothing else can use
+    Init(InitArgs),
+    /// Run the folder's Claude; everything after -- goes to it
+    Run {
+        #[arg(long)]
+        profile: Option<String>,
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<OsString>,
+    },
+    /// Sign in to a profile, by default the folder's
+    Login { profile: Option<String> },
+    /// Sign out of a profile, by default the folder's
+    Logout { profile: Option<String> },
+    /// Show one profile closely, by default the folder's
+    Status {
+        profile: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show or change the settings of a profile, by default the folder's
     Config {
+        #[arg(long)]
+        profile: Option<String>,
         key: Option<String>,
         value: Option<String>,
     },
-    /// Install the newest Claude of the folder's channel
-    Update,
-    /// Check that the folder is still sealed
-    Doctor,
-    /// Sign out and move the folder's Claude to the Trash
+    /// Install the newest Claude of a profile's channel, or another version
+    Update {
+        profile: Option<String>,
+        /// stable, latest, or a version such as 2.1.330
+        #[arg(long)]
+        to: Option<String>,
+    },
+    /// Show the versions of Claude on this Mac and who uses them
+    Versions,
+    /// Check that a profile is well sealed
+    Doctor { profile: Option<String> },
+    /// Sign out and move a profile to the Trash
+    #[command(visible_alias = "rm")]
     Remove {
+        profile: Option<String>,
         #[arg(long, short)]
         yes: bool,
     },
-    /// Print what makes `claude` folder-aware; init, login and update set it up
+    /// Print what makes `claude` folder-aware; envai sets it up by itself
+    #[command(hide = true)]
     Shell { shell: String },
-    /// Print the nested folder you are in, or fail
+    /// Print the folder whose Claude starts here, or fail
+    #[command(hide = true)]
     Which {
         #[arg(long, short)]
         quiet: bool,
     },
+}
+
+#[derive(Args)]
+pub struct AddArgs {
+    pub name: String,
+    /// Folder with shared skills, agents, commands, rules, CLAUDE.md and settings.json
+    #[arg(long)]
+    pub base: Option<String>,
+    /// Do not sign in now
+    #[arg(long)]
+    pub no_login: bool,
 }
 
 #[derive(Args, Default)]
@@ -103,16 +148,29 @@ pub fn dispatch(cli: Cli) -> Result<()> {
     match cli.command {
         None if std::io::stdout().is_terminal() => dashboard::run(&app),
         None => show::list(&app, false),
-        Some(Verb::Init(args)) => init::run(&app, args),
-        Some(Verb::Run { args }) => run::exec(&app, &args),
-        Some(Verb::Login) => login::run(&app, &app.here()?),
-        Some(Verb::Logout) => login::sign_out(&app, &app.here()?),
-        Some(Verb::Status { json }) => show::status(&app, json),
         Some(Verb::List { json }) => show::list(&app, json),
-        Some(Verb::Config { key, value }) => config::run(&app, key, value),
-        Some(Verb::Update) => update::run(&app, &app.here()?),
-        Some(Verb::Doctor) => doctor::run(&app, &app.here()?),
-        Some(Verb::Remove { yes }) => remove::run(&app, &app.here()?, yes),
+        Some(Verb::Current) => show::current(&app),
+        Some(Verb::Use { profile, folder }) => profile::choose(&app, profile, folder),
+        Some(Verb::Unuse { folder }) => profile::unuse(&app, folder),
+        Some(Verb::Add(args)) => profile::add(&app, args),
+        Some(Verb::Alias { old, new }) => profile::alias(&app, &old, &new),
+        Some(Verb::Default { profile }) => profile::default(&app, profile.as_deref()),
+        Some(Verb::Init(args)) => init::run(&app, args),
+        Some(Verb::Run { profile, args }) => run::exec(&app, profile.as_deref(), &args),
+        Some(Verb::Login { profile }) => login::run(&app, &app.target(profile.as_deref())?),
+        Some(Verb::Logout { profile }) => login::sign_out(&app, &app.target(profile.as_deref())?),
+        Some(Verb::Status { profile, json }) => show::status(&app, profile.as_deref(), json),
+        Some(Verb::Config {
+            profile,
+            key,
+            value,
+        }) => config::run(&app, app.target(profile.as_deref())?, key, value),
+        Some(Verb::Update { profile, to }) => {
+            update::run(&app, &app.target(profile.as_deref())?, to.as_deref())
+        }
+        Some(Verb::Versions) => show::versions(&app),
+        Some(Verb::Doctor { profile }) => doctor::run(&app, &app.target(profile.as_deref())?),
+        Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),
         Some(Verb::Shell { shell }) => {
             print!("{}", Shell::parse(&shell)?.hook());
             Ok(())

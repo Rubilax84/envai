@@ -1,18 +1,24 @@
 use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::ExitStatus;
+use std::process::{Command, ExitStatus};
 
 use anyhow::{Context, Result};
 
 use super::app::App;
+use super::update;
+use crate::core::config::CONFIG_DIR_VAR;
 use crate::core::launch::{self, Launch};
 use crate::core::nest::Nest;
 
 /// Becomes the folder's Claude: signals, the terminal and the exit code are
 /// its own.
-pub fn exec(app: &App, args: &[OsString]) -> Result<()> {
-    let nest = app.here()?;
+pub fn exec(app: &App, profile: Option<&str>, args: &[OsString]) -> Result<()> {
+    if app.wants_usual(profile)? {
+        return Err(usual(&app.cwd).args(args).exec()).context("cannot start Claude");
+    }
+    let nest = app.target(profile)?;
+    update::make_ready(app, &nest)?;
     let mut launch = prepare(app, &nest, &app.cwd, args)?;
     for name in &launch.shadowed {
         eprintln!("envai: the folder's own {name} is used instead of the base's");
@@ -20,15 +26,28 @@ pub fn exec(app: &App, args: &[OsString]) -> Result<()> {
     Err(launch.command.exec()).context("cannot start Claude")
 }
 
+/// Claude as it is without envai, whatever the terminal was told.
+pub fn usual(cwd: &Path) -> Command {
+    let mut claude = Command::new("claude");
+    claude.current_dir(cwd).env_remove(CONFIG_DIR_VAR);
+    claude
+}
+
 /// Runs the folder's Claude and comes back.
 pub fn spawn(app: &App, nest: &Nest, cwd: &Path, args: &[&str]) -> Result<ExitStatus> {
+    update::make_ready(app, nest)?;
     let args: Vec<OsString> = args.iter().map(OsString::from).collect();
     let mut launch = prepare(app, nest, cwd, &args)?;
     launch.command.status().context("cannot start Claude")
 }
 
+/// Where nobody asked for a profile of the folder's own, the folder is read
+/// the way Claude always reads it, its parents included.
 fn prepare(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<Launch> {
-    let record = app.record(nest)?;
+    let mut record = app.record(nest)?;
+    if nest.is_shared() && !app.store.load()?.folders.contains_key(nest.root()) {
+        record.config.inherit = true;
+    }
     let launch = launch::prepare(nest, &record, &app.paths, cwd, args, std::env::vars_os())?;
     if let Some(stamp) = launch.moved.clone() {
         app.change(nest, |record| {

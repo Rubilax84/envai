@@ -68,13 +68,13 @@ place() {
 advise() {
   found=$(command -v "$NAME" || true)
   if [ "$found" = "$1/$NAME" ]; then
-    printf 'Run envai init in a folder to begin\n'
+    printf 'Run envai to begin\n'
   elif [ -n "$found" ]; then
     printf '! Another one comes first in your PATH: %s\n' "$found"
   else
     printf '! %s is not in your PATH. Add it, for zsh with:\n\n' "$1"
     printf "  echo 'export PATH=\"%s:\$PATH\"' >> ~/.zshrc\n\n" "$1"
-    printf 'Then open a new terminal and run envai init in a folder\n'
+    printf 'Then open a new terminal and run envai\n'
   fi
 }
 

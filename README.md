@@ -1,20 +1,36 @@
 # envai
 
-Claude Code installed into one folder, with a login, skills and rules that
-work only there. For macOS.
+Which Claude works in which folder. Every login on your Mac, kept apart and
+seen at once, the way nvm does it for node.
 
-You have a personal Claude and a work one. The work one belongs to one
-project, with the team's skills and requirements; the personal one belongs
-everywhere else. `envai` keeps them apart without you thinking about it:
+```
+$ envai ls
+
+╰●●●╯ envai  3 profiles
+
+● main      Max 5x   me@example.com
+  ╰ everywhere else
+
+● work      Team     me@company.com  Company  Claude 2.1.330
+  ├ ~/work/shop      ◀ you are here
+  ╰ ~/work/billing
+
+● client    Pro      me@client.com  Claude 2.1.330
+  ╰ ~/work/client    own login
+```
+
+You have a personal Claude and a work one. Tell a folder which one it uses,
+once, and type `claude` there as always:
 
 ```
 cd ~/work/shop
-envai init --base ~/team-claude
+envai use work
 claude
 ```
 
 In `~/work/shop` and everything under it, `claude` is now the work Claude. One
-folder up it is yours again.
+folder up it is yours again. A login is used by as many folders as you like,
+and you sign in to it once.
 
 ## Install
 
@@ -23,12 +39,12 @@ curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
 ```
 
 It puts one program for Apple silicon and Intel into `~/.local/bin`, after
-checking its SHA-256. It needs no sudo and does not touch your terminal's
-settings. Run it again to update. To choose the folder or the version:
+checking its SHA-256. It needs no sudo. Run it again to update. To choose the
+folder or the version:
 
 ```
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.1.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.2.0 sh
 ```
 
 The program is not notarized by Apple: installed this way it runs, but macOS
@@ -41,33 +57,57 @@ To build it yourself you need [Rust](https://rustup.rs) 1.89 or newer:
 cargo install --locked --git https://gitlab.com/dryaglin.andrei/envai.git
 ```
 
-Then run `envai init` in a folder. It asks for the base, the version and
-the limits, installs Claude, makes `claude` work there and signs you in.
+## Profiles
+
+A profile is one login with its history, skills and settings. There are four
+kinds, and the first two are there before you do anything:
+
+- **main** is your usual Claude, `~/.claude`. envai leaves it as it is.
+- **Yours from before**: each `~/.claude-something`, and any profile that a
+  folder's `.envrc` names. They keep their logins; envai never deletes them.
+- **Made by envai**: `envai add client` makes one and signs you in.
+- **A folder's own**: `envai init` puts Claude and its login inside the
+  folder, where no other folder can use it.
+
+What starts in a folder is decided in this order: the folder itself or the
+nearest one above it that was told, or that has a login of its own; then
+`CLAUDE_CONFIG_DIR` of the terminal, as direnv sets it; then the default.
+`envai current` names the answer and the reason.
 
 ## Commands
 
+`envai` alone opens the dashboard, where all of this is one key away.
+
 | Command | What it does |
 | --- | --- |
-| `envai` | the dashboard: every folder, its account, its base; `n` nests the folder you are in |
-| `init [folder]` | install Claude into the folder and sign in |
+| `ls` | every profile, its account, its plan and its folders; `--json` for scripts |
+| `current` | what `claude` starts in this folder, and why |
+| `use [profile] [folder]` | this folder uses the profile; without a name it offers a list |
+| `unuse [folder]` | the folder goes back to what starts without it |
+| `add <name>` | a new profile, signed in |
+| `alias <old> <new>` | another name for a profile; folders stay on it |
+| `default [profile]` | what starts everywhere else |
+| `init [folder]` | a login of the folder's own |
+| `login`, `logout [profile]` | sign in or out |
+| `status [profile]` | one profile closely |
+| `config [key] [value]` | show or change settings; `--profile` for another one |
+| `update [profile]` | install the newest Claude of its channel, or repair it; `--to 2.1.330` for that one |
+| `versions` | the versions of Claude on this Mac and who uses them |
+| `doctor [profile]` | check that it is well sealed |
+| `rm [profile]` | sign out and move it to the Trash |
 | `run -- <args>` | run the folder's Claude; or just `claude` |
-| `login`, `logout` | sign in or out of this folder's Claude |
-| `status`, `list` | this folder, every folder; `--json` for scripts |
-| `config [key] [value]` | show or change the folder's settings |
-| `update` | install the newest Claude of the folder's channel, or repair it |
-| `doctor` | check that the folder is still sealed |
-| `remove` | sign out and move the folder's Claude to the Trash |
 
-`init` takes `--base`, `--channel` and `--confine`; `--yes` asks nothing and
-`--no-login` leaves the sign-in for later.
+Without a name, a command speaks of the profile this folder uses. `init` and
+`add` take `--base`; `init` also takes `--channel` and `--confine`, and `--yes`
+asks nothing.
 
-So that typing `claude` starts the right one, `init`, `login` and `update` add
-one line to `~/.zshrc` (bash and fish work too). `ENVAI_KEEP_SHELL=1`
-keeps them from it; `envai run` starts the folder's Claude without it.
+Typing `claude` works by itself: the first command that needs it adds one line
+to `~/.zshrc` (bash and fish work too). `ENVAI_KEEP_SHELL=1` keeps envai from
+it; `envai run` works without the line.
 
-An IDE or a script that starts Claude by itself does not read that line:
-give it `envai run --` as the command. The Claude desktop app runs its
-own Claude and knows nothing of nests.
+An IDE or a script that starts Claude by itself does not read that line: give
+it `envai run --` as the command. The Claude desktop app runs its own Claude
+and knows nothing of envai.
 
 ## The base
 
@@ -106,31 +146,35 @@ Lists are comma separated: `envai config allow-read ~/docs,~/media`.
 
 ## How it works
 
-`init` creates `.envai` in the folder:
-
 ```
-.envai/
-  .gitignore     one line, *: git never sees any of this
-  bin/claude     Claude Code, an APFS clone that takes no extra disk
-  home/          the profile: login, history, the folder's own skills
-  settings/      what each launch is given
+~/.config/envai/nests.json           which folder uses what, and what it is called
+~/.config/envai/profiles/client/     a profile envai made
+    bin/claude     Claude Code, an APFS clone that takes no extra disk
+    home/          login, history, skills of its own
+    settings/      what each launch is given
+
+~/work/shop/.envai/                  the same, for a folder with its own login
 ```
 
-- **The login is the folder's.** Claude runs with `CLAUDE_CONFIG_DIR` set to
-  `home/`. macOS Keychain keys the login by that path, so a copied or moved
-  folder is signed out.
+What envai needs for a profile that was there before is under `profiles/` too,
+so nothing is added to yours. A folder told to use a profile gets no files.
+
+- **The login stays where it is.** Claude runs with `CLAUDE_CONFIG_DIR` set to
+  the profile. macOS Keychain keys the login by that path, so a copied or moved
+  one is signed out. envai asks the Keychain whether a login exists and never
+  reads it.
 - **Nothing leaks in.** Every `ANTHROPIC_*` and `CLAUDE_*` variable of your
   shell is dropped: a stray API key would outrank the login. `CLAUDE.md` and
-  rules of the parent folders are excluded. That includes `~/.claude`, which
-  Claude otherwise reads in every project under your home, whichever profile
-  it runs on.
+  rules of the parent folders are excluded where a folder was told its profile.
+  `~/.claude`, which Claude otherwise reads in every project under your home,
+  whichever profile it runs on, is excluded everywhere but in main.
 - **The binary is Anthropic's.** It comes from the address the official
   installer uses, or from the copy already on your Mac, and is installed only
   if its SHA-256 matches the published manifest and macOS confirms the
   signature.
-- **A repository cannot plant one.** Nested folders are listed outside the
-  folders, in `~/.config/envai/nests.json`. A cloned project that ships
-  its own `.envai` is not in that list, so none of it runs. `init`
+- **A repository cannot plant one.** The list is kept outside the folders. A
+  cloned project that ships its own `.envai` is not in it, so none of it runs.
+  An `.envrc` is only read, and only one you allowed in direnv. `init`
   refuses to adopt it too. A binary that was replaced, or a `.envai` that
   was committed, stops the launch.
 - **`confine`** adds Claude's own file limits and the macOS sandbox for shell
@@ -161,12 +205,16 @@ the download cache in `/tmp/try`.
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-`scripts/build-release.sh` builds the program that `install.sh` downloads.
+GitLab runs the same on every push. A tag `v<version>` is built there for both
+kinds of Mac with `scripts/build-release.sh` and published as a release; the
+tag's text is its note.
 
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
-`src/commands` joins them, one file for each verb. Where Claude comes from, and
-whether a binary is genuine, are traits (`ReleaseSource`, `SignatureCheck`), so
-the tests download nothing. A new `doctor` check is one function in the list.
+`src/commands` joins them. What is particular to Claude Code is in
+`src/core/claude.rs`; another assistant would be another such file. Where
+Claude comes from, whether a binary is genuine and whether a login exists are
+traits (`ReleaseSource`, `SignatureCheck`, `Logins`), so the tests download
+nothing and ask no Keychain. A new `doctor` check is one function in the list.
 
 ## License
 

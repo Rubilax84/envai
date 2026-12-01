@@ -6,7 +6,7 @@ use crate::core::config::{Key, NestConfig};
 use crate::core::doctor::{Finding, Verdict};
 use crate::core::fsutil::{pasteable, tilde};
 use crate::core::nest::Nest;
-use crate::core::registry::{Record, Registry};
+use crate::core::registry::Record;
 use crate::core::typing::Typing;
 
 use super::theme::{accent, bad, dim, good};
@@ -17,22 +17,21 @@ fn row(label: &str, value: impl std::fmt::Display) -> String {
     format!("  {}{value}", dim(format!("{label:<LABEL$}")))
 }
 
-/// The facts of one folder, as label and value. The status page and the
-/// dashboard show the same ones.
-pub fn facts(
-    record: &Record,
-    account: Option<&Account>,
-    home: &Path,
-) -> Vec<(&'static str, String)> {
+/// The facts of one profile, as label and value.
+pub fn facts(record: &Record, account: &Account, home: &Path) -> Vec<(&'static str, String)> {
+    let mut facts = vec![("Account", account.label())];
+    facts.extend(account.plan().map(|plan| ("Plan", plan)));
+    facts.extend(settings_facts(record, home));
+    facts
+}
+
+/// What was set for it. The status page and the dashboard show the same.
+pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String)> {
     let config = &record.config;
     let mut facts = vec![
-        ("Account", account.map_or("checking".into(), Account::label)),
         ("Claude", version(record)),
         ("Base", config.get(Key::Base, home)),
     ];
-    if let Some(plan) = account.and_then(Account::plan) {
-        facts.insert(1, ("Plan", plan));
-    }
     if let Some(base) = &config.base {
         facts.push(("", BaseContents::read(base).summary()));
     }
@@ -44,7 +43,7 @@ pub fn facts(
 fn version(record: &Record) -> String {
     match &record.installed {
         Some(installed) => format!("{} ({})", installed.version, record.config.channel),
-        None => "not installed".into(),
+        None => format!("{}, on the first start", record.config.channel),
     }
 }
 
@@ -69,7 +68,7 @@ pub fn status(nest: &Nest, record: &Record, account: &Account, home: &Path) -> S
         format!("{} {}", accent("◡"), tilde(nest.root(), home)),
         String::new(),
     ];
-    for (label, value) in facts(record, Some(account), home) {
+    for (label, value) in facts(record, account, home) {
         let value = match label {
             "Account" if account.logged_in => good(value),
             "Account" => bad(value),
@@ -80,43 +79,16 @@ pub fn status(nest: &Nest, record: &Record, account: &Account, home: &Path) -> S
     lines.join("\n")
 }
 
-pub fn list(registry: &Registry, home: &Path) -> String {
-    if registry.nests.is_empty() {
-        return "No folders yet. Run envai init in the one you want.".into();
-    }
-    let width = registry
-        .nests
-        .keys()
-        .map(|root| tilde(root, home).chars().count())
-        .max()
-        .unwrap_or(0);
-    let lines = registry.nests.iter().map(|(root, record)| {
-        let path = tilde(root, home);
-        let pad = " ".repeat(width - path.chars().count());
-        let base = record.config.base.as_ref().map_or(String::new(), |base| {
-            format!("  base {}", tilde(base, home))
-        });
-        format!(
-            "{} {path}{pad}  {}{}",
-            accent("◡"),
-            version(record),
-            dim(base)
-        )
-    });
-    lines.collect::<Vec<_>>().join("\n")
-}
-
 const SUGGESTED: usize = 3;
 
 /// Why there is nothing to run here, and where there is.
 pub fn no_nest(below: &[&Path], home: &Path) -> String {
     let intro = match below.len() {
         0 => {
-            return "this folder has no AI of its own. Run envai init to install Claude into it"
-                .into();
+            return "no profile is used in this folder. Choose one with envai use".into();
         }
-        1 => "this folder has no AI of its own. There is one below:",
-        _ => "this folder has no AI of its own. The nearest are below:",
+        1 => "no profile is used in this folder. There is one below:",
+        _ => "no profile is used in this folder. The nearest are below:",
     };
     let mut lines = vec![intro.to_owned()];
     let shown = below.iter().take(SUGGESTED);
@@ -127,7 +99,7 @@ pub fn no_nest(below: &[&Path], home: &Path) -> String {
             below.len() - SUGGESTED
         ));
     }
-    lines.push("  Or run envai init to install Claude here".into());
+    lines.push("  Or choose one for this folder with envai use".into());
     lines.join("\n")
 }
 

@@ -1,6 +1,8 @@
 use anyhow::Result;
 
 use super::app::App;
+use super::config;
+use crate::core::config::Key;
 use crate::core::fsutil::tilde;
 use crate::core::install::verify;
 use crate::core::nest::Nest;
@@ -9,9 +11,20 @@ use crate::ui::progress::InstallBar;
 
 /// Also the way back from a damaged install: it puts the same version in
 /// again when the one in the folder is not intact.
-pub fn run(app: &App, nest: &Nest) -> Result<()> {
+pub fn run(app: &App, nest: &Nest, version: Option<&str>) -> Result<()> {
+    if let Some(version) = version {
+        config::set(app, nest, Key::Channel, version)?;
+    }
     install(app, nest, |message| println!("{message}"))?;
     app.make_typing_work();
+    Ok(())
+}
+
+/// A shared profile can be used before anybody installed a Claude for it.
+pub fn make_ready(app: &App, nest: &Nest) -> Result<()> {
+    if nest.is_shared() && app.record(nest)?.installed.is_none() {
+        install(app, nest, |message| println!("{message}"))?;
+    }
     Ok(())
 }
 
@@ -37,7 +50,10 @@ pub fn install(app: &App, nest: &Nest, say: impl Fn(&str)) -> Result<()> {
         record.installed = Some(installed);
         Ok(())
     })?;
-    let done = format!("Claude {version} is in {}", tilde(nest.root(), app.home()));
+    let done = match nest.is_shared() {
+        true => format!("Claude {version} is ready"),
+        false => format!("Claude {version} is in {}", tilde(nest.root(), app.home())),
+    };
     bar.finish(&done, say);
     Ok(())
 }

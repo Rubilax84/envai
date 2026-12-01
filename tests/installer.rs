@@ -158,7 +158,10 @@ fn in_the_path_it_only_says_how_to_begin() {
     let mac = Mac::new();
     let path = format!("{}:/usr/bin:/bin", mac.dir().display());
     let said = mac.set("PATH", &path).ok();
-    assert!(said.contains("envai init") && !said.contains('!'), "{said}");
+    assert!(
+        said.contains("Run envai to begin") && !said.contains('!'),
+        "{said}"
+    );
 }
 
 #[test]

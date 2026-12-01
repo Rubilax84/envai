@@ -1,6 +1,8 @@
 pub mod account;
 pub mod base;
+pub mod claude;
 pub mod config;
+pub mod direnv;
 pub mod doctor;
 pub mod fsutil;
 pub mod install;
@@ -8,6 +10,7 @@ pub mod isolation;
 pub mod launch;
 pub mod nest;
 pub mod paths;
+pub mod profile;
 pub mod registry;
 pub mod release;
 pub mod shell;

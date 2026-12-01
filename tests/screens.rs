@@ -3,9 +3,13 @@ mod support;
 use std::path::{Path, PathBuf};
 
 use envai::core::account::{self, Account};
+use envai::core::claude::Identity;
 use envai::core::config::NestConfig;
-use envai::core::registry::{Record, Registry};
-use envai::ui::dashboard::{Action, Dashboard, Folder, Mode};
+use envai::core::install::{Installed, Stamp};
+use envai::core::profile::{Kind, Link, Profile};
+use envai::core::registry::Record;
+use envai::ui::dashboard::{Action, Dashboard, Field, Here, Mode};
+use envai::ui::listing::{self, Reason, Starts};
 use envai::ui::report;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -13,33 +17,69 @@ use ratatui::crossterm::event::KeyCode::{self, Backspace, Char, Down, Enter, Esc
 
 const HOME: &str = "/Users/x";
 
-fn account(logged_in: bool) -> Account {
-    Account {
-        logged_in,
-        email: logged_in.then(|| "me@example.com".into()),
-        ..Default::default()
+fn home(name: &str) -> PathBuf {
+    match name {
+        "main" => Path::new(HOME).join(".claude"),
+        "lab" => root("lab").join(".envai/home"),
+        name => Path::new(HOME)
+            .join(".claude-")
+            .with_file_name(format!(".claude-{name}")),
     }
 }
 
-fn folder(name: &str, account: Option<Account>) -> Folder {
-    Folder {
-        root: Path::new(HOME).join("work").join(name),
-        record: Record::default(),
-        account,
+fn profile(name: &str, kind: Kind, signed_in: bool) -> Profile {
+    Profile {
+        name: name.into(),
+        kind,
+        home: home(name),
+        identity: Identity {
+            signed_in,
+            email: Some(format!("{name}@example.com")),
+            plan: Some("Team".into()),
+            company: Some("Acme".into()),
+        },
+        record: Some(Record::default()),
+        folders: Default::default(),
+        is_default: kind == Kind::Usual,
+    }
+}
+
+fn profiles() -> Vec<Profile> {
+    console::set_colors_enabled(false);
+    let mut list = vec![
+        profile("main", Kind::Usual, true),
+        profile("work", Kind::Found, true),
+        profile("new", Kind::Made, false),
+        profile("lab", Kind::Own, true),
+    ];
+    list[1].folders = [(root("shop"), Link::Told), (root("api"), Link::Envrc)].into();
+    list[3].folders = [(root("lab"), Link::Own)].into();
+    list
+}
+
+fn starts(name: &str, reason: Reason) -> Starts {
+    Starts {
+        profile: home(name),
+        reason,
+    }
+}
+
+fn here() -> Here {
+    Here {
+        dir: root("shop"),
+        starts: starts("work", Reason::Told(root("shop"))),
     }
 }
 
 fn board() -> Dashboard {
-    let folders = vec![
-        folder("api", Some(account(true))),
-        folder("ui", Some(account(false))),
-        folder("docs", None),
-    ];
-    Dashboard::new(
-        folders,
-        Some(Path::new("/Users/x/work/ui")),
-        Path::new(HOME),
-    )
+    Dashboard::new(profiles(), here(), Path::new(HOME))
+}
+
+/// The board with one of the profiles chosen.
+fn on(name: &str) -> Dashboard {
+    let mut board = board();
+    board.selected = board.profiles.iter().position(|p| p.name == name).unwrap();
+    board
 }
 
 fn root(name: &str) -> PathBuf {
@@ -61,46 +101,104 @@ fn screen(board: &Dashboard, width: u16, height: u16) -> String {
 }
 
 #[test]
-fn opens_on_the_folder_you_are_in() {
-    let mut board = board();
-    assert_eq!(board.press(Enter), Some(Action::Open(root("ui"))));
-    let outside = Dashboard::new(vec![folder("api", None)], None, Path::new(HOME));
-    assert_eq!(outside.selected, 0);
-}
-
-#[test]
-fn each_key_asks_for_its_action() {
-    let press = |key: KeyCode| board().press(key);
-    assert_eq!(press(Char('q')), Some(Action::Quit));
-    assert_eq!(press(Esc), Some(Action::Quit));
-    assert_eq!(press(Char('n')), Some(Action::Add));
-    assert_eq!(press(Char('u')), Some(Action::Update(root("ui"))));
-    assert_eq!(press(Char('d')), Some(Action::Doctor(root("ui"))));
-    assert_eq!(press(Char('c')), Some(Action::Confine(root("ui"), true)));
-    assert_eq!(press(Char('z')), None);
-}
-
-#[test]
-fn confine_turns_off_what_is_on() {
-    let mut board = board();
-    board.folders[1].record.config.confine = true;
+fn opens_on_the_profile_that_starts_here() {
+    assert_eq!(board().press(Enter), Some(Action::Open(home("work"))));
+    let elsewhere = Here {
+        dir: root("x"),
+        starts: starts("gone", Reason::Default),
+    };
     assert_eq!(
-        board.press(Char('c')),
-        Some(Action::Confine(root("ui"), false))
+        Dashboard::new(profiles(), elsewhere, Path::new(HOME)).selected,
+        0
     );
 }
 
 #[test]
-fn l_signs_in_or_out_and_waits_for_the_answer() {
-    let mut board = board();
-    assert_eq!(board.press(Char('l')), Some(Action::SignIn(root("ui"))));
-    board.press(Up);
-    assert_eq!(board.press(Char('l')), Some(Action::SignOut(root("api"))));
-    board.selected = 2;
-    assert_eq!(board.press(Char('l')), None);
-    board.set_account(&root("docs"), account(true));
-    assert_eq!(board.press(Char('l')), Some(Action::SignOut(root("docs"))));
-    board.set_account(&root("gone"), account(true));
+fn each_key_asks_for_its_action() {
+    let press = |name: &str, key: KeyCode| on(name).press(key);
+    let confine = |on| Some(Action::Confine(home("work"), on));
+    assert_eq!(press("work", Char('q')), Some(Action::Quit));
+    assert_eq!(press("work", Esc), Some(Action::Quit));
+    assert_eq!(press("work", Char('o')), Some(Action::Own));
+    assert_eq!(press("work", Char('v')), Some(Action::Update(home("work"))));
+    assert_eq!(press("work", Char('d')), Some(Action::Doctor(home("work"))));
+    assert_eq!(
+        press("work", Char('s')),
+        Some(Action::Default(home("work")))
+    );
+    assert_eq!(
+        press("work", Char('l')),
+        Some(Action::SignOut(home("work")))
+    );
+    assert_eq!(press("new", Char('l')), Some(Action::SignIn(home("new"))));
+    assert_eq!(press("work", Char('c')), confine(true));
+    assert_eq!(press("work", Char('z')), None);
+    let mut confined = on("work");
+    confined.profiles[1].record.as_mut().unwrap().config.confine = true;
+    assert_eq!(confined.press(Char('c')), confine(false));
+    confined.profiles[1].record = None;
+    assert_eq!(confined.press(Char('c')), confine(true));
+}
+
+#[test]
+fn u_uses_a_profile_here_and_takes_it_back() {
+    assert_eq!(on("work").press(Char('u')), Some(Action::Unuse));
+    assert_eq!(on("main").press(Char('u')), Some(Action::Use(home("main"))));
+    let mut api = on("work");
+    api.here.dir = root("api");
+    assert_eq!(
+        api.press(Char('u')),
+        Some(Action::Use(home("work"))),
+        "an .envrc is not ours"
+    );
+    assert!(screen(&on("work"), 110, 26).contains("u stop using here"));
+    assert!(screen(&api, 110, 26).contains("u use here"));
+}
+
+/// The usual Claude is left as it is, and nothing is deleted that envai did
+/// not make.
+#[test]
+fn a_profile_is_asked_only_for_what_it_can_do() {
+    for key in ['l', 'v', 'd', 'c', 'b', 'x'] {
+        let mut usual = on("main");
+        assert_eq!(usual.press(Char(key)), None, "{key}");
+        assert_eq!(usual.mode, Mode::Browse, "{key}");
+    }
+    assert_eq!(
+        on("lab").press(Char('s')),
+        None,
+        "it works in one folder only"
+    );
+    for (name, offered) in [
+        ("main", false),
+        ("work", false),
+        ("new", true),
+        ("lab", true),
+    ] {
+        let mut board = on(name);
+        board.press(Char('x'));
+        assert_eq!(board.mode == Mode::ConfirmRemove, offered, "{name}");
+        assert_eq!(
+            screen(&on(name), 110, 26).contains("x remove"),
+            offered,
+            "{name}"
+        );
+    }
+    for (name, key, offered) in [
+        ("main", "l sign", false),
+        ("main", "b base", false),
+        ("main", "s use everywhere else", false),
+        ("work", "s use everywhere else", true),
+        ("lab", "s use everywhere else", false),
+        ("work", "l sign out", true),
+        ("new", "l sign in", true),
+    ] {
+        assert_eq!(
+            screen(&on(name), 110, 26).contains(key),
+            offered,
+            "{name} {key}"
+        );
+    }
 }
 
 #[test]
@@ -110,47 +208,76 @@ fn the_list_stops_at_both_ends() {
         board.press(Char('j'));
         board.press(Down);
     }
-    assert_eq!(board.selected, 2);
+    assert_eq!(board.selected, 3);
     for _ in 0..5 {
         board.press(Char('k'));
+        board.press(Up);
     }
     assert_eq!(board.selected, 0);
 }
 
 #[test]
-fn the_base_is_edited_in_place() {
-    let mut board = board();
-    board.folders[1].record.config = NestConfig {
-        base: Some("/Users/x/base".into()),
-        ..Default::default()
-    };
-    assert_eq!(board.press(Char('b')), None);
-    assert_eq!(board.mode, Mode::EditBase("~/base".into()));
+fn a_name_is_typed_in_a_dialog() {
+    let mut board = on("work");
+    assert_eq!(board.press(Char('r')), None);
+    assert_eq!(board.mode, Mode::Type(Field::Name, "work".into()));
+    assert_eq!(board.press(Enter), None, "the same name changes nothing");
+    board.press(Char('r'));
     board.press(Backspace);
     board.press(Char('q'));
     board.press(Down);
-    assert!(screen(&board, 100, 20).contains("Base folder: ~/basq"));
+    let text = screen(&board, 100, 24);
+    assert!(
+        text.contains("Rename work") && text.contains("worq▏"),
+        "{text}"
+    );
     assert_eq!(
         board.press(Enter),
-        Some(Action::Base(root("ui"), "~/basq".into()))
+        Some(Action::Rename(home("work"), "worq".into()))
     );
     assert_eq!(board.mode, Mode::Browse);
-    board.press(Char('b'));
+    board.press(Char('r'));
     assert_eq!(board.press(Esc), None);
     assert_eq!(board.mode, Mode::Browse);
 }
 
 #[test]
+fn a_new_profile_and_a_base_are_typed_too() {
+    let mut board = on("work");
+    board.press(Char('n'));
+    assert!(screen(&board, 100, 24).contains("New profile"));
+    board.press(Char('x'));
+    assert_eq!(board.press(Enter), Some(Action::Add("x".into())));
+    board.profiles[1].record.as_mut().unwrap().config.base = Some("/Users/x/base".into());
+    board.press(Char('b'));
+    assert_eq!(board.mode, Mode::Type(Field::Base, "~/base".into()));
+    assert!(screen(&board, 100, 24).contains("Base folder of work"));
+    assert_eq!(
+        board.press(Enter),
+        Some(Action::Base(home("work"), "~/base".into()))
+    );
+    board.mode = Mode::Type(Field::Base, "a".repeat(80) + "end");
+    assert!(
+        screen(&board, 100, 24).contains("aend▏"),
+        "the end stays in sight"
+    );
+    let mut empty = Dashboard::new(Vec::new(), here(), Path::new(HOME));
+    empty.press(Char('n'));
+    empty.press(Char('y'));
+    assert_eq!(empty.press(Enter), Some(Action::Add("y".into())));
+}
+
+#[test]
 fn removal_needs_a_y() {
     for (key, action) in [
-        (Char('y'), Some(Action::Remove(root("ui")))),
+        (Char('y'), Some(Action::Remove(home("new")))),
         (Enter, None),
         (Esc, None),
         (Char('n'), None),
     ] {
-        let mut board = board();
+        let mut board = on("new");
         board.press(Char('x'));
-        assert!(screen(&board, 100, 20).contains("to the Trash?"));
+        assert!(screen(&board, 100, 24).contains("Remove new?"));
         assert_eq!(board.press(key), action);
         assert_eq!(board.mode, Mode::Browse);
     }
@@ -158,110 +285,249 @@ fn removal_needs_a_y() {
 
 #[test]
 fn an_empty_board_offers_only_what_works() {
-    let mut empty = Dashboard::new(Vec::new(), None, Path::new(HOME));
-    for key in [
-        Enter,
-        Char('l'),
-        Char('u'),
-        Char('c'),
-        Char('b'),
-        Char('x'),
-        Char('d'),
-        Up,
-        Down,
-    ] {
+    let mut empty = Dashboard::new(Vec::new(), here(), Path::new(HOME));
+    for key in [Enter, Up, Down]
+        .into_iter()
+        .chain("lusrvcbxd".chars().map(Char))
+    {
         assert_eq!(empty.press(key), None, "{key:?}");
         assert_eq!(empty.mode, Mode::Browse);
     }
-    assert_eq!(empty.press(Char('n')), Some(Action::Add));
     let text = screen(&empty, 80, 20);
-    assert!(text.contains("No folders yet.") && text.contains("0 folders"));
-    assert!(!text.contains("sign in"));
+    assert!(
+        text.contains("new profile") && !text.contains("enter open"),
+        "{text}"
+    );
 }
 
 #[test]
-fn a_reload_keeps_the_place_and_the_known_accounts() {
-    let mut board = board();
-    board.selected = 2;
-    board.reload(vec![folder("api", None), folder("new", None)]);
-    assert_eq!(board.selected, 1);
-    assert_eq!(board.folders[0].account, Some(account(true)));
-    assert_eq!(board.folders[1].account, None);
-    board.reload(Vec::new());
+fn a_reload_stays_on_the_same_profile() {
+    let mut board = on("lab");
+    let mut fewer = profiles();
+    fewer.remove(1);
+    let elsewhere = Here {
+        dir: root("x"),
+        starts: starts("main", Reason::Default),
+    };
+    board.reload(fewer, elsewhere.clone());
+    assert_eq!((board.selected, &board.here), (2, &elsewhere));
+    board.reload(vec![profile("main", Kind::Usual, true)], here());
+    assert_eq!(board.selected, 0, "it is gone");
+    board.reload(Vec::new(), here());
     assert_eq!(board.selected, 0);
 }
 
 #[test]
 fn a_message_stays_until_the_next_key() {
     let mut board = board();
-    board.message = Some(Ok("Signed in".into()));
-    assert!(screen(&board, 100, 20).contains("Signed in"));
+    board.message = Some(Ok("\u{1b}[32m✓\u{1b}[0m Signed in".into()));
+    assert!(screen(&board, 100, 24).contains(" ✓ Signed in "));
     board.message = Some(Err("It failed".into()));
-    assert!(screen(&board, 100, 20).contains("It failed"));
+    assert!(screen(&board, 100, 24).contains("✗ It failed"));
     board.press(Down);
     assert!(board.message.is_none());
 }
 
 #[test]
 fn everything_that_matters_is_on_screen_wide_and_narrow() {
-    for (width, height) in [(120, 24), (80, 24), (60, 30), (40, 34)] {
+    for (width, height) in [(120, 26), (80, 24), (60, 36), (44, 40)] {
         let text = screen(&board(), width, height);
         for part in [
-            "envai",
-            "3 folders",
-            "Folders",
-            "api",
-            "docs",
-            "~/work/ui",
+            "╰●●●●╯ envai",
+            "uses work",
+            "main",
+            "new",
+            "lab",
             "not signed in",
-            "sign in",
+            "work@example.com",
+            "Acme",
+            "~/.claude-work",
+            "├ ~/work/api  by .envrc",
+            "╰ ~/work/shop  ◀ you are here",
             "quit",
         ] {
             assert!(text.contains(part), "{part} at {width}x{height}\n{text}");
         }
     }
     for (width, height) in [(10, 4), (1, 1), (200, 60)] {
-        screen(&board(), width, height);
+        for mode in [
+            Mode::Browse,
+            Mode::ConfirmRemove,
+            Mode::Type(Field::Name, "x".into()),
+        ] {
+            let mut board = board();
+            board.mode = mode;
+            screen(&board, width, height);
+        }
     }
+    let usual = screen(&on("main"), 110, 26);
+    assert!(
+        usual.contains("leaves it as it is") && usual.contains("everywhere else"),
+        "{usual}"
+    );
+    assert!(!usual.contains("Parents"));
+    assert!(screen(&on("new"), 110, 26).contains("Not used in any folder"));
+    assert!(
+        !screen(&on("new"), 110, 26).contains("Acme"),
+        "an old login says nothing"
+    );
 }
 
 #[test]
 fn a_key_is_never_parted_from_its_word() {
-    for width in 24..120 {
-        let text = screen(&board(), width, 30);
+    for width in 44..130 {
+        let text = screen(&board(), width, 40);
         for pair in [
             "enter open",
-            "l sign in",
+            "u stop using here",
+            "r rename",
+            "s use everywhere else",
+            "l sign out",
             "b base",
             "c confine",
-            "u update",
+            "v update",
             "d doctor",
-            "x remove",
-            "n nest here",
+            "n new profile",
+            "o own login here",
             "q quit",
         ] {
-            let fits = width >= 40
-                || !matches!(
-                    pair,
-                    "n nest here" | "q quit" | "x remove" | "d doctor" | "u update"
-                );
-            assert!(!fits || text.contains(pair), "{pair} at {width}\n{text}");
+            assert!(text.contains(pair), "{pair} at {width}\n{text}");
         }
     }
 }
 
 #[test]
-fn folders_of_one_name_are_told_apart() {
-    let twin = |dir: &str| Folder {
-        root: Path::new(HOME).join(dir).join("ui"),
-        ..folder("ui", None)
-    };
-    let board = Dashboard::new(vec![twin("work"), twin("play")], None, Path::new(HOME));
-    let text = screen(&board, 100, 20);
+fn the_list_says_who_is_where() {
+    let list = |starts| plain(&listing::list(&profiles(), &starts, Path::new(HOME)));
+    let text = list(starts("work", Reason::Told(root("shop"))));
     assert!(
-        text.contains("ui  ~/work") && text.contains("ui  ~/play"),
+        text.starts_with("╰●●●●╯ envai  4 profiles\n\n● main"),
         "{text}"
     );
+    assert!(text.contains("● work  [Team]  work@example.com  Acme\n  ├ ~/work/api  by .envrc\n  ╰ ~/work/shop  ◀ you are here\n"), "{text}");
+    assert!(
+        text.contains("○ new           not signed in\n  not used in any folder\n"),
+        "{text}"
+    );
+    assert!(text.contains("  ╰ ~/work/lab  its own login"), "{text}");
+    assert_eq!(text.matches("you are here").count(), 1);
+    for (reason, line) in [
+        (
+            Reason::Terminal(Some(root("api"))),
+            "├ ~/work/api  by .envrc  ◀ you are here",
+        ),
+        (Reason::Told(root("shop")), "╰ ~/work/shop  ◀ you are here"),
+    ] {
+        let text = list(starts("work", reason));
+        assert!(
+            text.contains(line) && text.matches("◀").count() == 1,
+            "{text}"
+        );
+    }
+    assert!(!list(starts("work", Reason::Terminal(None))).contains('◀'));
+    let usual = list(starts("main", Reason::Default));
+    assert!(
+        usual.contains("╰ everywhere else  ◀ you are here"),
+        "{usual}"
+    );
+    let told = list(starts("main", Reason::Told(root("x"))));
+    assert!(!told.contains("everywhere else  ◀"), "{told}");
+    let one = listing::list(
+        &profiles()[..1],
+        &starts("x", Reason::Default),
+        Path::new(HOME),
+    );
+    assert!(plain(&one).contains("1 profile\n"));
+}
+
+#[test]
+fn the_details_say_what_was_set() {
+    let mut work = profiles().remove(1);
+    work.record = Some(Record {
+        config: NestConfig {
+            base: Some("/Users/x/team".into()),
+            confine: true,
+            ..Default::default()
+        },
+        installed: Some(Installed {
+            version: "2.1.330".parse().unwrap(),
+            sha256: String::new(),
+            stamp: Stamp {
+                size: 0,
+                inode: 0,
+                ctime: 0,
+                ctime_nanos: 0,
+            },
+        }),
+    });
+    let details = listing::details(&work, Path::new(HOME));
+    assert_eq!(
+        details,
+        ["Acme", "Claude 2.1.330", "base ~/team", "confined"]
+    );
+}
+
+#[test]
+fn current_says_what_starts_and_why() {
+    let say = |name: &str, reason, cwd: &str| {
+        let starts = starts(name, reason);
+        plain(&listing::current(
+            &profiles(),
+            &starts,
+            &root(cwd),
+            Path::new(HOME),
+        ))
+    };
+    assert_eq!(
+        say("work", Reason::Told(root("shop")), "shop"),
+        "● work  [Team]  work@example.com\n  in ~/work/shop: this folder uses it"
+    );
+    for (name, reason, why) in [
+        (
+            "work",
+            Reason::Told(root("shop")),
+            "~/work/shop uses it, with all in it",
+        ),
+        ("lab", Reason::Own(root("lab")), "it lives in ~/work/lab"),
+        ("main", Reason::Default, "no other profile is used here"),
+        (
+            "work",
+            Reason::Terminal(Some(root("api"))),
+            "~/work/api/.envrc says so",
+        ),
+        (
+            "work",
+            Reason::Terminal(None),
+            "this terminal sets CLAUDE_CONFIG_DIR",
+        ),
+    ] {
+        let text = say(name, reason, "x/y");
+        assert!(text.ends_with(&format!("in ~/work/x/y: {why}")), "{text}");
+    }
+    assert!(say("new", Reason::Default, "x").starts_with("● new  not signed in\n"));
+    assert!(say("gone", Reason::Terminal(None), "x").starts_with("● ~/.claude-gone  in "));
+}
+
+#[test]
+fn versions_are_newest_first_with_their_users() {
+    let version = |raw: &str| raw.parse().unwrap();
+    let listed = listing::versions(
+        &[
+            (version("2.1.99"), vec![]),
+            (version("2.1.330"), vec!["work".into(), "lab".into()]),
+            (version("2.1.330-beta"), vec![]),
+        ]
+        .into(),
+    );
+    assert_eq!(
+        plain(&listed),
+        "○ 2.1.330-beta  not used\n● 2.1.330       work, lab\n○ 2.1.99        not used"
+    );
+    assert!(listing::versions(&Default::default()).contains("envai init"));
+}
+
+fn plain(text: &str) -> String {
+    console::strip_ansi_codes(text).into_owned()
 }
 
 #[test]
@@ -310,11 +576,11 @@ fn without_a_nest_the_way_to_the_nearest_is_shown() {
     };
     assert_eq!(
         say(0),
-        "this folder has no AI of its own. Run envai init to install Claude into it"
+        "no profile is used in this folder. Choose one with envai use"
     );
     assert_eq!(
         say(1),
-        "this folder has no AI of its own. There is one below:\n    cd ~/work/a\n  Or run envai init to install Claude here"
+        "no profile is used in this folder. There is one below:\n    cd ~/work/a\n  Or choose one for this folder with envai use"
     );
     let three = say(3);
     assert!(
@@ -322,7 +588,7 @@ fn without_a_nest_the_way_to_the_nearest_is_shown() {
         "{three}"
     );
     assert!(
-        three.contains("    cd '/Users/x/work/my c'\n  Or run"),
+        three.contains("    cd '/Users/x/work/my c'\n  Or choose"),
         "{three}"
     );
     let five = say(5);
@@ -335,33 +601,25 @@ fn without_a_nest_the_way_to_the_nearest_is_shown() {
 #[test]
 fn reports_say_what_is_set() {
     let home = Path::new(HOME);
-    let mut registry = Registry::default();
-    assert!(report::list(&registry, home).contains("envai init"));
-    registry.nests.insert(root("a"), Record::default());
     let config = NestConfig {
         base: Some("/Users/x/base".into()),
         confine: true,
         inherit: true,
         ..Default::default()
     };
-    registry.nests.insert(
-        root("longer"),
-        Record {
-            config: config.clone(),
-            installed: None,
-        },
-    );
-    let list = report::list(&registry, home);
-    assert!(
-        list.contains("~/work/a ")
-            && list.contains("base ~/base")
-            && list.contains("not installed")
-    );
     let record = Record {
         config,
         installed: None,
     };
-    let facts = report::facts(&record, None, home);
+    let facts = report::facts(
+        &record,
+        &Account {
+            logged_in: true,
+            email: Some("a@b.c".into()),
+            ..Default::default()
+        },
+        home,
+    );
     let value = |label: &str| {
         facts
             .iter()
@@ -369,7 +627,8 @@ fn reports_say_what_is_set() {
             .map(|(_, v)| v.clone())
             .unwrap()
     };
-    assert_eq!(value("Account"), "checking");
+    assert_eq!(value("Account"), "a@b.c");
+    assert_eq!(value("Claude"), "stable, on the first start");
     assert_eq!(value("Base"), "~/base");
     assert_eq!(value("Files"), "this folder and the base only");
     assert_eq!(value("Parents"), "their CLAUDE.md is read");

@@ -5,9 +5,10 @@ use anyhow::Result;
 use crate::core::base::BaseContents;
 use crate::core::config::{NestConfig, existing_dir};
 use crate::core::fsutil::tilde;
+use crate::core::profile::Profile;
 use crate::core::release::Channel;
 
-use super::theme;
+use super::{listing, theme};
 
 /// Asks for what the command line did not say.
 pub fn ask(root: &Path, config: &mut NestConfig, asked: &Asked, home: &Path) -> Result<()> {
@@ -24,6 +25,22 @@ pub fn ask(root: &Path, config: &mut NestConfig, asked: &Asked, home: &Path) -> 
             .interact()?;
     }
     Ok(())
+}
+
+/// Which profile a folder should use, with what tells them apart.
+pub fn profile(profiles: &[Profile], root: &Path, home: &Path) -> Result<String> {
+    let question = format!("Which profile in {}?", tilde(root, home));
+    let mut select = cliclack::select(question);
+    for (index, profile) in profiles.iter().enumerate() {
+        let plan = listing::plan(profile).unwrap_or_default();
+        let hint = format!("{} {plan}", listing::account(profile));
+        select = select.item(
+            profile.name.clone(),
+            theme::tinted(index, &profile.name),
+            hint,
+        );
+    }
+    Ok(select.interact()?)
 }
 
 /// What the command line already answered.

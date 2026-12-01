@@ -1,0 +1,279 @@
+//! The lists a person reads: profiles, what starts here, versions.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use console::measure_text_width;
+use serde_json::{Value, json};
+
+use super::theme::{accent, bad, badge, banner, dim, good, tinted};
+use crate::core::fsutil::tilde;
+use crate::core::profile::{Kind, Link, Profile};
+use crate::core::release::Version;
+
+/// Why this profile starts in this folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reason {
+    Told(PathBuf),
+    Own(PathBuf),
+    Default,
+    /// The terminal names it: the folder's `.envrc`, or nobody knows who.
+    Terminal(Option<PathBuf>),
+}
+
+impl Reason {
+    /// The folder that decided it.
+    pub fn folder(&self) -> Option<&Path> {
+        match self {
+            Self::Told(root) | Self::Own(root) | Self::Terminal(Some(root)) => Some(root),
+            Self::Default | Self::Terminal(None) => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Starts {
+    pub profile: PathBuf,
+    pub reason: Reason,
+}
+
+/// Where a profile is used, as a person would say it.
+pub struct Row {
+    pub place: String,
+    pub note: &'static str,
+    pub here: bool,
+}
+
+pub fn rows(profile: &Profile, starts: &Starts, home: &Path) -> Vec<Row> {
+    let mine = starts.profile == profile.home;
+    let mut rows: Vec<Row> = profile
+        .folders
+        .iter()
+        .map(|(folder, link)| Row {
+            place: tilde(folder, home),
+            note: match link {
+                Link::Told => "",
+                Link::Own => "its own login",
+                Link::Envrc => "by .envrc",
+            },
+            here: mine && starts.reason.folder() == Some(folder.as_path()),
+        })
+        .collect();
+    if profile.is_default {
+        rows.push(Row {
+            place: "everywhere else".into(),
+            note: "",
+            here: mine && starts.reason == Reason::Default,
+        });
+    }
+    rows
+}
+
+pub fn account(profile: &Profile) -> String {
+    match (&profile.identity.email, profile.identity.signed_in) {
+        (Some(email), true) => email.clone(),
+        _ => "not signed in".into(),
+    }
+}
+
+/// The plan goes with a login: an old one says nothing about now.
+pub fn plan(profile: &Profile) -> Option<&str> {
+    let plan = profile.identity.plan.as_deref();
+    plan.filter(|_| profile.identity.signed_in)
+}
+
+/// What else tells one profile from another, in a few words.
+pub fn details(profile: &Profile, home: &Path) -> Vec<String> {
+    let mut details = Vec::new();
+    if let Some(company) = profile
+        .identity
+        .company
+        .as_ref()
+        .filter(|_| profile.identity.signed_in)
+    {
+        details.push(company.clone());
+    }
+    if let Some(record) = &profile.record {
+        if let Some(installed) = &record.installed {
+            details.push(format!("Claude {}", installed.version));
+        }
+        if let Some(base) = &record.config.base {
+            details.push(format!("base {}", tilde(base, home)));
+        }
+        if record.config.confine {
+            details.push("confined".into());
+        }
+    }
+    details
+}
+
+pub fn list(profiles: &[Profile], starts: &Starts, home: &Path) -> String {
+    let names = width(profiles.iter().map(|profile| profile.name.as_str()));
+    let plans = width(profiles.iter().filter_map(plan)) + 2;
+    let count = match profiles.len() {
+        1 => "1 profile".into(),
+        n => format!("{n} profiles"),
+    };
+    let mut lines = vec![format!("{}  {}", banner(profiles.len()), dim(count))];
+    for (index, profile) in profiles.iter().enumerate() {
+        lines.push(String::new());
+        lines.extend(entry(index, profile, starts, home, names, plans));
+    }
+    lines.join("\n")
+}
+
+fn entry(
+    index: usize,
+    profile: &Profile,
+    starts: &Starts,
+    home: &Path,
+    names: usize,
+    plans: usize,
+) -> Vec<String> {
+    let signed_in = profile.identity.signed_in;
+    let dot = if signed_in {
+        tinted(index, "●")
+    } else {
+        dim("○")
+    };
+    let name = pad(tinted(index, &profile.name), names);
+    let badge = plan(profile).map_or(String::new(), |plan| badge(index, plan));
+    let account = match signed_in {
+        true => account(profile),
+        false => bad(account(profile)),
+    };
+    let mut head = format!("{dot} {name}  {}  {account}", pad(badge, plans));
+    let details = details(profile, home);
+    if !details.is_empty() {
+        head.push_str(&format!("  {}", dim(details.join("  "))));
+    }
+    let mut lines = vec![head];
+    let rows = rows(profile, starts, home);
+    if rows.is_empty() {
+        lines.push(format!("  {}", dim("not used in any folder")));
+    }
+    let last = rows.len().saturating_sub(1);
+    for (n, row) in rows.iter().enumerate() {
+        let branch = tinted(index, if n == last { "╰" } else { "├" });
+        let mut line = format!("  {branch} {}", row.place);
+        if !row.note.is_empty() {
+            line.push_str(&format!("  {}", dim(row.note)));
+        }
+        if row.here {
+            line.push_str(&format!("  {}", accent("◀ you are here")));
+        }
+        lines.push(line);
+    }
+    lines
+}
+
+pub fn current(profiles: &[Profile], starts: &Starts, cwd: &Path, home: &Path) -> String {
+    let found = profiles
+        .iter()
+        .enumerate()
+        .find(|(_, p)| p.home == starts.profile);
+    let why = match &starts.reason {
+        Reason::Told(root) if root == cwd => "this folder uses it".into(),
+        Reason::Told(root) => format!("{} uses it, with all in it", tilde(root, home)),
+        Reason::Own(root) => format!("it lives in {}", tilde(root, home)),
+        Reason::Default => "no other profile is used here".into(),
+        Reason::Terminal(Some(root)) => format!("{}/.envrc says so", tilde(root, home)),
+        Reason::Terminal(None) => "this terminal sets CLAUDE_CONFIG_DIR".into(),
+    };
+    let Some((index, profile)) = found else {
+        return format!(
+            "{} {}  {}",
+            accent("●"),
+            tilde(&starts.profile, home),
+            dim(format!("in {}: {why}", tilde(cwd, home)))
+        );
+    };
+    let badge = plan(profile).map_or(String::new(), |plan| format!("{}  ", badge(index, plan)));
+    let account = match profile.identity.signed_in {
+        true => account(profile),
+        false => bad(account(profile)),
+    };
+    format!(
+        "{} {}  {badge}{account}\n  {}",
+        tinted(index, "●"),
+        tinted(index, &profile.name),
+        dim(format!("in {}: {why}", tilde(cwd, home)))
+    )
+}
+
+pub fn versions(versions: &BTreeMap<Version, Vec<String>>) -> String {
+    if versions.is_empty() {
+        return "No Claude on this Mac yet. Run envai init in a folder.".into();
+    }
+    let width = width(versions.keys().map(Version::to_string));
+    let lines = versions.iter().rev().map(|(version, users)| {
+        let dot = if users.is_empty() {
+            dim("○")
+        } else {
+            good("●")
+        };
+        let users = if users.is_empty() {
+            dim("not used")
+        } else {
+            users.join(", ")
+        };
+        format!(
+            "{dot} {version:<width$}  {users}",
+            version = version.to_string()
+        )
+    });
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+pub fn json(profiles: &[Profile]) -> Value {
+    let one = |profile: &Profile| {
+        let folders: BTreeMap<String, &str> = profile
+            .folders
+            .iter()
+            .map(|(folder, link)| (folder.display().to_string(), link_name(*link)))
+            .collect();
+        json!({
+            "name": profile.name,
+            "kind": kind_name(profile.kind),
+            "home": profile.home,
+            "signedIn": profile.identity.signed_in,
+            "email": profile.identity.email,
+            "plan": profile.identity.plan,
+            "company": profile.identity.company,
+            "default": profile.is_default,
+            "folders": folders,
+            "record": profile.record,
+        })
+    };
+    Value::Array(profiles.iter().map(one).collect())
+}
+
+fn kind_name(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Usual => "usual",
+        Kind::Found => "found",
+        Kind::Made => "made",
+        Kind::Own => "own",
+    }
+}
+
+fn link_name(link: Link) -> &'static str {
+    match link {
+        Link::Told => "told",
+        Link::Own => "own",
+        Link::Envrc => "envrc",
+    }
+}
+
+fn width(texts: impl Iterator<Item = impl AsRef<str>>) -> usize {
+    texts
+        .map(|text| measure_text_width(text.as_ref()))
+        .max()
+        .unwrap_or(0)
+}
+
+/// Pads what may already hold colours.
+fn pad(text: String, to: usize) -> String {
+    let missing = to.saturating_sub(measure_text_width(&text));
+    text + &" ".repeat(missing)
+}

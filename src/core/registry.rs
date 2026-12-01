@@ -5,10 +5,12 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
+use super::claude::usual_profile;
 use super::config::NestConfig;
 use super::fsutil::{private_dir, write_atomic};
 use super::install::Installed;
 use super::nest::Nest;
+use super::paths::Paths;
 
 /// One folder as the registry remembers it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,13 +28,112 @@ pub struct Record {
 pub struct Registry {
     #[serde(default)]
     pub nests: BTreeMap<PathBuf, Record>,
+    /// Settings of the profiles that folders share, by where each lives.
+    #[serde(default)]
+    pub profiles: BTreeMap<PathBuf, Record>,
+    /// Which profile a folder uses.
+    #[serde(default)]
+    pub folders: BTreeMap<PathBuf, PathBuf>,
+    /// Names the person gave. A profile never moves: its login is tied to
+    /// its place, so a name is kept apart from it.
+    #[serde(default)]
+    pub names: BTreeMap<PathBuf, String>,
+    /// The profile outside every folder of the list, if not the usual one.
+    #[serde(default)]
+    pub default: Option<PathBuf>,
+}
+
+/// Why a folder gets the profile it gets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Why {
+    /// It was told to use this profile.
+    Told,
+    /// It has a Claude of its own inside.
+    Own,
+    /// Nothing was said here, and this is the person's default.
+    Default,
+}
+
+/// The answer to "what starts here".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Place {
+    pub root: PathBuf,
+    pub profile: PathBuf,
+    pub why: Why,
+}
+
+impl Place {
+    /// Somebody said it about a folder; it is not the default.
+    pub fn is_said(&self) -> bool {
+        self.why != Why::Default
+    }
+
+    /// Claude as it is without envai.
+    pub fn is_usual(&self, paths: &Paths) -> bool {
+        self.profile == usual_profile(&paths.home)
+    }
+
+    /// `None` is the usual Claude, which envai leaves as it is.
+    pub fn nest(&self, paths: &Paths) -> Option<Nest> {
+        match self.why {
+            _ if self.is_usual(paths) => None,
+            Why::Own => Some(Nest::at(&self.root)),
+            Why::Told | Why::Default => Some(Nest::on_profile(&self.root, &self.profile, paths)),
+        }
+    }
 }
 
 impl Registry {
-    /// The innermost nest that holds `dir`.
-    pub fn containing(&self, dir: &Path) -> Option<(Nest, &Record)> {
-        dir.ancestors()
-            .find_map(|root| self.nests.get(root).map(|record| (Nest::at(root), record)))
+    /// What starts in `dir`: the innermost folder that says so, then the
+    /// default. `None` is the usual Claude, as nobody said otherwise. A
+    /// profile a folder was told to use goes before the one inside it.
+    pub fn place(&self, dir: &Path, paths: &Paths) -> Option<Place> {
+        let said = dir.ancestors().find_map(|root| self.said_by(root));
+        said.or_else(|| {
+            let place = Place {
+                root: dir.to_path_buf(),
+                profile: self.default.clone()?,
+                why: Why::Default,
+            };
+            (!place.is_usual(paths)).then_some(place)
+        })
+    }
+
+    fn said_by(&self, root: &Path) -> Option<Place> {
+        let (profile, why) = match (self.folders.get(root), self.nests.contains_key(root)) {
+            (Some(profile), _) => (profile.clone(), Why::Told),
+            (None, true) => (Nest::at(root).profile(), Why::Own),
+            (None, false) => return None,
+        };
+        Some(Place {
+            root: root.to_path_buf(),
+            profile,
+            why,
+        })
+    }
+
+    pub fn record(&self, nest: &Nest) -> Option<&Record> {
+        match nest.is_shared() {
+            true => self.profiles.get(&nest.profile()),
+            false => self.nests.get(nest.root()),
+        }
+    }
+
+    pub fn record_mut(&mut self, nest: &Nest) -> Option<&mut Record> {
+        match nest.is_shared() {
+            true => self.profiles.get_mut(&nest.profile()),
+            false => self.nests.get_mut(nest.root()),
+        }
+    }
+
+    /// Nothing refers to the profile any more.
+    pub fn forget(&mut self, profile: &Path) {
+        self.nests
+            .retain(|root, _| Nest::at(root).profile() != profile);
+        self.profiles.remove(profile);
+        self.names.remove(profile);
+        self.folders.retain(|_, used| used != profile);
+        self.default.take_if(|used| used == profile);
     }
 
     /// The nests under `dir`, the nearest first. One whose folder was deleted
@@ -41,10 +142,12 @@ impl Registry {
         let mut roots: Vec<&Path> = self
             .nests
             .keys()
+            .chain(self.folders.keys())
             .map(PathBuf::as_path)
             .filter(|root| *root != dir && root.starts_with(dir) && root.is_dir())
             .collect();
-        roots.sort_by_key(|root| root.components().count());
+        roots.sort_by_key(|root| (root.components().count(), *root));
+        roots.dedup();
         roots
     }
 }
