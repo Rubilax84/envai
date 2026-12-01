@@ -83,7 +83,7 @@ fn ends(path: &Path) -> Option<Vec<Value>> {
     file.by_ref().take(END).read_to_end(&mut bytes).ok()?;
     if long > END {
         bytes.push(b'\n');
-        file.seek(SeekFrom::Start(END.max(long - END))).ok()?;
+        file.seek(SeekFrom::Start(long - END)).ok()?;
         file.take(END).read_to_end(&mut bytes).ok()?;
     }
     let lines = bytes.split(|byte| *byte == b'\n');

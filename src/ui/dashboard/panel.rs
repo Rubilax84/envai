@@ -34,7 +34,7 @@ impl<'a> Panel<'a> {
         let head = self.head.len() as u16;
         let rows = (self.rows as u16).saturating_mul(self.each);
         let wanted = rows.saturating_add(head + BORDERS);
-        let area = centred(body, WIDTH, wanted.min(body.height));
+        let area = centred(body, WIDTH, wanted);
         let block = Block::bordered()
             .border_type(BorderType::Rounded)
             .border_style(Style::new().fg(self.colour))

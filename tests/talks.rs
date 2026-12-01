@@ -43,6 +43,10 @@ fn the_newest_come_first_and_no_more_than_asked_for() {
     assert_eq!(two[0].folder, Path::new("/w/app"));
     assert_eq!(two[0].title, "hello there");
     assert_eq!(recent(&world.home.join("none"), 2), []);
+    let agents = HELLO.replace("{\"type", "{\"isSidechain\":true,\"type");
+    write(&world, "-w-app/d.jsonl", 1, &[&agents]);
+    let one = recent(&world.home.join("p"), 1);
+    assert_eq!(one[0].id, "b", "what is passed by takes nobody's place");
 }
 
 #[test]
@@ -53,11 +57,13 @@ fn a_title_a_person_gave_goes_before_the_others() {
     let last = r#"{"type":"last-prompt","lastPrompt":"last"}"#;
     let custom = r#"{"type":"custom-title","customTitle":"custom"}"#;
     let empty = r#"{"type":"ai-title"}"#;
+    let no_custom = r#"{"type":"custom-title"}"#;
+    let no_last = r#"{"type":"last-prompt"}"#;
     write(
         &world,
         "-w-app/a.jsonl",
         1,
-        &[HELLO, own, custom, newer, last],
+        &[HELLO, own, custom, newer, last, no_custom],
     );
     write(
         &world,
@@ -65,8 +71,9 @@ fn a_title_a_person_gave_goes_before_the_others() {
         2,
         &[HELLO, own, newer, empty, last],
     );
-    write(&world, "-w-app/c.jsonl", 3, &[HELLO, last]);
-    write(&world, "-w-app/d.jsonl", 4, &[HELLO]);
+    write(&world, "-w-app/c.jsonl", 3, &[HELLO, last, no_last]);
+    let later = HELLO.replace("hello", "later");
+    write(&world, "-w-app/d.jsonl", 4, &[HELLO, &later]);
     assert_eq!(titles(&world), ["custom", "newer", "last", "hello there"]);
 }
 
@@ -121,7 +128,8 @@ fn only_a_persons_own_are_there() {
 fn the_folder_is_the_one_it_is_kept_under() {
     let world = World::new();
     let elsewhere = HELLO.replace("/w/app", "/w/app/inside");
-    write(&world, "-w-app/a.jsonl", 1, &[&elsewhere, HELLO]);
+    let alike = HELLO.replace("/w/app", "/w-app");
+    write(&world, "-w-app/a.jsonl", 1, &[&elsewhere, HELLO, &alike]);
     write(&world, "-moved/b.jsonl", 2, &[HELLO, &elsewhere]);
     let long = format!("/{}", "x".repeat(250));
     let of_long = HELLO.replace("/w/app", &long);
@@ -161,6 +169,13 @@ fn of_a_long_one_the_ends_are_read() {
     lines.push(&end);
     write(&world, "-w-app/a.jsonl", 1, &lines);
     assert_eq!(titles(&world), ["end"], "the ends meet");
+    let mut rest = format!("{end}\n");
+    rest += &" ".repeat(64 * 1024 - 1 - rest.len());
+    let mut lines = vec![HELLO];
+    lines.extend([filler.as_str(); 100]);
+    lines.push(&rest);
+    write(&world, "-w-app/a.jsonl", 1, &lines);
+    assert_eq!(titles(&world), ["end"], "the last part begins with it");
 }
 
 #[test]

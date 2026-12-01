@@ -94,6 +94,7 @@ fn one_that_ended_is_not_running_nor_is_another_with_its_number() {
 fn what_is_no_session_is_passed_by() {
     let world = World::new();
     world.write("a/sessions/2.key", &said(2, ""));
+    world.write("a/sessions/6.txt", &said(6, ""));
     world.write("a/sessions/3.json", "{");
     world.write(
         "a/sessions/4.json",
@@ -101,7 +102,7 @@ fn what_is_no_session_is_passed_by() {
     );
     fs::create_dir_all(world.home.join("a/sessions/5.json")).unwrap();
     let at = "Tue Dec 1 13:15:00 2026";
-    let running = Running::of(&[(2, at), (3, at), (4, at), (5, at)]);
+    let running = Running::of(&[(2, at), (3, at), (4, at), (5, at), (6, at)]);
     let home = world.home.join("a");
     assert_eq!(live([home.as_path()].into_iter(), &running).len(), 0);
     assert_eq!(
@@ -126,20 +127,30 @@ fn a_status_cannot_paint_the_screen() {
 
 #[test]
 fn the_system_says_who_runs_and_since_when() {
+    let now = || {
+        let date = Command::new("/bin/date")
+            .args(["-u", "+%a %b %e %H:%M:%S %Y"])
+            .env("LC_ALL", "C")
+            .output()
+            .unwrap();
+        let text = String::from_utf8(date.stdout).unwrap();
+        let words: Vec<_> = text.split_whitespace().map(str::to_owned).collect();
+        words.join(" ")
+    };
+    let before = now();
     let mut child = Command::new("/bin/sleep")
         .arg("60")
         .stdin(Stdio::null())
         .spawn()
         .unwrap();
-    let now = Command::new("/bin/date")
-        .args(["-u", "+%Y"])
-        .output()
-        .unwrap();
-    let year = String::from_utf8(now.stdout).unwrap();
     let found = Ps.started(&[child.id(), 1]);
+    let after = now();
     child.kill().unwrap();
     child.wait().unwrap();
-    assert!(found[&child.id()].ends_with(year.trim()), "{found:?}");
-    assert!(!found[&child.id()].contains("  ") && found.contains_key(&1));
+    let hour = |at: &str| at.split(':').next().unwrap().to_owned();
+    let began = hour(&found[&child.id()]);
+    assert!([hour(&before), hour(&after)].contains(&began), "{found:?}");
+    assert!(found[&child.id()].ends_with(&after[after.len() - 4..]));
+    assert!(found.contains_key(&1));
     assert_eq!(Ps.started(&[child.id()]).len(), 0);
 }
