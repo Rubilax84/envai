@@ -211,6 +211,10 @@ fn one_that_is_open_or_has_no_folder_is_not_gone_on_with() {
     board.press(Char('h'));
     let shown = screen(&board, 100, 24);
     assert!(shown.contains("~/work/app  open now"), "{shown}");
+    assert!(
+        shown.contains("esc close") && !shown.contains("q quit"),
+        "{shown}"
+    );
     assert!(shown.contains("~/gone  the folder is gone"), "{shown}");
     assert_eq!(board.press(Enter), None);
     assert!(

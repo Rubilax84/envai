@@ -162,9 +162,19 @@ fn it_says_when_nothing_is_held() {
 fn the_folders_of_one_are_chosen_as_those_of_the_profile() {
     let world = world();
     let mut board = board(&world, Some(two(&world)));
-    press(&mut board, &[Char('g'), Down, Enter]);
+    press(&mut board, &[Char('g')]);
+    let text = screen(&board);
+    assert!(
+        text.contains("esc close") && !text.contains("q quit"),
+        "{text}"
+    );
+    press(&mut board, &[Down, Enter]);
     let text = screen(&board);
     assert!(text.contains("Folders of the group site"), "{text}");
+    assert!(
+        text.contains("esc cancel") && !text.contains("q quit"),
+        "{text}"
+    );
     assert!(text.contains("A session in an edit folder may use them all"));
     assert!(text.contains("1 to edit, 0 to read"), "{text}");
     let Mode::Pick(picker) = &board.mode else {

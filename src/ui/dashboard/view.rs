@@ -12,6 +12,7 @@ use super::Dashboard;
 use crate::core::claude::Login;
 use crate::core::fsutil::tilde;
 use crate::core::profile::Profile;
+use crate::core::release::Version;
 use crate::ui::listing;
 use crate::ui::palette::{self, hue, wants_colours};
 
@@ -56,6 +57,7 @@ impl Dashboard {
         let mut title = vec![Span::raw(" "), "╰".fg(straw())];
         title.extend((0..eggs).map(|n| "●".fg(tint(hue(n)))));
         title.extend(["╯".fg(straw()), " envai".bold()]);
+        title.push(format!(" {}", Version::of_envai()).dim());
         if let Some(newer) = &self.newer {
             title.push(format!("  {newer} is out").fg(straw()));
         }

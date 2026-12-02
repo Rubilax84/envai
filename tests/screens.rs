@@ -1129,7 +1129,8 @@ fn a_newer_envai_is_offered_only_when_it_is_out() {
     board.newer = Some("9.0.0".parse().unwrap());
     for width in [100, 60] {
         let shown = screen(&board, width, 30);
-        assert!(shown.contains("envai  9.0.0 is out"), "{shown}");
+        let header = format!("envai {}  9.0.0 is out", env!("CARGO_PKG_VERSION"));
+        assert!(shown.contains(&header), "{shown}");
         assert!(shown.contains("e upgrade envai"), "{shown}");
     }
     assert_eq!(board.press(Char('e')), Some(Action::Upgrade));
@@ -1378,4 +1379,58 @@ fn only_q_leaves() {
         assert_eq!(board.hear(key), None);
     }
     assert_eq!(board.mode, Mode::Type(Field::NewProfile, "aq".into()));
+}
+
+/// The line a key stands on, as the screen shows it.
+fn line_of<'a>(shown: &'a str, pair: &str) -> &'a str {
+    shown
+        .lines()
+        .find(|line| line.contains(pair))
+        .unwrap_or_else(|| panic!("{pair}\n{shown}"))
+}
+
+#[test]
+fn the_header_names_the_version_that_runs() {
+    for width in [44, 100] {
+        let shown = screen(&board(), width, 30);
+        let header = format!("envai {}", env!("CARGO_PKG_VERSION"));
+        assert!(line_of(&shown, "envai").contains(&header), "{shown}");
+    }
+}
+
+/// What the profile does on one line, how it is set up on the next, and
+/// what always works at the right edge, with nothing left hanging.
+#[test]
+fn the_keys_stand_in_lines_by_what_they_are_for() {
+    let shown = screen(&on("work"), 200, 30);
+    let does = line_of(&shown, "enter open");
+    assert!(
+        does.contains("d doctor") && !does.contains("b base"),
+        "{shown}"
+    );
+    let set_up = line_of(&shown, "b base");
+    assert!(
+        set_up.contains("m mcp") && set_up.contains("q quit"),
+        "{shown}"
+    );
+    for width in 44..200 {
+        let shown = screen(&on("work"), width, 40);
+        let last = line_of(&shown, "q quit");
+        assert!(last.contains("n new profile"), "{width}\n{shown}");
+        assert_eq!(
+            last.trim_end().chars().count(),
+            usize::from(width) - 1,
+            "{width}\n{shown}"
+        );
+    }
+}
+
+#[test]
+fn the_usual_profile_has_one_line_of_keys() {
+    let shown = screen(&on("main"), 130, 30);
+    let does = line_of(&shown, "enter open");
+    assert!(
+        does.contains("q quit") && !shown.contains("b base"),
+        "{shown}"
+    );
 }
