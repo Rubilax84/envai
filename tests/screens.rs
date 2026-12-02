@@ -125,7 +125,7 @@ fn each_key_asks_for_its_action() {
     let press = |name: &str, key: KeyCode| on(name).press(key);
     let confine = |on| Some(Action::Confine(home("work"), on));
     assert_eq!(press("work", Char('q')), Some(Action::Quit));
-    assert_eq!(press("work", Esc), Some(Action::Quit));
+    assert_eq!(press("work", Esc), None);
     assert_eq!(press("work", Char('o')), Some(Action::Own));
     assert_eq!(press("work", Char('v')), Some(Action::Update(home("work"))));
     assert_eq!(press("work", Char('d')), Some(Action::Doctor(home("work"))));
@@ -1341,4 +1341,29 @@ fn a_question_that_takes_two_lines_still_shows_its_answers() {
         let text = screen(&board, 40, 16);
         assert!(text.contains("any other key"), "{question:?}\n{text}");
     }
+}
+
+/// The only way out is `q`: Esc closes what is open, Control means nothing.
+#[test]
+fn only_q_leaves() {
+    use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
+    let plain = |code| KeyEvent::new(code, KeyModifiers::NONE);
+    let held = |code| KeyEvent::new(code, KeyModifiers::CONTROL);
+    assert_eq!(on("work").hear(plain(Char('q'))), Some(Action::Quit));
+    assert_eq!(on("work").hear(plain(Esc)), None);
+    for key in [Char('c'), Char('q'), Esc] {
+        assert_eq!(on("work").hear(held(key)), None);
+    }
+    let mut board = on("work");
+    board.press(Char('n'));
+    for _ in 0..2 {
+        assert_eq!(board.press(Esc), None);
+        assert_eq!(board.mode, Mode::Browse);
+    }
+    assert_eq!(board.profiles[board.selected].name, "work");
+    board.press(Char('n'));
+    for key in [plain(Char('a')), held(Char('c')), plain(Char('q'))] {
+        assert_eq!(board.hear(key), None);
+    }
+    assert_eq!(board.mode, Mode::Type(Field::NewProfile, "aq".into()));
 }

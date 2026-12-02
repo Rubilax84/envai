@@ -6,7 +6,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result, bail};
 use ratatui::DefaultTerminal;
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
+use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
 use super::app::App;
 use super::{
@@ -97,10 +97,7 @@ fn next_action(board: &mut Dashboard) -> Result<Option<Action>> {
     if key.kind != KeyEventKind::Press {
         return Ok(None);
     }
-    if key.modifiers.contains(KeyModifiers::CONTROL) {
-        return Ok((key.code == KeyCode::Char('c')).then_some(Action::Quit));
-    }
-    Ok(board.press(key.code))
+    Ok(board.hear(key))
 }
 
 /// Anything that may print, ask or install.

@@ -14,7 +14,7 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use ratatui::crossterm::event::KeyCode;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::core::folders::Folders;
 use crate::core::fsutil::tilde;
@@ -172,6 +172,15 @@ impl Dashboard {
         self.message = Some(outcome);
     }
 
+    /// A key as the terminal sends it. Held with Control it means nothing
+    /// here: the only way out is `q`, never a Ctrl-C or an Esc too many.
+    pub fn hear(&mut self, key: KeyEvent) -> Option<Action> {
+        if key.modifiers.contains(KeyModifiers::CONTROL) {
+            return None;
+        }
+        self.press(key.code)
+    }
+
     pub fn press(&mut self, key: KeyCode) -> Option<Action> {
         match std::mem::replace(&mut self.mode, Mode::Browse) {
             Mode::Browse => self.browse(key),
@@ -219,7 +228,7 @@ impl Dashboard {
     fn browse(&mut self, key: KeyCode) -> Option<Action> {
         self.message = None;
         match key {
-            KeyCode::Char('q') | KeyCode::Esc => return Some(Action::Quit),
+            KeyCode::Char('q') => return Some(Action::Quit),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
             KeyCode::Char('e') if self.newer.is_some() => return Some(Action::Upgrade),
