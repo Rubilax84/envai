@@ -1,8 +1,8 @@
 class Envai < Formula
   desc "Which Claude works in which folder: every login on a Mac, kept apart"
   homepage "https://gitlab.com/dryaglin.andrei/envai"
-  url "https://gitlab.com/dryaglin.andrei/envai/-/releases/v0.5.0/downloads/envai-macos"
-  sha256 "51dcdb8de0677d44b8cb0ff58000fcba297dea77cea9521aadb0e7743a5edca6"
+  url "https://gitlab.com/dryaglin.andrei/envai/-/releases/v0.5.1/downloads/envai-macos"
+  sha256 "389ef567533fca36e7e42906ad3fc4569758878703aae9d9eb098f9f9029024d"
   license "MIT"
 
   depends_on :macos
