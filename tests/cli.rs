@@ -1854,3 +1854,85 @@ fn envai_is_not_replaced_from_inside_the_walls() {
         "there is no network: {open}"
     );
 }
+
+/// gh as envai starts it: what it was asked, with which login folder, and
+/// whether a token of the shell reached it.
+const GH: &str = r#"#!/bin/sh
+echo "$* | $GH_CONFIG_DIR | ${GH_TOKEN-no token}" >> "$HOME/gh-calls"
+[ -f "$HOME/gh-refuses" ] && exit 1
+case "$1 $2" in
+  "auth login") printf 'github.com:\n    user: octo\n' > "$GH_CONFIG_DIR/hosts.yml" ;;
+esac
+"#;
+
+#[test]
+fn github_gives_the_profile_a_login_of_its_own() {
+    let cli = Cli::new();
+    let gh_calls = || fs::read_to_string(cli.world.home.join("gh-calls")).unwrap_or_default();
+    let with_token = |args: &[&str]| {
+        said(
+            &cli.command(cli.nest.root(), args)
+                .env("GH_TOKEN", "personal")
+                .output()
+                .unwrap(),
+        )
+    };
+    let (done, words) = with_token(&["github"]);
+    assert!(
+        !done && words.contains("cannot run gh. Install it: brew install gh"),
+        "{words}"
+    );
+    cli.usual();
+    let gh = cli.world.write("usual/gh", GH);
+    fs::set_permissions(gh, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(cli.world.home.join("gh-refuses"), "").unwrap();
+    let (done, words) = with_token(&["github"]);
+    assert!(
+        !done && words.contains("gh did not sign in. Try again with envai github"),
+        "{words}"
+    );
+    assert!(!cli.ok(&["status"]).contains("GitHub"));
+    fs::remove_file(cli.world.home.join("gh-refuses")).unwrap();
+    let (done, words) = with_token(&["github"]);
+    assert!(
+        done && words.contains("GitHub signed in as octo for"),
+        "{words}"
+    );
+    assert!(
+        words.contains("only its Claude uses it") && !words.contains("allow-net"),
+        "{words}"
+    );
+    let dir = envai::core::github::dir(&cli.nest).display().to_string();
+    let login =
+        "auth login --hostname github.com --git-protocol ssh --skip-ssh-key --insecure-storage";
+    let protocol = "config set git_protocol https --host github.com";
+    for step in [login, protocol] {
+        assert!(
+            gh_calls().contains(&format!("{step} | {dir} | no token\n")),
+            "{step}\n{}",
+            gh_calls()
+        );
+    }
+    let mode = fs::metadata(&dir).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+    assert!(
+        cli.ok(&["status"])
+            .contains("GitHub    octo, only this profile's")
+    );
+    cli.ok(&["config", "allow-net", "registry.npmjs.org,*.github.com"]);
+    let words = cli.ok(&["github"]);
+    assert!(
+        words.contains("A confined session reaches GitHub once allow-net has github.com\n"),
+        "{words}"
+    );
+    let words = cli.ok(&["github", "--logout"]);
+    assert!(
+        words.contains("forgot its GitHub login. It stays valid on GitHub"),
+        "{words}"
+    );
+    assert!(!Path::new(&dir).exists());
+    assert!(
+        cli.ok(&["github", "--logout"])
+            .contains("has no GitHub login of its own")
+    );
+}

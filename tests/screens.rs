@@ -1100,9 +1100,21 @@ fn a_status_says_where_the_profile_is() {
         ..Default::default()
     };
     let home = Path::new(HOME);
-    let page = report::status("shop", &nest, &Record::default(), &account, home);
+    let page = report::status("shop", &nest, &Record::default(), &account, None, home);
     let at = |what: &str| page.find(what).unwrap_or_else(|| panic!("{what}\n{page}"));
     assert!(at("Plan") < at("~/work/shop/.envai/home") && at("Home") < at("Claude "));
+    assert!(!page.contains("GitHub"), "{page}");
+    let page = report::status(
+        "shop",
+        &nest,
+        &Record::default(),
+        &account,
+        Some("octo"),
+        home,
+    );
+    let at = |what: &str| page.find(what).unwrap_or_else(|| panic!("{what}\n{page}"));
+    assert!(at("Home") < at("GitHub") && at("GitHub") < at("Claude "));
+    assert!(page.contains("octo, only this profile's"), "{page}");
     let usual = report::usual_status("main", &home.join(".claude"), &account, home);
     for said in ["main", "a@b.c", "max", "~/.claude\n", "leaves it as it is"] {
         assert!(usual.contains(said), "{said}\n{usual}");

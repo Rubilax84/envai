@@ -12,6 +12,7 @@ use super::claude::TEMP_DIR_VAR;
 use super::config::{CONFIG_DIR_VAR, NestConfig};
 use super::confine;
 use super::fsutil::{own_dir, private_dir, write_atomic};
+use super::github::{COUNT_VAR, Login};
 use super::install::{Installed, Integrity, Stamp, verify};
 use super::isolation;
 use super::nest::Nest;
@@ -189,7 +190,8 @@ fn take_settings(args: &[OsString]) -> Result<(Vec<OsString>, Option<OsString>)>
 }
 
 /// A key or a token in the shell outranks the folder's login, so nothing of
-/// the outer Claude gets in unless the folder asks for it by name.
+/// the outer Claude gets in unless the folder asks for it by name. A profile
+/// with a GitHub login of its own takes no other from the shell.
 fn apply_env(
     command: &mut Command,
     nest: &Nest,
@@ -197,12 +199,21 @@ fn apply_env(
     outer: impl IntoIterator<Item = (OsString, OsString)>,
 ) {
     command.env_clear();
-    command.envs(
-        outer
-            .into_iter()
-            .filter(|(name, _)| passes(name, &config.env_keep)),
-    );
+    let login = Login::of(nest);
+    let outer: Vec<_> = outer
+        .into_iter()
+        .filter(|(name, _)| passes(name, &config.env_keep))
+        .filter(|(name, _)| login.is_none() || !Login::hides(&name.to_string_lossy()))
+        .collect();
+    let shell_count = outer
+        .iter()
+        .find(|(name, _)| name == COUNT_VAR)
+        .map(|(_, count)| count.to_string_lossy().into_owned());
+    command.envs(outer.iter().map(|(name, value)| (name, value)));
     command.envs(&config.env);
+    if let Some(login) = &login {
+        command.envs(login.env(shell_count.as_deref()));
+    }
     command.env(CONFIG_DIR_VAR, nest.profile());
     command.env("DISABLE_UPDATES", "1");
 }

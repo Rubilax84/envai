@@ -485,3 +485,48 @@ fn the_usual_settings_stay_out_of_a_profile_at_home() {
         "the same place by another name"
     );
 }
+
+/// A profile with a GitHub login of its own takes none from the shell, and
+/// one without it is left the shell's.
+#[test]
+fn a_github_login_of_its_own_shuts_out_the_shells() {
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    let outer = || {
+        env(&[
+            ("GH_TOKEN", "personal"),
+            ("GITHUB_TOKEN", "personal"),
+            ("GH_CONFIG_DIR", "/personal/gh"),
+            ("GIT_CONFIG_COUNT", "1"),
+            ("GIT_CONFIG_KEY_0", "user.name"),
+            ("GIT_CONFIG_VALUE_0", "kept"),
+        ])
+    };
+    let printed = |nest: &Nest| {
+        let mut launch = prepare(nest, &record, &world.paths, nest.root(), &[], outer()).unwrap();
+        String::from_utf8(launch.command.output().unwrap().stdout).unwrap()
+    };
+    let without = printed(&nest);
+    for kept in [
+        "GH_TOKEN=personal",
+        "GH_CONFIG_DIR=/personal/gh",
+        "GIT_CONFIG_COUNT=1",
+    ] {
+        assert!(without.contains(kept), "{kept} in {without}");
+    }
+    let gh = envai::core::github::dir(&nest);
+    fs::create_dir_all(&gh).unwrap();
+    fs::write(gh.join("hosts.yml"), "github.com:\n    user: octo\n").unwrap();
+    let with = printed(&nest);
+    assert!(!with.contains("personal"), "{with}");
+    for wanted in [
+        format!("GH_CONFIG_DIR={}", gh.display()),
+        "GIT_CONFIG_KEY_0=user.name".into(),
+        "GIT_CONFIG_VALUE_0=kept".into(),
+        "GIT_CONFIG_KEY_2=credential.https://github.com.helper".into(),
+        "GIT_CONFIG_VALUE_2=!gh auth git-credential".into(),
+        "GIT_CONFIG_COUNT=5".into(),
+    ] {
+        assert!(with.contains(&wanted), "{wanted} in {with}");
+    }
+}

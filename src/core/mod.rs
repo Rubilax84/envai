@@ -9,6 +9,7 @@ pub mod doors;
 pub mod folders;
 pub mod fsutil;
 pub mod git;
+pub mod github;
 pub mod groups;
 pub mod ide;
 pub mod install;

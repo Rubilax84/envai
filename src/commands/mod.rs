@@ -3,6 +3,7 @@ mod complete;
 mod config;
 mod dashboard;
 mod doctor;
+mod github;
 mod group;
 mod ide;
 mod init;
@@ -105,6 +106,14 @@ enum Verb {
         path: String,
         #[arg(long)]
         profile: Option<String>,
+    },
+    /// Give a profile a GitHub login of its own, which only its Claude uses
+    Github {
+        #[arg(long)]
+        profile: Option<String>,
+        /// Forget the profile's GitHub login
+        #[arg(long)]
+        logout: bool,
     },
     /// Make VS Code and the like start the Claude of the folder they have open
     Ide {
@@ -227,6 +236,9 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             update::run(&app, &app.target(profile.as_deref())?, to.as_deref())
         }
         Some(Verb::Why { profile, path }) => why::run(&app, profile.as_deref(), &path),
+        Some(Verb::Github { profile, logout }) => {
+            github::run(&app, &app.target(profile.as_deref())?, logout)
+        }
         Some(Verb::Ide { undo }) => ide::run(&app, undo),
         Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),

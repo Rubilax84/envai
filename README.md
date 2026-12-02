@@ -113,6 +113,7 @@ let itself out: among envai's own files or in a profile.
 | `update [profile]` | its newest Claude, or the same one repaired; `--to 2.1.330` for that one |
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
+| `github` | a GitHub login only the profile's Claude uses; `--logout` |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `doctor [profile]` | check that it works and nothing else can use it |
@@ -136,6 +137,15 @@ puts one line into their settings, `claudeCode.claudeProcessWrapper`, and
 `--undo` takes it out. A folder with no profile, or on main, keeps the Claude
 the extension came with. The setting is the extension's; what the extension
 reads by itself, past the Claude it starts, stays with `~/.claude`.
+
+A profile can have a GitHub login of its own: `envai github --profile work`
+signs in with gh, by the browser or a token you paste. Its Claude then sees
+that login and no other: `gh` uses it, `git` pushes to github.com with it over
+https, and a `GH_TOKEN` or `GITHUB_TOKEN` of your shell does not get in. Your
+own gh login, `~/.gitconfig` and SSH keys stay as they are, and a confined
+session may read the profile's login but not change it. The login is kept in a
+file only you can read, as Claude's own is, and `--logout` forgets it on this
+Mac; it stays valid on GitHub until you revoke it there.
 
 A script that starts Claude by itself does not read the shell's line: give it
 `envai run --` as the command. The Claude desktop app runs its own Claude and

@@ -667,3 +667,34 @@ fn where_sites_are_named_no_other_place_names_more() {
     );
     assert_eq!(any["permissions"], below["permissions"]);
 }
+
+/// Its commands read the profile's GitHub login and cannot change it: gh's
+/// settings name commands to run.
+#[test]
+fn the_profiles_github_login_is_read_and_never_written() {
+    let world = World::new();
+    let own = world.nest();
+    let home = world.paths.profiles_dir().join("work/home");
+    let shared = Nest::on_profile(&world.root(), &home, &world.paths);
+    for nest in [own, shared] {
+        let gh = json!(envai::core::github::dir(&nest));
+        let has = |files: &Value, list: &str| files[list].as_array().unwrap().contains(&gh);
+        let files = filesystem(&world, &nest);
+        assert!(
+            !has(&files, "allowRead") && !has(&files, "denyWrite"),
+            "none yet"
+        );
+        fs::create_dir_all(envai::core::github::dir(&nest)).unwrap();
+        fs::write(
+            envai::core::github::dir(&nest).join("hosts.yml"),
+            "user: octo\n",
+        )
+        .unwrap();
+        let files = filesystem(&world, &nest);
+        assert!(
+            has(&files, "allowRead") && has(&files, "denyWrite"),
+            "{files}"
+        );
+        assert!(!has(&files, "allowWrite"));
+    }
+}

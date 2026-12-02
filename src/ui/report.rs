@@ -158,11 +158,21 @@ pub fn heading(name: &str, nest: &Nest, home: &Path) -> String {
     format!("{} {}  {place}\n", accent("●"), accent(name))
 }
 
-pub fn status(name: &str, nest: &Nest, record: &Record, account: &Account, home: &Path) -> String {
+/// `github` is the GitHub user of the profile's own login, if it has one.
+pub fn status(
+    name: &str,
+    nest: &Nest,
+    record: &Record,
+    account: &Account,
+    github: Option<&str>,
+    home: &Path,
+) -> String {
     let mut facts = facts(record, account, home);
     let at = facts.iter().position(|(label, _)| *label == "Claude");
     let kept = ("Home", tilde(&nest.profile(), home));
-    facts.insert(at.unwrap_or_default(), kept);
+    let github = github.map(|user| ("GitHub", format!("{user}, only this profile's")));
+    let at = at.unwrap_or_default();
+    facts.splice(at..at, [kept].into_iter().chain(github));
     page(heading(name, nest, home), facts, account)
 }
 
@@ -340,6 +350,7 @@ fn reason(why: &Reason, may: bool, home: &Path) -> String {
         Reason::Group(name, dir) => return format!("{}, in group {name}", tilde(dir, home)),
         Reason::Base => "the base, which profiles share",
         Reason::Profile => "a profile is shut, login and settings",
+        Reason::GitHub => "the profile's own GitHub login, which commands only read",
         Reason::Started => "git, editors or Claude start it later, without the limits",
         Reason::Credentials => "a login is kept there",
         Reason::Builds => "builds need it",

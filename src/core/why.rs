@@ -8,6 +8,7 @@ use serde_json::Value;
 use super::config::NestConfig;
 use super::confine::{self, CREDENTIALS, GIT, SHUT_BY_SANDBOX, STARTED};
 use super::folders::Folders;
+use super::github;
 use super::isolation;
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
@@ -22,6 +23,8 @@ pub enum Reason {
     Group(String, PathBuf),
     Base,
     Profile,
+    /// The profile's own GitHub login, for its commands.
+    GitHub,
     /// git, editors or the next Claude start it, without the walls.
     Started,
     Credentials,
@@ -129,6 +132,8 @@ impl Judge<'_> {
         let of_profile = || is(&profile) || self.nest.guarded().iter().any(|dir| is(dir));
         if is(&self.paths.home) {
             Reason::Home
+        } else if is(&github::dir(self.nest)) {
+            Reason::GitHub
         } else if of_profile() || in_nest(place) {
             Reason::Profile
         } else if is(self.cwd) || is(self.nest.root()) {

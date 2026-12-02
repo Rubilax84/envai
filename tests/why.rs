@@ -283,3 +283,18 @@ fn a_git_that_is_a_file_is_told_as_what_git_starts() {
     assert_eq!(answer.tools_change.why, Reason::Started);
     assert_eq!(answer.commands_change.why, Reason::Started);
 }
+
+/// Its commands read the profile's GitHub login, and nothing changes it.
+#[test]
+fn the_profiles_github_login_is_named() {
+    use Reason::*;
+    let session = Session::new();
+    let gh = envai::core::github::dir(&session.nest);
+    std::fs::create_dir_all(&gh).unwrap();
+    let file = gh.join("hosts.yml");
+    assert_eq!(rights(&session.of(&file)), NOTHING, "no login yet");
+    std::fs::write(&file, "user: octo\n").unwrap();
+    let answer = session.of(&file);
+    assert_eq!(rights(&answer), COMMANDS_READ);
+    assert_eq!(reasons(answer)[2..], [GitHub, GitHub]);
+}

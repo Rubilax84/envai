@@ -9,6 +9,7 @@ use super::app::App;
 use super::upgrade;
 use crate::core::account::{self, Account};
 use crate::core::claude::{self, Identity, Keychain, Login};
+use crate::core::github::Login as GitHub;
 use crate::core::profile::{Kind, Profiles};
 use crate::core::registry::Why;
 use crate::core::release::Version;
@@ -30,15 +31,24 @@ pub fn status(app: &App, profile: Option<&str>, json: bool) -> Result<()> {
             read => read?.doubted(seen.login),
         },
     };
+    let github = GitHub::of(&nest).map(|login| login.user().unwrap_or_default());
     if json {
         let status = json!({
             "root": nest.root(), "profile": nest.profile(), "record": record.without_values(), "account": account,
+            "github": github,
         });
         println!("{}", serde_json::to_string_pretty(&status)?);
     } else {
         println!(
             "{}",
-            report::status(&app.name(&nest)?, &nest, &record, &account, app.home())
+            report::status(
+                &app.name(&nest)?,
+                &nest,
+                &record,
+                &account,
+                github.as_deref(),
+                app.home()
+            )
         );
     }
     Ok(())

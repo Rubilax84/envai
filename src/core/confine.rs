@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 use super::claude::shared_temp;
 use super::config::NestConfig;
 use super::folders::folders_in;
+use super::github::Login;
 use super::isolation::{escape, merge};
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
@@ -127,6 +128,8 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let caches = paths.home.join("Library/Caches");
     readable.extend(CACHES.iter().map(|name| caches.join(name)));
     readable.push(passing(nest));
+    let github = Login::of(nest).map(|login| login.dir().to_path_buf());
+    readable.extend(github.clone());
     let common = fs::metadata(&paths.home).map_or(Vec::new(), |home| shared_temp(home.uid()));
     let mut unreadable = vec![paths.home.clone()];
     unreadable.extend(in_home(&CREDENTIALS));
@@ -135,6 +138,7 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let mut unwritable = shared.clone();
     unwritable.extend(nest.guarded());
     unwritable.push(nest.profile());
+    unwritable.extend(github);
     unwritable.extend(own.iter().flat_map(|dir| started_in(dir)));
     unwritable.extend(common);
     let mut walls = json!({
