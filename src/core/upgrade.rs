@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result, bail};
 
-use super::fsutil::{private_dir, temp_sibling, write_atomic};
+use super::fsutil::{private_dir, temp_sibling, when_not_busy, write_atomic};
 use super::install::sha256_of;
 use super::net;
 use super::paths::Paths;
@@ -186,7 +186,7 @@ fn check(file: &Path, sum: &str, version: &Version) -> Result<()> {
 }
 
 fn is(program: &Path, version: &Version) -> Result<bool> {
-    let said = Command::new(program).arg("--version").output();
+    let said = when_not_busy(|| Command::new(program).arg("--version").output());
     let said = said.with_context(|| format!("this Mac cannot run {}", program.display()))?;
     Ok(String::from_utf8_lossy(&said.stdout).trim() == format!("envai {version}"))
 }

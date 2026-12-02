@@ -1,7 +1,9 @@
 use std::fs;
-use std::io::{ErrorKind, Write};
+use std::io::{self, ErrorKind, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
@@ -97,4 +99,23 @@ pub fn tilde(path: &Path, home: &Path) -> String {
         Ok(rest) => format!("~/{}", printable(&rest.display().to_string())),
         Err(_) => printable(&path.display().to_string()),
     }
+}
+
+/// How long to wait each time a program written a moment ago is still busy.
+const BUSY_WAITS_MS: [u64; 5] = [10, 20, 40, 80, 160];
+
+/// Starts a program that was written a moment ago, waiting while it is still
+/// busy. On Linux another thread's fork keeps a copy of the handle the file
+/// was written through until that child starts its own program, and until
+/// then starting this one fails as busy. Any other answer is given at once.
+pub fn when_not_busy<T>(mut start: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    for wait in BUSY_WAITS_MS {
+        match start() {
+            Err(error) if error.kind() == ErrorKind::ExecutableFileBusy => {
+                thread::sleep(Duration::from_millis(wait))
+            }
+            answer => return answer,
+        }
+    }
+    start()
 }
