@@ -189,8 +189,6 @@ fn the_passing_places_are_the_temporary_folders_by_their_real_names() {
     let places = passing_places();
     let temp = std::env::temp_dir().canonicalize().unwrap();
     assert!(places.contains(&temp), "{places:?}");
-    assert!(
-        places.contains(&PathBuf::from("/private/tmp")),
-        "{places:?}"
-    );
+    let tmp = PathBuf::from("/tmp").canonicalize().unwrap();
+    assert!(places.contains(&tmp), "{places:?}");
 }

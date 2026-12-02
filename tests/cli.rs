@@ -292,7 +292,8 @@ fn a_claude_in_a_temporary_folder_is_not_listed_as_running() {
         fs::write(file, session).unwrap();
     };
     said(1, "/w/app");
-    said(2, "/private/tmp/summary");
+    let passing = Path::new("/tmp").canonicalize().unwrap().join("summary");
+    said(2, passing.to_str().unwrap());
     let json: Value = serde_json::from_str(&cli.ok(&["list", "--json"])).unwrap();
     let running = &json[1]["running"];
     assert_eq!(running.as_array().map(Vec::len), Some(1), "{running}");
