@@ -18,6 +18,9 @@ pub struct Palette {
     pub hues: [u8; 8],
     /// Text on a block of a hue.
     pub ink: u8,
+    /// The block a key stands on, where every hue and straw still read on
+    /// it; with none, the key stands in brackets.
+    pub cap: Option<u8>,
 }
 
 pub const DARK: Palette = Palette {
@@ -26,14 +29,17 @@ pub const DARK: Palette = Palette {
     clay: 167,
     hues: [75, 215, 114, 176, 80, 204, 222, 141],
     ink: 16,
+    cap: Some(236),
 };
 
+/// A grey light enough for its dark hues is too close to white to be seen.
 pub const LIGHT: Palette = Palette {
     straw: 94,
     moss: 22,
     clay: 160,
     hues: [25, 130, 28, 127, 23, 161, 58, 92],
     ink: 231,
+    cap: None,
 };
 
 /// A terminal that answers does so at once; one far away gets the dark one.

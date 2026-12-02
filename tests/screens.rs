@@ -342,7 +342,7 @@ fn only_what_would_change_something_is_offered() {
 #[test]
 fn what_does_not_fit_is_a_page_key_away() {
     let mut board = on("work");
-    let text = screen(&board, 110, 13);
+    let text = screen(&board, 110, 14);
     assert!(
         text.contains("◀ you are here") && !text.contains("Parents"),
         "{text}"
@@ -351,42 +351,42 @@ fn what_does_not_fit_is_a_page_key_away() {
     board.press(PageDown);
     board.press(PageDown);
     board.press(PageDown);
-    let text = screen(&board, 110, 13);
+    let text = screen(&board, 110, 14);
     assert!(
         text.contains("Parents") && text.contains("pgup back"),
         "{text}"
     );
     board.press(PageUp);
     assert!(
-        !screen(&board, 110, 13).contains("Parents"),
+        !screen(&board, 110, 14).contains("Parents"),
         "past the end is no further than the end"
     );
     board.press(PageDown);
-    screen(&board, 110, 13);
+    screen(&board, 110, 14);
     board.press(Down);
     board.press(Up);
     assert!(
-        screen(&board, 110, 13).contains("you are here"),
+        screen(&board, 110, 14).contains("you are here"),
         "another profile is read from its top"
     );
     board.press(PageDown);
     board.press(PageDown);
     board.reload(profiles(), here());
     assert!(
-        screen(&board, 110, 13).contains("Parents"),
+        screen(&board, 110, 14).contains("Parents"),
         "the same one stays where it was"
     );
-    let text = screen(&on("work"), 110, 14);
+    let text = screen(&on("work"), 110, 15);
     assert!(text.contains("pgdn 5 more lines"), "{text}");
-    let text = screen(&on("work"), 110, 18);
-    assert!(text.contains("pgdn 1 more line "), "{text}");
     let text = screen(&on("work"), 110, 19);
+    assert!(text.contains("pgdn 1 more line "), "{text}");
+    let text = screen(&on("work"), 110, 20);
     assert!(!text.contains("pgdn") && !text.contains("pgup"), "{text}");
     let first = |height| {
         let text = screen(&on("work"), 110, height);
         text.lines().nth(4).unwrap().contains("work/api")
     };
-    assert!(first(19) && !first(20), "a line of air where there is room");
+    assert!(first(20) && !first(21), "a line of air where there is room");
 }
 
 #[test]
@@ -396,17 +396,17 @@ fn the_list_is_tight_before_it_is_cut_and_says_when_it_is() {
         let cut = |line: &str| line.chars().take(36).collect::<String>() + "\n";
         at(height).lines().map(cut).collect()
     };
-    let airy = list(27);
+    let airy = list(28);
     assert!(
         airy.contains("main@example.com                \n                  "),
         "{airy}"
     );
-    let tight = list(15);
+    let tight = list(16);
     for name in ["main", "work", "new", "lab"] {
         assert!(tight.contains(name), "{name}\n{tight}");
     }
     assert!(!tight.contains('↓'), "{tight}");
-    let cut = list(13);
+    let cut = list(14);
     assert!(cut.contains('↑') && cut.contains('↓'), "{cut}");
 }
 
@@ -504,6 +504,10 @@ fn every_colour_reads_as_text_on_its_background() {
         }
     }
     fn light(code: u8) -> f64 {
+        if code >= 232 {
+            let level = f64::from(8 + 10 * (code - 232)) / 255.0;
+            return ((level + 0.055) / 1.055).powf(2.4);
+        }
         let n = code - 16;
         0.2126 * channel(n / 36) + 0.7152 * channel(n / 6 % 6) + 0.0722 * channel(n % 6)
     }
@@ -516,6 +520,12 @@ fn every_colour_reads_as_text_on_its_background() {
         for code in words.iter().chain(&palette.hues) {
             let ratio = contrast(*code, background);
             assert!(ratio >= 4.5, "{code} on {background}: {ratio:.2}");
+        }
+        if let Some(cap) = palette.cap {
+            for code in palette.hues.iter().chain([&palette.straw]) {
+                let ratio = contrast(*code, cap);
+                assert!(ratio >= 4.5, "a key {code} on {cap}: {ratio:.2}");
+            }
         }
         for code in palette.hues {
             let ratio = contrast(palette.ink, code);
@@ -1398,39 +1408,108 @@ fn the_header_names_the_version_that_runs() {
     }
 }
 
-/// What the profile does on one line, how it is set up on the next, and
-/// what always works at the right edge, with nothing left hanging.
+/// A line for what the profile does, one for how it is set up and one for
+/// envai, each named, the keys of each standing in one column.
 #[test]
-fn the_keys_stand_in_lines_by_what_they_are_for() {
+fn the_keys_stand_in_named_lines() {
     let shown = screen(&on("work"), 200, 30);
     let does = line_of(&shown, "enter open");
+    assert!(does.starts_with(" work   enter open"), "{shown}");
     assert!(
         does.contains("d doctor") && !does.contains("b base"),
         "{shown}"
     );
-    let set_up = line_of(&shown, "b base");
     assert!(
-        set_up.contains("m mcp") && set_up.contains("q quit"),
+        line_of(&shown, "b base").starts_with(" setup  b base"),
+        "{shown}"
+    );
+    assert!(line_of(&shown, "b base").contains("m mcp"), "{shown}");
+    assert!(
+        line_of(&shown, "q quit").starts_with(" envai  n new profile"),
         "{shown}"
     );
     for width in 44..200 {
         let shown = screen(&on("work"), width, 40);
-        let last = line_of(&shown, "q quit");
-        assert!(last.contains("n new profile"), "{width}\n{shown}");
-        assert_eq!(
-            last.trim_end().chars().count(),
-            usize::from(width) - 1,
-            "{width}\n{shown}"
-        );
+        let bar = shown
+            .lines()
+            .skip_while(|line| !line.contains("enter open"));
+        for line in bar.filter(|line| !line.trim().is_empty()) {
+            let column: String = line.chars().skip(8).take(1).collect();
+            assert_ne!(column, " ", "keys start in one column at {width}\n{shown}");
+        }
     }
+}
+
+#[test]
+fn a_long_profile_name_keeps_its_end_in_the_keys() {
+    let mut board = on("work");
+    let selected = board.selected;
+    board.profiles[selected].name = "a-very-long-profile-name".into();
+    let shown = screen(&board, 120, 30);
+    let does = line_of(&shown, "enter open");
+    assert!(does.starts_with(" …rofile-name  enter open"), "{shown}");
 }
 
 #[test]
 fn the_usual_profile_has_one_line_of_keys() {
     let shown = screen(&on("main"), 130, 30);
-    let does = line_of(&shown, "enter open");
     assert!(
-        does.contains("q quit") && !shown.contains("b base"),
+        line_of(&shown, "enter open").starts_with(" main   enter open"),
         "{shown}"
+    );
+    assert!(
+        line_of(&shown, "q quit").starts_with(" envai  n new"),
+        "{shown}"
+    );
+    assert!(
+        !shown.contains("b base") && !shown.contains("setup"),
+        "{shown}"
+    );
+}
+
+/// Where the colours allow, a key stands on a block of its own; elsewhere
+/// it is in brackets, so it still stands apart from its word.
+#[test]
+fn a_key_stands_on_a_block_or_in_brackets() {
+    use envai::ui::keycap::keycap;
+    use ratatui::style::Color;
+    let (green, grey) = (Color::Indexed(114), Color::Indexed(236));
+    let on_block = keycap("enter", green, Some(grey));
+    assert_eq!(
+        (on_block.content.as_ref(), on_block.style.bg),
+        ("enter", Some(grey))
+    );
+    for (colour, cap) in [
+        (green, None),
+        (Color::Reset, Some(grey)),
+        (green, Some(Color::Reset)),
+    ] {
+        let bracketed = keycap("enter", colour, cap);
+        assert_eq!(
+            (bracketed.content.as_ref(), bracketed.style.bg),
+            ("(enter)", None)
+        );
+    }
+    let mut terminal = Terminal::new(TestBackend::new(120, 30)).unwrap();
+    terminal.draw(|frame| on("work").draw(frame)).unwrap();
+    let buffer = terminal.backend().buffer();
+    let y = (0..30)
+        .find(|&y| {
+            (0..120)
+                .map(|x| buffer[(x, y)].symbol())
+                .collect::<String>()
+                .contains("enter open")
+        })
+        .unwrap();
+    let x = (0..120).find(|&x| buffer[(x, y)].symbol() == "e").unwrap();
+    assert_eq!(
+        buffer[(x, y)].bg,
+        Color::Indexed(palette::DARK.cap.unwrap())
+    );
+    assert_eq!(buffer[(x + 6, y)].symbol(), "o");
+    assert_eq!(
+        buffer[(x + 6, y)].bg,
+        Color::Reset,
+        "the word is not on the block"
     );
 }

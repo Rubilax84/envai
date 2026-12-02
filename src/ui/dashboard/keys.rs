@@ -1,13 +1,15 @@
-//! The keys along the bottom: what works on the selected profile, a line of
-//! what it does and a line of how it is set up, and at the right edge what
-//! always works.
+//! The keys along the bottom, a line for each thing they work on: the
+//! selected profile, how it is set up, and envai itself, each named at its
+//! start. An inner screen has only its own keys.
 
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span, Text};
 
-use super::view::straw;
+use super::view::{straw, tail, tint};
 use super::{Dashboard, Mode};
 use crate::core::profile::Kind;
+use crate::ui::keycap::keycap;
+use crate::ui::palette;
 
 type Pair<'a> = (&'a str, &'a str);
 
@@ -37,11 +39,14 @@ const SETTINGS: [Pair; 6] = [
 
 /// Between two keys of a line.
 const BETWEEN: &str = "   ";
-/// At least this much between a line's keys and those that always work.
-const APART: usize = 6;
+/// Between a line's name and its keys.
+const AFTER_NAME: usize = 2;
+/// A longer profile name keeps its end.
+const NAME_WIDTH: usize = 12;
 
-/// Keys that belong together, in their colour.
+/// Keys that work on one thing, named, in its colour.
 struct Row<'a> {
+    name: Span<'static>,
     pairs: Vec<Pair<'a>>,
     colour: Color,
 }
@@ -50,31 +55,50 @@ impl Dashboard {
     /// A key and its word stay together when the line is too narrow.
     pub(super) fn keys(&self, width: u16) -> Text<'static> {
         let colour = self.colour();
-        let row = |pairs: Vec<Pair<'static>>| Row { pairs, colour };
-        let ides = format!("set up {}", self.ides.join(", "));
-        let (rows, always) = match self.mode {
-            Mode::Pick(_) => (vec![row(PICKING.into())], Vec::new()),
-            Mode::Groups(_) => (vec![row(GROUPING.into())], Vec::new()),
-            Mode::Talk(_) => (vec![row(TALKING.into())], Vec::new()),
-            _ => {
-                let newer = self.newer.as_ref().map(|_| ("e", "upgrade envai"));
-                let ides = (!self.ides.is_empty()).then_some(("i", ides.as_str()));
-                let always = newer.into_iter().chain(ides).chain(COMMON).collect();
-                (self.profile_rows().into_iter().map(row).collect(), always)
-            }
+        let inner = |pairs: &[Pair<'static>]| Row {
+            name: Span::default(),
+            pairs: pairs.to_vec(),
+            colour,
         };
-        let always = Row {
-            pairs: always,
-            colour: straw(),
+        let rows = match self.mode {
+            Mode::Pick(_) => vec![inner(&PICKING)],
+            Mode::Groups(_) => vec![inner(&GROUPING)],
+            Mode::Talk(_) => vec![inner(&TALKING)],
+            _ => return self.board_keys(width),
         };
-        lay_out(&rows, &always, width.into())
+        lay_out(&rows, width.into())
     }
 
-    /// What the selected profile does, then how it is set up.
-    fn profile_rows(&self) -> Vec<Vec<Pair<'static>>> {
-        let Some(profile) = self.current() else {
-            return Vec::new();
-        };
+    fn board_keys(&self, width: u16) -> Text<'static> {
+        let colour = self.colour();
+        let mut rows = Vec::new();
+        if let Some(profile) = self.current() {
+            let name = tail(&profile.name, NAME_WIDTH).fg(colour).bold();
+            rows.push(Row {
+                name,
+                pairs: self.what_it_does(),
+                colour,
+            });
+            if profile.kind != Kind::Usual {
+                rows.push(Row {
+                    name: "setup".dim(),
+                    pairs: SETTINGS.into(),
+                    colour,
+                });
+            }
+        }
+        let ides = format!("set up {}", self.ides.join(", "));
+        let newer = self.newer.as_ref().map(|_| ("e", "upgrade envai"));
+        let ides = (!self.ides.is_empty()).then_some(("i", ides.as_str()));
+        rows.push(Row {
+            name: "envai".fg(straw()).bold(),
+            pairs: newer.into_iter().chain(ides).chain(COMMON).collect(),
+            colour: straw(),
+        });
+        lay_out(&rows, width.into())
+    }
+
+    fn what_it_does(&self) -> Vec<Pair<'static>> {
         let mut does = vec![("enter", "open"), ("h", "history")];
         if self.is_told_here() {
             does.push(("u", "stop using here"));
@@ -85,9 +109,9 @@ impl Dashboard {
         if self.can_be_default() {
             does.push(("s", "use everywhere else"));
         }
-        if profile.kind == Kind::Usual {
-            return vec![does];
-        }
+        let Some(profile) = self.current().filter(|p| p.kind != Kind::Usual) else {
+            return does;
+        };
         let login = match profile.identity.signed_in() {
             true => "sign out",
             false => "sign in",
@@ -96,66 +120,49 @@ impl Dashboard {
         if matches!(profile.kind, Kind::Made | Kind::Own) {
             does.push(("x", "remove"));
         }
-        vec![does, SETTINGS.into()]
+        does
     }
 }
 
-/// Each row on lines of its own; the keys that always work at the right
-/// edge of the last line, or of a line of their own when it has no room.
-fn lay_out(rows: &[Row], always: &Row, width: usize) -> Text<'static> {
+/// Every row starts a line, its keys after the names, and goes on under its
+/// own keys where the width ends.
+fn lay_out(rows: &[Row], width: usize) -> Text<'static> {
+    let widest = rows.iter().map(|row| row.name.width()).max().unwrap_or(0);
+    let indent = match widest {
+        0 => 1,
+        widest => 1 + widest + AFTER_NAME,
+    };
     let mut lines = Vec::new();
     for row in rows {
-        lines.extend(wrapped(row, width));
-    }
-    if always.pairs.is_empty() {
-        return Text::from(lines);
-    }
-    let right = one_line(always);
-    let wanted = right.width() + 1;
-    match lines.last_mut() {
-        Some(last) if last.width() + APART + wanted <= width => {
-            let pad = width - last.width() - wanted;
-            last.push_span(" ".repeat(pad));
-            last.extend(right.spans);
+        let pad = indent - 1 - row.name.width();
+        let mut line = Line::from(vec![
+            Span::raw(" "),
+            row.name.clone(),
+            " ".repeat(pad).into(),
+        ]);
+        let mut empty = true;
+        for &pair in &row.pairs {
+            let pair = key(pair, row.colour);
+            let width_of: usize = pair.iter().map(Span::width).sum();
+            let room = line.width() + BETWEEN.len() + width_of <= width;
+            if !empty && !room {
+                lines.push(std::mem::replace(&mut line, Line::raw(" ".repeat(indent))));
+                empty = true;
+            }
+            if !empty {
+                line.push_span(BETWEEN);
+            }
+            line.extend(pair);
+            empty = false;
         }
-        _ if wanted <= width => {
-            let mut line = Line::raw(" ".repeat(width - wanted));
-            line.extend(right.spans);
-            lines.push(line);
-        }
-        _ => lines.extend(wrapped(always, width)),
+        lines.push(line);
     }
     Text::from(lines)
 }
 
-/// A row's keys, broken onto further lines where the width ends.
-fn wrapped(row: &Row, width: usize) -> Vec<Line<'static>> {
-    let mut lines: Vec<Line<'static>> = Vec::new();
-    for &pair in &row.pairs {
-        let [key, what] = spans(pair, row.colour);
-        let needed = BETWEEN.len() + key.width() + what.width();
-        match lines.last_mut() {
-            Some(line) if line.width() + needed <= width => {
-                line.push_span(BETWEEN);
-                line.extend([key, what]);
-            }
-            _ => lines.push(Line::from(vec![Span::raw(" "), key, what])),
-        }
-    }
-    lines
-}
-
-fn one_line(row: &Row) -> Line<'static> {
-    let mut line = Line::default();
-    for (n, &pair) in row.pairs.iter().enumerate() {
-        if n > 0 {
-            line.push_span(BETWEEN);
-        }
-        line.extend(spans(pair, row.colour));
-    }
-    line
-}
-
-fn spans((key, what): Pair, colour: Color) -> [Span<'static>; 2] {
-    [key.to_string().fg(colour).bold(), format!(" {what}").dim()]
+/// The key on a block of its own where the colours allow, else in brackets,
+/// and its word.
+fn key((key, what): Pair, colour: Color) -> [Span<'static>; 2] {
+    let cap = palette::current().cap.map(tint);
+    [keycap(key, colour, cap), format!(" {what}").dim()]
 }
