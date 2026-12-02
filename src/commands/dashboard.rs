@@ -14,6 +14,7 @@ use super::{
     update, upgrade,
 };
 use crate::core::config::{Key, NestConfig};
+use crate::core::installed::Installed;
 use crate::core::nest::Nest;
 use crate::core::profile::{Profile, Profiles};
 use crate::core::release::Version;
@@ -35,8 +36,9 @@ pub fn run(app: &App) -> Result<()> {
     board.newer = upgrade::known(app);
     board.ides = ide::lacking(app);
     let newer = upgrade::watch(app);
+    let mut installed = upgrade::this_one();
     let mut terminal = ratatui::init();
-    let result = session(app, &mut terminal, &mut board, &newer);
+    let result = session(app, &mut terminal, &mut board, &newer, installed.as_mut());
     ratatui::restore();
     result
 }
@@ -56,6 +58,7 @@ fn session(
     terminal: &mut DefaultTerminal,
     board: &mut Dashboard,
     newer: &Receiver<Version>,
+    mut installed: Option<&mut Installed>,
 ) -> Result<()> {
     let mut looked: Option<Instant> = None;
     loop {
@@ -65,6 +68,7 @@ fn session(
         if looked.is_none_or(|at| at.elapsed() >= LOOK) {
             board.live = app.live(&board.profiles);
             board.now = SystemTime::now();
+            board.installed = installed.as_mut().and_then(|it| it.look().cloned());
             looked = Some(Instant::now());
         }
         terminal.draw(|frame| board.draw(frame))?;
@@ -190,6 +194,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         }
         Action::Ide => ide::set_up_those(app),
         Action::Upgrade => upgrade::become_newer(app),
+        Action::Restart => upgrade::restart(),
         Action::Doctor(home) => {
             let outcome = doctor::run(app, &nest(app, home)?);
             wait_for_enter()?;

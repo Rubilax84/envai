@@ -186,9 +186,16 @@ fn check(file: &Path, sum: &str, version: &Version) -> Result<()> {
 }
 
 fn is(program: &Path, version: &Version) -> Result<bool> {
+    Ok(version_of(program)?.as_ref() == Some(version))
+}
+
+/// The version `program` says it is, if it says it as envai does.
+pub fn version_of(program: &Path) -> Result<Option<Version>> {
     let said = when_not_busy(|| Command::new(program).arg("--version").output());
     let said = said.with_context(|| format!("this Mac cannot run {}", program.display()))?;
-    Ok(String::from_utf8_lossy(&said.stdout).trim() == format!("envai {version}"))
+    let said = String::from_utf8_lossy(&said.stdout);
+    let version = said.trim().strip_prefix("envai ");
+    Ok(version.and_then(|version| version.parse().ok()))
 }
 
 /// What was found out about the newest version, kept so that nobody is asked

@@ -90,6 +90,29 @@ pub fn live<'a>(homes: impl Iterator<Item = &'a Path>, processes: &dyn Processes
     live
 }
 
+/// Where programs run Claude for a moment of their own, a summary or a check,
+/// and nobody is at work. Claude names its folder by its real path.
+pub fn passing_places() -> Vec<PathBuf> {
+    let places = [std::env::temp_dir(), PathBuf::from("/tmp")];
+    places
+        .iter()
+        .filter_map(|place| place.canonicalize().ok())
+        .collect()
+}
+
+/// The sessions nobody is at work in are not counted as work.
+pub fn at_work(mut live: Live, passing: &[PathBuf]) -> Live {
+    for sessions in live.values_mut() {
+        sessions.retain(|session| {
+            !passing
+                .iter()
+                .any(|place| session.folder.starts_with(place))
+        });
+    }
+    live.retain(|_, sessions| !sessions.is_empty());
+    live
+}
+
 /// The number alone may be another process's by now.
 fn is_running(said: &Said, running: &BTreeMap<u32, String>) -> bool {
     let started = running.get(&said.pid);

@@ -1,5 +1,5 @@
 use std::os::unix::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::{Receiver, channel};
 use std::thread;
@@ -8,6 +8,7 @@ use std::time::SystemTime;
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
+use crate::core::installed::Installed;
 use crate::core::release::Version;
 use crate::core::upgrade::{GitLab, Known, Place, SILENCE_VAR};
 
@@ -45,11 +46,30 @@ fn bring(app: &App) -> Result<Option<(Version, PathBuf)>> {
 /// For the dashboard, which goes on as the newer one.
 pub fn become_newer(app: &App) -> Result<String> {
     match bring(app)? {
-        Some((_, program)) => {
-            Err(Command::new(program).exec()).context("cannot start the new envai")
-        }
+        Some((_, program)) => go_on_as(&program),
         None => Ok("envai is the newest".into()),
     }
+}
+
+/// The dashboard starts over as `program`; it comes back only if it cannot.
+fn go_on_as(program: &Path) -> Result<String> {
+    Err(Command::new(program).exec()).context("cannot start the new envai")
+}
+
+/// The dashboard starts over as what is on disk under its name now.
+pub fn restart() -> Result<String> {
+    go_on_as(&started_by().context("cannot tell where this envai is")?)
+}
+
+/// This envai under the name it was started by, to be watched for another.
+pub fn this_one() -> Option<Installed> {
+    Some(Installed::at(started_by().ok()?, Version::of_envai()))
+}
+
+/// Not its real name: a link of Homebrew's turns to the newer one, a file is
+/// replaced where it is.
+fn started_by() -> std::io::Result<PathBuf> {
+    std::env::current_exe().and_then(std::path::absolute)
 }
 
 /// What is known already. Nobody waits for a network to see their profiles.

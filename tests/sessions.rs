@@ -6,7 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use envai::core::sessions::{Processes, Ps, Session, live};
+use envai::core::sessions::{Processes, Ps, Session, at_work, live, passing_places};
 use support::*;
 
 const BEGAN: &str = "Tue Dec  1 13:15:00 2026";
@@ -153,4 +153,44 @@ fn the_system_says_who_runs_and_since_when() {
     assert!(found[&child.id()].ends_with(&after[after.len() - 4..]));
     assert!(found.contains_key(&1));
     assert_eq!(Ps.started(&[child.id()]).len(), 0);
+}
+
+#[test]
+fn a_claude_run_in_a_passing_place_is_not_at_work() {
+    let session = |folder: &str| Session {
+        id: folder.into(),
+        folder: folder.into(),
+        since: 1,
+        status: None,
+        from: None,
+    };
+    let live = BTreeMap::from([
+        (
+            PathBuf::from("/a"),
+            vec![
+                session("/w/app"),
+                session("/t/summary"),
+                session("/tmpfiles"),
+            ],
+        ),
+        (PathBuf::from("/b"), vec![session("/t/check")]),
+    ]);
+    let passing = [PathBuf::from("/t"), PathBuf::from("/tmp")];
+    let expected = BTreeMap::from([(
+        PathBuf::from("/a"),
+        vec![session("/w/app"), session("/tmpfiles")],
+    )]);
+    assert_eq!(at_work(live.clone(), &passing), expected);
+    assert_eq!(at_work(live.clone(), &[]), live);
+}
+
+#[test]
+fn the_passing_places_are_the_temporary_folders_by_their_real_names() {
+    let places = passing_places();
+    let temp = std::env::temp_dir().canonicalize().unwrap();
+    assert!(places.contains(&temp), "{places:?}");
+    assert!(
+        places.contains(&PathBuf::from("/private/tmp")),
+        "{places:?}"
+    );
 }

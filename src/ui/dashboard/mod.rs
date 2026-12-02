@@ -95,6 +95,8 @@ pub enum Action {
     Add(String),
     /// envai itself, not a Claude.
     Upgrade,
+    /// The envai put on disk under the one that runs takes its place.
+    Restart,
     /// The IDEs of this Mac.
     Ide,
     /// A login of its own for the folder the person is in.
@@ -116,6 +118,8 @@ pub struct Dashboard {
     pub here: Here,
     /// The envai that is out and not here.
     pub newer: Option<Version>,
+    /// Another envai than this one, put on disk while it ran.
+    pub installed: Option<Version>,
     /// The IDEs that start a Claude of their own and need not.
     pub ides: Vec<String>,
     /// The Claudes at work, and the time they were looked at.
@@ -137,6 +141,7 @@ impl Dashboard {
             message: None,
             here,
             newer: None,
+            installed: None,
             ides: Vec::new(),
             live: Live::new(),
             now: SystemTime::now(),
@@ -231,6 +236,7 @@ impl Dashboard {
             KeyCode::Char('q') => return Some(Action::Quit),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
+            KeyCode::Char('e') if self.installed.is_some() => return Some(Action::Restart),
             KeyCode::Char('e') if self.newer.is_some() => return Some(Action::Upgrade),
             KeyCode::Char('i') if !self.ides.is_empty() => return Some(Action::Ide),
             KeyCode::Up | KeyCode::Char('k') => self.select(self.selected.saturating_sub(1)),

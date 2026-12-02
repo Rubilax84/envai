@@ -58,7 +58,9 @@ impl Dashboard {
         title.extend((0..eggs).map(|n| "●".fg(tint(hue(n)))));
         title.extend(["╯".fg(straw()), " envai".bold()]);
         title.push(format!(" {}", Version::of_envai()).dim());
-        if let Some(newer) = &self.newer {
+        if let Some(installed) = &self.installed {
+            title.push(format!("  {installed} is installed").fg(straw()));
+        } else if let Some(newer) = &self.newer {
             title.push(format!("  {newer} is out").fg(straw()));
         }
         let title = Line::from(title);

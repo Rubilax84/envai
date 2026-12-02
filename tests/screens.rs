@@ -1147,6 +1147,21 @@ fn a_newer_envai_is_offered_only_when_it_is_out() {
 }
 
 #[test]
+fn an_envai_installed_under_the_dashboard_is_offered_to_restart_into() {
+    let mut board = board();
+    board.newer = Some("0.6.0".parse().unwrap());
+    board.installed = Some("0.6.0".parse().unwrap());
+    for width in [100, 60] {
+        let shown = screen(&board, width, 30);
+        let header = format!("envai {}  0.6.0 is installed", env!("CARGO_PKG_VERSION"));
+        assert!(shown.contains(&header), "{shown}");
+        assert!(shown.contains("e restart envai"), "{shown}");
+        assert!(!shown.contains("is out") && !shown.contains("upgrade envai"));
+    }
+    assert_eq!(board.press(Char('e')), Some(Action::Restart));
+}
+
+#[test]
 fn sites_are_typed_and_shown_while_confined() {
     let with = |confine: bool, allow_net: Option<&[&str]>| {
         let mut board = on("work");

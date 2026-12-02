@@ -242,7 +242,8 @@ profile gets no files.
 - **It looks for a newer envai.** The dashboard asks GitLab once a day which
   release is the newest, sends nothing but that question, and offers it with
   `e`; `ENVAI_NO_UPDATE_CHECK=1` keeps it from asking. Typing `claude` never
-  asks. `envai upgrade` puts a file in only if it matches the published
+  asks. One upgraded while the dashboard runs, in another terminal or by
+  Homebrew, is named in its header, and `e` restarts the dashboard as it. `envai upgrade` puts a file in only if it matches the published
   checksum and starts; Homebrew's own is left to `brew upgrade`. A list that a
   newer envai wrote is refused, never read in part.
 - **A repository cannot plant one.** The list is kept outside the folders. A

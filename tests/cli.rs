@@ -281,6 +281,25 @@ fn status_and_list_speak_to_people_and_scripts() {
 }
 
 #[test]
+fn a_claude_in_a_temporary_folder_is_not_listed_as_running() {
+    let cli = Cli::new();
+    let pid = std::process::id();
+    let said = |n: u32, cwd: &str| {
+        let session =
+            format!(r#"{{"pid":{pid},"sessionId":"s{n}","cwd":"{cwd}","startedAt":{n}}}"#);
+        let file = cli.nest.profile().join(format!("sessions/{n}.json"));
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, session).unwrap();
+    };
+    said(1, "/w/app");
+    said(2, "/private/tmp/summary");
+    let json: Value = serde_json::from_str(&cli.ok(&["list", "--json"])).unwrap();
+    let running = &json[1]["running"];
+    assert_eq!(running.as_array().map(Vec::len), Some(1), "{running}");
+    assert_eq!(running[0]["folder"], "/w/app");
+}
+
+#[test]
 fn config_shows_changes_and_refuses() {
     let cli = Cli::new();
     cli.world.write("base/skills/one/SKILL.md", "x");

@@ -13,6 +13,7 @@ pub mod github;
 pub mod groups;
 pub mod ide;
 pub mod install;
+pub mod installed;
 pub mod isolation;
 pub mod jsonc;
 pub mod launch;

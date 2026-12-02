@@ -88,7 +88,11 @@ impl Dashboard {
             }
         }
         let ides = format!("set up {}", self.ides.join(", "));
-        let newer = self.newer.as_ref().map(|_| ("e", "upgrade envai"));
+        let newer = match (&self.installed, &self.newer) {
+            (Some(_), _) => Some(("e", "restart envai")),
+            (None, Some(_)) => Some(("e", "upgrade envai")),
+            (None, None) => None,
+        };
         let ides = (!self.ides.is_empty()).then_some(("i", ides.as_str()));
         rows.push(Row {
             name: "envai".fg(straw()).bold(),
