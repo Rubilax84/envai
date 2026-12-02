@@ -61,10 +61,10 @@ The program is not notarized by Apple: installed this way it runs, but macOS
 stops a copy downloaded in a browser. The Intel half is built and not yet
 tried on an Intel Mac.
 
-To build it yourself you need [Rust](https://rustup.rs) 1.89 or newer:
+To build it yourself from crates.io you need [Rust](https://rustup.rs) 1.89 or newer:
 
 ```
-cargo install --locked --git https://gitlab.com/dryaglin.andrei/envai.git
+cargo install --locked envai
 ```
 
 ## Profiles

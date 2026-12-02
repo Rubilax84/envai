@@ -127,7 +127,7 @@ impl Place {
             }
             Self::Cargo => bail!(
                 "this envai was built by cargo. Build {version} the same way: \
-                 cargo install --git https://gitlab.com/dryaglin.andrei/envai --tag v{version}"
+                 cargo install --locked envai@{version}"
             ),
         }
     }

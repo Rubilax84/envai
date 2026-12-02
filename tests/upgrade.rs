@@ -122,7 +122,10 @@ fn who_put_it_here_is_told_by_where_it_is() {
     }
     let error = Place::Cargo.replace(&Published::of(NEXT), &version("9.0.0"));
     let error = error.unwrap_err().to_string();
-    assert!(error.contains("--tag v9.0.0"), "{error}");
+    assert!(
+        error.contains("cargo install --locked envai@9.0.0"),
+        "{error}"
+    );
 }
 
 /// A `brew` that notes what it was asked, and an envai beside it.
