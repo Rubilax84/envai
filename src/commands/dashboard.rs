@@ -19,7 +19,7 @@ use crate::core::profile::{Profile, Profiles};
 use crate::core::release::Version;
 use crate::core::talks::Talk;
 use crate::ui::dashboard::{Action, Dashboard, Here};
-use crate::ui::{palette, wizard};
+use crate::ui::{palette, screen, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
 /// How old the news of who is at work may be.
@@ -123,7 +123,9 @@ fn outside(
     terminal: &mut DefaultTerminal,
     work: impl FnOnce() -> Result<String>,
 ) -> Result<Result<String>> {
+    terminal.clear()?;
     ratatui::restore();
+    screen::blank(&mut std::io::stdout())?;
     let outcome = work();
     *terminal = ratatui::init();
     terminal.clear()?;
