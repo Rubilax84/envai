@@ -116,12 +116,16 @@ pub fn plan(profile: &Profile) -> Option<&str> {
     plan.filter(|_| profile.identity.signed_in())
 }
 
+/// The word on a profile's badge: its plan, or the agent it is of where that
+/// is not Claude, which has no plan to show.
+pub fn tag(profile: &Profile) -> Option<&str> {
+    let other = (!profile.agent.is_claude()).then(|| profile.agent.agent().title());
+    plan(profile).or(other)
+}
+
 /// What else tells one profile from another, in a few words.
 pub fn details(profile: &Profile, home: &Path) -> Vec<String> {
     let mut details = Vec::new();
-    if !profile.agent.is_claude() {
-        details.push(profile.agent.agent().title().into());
-    }
     if let Some(company) = profile
         .identity
         .company
@@ -162,7 +166,7 @@ pub fn list(
     let names = name_width(profiles);
     let room = Room {
         names,
-        plans: width(profiles.iter().filter_map(plan)) + 2,
+        plans: width(profiles.iter().filter_map(tag)) + 2,
         line,
     };
     let count = match profiles.len() {
@@ -191,7 +195,7 @@ pub fn name_width(profiles: &[Profile]) -> usize {
 /// One line to choose a profile by.
 pub fn choice(index: usize, profile: &Profile, names: usize) -> String {
     let name = pad(tinted(index, &profile.name), names);
-    let plan = plan(profile).map_or(String::new(), |plan| format!("  {plan}"));
+    let plan = tag(profile).map_or(String::new(), |plan| format!("  {plan}"));
     format!("{name}  {}{plan}", account(profile))
 }
 
@@ -208,7 +212,7 @@ fn entry(
         dim("○")
     };
     let name = pad(tinted(index, &profile.name), room.names);
-    let badge = plan(profile).map_or(String::new(), |plan| badge(index, plan));
+    let badge = tag(profile).map_or(String::new(), |plan| badge(index, plan));
     let account = account_line(profile);
     let mut head = format!("{dot} {name}  {}  {account}", pad(badge, room.plans));
     let details = details(profile, home);
@@ -263,7 +267,7 @@ pub fn current(profiles: &[Profile], starts: &Starts, cwd: &Path, home: &Path) -
             dim(format!("in {}: {why}", tilde(cwd, home)))
         );
     };
-    let badge = plan(profile).map_or(String::new(), |plan| format!("{}  ", badge(index, plan)));
+    let badge = tag(profile).map_or(String::new(), |plan| format!("{}  ", badge(index, plan)));
     let account = account_line(profile);
     format!(
         "{} {}  {badge}{account}\n  {}",

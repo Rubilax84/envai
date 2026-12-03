@@ -1660,6 +1660,14 @@ fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
         board.profiles[selected].agent = AgentKind::Codex;
         board
     };
+    let mut quiet = codex("work");
+    let selected = quiet.selected;
+    quiet.profiles[selected].identity.plan = None;
+    let shown = screen(&quiet, 200, 30);
+    let row = line_of(&shown, "● work");
+    assert!(row.contains("Codex"), "its badge says whose it is\n{shown}");
+    let title = shown.lines().find(|line| line.contains("╭ work")).unwrap();
+    assert!(title.contains("Codex"), "{shown}");
     let shown = screen(&codex("new"), 200, 30);
     let does = line_of(&shown, "enter open");
     assert!(

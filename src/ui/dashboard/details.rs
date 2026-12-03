@@ -29,7 +29,7 @@ impl Dashboard {
             profile.name.clone().fg(colour).bold(),
             Span::raw(" "),
         ];
-        if let Some(plan) = listing::plan(profile) {
+        if let Some(plan) = listing::tag(profile) {
             title.extend([badge(plan, colour), Span::raw(" ")]);
         }
         let inner = Block::bordered().inner(area);

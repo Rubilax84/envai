@@ -862,13 +862,30 @@ fn a_login_without_an_address_is_still_a_login() {
         is_default: false,
     };
     assert_eq!(envai::ui::listing::account(&profile), "signed in");
-    assert!(envai::ui::listing::details(&profile, Path::new("/")).is_empty());
+    assert_eq!(
+        envai::ui::listing::tag(&profile),
+        None,
+        "Claude without a plan"
+    );
     let codex = Profile {
         agent: CODEX,
         ..profile
     };
+    assert_eq!(envai::ui::listing::tag(&codex), Some("Codex"));
+    assert!(
+        envai::ui::listing::details(&codex, Path::new("/")).is_empty(),
+        "said once, on its badge"
+    );
+    let planned = Profile {
+        identity: Identity {
+            plan: Some("Plus".into()),
+            ..codex.identity.clone()
+        },
+        ..codex
+    };
     assert_eq!(
-        envai::ui::listing::details(&codex, Path::new("/")),
-        ["Codex"]
+        envai::ui::listing::tag(&planned),
+        Some("Plus"),
+        "a plan comes first"
     );
 }

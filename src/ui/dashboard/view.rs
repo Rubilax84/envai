@@ -153,7 +153,7 @@ impl Dashboard {
             Some(Ending::Over) => head.push("  login ended".fg(clay())),
             Some(Ending::Later(_)) | None => {}
         }
-        if let Some(plan) = listing::plan(profile) {
+        if let Some(plan) = listing::tag(profile) {
             head.extend([Span::raw("  "), badge(plan, colour)]);
         }
         let running = self.running(&profile.home).len();
