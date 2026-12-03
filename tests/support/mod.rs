@@ -5,10 +5,12 @@ use std::ffi::OsString;
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
 
 use anyhow::{Result, bail};
 use envai::core::agent::AgentKind;
 use envai::core::confine::passing;
+use envai::core::fsutil::when_not_busy;
 use envai::core::install::{InstallProgress, Installer, Origin, SignatureCheck};
 use envai::core::nest::Nest;
 use envai::core::paths::Paths;
@@ -16,6 +18,13 @@ use envai::core::registry::Record;
 use envai::core::release::{Artifact, Line, ReleaseSource, Version};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
+
+/// Runs a program this test wrote a moment ago. Another test's fork may
+/// still hold the handle it was written through, and until that child starts
+/// its own program Linux refuses this one as busy.
+pub fn fresh(command: &mut Command) -> Output {
+    when_not_busy(|| command.output()).unwrap()
+}
 
 /// A home folder of its own for each test.
 pub struct World {

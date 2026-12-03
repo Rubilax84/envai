@@ -1832,7 +1832,7 @@ fn an_editor_gets_the_claude_of_its_folder() {
         editor.env("PATH", "/usr/bin:/bin").env("HOME", home);
         editor.envs(profile.map(|profile| ("CLAUDE_CONFIG_DIR", profile)));
         editor.stdin(Stdio::null());
-        said(&editor.output().unwrap())
+        said(&fresh(&mut editor))
     };
     let own = own.to_str().unwrap();
     let as_it_is = (true, "own on nothing: -p hi\n".to_owned());

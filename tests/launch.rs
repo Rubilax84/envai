@@ -54,7 +54,7 @@ fn runs_the_folders_binary_on_the_folders_profile() {
     let mut launch = ready(&world, &nest, &record, &["-p", "hi"]).unwrap();
     assert_eq!(Path::new(launch.command.get_program()), nest.binary());
     assert_eq!(sent(&launch)[2..], ["-p", "hi"]);
-    let output = launch.command.output().unwrap();
+    let output = fresh(&mut launch.command);
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(
         text.contains(&format!("CLAUDE_CONFIG_DIR={}", nest.profile().display())),
@@ -84,7 +84,7 @@ fn no_key_of_the_outer_shell_gets_in() {
         ("LANG", "outer"),
     ]);
     let mut launch = prepare(&nest, &record, &world.paths, nest.root(), &[], outer).unwrap();
-    let text = String::from_utf8(launch.command.output().unwrap().stdout).unwrap();
+    let text = String::from_utf8(fresh(&mut launch.command).stdout).unwrap();
     assert!(!text.contains("leak"), "{text}");
     assert!(
         !text.contains("CARGO_MANIFEST_DIR"),
@@ -106,7 +106,7 @@ fn the_profile_cannot_be_moved_by_the_registry_itself() {
     let (nest, mut record) = world.installed(PRINT_ENV);
     record.config.env = BTreeMap::from([("CLAUDE_CONFIG_DIR".into(), "/elsewhere".into())]);
     let mut launch = ready(&world, &nest, &record, &[]).unwrap();
-    let text = String::from_utf8(launch.command.output().unwrap().stdout).unwrap();
+    let text = String::from_utf8(fresh(&mut launch.command).stdout).unwrap();
     assert!(
         text.contains(&format!("CLAUDE_CONFIG_DIR={}\n", nest.profile().display())),
         "{text}"
@@ -504,7 +504,7 @@ fn a_github_login_of_its_own_shuts_out_the_shells() {
     };
     let printed = |nest: &Nest| {
         let mut launch = prepare(nest, &record, &world.paths, nest.root(), &[], outer()).unwrap();
-        String::from_utf8(launch.command.output().unwrap().stdout).unwrap()
+        String::from_utf8(fresh(&mut launch.command).stdout).unwrap()
     };
     let without = printed(&nest);
     for kept in [
