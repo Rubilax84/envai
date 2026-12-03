@@ -1,4 +1,5 @@
 pub mod account;
+pub mod agent;
 pub mod base;
 pub mod claude;
 pub mod config;
@@ -12,6 +13,7 @@ pub mod git;
 pub mod github;
 pub mod groups;
 pub mod ide;
+pub mod identity;
 pub mod install;
 pub mod installed;
 pub mod isolation;

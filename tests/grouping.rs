@@ -5,9 +5,10 @@ mod support;
 use std::fs;
 use std::path::PathBuf;
 
-use envai::core::claude::{Identity, Login};
+use envai::core::agent::AgentKind;
 use envai::core::config::NestConfig;
 use envai::core::folders::Folders;
+use envai::core::identity::{Identity, Login};
 use envai::core::profile::{Kind, Profile};
 use envai::core::registry::Record;
 use envai::ui::dashboard::{Action, Dashboard, Field, Here, Mode, Question};
@@ -46,6 +47,7 @@ fn two(world: &World) -> NestConfig {
 
 fn board(world: &World, config: Option<NestConfig>) -> Dashboard {
     let profile = Profile {
+        agent: AgentKind::Claude,
         name: "client".into(),
         kind: Kind::Made,
         home: world.home.join(".claude-client"),
@@ -56,6 +58,7 @@ fn board(world: &World, config: Option<NestConfig>) -> Dashboard {
             company: None,
         },
         record: config.map(|config| Record {
+            agent: AgentKind::Claude,
             config,
             installed: None,
         }),

@@ -4,9 +4,10 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 
-use envai::core::claude::{Identity, Login};
+use envai::core::agent::AgentKind;
 use envai::core::config::NestConfig;
 use envai::core::folders::{Folders, Right, folders_in};
+use envai::core::identity::{Identity, Login};
 use envai::core::profile::{Kind, Profile};
 use envai::core::registry::Record;
 use envai::ui::dashboard::{Action, Dashboard, Here, Mode, Picker};
@@ -91,6 +92,7 @@ fn board(world: &World, read: &[&str], edit: &[&str], here: &str) -> Dashboard {
         ..Default::default()
     };
     let profile = Profile {
+        agent: AgentKind::Claude,
         name: "client".into(),
         kind: Kind::Made,
         home: world.home.join(".claude-client"),
@@ -101,6 +103,7 @@ fn board(world: &World, read: &[&str], edit: &[&str], here: &str) -> Dashboard {
             company: None,
         },
         record: Some(Record {
+            agent: AgentKind::Claude,
             config,
             installed: None,
         }),

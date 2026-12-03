@@ -7,14 +7,13 @@ use anyhow::{Context, Result, bail};
 
 use super::app::App;
 use super::{config, update};
-use crate::core::config::CONFIG_DIR_VAR;
+use crate::core::agent::Home;
+use crate::core::claude::{CONFIG_DIR_VAR, Claude};
 use crate::core::confine;
 use crate::core::fsutil::tilde;
 use crate::core::ide;
 use crate::core::launch::{self, Launch};
 use crate::core::nest::Nest;
-
-const CLAUDE: &str = "claude";
 
 /// What a Claude is started with.
 pub struct Start<'a> {
@@ -27,7 +26,7 @@ pub struct Start<'a> {
 
 pub fn typed(args: &[OsString]) -> Start<'_> {
     Start {
-        usual: OsStr::new(CLAUDE),
+        usual: OsStr::new(Claude.command()),
         args,
         told: &[],
     }
@@ -37,7 +36,7 @@ pub fn typed(args: &[OsString]) -> Start<'_> {
 pub fn for_ide(args: &[OsString]) -> Start<'_> {
     let (own, args) = ide::named_first(args);
     Start {
-        usual: own.map_or(OsStr::new(CLAUDE), Path::as_os_str),
+        usual: own.map_or(OsStr::new(Claude.command()), Path::as_os_str),
         args,
         told: &ide::TOLD,
     }
@@ -59,7 +58,7 @@ pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
 
 /// Claude as it is without envai, whatever the terminal was told.
 pub fn usual(cwd: &Path) -> Command {
-    unmoved(OsStr::new(CLAUDE), cwd)
+    unmoved(OsStr::new(Claude.command()), cwd)
 }
 
 fn unmoved(program: &OsStr, cwd: &Path) -> Command {

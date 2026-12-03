@@ -7,9 +7,10 @@ use std::path::Path;
 use std::process::Command;
 
 use envai::core::account;
-use envai::core::claude::{Login, Logins, identity};
+use envai::core::claude::identity;
 use envai::core::fsutil::{pasteable, tilde};
 use envai::core::git::tracks;
+use envai::core::identity::{Login, Logins};
 use envai::core::shell::Shell;
 use envai::core::text::{printable, printable_lines};
 use support::*;

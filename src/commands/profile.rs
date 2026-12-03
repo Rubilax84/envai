@@ -5,6 +5,7 @@ use anyhow::{Result, bail};
 
 use super::app::App;
 use super::{AddArgs, config, ide, login, update};
+use crate::core::agent::AgentKind;
 use crate::core::config::Key;
 use crate::core::fsutil::{private_dir, tilde};
 use crate::core::nest::{Nest, checked_root};
@@ -121,6 +122,7 @@ pub fn create(app: &App, name: &str, base: Option<&str>) -> Result<Nest> {
         .join("home");
     let nest = Nest::on_profile(&app.cwd, &home, &app.paths);
     let record = Record {
+        agent: AgentKind::Claude,
         config: config::changed(app, &nest, Key::Base, base.unwrap_or("none"))?,
         installed: None,
     };

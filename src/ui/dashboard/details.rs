@@ -9,8 +9,8 @@ use ratatui::widgets::{Block, BorderType, Paragraph, Wrap};
 
 use super::Dashboard;
 use super::view::{badge, clay, moss, straw};
-use crate::core::claude::Login;
 use crate::core::fsutil::tilde;
+use crate::core::identity::Login;
 use crate::core::profile::{Kind, Profile};
 use crate::ui::listing::{self, Row, running};
 use crate::ui::report;

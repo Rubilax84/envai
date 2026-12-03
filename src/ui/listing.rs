@@ -9,8 +9,8 @@ use serde_json::{Value, json};
 
 use super::ago::since_millis;
 use super::theme::{accent, bad, badge, banner, dim, good, tinted};
-use crate::core::claude::{Login, UNSEEN};
 use crate::core::fsutil::tilde;
+use crate::core::identity::{Login, UNSEEN};
 use crate::core::profile::{Kind, Link, Profile};
 use crate::core::registry::Record;
 use crate::core::release::Version;

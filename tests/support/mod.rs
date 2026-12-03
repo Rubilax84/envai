@@ -7,6 +7,7 @@ use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
+use envai::core::agent::AgentKind;
 use envai::core::confine::passing;
 use envai::core::install::{InstallProgress, Installer, Origin, SignatureCheck};
 use envai::core::nest::Nest;
@@ -85,6 +86,7 @@ impl World {
         // A file's time on Linux moves in steps of 4 ms, unlike on a Mac.
         std::thread::sleep(std::time::Duration::from_millis(20));
         Record {
+            agent: AgentKind::Claude,
             config: Default::default(),
             installed: Some(installed),
         }

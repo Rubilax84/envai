@@ -6,8 +6,10 @@ use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use envai::core::claude::{Identity, Keychain, Login, Logins, account_file, identity};
+use envai::core::agent::AgentKind;
+use envai::core::claude::{account_file, identity};
 use envai::core::direnv;
+use envai::core::identity::{Identity, Keychain, Login, Logins};
 use envai::core::nest::Nest;
 use envai::core::profile::{Kind, Link, Profile, Profiles};
 use envai::core::registry::{Place, Record, Registry, Why};
@@ -594,6 +596,21 @@ fn the_folders_below_count_however_they_were_told() {
 fn an_older_list_is_still_read() {
     let old: Registry = serde_json::from_str(r#"{"nests":{"/w":{}}}"#).unwrap();
     assert!(old.nests.len() == 1 && old.profiles.is_empty() && old.default.is_none());
+}
+
+/// A list of Claude's profiles alone is written as an older envai wrote it,
+/// and an agent this envai does not know is refused, not taken for Claude.
+#[test]
+fn a_record_names_its_agent_only_when_it_is_not_claude() {
+    let written = serde_json::to_value(Record::default()).unwrap();
+    assert!(written.get("agent").is_none(), "{written}");
+    let read = |json: &str| serde_json::from_str::<Record>(json);
+    assert_eq!(read("{}").unwrap().agent, AgentKind::Claude);
+    assert_eq!(
+        read(r#"{"agent":"claude"}"#).unwrap().agent,
+        AgentKind::Claude
+    );
+    assert!(read(r#"{"agent":"someone"}"#).is_err());
 }
 
 #[test]

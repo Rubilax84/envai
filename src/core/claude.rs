@@ -2,93 +2,26 @@
 //! remembers who signed in. Another assistant would be another such module.
 
 use std::fs;
-use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+use super::agent::{Account, Home};
+use super::identity::{Identity, Login, Logins};
 use super::text::printable;
 
 pub const USUAL_DIR: &str = ".claude";
-pub const PROFILE_PREFIX: &str = ".claude-";
+const PROFILE_PREFIX: &str = ".claude-";
+/// What moves everything Claude keeps into a profile.
+pub const CONFIG_DIR_VAR: &str = "CLAUDE_CONFIG_DIR";
 /// Where Claude keeps what it writes in passing. Unless told otherwise, all
 /// sessions of a user keep it in one place.
 pub const TEMP_DIR_VAR: &str = "CLAUDE_CODE_TMPDIR";
 /// What Claude tells a command that it runs in its sandbox.
 pub const SANDBOX_VAR: &str = "SANDBOX_RUNTIME";
 const ACCOUNT_FILE: &str = ".claude.json";
-const KEYCHAINS: &str = "Library/Keychains";
 const KEYCHAIN_SERVICE: &str = "Claude Code-credentials";
-
-/// Who a profile belongs to, read from what Claude itself wrote there. It
-/// takes no process and no network, so every profile can be shown at once.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Identity {
-    pub login: Login,
-    pub email: Option<String>,
-    pub plan: Option<String>,
-    /// Named for a shared plan only: a person's own is their address again.
-    pub company: Option<String>,
-}
-
-/// Is there a login? A Claude that may not see the Keychain, as under
-/// `confine`, gets the answer of one that has none.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Login {
-    Held,
-    #[default]
-    Absent,
-    Unseen,
-}
-
-pub const UNSEEN: &str = "login cannot be seen from here";
-
-impl Login {
-    pub fn known(self) -> Option<bool> {
-        match self {
-            Login::Held => Some(true),
-            Login::Absent => Some(false),
-            Login::Unseen => None,
-        }
-    }
-
-    /// What was read without the right to: nothing can be said of it.
-    fn of_unread(error: &Error) -> Self {
-        match error.kind() {
-            ErrorKind::PermissionDenied => Login::Unseen,
-            _ => Login::Absent,
-        }
-    }
-
-    /// macOS says that nothing was found also when it may not be looked for.
-    pub fn of_keychain(found: bool, dir: &Path) -> Self {
-        match (found, fs::read_dir(dir)) {
-            (true, _) => Login::Held,
-            (false, Ok(_)) => Login::Absent,
-            (false, Err(error)) => Login::of_unread(&error),
-        }
-    }
-
-    /// Kept in either place is kept; unseen in either may be there.
-    fn or(self, other: impl FnOnce() -> Self) -> Self {
-        match self {
-            Login::Held => self,
-            Login::Absent => other(),
-            Login::Unseen => match other() {
-                Login::Held => Login::Held,
-                _ => Login::Unseen,
-            },
-        }
-    }
-}
-
-impl Identity {
-    pub fn signed_in(&self) -> bool {
-        self.login == Login::Held
-    }
-}
 
 /// The places sessions share, under both names of the system's.
 pub fn shared_temp(user: u32) -> Vec<PathBuf> {
@@ -96,29 +29,6 @@ pub fn shared_temp(user: u32) -> Vec<PathBuf> {
     let dirs = ["/tmp", "/private/tmp"].map(Path::new);
     let under = |dir: &Path| names.iter().map(|name| dir.join(name)).collect::<Vec<_>>();
     dirs.into_iter().flat_map(under).collect()
-}
-
-/// Whether the system still holds a login under this name.
-pub trait Logins: Sync {
-    fn find(&self, service: &str) -> Login;
-}
-
-/// Asks macOS whether the entry exists. The secret itself is never requested.
-pub struct Keychain<'a> {
-    pub home: &'a Path,
-}
-
-impl Logins for Keychain<'_> {
-    fn find(&self, service: &str) -> Login {
-        let found = Command::new("/usr/bin/security")
-            .args(["find-generic-password", "-s", service])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|status| status.success());
-        Login::of_keychain(found, &self.home.join(KEYCHAINS))
-    }
 }
 
 #[derive(Deserialize, Default)]
@@ -209,4 +119,34 @@ fn plan(kind: &str, tier: Option<&str>) -> Option<String> {
         Some(times) => format!("{name} {times}"),
         None => name.into(),
     })
+}
+
+pub struct Claude;
+
+impl Home for Claude {
+    fn command(&self) -> &'static str {
+        "claude"
+    }
+
+    fn home_var(&self) -> &'static str {
+        CONFIG_DIR_VAR
+    }
+
+    fn usual_profile(&self, home: &Path) -> PathBuf {
+        usual_profile(home)
+    }
+
+    fn profile_prefix(&self) -> &'static str {
+        PROFILE_PREFIX
+    }
+
+    fn is_profile(&self, dir: &Path) -> bool {
+        is_profile(dir)
+    }
+}
+
+impl Account for Claude {
+    fn identity(&self, profile: &Path, home: &Path, logins: &dyn Logins) -> Identity {
+        identity(profile, home, logins)
+    }
 }

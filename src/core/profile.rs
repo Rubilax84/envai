@@ -1,14 +1,17 @@
-//! Every Claude profile on this Mac in one list: the usual one, the ones made
-//! by hand, the ones envai made, and the ones that live inside a folder.
+//! Every profile on this Mac in one list, of each agent: the usual one, the
+//! ones made by hand, the ones envai made, and the ones that live inside a
+//! folder.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use super::claude::{self, Identity, Logins};
+use super::agent::{AgentKind, Home};
+use super::claude::Claude;
 use super::direnv;
 use super::groups::checked_name;
+use super::identity::{Identity, Logins};
 use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::{Record, Registry};
@@ -35,6 +38,7 @@ pub enum Link {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profile {
+    pub agent: AgentKind,
     pub name: String,
     pub kind: Kind,
     pub home: PathBuf,
@@ -94,7 +98,8 @@ impl Profiles {
             for profile in &mut list {
                 let home = &paths.home;
                 scope.spawn(move || {
-                    profile.identity = claude::identity(&profile.home, home, logins);
+                    let agent = profile.agent.agent();
+                    profile.identity = agent.identity(&profile.home, home, logins);
                 });
             }
         });
@@ -136,7 +141,8 @@ impl Profiles {
 fn known(registry: &Registry, paths: &Paths) -> Vec<Profile> {
     let mut list: Vec<Profile> = homes(registry, paths)
         .into_iter()
-        .map(|(home, kind)| Profile {
+        .map(|(home, (kind, agent))| Profile {
+            agent,
             name: registry.names.get(&home).cloned().unwrap_or_default(),
             record: record_of(registry, &home, kind),
             is_default: registry.default.as_deref() == Some(&home)
@@ -147,7 +153,7 @@ fn known(registry: &Registry, paths: &Paths) -> Vec<Profile> {
             kind,
         })
         .collect();
-    list.sort_by(|a, b| (a.kind, &a.home).cmp(&(b.kind, &b.home)));
+    list.sort_by(|a, b| (a.agent, a.kind, &a.home).cmp(&(b.agent, b.kind, &b.home)));
     name_the_rest(&mut list);
     for (folder, home, link) in links(registry, paths) {
         if let Some(profile) = list.iter_mut().find(|profile| profile.home == home) {
@@ -157,37 +163,50 @@ fn known(registry: &Registry, paths: &Paths) -> Vec<Profile> {
     list
 }
 
-fn homes(registry: &Registry, paths: &Paths) -> BTreeMap<PathBuf, Kind> {
-    let mut homes = BTreeMap::from([(claude::usual_profile(&paths.home), Kind::Usual)]);
+fn homes(registry: &Registry, paths: &Paths) -> BTreeMap<PathBuf, (Kind, AgentKind)> {
+    let mut homes = BTreeMap::new();
+    for kind in AgentKind::ALL {
+        found(kind, paths, &mut homes);
+    }
+    for home in direnv::folders(&paths.home).into_values() {
+        if Claude.is_profile(&home) {
+            homes
+                .entry(home)
+                .or_insert((Kind::Found, AgentKind::Claude));
+        }
+    }
+    for (home, record) in &registry.profiles {
+        let kind = match home.starts_with(paths.profiles_dir()) {
+            true => Kind::Made,
+            false => Kind::Found,
+        };
+        homes.insert(home.clone(), (kind, record.agent));
+    }
+    for (root, record) in &registry.nests {
+        homes.insert(Nest::at(root).profile(), (Kind::Own, record.agent));
+    }
+    homes
+}
+
+/// The agent's own profile, and the ones made by hand beside it under its
+/// prefix, such as `~/.claude-work`.
+fn found(kind: AgentKind, paths: &Paths, homes: &mut BTreeMap<PathBuf, (Kind, AgentKind)>) {
+    let agent = kind.agent();
+    homes.insert(agent.usual_profile(&paths.home), (Kind::Usual, kind));
+    let prefix = agent.profile_prefix();
     for dir in std::fs::read_dir(&paths.home)
         .into_iter()
         .flatten()
         .flatten()
     {
         let name = dir.file_name();
-        let named = name.to_str().is_some_and(|name| {
-            name.len() > claude::PROFILE_PREFIX.len() && name.starts_with(claude::PROFILE_PREFIX)
-        });
-        if named && claude::is_profile(&dir.path()) {
-            homes.insert(dir.path(), Kind::Found);
+        let named = name
+            .to_str()
+            .is_some_and(|name| name.len() > prefix.len() && name.starts_with(prefix));
+        if named && agent.is_profile(&dir.path()) {
+            homes.insert(dir.path(), (Kind::Found, kind));
         }
     }
-    for home in direnv::folders(&paths.home).into_values() {
-        if claude::is_profile(&home) {
-            homes.entry(home).or_insert(Kind::Found);
-        }
-    }
-    for home in registry.profiles.keys() {
-        let kind = match home.starts_with(paths.profiles_dir()) {
-            true => Kind::Made,
-            false => Kind::Found,
-        };
-        homes.insert(home.clone(), kind);
-    }
-    for root in registry.nests.keys() {
-        homes.insert(Nest::at(root).profile(), Kind::Own);
-    }
-    homes
 }
 
 fn record_of(registry: &Registry, home: &Path, kind: Kind) -> Option<Record> {
@@ -248,7 +267,8 @@ fn natural_name(profile: &Profile) -> String {
         .and_then(Path::file_name)
         .unwrap_or_default()
         .to_string_lossy();
-    let name = name.strip_prefix(claude::PROFILE_PREFIX).unwrap_or(&name);
+    let prefix = profile.agent.agent().profile_prefix();
+    let name = name.strip_prefix(prefix).unwrap_or(&name);
     let typed: String = name
         .chars()
         .map(|c| {

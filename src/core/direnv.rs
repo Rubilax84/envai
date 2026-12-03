@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::config::CONFIG_DIR_VAR;
+use super::claude::CONFIG_DIR_VAR;
 
 const ALLOWED: &str = ".local/share/direnv/allow";
 

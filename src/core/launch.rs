@@ -8,8 +8,8 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
 use super::base;
-use super::claude::TEMP_DIR_VAR;
-use super::config::{CONFIG_DIR_VAR, NestConfig};
+use super::claude::{CONFIG_DIR_VAR, TEMP_DIR_VAR};
+use super::config::NestConfig;
 use super::confine;
 use super::fsutil::{own_dir, private_dir, write_atomic};
 use super::github::{COUNT_VAR, Login};

@@ -9,8 +9,8 @@ use ratatui::widgets::{
 };
 
 use super::Dashboard;
-use crate::core::claude::Login;
 use crate::core::fsutil::tilde;
+use crate::core::identity::Login;
 use crate::core::profile::Profile;
 use crate::core::release::Version;
 use crate::ui::listing;

@@ -2,9 +2,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use crate::core::claude::{Keychain, usual_profile};
-use crate::core::config::CONFIG_DIR_VAR;
+use crate::core::claude::{CONFIG_DIR_VAR, usual_profile};
 use crate::core::doors::Doors;
+use crate::core::identity::Keychain;
 use crate::core::install::{AnthropicSignature, Installer};
 use crate::core::nest::Nest;
 use crate::core::paths::Paths;

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
+use super::agent::AgentKind;
 use super::confine::can_hold;
 use super::fsutil::{expand_home, tilde};
 use super::groups::Groups;
@@ -128,10 +129,6 @@ impl Key {
 
 const HIDDEN: &str = "hidden";
 
-/// The variable that places the profile. Setting it by hand would point the
-/// folder at another login, which is the one thing this tool prevents.
-pub const CONFIG_DIR_VAR: &str = "CLAUDE_CONFIG_DIR";
-
 impl NestConfig {
     pub fn get(&self, key: Key, home: &Path) -> String {
         match key {
@@ -249,8 +246,13 @@ fn checked_name(name: &str) -> Result<&str> {
     if !valid {
         bail!("'{name}' is not a variable name")
     }
-    if name == CONFIG_DIR_VAR {
-        bail!("{CONFIG_DIR_VAR} is set by envai: it is what keeps the login in this folder")
+    // The variable that places a profile. Setting it by hand would point the
+    // folder at another login, which is the one thing this tool prevents.
+    if AgentKind::ALL
+        .iter()
+        .any(|kind| kind.agent().home_var() == name)
+    {
+        bail!("{name} is set by envai: it is what keeps the login in this folder")
     }
     Ok(name)
 }

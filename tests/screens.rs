@@ -3,8 +3,9 @@ mod support;
 use std::path::{Path, PathBuf};
 
 use envai::core::account::{self, Account};
-use envai::core::claude::{Identity, Login};
+use envai::core::agent::AgentKind;
 use envai::core::config::NestConfig;
+use envai::core::identity::{Identity, Login};
 use envai::core::install::{Installed, Stamp};
 use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
@@ -33,6 +34,7 @@ fn home(name: &str) -> PathBuf {
 
 fn profile(name: &str, kind: Kind, signed_in: bool) -> Profile {
     Profile {
+        agent: AgentKind::Claude,
         name: name.into(),
         kind,
         home: home(name),
@@ -741,6 +743,7 @@ fn the_list_says_who_is_where() {
 fn the_details_say_what_was_set() {
     let mut work = profiles().remove(1);
     work.record = Some(Record {
+        agent: AgentKind::Claude,
         config: NestConfig {
             base: Some("/Users/x/team".into()),
             confine: true,
@@ -905,6 +908,7 @@ fn reports_say_what_is_set() {
         ..Default::default()
     };
     let record = Record {
+        agent: AgentKind::Claude,
         config,
         installed: None,
     };
@@ -937,6 +941,7 @@ fn reports_say_what_is_set() {
 fn what_a_profile_may_touch_is_told_as_it_is() {
     let told = |base: bool, allow: &[&str], confine: bool| {
         let record = Record {
+            agent: AgentKind::Claude,
             config: NestConfig {
                 base: base.then(|| "/Users/x/base".into()),
                 allow_read: allow.iter().map(Into::into).collect(),
@@ -979,6 +984,7 @@ fn what_a_profile_may_touch_is_told_as_it_is() {
     );
     let named = |confine: bool| {
         let record = Record {
+            agent: AgentKind::Claude,
             config: NestConfig {
                 allow_read: vec![root("docs")],
                 allow_edit: vec![root("shop"), root("api")],
@@ -1018,6 +1024,7 @@ fn each_setting_explains_itself_where_there_is_room() {
     assert!(explained(least + 4), "the first height all four lines fit");
     assert!(!screen(&on("main"), 110, 30).contains("profiles share."));
     let record = Record {
+        agent: AgentKind::Claude,
         config: NestConfig {
             base: Some("/Users/x/base".into()),
             ..Default::default()
@@ -1168,6 +1175,7 @@ fn sites_are_typed_and_shown_while_confined() {
         let sites = allow_net.map(|sites| sites.iter().map(|site| site.to_string()).collect());
         let selected = board.selected;
         board.profiles[selected].record = Some(Record {
+            agent: AgentKind::Claude,
             config: NestConfig {
                 confine,
                 allow_net: sites,
@@ -1223,6 +1231,7 @@ fn servers_are_typed_and_shown_while_confined() {
         };
         let selected = board.selected;
         board.profiles[selected].record = Some(Record {
+            agent: AgentKind::Claude,
             config,
             installed: None,
         });
@@ -1261,6 +1270,7 @@ fn a_long_value_goes_on_under_itself() {
     let selected = board.selected;
     let sites = ["api.example.com", "registry.example.org", "github.com"];
     board.profiles[selected].record = Some(Record {
+        agent: AgentKind::Claude,
         config: NestConfig {
             confine: true,
             allow_net: Some(sites.map(String::from).into()),

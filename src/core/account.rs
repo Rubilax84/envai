@@ -3,7 +3,7 @@ use std::process::Stdio;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-use super::claude::{Identity, Login, UNSEEN};
+use super::identity::{Identity, Login, UNSEEN};
 use super::launch;
 use super::nest::Nest;
 use super::paths::Paths;

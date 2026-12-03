@@ -5,7 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use envai::core::claude::Identity;
+use envai::core::agent::AgentKind;
+use envai::core::identity::Identity;
 use envai::core::profile::{Kind, Profile};
 use envai::core::sessions::{Live, Session};
 use envai::ui::ago::since;
@@ -24,6 +25,7 @@ fn now() -> SystemTime {
 
 fn profile(world: &World, name: &str, kind: Kind) -> Profile {
     Profile {
+        agent: AgentKind::Claude,
         name: name.into(),
         kind,
         home: world.home.join(name),

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Error, Result, bail};
 use serde::{Deserialize, Serialize};
 
+use super::agent::AgentKind;
 use super::claude::usual_profile;
 use super::config::NestConfig;
 use super::fsutil::{private_dir, write_atomic};
@@ -18,6 +19,9 @@ use super::release::{Channel, Version};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Record {
+    /// Whose profile it is. A list of Claude's alone is written as before.
+    #[serde(default, skip_serializing_if = "AgentKind::is_claude")]
+    pub agent: AgentKind,
     #[serde(default)]
     pub config: NestConfig,
     #[serde(default)]
@@ -28,6 +32,7 @@ impl Record {
     /// What may be printed: a variable's value can be a token.
     pub fn without_values(&self) -> Self {
         Self {
+            agent: self.agent,
             config: self.config.without_values(),
             installed: self.installed.clone(),
         }
