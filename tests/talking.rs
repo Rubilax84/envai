@@ -65,6 +65,8 @@ fn session(id: &str, folder: PathBuf, seconds_ago: u64) -> Session {
         since: (NOW - seconds_ago) * 1000,
         status: Some("busy".into()),
         from: None,
+        version: None,
+        restarts_into: None,
     }
 }
 

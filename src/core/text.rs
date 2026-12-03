@@ -1,6 +1,18 @@
 //! Text that somebody else wrote, on its way to the terminal.
 
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
+
 const REPLACEMENT: char = '\u{FFFD}';
+
+/// A field another program may one day write otherwise: what is not a text
+/// is taken for not said, and the rest of what it wrote is still read.
+pub fn text_or_nothing<'de, D: Deserializer<'de>>(said: D) -> Result<Option<String>, D::Error> {
+    Ok(match Value::deserialize(said)? {
+        Value::String(text) => Some(text),
+        _ => None,
+    })
+}
 
 /// A folder's name or an account's company can carry codes that clear the
 /// screen, fill the clipboard or turn the line around. None reach the terminal.

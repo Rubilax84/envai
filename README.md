@@ -241,7 +241,9 @@ profile gets no files.
 - **It keeps up with yours.** A profile runs the version your plain `claude` is
   on. When that moves, the next start brings the profile to it. If that cannot
   be done, as without a network, the version that is there starts. A `channel`
-  of its own turns this off.
+  of its own turns this off. A Claude started from a terminal goes on as it
+  started, so `envai list` and the dashboard say when a restart would run
+  another version. One an app started runs the Claude that app carries.
 - **It looks for a newer envai.** The dashboard asks GitLab once a day which
   release is the newest, sends nothing but that question, and offers it with
   `e`; `ENVAI_NO_UPDATE_CHECK=1` keeps it from asking. Typing `claude` never

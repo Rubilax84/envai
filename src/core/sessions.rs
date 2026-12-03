@@ -8,7 +8,8 @@ use std::process::{Command, Stdio};
 
 use serde::{Deserialize, Serialize};
 
-use super::text::printable;
+use super::release::Version;
+use super::text::{printable, text_or_nothing};
 
 const SAID_IN: &str = "sessions";
 /// Nothing Claude says of itself is longer.
@@ -24,6 +25,22 @@ pub struct Session {
     pub status: Option<String>,
     /// What started it, when it is not a terminal.
     pub from: Option<&'static str>,
+    /// The Claude it runs. It stays the same however the one on disk changes.
+    pub version: Option<Version>,
+    /// The Claude it would run if it were started again, when that is another.
+    pub restarts_into: Option<Version>,
+}
+
+impl Session {
+    /// The Claude a restart would run, when it is another one. An app that
+    /// started it starts the Claude it carries, which envai cannot tell.
+    pub fn restart_for<'a>(&self, next: Option<&'a Version>) -> Option<&'a Version> {
+        if self.from.is_some() {
+            return None;
+        }
+        let runs = self.version.as_ref()?;
+        next.filter(|next| *next != runs)
+    }
 }
 
 /// By the place of the profile.
@@ -66,6 +83,8 @@ struct Said {
     proc_start: Option<String>,
     status: Option<String>,
     entrypoint: Option<String>,
+    #[serde(default, deserialize_with = "text_or_nothing")]
+    version: Option<String>,
 }
 
 /// One look at the processes for all the profiles.
@@ -98,6 +117,17 @@ pub fn passing_places() -> Vec<PathBuf> {
         .iter()
         .filter_map(|place| place.canonicalize().ok())
         .collect()
+}
+
+/// `next` is the Claude a profile's next start runs.
+pub fn to_restart(mut live: Live, next: impl Fn(&Path) -> Option<Version>) -> Live {
+    for (home, sessions) in &mut live {
+        let next = next(home);
+        for session in sessions {
+            session.restarts_into = session.restart_for(next.as_ref()).cloned();
+        }
+    }
+    live
 }
 
 /// The sessions nobody is at work in are not counted as work.
@@ -153,6 +183,8 @@ impl From<Said> for Session {
             since: said.started_at,
             status: said.status.map(|status| printable(&status)),
             from,
+            version: said.version.and_then(|version| version.parse().ok()),
+            restarts_into: None,
         }
     }
 }

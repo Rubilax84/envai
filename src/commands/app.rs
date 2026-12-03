@@ -139,7 +139,11 @@ impl App {
     /// The Claudes at work in these profiles.
     pub fn live(&self, profiles: &[Profile]) -> Live {
         let homes = profiles.iter().map(|profile| profile.home.as_path());
-        sessions::at_work(sessions::live(homes, &Ps), &sessions::passing_places())
+        let live = sessions::at_work(sessions::live(homes, &Ps), &sessions::passing_places());
+        let usual = self.paths.usual_version();
+        let profile = |home: &Path| profiles.iter().find(|profile| profile.home == home);
+        let next = |home: &Path| profile(home)?.next_version(usual.as_ref());
+        sessions::to_restart(live, next)
     }
 
     pub fn profiles_with_accounts(&self) -> Result<Profiles> {

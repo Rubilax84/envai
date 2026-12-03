@@ -327,6 +327,42 @@ fn a_claude_in_a_temporary_folder_is_not_listed_as_running() {
     assert_eq!(running[0]["folder"], "/w/app");
 }
 
+/// The profile here is pinned to the Claude installed for it.
+#[test]
+fn a_session_on_another_claude_than_the_next_start_is_told_to_restart() {
+    let cli = Cli::new();
+    let pid = std::process::id();
+    let installed = cli.record().unwrap().installed.unwrap().version;
+    let said = |n: u32, more: &str| {
+        let session =
+            format!(r#"{{"pid":{pid},"sessionId":"s{n}","cwd":"/w/app","startedAt":{n}{more}}}"#);
+        let file = cli.nest.profile().join(format!("sessions/{n}.json"));
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, session).unwrap();
+    };
+    said(1, r#","version":"1.0.0""#);
+    said(2, &format!(r#","version":"{installed}""#));
+    said(3, r#","version":"1.0.0","entrypoint":"claude-desktop""#);
+    let json: Value = serde_json::from_str(&cli.ok(&["list", "--json"])).unwrap();
+    let into: Vec<Value> = json[1]["running"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["restartsInto"].clone())
+        .collect();
+    assert_eq!(
+        into,
+        [Value::from(installed.to_string()), Value::Null, Value::Null]
+    );
+    let list = cli.ok(&["list"]);
+    assert_eq!(
+        list.matches(&format!("runs 1.0.0, restart for {installed}"))
+            .count(),
+        1,
+        "{list}"
+    );
+}
+
 #[test]
 fn config_shows_changes_and_refuses() {
     let cli = Cli::new();

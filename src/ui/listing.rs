@@ -83,6 +83,13 @@ pub fn running(session: &Session, now: SystemTime, home: &Path) -> String {
     parts.collect::<Vec<_>>().join(", ")
 }
 
+/// A Claude goes on as it started however the one on disk changes.
+pub fn restart(session: &Session) -> Option<String> {
+    let next = session.restarts_into.as_ref()?;
+    let runs = session.version.as_ref()?;
+    Some(format!("runs {runs}, restart for {next}"))
+}
+
 pub fn account(profile: &Profile) -> String {
     match (&profile.identity.email, profile.identity.login) {
         (Some(email), Login::Held) => email.clone(),
@@ -163,6 +170,9 @@ pub fn list(
         for session in live.get(&profile.home).into_iter().flatten() {
             let value = running(session, SystemTime::now(), home);
             lines.push(format!("  {} {}", good("▶"), dim(value)));
+            if let Some(restart) = restart(session) {
+                lines.push(format!("    {}", accent(restart)));
+            }
         }
     }
     lines.join("\n")

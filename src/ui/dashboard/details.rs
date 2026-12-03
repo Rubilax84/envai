@@ -84,6 +84,9 @@ impl Dashboard {
             let label = if n == 0 { "Running" } else { "" };
             let value = running(session, self.now, &self.home);
             lines.extend(fact(label, value.fg(moss())));
+            if let Some(restart) = listing::restart(session) {
+                lines.extend(fact("", restart.fg(straw())));
+            }
         }
         lines.extend(fact("Account", account));
         if let Some(ending) = self.ending(profile) {

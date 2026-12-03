@@ -57,6 +57,8 @@ fn who_runs_is_told_by_profile_the_oldest_first() {
         since: n * 1000,
         status: status.map(str::to_owned),
         from,
+        version: None,
+        restarts_into: None,
     };
     let expected = BTreeMap::from([
         (
@@ -163,6 +165,8 @@ fn a_claude_run_in_a_passing_place_is_not_at_work() {
         since: 1,
         status: None,
         from: None,
+        version: None,
+        restarts_into: None,
     };
     let live = BTreeMap::from([
         (

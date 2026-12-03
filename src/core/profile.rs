@@ -15,6 +15,7 @@ use super::identity::{Identity, Logins};
 use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::{Record, Registry};
+use super::release::Version;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
@@ -49,6 +50,13 @@ pub struct Profile {
 }
 
 impl Profile {
+    /// The usual profile has no record: it runs the usual Claude, as does a
+    /// profile made by hand before anything was installed for it.
+    pub fn next_version(&self, usual: Option<&Version>) -> Option<Version> {
+        let record = self.record.as_ref();
+        record.map_or_else(|| usual.cloned(), |record| record.next_version(usual))
+    }
+
     /// The folder a profile cannot leave.
     pub fn own_root(&self) -> Option<&Path> {
         match self.kind {

@@ -45,6 +45,18 @@ impl Record {
         };
         self.config.channel == Channel::Usual && installed.version != *usual
     }
+
+    /// The Claude its next start runs: one that follows the usual Claude is
+    /// brought to its version first. A channel of its own is installed only
+    /// when it starts, so before that nothing is known of it.
+    pub fn next_version(&self, usual: Option<&Version>) -> Option<Version> {
+        match &self.installed {
+            Some(_) if self.lags_behind(usual) => usual.cloned(),
+            Some(installed) => Some(installed.version.clone()),
+            None if self.config.channel == Channel::Usual => usual.cloned(),
+            None => None,
+        }
+    }
 }
 
 /// Every folder this user nested. It lives outside the folders on purpose:

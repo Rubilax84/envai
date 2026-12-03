@@ -1618,3 +1618,32 @@ fn only_a_login_that_is_there_ends_and_a_silent_claude_forgets_it() {
         "the others are kept"
     );
 }
+
+#[test]
+fn a_session_older_than_its_profile_s_claude_is_offered_a_restart() {
+    let mut board = on("work");
+    let session = |id: &str, restarts: Option<&str>| envai::core::sessions::Session {
+        id: id.into(),
+        folder: root("shop"),
+        since: 0,
+        status: Some("busy".into()),
+        from: None,
+        version: Some("2.1.333".parse().unwrap()),
+        restarts_into: restarts.map(|v| v.parse().unwrap()),
+    };
+    board.live = Live::from([(
+        home("work"),
+        vec![session("a", Some("2.1.335")), session("b", None)],
+    )]);
+    let page = screen(&board, 140, 40);
+    assert_eq!(
+        page.matches("runs 2.1.333, restart for 2.1.335").count(),
+        1,
+        "{page}"
+    );
+    let at = |what: &str| page.find(what).unwrap_or_else(|| panic!("{what}\n{page}"));
+    assert!(
+        at("Running") < at("restart for") && at("restart for") < at("Account"),
+        "{page}"
+    );
+}

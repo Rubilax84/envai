@@ -2,15 +2,14 @@ use std::process::{Command, Stdio};
 use std::time::SystemTime;
 
 use anyhow::{Context, Result};
-use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::Value;
+use serde::{Deserialize, Serialize};
 
 use super::identity::{Identity, Login, UNSEEN};
 use super::launch;
 use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::Record;
-use super::text::printable;
+use super::text::{printable, text_or_nothing};
 use super::utc;
 
 /// Who is signed in to one folder.
@@ -24,16 +23,9 @@ pub struct Account {
     pub subscription_type: Option<String>,
     pub auth_method: Option<String>,
     /// When the login stops working, as Claude writes it. Older Claudes do
-    /// not say, and what is not a text is taken for not said.
+    /// not say.
     #[serde(deserialize_with = "text_or_nothing")]
     pub login_expires_at: Option<String>,
-}
-
-fn text_or_nothing<'de, D: Deserializer<'de>>(said: D) -> Result<Option<String>, D::Error> {
-    Ok(match Value::deserialize(said)? {
-        Value::String(text) => Some(text),
-        _ => None,
-    })
 }
 
 impl Account {
