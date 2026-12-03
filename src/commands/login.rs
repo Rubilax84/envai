@@ -3,6 +3,7 @@ use anyhow::{Result, bail};
 use super::app::App;
 use super::run::spawn;
 use crate::core::account;
+use crate::core::agent::AgentKind;
 use crate::core::nest::Nest;
 use crate::ui::{report, theme};
 
@@ -13,7 +14,10 @@ pub fn run(app: &App, nest: &Nest) -> Result<()> {
         .place()?
         .is_some_and(|place| place.profile == nest.profile());
     if starts_here {
-        println!("{}", report::start(nest.root(), &typing, app.home()));
+        println!(
+            "{}",
+            report::start(nest.root(), &typing, app.home(), AgentKind::Claude)
+        );
     }
     Ok(())
 }

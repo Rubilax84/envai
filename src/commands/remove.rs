@@ -3,12 +3,16 @@ use std::io::IsTerminal;
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::login;
+use super::{codex, login};
+use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
 use crate::core::nest::Nest;
 
 pub fn run(app: &App, profile: Option<&str>, yes: bool) -> Result<()> {
-    let nest = &app.told(profile)?;
+    let nest = &match app.unmanaged(profile)? {
+        Some(other) => Nest::on_profile(&app.cwd, &other.home, &app.paths),
+        None => app.told(profile)?,
+    };
     refuse_if_not_ours(app, nest)?;
     if nest.is_shared() && profile.is_none() {
         bail!("other folders may use this profile too. Say its name: envai rm <profile>")
@@ -44,10 +48,16 @@ pub fn run(app: &App, profile: Option<&str>, yes: bool) -> Result<()> {
 /// the move nothing could delete that entry.
 pub fn remove(app: &App, nest: &Nest) -> Result<String> {
     refuse_if_not_ours(app, nest)?;
+    let profiles = app.profiles()?;
+    let found = profiles.at(&nest.profile());
+    let agent = found
+        .map_or(AgentKind::Claude, |profile| profile.agent)
+        .agent();
     let nobody_ran_it = nest.is_shared() && app.record(nest)?.installed.is_none();
-    let signed_out = match nobody_ran_it {
-        true => Ok(()),
-        false => login::sign_out(app, nest),
+    let signed_out = match agent.is_managed() {
+        false => codex::sign_out(app, &nest.profile()),
+        true if nobody_ran_it => Ok(()),
+        true => login::sign_out(app, nest),
     };
     let trashed = nest.move_to_trash(app.home())?;
     app.store.update(|registry| {
@@ -62,7 +72,8 @@ pub fn remove(app: &App, nest: &Nest) -> Result<String> {
         Ok(()) => place,
         Err(error) => format!(
             "{place}\nIt could not sign out ({error}). Its login may still be in Keychain Access \
-             under Claude Code-credentials"
+             under {}",
+            agent.keychain_name()
         ),
     })
 }

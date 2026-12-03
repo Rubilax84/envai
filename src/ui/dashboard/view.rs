@@ -70,10 +70,13 @@ impl Dashboard {
         frame.render_widget(Paragraph::new(title), left);
 
         let mut uses = Vec::new();
-        let starts = &self.here.starts.profile;
-        if let Some(n) = self.profiles.iter().position(|p| p.home == *starts) {
+        for starts in &self.here.starts {
+            let Some(n) = self.profiles.iter().position(|p| p.home == starts.profile) else {
+                continue;
+            };
+            let joint = if uses.is_empty() { " uses " } else { " and " };
             uses.extend([
-                " uses ".dim(),
+                joint.dim(),
                 self.profiles[n].name.clone().fg(tint(hue(n))).bold(),
             ]);
         }

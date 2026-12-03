@@ -1,6 +1,7 @@
 //! What Tab offers for a command line that is not finished. The shells ask,
 //! so it says nothing but that and never fails.
 
+use crate::core::agent::AgentKind;
 use clap::{Arg, Command, CommandFactory};
 
 use super::Cli;
@@ -149,6 +150,9 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
         "value" => line.given.first().map_or(Vec::new(), |key| settings(key)),
         "channel" | "to" => several(&CHANNELS),
         "group" => groups(app, line.profile),
+        "agent" => AgentKind::ALL
+            .map(|kind| (kind.agent().command().to_owned(), String::new()))
+            .into(),
         _ => Vec::new(),
     }
 }

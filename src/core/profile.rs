@@ -153,8 +153,10 @@ fn known(registry: &Registry, paths: &Paths) -> Vec<Profile> {
             agent,
             name: registry.names.get(&home).cloned().unwrap_or_default(),
             record: record_of(registry, &home, kind),
-            is_default: registry.default.as_deref() == Some(&home)
-                || (kind == Kind::Usual && registry.default.is_none()),
+            is_default: match registry.default_of(agent) {
+                Some(default) => *default == home,
+                None => kind == Kind::Usual,
+            },
             folders: BTreeMap::new(),
             identity: Identity::default(),
             home,
@@ -200,7 +202,9 @@ fn homes(registry: &Registry, paths: &Paths) -> BTreeMap<PathBuf, (Kind, AgentKi
 /// prefix, such as `~/.claude-work`.
 fn found(kind: AgentKind, paths: &Paths, homes: &mut BTreeMap<PathBuf, (Kind, AgentKind)>) {
     let agent = kind.agent();
-    homes.insert(agent.usual_profile(&paths.home), (Kind::Usual, kind));
+    if agent.has_usual(&paths.home) {
+        homes.insert(agent.usual_profile(&paths.home), (Kind::Usual, kind));
+    }
     let prefix = agent.profile_prefix();
     for dir in std::fs::read_dir(&paths.home)
         .into_iter()
@@ -228,7 +232,7 @@ fn record_of(registry: &Registry, home: &Path, kind: Kind) -> Option<Record> {
 /// Every folder that a profile reaches. What envai was told comes first: it
 /// is what starts, whatever an `.envrc` says.
 fn links(registry: &Registry, paths: &Paths) -> Vec<(PathBuf, PathBuf, Link)> {
-    let told = registry.folders.iter();
+    let told = AgentKind::ALL.iter().flat_map(|a| registry.folders_of(*a));
     let mut links: Vec<_> = told
         .map(|(folder, home)| (folder.clone(), home.clone(), Link::Told))
         .collect();
@@ -238,7 +242,7 @@ fn links(registry: &Registry, paths: &Paths) -> Vec<(PathBuf, PathBuf, Link)> {
     }
     for (folder, home) in direnv::folders(&paths.home) {
         if registry
-            .place(&folder, paths)
+            .place(AgentKind::Claude, &folder, paths)
             .is_none_or(|place| !place.is_said())
         {
             links.push((folder, home, Link::Envrc));
@@ -265,8 +269,9 @@ fn name_the_rest(list: &mut [Profile]) {
 }
 
 fn natural_name(profile: &Profile) -> String {
+    let agent = profile.agent.agent();
     let dir = match profile.kind {
-        Kind::Usual => return "main".into(),
+        Kind::Usual => return agent.usual_name().into(),
         Kind::Found => Some(profile.home.as_path()),
         Kind::Made => profile.home.parent(),
         Kind::Own => profile.own_root(),
@@ -275,8 +280,10 @@ fn natural_name(profile: &Profile) -> String {
         .and_then(Path::file_name)
         .unwrap_or_default()
         .to_string_lossy();
-    let prefix = profile.agent.agent().profile_prefix();
-    let name = name.strip_prefix(prefix).unwrap_or(&name);
+    let name = match name.strip_prefix(agent.profile_prefix()) {
+        Some(own) => format!("{}{own}", agent.kept_prefix()),
+        None => name.into_owned(),
+    };
     let typed: String = name
         .chars()
         .map(|c| {

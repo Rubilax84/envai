@@ -37,10 +37,10 @@ impl Deadlines {
         }
     }
 
-    /// Only a login that is there can run out. A profile whose Claude cannot
-    /// be made ready is left unsaid, as it would be without envai.
+    /// A profile whose Claude cannot be made ready is left unsaid, as it
+    /// would be without envai.
     pub fn ask(&mut self, app: &App, profiles: &[Profile]) {
-        for profile in profiles.iter().filter(|p| p.identity.signed_in()) {
+        for profile in account::ending(profiles) {
             if let Some(job) = job(app, profile) {
                 self.aside.give(job);
             }

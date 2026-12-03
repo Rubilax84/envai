@@ -3,10 +3,14 @@
 //! rest of envai asks them rather than knowing any agent by name.
 
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
+
+use anyhow::{Error, bail};
 
 use serde::{Deserialize, Serialize};
 
 use super::claude::Claude;
+use super::codex::Codex;
 use super::identity::{Identity, Logins};
 
 /// The agents there are, as the registry names them.
@@ -17,14 +21,16 @@ use super::identity::{Identity, Logins};
 pub enum AgentKind {
     #[default]
     Claude,
+    Codex,
 }
 
 impl AgentKind {
-    pub const ALL: [AgentKind; 1] = [AgentKind::Claude];
+    pub const ALL: [AgentKind; 2] = [AgentKind::Claude, AgentKind::Codex];
 
     pub fn agent(self) -> &'static dyn Agent {
         match self {
             Self::Claude => &Claude,
+            Self::Codex => &Codex,
         }
     }
 
@@ -34,10 +40,29 @@ impl AgentKind {
     }
 }
 
+impl FromStr for AgentKind {
+    type Err = Error;
+
+    fn from_str(name: &str) -> Result<Self, Error> {
+        let found = Self::ALL
+            .into_iter()
+            .find(|kind| kind.agent().command() == name);
+        match found {
+            Some(kind) => Ok(kind),
+            None => bail!("there is no agent '{name}'. Agents: claude, codex"),
+        }
+    }
+}
+
 /// Where an agent keeps a profile and how a person starts it.
 pub trait Home: Sync {
     /// What a person types, and the program that starts.
     fn command(&self) -> &'static str;
+    /// What a person calls it.
+    fn title(&self) -> &'static str;
+    /// Whether envai installs it, walls it in and gives it a base, or only
+    /// starts the one the person has in the profile they chose.
+    fn is_managed(&self) -> bool;
     /// The variable that moves everything it keeps into a profile.
     fn home_var(&self) -> &'static str;
     /// The profile it takes when nothing is said.
@@ -47,6 +72,15 @@ pub trait Home: Sync {
     fn profile_prefix(&self) -> &'static str;
     /// A folder it has kept a profile in.
     fn is_profile(&self, dir: &Path) -> bool;
+    /// What its own profile is called.
+    fn usual_name(&self) -> &'static str;
+    /// What of the prefix a profile made by hand keeps in its name, so that
+    /// two agents' `-work` are told apart.
+    fn kept_prefix(&self) -> &'static str;
+    /// Whether its own profile is shown, as there is nothing in it yet.
+    fn has_usual(&self, home: &Path) -> bool;
+    /// What its logins are called in Keychain Access.
+    fn keychain_name(&self) -> &'static str;
 }
 
 /// Who a profile is signed in as, read from what the agent wrote.

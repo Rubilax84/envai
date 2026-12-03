@@ -79,7 +79,7 @@ impl Dashboard {
                 pairs: self.what_it_does(),
                 colour,
             });
-            if profile.kind != Kind::Usual {
+            if profile.kind != Kind::Usual && profile.agent.agent().is_managed() {
                 rows.push(Row {
                     name: "setup".dim(),
                     pairs: SETTINGS.into(),
@@ -103,7 +103,13 @@ impl Dashboard {
     }
 
     fn what_it_does(&self) -> Vec<Pair<'static>> {
-        let mut does = vec![("enter", "open"), ("h", "history")];
+        let mut does = vec![("enter", "open")];
+        if self
+            .current()
+            .is_some_and(|profile| profile.agent.is_claude())
+        {
+            does.push(("h", "history"));
+        }
         if self.is_told_here() {
             does.push(("u", "stop using here"));
         } else if self.can_be_used_here() {
@@ -120,7 +126,10 @@ impl Dashboard {
             true => "sign out",
             false => "sign in",
         };
-        does.extend([("l", login), ("v", "update"), ("d", "doctor")]);
+        does.push(("l", login));
+        if profile.agent.agent().is_managed() {
+            does.extend([("v", "update"), ("d", "doctor")]);
+        }
         if matches!(profile.kind, Kind::Made | Kind::Own) {
             does.push(("x", "remove"));
         }

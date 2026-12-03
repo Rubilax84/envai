@@ -9,6 +9,7 @@ use serde_json::json;
 use super::app::App;
 use super::upgrade;
 use crate::core::account::{self, Account};
+use crate::core::agent::AgentKind;
 use crate::core::claude;
 use crate::core::github::Login as GitHub;
 use crate::core::identity::{Identity, Keychain, Login};
@@ -96,7 +97,7 @@ pub fn list(app: &App, json: bool) -> Result<()> {
             serde_json::to_string_pretty(&listing::json(&profiles.list, &live))?
         );
     } else {
-        let starts = starts(app, &profiles)?;
+        let starts = every_start(app, &profiles)?;
         println!(
             "{}",
             listing::list(&profiles.list, &starts, &live, app.home(), line_width())
@@ -116,7 +117,7 @@ fn line_width() -> usize {
 
 pub fn current(app: &App) -> Result<()> {
     let profiles = app.profiles_with_accounts()?;
-    let starts = starts(app, &profiles)?;
+    let starts = starts(app, &profiles, AgentKind::Claude)?;
     println!(
         "{}",
         listing::current(&profiles.list, &starts, &app.cwd, app.home())
@@ -124,9 +125,15 @@ pub fn current(app: &App) -> Result<()> {
     Ok(())
 }
 
-/// What `claude` starts in this folder, whoever decided it.
-pub fn starts(app: &App, profiles: &Profiles) -> Result<Starts> {
-    if let Some(place) = app.place()? {
+/// What each agent starts in this folder, Claude's first.
+pub fn every_start(app: &App, profiles: &Profiles) -> Result<Vec<Starts>> {
+    let every = AgentKind::ALL.map(|agent| starts(app, profiles, agent));
+    every.into_iter().collect()
+}
+
+/// What `agent` starts in this folder, whoever decided it.
+pub fn starts(app: &App, profiles: &Profiles, agent: AgentKind) -> Result<Starts> {
+    if let Some(place) = app.place_of(agent)? {
         let reason = match place.why {
             Why::Told => Reason::Told(place.root),
             Why::Own => Reason::Own(place.root),
@@ -137,7 +144,7 @@ pub fn starts(app: &App, profiles: &Profiles) -> Result<Starts> {
             reason,
         });
     }
-    if let Some(profile) = app.named_by_terminal() {
+    if let Some(profile) = app.named_by(agent) {
         let found = profiles.at(&profile);
         let said = found.and_then(|found| found.folder_of(&app.cwd));
         let reason = Reason::Terminal(said.map(Into::into));
@@ -146,7 +153,7 @@ pub fn starts(app: &App, profiles: &Profiles) -> Result<Starts> {
     let usual = profiles
         .list
         .iter()
-        .find(|profile| profile.kind == Kind::Usual);
+        .find(|profile| profile.agent == agent && profile.kind == Kind::Usual);
     Ok(Starts {
         profile: usual
             .map(|profile| profile.home.clone())
@@ -162,7 +169,8 @@ pub fn versions(app: &App) -> Result<()> {
             versions.entry(version).or_default();
         }
     }
-    for profile in app.profiles()?.list {
+    let claudes = app.profiles()?.list.into_iter();
+    for profile in claudes.filter(|profile| profile.agent.is_claude()) {
         let own = profile.record.and_then(|record| record.installed);
         let version = own.map(|installed| installed.version);
         if let Some(version) = version.or_else(|| app.paths.usual_version()) {
@@ -181,10 +189,10 @@ fn names_in(dir: &PathBuf) -> Vec<Version> {
 }
 
 /// The terminal asks this on every `claude`, so it only reads the registry.
-pub fn which(app: &App, quiet: bool) -> Result<()> {
-    let root = || match app.place()? {
+pub fn which(app: &App, quiet: bool, agent: AgentKind) -> Result<()> {
+    let root = || match app.place_of(agent)? {
         Some(place) => Ok(Some(place.root)),
-        None if app.confined_by_terminal()? => Ok(Some(app.here()?.root().to_path_buf())),
+        None if app.confined_by_terminal(agent)? => Ok(Some(app.here()?.root().to_path_buf())),
         None => Ok(None),
     };
     match root() {

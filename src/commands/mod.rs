@@ -1,4 +1,5 @@
 mod app;
+mod codex;
 mod complete;
 mod config;
 mod dashboard;
@@ -24,6 +25,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 
+use crate::core::agent::AgentKind;
 use crate::core::shell::{CANNOT_TELL, Shell};
 use app::App;
 
@@ -31,7 +33,7 @@ use app::App;
 #[command(
     name = "envai",
     version,
-    about = "Which Claude works in which folder: every login on this Mac, kept apart",
+    about = "Which Claude or Codex works in which folder: every login on this Mac, kept apart",
     after_help = "Run it without a command for the dashboard."
 )]
 pub struct Cli {
@@ -62,13 +64,21 @@ enum Verb {
     /// Give a profile another name
     Alias { old: String, new: String },
     /// Show or choose the profile for everywhere else
-    Default { profile: Option<String> },
+    Default {
+        profile: Option<String>,
+        /// Whose default is shown: claude or codex
+        #[arg(long, default_value = "claude")]
+        agent: AgentKind,
+    },
     /// Install Claude into this folder, with a login nothing else can use
     Init(InitArgs),
     /// Run the folder's Claude; everything after -- goes to it
     Run {
         #[arg(long)]
         profile: Option<String>,
+        /// The agent to start: claude or codex
+        #[arg(long, default_value = "claude")]
+        agent: AgentKind,
         /// An editor started this, and the first argument is its own Claude
         #[arg(long, hide = true)]
         ide: bool,
@@ -149,12 +159,17 @@ enum Verb {
     Which {
         #[arg(long, short)]
         quiet: bool,
+        #[arg(long, default_value = "claude")]
+        agent: AgentKind,
     },
 }
 
 #[derive(Args)]
 pub struct AddArgs {
     pub name: String,
+    /// Whose profile it is: claude or codex
+    #[arg(long, default_value = "claude")]
+    pub agent: AgentKind,
     /// Folder with shared skills, agents, commands, rules, CLAUDE.md and settings.json
     #[arg(long)]
     pub base: Option<String>,
@@ -203,7 +218,7 @@ pub struct InitArgs {
 
 pub fn dispatch(cli: Cli) -> Result<()> {
     let app = match (App::new(), &cli.command) {
-        (Err(_), Some(Verb::Which { quiet: true })) => std::process::exit(CANNOT_TELL),
+        (Err(_), Some(Verb::Which { quiet: true, .. })) => std::process::exit(CANNOT_TELL),
         (app, _) => app?,
     };
     match cli.command {
@@ -215,18 +230,35 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Unuse { folder }) => profile::unuse(&app, folder),
         Some(Verb::Add(args)) => profile::add(&app, args),
         Some(Verb::Alias { old, new }) => profile::alias(&app, &old, &new),
-        Some(Verb::Default { profile }) => profile::default(&app, profile.as_deref()),
+        Some(Verb::Default { profile, agent }) => profile::default(&app, profile.as_deref(), agent),
         Some(Verb::Init(args)) => init::run(&app, args),
-        Some(Verb::Run { profile, ide, args }) => {
+        Some(Verb::Run {
+            profile,
+            agent,
+            ide,
+            args,
+        }) => {
+            if !agent.agent().is_managed() {
+                return codex::exec(&app, profile.as_deref(), &args);
+            }
             let start = match ide {
                 true => run::for_ide(&args),
                 false => run::typed(&args),
             };
             run::exec(&app, profile.as_deref(), start)
         }
-        Some(Verb::Login { profile }) => login::run(&app, &app.target(profile.as_deref())?),
-        Some(Verb::Logout { profile }) => login::sign_out(&app, &app.told(profile.as_deref())?),
-        Some(Verb::Status { profile, json }) => show::status(&app, profile.as_deref(), json),
+        Some(Verb::Login { profile }) => match app.unmanaged(profile.as_deref())? {
+            Some(other) => codex::login(&app, &other),
+            None => login::run(&app, &app.target(profile.as_deref())?),
+        },
+        Some(Verb::Logout { profile }) => match app.unmanaged(profile.as_deref())? {
+            Some(other) => codex::logout(&app, &other),
+            None => login::sign_out(&app, &app.told(profile.as_deref())?),
+        },
+        Some(Verb::Status { profile, json }) => match app.unmanaged(profile.as_deref())? {
+            Some(other) => codex::status(&app, &other, json),
+            None => show::status(&app, profile.as_deref(), json),
+        },
         Some(Verb::Config {
             profile,
             key,
@@ -254,6 +286,6 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             complete::run(&app, &words);
             Ok(())
         }
-        Some(Verb::Which { quiet }) => show::which(&app, quiet),
+        Some(Verb::Which { quiet, agent }) => show::which(&app, quiet, agent),
     }
 }

@@ -51,7 +51,7 @@ fn board(world: &World) -> Dashboard {
     ];
     let here = Here {
         dir: world.root(),
-        starts: starts(world),
+        starts: vec![starts(world)],
     };
     let mut board = Dashboard::new(list, here, &world.home);
     board.now = now();
@@ -145,7 +145,7 @@ fn the_list_says_who_is_at_work() {
         profile(&world, "work", Kind::Found),
     ];
     let live = Live::from([(world.home.join("work"), vec![session("a", world.root(), 0)])]);
-    let listed = listing::list(&profiles, &starts(&world), &live, &world.home, 200);
+    let listed = listing::list(&profiles, &[starts(&world)], &live, &world.home, 200);
     let at_work: Vec<_> = listed.lines().filter(|l| l.contains('▶')).collect();
     assert_eq!(at_work.len(), 1, "{listed}");
     assert!(at_work[0].starts_with("  ▶ ~/work/app, ") && at_work[0].ends_with(", busy"));

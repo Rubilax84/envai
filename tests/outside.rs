@@ -119,7 +119,7 @@ fn neither_an_error_nor_its_cause_carries_codes() {
 struct Nobody;
 
 impl Logins for Nobody {
-    fn find(&self, _: &str) -> Login {
+    fn find(&self, _: &str, _: Option<&str>) -> Login {
         Login::Absent
     }
 }

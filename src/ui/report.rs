@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use crate::core::account::Account;
+use crate::core::agent::AgentKind;
 use crate::core::base::BaseContents;
 use crate::core::config::{Key, NestConfig};
 use crate::core::doctor::{Finding, Verdict};
@@ -59,7 +60,15 @@ fn expiry(account: &Account, now: SystemTime) -> Vec<(&'static str, String)> {
     [("Login", text)].into_iter().chain(renew).collect()
 }
 
-pub const USUAL: &str = "Your usual Claude. envai leaves it as it is.";
+/// The agent's own profile, which envai leaves as it is.
+pub fn usual(title: &str) -> String {
+    format!("Your usual {title}. envai leaves it as it is.")
+}
+
+/// A profile of an agent envai starts as the person has it installed.
+pub fn plain(title: &str) -> String {
+    format!("Your own {title}, started on this profile. Its login stays here.")
+}
 
 /// What was set for it. The status page and the dashboard show the same.
 pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String)> {
@@ -204,12 +213,39 @@ pub fn status(
 pub fn usual_status(name: &str, profile: &Path, account: &Account, home: &Path) -> String {
     let mut facts = who(account);
     facts.push(("Home", tilde(profile, home)));
-    facts.push(("", USUAL.into()));
+    facts.push(("", usual("Claude")));
     page(
         format!("{} {}\n", accent("●"), accent(name)),
         facts,
         account,
     )
+}
+
+/// A profile envai only starts: how it is signed in, where it lives and
+/// which folders use it.
+pub fn plain_status(
+    name: &str,
+    title: &str,
+    profile: &Path,
+    login: Option<&str>,
+    folders: &[&Path],
+    home: &Path,
+) -> String {
+    let login = match login {
+        Some(how) => good(format!("signed in with {how}")),
+        None => bad("not signed in"),
+    };
+    let heading = format!("{} {} {}\n", accent("●"), accent(name), dim(title));
+    let mut lines = vec![
+        heading,
+        row("Login", login),
+        row("Home", tilde(profile, home)),
+    ];
+    for (n, folder) in folders.iter().enumerate() {
+        let label = if n == 0 { "Folders" } else { "" };
+        lines.push(row(label, tilde(folder, home)));
+    }
+    lines.join("\n")
 }
 
 fn page(heading: String, facts: Vec<(&'static str, String)>, account: &Account) -> String {
@@ -250,20 +286,27 @@ pub fn no_nest(below: &[&Path], home: &Path) -> String {
 }
 
 /// How the person gets to this folder's Claude from now on.
-pub fn start(root: &Path, typing: &Typing, home: &Path) -> String {
+pub fn start(root: &Path, typing: &Typing, home: &Path, agent: AgentKind) -> String {
     let place = tilde(root, home);
+    let command = agent.agent().command();
     match typing {
-        Typing::Works => format!("Type {} in {place} to start it", accent("claude")),
+        Typing::Works => format!("Type {} in {place} to start it", accent(command)),
         Typing::WorksInNewTerminals => {
             format!(
                 "Open a new terminal and type {} in {place}",
-                accent("claude")
+                accent(command)
             )
         }
-        Typing::OpensAnother => format!(
-            "Type {} in {place} to start it. Plain claude opens your other one",
-            accent("envai run")
-        ),
+        Typing::OpensAnother => {
+            let run = match agent.is_claude() {
+                true => "envai run".to_string(),
+                false => format!("envai run --agent {command}"),
+            };
+            format!(
+                "Type {} in {place} to start it. Plain {command} opens your other one",
+                accent(run)
+            )
+        }
     }
 }
 

@@ -5,6 +5,7 @@ use anyhow::{Result, bail};
 
 use super::app::App;
 use super::{InitArgs, login, update};
+use crate::core::agent::AgentKind;
 use crate::core::config::{Key, NestConfig};
 use crate::core::fsutil::tilde;
 use crate::core::isolation;
@@ -99,7 +100,7 @@ fn register(app: &App, nest: &Nest, config: NestConfig) -> Result<()> {
 }
 
 fn finish(app: &App, root: &Path, interactive: bool) -> Result<()> {
-    let message = report::start(root, &app.make_typing_work(), app.home());
+    let message = report::start(root, &app.make_typing_work(), app.home(), AgentKind::Claude);
     match interactive {
         true => cliclack::outro(message)?,
         false => println!("{message}"),

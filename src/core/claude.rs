@@ -61,13 +61,9 @@ pub fn identity(profile: &Path, home: &Path, logins: &dyn Logins) -> Identity {
     };
     let kind = account.organization_type.as_deref().unwrap_or_default();
     let shared = matches!(kind, "claude_team" | "claude_enterprise");
-    let in_a_file = match fs::metadata(profile.join(".credentials.json")) {
-        Ok(found) if found.is_file() => Login::Held,
-        Ok(_) => Login::Absent,
-        Err(error) => Login::of_unread(&error),
-    };
+    let in_a_file = Login::of_file(&profile.join(".credentials.json"));
     Identity {
-        login: in_a_file.or(|| logins.find(&keychain_service(profile, home))),
+        login: in_a_file.or(|| logins.find(&keychain_service(profile, home), None)),
         plan: plan(kind, account.organization_rate_limit_tier.as_deref()),
         company: account
             .organization_name
@@ -128,6 +124,18 @@ impl Home for Claude {
         "claude"
     }
 
+    fn title(&self) -> &'static str {
+        "Claude"
+    }
+
+    fn is_managed(&self) -> bool {
+        true
+    }
+
+    fn keychain_name(&self) -> &'static str {
+        KEYCHAIN_SERVICE
+    }
+
     fn home_var(&self) -> &'static str {
         CONFIG_DIR_VAR
     }
@@ -142,6 +150,20 @@ impl Home for Claude {
 
     fn is_profile(&self, dir: &Path) -> bool {
         is_profile(dir)
+    }
+
+    fn usual_name(&self) -> &'static str {
+        "main"
+    }
+
+    fn kept_prefix(&self) -> &'static str {
+        ""
+    }
+
+    /// Claude's own is shown before it was ever started: it is where `claude`
+    /// begins.
+    fn has_usual(&self, _: &Path) -> bool {
+        true
     }
 }
 

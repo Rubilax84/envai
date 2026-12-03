@@ -3,6 +3,7 @@ pub mod agent;
 pub mod aside;
 pub mod base;
 pub mod claude;
+pub mod codex;
 pub mod config;
 pub mod confine;
 pub mod direnv;

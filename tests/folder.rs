@@ -4,6 +4,7 @@ use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 
+use envai::core::agent::AgentKind;
 use envai::core::config::{Key, NestConfig};
 use envai::core::doctor::{Examined, Finding, Verdict, examine};
 use envai::core::fsutil::own_dir;
@@ -363,7 +364,14 @@ fn typing_is_made_to_work_only_where_it_may_and_can() {
 #[test]
 fn the_person_is_told_what_to_type() {
     let world = World::new();
-    let say = |typing| report::start(&world.home.join("work/app"), &typing, &world.home);
+    let say = |typing| {
+        report::start(
+            &world.home.join("work/app"),
+            &typing,
+            &world.home,
+            AgentKind::Claude,
+        )
+    };
     assert_eq!(say(Typing::Works), "Type claude in ~/work/app to start it");
     assert_eq!(
         say(Typing::WorksInNewTerminals),
@@ -372,6 +380,19 @@ fn the_person_is_told_what_to_type() {
     assert_eq!(
         say(Typing::OpensAnother),
         "Type envai run in ~/work/app to start it. Plain claude opens your other one"
+    );
+    let codex = |typing| {
+        let root = world.home.join("work/app");
+        report::start(&root, &typing, &world.home, AgentKind::Codex)
+    };
+    assert_eq!(codex(Typing::Works), "Type codex in ~/work/app to start it");
+    assert_eq!(
+        codex(Typing::WorksInNewTerminals),
+        "Open a new terminal and type codex in ~/work/app"
+    );
+    assert_eq!(
+        codex(Typing::OpensAnother),
+        "Type envai run --agent codex in ~/work/app to start it. Plain codex opens your other one"
     );
 }
 

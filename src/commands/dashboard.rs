@@ -11,7 +11,7 @@ use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use super::app::App;
 use super::deadlines::Deadlines;
 use super::{
-    InitArgs, config, doctor, group, ide, init, login, profile, remove, run as launch, show,
+    InitArgs, codex, config, doctor, group, ide, init, login, profile, remove, run as launch, show,
     update, upgrade,
 };
 use crate::core::config::{Key, NestConfig};
@@ -52,7 +52,7 @@ pub fn run(app: &App) -> Result<()> {
 
 fn look(app: &App) -> Result<(Profiles, Here)> {
     let profiles = app.profiles_with_accounts()?;
-    let starts = show::starts(app, &profiles)?;
+    let starts = show::every_start(app, &profiles)?;
     let here = Here {
         dir: app.cwd.clone(),
         starts,
@@ -179,9 +179,19 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             Ok(said)
         }
         Action::Unuse => profile::unset(app, &app.cwd),
-        Action::SignIn(home) => login::sign_in(app, &nest(app, home)?).map(|()| "Signed in".into()),
+        Action::SignIn(home) => {
+            match plain(app, home)? {
+                Some(profile) => codex::login(app, &profile)?,
+                None => login::sign_in(app, &nest(app, home)?)?,
+            }
+            Ok("Signed in".into())
+        }
         Action::SignOut(home) => {
-            login::sign_out(app, &nest(app, home)?).map(|()| "Signed out".into())
+            match plain(app, home)? {
+                Some(_) => codex::sign_out(app, home)?,
+                None => login::sign_out(app, &nest(app, home)?)?,
+            }
+            Ok("Signed out".into())
         }
         Action::Rename(home, new) => profile::rename(app, &name(app, home)?, new),
         Action::Default(home) => {
@@ -223,7 +233,13 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             wait_for_enter()?;
             outcome.map(|()| "All is well".into())
         }
-        Action::Remove(home) => remove::remove(app, &nest(app, home)?),
+        Action::Remove(home) => {
+            let nest = match plain(app, home)? {
+                Some(_) => Nest::on_profile(&app.cwd, home, &app.paths),
+                None => nest(app, home)?,
+            };
+            remove::remove(app, &nest)
+        }
         Action::Add(new) => {
             let nest = profile::create(app, new, None)?;
             update::install(app, &nest, |message| println!("{message}"))?;
@@ -245,6 +261,11 @@ fn name(app: &App, home: &Path) -> Result<String> {
 
 fn nest(app: &App, home: &Path) -> Result<Nest> {
     app.target(Some(&name(app, home)?))
+}
+
+/// The profile, where it is of an agent envai only starts.
+fn plain(app: &App, home: &Path) -> Result<Option<Profile>> {
+    app.unmanaged(Some(&name(app, home)?))
 }
 
 /// The selected Claude in the folder the person is in, or in one of its own
@@ -270,6 +291,10 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
     let args: Vec<_> = args.iter().map(OsString::from).collect();
     let real = folder.canonicalize();
     let folder = real.as_deref().unwrap_or(folder);
+    if !profile.agent.agent().is_managed() {
+        codex::open(app, &profile.home, folder)?;
+        return Ok(format!("Back from {}", profile.name));
+    }
     match app.nest_in(profile, folder) {
         Some(nest) => {
             let inside = folder.starts_with(nest.root());

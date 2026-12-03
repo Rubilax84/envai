@@ -1,7 +1,7 @@
 # envai
 
-Which Claude works in which folder. Every login on your Mac, kept apart and
-seen at once, the way nvm does it for node.
+Which Claude, or Codex, works in which folder. Every login on your Mac, kept
+apart and seen at once, the way nvm does it for node.
 
 ```
 $ envai ls
@@ -84,6 +84,25 @@ nearest one above it that was told, or that has a login of its own; then
 `CLAUDE_CONFIG_DIR` of the terminal, as direnv sets it; then the default.
 `envai current` names the answer and the reason.
 
+## Codex
+
+OpenAI's Codex CLI has profiles the same way. `~/.codex` is your usual Codex,
+called `codex`, and each `~/.codex-something` is found as `codex-something`.
+`envai add team --agent codex` makes one. After `envai use codex-work` in a
+folder, typing `codex` there starts it with `CODEX_HOME` on that profile, and
+without the terminal's `CODEX_API_KEY` and `OPENAI_API_KEY`: a key exported for
+everything would sign the profile in as somebody else. A folder can use a
+Claude profile and a Codex one at once, and `envai unuse` frees it of both.
+`default --agent codex` shows Codex's default.
+
+`login`, `logout`, `status` and `rm` work as they do for Claude. envai sees a
+login by its `auth.json` or its Keychain entry without opening either, and
+`status` asks Codex whether it is ChatGPT or an API key.
+
+envai starts the Codex you installed, and does no more for now: versions,
+`confine`, the base, `doctor`, the editors, groups, the history and the
+sessions at work are for Claude profiles.
+
 ## Commands
 
 `envai` alone opens the dashboard, where all of this is one key away. It shows
@@ -118,7 +137,7 @@ let itself out: among envai's own files or in a profile.
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `doctor [profile]` | check that it works and nothing else can use it |
 | `rm [profile]` | sign out and move it to the Trash |
-| `run -- <args>` | run the folder's Claude; or just `claude` |
+| `run -- <args>` | run the folder's Claude; or just `claude`. `--agent codex` for its Codex |
 
 Without a name, a command speaks of the profile that `current` names; `logout`
 and `rm` only of one that envai itself was told. `init` and
@@ -297,7 +316,7 @@ profile gets no files.
 
 envai separates accounts and instructions. It is not a wall against you
 or against other programs: anyone who runs as your user can set
-`CLAUDE_CONFIG_DIR` by hand and use the login elsewhere. `confine` leans on
+`CLAUDE_CONFIG_DIR` or `CODEX_HOME` by hand and use the login elsewhere. `confine` leans on
 Claude Code's own limits and its sandbox, and is as strong as they are.
 MCP servers run outside it, so do the programs that plugins, or a project you
 trusted, name as hooks: `allow-mcp` chooses the servers, the hooks are chosen by
@@ -330,7 +349,8 @@ Homebrew, with the checksum published beside the program.
 
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
 `src/commands` joins them. What is particular to Claude Code is in
-`src/core/claude.rs`; another assistant would be another such file. Where
+`src/core/claude.rs`, to Codex in `src/core/codex.rs`; another assistant is
+another such file behind the traits of `src/core/agent.rs`. Where
 Claude comes from, whether a binary is genuine and whether a login exists are
 traits (`ReleaseSource`, `SignatureCheck`, `Logins`), so the tests download
 nothing and ask no Keychain. A new `doctor` check is one function in the list.

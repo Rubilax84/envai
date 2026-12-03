@@ -112,10 +112,10 @@ fn board(world: &World, read: &[&str], edit: &[&str], here: &str) -> Dashboard {
     };
     let here = Here {
         dir: world.home.join(here),
-        starts: Starts {
+        starts: vec![Starts {
             profile: profile.home.clone(),
             reason: Reason::Default,
-        },
+        }],
     };
     Dashboard::new(vec![profile], here, &world.home)
 }

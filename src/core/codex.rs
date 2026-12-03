@@ -1,0 +1,139 @@
+//! What is particular to OpenAI's Codex CLI: `CODEX_HOME` moves everything
+//! it keeps, and its login lies either in that folder or in the Keychain
+//! under a name made from the folder's path.
+
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use sha2::{Digest, Sha256};
+
+use super::agent::{Account, Home};
+use super::identity::{Identity, Login, Logins};
+use super::text::printable;
+
+pub const USUAL_DIR: &str = ".codex";
+const PROFILE_PREFIX: &str = ".codex-";
+/// What moves everything Codex keeps into a profile.
+pub const HOME_VAR: &str = "CODEX_HOME";
+const LOGIN_FILE: &str = "auth.json";
+const KEYCHAIN_SERVICE: &str = "Codex Auth";
+/// What Codex leaves in a folder it has worked from. A login alone leaves
+/// the first two.
+const MARKS: [&str; 5] = [
+    LOGIN_FILE,
+    "config.toml",
+    "log",
+    "sessions",
+    "history.jsonl",
+];
+/// Codex keys its Keychain entry by this much of the path's digest.
+const KEY_DIGITS: usize = 16;
+/// What Codex reads a login from before its own: one exported for another
+/// profile, or for everything, would sign this one in as somebody else.
+const OUTER_LOGINS: [&str; 2] = ["CODEX_API_KEY", "OPENAI_API_KEY"];
+/// Codex says how it is signed in, and checks nothing over the network.
+pub const ASK: [&str; 2] = ["login", "status"];
+/// The longest way of signing in that is repeated as Codex says it.
+const SAID_AT_MOST: usize = 32;
+
+/// Codex at work in `profile`, or as it is without envai where there is none.
+pub fn command(profile: Option<&Path>, cwd: &Path) -> Command {
+    let mut codex = Command::new(OsStr::new(Codex.command()));
+    codex.current_dir(cwd).env_remove(HOME_VAR);
+    if let Some(profile) = profile {
+        codex.env(HOME_VAR, profile);
+        for name in OUTER_LOGINS {
+            codex.env_remove(name);
+        }
+    }
+    codex
+}
+
+/// How a profile is signed in, from what `codex login status` printed. A key
+/// is told as a key: Codex shows part of it, and none of it is repeated.
+pub fn said_login(said: &str) -> Option<String> {
+    said.lines().map(str::trim).find_map(|line| {
+        if line.starts_with("API key") {
+            return Some("API key".into());
+        }
+        let how = line.strip_prefix("Logged in using ")?;
+        let how = printable(how);
+        Some(how.chars().take(SAID_AT_MOST).collect())
+    })
+}
+
+pub fn usual_profile(home: &Path) -> PathBuf {
+    home.join(USUAL_DIR)
+}
+
+/// The account Codex files the login under, by the folder's real path.
+pub fn keychain_account(profile: &Path) -> String {
+    let real = profile
+        .canonicalize()
+        .unwrap_or_else(|_| profile.to_path_buf());
+    let digest = hex::encode(Sha256::digest(real.as_os_str().as_encoded_bytes()));
+    format!("cli|{}", &digest[..KEY_DIGITS])
+}
+
+pub struct Codex;
+
+impl Home for Codex {
+    fn command(&self) -> &'static str {
+        "codex"
+    }
+
+    fn title(&self) -> &'static str {
+        "Codex"
+    }
+
+    fn is_managed(&self) -> bool {
+        false
+    }
+
+    fn keychain_name(&self) -> &'static str {
+        KEYCHAIN_SERVICE
+    }
+
+    fn home_var(&self) -> &'static str {
+        HOME_VAR
+    }
+
+    fn usual_profile(&self, home: &Path) -> PathBuf {
+        usual_profile(home)
+    }
+
+    fn profile_prefix(&self) -> &'static str {
+        PROFILE_PREFIX
+    }
+
+    fn is_profile(&self, dir: &Path) -> bool {
+        MARKS.iter().any(|mark| dir.join(mark).exists())
+    }
+
+    fn usual_name(&self) -> &'static str {
+        "codex"
+    }
+
+    fn kept_prefix(&self) -> &'static str {
+        "codex-"
+    }
+
+    /// Somebody who never ran Codex has nothing of it to see.
+    fn has_usual(&self, home: &Path) -> bool {
+        self.is_profile(&usual_profile(home))
+    }
+}
+
+/// Who signed in is written only inside the login, which envai never reads:
+/// that there is one is all it tells.
+impl Account for Codex {
+    fn identity(&self, profile: &Path, _: &Path, logins: &dyn Logins) -> Identity {
+        let in_a_file = Login::of_file(&profile.join(LOGIN_FILE));
+        let account = keychain_account(profile);
+        Identity {
+            login: in_a_file.or(|| logins.find(KEYCHAIN_SERVICE, Some(&account))),
+            ..Default::default()
+        }
+    }
+}

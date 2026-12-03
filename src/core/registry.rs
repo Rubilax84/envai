@@ -7,7 +7,6 @@ use anyhow::{Context, Error, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::agent::AgentKind;
-use super::claude::usual_profile;
 use super::config::NestConfig;
 use super::fsutil::{private_dir, write_atomic};
 use super::install::Installed;
@@ -80,7 +79,29 @@ pub struct Registry {
     /// The profile outside every folder of the list, if not the usual one.
     #[serde(default)]
     pub default: Option<PathBuf>,
+    /// The same of every agent but Claude, whose are the two above: a list
+    /// of Claude's alone is written as before.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub agents: BTreeMap<AgentKind, Places>,
 }
+
+/// Which profile of one agent each folder uses, and outside them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Places {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub folders: BTreeMap<PathBuf, PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<PathBuf>,
+}
+
+impl Places {
+    fn is_empty(&self) -> bool {
+        self.folders.is_empty() && self.default.is_none()
+    }
+}
+
+static NO_FOLDERS: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
 
 /// Why a folder gets the profile it gets.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,6 +117,7 @@ pub enum Why {
 /// The answer to "what starts here".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Place {
+    pub agent: AgentKind,
     pub root: PathBuf,
     pub profile: PathBuf,
     pub why: Why,
@@ -107,9 +129,9 @@ impl Place {
         self.why != Why::Default
     }
 
-    /// Claude as it is without envai.
+    /// The agent as it is without envai.
     pub fn is_usual(&self, paths: &Paths) -> bool {
-        self.profile == usual_profile(&paths.home)
+        self.profile == self.agent.agent().usual_profile(&paths.home)
     }
 
     /// `None` is the usual Claude, which envai leaves as it is.
@@ -129,28 +151,66 @@ impl Registry {
         records.any(|record| matches!(&record.installed, Some(i) if i.version == *version))
     }
 
-    /// What starts in `dir`: the innermost folder that says so, then the
-    /// default. `None` is the usual Claude, as nobody said otherwise. A
-    /// profile a folder was told to use goes before the one inside it.
-    pub fn place(&self, dir: &Path, paths: &Paths) -> Option<Place> {
-        let said = dir.ancestors().find_map(|root| self.said_by(root));
+    /// Which profile of `agent` each folder was told to use.
+    pub fn folders_of(&self, agent: AgentKind) -> &BTreeMap<PathBuf, PathBuf> {
+        match agent {
+            AgentKind::Claude => &self.folders,
+            other => self.agents.get(&other).map_or(&NO_FOLDERS, |p| &p.folders),
+        }
+    }
+
+    pub fn folders_of_mut(&mut self, agent: AgentKind) -> &mut BTreeMap<PathBuf, PathBuf> {
+        match agent {
+            AgentKind::Claude => &mut self.folders,
+            other => &mut self.agents.entry(other).or_default().folders,
+        }
+    }
+
+    /// The profile of `agent` outside every folder, if not its usual one.
+    pub fn default_of(&self, agent: AgentKind) -> Option<&PathBuf> {
+        match agent {
+            AgentKind::Claude => self.default.as_ref(),
+            other => self.agents.get(&other)?.default.as_ref(),
+        }
+    }
+
+    pub fn default_of_mut(&mut self, agent: AgentKind) -> &mut Option<PathBuf> {
+        match agent {
+            AgentKind::Claude => &mut self.default,
+            other => &mut self.agents.entry(other).or_default().default,
+        }
+    }
+
+    /// An agent nothing is said of any more is not written down.
+    fn tidy(&mut self) {
+        self.agents.retain(|_, places| !places.is_empty());
+    }
+
+    /// What of `agent` starts in `dir`: the innermost folder that says so,
+    /// then the default. `None` is the usual one, as nobody said otherwise.
+    /// A profile a folder was told to use goes before the one inside it.
+    pub fn place(&self, agent: AgentKind, dir: &Path, paths: &Paths) -> Option<Place> {
+        let said = dir.ancestors().find_map(|root| self.said_by(agent, root));
         said.or_else(|| {
             let place = Place {
+                agent,
                 root: dir.to_path_buf(),
-                profile: self.default.clone()?,
+                profile: self.default_of(agent)?.clone(),
                 why: Why::Default,
             };
             (!place.is_usual(paths)).then_some(place)
         })
     }
 
-    fn said_by(&self, root: &Path) -> Option<Place> {
-        let (profile, why) = match (self.folders.get(root), self.nests.contains_key(root)) {
+    fn said_by(&self, agent: AgentKind, root: &Path) -> Option<Place> {
+        let own = self.nests.get(root).is_some_and(|r| r.agent == agent);
+        let (profile, why) = match (self.folders_of(agent).get(root), own) {
             (Some(profile), _) => (profile.clone(), Why::Told),
             (None, true) => (Nest::at(root).profile(), Why::Own),
             (None, false) => return None,
         };
         Some(Place {
+            agent,
             root: root.to_path_buf(),
             profile,
             why,
@@ -177,8 +237,11 @@ impl Registry {
             .retain(|root, _| Nest::at(root).profile() != profile);
         self.profiles.remove(profile);
         self.names.remove(profile);
-        self.folders.retain(|_, used| used != profile);
-        self.default.take_if(|used| used == profile);
+        for agent in AgentKind::ALL {
+            self.folders_of_mut(agent).retain(|_, used| used != profile);
+            self.default_of_mut(agent).take_if(|used| used == profile);
+        }
+        self.tidy();
     }
 
     /// The nests under `dir`, the nearest first. One whose folder was deleted
@@ -187,7 +250,11 @@ impl Registry {
         let mut roots: Vec<&Path> = self
             .nests
             .keys()
-            .chain(self.folders.keys())
+            .chain(
+                AgentKind::ALL
+                    .iter()
+                    .flat_map(|a| self.folders_of(*a).keys()),
+            )
             .map(PathBuf::as_path)
             .filter(|root| *root != dir && root.starts_with(dir) && root.is_dir())
             .collect();
@@ -245,6 +312,7 @@ impl RegistryStore {
         let _lock = self.lock(dir)?;
         let mut registry = self.load()?;
         let result = change(&mut registry)?;
+        registry.tidy();
         write_atomic(&self.file, &serde_json::to_vec_pretty(&registry)?)?;
         Ok(result)
     }

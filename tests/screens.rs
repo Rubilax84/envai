@@ -76,7 +76,7 @@ fn starts(name: &str, reason: Reason) -> Starts {
 fn here() -> Here {
     Here {
         dir: root("shop"),
-        starts: starts("work", Reason::Told(root("shop"))),
+        starts: vec![starts("work", Reason::Told(root("shop")))],
     }
 }
 
@@ -114,7 +114,7 @@ fn opens_on_the_profile_that_starts_here() {
     assert_eq!(board().press(Enter), Some(Action::Open(home("work"))));
     let elsewhere = Here {
         dir: root("x"),
-        starts: starts("gone", Reason::Default),
+        starts: vec![starts("gone", Reason::Default)],
     };
     assert_eq!(
         Dashboard::new(profiles(), elsewhere, Path::new(HOME)).selected,
@@ -322,7 +322,10 @@ fn only_what_would_change_something_is_offered() {
     let lab = |dir: &str, starts_it: bool| {
         let mut board = on("lab");
         board.here.dir = root(dir);
-        board.here.starts = starts(if starts_it { "lab" } else { "work" }, Reason::Default);
+        board.here.starts = vec![starts(
+            if starts_it { "lab" } else { "work" },
+            Reason::Default,
+        )];
         board
     };
     for (dir, starts_it, offered) in [
@@ -451,7 +454,7 @@ fn details_that_do_not_fit_go_under() {
     let list = |line| {
         plain(&listing::list(
             &profiles(),
-            &starts("x", Reason::Default),
+            &[starts("x", Reason::Default)],
             &Live::new(),
             Path::new(HOME),
             line,
@@ -595,7 +598,7 @@ fn a_reload_stays_on_the_same_profile() {
     fewer.remove(1);
     let elsewhere = Here {
         dir: root("x"),
-        starts: starts("main", Reason::Default),
+        starts: vec![starts("main", Reason::Default)],
     };
     board.reload(fewer, elsewhere.clone());
     assert_eq!((board.selected, &board.here), (2, &elsewhere));
@@ -690,7 +693,7 @@ fn the_list_says_who_is_where() {
     let list = |starts| {
         plain(&listing::list(
             &profiles(),
-            &starts,
+            &[starts],
             &Live::new(),
             Path::new(HOME),
             usize::MAX,
@@ -731,7 +734,7 @@ fn the_list_says_who_is_where() {
     assert!(!told.contains("everywhere else  ◀"), "{told}");
     let one = listing::list(
         &profiles()[..1],
-        &starts("x", Reason::Default),
+        &[starts("x", Reason::Default)],
         &Live::new(),
         Path::new(HOME),
         usize::MAX,
@@ -1056,7 +1059,7 @@ fn an_unseen_login_is_called_so_everywhere() {
     let starts = here().starts;
     let cwd = root("shop");
     let home = Path::new(HOME);
-    assert!(envai::ui::listing::current(&list, &starts, &cwd, home).contains(SAID));
+    assert!(envai::ui::listing::current(&list, &starts[0], &cwd, home).contains(SAID));
     let listed = envai::ui::listing::list(&list, &starts, &Live::new(), home, 200);
     assert!(
         listed.contains("○ work  ") && listed.contains(SAID),
@@ -1646,4 +1649,114 @@ fn a_session_older_than_its_profile_s_claude_is_offered_a_restart() {
         at("Running") < at("restart for") && at("restart for") < at("Account"),
         "{page}"
     );
+}
+
+/// Codex is started and signed in and out; the rest is kept for Claude.
+#[test]
+fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
+    let codex = |name: &str| {
+        let mut board = on(name);
+        let selected = board.selected;
+        board.profiles[selected].agent = AgentKind::Codex;
+        board
+    };
+    let shown = screen(&codex("new"), 200, 30);
+    let does = line_of(&shown, "enter open");
+    assert!(
+        does.contains("l sign in") && does.contains("x remove"),
+        "{shown}"
+    );
+    for claude_only in ["h history", "v update", "d doctor", "b base", "setup"] {
+        assert!(!shown.contains(claude_only), "{claude_only}\n{shown}");
+    }
+    for key in "vdcfgbwmh".chars() {
+        let mut board = codex("new");
+        assert_eq!(board.press(Char(key)), None, "{key}");
+        assert!(
+            board.mode == Mode::Browse && board.message.is_none(),
+            "{key}"
+        );
+    }
+    assert_eq!(
+        codex("new").press(Char('l')),
+        Some(Action::SignIn(home("new")))
+    );
+    let mut signed = codex("work");
+    assert_eq!(signed.press(Char('l')), None);
+    assert_eq!(signed.mode, Mode::Confirm(Question::SignOut));
+    let mut made = codex("new");
+    made.press(Char('x'));
+    assert_eq!(made.mode, Mode::Confirm(Question::Remove));
+    let mut found = codex("work");
+    assert_eq!(found.press(Char('x')), None);
+    assert_eq!(found.mode, Mode::Browse, "envai did not make it");
+    let mut usual = codex("main");
+    assert_eq!(
+        usual.press(Char('l')),
+        None,
+        "the usual one is left as it is"
+    );
+    assert_eq!(usual.mode, Mode::Browse);
+    assert_eq!(
+        on("new").press(Char('v')),
+        Some(Action::Update(home("new")))
+    );
+    let mut claude = on("work");
+    claude.press(Char('h'));
+    assert!(
+        claude.mode != Mode::Browse || claude.message.is_some(),
+        "Claude still has its history"
+    );
+    let shown = screen(&on("new"), 200, 30);
+    assert!(shown.contains("h history") && shown.contains("d doctor"));
+}
+
+/// Each agent's profile that starts here is named, and its details say what
+/// envai does with it.
+#[test]
+fn the_header_names_what_every_agent_starts_here() {
+    let mut board = on("new");
+    let selected = board.selected;
+    board.profiles[selected].agent = AgentKind::Codex;
+    board
+        .here
+        .starts
+        .push(starts("new", Reason::Told(root("shop"))));
+    let shown = screen(&board, 140, 30);
+    let header = line_of(&shown, "envai");
+    assert!(header.contains("~/work/shop uses work and new"), "{shown}");
+    assert!(
+        shown.contains("Your own Codex, started on this profile"),
+        "{shown}"
+    );
+    assert!(
+        !shown.contains("Base") && !shown.contains("Parents"),
+        "{shown}"
+    );
+    let mut usual = on("main");
+    let selected = usual.selected;
+    usual.profiles[selected].agent = AgentKind::Codex;
+    let shown = screen(&usual, 140, 30);
+    assert!(
+        shown.contains("Your usual Codex. envai leaves it as it is."),
+        "{shown}"
+    );
+    let shown = screen(&on("main"), 140, 30);
+    assert!(shown.contains("Your usual Claude."), "{shown}");
+    let elsewhere = Here {
+        dir: root("x"),
+        starts: vec![
+            starts("gone", Reason::Default),
+            starts("new", Reason::Default),
+        ],
+    };
+    let first = Dashboard::new(profiles(), elsewhere, Path::new(HOME));
+    assert_eq!(
+        first.profiles[first.selected].name, "new",
+        "the one that starts here"
+    );
+    let mut nobody = on("work");
+    nobody.here.starts.clear();
+    let header = line_of(&screen(&nobody, 140, 30), "envai").to_owned();
+    assert!(!header.contains("uses"), "{header}");
 }

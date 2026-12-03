@@ -49,8 +49,10 @@ pub struct Row {
     pub here: bool,
 }
 
-pub fn rows(profile: &Profile, starts: &Starts, home: &Path) -> Vec<Row> {
-    let mine = starts.profile == profile.home;
+/// `starts` is what each agent starts where the person is.
+pub fn rows(profile: &Profile, starts: &[Starts], home: &Path) -> Vec<Row> {
+    let starts = starts.iter().find(|starts| starts.profile == profile.home);
+    let here = |reason: &dyn Fn(&Reason) -> bool| starts.is_some_and(|s| reason(&s.reason));
     let mut rows: Vec<Row> = profile
         .folders
         .iter()
@@ -61,14 +63,14 @@ pub fn rows(profile: &Profile, starts: &Starts, home: &Path) -> Vec<Row> {
                 Link::Own => "its own login",
                 Link::Envrc => "by .envrc",
             },
-            here: mine && starts.reason.folder() == Some(folder.as_path()),
+            here: here(&|reason| reason.folder() == Some(folder.as_path())),
         })
         .collect();
     if profile.is_default {
         rows.push(Row {
             place: "everywhere else".into(),
             note: "",
-            here: mine && starts.reason == Reason::Default,
+            here: here(&|reason| *reason == Reason::Default),
         });
     }
     rows
@@ -93,6 +95,7 @@ pub fn restart(session: &Session) -> Option<String> {
 pub fn account(profile: &Profile) -> String {
     match (&profile.identity.email, profile.identity.login) {
         (Some(email), Login::Held) => email.clone(),
+        (None, Login::Held) => "signed in".into(),
         (_, Login::Unseen) => UNSEEN.into(),
         _ => "not signed in".into(),
     }
@@ -116,6 +119,9 @@ pub fn plan(profile: &Profile) -> Option<&str> {
 /// What else tells one profile from another, in a few words.
 pub fn details(profile: &Profile, home: &Path) -> Vec<String> {
     let mut details = Vec::new();
+    if !profile.agent.is_claude() {
+        details.push(profile.agent.agent().title().into());
+    }
     if let Some(company) = profile
         .identity
         .company
@@ -148,7 +154,7 @@ struct Room {
 /// `line` is how wide the terminal is: what does not fit goes under.
 pub fn list(
     profiles: &[Profile],
-    starts: &Starts,
+    starts: &[Starts],
     live: &Live,
     home: &Path,
     line: usize,
@@ -192,7 +198,7 @@ pub fn choice(index: usize, profile: &Profile, names: usize) -> String {
 fn entry(
     index: usize,
     profile: &Profile,
-    starts: &Starts,
+    starts: &[Starts],
     home: &Path,
     room: &Room,
 ) -> Vec<String> {

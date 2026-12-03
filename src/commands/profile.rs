@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::{AddArgs, config, ide, login, update};
+use super::{AddArgs, codex, config, ide, login, update};
 use crate::core::agent::AgentKind;
 use crate::core::config::Key;
 use crate::core::fsutil::{private_dir, tilde};
@@ -24,9 +24,13 @@ pub fn choose(app: &App, name: Option<String>, folder: Option<PathBuf>) -> Resul
         None => bail!("say which profile: envai use <profile>"),
     };
     println!("{}", set(app, &name, &root)?);
+    let agent = app.profiles()?.named(&name)?.agent;
     let typing = app.make_typing_work();
-    println!("{}", report::start(&root, &typing, app.home()));
-    let lacking = ide::lacking(app);
+    println!("{}", report::start(&root, &typing, app.home(), agent));
+    let lacking = match agent.agent().is_managed() {
+        true => ide::lacking(app),
+        false => Vec::new(),
+    };
     if !lacking.is_empty() {
         println!("{}", report::ides_lacking(&lacking));
     }
@@ -44,9 +48,10 @@ pub fn set(app: &App, name: &str, root: &Path) -> Result<String> {
     }
     make_ready(app, profile, root)?;
     app.store.update(|registry| {
+        let folders = registry.folders_of_mut(profile.agent);
         match profile.kind {
-            Kind::Own => drop(registry.folders.remove(root)),
-            _ => drop(registry.folders.insert(root.into(), profile.home.clone())),
+            Kind::Own => drop(folders.remove(root)),
+            _ => drop(folders.insert(root.into(), profile.home.clone())),
         }
         Ok(())
     })?;
@@ -57,10 +62,11 @@ pub fn set(app: &App, name: &str, root: &Path) -> Result<String> {
     ))
 }
 
+/// An agent envai does not install is started as the person has it.
 fn make_ready(app: &App, profile: &Profile, root: &Path) -> Result<()> {
     match profile.nest(root, &app.paths) {
-        Some(nest) => update::make_ready(app, &nest),
-        None => Ok(()),
+        Some(nest) if profile.agent.agent().is_managed() => update::make_ready(app, &nest),
+        _ => Ok(()),
     }
 }
 
@@ -71,31 +77,51 @@ pub fn unuse(app: &App, folder: Option<PathBuf>) -> Result<()> {
     Ok(())
 }
 
+/// Every agent the folder was told about goes back to what starts around it.
 pub fn unset(app: &App, root: &Path) -> Result<String> {
-    let was = app
-        .store
-        .update(|registry| Ok(registry.folders.remove(root)))?;
+    let was = app.store.update(|registry| {
+        let told = AgentKind::ALL
+            .into_iter()
+            .filter(|agent| registry.folders_of_mut(*agent).remove(root).is_some());
+        Ok(told.collect::<Vec<_>>())
+    })?;
     let place = tilde(root, app.home());
-    if was.is_none() {
+    if was.is_empty() {
         bail!("{place} was not told to use a profile")
     }
-    let now = app.store.load()?.place(root, &app.paths);
+    let registry = app.store.load()?;
     let profiles = app.profiles()?;
-    let name = now
-        .and_then(|place| profiles.at(&place.profile))
-        .or_else(|| usual(&profiles))
-        .map_or("the usual one", |profile| &profile.name);
-    Ok(format!("{} {place} is back on {name}", theme::good("✓")))
+    let names: Vec<&str> = was
+        .into_iter()
+        .map(|agent| {
+            let now = registry.place(agent, root, &app.paths);
+            now.and_then(|place| profiles.at(&place.profile))
+                .or_else(|| usual(&profiles, agent))
+                .map_or("the usual one", |profile| &profile.name)
+        })
+        .collect();
+    let names = names.join(" and ");
+    Ok(format!("{} {place} is back on {names}", theme::good("✓")))
 }
 
-fn usual(profiles: &Profiles) -> Option<&Profile> {
-    profiles
-        .list
-        .iter()
-        .find(|profile| profile.kind == Kind::Usual)
+fn usual(profiles: &Profiles, agent: AgentKind) -> Option<&Profile> {
+    let mut list = profiles.list.iter();
+    list.find(|profile| profile.agent == agent && profile.kind == Kind::Usual)
 }
 
 pub fn add(app: &App, args: AddArgs) -> Result<()> {
+    if !args.agent.agent().is_managed() {
+        if args.base.is_some() {
+            bail!("a base is for Claude profiles for now")
+        }
+        let home = new_home(app, &args.name);
+        let record = Record {
+            agent: args.agent,
+            ..Record::default()
+        };
+        made(app, &args.name, &home, record)?;
+        return codex::add(app, &args.name, home, args.no_login);
+    }
     let nest = create(app, &args.name, args.base.as_deref())?;
     update::install(app, &nest, |message| println!("{message}"))?;
     if !args.no_login && std::io::stdin().is_terminal() {
@@ -112,27 +138,38 @@ pub fn add(app: &App, args: AddArgs) -> Result<()> {
 /// Nothing is kept of a profile that could not be made as asked.
 pub fn create(app: &App, name: &str, base: Option<&str>) -> Result<Nest> {
     app.profiles()?.check_new_name(name)?;
-    let home = (1..)
+    let home = new_home(app, name);
+    let nest = Nest::on_profile(&app.cwd, &home, &app.paths);
+    let record = Record {
+        config: config::changed(app, &nest, Key::Base, base.unwrap_or("none"))?,
+        ..Record::default()
+    };
+    made(app, name, &home, record)?;
+    Ok(nest)
+}
+
+/// Where a profile envai makes lives: a folder of its own, never one that
+/// was there before.
+fn new_home(app: &App, name: &str) -> PathBuf {
+    (1..)
         .map(|n| match n {
             1 => app.paths.profiles_dir().join(name),
             _ => app.paths.profiles_dir().join(format!("{name}-{n}")),
         })
         .find(|dir| !dir.exists())
         .expect("an unused name exists")
-        .join("home");
-    let nest = Nest::on_profile(&app.cwd, &home, &app.paths);
-    let record = Record {
-        agent: AgentKind::Claude,
-        config: config::changed(app, &nest, Key::Base, base.unwrap_or("none"))?,
-        installed: None,
-    };
-    private_dir(&home)?;
+        .join("home")
+}
+
+/// Makes the profile's folder and writes it down under its name.
+fn made(app: &App, name: &str, home: &Path, record: Record) -> Result<()> {
+    app.profiles()?.check_new_name(name)?;
+    private_dir(home)?;
     app.store.update(|registry| {
-        registry.profiles.insert(home.clone(), record);
-        registry.names.insert(home.clone(), name.into());
+        registry.profiles.insert(home.into(), record);
+        registry.names.insert(home.into(), name.into());
         Ok(())
-    })?;
-    Ok(nest)
+    })
 }
 
 pub fn alias(app: &App, old: &str, new: &str) -> Result<()> {
@@ -151,10 +188,11 @@ pub fn rename(app: &App, old: &str, new: &str) -> Result<String> {
     Ok(format!("{} {old} is called {new} now", theme::good("✓")))
 }
 
-pub fn default(app: &App, name: Option<&str>) -> Result<()> {
+pub fn default(app: &App, name: Option<&str>, agent: AgentKind) -> Result<()> {
     let Some(name) = name else {
         let profiles = app.profiles()?;
-        let chosen = profiles.list.iter().find(|profile| profile.is_default);
+        let mut list = profiles.list.iter();
+        let chosen = list.find(|profile| profile.agent == agent && profile.is_default);
         println!("{}", chosen.map_or("", |profile| &profile.name));
         return Ok(());
     };
@@ -174,7 +212,8 @@ pub fn make_default(app: &App, name: &str) -> Result<String> {
     }
     make_ready(app, profile, &app.cwd)?;
     app.store.update(|registry| {
-        registry.default = (profile.kind != Kind::Usual).then(|| profile.home.clone());
+        *registry.default_of_mut(profile.agent) =
+            (profile.kind != Kind::Usual).then(|| profile.home.clone());
         Ok(())
     })?;
     Ok(format!(

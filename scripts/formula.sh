@@ -12,7 +12,7 @@ case "$sha256" in *[!0-9a-f]*) echo "'$sha256' is not a SHA-256" >&2 && exit 1 ;
 
 cat <<RUBY
 class Envai < Formula
-  desc "Which Claude works in which folder: every login on a Mac, kept apart"
+  desc "Which Claude or Codex works in which folder: every login on a Mac, kept apart"
   homepage "https://gitlab.com/dryaglin.andrei/envai"
   url "https://gitlab.com/dryaglin.andrei/envai/-/releases/v$version/downloads/envai-macos"
   sha256 "$sha256"

@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
 
+use super::agent::AgentKind;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shell {
     Zsh,
@@ -15,36 +17,38 @@ pub enum Shell {
 pub const NONE_HERE: i32 = 1;
 pub const CANNOT_TELL: i32 = 2;
 
-const POSIX: &str = r#"# envai: `claude` starts the profile this folder uses.
-unalias claude 2>/dev/null
-function claude {
+/// The same for every agent: `{command}`, `{agent}` and `{title}` are filled
+/// in. Claude's is asked without naming it, as before there were others.
+const POSIX: &str = r#"# envai: `{command}` starts the profile this folder uses.
+unalias {command} 2>/dev/null
+function {command} {
   local answer=0
-  command envai which --quiet 2>/dev/null || answer=$?
+  command envai which {agent}--quiet 2>/dev/null || answer=$?
   case $answer in
-    0) command envai run -- "$@" ;;
-    1|127) command claude "$@" ;;
-    2) command envai which >/dev/null ;;
+    0) command envai run {agent}-- "$@" ;;
+    1|127) command {command} "$@" ;;
+    2) command envai which {agent}>/dev/null ;;
     *)
-      echo "envai could not tell which profile works here, so no Claude was started (exit $answer)" >&2
+      echo "envai could not tell which profile works here, so no {title} was started (exit $answer)" >&2
       return "$answer"
       ;;
   esac
 }
 "#;
 
-const FISH: &str = r#"# envai: `claude` starts the profile this folder uses.
-function claude --wraps claude
-  command envai which --quiet 2>/dev/null
+const FISH: &str = r#"# envai: `{command}` starts the profile this folder uses.
+function {command} --wraps {command}
+  command envai which {agent}--quiet 2>/dev/null
   set -l answer $status
   switch $answer
     case 0
-      command envai run -- $argv
+      command envai run {agent}-- $argv
     case 1 127
-      command claude $argv
+      command {command} $argv
     case 2
-      command envai which >/dev/null
+      command envai which {agent}>/dev/null
     case '*'
-      echo "envai could not tell which profile works here, so no Claude was started (exit $answer)" >&2
+      echo "envai could not tell which profile works here, so no {title} was started (exit $answer)" >&2
       return $answer
   end
 end
@@ -129,11 +133,25 @@ impl Shell {
         }
     }
 
-    pub fn hook(self) -> &'static str {
-        match self {
+    /// A function for each agent, so that typing its name starts the
+    /// profile the folder uses.
+    pub fn hook(self) -> String {
+        let template = match self {
             Self::Zsh | Self::Bash => POSIX,
             Self::Fish => FISH,
-        }
+        };
+        let hook = |kind: AgentKind| {
+            let agent = kind.agent();
+            let named = match kind.is_claude() {
+                true => String::new(),
+                false => format!("--agent {} ", agent.command()),
+            };
+            template
+                .replace("{command}", agent.command())
+                .replace("{agent}", &named)
+                .replace("{title}", agent.title())
+        };
+        AgentKind::ALL.map(hook).join("\n")
     }
 
     /// Makes Tab finish what is typed to envai.

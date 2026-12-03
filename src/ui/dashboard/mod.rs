@@ -109,7 +109,14 @@ pub enum Action {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Here {
     pub dir: PathBuf,
-    pub starts: Starts,
+    /// What each agent starts here, Claude's first.
+    pub starts: Vec<Starts>,
+}
+
+impl Here {
+    pub fn starts(&self, home: &Path) -> bool {
+        self.starts.iter().any(|starts| starts.profile == home)
+    }
 }
 
 pub struct Dashboard {
@@ -136,8 +143,8 @@ pub struct Dashboard {
 
 impl Dashboard {
     pub fn new(profiles: Vec<Profile>, here: Here, home: &Path) -> Self {
-        let starts = &here.starts.profile;
-        let selected = profiles.iter().position(|p| p.home == *starts).unwrap_or(0);
+        let selected = profiles.iter().position(|p| here.starts(&p.home));
+        let selected = selected.unwrap_or(0);
         Self {
             profiles,
             selected,
@@ -233,10 +240,9 @@ impl Dashboard {
     /// A profile with one folder of its own can be used in no other, and
     /// there it starts unasked.
     pub(super) fn can_be_used_here(&self) -> bool {
-        let starts = &self.here.starts.profile;
         self.current().is_some_and(|profile| {
             let own = profile.own_root();
-            own.is_none_or(|root| root == self.here.dir && *starts != profile.home)
+            own.is_none_or(|root| root == self.here.dir && !self.here.starts(&profile.home))
         })
     }
 
@@ -285,7 +291,7 @@ impl Dashboard {
         let home = profile.home.clone();
         match key {
             KeyCode::Enter => Some(Action::Open(home)),
-            KeyCode::Char('h') => {
+            KeyCode::Char('h') if profile.agent.is_claude() => {
                 self.look_back(&home);
                 None
             }
@@ -296,22 +302,37 @@ impl Dashboard {
                 None
             }
             KeyCode::Char('s') if self.can_be_default() => Some(Action::Default(home)),
-            _ if profile.kind != Kind::Usual => self.on_ours(key),
-            _ => None,
+            _ if profile.kind == Kind::Usual => None,
+            _ if profile.agent.agent().is_managed() => self.on_ours(key),
+            _ => self.on_kept(key),
         }
     }
 
-    /// What envai does only to a profile it starts itself.
-    fn on_ours(&mut self, key: KeyCode) -> Option<Action> {
+    /// What envai does to any profile but the usual one: its login, and the
+    /// profile itself where envai made it.
+    fn on_kept(&mut self, key: KeyCode) -> Option<Action> {
         let profile = self.current()?;
         let home = profile.home.clone();
-        let config = profile.record.as_ref().map(|record| &record.config);
         match key {
             KeyCode::Char('l') if profile.identity.signed_in() => {
                 self.mode = Mode::Confirm(Question::SignOut);
                 None
             }
             KeyCode::Char('l') => Some(Action::SignIn(home)),
+            KeyCode::Char('x') if matches!(profile.kind, Kind::Made | Kind::Own) => {
+                self.mode = Mode::Confirm(Question::Remove);
+                None
+            }
+            _ => None,
+        }
+    }
+
+    /// What envai does only to a Claude it installs and starts itself.
+    fn on_ours(&mut self, key: KeyCode) -> Option<Action> {
+        let profile = self.current()?;
+        let home = profile.home.clone();
+        let config = profile.record.as_ref().map(|record| &record.config);
+        match key {
             KeyCode::Char('v') => Some(Action::Update(home)),
             KeyCode::Char('d') => Some(Action::Doctor(home)),
             KeyCode::Char('c') => {
@@ -343,11 +364,7 @@ impl Dashboard {
                 self.mode = Mode::Type(Field::Servers, servers.unwrap_or_default());
                 None
             }
-            KeyCode::Char('x') if matches!(profile.kind, Kind::Made | Kind::Own) => {
-                self.mode = Mode::Confirm(Question::Remove);
-                None
-            }
-            _ => None,
+            _ => self.on_kept(key),
         }
     }
 

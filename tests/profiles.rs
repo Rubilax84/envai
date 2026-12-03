@@ -24,9 +24,14 @@ struct FakeLogins {
 }
 
 impl Logins for FakeLogins {
-    fn find(&self, service: &str) -> Login {
-        self.asked.lock().unwrap().push(service.into());
-        match self.held.iter().any(|held| held == service) {
+    fn find(&self, service: &str, account: Option<&str>) -> Login {
+        let name = match account {
+            Some(account) => format!("{service}/{account}"),
+            None => service.to_string(),
+        };
+        let found = self.held.contains(&name);
+        self.asked.lock().unwrap().push(name);
+        match found {
             true => Login::Held,
             false if self.shut => Login::Unseen,
             false => Login::Absent,
@@ -399,7 +404,7 @@ fn the_accounts_are_read_for_all_at_once() {
 }
 
 fn place(registry: &Registry, world: &World, dir: &str) -> Option<Place> {
-    registry.place(&world.home.join(dir), &world.paths)
+    registry.place(AgentKind::Claude, &world.home.join(dir), &world.paths)
 }
 
 #[test]
@@ -408,6 +413,7 @@ fn the_innermost_folder_that_was_told_decides() {
     let dir = |name: &str| world.home.join(name);
     let at = |root: &str, profile: PathBuf, why| {
         Some(Place {
+            agent: AgentKind::Claude,
             root: dir(root),
             profile,
             why,
@@ -449,6 +455,7 @@ fn a_place_starts_the_right_claude() {
     let (root, home) = (world.root(), world.home.join(".claude-a"));
     let nest = |why| {
         Place {
+            agent: AgentKind::Claude,
             root: root.clone(),
             profile: home.clone(),
             why,
@@ -461,6 +468,7 @@ fn a_place_starts_the_right_claude() {
     assert_eq!(nest(Why::Default), shared);
     let said = |why| {
         Place {
+            agent: AgentKind::Claude,
             root: root.clone(),
             profile: home.clone(),
             why,
@@ -743,7 +751,7 @@ fn a_keychain_that_is_shut_is_not_an_empty_one() {
     let nothing = "envai-no-such-login";
     let ask = || {
         let home = &world.home;
-        Keychain { home }.find(nothing)
+        Keychain { home }.find(nothing, Some("cli|0"))
     };
     assert_eq!(ask(), Login::Absent, "there is no Keychain at all");
     let file = world.write("Library/Keychains/login.keychain-db", "");

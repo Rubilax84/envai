@@ -104,8 +104,13 @@ impl Dashboard {
             lines.extend(fact("Company", Span::raw(company)));
         }
         lines.extend(fact("Home", Span::raw(tilde(&profile.home, &self.home))));
+        let agent = profile.agent.agent();
         if profile.kind == Kind::Usual {
-            lines.extend(fact("", report::USUAL.dim()));
+            lines.extend(fact("", report::usual(agent.title()).dim()));
+            return lines;
+        }
+        if !agent.is_managed() {
+            lines.extend(fact("", report::plain(agent.title()).dim()));
             return lines;
         }
         let record = profile.record.clone().unwrap_or_default();

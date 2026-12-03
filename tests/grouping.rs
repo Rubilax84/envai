@@ -67,10 +67,10 @@ fn board(world: &World, config: Option<NestConfig>) -> Dashboard {
     };
     let here = Here {
         dir: world.root(),
-        starts: Starts {
+        starts: vec![Starts {
             profile: profile.home.clone(),
             reason: Reason::Default,
-        },
+        }],
     };
     Dashboard::new(vec![profile], here, &world.home)
 }

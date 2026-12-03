@@ -48,6 +48,16 @@ impl Login {
         }
     }
 
+    /// A login an agent keeps in a file is there when the file is. The file
+    /// itself is never opened.
+    pub fn of_file(path: &Path) -> Self {
+        match fs::metadata(path) {
+            Ok(found) if found.is_file() => Login::Held,
+            Ok(_) => Login::Absent,
+            Err(error) => Login::of_unread(&error),
+        }
+    }
+
     /// macOS says that nothing was found also when it may not be looked for.
     pub fn of_keychain(found: bool, dir: &Path) -> Self {
         match (found, fs::read_dir(dir)) {
@@ -76,9 +86,10 @@ impl Identity {
     }
 }
 
-/// Whether the system still holds a login under this name.
+/// Whether the system still holds a login under this name, and, where an
+/// agent keeps several under one name, under this account.
 pub trait Logins: Sync {
-    fn find(&self, service: &str) -> Login;
+    fn find(&self, service: &str, account: Option<&str>) -> Login;
 }
 
 /// Asks macOS whether the entry exists. The secret itself is never requested.
@@ -87,9 +98,11 @@ pub struct Keychain<'a> {
 }
 
 impl Logins for Keychain<'_> {
-    fn find(&self, service: &str) -> Login {
+    fn find(&self, service: &str, account: Option<&str>) -> Login {
+        let account = account.map(|account| ["-a", account]);
         let found = Command::new("/usr/bin/security")
             .args(["find-generic-password", "-s", service])
+            .args(account.iter().flatten())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

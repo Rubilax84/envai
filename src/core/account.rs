@@ -8,6 +8,7 @@ use super::identity::{Identity, Login, UNSEEN};
 use super::launch;
 use super::nest::Nest;
 use super::paths::Paths;
+use super::profile::Profile;
 use super::registry::Record;
 use super::text::{printable, text_or_nothing};
 use super::utc;
@@ -118,4 +119,11 @@ pub fn parse(stdout: &[u8]) -> Result<Account> {
         auth_method: clean(account.auth_method),
         login_expires_at: clean(account.login_expires_at),
     })
+}
+
+/// The profiles whose login can be asked when it ends: only a login that is
+/// there runs out, and only Claude says when.
+pub fn ending(profiles: &[Profile]) -> impl Iterator<Item = &Profile> {
+    let claudes = profiles.iter().filter(|profile| profile.agent.is_claude());
+    claudes.filter(|profile| profile.identity.signed_in())
 }

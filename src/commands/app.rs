@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use crate::core::claude::{CONFIG_DIR_VAR, usual_profile};
+use crate::core::agent::AgentKind;
+use crate::core::claude::usual_profile;
 use crate::core::doors::Doors;
 use crate::core::identity::Keychain;
 use crate::core::install::{AnthropicSignature, Installer};
@@ -38,23 +39,33 @@ impl App {
         })
     }
 
-    /// What starts in the folder the person is in. A profile the terminal
-    /// itself names, as direnv does, goes before the default.
+    /// What Claude starts in the folder the person is in.
     pub fn place(&self) -> Result<Option<Place>> {
-        let place = self.store.load()?.place(&self.cwd, &self.paths);
-        Ok(place.filter(|place| place.is_said() || self.named_by_terminal().is_none()))
+        self.place_of(AgentKind::Claude)
+    }
+
+    /// What `agent` starts in the folder the person is in. A profile the
+    /// terminal itself names, as direnv does, goes before the default.
+    pub fn place_of(&self, agent: AgentKind) -> Result<Option<Place>> {
+        let place = self.store.load()?.place(agent, &self.cwd, &self.paths);
+        Ok(place.filter(|place| place.is_said() || self.named_by(agent).is_none()))
     }
 
     pub fn named_by_terminal(&self) -> Option<PathBuf> {
-        std::env::var_os(CONFIG_DIR_VAR)
+        self.named_by(AgentKind::Claude)
+    }
+
+    /// The profile of `agent` the terminal names, as direnv does.
+    pub fn named_by(&self, agent: AgentKind) -> Option<PathBuf> {
+        std::env::var_os(agent.agent().home_var())
             .filter(|dir| !dir.is_empty())
             .map(PathBuf::from)
     }
 
     /// Claude goes past envai where the terminal names the profile, but not
     /// past the walls that were put around it.
-    pub fn confined_by_terminal(&self) -> Result<bool> {
-        let Some(profile) = self.named_by_terminal() else {
+    pub fn confined_by_terminal(&self, agent: AgentKind) -> Result<bool> {
+        let Some(profile) = self.named_by(agent) else {
             return Ok(false);
         };
         let record = self.store.load()?.profiles.remove(&profile);
@@ -95,6 +106,7 @@ impl App {
         let Some(name) = name else { return self.here() };
         let profiles = self.profiles()?;
         let profile = profiles.named(name)?;
+        refuse_unmanaged(profile)?;
         let place = self.place()?.filter(|place| place.profile == profile.home);
         place
             .and_then(|place| place.nest(&self.paths))
@@ -111,10 +123,23 @@ impl App {
         self.target(name)
     }
 
+    /// The named profile, where it is of an agent envai only starts: what
+    /// such a profile can do is asked of its own commands.
+    pub fn unmanaged(&self, name: Option<&str>) -> Result<Option<Profile>> {
+        let Some(name) = name else { return Ok(None) };
+        let profile = self.profiles()?.named(name)?.clone();
+        Ok((!profile.agent.agent().is_managed()).then_some(profile))
+    }
+
     /// Is it the usual Claude that was asked for, by its name or by the folder?
     pub fn wants_usual(&self, name: Option<&str>) -> Result<bool> {
         Ok(match name {
-            Some(name) => self.profiles()?.named(name)?.kind == Kind::Usual,
+            Some(name) => {
+                let profiles = self.profiles()?;
+                let profile = profiles.named(name)?;
+                refuse_unmanaged(profile)?;
+                profile.kind == Kind::Usual
+            }
             None => match self.place()? {
                 Some(place) => place.is_usual(&self.paths),
                 None => self.named_by_terminal() == Some(usual_profile(self.home())),
@@ -136,9 +161,11 @@ impl App {
         Ok(Doors::of(&self.paths.config_dir, profiles))
     }
 
-    /// The Claudes at work in these profiles.
+    /// The Claudes at work in these profiles. Other agents keep their
+    /// sessions in their own way, which envai does not read.
     pub fn live(&self, profiles: &[Profile]) -> Live {
-        let homes = profiles.iter().map(|profile| profile.home.as_path());
+        let claudes = profiles.iter().filter(|profile| profile.agent.is_claude());
+        let homes = claudes.map(|profile| profile.home.as_path());
         let live = sessions::at_work(sessions::live(homes, &Ps), &sessions::passing_places());
         let usual = self.paths.usual_version();
         let profile = |home: &Path| profiles.iter().find(|profile| profile.home == home);
@@ -212,4 +239,17 @@ impl App {
     pub fn home(&self) -> &Path {
         &self.paths.home
     }
+}
+
+/// Versions, walls, bases and the rest are kept for Claude's profiles alone.
+pub fn refuse_unmanaged(profile: &Profile) -> Result<()> {
+    let agent = profile.agent.agent();
+    if !agent.is_managed() {
+        bail!(
+            "{} is a {} profile. envai does this for Claude profiles for now",
+            profile.name,
+            agent.title()
+        )
+    }
+    Ok(())
 }
