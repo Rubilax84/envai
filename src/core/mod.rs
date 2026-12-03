@@ -1,5 +1,6 @@
 pub mod account;
 pub mod agent;
+pub mod aside;
 pub mod base;
 pub mod claude;
 pub mod config;
@@ -34,4 +35,5 @@ pub mod talks;
 pub mod text;
 pub mod typing;
 pub mod upgrade;
+pub mod utc;
 pub mod why;

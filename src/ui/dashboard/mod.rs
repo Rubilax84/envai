@@ -11,6 +11,7 @@ mod talks;
 mod view;
 
 use std::cell::Cell;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -23,6 +24,7 @@ use crate::core::profile::{Kind, Link, Profile};
 use crate::core::release::Version;
 use crate::core::sessions::{Live, Session};
 use crate::core::talks::Talk;
+use crate::ui::ending::Ending;
 use crate::ui::listing::Starts;
 pub use groups::Listed;
 use picker::Picked;
@@ -124,6 +126,8 @@ pub struct Dashboard {
     pub ides: Vec<String>,
     /// The Claudes at work, and the time they were looked at.
     pub live: Live,
+    /// When each profile's login runs out, where its Claude said.
+    pub login_ends: BTreeMap<PathBuf, SystemTime>,
     pub now: SystemTime,
     pub(super) home: PathBuf,
     /// How far the details are scrolled. The screen holds it to what there is.
@@ -144,10 +148,28 @@ impl Dashboard {
             installed: None,
             ides: Vec::new(),
             live: Live::new(),
+            login_ends: BTreeMap::new(),
             now: SystemTime::now(),
             home: home.to_path_buf(),
             scroll: Cell::new(0),
         }
+    }
+
+    /// A Claude that no longer says when its login ends has none to end.
+    pub fn learn(&mut self, home: PathBuf, ends: Option<SystemTime>) {
+        match ends {
+            Some(ends) => self.login_ends.insert(home, ends),
+            None => self.login_ends.remove(&home),
+        };
+    }
+
+    /// Only a login that is there runs out.
+    pub(super) fn ending(&self, profile: &Profile) -> Option<Ending> {
+        let ends = self.login_ends.get(&profile.home)?;
+        profile
+            .identity
+            .signed_in()
+            .then(|| Ending::of(*ends, self.now))
     }
 
     /// Stays on the same profile, wherever it is in the list now.

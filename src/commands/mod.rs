@@ -2,6 +2,7 @@ mod app;
 mod complete;
 mod config;
 mod dashboard;
+mod deadlines;
 mod doctor;
 mod github;
 mod group;

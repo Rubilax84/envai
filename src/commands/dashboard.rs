@@ -9,6 +9,7 @@ use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
 use super::app::App;
+use super::deadlines::Deadlines;
 use super::{
     InitArgs, config, doctor, group, ide, init, login, profile, remove, run as launch, show,
     update, upgrade,
@@ -37,8 +38,14 @@ pub fn run(app: &App) -> Result<()> {
     board.ides = ide::lacking(app);
     let newer = upgrade::watch(app);
     let mut installed = upgrade::this_one();
+    let mut deadlines = Deadlines::start();
     let mut terminal = ratatui::init();
-    let result = session(app, &mut terminal, &mut board, &newer, installed.as_mut());
+    let watch = Watch {
+        newer: &newer,
+        installed: installed.as_mut(),
+        deadlines: &mut deadlines,
+    };
+    let result = session(app, &mut terminal, &mut board, watch);
     ratatui::restore();
     result
 }
@@ -53,22 +60,35 @@ fn look(app: &App) -> Result<(Profiles, Here)> {
     Ok((profiles, here))
 }
 
+/// What changes under the dashboard while it is open.
+struct Watch<'a> {
+    newer: &'a Receiver<Version>,
+    installed: Option<&'a mut Installed>,
+    deadlines: &'a mut Deadlines,
+}
+
 fn session(
     app: &App,
     terminal: &mut DefaultTerminal,
     board: &mut Dashboard,
-    newer: &Receiver<Version>,
-    mut installed: Option<&mut Installed>,
+    mut watch: Watch,
 ) -> Result<()> {
     let mut looked: Option<Instant> = None;
     loop {
-        if let Ok(version) = newer.try_recv() {
+        if let Ok(version) = watch.newer.try_recv() {
             board.newer = Some(version);
+        }
+        if watch.deadlines.is_due() {
+            watch.deadlines.ask(app, &board.profiles);
+        }
+        for (home, ends) in watch.deadlines.done() {
+            board.learn(home, ends);
         }
         if looked.is_none_or(|at| at.elapsed() >= LOOK) {
             board.live = app.live(&board.profiles);
             board.now = SystemTime::now();
-            board.installed = installed.as_mut().and_then(|it| it.look().cloned());
+            let installed = watch.installed.as_mut();
+            board.installed = installed.and_then(|it| it.look().cloned());
             looked = Some(Instant::now());
         }
         terminal.draw(|frame| board.draw(frame))?;
@@ -84,6 +104,9 @@ fn session(
             carry_out(app, &action)
         };
         let (profiles, here) = look(app)?;
+        if takes_terminal(&action) {
+            watch.deadlines.ask(app, &profiles.list);
+        }
         board.reload(profiles.list, here);
         board.ides = ide::lacking(app);
         looked = None;

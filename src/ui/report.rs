@@ -1,5 +1,6 @@
 use std::iter;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use crate::core::account::Account;
 use crate::core::base::BaseContents;
@@ -15,6 +16,7 @@ use crate::core::text::printable;
 use crate::core::typing::Typing;
 use crate::core::why::{Answer, Reason};
 
+use super::ending::{Ending, RENEW};
 use super::theme::{accent, bad, dim, good};
 
 const LABEL: usize = 10;
@@ -24,8 +26,14 @@ fn row(label: &str, value: impl std::fmt::Display) -> String {
 }
 
 /// The facts of one profile, as label and value.
-pub fn facts(record: &Record, account: &Account, home: &Path) -> Vec<(&'static str, String)> {
+pub fn facts(
+    record: &Record,
+    account: &Account,
+    now: SystemTime,
+    home: &Path,
+) -> Vec<(&'static str, String)> {
     let mut facts = who(account);
+    facts.extend(expiry(account, now));
     facts.extend(settings_facts(record, home));
     facts
 }
@@ -34,6 +42,21 @@ fn who(account: &Account) -> Vec<(&'static str, String)> {
     let plan = account.plan().map(|plan| ("Plan", plan));
     let account = ("Account", account.label());
     [account].into_iter().chain(plan).collect()
+}
+
+/// Said only when Claude said when the login ends.
+fn expiry(account: &Account, now: SystemTime) -> Vec<(&'static str, String)> {
+    let Some(ends) = account.login_ends() else {
+        return Vec::new();
+    };
+    let ending = Ending::of(ends, now);
+    let text = match ending {
+        Ending::Later(_) => ending.text(),
+        Ending::Soon(_) => accent(ending.text()),
+        Ending::Over => bad(ending.text()),
+    };
+    let renew = ending.is_pressing().then(|| ("", dim(RENEW)));
+    [("Login", text)].into_iter().chain(renew).collect()
 }
 
 pub const USUAL: &str = "Your usual Claude. envai leaves it as it is.";
@@ -166,8 +189,9 @@ pub fn status(
     account: &Account,
     github: Option<&str>,
     home: &Path,
+    now: SystemTime,
 ) -> String {
-    let mut facts = facts(record, account, home);
+    let mut facts = facts(record, account, now, home);
     let at = facts.iter().position(|(label, _)| *label == "Claude");
     let kept = ("Home", tilde(&nest.profile(), home));
     let github = github.map(|user| ("GitHub", format!("{user}, only this profile's")));

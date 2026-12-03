@@ -919,6 +919,7 @@ fn reports_say_what_is_set() {
             email: Some("a@b.c".into()),
             ..Default::default()
         },
+        std::time::SystemTime::now(),
         home,
     );
     let value = |label: &str| {
@@ -1117,7 +1118,8 @@ fn a_status_says_where_the_profile_is() {
         ..Default::default()
     };
     let home = Path::new(HOME);
-    let page = report::status("shop", &nest, &Record::default(), &account, None, home);
+    let now = std::time::SystemTime::now();
+    let page = report::status("shop", &nest, &Record::default(), &account, None, home, now);
     let at = |what: &str| page.find(what).unwrap_or_else(|| panic!("{what}\n{page}"));
     assert!(at("Plan") < at("~/work/shop/.envai/home") && at("Home") < at("Claude "));
     assert!(!page.contains("GitHub"), "{page}");
@@ -1128,6 +1130,7 @@ fn a_status_says_where_the_profile_is() {
         &account,
         Some("octo"),
         home,
+        now,
     );
     let at = |what: &str| page.find(what).unwrap_or_else(|| panic!("{what}\n{page}"));
     assert!(at("Home") < at("GitHub") && at("GitHub") < at("Claude "));
@@ -1536,5 +1539,82 @@ fn a_key_stands_on_a_block_or_in_brackets() {
         buffer[(x + 6, y)].bg,
         Color::Reset,
         "the word is not on the block"
+    );
+}
+
+/// Three days and a little: what Claude itself warns of.
+fn ending_board(name: &str, left: std::time::Duration) -> Dashboard {
+    let mut board = on(name);
+    board.learn(home(name), Some(board.now + left));
+    board
+}
+
+const DAYS: u64 = 24 * 60 * 60;
+
+#[test]
+fn a_login_that_ends_soon_is_marked_in_the_list_and_explained_in_the_details() {
+    let soon = std::time::Duration::from_secs(3 * DAYS + 60);
+    let board = ending_board("work", soon);
+    let page = screen(&board, 140, 40);
+    assert!(page.contains("work  login ends"), "{page}");
+    assert!(page.contains("Login     ends in 3 d"), "{page}");
+    assert!(page.contains("/login in Claude renews it"), "{page}");
+    let mut elsewhere = board;
+    elsewhere.selected = 0;
+    let page = screen(&elsewhere, 140, 40);
+    assert!(
+        page.contains("work  login ends"),
+        "the list warns whoever is chosen\n{page}"
+    );
+    assert!(!page.contains("Login     "), "{page}");
+}
+
+#[test]
+fn a_login_that_ends_later_is_only_told_in_the_details() {
+    let later = std::time::Duration::from_secs(20 * DAYS + 60);
+    let page = screen(&ending_board("work", later), 140, 40);
+    assert!(page.contains("Login     ends in 20 d"), "{page}");
+    assert!(
+        !page.contains("login ends") && !page.contains("renews it"),
+        "{page}"
+    );
+}
+
+#[test]
+fn a_login_that_ended_says_so() {
+    let mut board = on("work");
+    board.learn(
+        home("work"),
+        Some(board.now - std::time::Duration::from_secs(60)),
+    );
+    let page = screen(&board, 140, 40);
+    assert!(page.contains("work  login ended"), "{page}");
+    assert!(
+        page.contains("Login     ended") && page.contains("renews it"),
+        "{page}"
+    );
+}
+
+#[test]
+fn only_a_login_that_is_there_ends_and_a_silent_claude_forgets_it() {
+    let soon = std::time::Duration::from_secs(DAYS);
+    let mut board = ending_board("new", soon);
+    let page = screen(&board, 140, 40);
+    assert!(
+        !page.contains("login end") && !page.contains("Login     "),
+        "{page}"
+    );
+    board.learn(home("work"), Some(board.now + soon));
+    board.selected = 1;
+    assert!(screen(&board, 140, 40).contains("Login     ends"));
+    board.learn(home("work"), None);
+    let page = screen(&board, 140, 40);
+    assert!(
+        !page.contains("Login     ") && !page.contains("login end"),
+        "{page}"
+    );
+    assert!(
+        board.login_ends.contains_key(&home("new")),
+        "the others are kept"
     );
 }

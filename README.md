@@ -223,7 +223,10 @@ profile gets no files.
 - **The login stays where it is.** Claude runs with `CLAUDE_CONFIG_DIR` set to
   the profile. macOS Keychain keys the login by that path, so a copied or moved
   one is signed out. envai asks the Keychain whether a login exists and never
-  reads it.
+  reads it. When the login ends is what the profile's own Claude says to
+  `claude auth status`: `envai status` shows it, and the dashboard marks a
+  profile whose login ends within a week. It asks each signed-in profile in the
+  background when it opens, every hour and after anything it starts.
 - **Nothing leaks in.** Every `ANTHROPIC_*` and `CLAUDE_*` variable of your
   shell is dropped: a stray API key would outrank the login. `CLAUDE.md` and
   rules of the parent folders are excluded where a folder was told its profile.

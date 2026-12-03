@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use anyhow::{Error, Result};
 use serde_json::json;
@@ -48,7 +49,8 @@ pub fn status(app: &App, profile: Option<&str>, json: bool) -> Result<()> {
                 &record,
                 &account,
                 github.as_deref(),
-                app.home()
+                app.home(),
+                SystemTime::now(),
             )
         );
     }

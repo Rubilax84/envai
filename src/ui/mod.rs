@@ -1,5 +1,6 @@
 pub mod ago;
 pub mod dashboard;
+pub mod ending;
 pub mod keycap;
 pub mod listing;
 pub mod palette;

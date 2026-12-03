@@ -13,6 +13,7 @@ use crate::core::fsutil::tilde;
 use crate::core::identity::Login;
 use crate::core::profile::Profile;
 use crate::core::release::Version;
+use crate::ui::ending::Ending;
 use crate::ui::listing;
 use crate::ui::palette::{self, hue, wants_colours};
 
@@ -144,6 +145,11 @@ impl Dashboard {
             false => name.fg(colour),
         };
         let mut head = vec![bar.clone(), dot, name];
+        match self.ending(profile) {
+            Some(Ending::Soon(_)) => head.push("  login ends".fg(straw())),
+            Some(Ending::Over) => head.push("  login ended".fg(clay())),
+            Some(Ending::Later(_)) | None => {}
+        }
         if let Some(plan) = listing::plan(profile) {
             head.extend([Span::raw("  "), badge(plan, colour)]);
         }

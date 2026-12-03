@@ -12,6 +12,7 @@ use super::view::{badge, clay, moss, straw};
 use crate::core::fsutil::tilde;
 use crate::core::identity::Login;
 use crate::core::profile::{Kind, Profile};
+use crate::ui::ending::{Ending, RENEW};
 use crate::ui::listing::{self, Row, running};
 use crate::ui::report;
 
@@ -85,6 +86,17 @@ impl Dashboard {
             lines.extend(fact(label, value.fg(moss())));
         }
         lines.extend(fact("Account", account));
+        if let Some(ending) = self.ending(profile) {
+            let text = match ending {
+                Ending::Later(_) => Span::raw(ending.text()),
+                Ending::Soon(_) => ending.text().fg(straw()),
+                Ending::Over => ending.text().fg(clay()),
+            };
+            lines.extend(fact("Login", text));
+            if ending.is_pressing() {
+                lines.extend(fact("", RENEW.dim()));
+            }
+        }
         if let Some(company) = profile.identity.company.clone().filter(|_| signed_in) {
             lines.extend(fact("Company", Span::raw(company)));
         }

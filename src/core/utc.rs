@@ -1,0 +1,75 @@
+//! A moment as a program writes it in JSON, `2026-12-06T15:15:48.227Z`.
+
+use std::time::{Duration, SystemTime};
+
+const DAY: u64 = 24 * 60 * 60;
+/// Four digits: a longer year is not a date, and counting up to it would hang.
+const LAST_YEAR: u64 = 9999;
+
+/// Only the universal time is read: a moment given in another zone, or
+/// written any other way, is not a moment that can be told.
+pub fn parse(text: &str) -> Option<SystemTime> {
+    let (date, time) = text.strip_suffix('Z')?.split_once('T')?;
+    let [year, month, day] = fields(date, '-')?;
+    let (time, fraction) = match time.split_once('.') {
+        Some((time, fraction)) => (time, Some(fraction)),
+        None => (time, None),
+    };
+    let [hour, minute, second] = fields(time, ':')?;
+    let real = (1..=12).contains(&month)
+        && (1..=days_in(year, month)).contains(&day)
+        && hour < 24
+        && minute < 60
+        && second < 60;
+    let millis = millis(fraction)?;
+    if !real || !(1970..=LAST_YEAR).contains(&year) {
+        return None;
+    }
+    let days = days_since_1970(year, month, day);
+    let secs = days * DAY + hour * 3600 + minute * 60 + second;
+    let since = Duration::from_secs(secs) + Duration::from_millis(millis);
+    Some(SystemTime::UNIX_EPOCH + since)
+}
+
+fn fields(text: &str, between: char) -> Option<[u64; 3]> {
+    let mut parts = text.split(between).map(number);
+    let found = [parts.next()??, parts.next()??, parts.next()??];
+    parts.next().is_none().then_some(found)
+}
+
+fn number(text: &str) -> Option<u64> {
+    let digits = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    digits.then(|| text.parse().ok()).flatten()
+}
+
+/// The first three digits of a fraction of a second. A point is followed by
+/// at least one.
+fn millis(fraction: Option<&str>) -> Option<u64> {
+    let Some(fraction) = fraction else {
+        return Some(0);
+    };
+    number(fraction)?;
+    let kept: String = fraction.chars().chain("00".chars()).take(3).collect();
+    kept.parse().ok()
+}
+
+fn is_leap(year: u64) -> bool {
+    year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400))
+}
+
+fn days_in(year: u64, month: u64) -> u64 {
+    match month {
+        2 if is_leap(year) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
+}
+
+fn days_since_1970(year: u64, month: u64, day: u64) -> u64 {
+    let years: u64 = (1970..year)
+        .map(|y| if is_leap(y) { 366 } else { 365 })
+        .sum();
+    let months: u64 = (1..month).map(|m| days_in(year, m)).sum();
+    years + months + day - 1
+}

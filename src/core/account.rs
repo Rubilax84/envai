@@ -1,7 +1,9 @@
-use std::process::Stdio;
+use std::process::{Command, Stdio};
+use std::time::SystemTime;
 
 use anyhow::{Context, Result};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 
 use super::identity::{Identity, Login, UNSEEN};
 use super::launch;
@@ -9,6 +11,7 @@ use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::Record;
 use super::text::printable;
+use super::utc;
 
 /// Who is signed in to one folder.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,6 +23,17 @@ pub struct Account {
     pub org_name: Option<String>,
     pub subscription_type: Option<String>,
     pub auth_method: Option<String>,
+    /// When the login stops working, as Claude writes it. Older Claudes do
+    /// not say, and what is not a text is taken for not said.
+    #[serde(deserialize_with = "text_or_nothing")]
+    pub login_expires_at: Option<String>,
+}
+
+fn text_or_nothing<'de, D: Deserializer<'de>>(said: D) -> Result<Option<String>, D::Error> {
+    Ok(match Value::deserialize(said)? {
+        Value::String(text) => Some(text),
+        _ => None,
+    })
 }
 
 impl Account {
@@ -45,6 +59,13 @@ impl Account {
         Self { logged_in, ..self }
     }
 
+    /// Only a login that is there runs out.
+    pub fn login_ends(&self) -> Option<SystemTime> {
+        let held = self.logged_in == Some(true);
+        let ends = self.login_expires_at.as_deref().filter(|_| held);
+        ends.and_then(utc::parse)
+    }
+
     pub fn plan(&self) -> Option<String> {
         let parts: Vec<&str> = [&self.subscription_type, &self.org_name]
             .into_iter()
@@ -68,16 +89,24 @@ impl From<Identity> for Account {
             org_name: identity.company,
             subscription_type: identity.plan,
             auth_method: None,
+            login_expires_at: None,
         }
     }
 }
 
 /// Asks the folder's own Claude, the only one that can read its login.
 pub fn read(nest: &Nest, record: &Record, paths: &Paths) -> Result<Account> {
-    let args = ["auth", "status", "--json"].map(Into::into);
-    let mut launch = launch::prepare(nest, record, paths, nest.root(), &args, std::env::vars_os())?;
-    let output = launch
-        .command
+    let args = ASK.map(Into::into);
+    let launch = launch::prepare(nest, record, paths, nest.root(), &args, std::env::vars_os())?;
+    answer(launch.command)
+}
+
+/// What a Claude is asked for who is signed in to it.
+pub const ASK: [&str; 3] = ["auth", "status", "--json"];
+
+/// What a Claude made ready to be asked says.
+pub fn answer(mut claude: Command) -> Result<Account> {
+    let output = claude
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output()
@@ -95,5 +124,6 @@ pub fn parse(stdout: &[u8]) -> Result<Account> {
         org_name: clean(account.org_name),
         subscription_type: clean(account.subscription_type),
         auth_method: clean(account.auth_method),
+        login_expires_at: clean(account.login_expires_at),
     })
 }

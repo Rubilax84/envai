@@ -18,7 +18,9 @@ shift 2
 echo "$*" >> "$CLAUDE_CONFIG_DIR/calls"
 case "$*" in
   "auth status --json") if [ -f "$CLAUDE_CONFIG_DIR/out" ]; then echo '{"loggedIn":false}'; exit 1; fi
-    echo '{"loggedIn":true,"email":"me@example.com"}' ;;
+    if [ -f "$CLAUDE_CONFIG_DIR/ends" ]; then
+      printf '{"loggedIn":true,"email":"me@example.com","loginExpiresAt":"%s"}' "$(cat "$CLAUDE_CONFIG_DIR/ends")"
+    else echo '{"loggedIn":true,"email":"me@example.com"}'; fi ;;
   "auth logout") [ ! -f "$CLAUDE_CONFIG_DIR/stuck" ] ;;
   fail) exit 7 ;;
   where) echo "$CLAUDE_CONFIG_DIR" ;;
@@ -255,6 +257,31 @@ fn a_moved_stamp_is_remembered() {
     let after = cli.record().unwrap().installed.unwrap();
     assert_ne!(before.stamp, after.stamp);
     assert_eq!(before.sha256, after.sha256);
+}
+
+/// The day is Claude's own word; envai only reads it and says it.
+#[test]
+fn the_status_says_when_the_login_of_the_folder_ends() {
+    let cli = Cli::new();
+    assert!(
+        !cli.ok(&["status"]).contains("Login "),
+        "an older Claude says nothing"
+    );
+    let ends = cli.nest.profile().join("ends");
+    fs::write(&ends, "2000-01-01T00:00:00Z").unwrap();
+    let status = cli.ok(&["status"]);
+    assert!(
+        status.contains("Login     ended") && status.contains("/login in Claude renews it"),
+        "{status}"
+    );
+    fs::write(&ends, "9999-01-01T00:00:00Z").unwrap();
+    let status = cli.ok(&["status"]);
+    assert!(
+        status.contains("Login     ends in ") && !status.contains("renews it"),
+        "{status}"
+    );
+    let json: Value = serde_json::from_str(&cli.ok(&["status", "--json"])).unwrap();
+    assert_eq!(json["account"]["loginExpiresAt"], "9999-01-01T00:00:00Z");
 }
 
 #[test]
