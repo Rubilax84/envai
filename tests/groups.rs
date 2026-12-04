@@ -58,10 +58,27 @@ fn a_session_has_what_is_its_own_and_what_its_groups_give() {
 
 #[test]
 fn a_name_is_short_and_plain() {
-    for name in ["a", "back-end", "v1.2", &"x".repeat(24)] {
+    for name in [
+        "a",
+        "back-end",
+        "v1.2",
+        &"x".repeat(24),
+        "работа",
+        "работа-2",
+        "ü1",
+    ] {
         assert_eq!(checked_name(name).unwrap(), name);
     }
-    for name in ["", "-a", "a b", "a/b", "a,b", &"x".repeat(25)] {
+    for name in [
+        "",
+        "-a",
+        "a b",
+        "a/b",
+        "a,b",
+        &"x".repeat(25),
+        "wоrk",
+        "мой-work",
+    ] {
         let said = checked_name(name).unwrap_err().to_string();
         assert!(said.contains(&format!("'{name}' is not one")), "{said}");
     }

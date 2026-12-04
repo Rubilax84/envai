@@ -14,7 +14,10 @@ pub type Groups = BTreeMap<String, Folders>;
 
 pub fn checked_name(name: &str) -> Result<&str> {
     if !is_plain_name(name) {
-        bail!("a name is up to 24 letters, digits, dots and dashes, and '{name}' is not one")
+        bail!(
+            "a name is up to 24 letters of one alphabet, digits, dots and dashes, and '{name}' \
+             is not one"
+        )
     }
     Ok(name)
 }

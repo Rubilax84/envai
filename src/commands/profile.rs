@@ -168,11 +168,13 @@ fn new_home(app: &App, name: &str) -> PathBuf {
         .join("home")
 }
 
-/// Makes the profile's folder and writes it down under its name.
+/// Makes the profile's folder and writes it down under its name. The name
+/// is checked again while the profiles are held: another envai may have
+/// taken it since.
 fn made(app: &App, name: &str, home: &Path, record: Record) -> Result<()> {
-    app.profiles()?.check_new_name(name)?;
-    private_dir(home)?;
     app.store.update(|registry| {
+        Profiles::names(registry, &app.paths).check_new_name(name)?;
+        private_dir(home)?;
         registry.profiles.insert(home.into(), record);
         registry.names.insert(home.into(), name.into());
         Ok(())

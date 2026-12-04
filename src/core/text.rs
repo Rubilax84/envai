@@ -28,10 +28,16 @@ pub fn printable_lines(text: &str) -> String {
     lines.join("\n")
 }
 
-/// A name that can be typed without quotes.
+/// A name that can be typed without quotes. Latin letters and others are
+/// not mixed in one: `wоrk` with a Cyrillic `о` would look like `work`.
 pub fn is_plain_name(name: &str) -> bool {
     let plain = |c: char| c.is_alphanumeric() || "-_.".contains(c);
-    name.chars().count() <= 24 && name.chars().all(plain) && name.starts_with(char::is_alphanumeric)
+    let latin = name.chars().any(|c| c.is_ascii_alphabetic());
+    let other = name.chars().any(|c| c.is_alphabetic() && !c.is_ascii());
+    name.chars().count() <= 24
+        && name.chars().all(plain)
+        && name.starts_with(char::is_alphanumeric)
+        && !(latin && other)
 }
 
 fn commands(c: char) -> bool {
