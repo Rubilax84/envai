@@ -29,6 +29,19 @@ fn a_login_among_the_toolchains_stays_shut() {
 }
 
 #[test]
+fn of_local_only_the_programs_are_open() {
+    let world = World::new();
+    let files = filesystem(&world, &world.nest());
+    let readable = files["allowRead"].as_array().unwrap();
+    let local = |name: &str| json!(world.home.join(".local").join(name));
+    for open in ["bin", "lib", "pipx", "share/uv", "share/mise"] {
+        assert!(readable.contains(&local(open)), "{open}");
+    }
+    assert!(!readable.contains(&json!(world.home.join(".local"))));
+    assert!(!readable.contains(&local("share")));
+}
+
+#[test]
 fn the_caches_of_builds_are_open_and_the_browsers_are_not() {
     let world = World::new();
     let files = filesystem(&world, &world.nest());

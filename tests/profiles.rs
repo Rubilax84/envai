@@ -794,5 +794,8 @@ fn an_allowance_is_named_as_direnv_names_it() {
         Path::new("/w/app/.envrc"),
         b"export CLAUDE_CONFIG_DIR=~/.claude-a\n",
     );
-    assert_eq!(named, "91c4607f7f0b872371641acc53d462a7938206550f273902d457c93a3fa36041");
+    assert_eq!(
+        named,
+        "91c4607f7f0b872371641acc53d462a7938206550f273902d457c93a3fa36041"
+    );
 }

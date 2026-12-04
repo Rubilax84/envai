@@ -16,11 +16,17 @@ use super::isolation::{escape, merge};
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
 
-/// Toolchains and git settings most builds cannot do without.
-const TOOLCHAINS: [&str; 13] = [
+/// Toolchains and git settings most builds cannot do without. Of `~/.local`
+/// only the programs and their libraries: beside them lie histories of
+/// what was typed (atuin, fish) and other programs' data.
+const TOOLCHAINS: [&str; 17] = [
     ".gitconfig",
     ".config/git",
-    ".local",
+    ".local/bin",
+    ".local/lib",
+    ".local/pipx",
+    ".local/share/uv",
+    ".local/share/mise",
     ".nvm",
     ".volta",
     ".bun",
