@@ -33,6 +33,8 @@ pub struct Launch {
 
 /// Commands that would replace the official Claude outside the folder.
 const OWN_UPDATES: [&str; 3] = ["update", "upgrade", "install"];
+/// With these, a word after them is a prompt, not a command.
+const PRINT: [&str; 2] = ["-p", "--print"];
 
 pub fn prepare(
     nest: &Nest,
@@ -49,10 +51,7 @@ pub fn prepare(
             cwd.display()
         )
     }
-    if let Some(first) = args
-        .first()
-        .filter(|arg| OWN_UPDATES.iter().any(|own| arg == own))
-    {
+    if let Some(first) = own_update(args) {
         bail!(
             "claude {} would change the Claude outside this folder. Run envai update",
             first.display()
@@ -232,4 +231,19 @@ pub fn passes(name: &OsStr, keep: &[String]) -> bool {
 pub(super) fn short_hash(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     hex::encode(&Sha256::digest(bytes)[..8])
+}
+
+/// The command typed after the options: `claude --verbose update` updates
+/// as `claude update` does. An option's value is not told from a command,
+/// so `claude --model opus update` goes through.
+fn own_update(args: &[OsString]) -> Option<&OsString> {
+    if args
+        .iter()
+        .any(|arg| PRINT.iter().any(|print| arg == print))
+    {
+        return None;
+    }
+    args.iter()
+        .find(|arg| !arg.as_encoded_bytes().starts_with(b"-"))
+        .filter(|arg| OWN_UPDATES.iter().any(|own| *arg == own))
 }

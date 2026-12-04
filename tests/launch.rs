@@ -162,7 +162,21 @@ fn claudes_own_update_is_stopped_only_as_a_command() {
         let error = ready(&world, &nest, &record, &[own]).err().unwrap();
         assert!(error.to_string().contains("envai update"), "{error}");
     }
-    assert!(ready(&world, &nest, &record, &["-p", "update"]).is_ok());
+    for typed in [&["--verbose", "update"][..], &["--debug", "-c", "install"]] {
+        let error = ready(&world, &nest, &record, typed).err().unwrap();
+        assert!(
+            error.to_string().contains("claude update")
+                || error.to_string().contains("claude install"),
+            "{error}"
+        );
+    }
+    for prompt in [
+        &["-p", "update"][..],
+        &["--print", "--verbose", "upgrade"],
+        &["fix", "update"],
+    ] {
+        assert!(ready(&world, &nest, &record, prompt).is_ok(), "{prompt:?}");
+    }
 }
 
 #[test]
