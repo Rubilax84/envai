@@ -1,13 +1,13 @@
 [package]
 name = "envai"
-version = "0.7.1"
+version = "0.8.0"
 edition = "2024"
 rust-version = "1.89"
-description = "Which Claude or Codex works in which folder: every login on a Mac, kept apart and seen at once"
+description = "Which Claude, Codex or Gemini works in which folder: every login on a Mac, kept apart and seen at once"
 license = "MIT"
 repository = "https://gitlab.com/dryaglin.andrei/envai"
 readme = "README.md"
-keywords = ["claude", "codex", "cli", "macos", "profile"]
+keywords = ["claude", "codex", "gemini", "cli", "macos"]
 categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]
