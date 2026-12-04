@@ -28,6 +28,12 @@ pub fn printable_lines(text: &str) -> String {
     lines.join("\n")
 }
 
+/// `text` in single quotes, as a POSIX shell reads it back unchanged: a
+/// quote inside ends the quoting, is given escaped, and starts it again.
+pub fn single_quoted(text: &str) -> String {
+    format!("'{}'", text.replace('\'', r"'\''"))
+}
+
 /// A name that can be typed without quotes. Latin letters and others are
 /// not mixed in one: `wоrk` with a Cyrillic `о` would look like `work`.
 pub fn is_plain_name(name: &str) -> bool {

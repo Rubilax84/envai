@@ -2,6 +2,7 @@
 //! its kin take a program to start in place of their own Claude; those of
 //! JetBrains type `claude` into their terminal, where envai is asked anyway.
 
+use super::text::single_quoted;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
@@ -188,11 +189,11 @@ pub fn write_wrapper(file: &Path, envai: &Path) -> Result<()> {
 }
 
 fn wrapper(envai: &Path) -> String {
-    let quoted = envai.display().to_string().replace('\'', r"'\''");
+    let quoted = single_quoted(&envai.display().to_string());
     format!(
         r#"#!/bin/sh
 # envai: an editor starts this in place of its own Claude, which it names first.
-envai='{quoted}'
+envai={quoted}
 answer=0
 "$envai" which --quiet 2>/dev/null || answer=$?
 case $answer in

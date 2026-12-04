@@ -2,6 +2,7 @@
 //! events it answers, the way its README sets it up. Only its own entries
 //! are added or taken out; every other hook and setting stays as written.
 
+use crate::core::text::single_quoted;
 use anyhow::{Result, bail};
 use serde_json::{Map, Value, json};
 
@@ -142,6 +143,6 @@ fn quoted(program: &str) -> String {
     let plain = |c: char| c.is_ascii_alphanumeric() || SAFE.contains(c);
     match !program.is_empty() && program.chars().all(plain) {
         true => program.to_owned(),
-        false => format!("'{}'", program.replace('\'', "'\\''")),
+        false => single_quoted(program),
     }
 }

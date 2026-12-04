@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
-use super::text::printable;
+use super::text::{printable, single_quoted};
 
 pub const PRIVATE_DIR: u32 = 0o700;
 pub const PRIVATE_FILE: u32 = 0o600;
@@ -130,7 +130,7 @@ pub fn pasteable(path: &Path, home: &Path) -> String {
         return short;
     }
     let whole = printable(&path.display().to_string());
-    format!("'{}'", whole.replace('\'', "'\\''"))
+    single_quoted(&whole)
 }
 
 /// The way a person would write the path.

@@ -8,20 +8,12 @@ use std::time::SystemTime;
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
+use crate::core::claude::SANDBOX_VAR;
 use crate::core::installed::Installed;
 use crate::core::release::Version;
 use crate::core::upgrade::{GitLab, Known, Place, SILENCE_VAR};
 
-/// Set by Claude for the commands it keeps inside walls.
-const WALLS_VAR: &str = "SANDBOX_RUNTIME";
-
 pub fn run(app: &App) -> Result<()> {
-    if std::env::var_os(WALLS_VAR).is_some() {
-        bail!(
-            "Claude's sandbox keeps envai from replacing itself. \
-             Run envai upgrade in a terminal of your own"
-        )
-    }
     match bring(app)? {
         Some((version, _)) => println!("envai {version} is here"),
         None => println!("envai {} is the newest", Version::of_envai()),
@@ -29,8 +21,15 @@ pub fn run(app: &App) -> Result<()> {
     Ok(())
 }
 
-/// The newer envai and what starts it, if there was one to bring.
+/// The newer envai and what starts it, if there was one to bring. Not from
+/// inside Claude's sandbox, for the command and the dashboard alike.
 fn bring(app: &App) -> Result<Option<(Version, PathBuf)>> {
+    if std::env::var_os(SANDBOX_VAR).is_some() {
+        bail!(
+            "Claude's sandbox keeps envai from replacing itself. \
+             Run envai upgrade in a terminal of your own"
+        )
+    }
     let releases = GitLab::default();
     let newest = Known::of(&app.paths).learn(&releases)?;
     if newest <= Version::of_envai() {

@@ -228,3 +228,17 @@ fn fish_tells_a_no_from_a_crash_too() {
     let other = hook.split("case '*'").nth(1).unwrap();
     assert!(!other.contains("command claude") && other.contains("return $answer"));
 }
+
+/// What is single-quoted reaches the shell as it was, quotes and all.
+#[test]
+fn single_quoted_text_is_read_back_unchanged() {
+    use envai::core::text::single_quoted;
+    for text in ["plain", "it's", "''", "a b $(x) `y` \\ \"z\"", ""] {
+        let echoed = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(format!("printf %s {}", single_quoted(text)))
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8(echoed.stdout).unwrap(), text, "{text}");
+    }
+}
