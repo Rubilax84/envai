@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use envai::core::confine::passing;
+use envai::core::direnv::allowance;
 use envai::core::nest::Nest;
 use envai::core::registry::{Record, Registry, RegistryStore};
 use serde_json::Value;
@@ -1353,8 +1354,9 @@ fn a_confined_profile_is_confined_however_it_is_started() {
     let file = cli
         .world
         .write("w/.envrc", "export CLAUDE_CONFIG_DIR=~/.claude-hand\n");
-    let allowed = ".local/share/direnv/allow/one";
-    cli.world.write(allowed, file.to_str().unwrap());
+    let text = fs::read(&file).unwrap();
+    let allowed = format!(".local/share/direnv/allow/{}", allowance(&file, &text));
+    cli.world.write(&allowed, file.to_str().unwrap());
     let (_, said) = cli.with_envrc(&cli.dir("w/in"), &["which"]);
     assert_eq!(
         said.trim(),

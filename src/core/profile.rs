@@ -153,7 +153,8 @@ impl Profiles {
 }
 
 fn known(registry: &Registry, paths: &Paths) -> Vec<Profile> {
-    let mut list: Vec<Profile> = homes(registry, paths)
+    let envrc = direnv::folders(&paths.home);
+    let mut list: Vec<Profile> = homes(registry, paths, &envrc)
         .into_iter()
         .map(|(home, (kind, agent))| Profile {
             agent,
@@ -171,7 +172,7 @@ fn known(registry: &Registry, paths: &Paths) -> Vec<Profile> {
         .collect();
     list.sort_by(|a, b| (a.agent, a.kind, &a.home).cmp(&(b.agent, b.kind, &b.home)));
     name_the_rest(&mut list);
-    for (folder, home, link) in links(registry, paths) {
+    for (folder, home, link) in links(registry, paths, envrc) {
         if let Some(profile) = list.iter_mut().find(|profile| profile.home == home) {
             profile.folders.entry(folder).or_insert(link);
         }
@@ -179,15 +180,19 @@ fn known(registry: &Registry, paths: &Paths) -> Vec<Profile> {
     list
 }
 
-fn homes(registry: &Registry, paths: &Paths) -> BTreeMap<PathBuf, (Kind, AgentKind)> {
+fn homes(
+    registry: &Registry,
+    paths: &Paths,
+    envrc: &BTreeMap<PathBuf, PathBuf>,
+) -> BTreeMap<PathBuf, (Kind, AgentKind)> {
     let mut homes = BTreeMap::new();
     for kind in AgentKind::ALL {
         found(kind, paths, &mut homes);
     }
-    for home in direnv::folders(&paths.home).into_values() {
-        if Claude.is_profile(&home) {
+    for home in envrc.values() {
+        if Claude.is_profile(home) {
             homes
-                .entry(home)
+                .entry(home.clone())
                 .or_insert((Kind::Found, AgentKind::Claude));
         }
     }
@@ -240,7 +245,11 @@ fn record_of(registry: &Registry, home: &Path, kind: Kind) -> Option<Record> {
 
 /// Every folder that a profile reaches. What envai was told comes first: it
 /// is what starts, whatever an `.envrc` says.
-fn links(registry: &Registry, paths: &Paths) -> Vec<(PathBuf, PathBuf, Link)> {
+fn links(
+    registry: &Registry,
+    paths: &Paths,
+    envrc: BTreeMap<PathBuf, PathBuf>,
+) -> Vec<(PathBuf, PathBuf, Link)> {
     let told = AgentKind::ALL.iter().flat_map(|a| registry.folders_of(*a));
     let mut links: Vec<_> = told
         .map(|(folder, home)| (folder.clone(), home.clone(), Link::Told))
@@ -249,7 +258,7 @@ fn links(registry: &Registry, paths: &Paths) -> Vec<(PathBuf, PathBuf, Link)> {
     for root in registry.nests.keys().filter(|root| free(root)) {
         links.push((root.clone(), Nest::at(root).profile(), Link::Own));
     }
-    for (folder, home) in direnv::folders(&paths.home) {
+    for (folder, home) in envrc {
         if registry
             .place(AgentKind::Claude, &folder, paths)
             .is_none_or(|place| !place.is_said())

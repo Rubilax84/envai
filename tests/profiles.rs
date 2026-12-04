@@ -8,7 +8,7 @@ use std::sync::Mutex;
 
 use envai::core::agent::AgentKind;
 use envai::core::claude::{account_file, identity};
-use envai::core::direnv;
+use envai::core::direnv::{self, allowance};
 use envai::core::identity::{Identity, Keychain, Login, Logins};
 use envai::core::nest::Nest;
 use envai::core::profile::{Kind, Link, Profile, Profiles};
@@ -57,7 +57,7 @@ fn envrc(world: &World, folder: &str, text: &str) {
     let file = world.write(&format!("{folder}/.envrc"), text);
     let list = format!(
         ".local/share/direnv/allow/{}",
-        hex::encode(Sha256::digest(folder))
+        allowance(&file, text.as_bytes())
     );
     world.write(&list, file.to_str().unwrap());
 }
@@ -192,6 +192,29 @@ fn an_envrc_is_read_and_never_run() {
     world.write(".local/share/direnv/allow/gone", "/nowhere/.envrc");
     world.write(".local/share/direnv/allow/odd", "");
     assert_eq!(direnv::folders(home).len(), 6);
+    // Changed since it was allowed: direnv would not load it.
+    let changed = world.write("w0/.envrc", "export CLAUDE_CONFIG_DIR=~/.claude-x\n");
+    assert_eq!(direnv::folders(home).get(&at("w0")), None);
+    let named = allowance(&changed, &fs::read(&changed).unwrap());
+    world.write(
+        &format!(".local/share/direnv/allow/{named}"),
+        changed.to_str().unwrap(),
+    );
+    assert_eq!(
+        direnv::folders(home).get(&at("w0")),
+        Some(&home.join(".claude-x")),
+        "allowed again"
+    );
+    let elsewhere = world.write("w9/.envrc", "export CLAUDE_CONFIG_DIR=~/.claude-x\n");
+    world.write(
+        &format!(".local/share/direnv/allow/{named}"),
+        elsewhere.to_str().unwrap(),
+    );
+    assert_eq!(
+        direnv::folders(home).get(&at("w9")),
+        None,
+        "the allowance of another file"
+    );
     for profile in direnv::folders(home).values() {
         assert!(
             !profile.to_str().unwrap().ends_with('/'),
@@ -761,4 +784,15 @@ fn a_keychain_that_is_shut_is_not_an_empty_one() {
     assert_eq!(ask(), Login::Unseen);
     assert_eq!(Login::of_keychain(true, dir), Login::Held, "found is found");
     fs::set_permissions(dir, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+/// direnv names an allowance by sha256 of the file's whole path, a newline
+/// and what the file held (its `fileHash`), worked out here apart.
+#[test]
+fn an_allowance_is_named_as_direnv_names_it() {
+    let named = allowance(
+        Path::new("/w/app/.envrc"),
+        b"export CLAUDE_CONFIG_DIR=~/.claude-a\n",
+    );
+    assert_eq!(named, "91c4607f7f0b872371641acc53d462a7938206550f273902d457c93a3fa36041");
 }

@@ -5,24 +5,40 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use sha2::{Digest, Sha256};
+
 use super::claude::CONFIG_DIR_VAR;
 
 const ALLOWED: &str = ".local/share/direnv/allow";
 
-/// The folder and the profile its `.envrc` sets.
+/// The folder and the profile its `.envrc` sets, of those direnv would load.
 pub fn folders(home: &Path) -> BTreeMap<PathBuf, PathBuf> {
     let Ok(allowed) = fs::read_dir(home.join(ALLOWED)) else {
         return BTreeMap::new();
     };
     allowed
         .flatten()
-        .filter_map(|entry| fs::read_to_string(entry.path()).ok())
-        .filter_map(|text| {
-            let file = PathBuf::from(text.trim());
-            let profile = profile_in(&fs::read_to_string(&file).ok()?, home)?;
+        .filter_map(|entry| {
+            let file = PathBuf::from(fs::read_to_string(entry.path()).ok()?.trim());
+            let envrc = fs::read(&file).ok()?;
+            if entry.file_name().to_str() != Some(&allowance(&file, &envrc)) {
+                return None;
+            }
+            let profile = profile_in(std::str::from_utf8(&envrc).ok()?, home)?;
             Some((file.parent()?.to_path_buf(), profile))
         })
         .collect()
+}
+
+/// The name direnv gives the allowance of `file` holding `envrc`: its path
+/// and what it held, hashed. A file changed since it was allowed has
+/// another, and direnv does not load it.
+pub fn allowance(file: &Path, envrc: &[u8]) -> String {
+    let mut hash = Sha256::new();
+    hash.update(file.as_os_str().as_encoded_bytes());
+    hash.update(b"\n");
+    hash.update(envrc);
+    hex::encode(hash.finalize())
 }
 
 /// Reads an assignment; never runs the file.
