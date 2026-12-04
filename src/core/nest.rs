@@ -104,7 +104,7 @@ impl Nest {
         if self.is_shared() {
             return Ok(());
         }
-        if git::tracks(&self.root, NEST_DIR, std::env::vars_os()) {
+        if git::tracks(&self.root, NEST_DIR, std::env::vars_os())? {
             bail!(
                 "git tracks files in {NEST_DIR}, so a commit could replace this Claude or its \
                  profile. Run: git rm -r --cached ':(icase){NEST_DIR}'"

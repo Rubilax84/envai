@@ -25,7 +25,7 @@ fn repository(world: &World, name: &str) -> std::path::PathBuf {
 fn asked(root: &Path, more: &[(&str, &str)]) -> bool {
     let mut vars = vec![("PATH", "/usr/bin:/bin")];
     vars.extend(more);
-    tracks(root, ".envai", env(&vars))
+    tracks(root, ".envai", env(&vars)).unwrap()
 }
 
 #[test]
@@ -46,8 +46,8 @@ fn a_commit_is_seen_however_its_name_is_written() {
     assert!(!asked(&other, &[]), "another name");
     assert!(!asked(&world.root(), &[]), "no repository");
     assert!(
-        !tracks(&other, ".envai", env(&[("PATH", "/nowhere")])),
-        "no git"
+        tracks(&other, ".envai", env(&[("PATH", "/nowhere")])).is_err(),
+        "no git in a repository is not a no"
     );
 }
 
