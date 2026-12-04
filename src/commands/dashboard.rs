@@ -39,7 +39,7 @@ pub fn run(app: &App) -> Result<()> {
     board.newer = upgrade::known(app);
     board.ides = ide::lacking(app);
     board.codeglance = glance(app, &board.profiles);
-    board.missing = missing();
+    board.missing = missing(app.home());
     let newer = upgrade::watch(app);
     let mut installed = upgrade::this_one();
     let mut deadlines = Deadlines::start();
@@ -118,7 +118,7 @@ fn session(
         board.reload(profiles.list, here);
         board.ides = ide::lacking(app);
         board.codeglance = glance(app, &board.profiles);
-        board.missing = missing();
+        board.missing = missing(app.home());
         looked = None;
         board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
@@ -156,12 +156,13 @@ fn takes_terminal(action: &Action) -> bool {
     )
 }
 
-/// The agents whose own command is not on the `PATH`.
-fn missing() -> BTreeSet<AgentKind> {
+/// The agents whose own command is neither on the `PATH` nor where their
+/// installer puts it.
+fn missing(home: &Path) -> BTreeSet<AgentKind> {
     let path = std::env::var_os("PATH");
     let lacking = AgentKind::ALL.into_iter();
     lacking
-        .filter(|kind| !kind.is_installed(path.clone()))
+        .filter(|kind| !kind.is_installed(path.clone(), home))
         .collect()
 }
 
@@ -290,7 +291,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         Action::Codeglance(home, on) => codeglance::switch(app, home, *on),
         Action::InstallAgent(kind) => {
             let agent = kind.agent();
-            if let Err(error) = agent.getting().run(std::env::var_os("PATH"), &[]) {
+            if let Err(error) = agent.getting().run(std::env::var_os("PATH"), app.home()) {
                 wait_for_enter()?;
                 return Err(error);
             }

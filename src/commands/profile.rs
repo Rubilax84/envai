@@ -111,6 +111,13 @@ fn usual(profiles: &Profiles, agent: AgentKind) -> Option<&Profile> {
 
 pub fn add(app: &App, args: AddArgs) -> Result<()> {
     if !args.agent.agent().is_managed() {
+        let agent = args.agent.agent();
+        if agent.home_var().is_none() {
+            bail!(
+                "{} keeps one login for the whole computer, so it has its usual profile alone",
+                agent.title()
+            )
+        }
         if args.base.is_some() {
             bail!("a base is for Claude profiles for now")
         }

@@ -1909,23 +1909,26 @@ fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
         board
     };
     for key in [Enter, Char('l'), Char('a')] {
-        let mut board = lacking("work", AgentKind::Gemini);
+        let mut board = lacking("work", AgentKind::Antigravity);
         assert_eq!(board.press(key), None, "{key:?}");
-        assert_eq!(board.mode, Mode::Offer(Offer::Agent(AgentKind::Gemini)));
+        assert_eq!(
+            board.mode,
+            Mode::Offer(Offer::Agent(AgentKind::Antigravity))
+        );
         let shown = screen(&board, 100, 24);
         for part in [
-            "Install Gemini?",
+            "Install Antigravity?",
             "not installed on this Mac",
-            "It runs: npm install -g @google/gemini-cli",
+            "It runs: curl -fsSL https://antigravity.google/cli/install.sh | bash",
             "y install",
         ] {
             assert!(shown.contains(part), "{part}\n{shown}");
         }
         assert_eq!(
             board.press(Char('y')),
-            Some(Action::InstallAgent(AgentKind::Gemini))
+            Some(Action::InstallAgent(AgentKind::Antigravity))
         );
-        let mut cancelled = lacking("work", AgentKind::Gemini);
+        let mut cancelled = lacking("work", AgentKind::Antigravity);
         cancelled.press(key);
         assert_eq!(cancelled.press(Esc), None);
         assert_eq!(cancelled.mode, Mode::Browse);
@@ -1952,7 +1955,7 @@ fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
     );
     for name in ["work", "main"] {
         let mut there = on(name);
-        there.missing = [AgentKind::Gemini].into();
+        there.missing = [AgentKind::Antigravity].into();
         let opened = there.press(Enter);
         assert_eq!(
             opened,

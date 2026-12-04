@@ -60,7 +60,7 @@ impl App {
     /// The profile of `agent` the terminal names, as direnv does.
     pub fn named_by(&self, agent: AgentKind) -> Option<PathBuf> {
         let agent = agent.agent();
-        std::env::var_os(agent.home_var())
+        std::env::var_os(agent.home_var()?)
             .filter(|dir| !dir.is_empty())
             .map(|dir| agent.named_profile(PathBuf::from(dir), self.home()))
     }

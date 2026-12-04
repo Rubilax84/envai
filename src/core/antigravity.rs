@@ -1,0 +1,145 @@
+//! What is particular to Google's Antigravity CLI, `agy`: it keeps everything
+//! in `~/.gemini/antigravity-cli`, which no variable moves, the MCP servers of
+//! every folder in `~/.gemini/config/mcp_config.json`, and its Google login in
+//! one Keychain entry for the whole Mac. So it has its usual profile alone: a
+//! second would share the first one's login.
+
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use anyhow::Result;
+
+use super::agent::{Account, Beside, Home, Installable, McpHost, Outside};
+use super::identity::{self, Identity, Keychain, Logins};
+use super::programs::Getting;
+use super::servers;
+
+pub const COMMAND: &str = "agy";
+const USUAL_DIR: &str = ".gemini/antigravity-cli";
+/// The MCP servers of every folder, which Antigravity's other tools read too.
+pub const MCP_CONFIG: &str = ".gemini/config/mcp_config.json";
+/// The Keychain entry its Google login lies in.
+pub const KEYCHAIN_SERVICE: &str = "gemini";
+pub const KEYCHAIN_ACCOUNT: &str = "antigravity";
+/// What Antigravity leaves in a folder it has worked from.
+const MARKS: [&str; 4] = [
+    "settings.json",
+    "installation_id",
+    "history.jsonl",
+    "conversations",
+];
+const BY_GOOGLE: &str = "Google account";
+/// Its own installer, fetched from Google, which puts `agy` in `~/.local/bin`.
+pub const GETTING: Getting = Getting {
+    command: &["curl", "-fsSL", "https://antigravity.google/cli/install.sh"],
+    piped_to: Some("bash"),
+    installer_from: "https://curl.se",
+    lands_in: Some(".local/bin"),
+};
+
+pub fn usual_profile(home: &Path) -> PathBuf {
+    home.join(USUAL_DIR)
+}
+
+/// Whether the Keychain holds its login; the login itself is never read.
+fn login(logins: &dyn Logins) -> identity::Login {
+    logins.find(KEYCHAIN_SERVICE, Some(KEYCHAIN_ACCOUNT))
+}
+
+/// How it is signed in, where it is: only with a Google account is it kept.
+pub fn signed_in_with(login: identity::Login) -> Option<String> {
+    (login == identity::Login::Held).then(|| BY_GOOGLE.into())
+}
+
+pub struct Antigravity;
+
+impl Home for Antigravity {
+    fn command(&self) -> &'static str {
+        COMMAND
+    }
+
+    fn title(&self) -> &'static str {
+        "Antigravity"
+    }
+
+    fn is_managed(&self) -> bool {
+        false
+    }
+
+    fn keychain_name(&self) -> &'static str {
+        KEYCHAIN_SERVICE
+    }
+
+    fn home_var(&self) -> Option<&'static str> {
+        None
+    }
+
+    fn usual_profile(&self, home: &Path) -> PathBuf {
+        usual_profile(home)
+    }
+
+    fn beside(&self) -> Option<Beside> {
+        None
+    }
+
+    fn is_profile(&self, dir: &Path) -> bool {
+        MARKS.iter().any(|mark| dir.join(mark).exists())
+    }
+
+    fn usual_name(&self) -> &'static str {
+        "antigravity"
+    }
+
+    /// Somebody who never ran Antigravity has nothing of it to see.
+    fn has_usual(&self, home: &Path) -> bool {
+        self.is_profile(&usual_profile(home))
+    }
+}
+
+impl Outside for Antigravity {
+    /// There is no profile but the usual one to start it in.
+    fn started(&self, program: &OsStr, _: Option<&Path>, cwd: &Path) -> Command {
+        let mut agy = Command::new(program);
+        agy.current_dir(cwd);
+        agy
+    }
+
+    fn how_signed_in(&self, _: &Path, home: &Path) -> Result<Option<String>> {
+        Ok(signed_in_with(login(&Keychain { home })))
+    }
+}
+
+/// Who signed in is written only inside the login, which envai never reads:
+/// that there is one is all it tells.
+impl Account for Antigravity {
+    fn identity(&self, _: &Path, _: &Path, logins: &dyn Logins) -> Identity {
+        Identity {
+            login: login(logins),
+            ..Default::default()
+        }
+    }
+}
+
+impl Installable for Antigravity {
+    fn getting(&self) -> Getting {
+        GETTING
+    }
+}
+
+/// Its servers are those of every folder, kept outside its own.
+impl McpHost for Antigravity {
+    fn lists_server(&self, _: &Path, home: &Path, name: &str) -> bool {
+        servers::named_in(&home.join(MCP_CONFIG), name)
+    }
+
+    fn add_server(&self, name: &str, command: &[String]) -> Vec<String> {
+        let mut args: Vec<String> = ["mcp", "add", name, "--"].map(Into::into).into();
+        args.extend_from_slice(command);
+        args
+    }
+
+    fn remove_server(&self, name: &str) -> Vec<String> {
+        ["mcp", "remove", name].map(Into::into).into()
+    }
+}

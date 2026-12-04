@@ -5,7 +5,7 @@
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
 
@@ -14,8 +14,14 @@ use anyhow::{Context, Result, bail};
 pub struct Getting {
     /// The command that installs it, the installer first.
     pub command: &'static [&'static str],
+    /// The program given what the command prints, as an install script is
+    /// given to a shell. The two are joined by a pipe, never by a shell.
+    pub piped_to: Option<&'static str>,
     /// Where the installer comes from where it is not here either.
     pub installer_from: &'static str,
+    /// Where under the home folder it puts the program, where that is not
+    /// on `PATH` until a terminal reads its profile again.
+    pub lands_in: Option<&'static str>,
 }
 
 /// Node's package manager, which installs the agents.
@@ -24,30 +30,68 @@ pub const NODE: &str = "https://nodejs.org";
 impl Getting {
     /// The command as a person would type it.
     pub fn line(&self) -> String {
-        self.command.join(" ")
+        let command = self.command.join(" ");
+        match self.piped_to {
+            Some(shell) => format!("{command} | {shell}"),
+            None => command,
+        }
+    }
+
+    /// Where else than on `PATH` the installer and what it installs are.
+    pub fn also(&self, home: &Path) -> Vec<PathBuf> {
+        self.lands_in.iter().map(|dir| home.join(dir)).collect()
     }
 
     /// Installs it, the installer showing its progress at the terminal. The
-    /// installer is looked for on `path` (the `PATH` variable), then in `also`.
-    pub fn run(&self, path: Option<OsString>, also: &[PathBuf]) -> Result<()> {
+    /// installer is looked for on `path` (the `PATH` variable), then where
+    /// it installs under `home`.
+    pub fn run(&self, path: Option<OsString>, home: &Path) -> Result<()> {
+        let also = self.also(home);
         let installer = self.command[0];
-        let found = find(installer, path, also).with_context(|| {
-            format!(
-                "{installer} is not here: get it from {}, then run: {}",
-                self.installer_from,
-                self.line()
-            )
-        })?;
-        let status = Command::new(found)
-            .args(&self.command[1..])
-            .status()
+        let found = |name: &str| {
+            find(name, path.clone(), &also).with_context(|| {
+                format!(
+                    "{name} is not here: get it from {}, then run: {}",
+                    self.installer_from,
+                    self.line()
+                )
+            })
+        };
+        let mut command = Command::new(found(installer)?);
+        command.args(&self.command[1..]);
+        let what = self.command.last().copied().unwrap_or_default();
+        let Some(shell) = self.piped_to else {
+            if !started(&mut command, installer)?.success() {
+                bail!("{installer} did not install {what}")
+            }
+            return Ok(());
+        };
+        let shell_program = found(shell)?;
+        let mut fetching = command
+            .stdout(Stdio::piped())
+            .spawn()
             .with_context(|| format!("cannot start {installer}"))?;
-        if !status.success() {
-            let what = self.command.last().copied().unwrap_or_default();
-            bail!("{installer} did not install {what}")
+        let script = fetching.stdout.take().context("no script came")?;
+        let ran = started(Command::new(shell_program).stdin(script), shell);
+        let fetched = fetching
+            .wait()
+            .with_context(|| format!("cannot start {installer}"))?;
+        let ran = ran?;
+        if !fetched.success() {
+            bail!("{installer} could not fetch {what}")
+        }
+        if !ran.success() {
+            bail!("the installer from {what} did not finish")
         }
         Ok(())
     }
+}
+
+/// The status `command`, named `name`, ends with.
+fn started(command: &mut Command, name: &str) -> Result<std::process::ExitStatus> {
+    command
+        .status()
+        .with_context(|| format!("cannot start {name}"))
 }
 
 /// The program `name` on `path`, or in one of `also`: the first file there

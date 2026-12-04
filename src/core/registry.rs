@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Error, Result, bail};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use super::agent::AgentKind;
 use super::config::NestConfig;
@@ -264,6 +265,29 @@ impl Registry {
     }
 }
 
+/// Agents an older envai kept profiles of and this one no longer does: what
+/// was said of them is let go, not read as said by a newer envai. Their
+/// folders stay where they are.
+const RETIRED: [&str; 1] = ["gemini"];
+
+/// The registry as written, without what it said of the retired agents.
+/// Anything not shaped as a registry is left for reading to refuse.
+fn without_retired(mut written: Value) -> Value {
+    let Some(top) = written.as_object_mut() else {
+        return written;
+    };
+    let retired = |agent: Option<&str>| agent.is_some_and(|agent| RETIRED.contains(&agent));
+    for list in ["nests", "profiles"] {
+        if let Some(records) = top.get_mut(list).and_then(Value::as_object_mut) {
+            records.retain(|_, record| !retired(record.get("agent").and_then(Value::as_str)));
+        }
+    }
+    if let Some(agents) = top.get_mut("agents").and_then(Value::as_object_mut) {
+        agents.retain(|agent, _| !retired(Some(agent)));
+    }
+    written
+}
+
 pub struct RegistryStore {
     file: PathBuf,
 }
@@ -275,7 +299,10 @@ impl RegistryStore {
 
     pub fn load(&self) -> Result<Registry> {
         match fs::read(&self.file) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|error| self.unread(error)),
+            Ok(bytes) => serde_json::from_slice(&bytes)
+                .map(without_retired)
+                .and_then(serde_json::from_value)
+                .map_err(|error| self.unread(error)),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(Registry::default()),
             Err(error) if error.kind() == ErrorKind::PermissionDenied => bail!(
                 "envai may not read its list from here. A Claude that is confined may not: \

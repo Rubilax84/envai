@@ -10,7 +10,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
 
-use super::agent::{Account, Home, Installable, McpHost, Outside};
+use super::agent::{Account, Beside, Home, Installable, McpHost, Outside, SignsIn};
 use super::identity::{Identity, Login, Logins};
 use super::programs::{self, Getting};
 use super::text::printable;
@@ -36,9 +36,10 @@ pub const ASK: [&str; 2] = ["login", "status"];
 /// The longest way of signing in that is repeated as Codex says it.
 const SAID_AT_MOST: usize = 32;
 
-/// Codex at work in `profile`, or as it is without envai where there is none.
-pub fn command(profile: Option<&Path>, cwd: &Path) -> Command {
-    let mut codex = Command::new(OsStr::new(Codex.command()));
+/// Codex, started by `program`, at work in `profile`, or as it is without
+/// envai where there is none.
+pub fn command(program: &OsStr, profile: Option<&Path>, cwd: &Path) -> Command {
+    let mut codex = Command::new(program);
     codex.current_dir(cwd).env_remove(HOME_VAR);
     if let Some(profile) = profile {
         codex.env(HOME_VAR, profile);
@@ -94,16 +95,19 @@ impl Home for Codex {
         KEYCHAIN_SERVICE
     }
 
-    fn home_var(&self) -> &'static str {
-        HOME_VAR
+    fn home_var(&self) -> Option<&'static str> {
+        Some(HOME_VAR)
     }
 
     fn usual_profile(&self, home: &Path) -> PathBuf {
         usual_profile(home)
     }
 
-    fn profile_prefix(&self) -> &'static str {
-        PROFILE_PREFIX
+    fn beside(&self) -> Option<Beside> {
+        Some(Beside {
+            prefix: PROFILE_PREFIX,
+            kept: "codex-",
+        })
     }
 
     fn is_profile(&self, dir: &Path) -> bool {
@@ -114,10 +118,6 @@ impl Home for Codex {
         "codex"
     }
 
-    fn kept_prefix(&self) -> &'static str {
-        "codex-"
-    }
-
     /// Somebody who never ran Codex has nothing of it to see.
     fn has_usual(&self, home: &Path) -> bool {
         self.is_profile(&usual_profile(home))
@@ -125,10 +125,19 @@ impl Home for Codex {
 }
 
 impl Outside for Codex {
-    fn started(&self, profile: Option<&Path>, cwd: &Path) -> Command {
-        command(profile, cwd)
+    fn started(&self, program: &OsStr, profile: Option<&Path>, cwd: &Path) -> Command {
+        command(program, profile, cwd)
     }
 
+    fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>> {
+        let said = self.at_work(profile, home, home).args(ASK).output();
+        let said = said.context("cannot start Codex")?;
+        let text = [said.stdout, said.stderr].concat();
+        Ok(said_login(&String::from_utf8_lossy(&text)))
+    }
+}
+
+impl SignsIn for Codex {
     /// Asked from the home folder, where no project's settings are read.
     fn sign_in(&self, profile: &Path, home: &Path) -> Result<bool> {
         let signed_in = self.at_work(profile, home, home).arg("login").status();
@@ -141,13 +150,6 @@ impl Outside for Codex {
             bail!("Codex did not sign out")
         }
         Ok(())
-    }
-
-    fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>> {
-        let said = self.at_work(profile, home, home).args(ASK).output();
-        let said = said.context("cannot start Codex")?;
-        let text = [said.stdout, said.stderr].concat();
-        Ok(said_login(&String::from_utf8_lossy(&text)))
     }
 }
 
@@ -170,7 +172,9 @@ impl Installable for Codex {
     fn getting(&self) -> Getting {
         Getting {
             command: &["npm", "install", "-g", "@openai/codex"],
+            piped_to: None,
             installer_from: programs::NODE,
+            lands_in: None,
         }
     }
 }

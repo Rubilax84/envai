@@ -73,15 +73,20 @@ pub(super) fn draw(offer: &Offer, frame: &mut Frame, body: Rect) {
         .border_style(Style::new().fg(straw()))
         .padding(Padding::horizontal(1))
         .title(Line::from(title).bold());
+    let runs = format!("It runs: {}", getting.line());
+    // The command is copied from here: as wide as it, where the screen is.
+    let wide = u16::try_from(runs.chars().count()).unwrap_or(u16::MAX);
     let text = vec![
         Line::raw(means),
         Line::raw(""),
-        Line::raw(format!("It runs: {}", getting.line())).dim(),
+        Line::raw(runs).dim(),
         Line::raw(""),
         Line::from(HINT.dim()),
     ];
     let text = Paragraph::new(text).wrap(Wrap { trim: true });
-    let width = WIDTH.min(body.width.saturating_sub(2));
+    let width = WIDTH
+        .max(wide.saturating_add(AROUND))
+        .min(body.width.saturating_sub(2));
     let lines = text.line_count(width.saturating_sub(AROUND)) as u16;
     let area = centred(body, width, lines.saturating_add(BORDERS).min(body.height));
     frame.render_widget(Clear, area);

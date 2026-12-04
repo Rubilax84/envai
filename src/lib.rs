@@ -1,4 +1,4 @@
-//! envai: which Claude Code, Codex or Gemini CLI works in which folder,
+//! envai: which Claude Code, Codex or Antigravity CLI works in which folder,
 //! each login kept apart.
 //!
 //! `core` knows nothing of the terminal; `ui` draws and decides nothing;

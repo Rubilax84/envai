@@ -254,8 +254,8 @@ fn each_agent_is_told_its_own_way_and_read_where_it_keeps_its_servers() {
                 "mcp remove codeglance"
             ),
             (
-                "mcp add --scope user codeglance /b/codeglance serve",
-                "mcp remove --scope user codeglance"
+                "mcp add codeglance -- /b/codeglance serve",
+                "mcp remove codeglance"
             ),
         ]
         .map(|(add, remove)| (add.to_owned(), remove.to_owned()))
@@ -278,11 +278,10 @@ fn each_agent_is_told_its_own_way_and_read_where_it_keeps_its_servers() {
         ),
         (AgentKind::Claude, ".claude", ".claude.json"),
         (
-            AgentKind::Gemini,
-            ".gemini-work",
-            ".gemini-work/.gemini/settings.json",
+            AgentKind::Antigravity,
+            ".gemini/antigravity-cli",
+            ".gemini/config/mcp_config.json",
         ),
-        (AgentKind::Gemini, ".gemini", ".gemini/settings.json"),
     ] {
         assert!(!listed(kind, profile), "{file}: nothing yet");
         world.write(file, "{broken");
@@ -355,37 +354,109 @@ fn a_path_the_shell_would_misread_is_quoted_and_still_known() {
 }
 
 #[test]
-fn every_agent_is_installed_by_npm_and_known_by_its_own_command() {
+fn every_agent_is_installed_its_own_way_and_found_where_it_lands() {
     let lines = AgentKind::ALL.map(|kind| kind.agent().getting().line());
     assert_eq!(
         lines,
         [
             "npm install -g @anthropic-ai/claude-code",
             "npm install -g @openai/codex",
-            "npm install -g @google/gemini-cli"
+            "curl -fsSL https://antigravity.google/cli/install.sh | bash"
         ]
     );
     let world = World::new();
+    let home = &world.home;
     let path = || joined(&world, &["bin"]);
-    assert!(!AgentKind::Gemini.is_installed(path()));
-    program_at(&world, "bin/gemini", 0o755);
-    assert!(AgentKind::Gemini.is_installed(path()));
-    assert!(!AgentKind::Codex.is_installed(path()));
-    assert!(!AgentKind::Codex.is_installed(None));
-    let npm = AgentKind::Codex.agent().getting();
-    let none = npm.run(path(), &[]).unwrap_err().to_string();
+    let agy = AgentKind::Antigravity;
+    assert!(!agy.is_installed(path(), home));
+    program_at(&world, ".local/bin/agy", 0o755);
+    assert!(agy.is_installed(None, home), "where its installer puts it");
+    program_at(&world, ".local/bin/codex", 0o755);
+    assert!(
+        !AgentKind::Codex.is_installed(path(), home),
+        "npm puts it on PATH"
+    );
+    program_at(&world, "bin/codex", 0o755);
+    assert!(AgentKind::Codex.is_installed(path(), home));
+    assert!(!AgentKind::Codex.is_installed(None, home));
+    let npm = AgentKind::Claude.agent().getting();
+    let none = npm.run(path(), home).unwrap_err().to_string();
     assert_eq!(
         none,
-        "npm is not here: get it from https://nodejs.org, then run: npm install -g @openai/codex"
+        "npm is not here: get it from https://nodejs.org, then run: \
+         npm install -g @anthropic-ai/claude-code"
     );
     let log = world.home.join("told");
     let fake = format!("#!/bin/sh\necho \"$*\" >> '{}'\nexit 1\n", log.display());
     let file = world.write("bin/npm", &fake);
     fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
-    let failed = npm.run(path(), &[]).unwrap_err().to_string();
-    assert_eq!(failed, "npm did not install @openai/codex");
+    let failed = npm.run(path(), home).unwrap_err().to_string();
+    assert_eq!(failed, "npm did not install @anthropic-ai/claude-code");
     assert_eq!(
         fs::read_to_string(&log).unwrap(),
-        "install -g @openai/codex\n"
+        "install -g @anthropic-ai/claude-code\n"
     );
+}
+
+/// A fake `curl` printing a script, ending with `fetched`, and a fake shell
+/// keeping what it was given, ending with `ran`.
+fn installers(world: &World, fetched: i32, ran: i32) {
+    let told = world.home.join("told");
+    let curl = format!(
+        "#!/bin/sh\necho \"$*\" > '{}'\necho 'the script'\nexit {fetched}\n",
+        told.display()
+    );
+    let given = world.home.join("given");
+    let shell = format!("#!/bin/sh\ncat > '{}'\nexit {ran}\n", given.display());
+    for (name, text) in [("bin/curl", curl), ("bin/bash", shell)] {
+        let file = world.write(name, &text);
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
+#[test]
+fn an_install_script_is_given_to_its_shell_by_a_pipe() {
+    let world = World::new();
+    let home = &world.home;
+    let path = || joined(&world, &["bin"]);
+    let script = AgentKind::Antigravity.agent().getting();
+    let url = "https://antigravity.google/cli/install.sh";
+    let fails = || script.run(path(), home).unwrap_err().to_string();
+    let line = format!("curl -fsSL {url} | bash");
+    assert_eq!(
+        fails(),
+        format!("curl is not here: get it from https://curl.se, then run: {line}")
+    );
+    installers(&world, 0, 0);
+    fs::remove_file(home.join("bin/bash")).unwrap();
+    assert_eq!(
+        fails(),
+        format!("bash is not here: get it from https://curl.se, then run: {line}")
+    );
+    installers(&world, 0, 0);
+    script.run(path(), home).unwrap();
+    assert_eq!(
+        fs::read_to_string(home.join("told")).unwrap(),
+        format!("-fsSL {url}\n")
+    );
+    assert_eq!(
+        fs::read_to_string(home.join("given")).unwrap(),
+        "the script\n",
+        "the shell got the script"
+    );
+    installers(&world, 22, 0);
+    assert_eq!(fails(), format!("curl could not fetch {url}"));
+    installers(&world, 0, 1);
+    assert_eq!(fails(), format!("the installer from {url} did not finish"));
+    installers(&world, 22, 1);
+    assert_eq!(
+        fails(),
+        format!("curl could not fetch {url}"),
+        "a failed fetch is told before what the shell made of nothing"
+    );
+    installers(&world, 22, 0);
+    world.write("bin/bash", "#!/nowhere/sh\n");
+    assert_eq!(fails(), "cannot start bash", "told before the fetch");
+    world.write("bin/curl", "#!/nowhere/sh\n");
+    assert_eq!(fails(), "cannot start curl");
 }

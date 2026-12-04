@@ -1,6 +1,6 @@
 # envai
 
-Which Claude, Codex or Gemini works in which folder. Every login on your Mac,
+Which Claude, Codex or Antigravity works in which folder. Every login on your Mac,
 kept apart and seen at once, the way nvm does it for node.
 
 ```
@@ -109,29 +109,21 @@ envai starts the Codex you installed, and does no more for now: versions,
 `confine`, the base, `doctor`, the editors, groups and the history are for
 Claude profiles.
 
-## Gemini
+## Antigravity
 
-Google's Gemini CLI has profiles too. `~/.gemini` is your usual Gemini, called
-`gemini`; Antigravity's folder beside it is left alone. Gemini keeps a profile
-in a `.gemini` folder inside the one `GEMINI_CLI_HOME` names, so a profile made
-by hand is `~/.gemini-something/.gemini`, found as `gemini-something`, and
-`envai add team --agent gemini` makes one. After `envai use gemini-work` in a
-folder, typing `gemini` there starts it on that profile, without the terminal's
-`GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS` and
-`GOOGLE_CLOUD_ACCESS_TOKEN`.
+Google's Antigravity CLI, `agy`, keeps everything in
+`~/.gemini/antigravity-cli`, which nothing moves, and its Google login in one
+Keychain entry for the whole Mac. So it has its usual profile alone, called
+`antigravity`: a second one would share the first one's login, and
+`envai add --agent agy` says so. Typing `agy` starts it as it is; `envai run
+--agent agy --profile antigravity` does the same from a script. You sign in
+and out in `agy` itself (`/login`, `/logout`); `status`, `list` and the
+dashboard tell whether the Keychain holds its login, which envai never reads.
+Its MCP servers are those of every folder, in `~/.gemini/config/mcp_config.json`.
 
-Gemini keeps a Google login in the profile, but the API key you type to it in the
-Keychain, under one name for every profile. envai has it keep that key in the
-profile instead, in `gemini-credentials.json`. Gemini encrypts that file with a key
-made from the Mac's name and yours, so it is guarded as its Google login is: by
-the file being yours alone.
-
-Gemini has no command to sign in: `envai login` starts it in the profile's own
-folder, where it asks how to sign in, and you leave it with `/quit`. `logout`
-removes the login and the key from the profile; `status`, `list` and the
-dashboard tell a Google account, with its address, or an API key, from which
-files are there. Sessions at work are not shown yet: Gemini holds none of its
-files open while it runs. Folders you trusted are trusted again in each profile.
+Gemini CLI was here before: Google no longer signs in individuals to it and
+sends them to Antigravity. envai lets its profiles go: a list that names them
+is read without them, and their folders stay where they are.
 
 ## Commands
 
@@ -145,10 +137,13 @@ not start in the home folder, which holds everything else, nor where it could
 let itself out: among envai's own files or in a profile.
 
 An agent this Mac lacks is offered, not failed on: Enter, `l` or `a` on a
-profile whose Claude, Codex or Gemini is not installed says so and offers to
-install it with npm (`npm install -g @anthropic-ai/claude-code`,
-`@openai/codex`, `@google/gemini-cli`), and the commands say the same where
-they would start it. envai brings the Claude of its own profiles itself; only
+profile whose Claude, Codex or Antigravity is not installed says so and offers
+to install it its own way: Claude and Codex with npm (`npm install -g
+@anthropic-ai/claude-code`, `@openai/codex`), Antigravity with Google's
+installer (`curl -fsSL https://antigravity.google/cli/install.sh | bash`,
+shown whole before it runs). The commands say the same where they would start
+it, and an agent installed into `~/.local/bin` starts before a new terminal
+has it on `PATH`. envai brings the Claude of its own profiles itself; only
 the usual one is the `claude` you install.
 
 | Command | What it does |
@@ -175,7 +170,7 @@ the usual one is the `claude` you install.
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `doctor [profile]` | check that it works and nothing else can use it |
 | `rm [profile]` | sign out and move it to the Trash |
-| `run -- <args>` | run the folder's Claude; or just `claude`. `--agent codex` or `--agent gemini` for theirs |
+| `run -- <args>` | run the folder's Claude; or just `claude`. `--agent codex` or `--agent agy` for theirs |
 
 Without a name, a command speaks of the profile that `current` names; `logout`
 and `rm` only of one that envai itself was told. `init` and
@@ -204,7 +199,7 @@ session may read the profile's login but not change it. The login is kept in a
 file only you can read, as Claude's own is, and `--logout` forgets it on this
 Mac; it stays valid on GitHub until you revoke it there.
 
-Any profile's agent, Claude, Codex or Gemini, can have
+Any profile's agent, Claude, Codex or Antigravity, can have
 [codeglance](https://gitlab.com/dryaglin.andrei/codeglance): a map of the code,
 so the agent reads the lines it needs instead of whole files, and a board the
 agents working in one folder share: who is there, which files each is
@@ -212,7 +207,7 @@ changing, and notes for each other. Press `a` on a profile in the dashboard, or
 run `envai codeglance on work`. Where codeglance is not installed, envai says
 what it is and offers to build it with `cargo install --locked codeglance`.
 envai adds it with the agent's own command (`claude mcp add`, `codex mcp add`,
-`gemini mcp add`), so it is there from the profile's next session. A Claude
+`agy mcp add`), so it is there from the profile's next session. A Claude
 profile also gets codeglance's entries in its `settings.json`, which bring the
 board's news into the conversation, and a confined Claude that takes only the
 MCP servers it names gets codeglance among them. `off` takes all of it out and
@@ -369,7 +364,7 @@ profile gets no files.
 
 envai separates accounts and instructions. It is not a wall against you
 or against other programs: anyone who runs as your user can set
-`CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `GEMINI_CLI_HOME` by hand and use the login elsewhere. `confine` leans on
+`CLAUDE_CONFIG_DIR` or `CODEX_HOME` by hand and use the login elsewhere. `confine` leans on
 Claude Code's own limits and its sandbox, and is as strong as they are.
 MCP servers run outside it, so do the programs that plugins, or a project you
 trusted, name as hooks: `allow-mcp` chooses the servers, the hooks are chosen by
@@ -403,9 +398,10 @@ Homebrew, with the checksum published beside the program.
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
 `src/commands` joins them. What is particular to Claude Code is in
 `src/core/claude.rs`, to Codex in `src/core/codex.rs` and, for the Codexes at
-work, `src/core/codex_live.rs`, to Gemini in `src/core/gemini.rs`; another
+work, `src/core/codex_live.rs`, to Antigravity in `src/core/antigravity.rs`; another
 assistant is another such file behind the traits of `src/core/agent.rs`. What
-envai does with one it only starts, it asks of the `Outside` trait. Where
+envai does with one it only starts, it asks of the `Outside` trait, and of
+`SignsIn` where envai may sign its profiles in and out. Where
 Claude comes from, whether a binary is genuine and whether a login exists are
 traits (`ReleaseSource`, `SignatureCheck`, `Logins`, `Codexes`), so the tests
 download nothing and ask no Keychain. A new `doctor` check is one function in the list.

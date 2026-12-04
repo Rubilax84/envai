@@ -3,6 +3,7 @@
 //! script in place of Codex.
 mod support;
 
+use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
@@ -309,14 +310,14 @@ fn only_claude_is_asked_when_its_login_ends() {
 fn codex_starts_on_its_profile_and_without_the_logins_outside() {
     let world = World::new();
     let profile = world.home.join(".codex-work");
-    let moved = command(Some(&profile), &world.root());
+    let moved = command(OsStr::new("codex"), Some(&profile), &world.root());
     let envs: Vec<_> = moved.get_envs().collect();
     assert!(envs.contains(&("CODEX_HOME".as_ref(), Some(profile.as_os_str()))));
     for name in ["CODEX_API_KEY", "OPENAI_API_KEY"] {
         assert!(envs.contains(&(name.as_ref(), None)), "{name}");
     }
     assert_eq!(moved.get_current_dir(), Some(world.root().as_path()));
-    let usual = command(None, &world.home);
+    let usual = command(OsStr::new("codex"), None, &world.home);
     let envs: Vec<_> = usual.get_envs().collect();
     assert_eq!(
         envs,
@@ -699,7 +700,7 @@ fn what_envai_does_for_claude_alone_is_refused_for_codex() {
     assert!(cli.registry().profiles.is_empty());
     let said = cli.fails(&app, &["add", "x", "--agent", "aider"]);
     assert!(
-        said.contains("there is no agent 'aider'. Agents: claude, codex, gemini"),
+        said.contains("there is no agent 'aider'. Agents: claude, codex, agy"),
         "{said}"
     );
 }

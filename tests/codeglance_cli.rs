@@ -18,7 +18,7 @@ use support::*;
 /// profile; a file `refuse` makes them fail.
 const FAKE_AGENT: &str = r#"#!/bin/sh
 name="$(basename "$0")"
-echo "$name|${CODEX_HOME-}${GEMINI_CLI_HOME-}${CLAUDE_CONFIG_DIR-}|$*" >> "$HOME/calls"
+echo "$name|${CODEX_HOME-}${CLAUDE_CONFIG_DIR-}|$*" >> "$HOME/calls"
 if [ -f "$HOME/refuse" ]; then echo "no, not now" >&2; exit 3; fi
 "#;
 
@@ -45,12 +45,12 @@ struct Cli {
 impl Cli {
     fn new() -> Self {
         let world = World::new();
-        for agent in ["codex", "gemini", "claude"] {
+        for agent in ["codex", "agy", "claude"] {
             let file = world.write(&format!("usual/{agent}"), FAKE_AGENT);
             fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
         }
         world.write(".codex-work/config.toml", "");
-        world.write(".gemini-work/.gemini/settings.json", "{}");
+        world.write(".gemini/antigravity-cli/settings.json", "{}");
         world.write(".claude.json", "{}");
         fs::create_dir_all(world.home.join(".claude")).unwrap();
         Self { world }
@@ -191,12 +191,10 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
         ["codex|~/.codex-work|mcp remove codeglance"]
     );
 
-    cli.ok(&["on", "gemini-work"]);
+    cli.ok(&["on", "antigravity"]);
     assert_eq!(
         cli.calls(&home),
-        [format!(
-            "gemini|~/.gemini-work|mcp add --scope user codeglance {program} serve"
-        )]
+        [format!("agy||mcp add codeglance -- {program} serve")]
     );
     cli.world.write(".codex-work/config.toml", "");
     fs::remove_file(home.join("usual/codex")).unwrap();
@@ -207,9 +205,12 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
     );
     assert_eq!(cli.calls(&home), Vec::<String>::new());
     fs::write(home.join("refuse"), "").unwrap();
-    let failed = cli.fails(&["on", "gemini-work"]);
+    let failed = cli.fails(&["on", "antigravity"]);
     assert!(failed.contains("said: no, not now"), "{failed}");
-    assert!(!cli.file(".gemini-work/settings.json").contains("hooks"));
+    assert!(
+        !cli.file(".gemini/antigravity-cli/settings.json")
+            .contains("hooks")
+    );
 }
 
 #[test]

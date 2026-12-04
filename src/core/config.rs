@@ -250,7 +250,7 @@ fn checked_name(name: &str) -> Result<&str> {
     // folder at another login, which is the one thing this tool prevents.
     if AgentKind::ALL
         .iter()
-        .any(|kind| kind.agent().home_var() == name)
+        .any(|kind| kind.agent().home_var() == Some(name))
     {
         bail!("{name} is set by envai: it is what keeps the login in this folder")
     }

@@ -3,7 +3,7 @@
 //! rest of envai asks them rather than knowing any agent by name.
 
 use super::programs::{self, Getting};
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::str::FromStr;
@@ -12,9 +12,9 @@ use anyhow::{Error, Result, bail};
 
 use serde::{Deserialize, Serialize};
 
+use super::antigravity::Antigravity;
 use super::claude::Claude;
 use super::codex::Codex;
-use super::gemini::Gemini;
 use super::identity::{Identity, Logins};
 
 /// The agents there are, as the registry names them.
@@ -26,17 +26,17 @@ pub enum AgentKind {
     #[default]
     Claude,
     Codex,
-    Gemini,
+    Antigravity,
 }
 
 impl AgentKind {
-    pub const ALL: [AgentKind; 3] = [AgentKind::Claude, AgentKind::Codex, AgentKind::Gemini];
+    pub const ALL: [AgentKind; 3] = [AgentKind::Claude, AgentKind::Codex, AgentKind::Antigravity];
 
     pub fn agent(self) -> &'static dyn Agent {
         match self {
             Self::Claude => &Claude,
             Self::Codex => &Codex,
-            Self::Gemini => &Gemini,
+            Self::Antigravity => &Antigravity,
         }
     }
 
@@ -45,13 +45,23 @@ impl AgentKind {
         match self {
             Self::Claude => None,
             Self::Codex => Some(&Codex),
-            Self::Gemini => Some(&Gemini),
+            Self::Antigravity => Some(&Antigravity),
         }
     }
 
-    /// Whether its own command is on `path` (the `PATH` variable).
-    pub fn is_installed(self, path: Option<OsString>) -> bool {
-        programs::find(self.agent().command(), path, &[]).is_some()
+    /// How envai signs in and out an agent it only starts, where it may:
+    /// Antigravity keeps one login for the whole Mac, which is its own.
+    pub fn signs_in(self) -> Option<&'static dyn SignsIn> {
+        match self {
+            Self::Codex => Some(&Codex),
+            Self::Claude | Self::Antigravity => None,
+        }
+    }
+
+    /// Whether its own command is on `path` (the `PATH` variable), or where
+    /// its installer puts it under `home`.
+    pub fn is_installed(self, path: Option<OsString>, home: &Path) -> bool {
+        programs_of(self.agent(), path, home).is_some()
     }
 
     /// A list that knows only Claude reads as it did before there were others.
@@ -64,9 +74,10 @@ impl FromStr for AgentKind {
     type Err = Error;
 
     fn from_str(name: &str) -> Result<Self, Error> {
-        let found = Self::ALL
-            .into_iter()
-            .find(|kind| kind.agent().command() == name);
+        let found = Self::ALL.into_iter().find(|kind| {
+            let agent = kind.agent();
+            agent.command() == name || agent.title().to_lowercase() == name
+        });
         match found {
             Some(kind) => Ok(kind),
             None => {
@@ -75,6 +86,22 @@ impl FromStr for AgentKind {
             }
         }
     }
+}
+
+/// The agent's own command on `path`, or where its installer puts it.
+fn programs_of(agent: &dyn Agent, path: Option<OsString>, home: &Path) -> Option<PathBuf> {
+    programs::find(agent.command(), path, &agent.getting().also(home))
+}
+
+/// How the profiles a person makes by hand beside the usual one are named,
+/// such as `~/.claude-work`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Beside {
+    /// What their folder's name starts with in the home folder.
+    pub prefix: &'static str,
+    /// What of the prefix the profile's name keeps, so that two agents'
+    /// `-work` are told apart.
+    pub kept: &'static str,
 }
 
 /// Where an agent keeps a profile and how a person starts it.
@@ -86,20 +113,17 @@ pub trait Home: Sync {
     /// Whether envai installs it, walls it in and gives it a base, or only
     /// starts the one the person has in the profile they chose.
     fn is_managed(&self) -> bool;
-    /// The variable that moves everything it keeps into a profile.
-    fn home_var(&self) -> &'static str;
+    /// The variable that moves everything it keeps into a profile. An agent
+    /// without one has its usual profile alone.
+    fn home_var(&self) -> Option<&'static str>;
     /// The profile it takes when nothing is said.
     fn usual_profile(&self, home: &Path) -> PathBuf;
-    /// How a profile made by hand is named in the home folder, before its
-    /// own name.
-    fn profile_prefix(&self) -> &'static str;
+    /// How profiles made by hand are named, where it keeps any.
+    fn beside(&self) -> Option<Beside>;
     /// A folder it has kept a profile in.
     fn is_profile(&self, dir: &Path) -> bool;
     /// What its own profile is called.
     fn usual_name(&self) -> &'static str;
-    /// What of the prefix a profile made by hand keeps in its name, so that
-    /// two agents' `-work` are told apart.
-    fn kept_prefix(&self) -> &'static str;
     /// Whether its own profile is shown, as there is nothing in it yet.
     fn has_usual(&self, home: &Path) -> bool;
     /// What its logins are called in Keychain Access.
@@ -134,10 +158,28 @@ pub trait Agent: Home + Account + McpHost + Installable {}
 
 /// An agent envai only starts: signing in and out is the agent's own, and
 /// envai asks it rather than knowing how.
-pub trait Outside: Home {
-    /// The agent at work in `cwd`: in `profile`, or as it is without envai
-    /// where there is none.
-    fn started(&self, profile: Option<&Path>, cwd: &Path) -> Command;
+pub trait Outside: Home + Installable {
+    /// `program`, the agent's own, at work in `cwd`: in `profile`, or as it
+    /// is without envai where there is none.
+    fn started(&self, program: &OsStr, profile: Option<&Path>, cwd: &Path) -> Command;
+    /// How the profile is signed in, never the login itself.
+    fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>>;
+
+    /// The agent in `profile`; the usual one is the agent as it is. It is
+    /// found where its installer puts it too, which a terminal opened before
+    /// the install may not have on `PATH`.
+    fn at_work(&self, profile: &Path, home: &Path, cwd: &Path) -> Command {
+        let moved = profile != self.usual_profile(home);
+        let also = self.getting().also(home);
+        let program = programs::find(self.command(), std::env::var_os("PATH"), &also);
+        let program = program.map_or_else(|| self.command().into(), PathBuf::into_os_string);
+        self.started(&program, moved.then_some(profile), cwd)
+    }
+}
+
+/// An outside agent whose profiles made by hand envai signs in and out; the
+/// usual one the agent does itself, as without envai.
+pub trait SignsIn: Outside {
     /// Signs the profile in, with the person at the terminal.
     fn sign_in(&self, profile: &Path, home: &Path) -> Result<bool>;
     /// What a person should know before signing in, where the agent
@@ -146,14 +188,6 @@ pub trait Outside: Home {
         None
     }
     fn sign_out(&self, profile: &Path, home: &Path) -> Result<()>;
-    /// How the profile is signed in, never the login itself.
-    fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>>;
-
-    /// The agent in `profile`; the usual one is the agent as it is.
-    fn at_work(&self, profile: &Path, home: &Path, cwd: &Path) -> Command {
-        let moved = profile != self.usual_profile(home);
-        self.started(moved.then_some(profile), cwd)
-    }
 }
 
 impl<T: Home + Account + McpHost + Installable> Agent for T {}

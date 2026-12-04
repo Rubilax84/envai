@@ -126,7 +126,7 @@ fn ask(app: &App, profile: &Profile, args: &[String]) -> Result<()> {
 /// from the home folder, as a login is: no folder's settings are read.
 fn agent_command(app: &App, profile: &Profile, args: &[String]) -> Result<Command> {
     if profile.starts_own_command() {
-        outside::ready(profile.agent)?;
+        outside::ready(profile.agent, app.home())?;
     }
     if let Some(outside) = profile.agent.outside() {
         let mut command = outside.at_work(&profile.home, app.home(), app.home());

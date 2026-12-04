@@ -211,7 +211,10 @@ fn found(kind: AgentKind, paths: &Paths, homes: &mut BTreeMap<PathBuf, (Kind, Ag
     if agent.has_usual(&paths.home) {
         homes.insert(agent.usual_profile(&paths.home), (Kind::Usual, kind));
     }
-    let prefix = agent.profile_prefix();
+    let Some(beside) = agent.beside() else {
+        return;
+    };
+    let prefix = beside.prefix;
     for dir in std::fs::read_dir(&paths.home)
         .into_iter()
         .flatten()
@@ -286,8 +289,10 @@ fn natural_name(profile: &Profile) -> String {
         .and_then(Path::file_name)
         .unwrap_or_default()
         .to_string_lossy();
-    let name = match name.strip_prefix(agent.profile_prefix()) {
-        Some(own) => format!("{}{own}", agent.kept_prefix()),
+    let beside = agent.beside();
+    let own = beside.and_then(|beside| Some((beside.kept, name.strip_prefix(beside.prefix)?)));
+    let name = match own {
+        Some((kept, own)) => format!("{kept}{own}"),
         None => name.into_owned(),
     };
     let typed: String = name

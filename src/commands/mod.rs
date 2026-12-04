@@ -34,7 +34,7 @@ use app::App;
 #[command(
     name = "envai",
     version,
-    about = "Which Claude, Codex or Gemini works in which folder: every login on this Mac, kept apart",
+    about = "Which Claude, Codex or Antigravity works in which folder: every login on this Mac, kept apart",
     after_help = "Run it without a command for the dashboard."
 )]
 pub struct Cli {
@@ -67,7 +67,7 @@ enum Verb {
     /// Show or choose the profile for everywhere else
     Default {
         profile: Option<String>,
-        /// Whose default is shown: claude, codex or gemini
+        /// Whose default is shown: claude, codex or agy
         #[arg(long, default_value = "claude")]
         agent: AgentKind,
     },
@@ -77,7 +77,7 @@ enum Verb {
     Run {
         #[arg(long)]
         profile: Option<String>,
-        /// The agent to start: claude, codex or gemini
+        /// The agent to start: claude, codex or agy
         #[arg(long, default_value = "claude")]
         agent: AgentKind,
         /// An editor started this, and the first argument is its own Claude
@@ -177,7 +177,7 @@ enum Verb {
 #[derive(Args)]
 pub struct AddArgs {
     pub name: String,
-    /// Whose profile it is: claude, codex or gemini
+    /// Whose profile it is: claude, codex or agy
     #[arg(long, default_value = "claude")]
     pub agent: AgentKind,
     /// Folder with shared skills, agents, commands, rules, CLAUDE.md and settings.json

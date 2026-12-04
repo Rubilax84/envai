@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use super::agent::{Account, Home, Installable, McpHost};
+use super::agent::{Account, Beside, Home, Installable, McpHost};
 use super::identity::{Identity, Login, Logins};
 use super::programs::{self, Getting};
 use super::servers;
@@ -138,16 +138,19 @@ impl Home for Claude {
         KEYCHAIN_SERVICE
     }
 
-    fn home_var(&self) -> &'static str {
-        CONFIG_DIR_VAR
+    fn home_var(&self) -> Option<&'static str> {
+        Some(CONFIG_DIR_VAR)
     }
 
     fn usual_profile(&self, home: &Path) -> PathBuf {
         usual_profile(home)
     }
 
-    fn profile_prefix(&self) -> &'static str {
-        PROFILE_PREFIX
+    fn beside(&self) -> Option<Beside> {
+        Some(Beside {
+            prefix: PROFILE_PREFIX,
+            kept: "",
+        })
     }
 
     fn is_profile(&self, dir: &Path) -> bool {
@@ -156,10 +159,6 @@ impl Home for Claude {
 
     fn usual_name(&self) -> &'static str {
         "main"
-    }
-
-    fn kept_prefix(&self) -> &'static str {
-        ""
     }
 
     /// Claude's own is shown before it was ever started: it is where `claude`
@@ -182,7 +181,9 @@ impl Installable for Claude {
     fn getting(&self) -> Getting {
         Getting {
             command: &["npm", "install", "-g", "@anthropic-ai/claude-code"],
+            piped_to: None,
             installer_from: programs::NODE,
+            lands_in: None,
         }
     }
 }

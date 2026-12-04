@@ -1,5 +1,5 @@
 //! What envai does with a profile of an agent it only starts, such as Codex
-//! or Gemini: starts it, signs it in and out and says how it is signed in.
+//! or Antigravity: starts it, signs it in and out and says how it is signed in.
 //! The agent keeps everything else as it is.
 
 use std::ffi::OsString;
@@ -11,21 +11,21 @@ use anyhow::{Context, Result, bail};
 use serde_json::json;
 
 use super::app::App;
-use crate::core::agent::{AgentKind, Outside};
+use crate::core::agent::{AgentKind, Outside, SignsIn};
 use crate::core::profile::{Kind, Profile};
 use crate::ui::{report, theme};
 
 /// The agent at work in `profile`, started in `cwd`, where it is installed.
 fn at_work(app: &App, agent: AgentKind, profile: &Path, cwd: &Path) -> Result<Command> {
     let outside = of(agent)?;
-    ready(agent)?;
+    ready(agent, app.home())?;
     Ok(outside.at_work(profile, app.home(), cwd))
 }
 
 /// Stops before a start that could only fail: the agent's own command is
 /// not installed, and the person is told how it is.
-pub fn ready(agent: AgentKind) -> Result<()> {
-    if agent.is_installed(std::env::var_os("PATH")) {
+pub fn ready(agent: AgentKind, home: &Path) -> Result<()> {
+    if agent.is_installed(std::env::var_os("PATH"), home) {
         return Ok(());
     }
     let agent = agent.agent();
@@ -42,6 +42,18 @@ fn of(agent: AgentKind) -> Result<&'static dyn Outside> {
         format!(
             "envai looks after {} profiles itself",
             agent.agent().title()
+        )
+    })
+}
+
+/// How envai signs the agent's profiles in and out, where it may.
+fn signing(agent: AgentKind) -> Result<&'static dyn SignsIn> {
+    agent.signs_in().with_context(|| {
+        let agent = agent.agent();
+        format!(
+            "{} keeps one login for the whole computer: sign in and out in {} itself",
+            agent.title(),
+            agent.command()
         )
     })
 }
@@ -98,11 +110,12 @@ fn refuse_usual(profile: &Profile, outside: &dyn Outside) -> Result<()> {
 pub fn login(app: &App, profile: &Profile) -> Result<()> {
     let outside = of(profile.agent)?;
     refuse_usual(profile, outside)?;
-    ready(profile.agent)?;
-    if let Some(note) = outside.before_sign_in() {
+    let signing = signing(profile.agent)?;
+    ready(profile.agent, app.home())?;
+    if let Some(note) = signing.before_sign_in() {
         println!("{note}");
     }
-    if !outside.sign_in(&profile.home, app.home())? {
+    if !signing.sign_in(&profile.home, app.home())? {
         bail!(
             "{} did not sign in. Try again with envai login {}",
             outside.title(),
@@ -118,11 +131,11 @@ pub fn login(app: &App, profile: &Profile) -> Result<()> {
 pub fn logout(app: &App, profile: &Profile) -> Result<()> {
     let outside = of(profile.agent)?;
     refuse_usual(profile, outside)?;
-    outside.sign_out(&profile.home, app.home())
+    signing(profile.agent)?.sign_out(&profile.home, app.home())
 }
 
 pub fn sign_out(app: &App, agent: AgentKind, profile: &Path) -> Result<()> {
-    of(agent)?.sign_out(profile, app.home())
+    signing(agent)?.sign_out(profile, app.home())
 }
 
 pub fn status(app: &App, profile: &Profile, json: bool) -> Result<()> {

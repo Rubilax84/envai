@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 const KEYCHAINS: &str = "Library/Keychains";
+const SECURITY: &str = "/usr/bin/security";
 
 /// Who a profile belongs to, read from what its agent wrote there. It takes
 /// no process and no network, so every profile can be shown at once.
@@ -100,7 +101,7 @@ pub struct Keychain<'a> {
 impl Logins for Keychain<'_> {
     fn find(&self, service: &str, account: Option<&str>) -> Login {
         let account = account.map(|account| ["-a", account]);
-        let found = Command::new("/usr/bin/security")
+        let found = Command::new(SECURITY)
             .args(["find-generic-password", "-s", service])
             .args(account.iter().flatten())
             .stdin(Stdio::null())

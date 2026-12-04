@@ -1578,6 +1578,42 @@ fn a_list_of_a_newer_envai_is_not_gone_on_without() {
     assert!(cli.run("w", &["ls"]).0);
 }
 
+/// Gemini's profiles were let go: a list that names them is read without
+/// them, and an agent nobody ever knew still reads as said by a newer envai.
+#[test]
+fn a_list_naming_a_retired_agent_is_read_without_it() {
+    let world = World::new();
+    let file = world.paths.registry_file();
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let store = RegistryStore::new(file.clone());
+    let written = serde_json::json!({
+        "nests": {"/n1": {"agent": "gemini"}, "/n2": {}},
+        "profiles": {"/p1": {"agent": "gemini"}, "/p2": {"agent": "codex"}},
+        "agents": {"gemini": {"default": "/p1"}, "codex": {"default": "/p2"}},
+    });
+    fs::write(&file, written.to_string()).unwrap();
+    let read = store.load().unwrap();
+    let keys = |map: Vec<&PathBuf>| map.into_iter().cloned().collect::<Vec<_>>();
+    assert_eq!(keys(read.nests.keys().collect()), [PathBuf::from("/n2")]);
+    assert_eq!(keys(read.profiles.keys().collect()), [PathBuf::from("/p2")]);
+    assert_eq!(read.agents.len(), 1);
+    for unknown in [
+        r#"{"profiles": {"/p": {"agent": "aider"}}}"#,
+        r#"{"profiles": {"/p": {"agent": 5}}}"#,
+        r#"{"agents": {"aider": {}}}"#,
+    ] {
+        fs::write(&file, unknown).unwrap();
+        let said = format!("{:#}", store.load().unwrap_err());
+        assert!(said.contains("envai upgrade"), "{unknown}: {said}");
+    }
+    for shapeless in ["null", "\"gemini\""] {
+        fs::write(&file, shapeless).unwrap();
+        assert!(store.load().is_err(), "{shapeless}");
+    }
+    fs::write(&file, "[]").unwrap();
+    let _read_as_serde_reads_it = store.load();
+}
+
 /// What a script reads stays what it was, and nobody is told who asked not to.
 #[test]
 fn a_newer_envai_is_named_beside_the_list() {

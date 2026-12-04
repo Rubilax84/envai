@@ -23,16 +23,16 @@ who is there, which files each is changing, and notes for each other.";
 /// How it is installed: from crates.io, built here.
 pub const GETTING: Getting = Getting {
     command: &["cargo", "install", "--locked", NAME],
+    piped_to: None,
     installer_from: "https://rustup.rs",
+    lands_in: Some(".cargo/bin"),
 };
-/// Where cargo puts what it installs when nothing else is said.
-const CARGO_BIN: &str = ".cargo/bin";
 /// The name envai reads the board under.
 pub const READER: &str = "envai";
 
 /// The program on `path` (the `PATH` variable), or where cargo installs it.
 pub fn program(path: Option<OsString>, home: &Path) -> Option<PathBuf> {
-    programs::find(NAME, path, &[home.join(CARGO_BIN)])
+    programs::find(NAME, path, &GETTING.also(home))
 }
 
 /// What starts its MCP server.
@@ -42,7 +42,7 @@ pub fn serve(program: &Path) -> Vec<String> {
 
 /// Installs it with cargo, found where it installs too.
 pub fn install(path: Option<OsString>, home: &Path) -> Result<()> {
-    GETTING.run(path, &[home.join(CARGO_BIN)])
+    GETTING.run(path, home)
 }
 
 /// The board of the repository at `dir`, as `program` shows it to envai.

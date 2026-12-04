@@ -1,5 +1,6 @@
 pub mod account;
 pub mod agent;
+pub mod antigravity;
 pub mod aside;
 pub mod base;
 pub mod claude;
@@ -13,7 +14,6 @@ pub mod doctor;
 pub mod doors;
 pub mod folders;
 pub mod fsutil;
-pub mod gemini;
 pub mod git;
 pub mod github;
 pub mod groups;
