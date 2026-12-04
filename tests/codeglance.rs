@@ -47,6 +47,14 @@ fn the_program_is_the_first_runnable_one_on_the_path_then_cargos() {
     );
     fs::remove_file(home.join(".cargo/bin/codeglance")).unwrap();
     assert_eq!(path(&["plain"]), None);
+    // The same folder by a path from wherever envai is: passed over.
+    let here = std::env::current_dir().unwrap();
+    let up = "../".repeat(here.components().count() - 1);
+    let first = home.join("first");
+    let relative = format!("{up}{}", first.strip_prefix("/").unwrap().display());
+    assert!(std::path::Path::new(&relative).join("codeglance").exists());
+    let given = Some(OsString::from(format!("{relative}::.")));
+    assert_eq!(codeglance::program(given, home), None);
 }
 
 #[test]
@@ -449,14 +457,24 @@ fn an_install_script_is_given_to_its_shell_by_a_pipe() {
     installers(&world, 0, 1);
     assert_eq!(fails(), format!("the installer from {url} did not finish"));
     installers(&world, 22, 1);
+    fs::remove_file(home.join("given")).unwrap();
     assert_eq!(
         fails(),
         format!("curl could not fetch {url}"),
         "a failed fetch is told before what the shell made of nothing"
     );
-    installers(&world, 22, 0);
+    assert!(!home.join("given").exists(), "half a script is never run");
+    let nothing = "#!/bin/sh\nexit 0\n";
+    fs::write(home.join("bin/curl"), nothing).unwrap();
+    assert_eq!(
+        fails(),
+        format!("curl could not fetch {url}"),
+        "nothing came"
+    );
+    assert!(!home.join("given").exists());
+    installers(&world, 0, 0);
     world.write("bin/bash", "#!/nowhere/sh\n");
-    assert_eq!(fails(), "cannot start bash", "told before the fetch");
+    assert_eq!(fails(), "cannot start bash");
     world.write("bin/curl", "#!/nowhere/sh\n");
     assert_eq!(fails(), "cannot start curl");
 }

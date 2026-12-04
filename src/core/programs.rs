@@ -3,6 +3,7 @@
 //! that is not.
 
 use std::ffi::OsString;
+use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -67,19 +68,26 @@ impl Getting {
             return Ok(());
         };
         let shell_program = found(shell)?;
-        let mut fetching = command
-            .stdout(Stdio::piped())
-            .spawn()
+        // The whole script first: a fetch cut off halfway would otherwise
+        // have the shell run the half that came.
+        let fetched = command
+            .stderr(Stdio::inherit())
+            .output()
             .with_context(|| format!("cannot start {installer}"))?;
-        let script = fetching.stdout.take().context("no script came")?;
-        let ran = started(Command::new(shell_program).stdin(script), shell);
-        let fetched = fetching
-            .wait()
-            .with_context(|| format!("cannot start {installer}"))?;
-        let ran = ran?;
-        if !fetched.success() {
+        if !fetched.status.success() || fetched.stdout.is_empty() {
             bail!("{installer} could not fetch {what}")
         }
+        let mut running = Command::new(shell_program)
+            .stdin(Stdio::piped())
+            .spawn()
+            .with_context(|| format!("cannot start {shell}"))?;
+        if let Some(mut stdin) = running.stdin.take() {
+            // A shell that ends before reading it all says so by its status.
+            let _ = stdin.write_all(&fetched.stdout);
+        }
+        let ran = running
+            .wait()
+            .with_context(|| format!("cannot start {shell}"))?;
         if !ran.success() {
             bail!("the installer from {what} did not finish")
         }
@@ -95,11 +103,13 @@ fn started(command: &mut Command, name: &str) -> Result<std::process::ExitStatus
 }
 
 /// The program `name` on `path`, or in one of `also`: the first file there
-/// that may be run.
+/// that may be run. A folder of `path` that is not a whole path (`.`, an
+/// empty entry, `bin`) is wherever envai happens to be, and is passed over.
 pub fn find(name: &str, path: Option<OsString>, also: &[PathBuf]) -> Option<PathBuf> {
     let dirs: Vec<PathBuf> =
         path.map_or_else(Vec::new, |path| std::env::split_paths(&path).collect());
     dirs.into_iter()
+        .filter(|dir| dir.is_absolute())
         .chain(also.iter().cloned())
         .map(|dir| dir.join(name))
         .find(|file| is_program(file))
