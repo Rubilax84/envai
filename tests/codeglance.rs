@@ -157,7 +157,7 @@ fn its_entries_go_on_every_event_once_beside_everything_else() {
         let mine = pre
             .iter()
             .find(|g| g["hooks"][0]["command"] == ours.as_str());
-        assert_eq!(mine.unwrap()["matcher"], "Read|Bash");
+        assert_eq!(mine.unwrap()["matcher"], "Read|Bash|mcp__.*codeglance.*");
         assert_eq!(mine.unwrap()["hooks"][0].get("timeout"), None);
         assert_eq!(hooks["SessionStart"][0]["hooks"][0]["timeout"], 60);
         assert_eq!(hooks["SessionStart"][0].get("matcher"), None);
@@ -459,4 +459,32 @@ fn an_install_script_is_given_to_its_shell_by_a_pipe() {
     assert_eq!(fails(), "cannot start bash", "told before the fetch");
     world.write("bin/curl", "#!/nowhere/sh\n");
     assert_eq!(fails(), "cannot start curl");
+}
+
+/// A hook an older envai wrote is brought to the current one before a
+/// Claude starts; settings without it are left exactly as they are.
+#[test]
+fn an_older_hook_is_brought_to_the_current_one_and_no_hook_is_added() {
+    let older = r#"{
+  "model": "opus",
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "Read|Bash", "hooks": [{"type": "command", "command": "/old/codeglance hook"}]}
+    ]
+  }
+}"#;
+    let current = hooks::current(older, "/new/codeglance").unwrap();
+    let read: serde_json::Value = serde_json::from_str(&current).unwrap();
+    assert_eq!(read["model"], "opus");
+    let pre = read["hooks"]["PreToolUse"].as_array().unwrap();
+    assert_eq!(pre.len(), 1, "{current}");
+    assert_eq!(pre[0]["matcher"], "Read|Bash|mcp__.*codeglance.*");
+    assert_eq!(pre[0]["hooks"][0]["command"], "/new/codeglance hook");
+    assert_eq!(
+        hooks::current(&current, "/new/codeglance").unwrap(),
+        current
+    );
+    let none = "{\n  // mine\n  \"model\": \"opus\"\n}";
+    assert_eq!(hooks::current(none, "/new/codeglance").unwrap(), none);
+    assert_eq!(hooks::current("", "/new/codeglance").unwrap(), "");
 }

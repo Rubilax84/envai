@@ -94,7 +94,18 @@ pub fn without(source: &str, key: &str) -> Result<String> {
         return Ok(source.into());
     };
     let end = member.comma.unwrap_or(member.whole.end);
-    let cut_from = |start: usize| format!("{}{}", &source[..start], &source[end..]);
+    // The last one goes with the comma before it: Claude reads strict JSON.
+    let comma_before = match member.comma {
+        Some(_) => None,
+        None => object.before(member).and_then(|previous| previous.comma),
+    };
+    let cut_from = |start: usize| {
+        let mut cut = format!("{}{}", &source[..start], &source[end..]);
+        if let Some(after) = comma_before {
+            cut.remove(after - 1);
+        }
+        cut
+    };
     let tidy = cut_from(source[..member.whole.start].trim_end().len());
     // A comment before it would swallow what follows on its own line.
     Ok(match Object::read(&tidy) {
@@ -104,6 +115,12 @@ pub fn without(source: &str, key: &str) -> Result<String> {
 }
 
 impl Object {
+    /// The member written just before `member`.
+    fn before(&self, member: &Member) -> Option<&Member> {
+        let at = self.members.iter().position(|m| std::ptr::eq(m, member))?;
+        self.members.get(at.checked_sub(1)?)
+    }
+
     fn only(&self, key: &str) -> Result<Option<&Member>> {
         let mut found = self.members.iter().filter(|member| member.key == key);
         let first = found.next();

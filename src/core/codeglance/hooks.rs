@@ -12,12 +12,15 @@ const HOOKS: &str = "hooks";
 /// The events, the tools it looks at before they run, and how long each
 /// may take in seconds (none: Claude's own limit).
 const EVENTS: [(&str, Option<&str>, Option<u64>); 5] = [
-    ("PreToolUse", Some("Read|Bash"), None),
+    ("PreToolUse", Some(PRE_TOOL_MATCHER), None),
     ("SessionStart", None, Some(60)),
     ("PostCompact", None, Some(10)),
     ("UserPromptSubmit", None, Some(30)),
     ("PostToolUse", None, Some(30)),
 ];
+/// The reads and greps it guards, and its own tools: before a board call
+/// it tells the server which subagent makes it.
+const PRE_TOOL_MATCHER: &str = "Read|Bash|mcp__.*codeglance.*";
 const HOOK_WORD: &str = "hook";
 /// What a path may hold and still mean nothing to a shell.
 const SAFE: &str = "/._-+@%:,";
@@ -53,6 +56,15 @@ pub fn with(settings: &str, program: &str) -> Result<String> {
         }
     }
     jsonc::with_value(settings, HOOKS, &Value::Object(hooks))
+}
+
+/// The settings with the hook as this envai writes it, where an older one
+/// wrote it; unchanged where there is none.
+pub fn current(settings: &str, program: &str) -> Result<String> {
+    match has(settings) {
+        true => with(settings, program),
+        false => Ok(settings.to_owned()),
+    }
 }
 
 /// The settings without codeglance's hook; what is left empty goes too.

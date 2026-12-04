@@ -5,13 +5,12 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
-use std::io::ErrorKind;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use super::fsutil::{expand_home, private_dir, write_atomic};
+use super::fsutil::{expand_home, private_dir, read_or_empty, rewrite, write_atomic};
 use super::jsonc;
 
 const SETTING: &str = "claudeCode.claudeProcessWrapper";
@@ -99,10 +98,7 @@ fn state_of(settings: &Path, home: &Path, wrapper: &Path) -> State {
 
 /// A file that is not there yet says nothing.
 fn read(settings: &Path) -> Result<String> {
-    match fs::read_to_string(settings) {
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(String::new()),
-        read => read.context("its settings cannot be read"),
-    }
+    read_or_empty(settings).context("its settings cannot be read")
 }
 
 /// The newest of each kind: an update leaves the settings of the one before.
@@ -169,16 +165,7 @@ impl Ide {
         let Some(settings) = &self.settings else {
             return Ok(());
         };
-        let changed = how(&read(settings)?)?;
-        let file = settings.canonicalize().unwrap_or(settings.clone());
-        let mode = fs::metadata(&file).ok().map(|found| found.permissions());
-        if let Some(dir) = file.parent() {
-            fs::create_dir_all(dir)?;
-        }
-        write_atomic(&file, changed.as_bytes())?;
-        if let Some(mode) = mode {
-            fs::set_permissions(&file, mode)?;
-        }
+        rewrite(settings, how).context("its settings cannot be changed")?;
         Ok(())
     }
 }

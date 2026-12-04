@@ -80,7 +80,21 @@ fn one_that_is_there_is_replaced_where_it_stands() {
 #[test]
 fn the_last_one_and_one_behind_a_comment_go_too() {
     let last = "{\n  \"x\": 1,\n  \"a.b\": \"/w\"\n}";
-    assert_eq!(without(last, KEY).unwrap(), "{\n  \"x\": 1,\n}");
+    assert_eq!(without(last, KEY).unwrap(), "{\n  \"x\": 1\n}");
+    let noted = "{\n  \"x\": 1, // x\n  \"a.b\": 2\n}";
+    assert_eq!(without(noted, KEY).unwrap(), "{\n  \"x\": 1 // x\n}");
+    let trailing = "{\n  \"x\": 1,\n  \"a.b\": 2,\n}";
+    assert_eq!(
+        without(trailing, KEY).unwrap(),
+        "{\n  \"x\": 1,\n}",
+        "as it was written"
+    );
+    let strict = "{\"x\": [1], \"y\": {}, \"a.b\": 2}";
+    let gone = without(strict, KEY).unwrap();
+    assert_eq!(gone, "{\"x\": [1], \"y\": {}}");
+    serde_json::from_str::<serde_json::Value>(&gone).unwrap();
+    let commented = "{\"x\": 1, // c\n \"a.b\": 2}";
+    assert_eq!(without(commented, KEY).unwrap(), "{\"x\": 1 // c\n }");
     let behind = "{ // c\n  \"a.b\": \"/w\" }";
     let gone = without(behind, KEY).unwrap();
     assert_eq!(gone, "{ // c\n   }");

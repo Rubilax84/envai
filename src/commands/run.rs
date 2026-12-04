@@ -6,7 +6,7 @@ use std::process::{Command, ExitStatus};
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
-use super::{config, update};
+use super::{codeglance, config, update};
 use crate::core::agent::Home;
 use crate::core::claude::{CONFIG_DIR_VAR, Claude};
 use crate::core::confine;
@@ -116,6 +116,9 @@ pub fn spawn(app: &App, nest: &Nest, cwd: &Path, args: &[&str]) -> Result<ExitSt
 
 fn ready(app: &App, nest: &Nest, cwd: &Path, args: &[OsString], told: &[&str]) -> Result<Launch> {
     update::make_ready(app, nest)?;
+    if let Err(error) = codeglance::keep_hook_current(app, &nest.profile()) {
+        eprintln!("envai: codeglance's settings were left as they were: {error:#}");
+    }
     prepare(app, nest, cwd, args, told)
 }
 

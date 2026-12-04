@@ -3,7 +3,6 @@
 //! takes both out. Installing it is cargo's, at the terminal.
 
 use std::ffi::OsString;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -15,7 +14,7 @@ use super::outside;
 use super::run;
 use crate::core::codeglance::{self, NAME, hooks};
 use crate::core::config::Key;
-use crate::core::fsutil::write_atomic;
+use crate::core::fsutil::rewrite;
 use crate::core::launch;
 use crate::core::named;
 use crate::core::profile::{Kind, Profile};
@@ -71,6 +70,19 @@ pub fn is_on(profile: &Profile, home: &Path) -> bool {
         .agent
         .agent()
         .lists_server(&profile.home, home, NAME)
+}
+
+/// Before a Claude starts from `profile`: its hook as this envai writes it,
+/// where an older envai wrote another. One read; written only on a change.
+pub fn keep_hook_current(app: &App, profile: &Path) -> Result<()> {
+    let Some(program) = program(app) else {
+        return Ok(());
+    };
+    let program = program.to_string_lossy();
+    rewrite(&profile.join(SETTINGS), |before| {
+        hooks::current(before, &program)
+    })?;
+    Ok(())
 }
 
 /// codeglance on or off for the profile at `home`, from its next start.
@@ -158,17 +170,11 @@ fn set_hook(profile: &Profile, program: Option<&Path>) -> Result<()> {
     if !profile.agent.is_claude() {
         return Ok(());
     }
-    let file = profile.home.join(SETTINGS);
-    let file = fs::canonicalize(&file).unwrap_or(file);
-    let before = fs::read_to_string(&file).unwrap_or_default();
-    let after = match program {
-        Some(program) => hooks::with(&before, &program.to_string_lossy())?,
-        None if hooks::has(&before) => hooks::without(&before)?,
-        None => return Ok(()),
-    };
-    if after != before {
-        write_atomic(&file, after.as_bytes())?;
-    }
+    rewrite(&profile.home.join(SETTINGS), |before| match program {
+        Some(program) => hooks::with(before, &program.to_string_lossy()),
+        None if hooks::has(before) => hooks::without(before),
+        None => Ok(before.to_owned()),
+    })?;
     Ok(())
 }
 
