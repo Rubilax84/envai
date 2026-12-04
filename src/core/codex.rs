@@ -6,9 +6,10 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
 
-use super::agent::{Account, Home};
+use super::agent::{Account, Home, Outside};
 use super::identity::{Identity, Login, Logins};
 use super::text::printable;
 
@@ -122,6 +123,33 @@ impl Home for Codex {
     /// Somebody who never ran Codex has nothing of it to see.
     fn has_usual(&self, home: &Path) -> bool {
         self.is_profile(&usual_profile(home))
+    }
+}
+
+impl Outside for Codex {
+    fn started(&self, profile: Option<&Path>, cwd: &Path) -> Command {
+        command(profile, cwd)
+    }
+
+    /// Asked from the home folder, where no project's settings are read.
+    fn sign_in(&self, profile: &Path, home: &Path) -> Result<bool> {
+        let signed_in = self.at_work(profile, home, home).arg("login").status();
+        Ok(signed_in.context("cannot start Codex")?.success())
+    }
+
+    fn sign_out(&self, profile: &Path, home: &Path) -> Result<()> {
+        let signed_out = self.at_work(profile, home, home).arg("logout").status();
+        if !signed_out.context("cannot start Codex")?.success() {
+            bail!("Codex did not sign out")
+        }
+        Ok(())
+    }
+
+    fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>> {
+        let said = self.at_work(profile, home, home).args(ASK).output();
+        let said = said.context("cannot start Codex")?;
+        let text = [said.stdout, said.stderr].concat();
+        Ok(said_login(&String::from_utf8_lossy(&text)))
     }
 }
 

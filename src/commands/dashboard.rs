@@ -11,8 +11,8 @@ use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use super::app::App;
 use super::deadlines::Deadlines;
 use super::{
-    InitArgs, codex, config, doctor, group, ide, init, login, profile, remove, run as launch, show,
-    update, upgrade,
+    InitArgs, config, doctor, group, ide, init, login, outside, profile, remove, run as launch,
+    show, update, upgrade,
 };
 use crate::core::config::{Key, NestConfig};
 use crate::core::installed::Installed;
@@ -181,14 +181,14 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         Action::Unuse => profile::unset(app, &app.cwd),
         Action::SignIn(home) => {
             match plain(app, home)? {
-                Some(profile) => codex::login(app, &profile)?,
+                Some(profile) => outside::login(app, &profile)?,
                 None => login::sign_in(app, &nest(app, home)?)?,
             }
             Ok("Signed in".into())
         }
         Action::SignOut(home) => {
             match plain(app, home)? {
-                Some(_) => codex::sign_out(app, home)?,
+                Some(profile) => outside::logout(app, &profile)?,
                 None => login::sign_out(app, &nest(app, home)?)?,
             }
             Ok("Signed out".into())
@@ -292,7 +292,7 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
     let real = folder.canonicalize();
     let folder = real.as_deref().unwrap_or(folder);
     if !profile.agent.agent().is_managed() {
-        codex::open(app, &profile.home, folder)?;
+        outside::open(app, profile, folder)?;
         return Ok(format!("Back from {}", profile.name));
     }
     match app.nest_in(profile, folder) {

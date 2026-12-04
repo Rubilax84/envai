@@ -3,14 +3,16 @@
 //! rest of envai asks them rather than knowing any agent by name.
 
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::str::FromStr;
 
-use anyhow::{Error, bail};
+use anyhow::{Error, Result, bail};
 
 use serde::{Deserialize, Serialize};
 
 use super::claude::Claude;
 use super::codex::Codex;
+use super::gemini::Gemini;
 use super::identity::{Identity, Logins};
 
 /// The agents there are, as the registry names them.
@@ -22,15 +24,26 @@ pub enum AgentKind {
     #[default]
     Claude,
     Codex,
+    Gemini,
 }
 
 impl AgentKind {
-    pub const ALL: [AgentKind; 2] = [AgentKind::Claude, AgentKind::Codex];
+    pub const ALL: [AgentKind; 3] = [AgentKind::Claude, AgentKind::Codex, AgentKind::Gemini];
 
     pub fn agent(self) -> &'static dyn Agent {
         match self {
             Self::Claude => &Claude,
             Self::Codex => &Codex,
+            Self::Gemini => &Gemini,
+        }
+    }
+
+    /// What envai does with an agent it only starts; Claude is managed.
+    pub fn outside(self) -> Option<&'static dyn Outside> {
+        match self {
+            Self::Claude => None,
+            Self::Codex => Some(&Codex),
+            Self::Gemini => Some(&Gemini),
         }
     }
 
@@ -49,7 +62,10 @@ impl FromStr for AgentKind {
             .find(|kind| kind.agent().command() == name);
         match found {
             Some(kind) => Ok(kind),
-            None => bail!("there is no agent '{name}'. Agents: claude, codex"),
+            None => {
+                let agents = Self::ALL.map(|kind| kind.agent().command()).join(", ");
+                bail!("there is no agent '{name}'. Agents: {agents}")
+            }
         }
     }
 }
@@ -81,6 +97,10 @@ pub trait Home: Sync {
     fn has_usual(&self, home: &Path) -> bool;
     /// What its logins are called in Keychain Access.
     fn keychain_name(&self) -> &'static str;
+    /// The profile a terminal names by setting `home_var` to `named`.
+    fn named_profile(&self, named: PathBuf, _home: &Path) -> PathBuf {
+        named
+    }
 }
 
 /// Who a profile is signed in as, read from what the agent wrote.
@@ -89,5 +109,29 @@ pub trait Account: Sync {
 }
 
 pub trait Agent: Home + Account {}
+
+/// An agent envai only starts: signing in and out is the agent's own, and
+/// envai asks it rather than knowing how.
+pub trait Outside: Home {
+    /// The agent at work in `cwd`: in `profile`, or as it is without envai
+    /// where there is none.
+    fn started(&self, profile: Option<&Path>, cwd: &Path) -> Command;
+    /// Signs the profile in, with the person at the terminal.
+    fn sign_in(&self, profile: &Path, home: &Path) -> Result<bool>;
+    /// What a person should know before signing in, where the agent
+    /// does not say it.
+    fn before_sign_in(&self) -> Option<&'static str> {
+        None
+    }
+    fn sign_out(&self, profile: &Path, home: &Path) -> Result<()>;
+    /// How the profile is signed in, never the login itself.
+    fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>>;
+
+    /// The agent in `profile`; the usual one is the agent as it is.
+    fn at_work(&self, profile: &Path, home: &Path, cwd: &Path) -> Command {
+        let moved = profile != self.usual_profile(home);
+        self.started(moved.then_some(profile), cwd)
+    }
+}
 
 impl<T: Home + Account> Agent for T {}

@@ -12,6 +12,7 @@ pub mod doctor;
 pub mod doors;
 pub mod folders;
 pub mod fsutil;
+pub mod gemini;
 pub mod git;
 pub mod github;
 pub mod groups;

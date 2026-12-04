@@ -1,5 +1,4 @@
 mod app;
-mod codex;
 mod complete;
 mod config;
 mod dashboard;
@@ -10,6 +9,7 @@ mod group;
 mod ide;
 mod init;
 mod login;
+mod outside;
 mod profile;
 mod remove;
 mod run;
@@ -33,7 +33,7 @@ use app::App;
 #[command(
     name = "envai",
     version,
-    about = "Which Claude or Codex works in which folder: every login on this Mac, kept apart",
+    about = "Which Claude, Codex or Gemini works in which folder: every login on this Mac, kept apart",
     after_help = "Run it without a command for the dashboard."
 )]
 pub struct Cli {
@@ -66,7 +66,7 @@ enum Verb {
     /// Show or choose the profile for everywhere else
     Default {
         profile: Option<String>,
-        /// Whose default is shown: claude or codex
+        /// Whose default is shown: claude, codex or gemini
         #[arg(long, default_value = "claude")]
         agent: AgentKind,
     },
@@ -76,7 +76,7 @@ enum Verb {
     Run {
         #[arg(long)]
         profile: Option<String>,
-        /// The agent to start: claude or codex
+        /// The agent to start: claude, codex or gemini
         #[arg(long, default_value = "claude")]
         agent: AgentKind,
         /// An editor started this, and the first argument is its own Claude
@@ -167,7 +167,7 @@ enum Verb {
 #[derive(Args)]
 pub struct AddArgs {
     pub name: String,
-    /// Whose profile it is: claude or codex
+    /// Whose profile it is: claude, codex or gemini
     #[arg(long, default_value = "claude")]
     pub agent: AgentKind,
     /// Folder with shared skills, agents, commands, rules, CLAUDE.md and settings.json
@@ -239,7 +239,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             args,
         }) => {
             if !agent.agent().is_managed() {
-                return codex::exec(&app, profile.as_deref(), &args);
+                return outside::exec(&app, agent, profile.as_deref(), &args);
             }
             let start = match ide {
                 true => run::for_ide(&args),
@@ -248,15 +248,15 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             run::exec(&app, profile.as_deref(), start)
         }
         Some(Verb::Login { profile }) => match app.unmanaged(profile.as_deref())? {
-            Some(other) => codex::login(&app, &other),
+            Some(other) => outside::login(&app, &other),
             None => login::run(&app, &app.target(profile.as_deref())?),
         },
         Some(Verb::Logout { profile }) => match app.unmanaged(profile.as_deref())? {
-            Some(other) => codex::logout(&app, &other),
+            Some(other) => outside::logout(&app, &other),
             None => login::sign_out(&app, &app.told(profile.as_deref())?),
         },
         Some(Verb::Status { profile, json }) => match app.unmanaged(profile.as_deref())? {
-            Some(other) => codex::status(&app, &other, json),
+            Some(other) => outside::status(&app, &other, json),
             None => show::status(&app, profile.as_deref(), json),
         },
         Some(Verb::Config {

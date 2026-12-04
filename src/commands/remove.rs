@@ -3,7 +3,7 @@ use std::io::IsTerminal;
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::{codex, login};
+use super::{login, outside};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
 use crate::core::nest::Nest;
@@ -50,12 +50,11 @@ pub fn remove(app: &App, nest: &Nest) -> Result<String> {
     refuse_if_not_ours(app, nest)?;
     let profiles = app.profiles()?;
     let found = profiles.at(&nest.profile());
-    let agent = found
-        .map_or(AgentKind::Claude, |profile| profile.agent)
-        .agent();
+    let kind = found.map_or(AgentKind::Claude, |profile| profile.agent);
+    let agent = kind.agent();
     let nobody_ran_it = nest.is_shared() && app.record(nest)?.installed.is_none();
     let signed_out = match agent.is_managed() {
-        false => codex::sign_out(app, &nest.profile()),
+        false => outside::sign_out(app, kind, &nest.profile()),
         true if nobody_ran_it => Ok(()),
         true => login::sign_out(app, nest),
     };

@@ -311,6 +311,7 @@ pub fn json(profiles: &[Profile], live: &Live) -> Value {
             .collect();
         json!({
             "name": profile.name,
+            "agent": profile.agent,
             "kind": kind_name(profile.kind),
             "home": profile.home,
             "signedIn": profile.identity.login.known(),

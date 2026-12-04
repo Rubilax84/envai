@@ -588,6 +588,7 @@ fn a_codex_profile_signs_in_and_out_from_the_home_folder() {
         said.contains("Signed in to codex-work with ChatGPT"),
         "{said}"
     );
+    assert!(!said.contains("/quit"), "Codex signs in and ends: {said}");
     let calls = cli.calls();
     assert_eq!(
         calls[0],
@@ -696,8 +697,11 @@ fn what_envai_does_for_claude_alone_is_refused_for_codex() {
         "{said}"
     );
     assert!(cli.registry().profiles.is_empty());
-    let said = cli.fails(&app, &["add", "x", "--agent", "gemini"]);
-    assert!(said.contains("there is no agent 'gemini'"), "{said}");
+    let said = cli.fails(&app, &["add", "x", "--agent", "aider"]);
+    assert!(
+        said.contains("there is no agent 'aider'. Agents: claude, codex, gemini"),
+        "{said}"
+    );
 }
 
 #[test]

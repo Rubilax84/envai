@@ -1,0 +1,150 @@
+//! What envai does with a profile of an agent it only starts, such as Codex
+//! or Gemini: starts it, signs it in and out and says how it is signed in.
+//! The agent keeps everything else as it is.
+
+use std::ffi::OsString;
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail};
+use serde_json::json;
+
+use super::app::App;
+use crate::core::agent::{AgentKind, Outside};
+use crate::core::profile::{Kind, Profile};
+use crate::ui::{report, theme};
+
+/// What envai does with the agent of this profile, which it only starts.
+fn of(agent: AgentKind) -> Result<&'static dyn Outside> {
+    agent.outside().with_context(|| {
+        format!(
+            "envai looks after {} profiles itself",
+            agent.agent().title()
+        )
+    })
+}
+
+/// Becomes the agent of the named profile, or of the folder: signals, the
+/// terminal and the exit code are its own.
+pub fn exec(app: &App, agent: AgentKind, name: Option<&str>, args: &[OsString]) -> Result<()> {
+    let outside = of(agent)?;
+    let profile = match name {
+        Some(name) => Some(named(app, agent, name)?.home),
+        None => app.place_of(agent)?.map(|place| place.profile),
+    };
+    let profile = match profile.or_else(|| app.named_by(agent)) {
+        Some(profile) => profile,
+        None => return app.nothing_here(),
+    };
+    let mut started = outside.at_work(&profile, app.home(), &app.cwd);
+    Err(started.args(args).exec()).with_context(|| format!("cannot start {}", outside.title()))
+}
+
+/// A session in `folder`, from which one comes back.
+pub fn open(app: &App, profile: &Profile, folder: &Path) -> Result<()> {
+    let outside = of(profile.agent)?;
+    let opened = outside.at_work(&profile.home, app.home(), folder).status();
+    opened.with_context(|| format!("cannot start {}", outside.title()))?;
+    Ok(())
+}
+
+/// The named profile, which must be of `agent`.
+fn named(app: &App, agent: AgentKind, name: &str) -> Result<Profile> {
+    let profile = app.profiles()?.named(name)?.clone();
+    if profile.agent != agent {
+        bail!(
+            "{name} is a {} profile, not a {} one",
+            profile.agent.agent().title(),
+            agent.agent().title()
+        )
+    }
+    Ok(profile)
+}
+
+/// The usual profile is signed in and out by the agent itself, as without
+/// envai.
+fn refuse_usual(profile: &Profile, outside: &dyn Outside) -> Result<()> {
+    if profile.kind == Kind::Usual {
+        bail!(
+            "this is your usual {}. envai leaves it as it is: use {} itself",
+            outside.title(),
+            outside.command()
+        )
+    }
+    Ok(())
+}
+
+pub fn login(app: &App, profile: &Profile) -> Result<()> {
+    let outside = of(profile.agent)?;
+    refuse_usual(profile, outside)?;
+    if let Some(note) = outside.before_sign_in() {
+        println!("{note}");
+    }
+    if !outside.sign_in(&profile.home, app.home())? {
+        bail!(
+            "{} did not sign in. Try again with envai login {}",
+            outside.title(),
+            profile.name
+        )
+    }
+    let how = outside.how_signed_in(&profile.home, app.home())?;
+    let with = how.map_or(String::new(), |how| format!(" with {how}"));
+    println!("{} {}{with}", theme::good("✓ Signed in to"), profile.name);
+    Ok(())
+}
+
+pub fn logout(app: &App, profile: &Profile) -> Result<()> {
+    let outside = of(profile.agent)?;
+    refuse_usual(profile, outside)?;
+    outside.sign_out(&profile.home, app.home())
+}
+
+pub fn sign_out(app: &App, agent: AgentKind, profile: &Path) -> Result<()> {
+    of(agent)?.sign_out(profile, app.home())
+}
+
+pub fn status(app: &App, profile: &Profile, json: bool) -> Result<()> {
+    let outside = of(profile.agent)?;
+    let how = outside.how_signed_in(&profile.home, app.home())?;
+    let folders: Vec<&Path> = profile.folders.keys().map(PathBuf::as_path).collect();
+    if json {
+        let status = json!({
+            "agent": profile.agent, "profile": profile.home, "login": how, "folders": folders,
+        });
+        println!("{}", serde_json::to_string_pretty(&status)?);
+        return Ok(());
+    }
+    let page = report::plain_status(
+        &profile.name,
+        outside.title(),
+        &profile.home,
+        how.as_deref(),
+        &folders,
+        app.home(),
+    );
+    println!("{page}");
+    Ok(())
+}
+
+/// A profile envai made, ready to sign in.
+pub fn add(app: &App, agent: AgentKind, name: &str, home: PathBuf, no_login: bool) -> Result<()> {
+    let profile = Profile {
+        agent,
+        name: name.into(),
+        kind: Kind::Made,
+        home,
+        identity: Default::default(),
+        record: None,
+        folders: Default::default(),
+        is_default: false,
+    };
+    if !no_login && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        login(app, &profile)?;
+    }
+    app.make_typing_work();
+    println!(
+        "Go to a folder and run {}",
+        theme::accent(format!("envai use {name}"))
+    );
+    Ok(())
+}

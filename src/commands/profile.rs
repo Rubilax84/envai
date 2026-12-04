@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::{AddArgs, codex, config, ide, login, update};
+use super::{AddArgs, config, ide, login, outside, update};
 use crate::core::agent::AgentKind;
 use crate::core::config::Key;
 use crate::core::fsutil::{private_dir, tilde};
@@ -120,7 +120,7 @@ pub fn add(app: &App, args: AddArgs) -> Result<()> {
             ..Record::default()
         };
         made(app, &args.name, &home, record)?;
-        return codex::add(app, &args.name, home, args.no_login);
+        return outside::add(app, args.agent, &args.name, home, args.no_login);
     }
     let nest = create(app, &args.name, args.base.as_deref())?;
     update::install(app, &nest, |message| println!("{message}"))?;

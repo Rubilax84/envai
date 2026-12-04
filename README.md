@@ -1,7 +1,7 @@
 # envai
 
-Which Claude, or Codex, works in which folder. Every login on your Mac, kept
-apart and seen at once, the way nvm does it for node.
+Which Claude, Codex or Gemini works in which folder. Every login on your Mac,
+kept apart and seen at once, the way nvm does it for node.
 
 ```
 $ envai ls
@@ -109,6 +109,30 @@ envai starts the Codex you installed, and does no more for now: versions,
 `confine`, the base, `doctor`, the editors, groups and the history are for
 Claude profiles.
 
+## Gemini
+
+Google's Gemini CLI has profiles too. `~/.gemini` is your usual Gemini, called
+`gemini`; Antigravity's folder beside it is left alone. Gemini keeps a profile
+in a `.gemini` folder inside the one `GEMINI_CLI_HOME` names, so a profile made
+by hand is `~/.gemini-something/.gemini`, found as `gemini-something`, and
+`envai add team --agent gemini` makes one. After `envai use gemini-work` in a
+folder, typing `gemini` there starts it on that profile, without the terminal's
+`GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS` and
+`GOOGLE_CLOUD_ACCESS_TOKEN`.
+
+Gemini keeps a Google login in the profile, but the API key you type to it in the
+Keychain, under one name for every profile. envai has it keep that key in the
+profile instead, in `gemini-credentials.json`. Gemini encrypts that file with a key
+made from the Mac's name and yours, so it is guarded as its Google login is: by
+the file being yours alone.
+
+Gemini has no command to sign in: `envai login` starts it in the profile's own
+folder, where it asks how to sign in, and you leave it with `/quit`. `logout`
+removes the login and the key from the profile; `status`, `list` and the
+dashboard tell a Google account, with its address, or an API key, from which
+files are there. Sessions at work are not shown yet: Gemini holds none of its
+files open while it runs. Folders you trusted are trusted again in each profile.
+
 ## Commands
 
 `envai` alone opens the dashboard, where all of this is one key away. It shows
@@ -143,7 +167,7 @@ let itself out: among envai's own files or in a profile.
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `doctor [profile]` | check that it works and nothing else can use it |
 | `rm [profile]` | sign out and move it to the Trash |
-| `run -- <args>` | run the folder's Claude; or just `claude`. `--agent codex` for its Codex |
+| `run -- <args>` | run the folder's Claude; or just `claude`. `--agent codex` or `--agent gemini` for theirs |
 
 Without a name, a command speaks of the profile that `current` names; `logout`
 and `rm` only of one that envai itself was told. `init` and
@@ -322,7 +346,7 @@ profile gets no files.
 
 envai separates accounts and instructions. It is not a wall against you
 or against other programs: anyone who runs as your user can set
-`CLAUDE_CONFIG_DIR` or `CODEX_HOME` by hand and use the login elsewhere. `confine` leans on
+`CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `GEMINI_CLI_HOME` by hand and use the login elsewhere. `confine` leans on
 Claude Code's own limits and its sandbox, and is as strong as they are.
 MCP servers run outside it, so do the programs that plugins, or a project you
 trusted, name as hooks: `allow-mcp` chooses the servers, the hooks are chosen by
@@ -356,8 +380,9 @@ Homebrew, with the checksum published beside the program.
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
 `src/commands` joins them. What is particular to Claude Code is in
 `src/core/claude.rs`, to Codex in `src/core/codex.rs` and, for the Codexes at
-work, `src/core/codex_live.rs`; another assistant is
-another such file behind the traits of `src/core/agent.rs`. Where
+work, `src/core/codex_live.rs`, to Gemini in `src/core/gemini.rs`; another
+assistant is another such file behind the traits of `src/core/agent.rs`. What
+envai does with one it only starts, it asks of the `Outside` trait. Where
 Claude comes from, whether a binary is genuine and whether a login exists are
 traits (`ReleaseSource`, `SignatureCheck`, `Logins`, `Codexes`), so the tests
 download nothing and ask no Keychain. A new `doctor` check is one function in the list.

@@ -59,9 +59,10 @@ impl App {
 
     /// The profile of `agent` the terminal names, as direnv does.
     pub fn named_by(&self, agent: AgentKind) -> Option<PathBuf> {
-        std::env::var_os(agent.agent().home_var())
+        let agent = agent.agent();
+        std::env::var_os(agent.home_var())
             .filter(|dir| !dir.is_empty())
-            .map(PathBuf::from)
+            .map(|dir| agent.named_profile(PathBuf::from(dir), self.home()))
     }
 
     /// Claude goes past envai where the terminal names the profile, but not
