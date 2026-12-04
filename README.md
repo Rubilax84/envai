@@ -150,7 +150,8 @@ profile whose Claude, Codex or Antigravity is not installed says so and offers
 to install it its own way: Claude and Codex with npm (`npm install -g
 @anthropic-ai/claude-code`, `@openai/codex`), Antigravity with Google's
 installer (`curl -fsSL https://antigravity.google/cli/install.sh | bash`,
-shown whole before it runs). The commands say the same where they would start
+shown whole before it runs; the script is fetched to the end, and given to
+bash only if it all came). The commands say the same where they would start
 it, and an agent installed into `~/.local/bin` starts before a new terminal
 has it on `PATH`. envai brings the Claude of its own profiles itself; only
 the usual one is the `claude` you install.
@@ -218,9 +219,13 @@ what it is and offers to build it with `cargo install --locked codeglance`.
 envai adds it with the agent's own command (`claude mcp add`, `codex mcp add`,
 `agy mcp add`), so it is there from the profile's next session. A Claude
 profile also gets codeglance's entries in its `settings.json`, which bring the
-board's news into the conversation, and a confined Claude that takes only the
-MCP servers it names gets codeglance among them. `off` takes all of it out and
-leaves the rest as it was. `t` in the dashboard shows the board of the folder
+board's news into the conversation and give each subagent a seat of its own
+at the board, and a confined Claude that takes only the MCP servers it names
+gets codeglance among them. Entries an older envai wrote are brought up to
+date when the profile's Claude next starts. A `settings.json` envai cannot
+read, or one that changed while envai was writing it, is left as it is; its
+permissions and a link to it stay. `off` takes all of it out and leaves the
+rest as it was. `t` in the dashboard shows the board of the folder
 you are in.
 
 A script that starts Claude by itself does not read the shell's line: give it
@@ -329,15 +334,19 @@ profile gets no files.
   newer envai wrote is refused, never read in part.
 - **A repository cannot plant one.** The list is kept outside the folders. A
   cloned project that ships its own `.envai` is not in it, so none of it runs.
-  An `.envrc` is only read, and only one you allowed in direnv. Where it names
+  An `.envrc` is only read, and only one you allowed in direnv and did not
+  change since, as direnv itself would load it. Where it names
   a profile, `claude` goes past envai, unless the profile is confined. `init`
   refuses to adopt it too. A binary that was replaced, or a `.envai` that
-  was committed, in capitals or not, stops the launch. Asking git about it runs
-  none of the repository's own programs.
+  was committed, in capitals or not, stops the launch. git is asked only in a
+  repository, and runs none of its programs; a git that cannot answer there
+  stops the launch too, rather than being taken for a no.
 - **`confine`** adds Claude's own file limits and the macOS sandbox for shell
   commands. Claude reads and writes the folder, reads the base and the usual
   toolchains, and nothing else under your home: not the logins that cargo, git
-  and Linux keyrings keep there. `~/.npmrc` stays readable, for npm does nothing
+  and Linux keyrings keep there, and of `~/.local` only `bin`, `lib`, `pipx`,
+  `share/uv` and `share/mise`, not the histories other programs keep beside
+  them. `~/.npmrc` stays readable, for npm does nothing
   without it: a token in it is readable too. Settings of the base or of your own
   `--settings` cannot widen these limits, while an `--add-dir` you pass does.
   The base, the `allow-read` folders and a profile inside the folder are not
