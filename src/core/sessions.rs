@@ -5,15 +5,19 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::{Duration, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
 use super::release::Version;
 use super::text::{printable, text_or_nothing};
+use super::utc;
 
 const SAID_IN: &str = "sessions";
 /// Nothing Claude says of itself is longer.
 const MOST_BYTES: u64 = 64 * 1024;
+/// `ps` tells a start to the second.
+const PS_STEP: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -145,13 +149,17 @@ pub fn at_work(mut live: Live, passing: &[PathBuf]) -> Live {
     live
 }
 
-/// The number alone may be another process's by now.
+/// The number alone may be another process's by now. An older Claude does
+/// not say when its process started: a process started after its session
+/// is another one.
 fn is_running(said: &Said, running: &BTreeMap<u32, String>) -> bool {
     let started = running.get(&said.pid);
-    let same = |at: &String| {
-        said.proc_start
-            .as_ref()
-            .is_none_or(|said| words(said) == *at)
+    let same = |at: &String| match &said.proc_start {
+        Some(said) => words(said) == *at,
+        None => utc::parse_ps(at).is_some_and(|process| {
+            let session = UNIX_EPOCH + Duration::from_millis(said.started_at);
+            process <= session + PS_STEP
+        }),
     };
     started.is_some_and(same)
 }

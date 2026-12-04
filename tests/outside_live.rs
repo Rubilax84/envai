@@ -28,6 +28,12 @@ fn ps_names_the_codexes_somebody_works_in() {
   108       00:09 node /x/@openai/codex/bin/codex.js
   109       00:09 /bin/zsh
   110       00:09 /x/codex-helper
+  113       00:09 /Users/x/Application Support/bin/codex resume --last
+  114       00:09 vim /tmp/codex
+  115       00:09 /x/codex-helper --path /y/codex
+  116       00:09 /x/My Tools/codex mcp-server
+  117       00:09 /x/My Tools/codex
+  118       00:09 sh -c bin/codex
   bad       00:09 codex
   111        soon codex
   112       00:09
@@ -35,7 +41,13 @@ fn ps_names_the_codexes_somebody_works_in() {
     let told = |number, lasted| Running { number, lasted };
     assert_eq!(
         running(said, &Codex.watched()),
-        [told(101, 300), told(102, 3600), told(103, 172_801)],
+        [
+            told(101, 300),
+            told(102, 3600),
+            told(103, 172_801),
+            told(113, 9),
+            told(117, 9)
+        ],
         "the daemon, servers, sign-ins and other programs are nobody at work"
     );
 }

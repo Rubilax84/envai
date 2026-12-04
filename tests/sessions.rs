@@ -10,6 +10,7 @@ use envai::core::sessions::{Processes, Ps, Session, at_work, live, passing_place
 use support::*;
 
 const BEGAN: &str = "Tue Dec  1 13:15:00 2026";
+const BEGAN_MILLIS: u64 = 1_796_130_900_000;
 
 /// The processes that run, and how often they were asked for.
 struct Running(BTreeMap<u32, String>, RefCell<Vec<Vec<u32>>>);
@@ -85,11 +86,20 @@ fn one_that_ended_is_not_running_nor_is_another_with_its_number() {
     assert_eq!(one(&Running::of(&[])).len(), 0);
     let other = Running::of(&[(2, "Tue Dec 1 13:15:01 2026")]);
     assert_eq!(one(&other).len(), 0, "a number is used again");
-    world.write(
-        "a/sessions/2.json",
-        r#"{"pid":2,"sessionId":"x","cwd":"/w","startedAt":1}"#,
-    );
-    assert_eq!(one(&other).len(), 1, "an older Claude says no more");
+    // An older Claude says no start: its process is one started before it.
+    let older = |at: u64| {
+        let said = format!(r#"{{"pid":2,"sessionId":"x","cwd":"/w","startedAt":{at}}}"#);
+        world.write("a/sessions/2.json", &said);
+    };
+    let began = Running::of(&[(2, BEGAN)]);
+    older(BEGAN_MILLIS + 400);
+    assert_eq!(one(&began).len(), 1, "its own process");
+    assert_eq!(one(&other).len(), 1, "within the second ps tells");
+    older(BEGAN_MILLIS - 1);
+    assert_eq!(one(&began).len(), 1, "the same second");
+    older(BEGAN_MILLIS - 2_000);
+    assert_eq!(one(&began).len(), 0, "a process started after it");
+    assert_eq!(one(&Running::of(&[(2, "not a time")])).len(), 0);
 }
 
 #[test]

@@ -69,3 +69,21 @@ fn what_is_not_a_moment_in_universal_time_is_nothing() {
     }
     assert!(parse("9999-12-31T23:59:59Z").is_some());
 }
+
+#[test]
+fn a_start_as_ps_tells_it_is_read() {
+    use envai::core::utc::parse_ps;
+    assert_eq!(parse_ps("Tue Dec  1 13:15:00 2026"), at(1_796_130_900_000));
+    assert_eq!(parse_ps("Thu Jan 1 00:00:00 1970"), at(0));
+    for not in [
+        "",
+        "Tue Dez 1 13:15:00 2026",
+        "Tue Dec 32 13:15:00 2026",
+        "Tue Dec 1 13:15 2026",
+        "Tue Dec 1 13:15:00",
+        "Tue Dec 1 13:15:00 2026 x",
+        "Tue Dec -1 13:15:00 2026",
+    ] {
+        assert_eq!(parse_ps(not), None, "{not}");
+    }
+}

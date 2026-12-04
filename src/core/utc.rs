@@ -31,6 +31,29 @@ pub fn parse(text: &str) -> Option<SystemTime> {
     Some(SystemTime::UNIX_EPOCH + since)
 }
 
+const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/// When `ps -o lstart=` says a process started, run with `TZ=UTC` and
+/// `LC_ALL=C`: `Tue Dec  1 13:15:00 2026`.
+pub fn parse_ps(text: &str) -> Option<SystemTime> {
+    let mut words = text.split_whitespace();
+    let (_weekday, month, day, time, year) = (
+        words.next()?,
+        words.next()?,
+        words.next()?,
+        words.next()?,
+        words.next()?,
+    );
+    if words.next().is_some() {
+        return None;
+    }
+    let month = MONTHS.iter().position(|name| *name == month)? + 1;
+    let day = number(day)?;
+    parse(&format!("{year}-{month:02}-{day:02}T{time}Z"))
+}
+
 fn fields(text: &str, between: char) -> Option<[u64; 3]> {
     let mut parts = text.split(between).map(number);
     let found = [parts.next()??, parts.next()??, parts.next()??];

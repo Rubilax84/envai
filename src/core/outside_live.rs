@@ -153,15 +153,37 @@ fn whose<'a>(homes: &[(&'a PathBuf, PathBuf)], files: &[PathBuf]) -> Option<&'a 
 /// are looked at: the rest may be what a person typed to it.
 pub fn running(said: &str, watched: &Watched) -> Vec<Running> {
     let of = |line: &str| {
-        let mut words = line.split_whitespace();
-        let number = words.next()?.parse().ok()?;
-        let lasted = lasted(words.next()?)?;
-        let program = Path::new(words.next()?).file_name()?;
-        let asked = words.next().unwrap_or_default();
-        let at_work = program == watched.program && !watched.nobody_at_work.contains(&asked);
+        let (number, rest) = line.trim_start().split_once(char::is_whitespace)?;
+        let (etime, command) = rest.trim_start().split_once(char::is_whitespace)?;
+        let number = number.parse().ok()?;
+        let lasted = lasted(etime)?;
+        let asked = asked_of(command.trim_start(), watched.program)?;
+        let at_work = !watched.nobody_at_work.contains(&asked);
         at_work.then_some(Running { number, lasted })
     };
     said.lines().filter_map(of).collect()
+}
+
+/// What `command` asks `program` to do, where `command` starts it. `ps`
+/// joins the words with spaces, and a program's path may hold some
+/// (`Application Support`): its path is the shortest start of the line
+/// that names `program`, before any word that begins a path or an option,
+/// so `vim /tmp/codex` does not start codex.
+fn asked_of<'a>(command: &'a str, program: &str) -> Option<&'a str> {
+    let ends = command.match_indices(' ').map(|(at, _)| at);
+    for end in ends.chain([command.len()]) {
+        let path = &command[..end];
+        if path.contains(" /") || path.contains(" -") {
+            return None;
+        }
+        if Path::new(path)
+            .file_name()
+            .is_some_and(|name| name == program)
+        {
+            return Some(command[end..].split_whitespace().next().unwrap_or_default());
+        }
+    }
+    None
 }
 
 /// Seconds from `ps`'s `[[days-]hours:]minutes:seconds`.
