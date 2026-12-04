@@ -1,9 +1,11 @@
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use anyhow::{Context, Result, bail};
 
 use crate::core::agent::AgentKind;
 use crate::core::claude::usual_profile;
+use crate::core::codex_live;
 use crate::core::doors::Doors;
 use crate::core::identity::Keychain;
 use crate::core::install::{AnthropicSignature, Installer};
@@ -161,12 +163,22 @@ impl App {
         Ok(Doors::of(&self.paths.config_dir, profiles))
     }
 
-    /// The Claudes at work in these profiles. Other agents keep their
-    /// sessions in their own way, which envai does not read.
+    /// The Claudes and Codexes at work in these profiles.
     pub fn live(&self, profiles: &[Profile]) -> Live {
-        let claudes = profiles.iter().filter(|profile| profile.agent.is_claude());
-        let homes = claudes.map(|profile| profile.home.as_path());
-        let live = sessions::at_work(sessions::live(homes, &Ps), &sessions::passing_places());
+        let of = |agent: AgentKind| {
+            let theirs = profiles
+                .iter()
+                .filter(move |profile| profile.agent == agent);
+            theirs.map(|profile| profile.home.as_path())
+        };
+        let mut live = sessions::live(of(AgentKind::Claude), &Ps);
+        let codexes: Vec<_> = of(AgentKind::Codex).map(Path::to_path_buf).collect();
+        live.extend(codex_live::live(
+            &codexes,
+            &codex_live::System,
+            SystemTime::now(),
+        ));
+        let live = sessions::at_work(live, &sessions::passing_places());
         let usual = self.paths.usual_version();
         let profile = |home: &Path| profiles.iter().find(|profile| profile.home == home);
         let next = |home: &Path| profile(home)?.next_version(usual.as_ref());

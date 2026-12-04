@@ -99,9 +99,15 @@ Claude profile and a Codex one at once, and `envai unuse` frees it of both.
 login by its `auth.json` or its Keychain entry without opening either, and
 `status` asks Codex whether it is ChatGPT or an API key.
 
+`envai list` and the dashboard show each Codex at work under its profile, with
+its folder and how long it has run. Codex writes nothing of a running session,
+so envai asks `ps` and `lsof` which of your `codex` processes hold a profile's
+files open, and reads none of them. Its background `app-server` is nobody at
+work and is left out.
+
 envai starts the Codex you installed, and does no more for now: versions,
-`confine`, the base, `doctor`, the editors, groups, the history and the
-sessions at work are for Claude profiles.
+`confine`, the base, `doctor`, the editors, groups and the history are for
+Claude profiles.
 
 ## Commands
 
@@ -349,11 +355,12 @@ Homebrew, with the checksum published beside the program.
 
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
 `src/commands` joins them. What is particular to Claude Code is in
-`src/core/claude.rs`, to Codex in `src/core/codex.rs`; another assistant is
+`src/core/claude.rs`, to Codex in `src/core/codex.rs` and, for the Codexes at
+work, `src/core/codex_live.rs`; another assistant is
 another such file behind the traits of `src/core/agent.rs`. Where
 Claude comes from, whether a binary is genuine and whether a login exists are
-traits (`ReleaseSource`, `SignatureCheck`, `Logins`), so the tests download
-nothing and ask no Keychain. A new `doctor` check is one function in the list.
+traits (`ReleaseSource`, `SignatureCheck`, `Logins`, `Codexes`), so the tests
+download nothing and ask no Keychain. A new `doctor` check is one function in the list.
 
 ## License
 

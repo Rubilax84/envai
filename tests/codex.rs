@@ -790,6 +790,72 @@ fn a_codex_profile_has_no_claude_sessions_and_no_claude_version() {
     );
 }
 
+/// A process `ps` shows as `codex` with what it was asked, holding a file of
+/// its profile open, as a real one holds its databases.
+#[cfg(target_os = "macos")]
+struct Working(std::process::Child);
+
+#[cfg(target_os = "macos")]
+impl Working {
+    const SCRIPT: &str = r#"open(my $held, "<", $ARGV[1]) or die; $0 = $ARGV[0]; sleep 30"#;
+
+    fn on(held: &Path, folder: &Path, args: &str) -> Self {
+        let child = Command::new("/usr/bin/perl")
+            .args(["-e", Self::SCRIPT, args, held.to_str().unwrap()])
+            .current_dir(folder)
+            .stdin(Stdio::null())
+            .spawn()
+            .unwrap();
+        let named = Self(child);
+        let shown = |pid: u32| {
+            let mut ps = Command::new("/bin/ps");
+            let said = ps.args(["-o", "args=", "-p", &pid.to_string()]).output();
+            String::from_utf8(said.unwrap().stdout).unwrap()
+        };
+        for _ in 0..100 {
+            if shown(named.0.id()).starts_with(args) {
+                return named;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        panic!("{args} never showed");
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl Drop for Working {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_running_codex_is_told_in_its_profile_with_its_folder() {
+    let cli = Cli::new();
+    let held = cli.world.write(".codex-work/state_5.sqlite", "");
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let _daemon = Working::on(&held, folder, "codex app-server --listen unix:///s");
+    let _working = Working::on(&held, folder, "codex resume --last");
+    let said = cli.ok(&cli.other(), &["list", "--json"]);
+    let list: serde_json::Value = serde_json::from_str(&said).unwrap();
+    let running = |name: &str| {
+        let profiles = list.as_array().unwrap();
+        let profile = profiles.iter().find(|p| p["name"] == name).unwrap();
+        profile["running"].as_array().unwrap().clone()
+    };
+    let told = running("codex-work");
+    assert_eq!(told.len(), 1, "the daemon is nobody at work: {list}");
+    assert_eq!(told[0]["folder"], folder.to_str().unwrap());
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    let now = u64::try_from(now.unwrap().as_millis()).unwrap();
+    let since = told[0]["since"].as_u64().unwrap();
+    assert!(now - since < 60_000, "it began a moment ago: {list}");
+    assert!(told[0].get("id").is_none(), "{list}");
+    assert!(running("codex").is_empty(), "{list}");
+}
+
 #[test]
 fn the_list_marks_what_each_agent_starts_where_the_person_is() {
     let cli = Cli::new();

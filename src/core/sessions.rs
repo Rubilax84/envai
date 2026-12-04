@@ -18,6 +18,8 @@ const MOST_BYTES: u64 = 64 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
+    /// Empty for a Codex: which of its threads it is, it does not say.
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub id: String,
     pub folder: PathBuf,
     /// When it began, in milliseconds of the Unix time.

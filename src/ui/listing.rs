@@ -76,7 +76,7 @@ pub fn rows(profile: &Profile, starts: &[Starts], home: &Path) -> Vec<Row> {
     rows
 }
 
-/// One Claude at work: where, how long, and what it is at.
+/// One session at work: where, how long, and what it is at.
 pub fn running(session: &Session, now: SystemTime, home: &Path) -> String {
     let place = tilde(&session.folder, home);
     let lasts = since_millis(session.since, now);
