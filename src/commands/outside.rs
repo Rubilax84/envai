@@ -76,8 +76,19 @@ pub fn exec(app: &App, agent: AgentKind, name: Option<&str>, args: &[OsString]) 
 
 /// A session in `folder`, from which one comes back.
 pub fn open(app: &App, profile: &Profile, folder: &Path) -> Result<()> {
-    let opened = at_work(app, profile.agent, &profile.home, folder)?.status();
-    opened.with_context(|| format!("cannot start {}", profile.agent.agent().title()))?;
+    session(app, profile.agent, &profile.home, folder)
+}
+
+/// The first session of an agent never started: it makes its usual profile
+/// itself, as without envai.
+pub fn first(app: &App, agent: AgentKind, folder: &Path) -> Result<()> {
+    let usual = of(agent)?.usual_profile(app.home());
+    session(app, agent, &usual, folder)
+}
+
+fn session(app: &App, agent: AgentKind, profile: &Path, folder: &Path) -> Result<()> {
+    let opened = at_work(app, agent, profile, folder)?.status();
+    opened.with_context(|| format!("cannot start {}", agent.agent().title()))?;
     Ok(())
 }
 

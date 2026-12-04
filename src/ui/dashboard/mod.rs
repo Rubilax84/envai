@@ -1,5 +1,6 @@
 //! What the dashboard holds and what a key does to it. `view` draws it.
 
+mod absent;
 mod board;
 mod details;
 mod dialog;
@@ -116,6 +117,8 @@ pub enum Action {
     InstallCodeglance(Option<PathBuf>),
     /// The agent's own command installed.
     InstallAgent(AgentKind),
+    /// An agent installed and never started, started where the person is.
+    FirstStart(AgentKind),
 }
 
 /// Whether codeglance is installed, and which profiles' agents start it.
@@ -159,6 +162,9 @@ pub struct Dashboard {
     pub codeglance: Glance,
     /// The agents whose own command this Mac lacks.
     pub missing: BTreeSet<AgentKind>,
+    /// The agents that may be installed or started from here when they have
+    /// no profile yet.
+    pub offered: Vec<AgentKind>,
     pub(super) home: PathBuf,
     /// How far the details are scrolled. The screen holds it to what there is.
     scroll: Cell<u16>,
@@ -182,6 +188,7 @@ impl Dashboard {
             now: SystemTime::now(),
             codeglance: Glance::default(),
             missing: BTreeSet::new(),
+            offered: Vec::new(),
             home: home.to_path_buf(),
             scroll: Cell::new(0),
         }
@@ -204,13 +211,22 @@ impl Dashboard {
             .then(|| Ending::of(*ends, self.now))
     }
 
-    /// Stays on the same profile, wherever it is in the list now.
+    /// Stays on the same profile, wherever it is in the list now, and on an
+    /// absent agent until its first profile takes its place.
     pub fn reload(&mut self, profiles: Vec<Profile>, here: Here) {
         let was = self.current().map(|profile| profile.home.clone());
-        let found = profiles.iter().position(|p| Some(&p.home) == was.as_ref());
-        self.select(found.unwrap_or(self.selected.min(profiles.len().saturating_sub(1))));
+        let was_absent = self.absent_selected();
+        let selected = self.selected;
         self.profiles = profiles;
         self.here = here;
+        let found = self.profiles.iter().position(|p| match was_absent {
+            Some(kind) => p.agent == kind,
+            None => Some(&p.home) == was.as_ref(),
+        });
+        let absent = was_absent.and_then(|kind| self.absent().iter().position(|k| *k == kind));
+        let absent = absent.map(|index| self.profiles.len() + index);
+        let kept = selected.min(self.rows().saturating_sub(1));
+        self.select(found.or(absent).unwrap_or(kept));
     }
 
     /// What was typed is not lost with the action: it is there to be put right.
@@ -303,11 +319,14 @@ impl Dashboard {
             KeyCode::Char('t') => self.mode = Mode::Offer(Offer::Codeglance(None)),
             KeyCode::Up | KeyCode::Char('k') => self.select(self.selected.saturating_sub(1)),
             KeyCode::Down | KeyCode::Char('j') => {
-                self.select((self.selected + 1).min(self.profiles.len().saturating_sub(1)));
+                self.select((self.selected + 1).min(self.rows().saturating_sub(1)));
             }
             KeyCode::PageDown => self.scroll.set(self.scroll.get().saturating_add(PAGE)),
             KeyCode::PageUp => self.scroll.set(self.scroll.get().saturating_sub(PAGE)),
-            _ => return self.on_any(key),
+            _ => match self.absent_selected() {
+                Some(kind) => return self.on_absent(kind, key),
+                None => return self.on_any(key),
+            },
         }
         None
     }

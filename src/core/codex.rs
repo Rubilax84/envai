@@ -12,6 +12,7 @@ use sha2::{Digest, Sha256};
 
 use super::agent::{Account, Beside, Home, Installable, McpHost, Outside, SignsIn};
 use super::identity::{Identity, Login, Logins};
+use super::outside_live::Watched;
 use super::programs::{self, Getting};
 use super::text::printable;
 
@@ -31,6 +32,9 @@ const KEY_DIGITS: usize = 16;
 /// What Codex reads a login from before its own: one exported for another
 /// profile, or for everything, would sign this one in as somebody else.
 const OUTER_LOGINS: [&str; 2] = ["CODEX_API_KEY", "OPENAI_API_KEY"];
+/// What Codex runs without anybody at work in it: its daemon and servers,
+/// and envai's own sign-ins.
+const NOBODY_AT_WORK: [&str; 4] = ["app-server", "mcp-server", "login", "logout"];
 /// Codex says how it is signed in, and checks nothing over the network.
 pub const ASK: [&str; 2] = ["login", "status"];
 /// The longest way of signing in that is repeated as Codex says it.
@@ -127,6 +131,13 @@ impl Home for Codex {
 impl Outside for Codex {
     fn started(&self, program: &OsStr, profile: Option<&Path>, cwd: &Path) -> Command {
         command(program, profile, cwd)
+    }
+
+    fn watched(&self) -> Watched {
+        Watched {
+            program: self.command(),
+            nobody_at_work: &NOBODY_AT_WORK,
+        }
     }
 
     fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>> {

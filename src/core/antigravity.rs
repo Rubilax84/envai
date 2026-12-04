@@ -12,6 +12,7 @@ use anyhow::Result;
 
 use super::agent::{Account, Beside, Home, Installable, McpHost, Outside};
 use super::identity::{self, Identity, Keychain, Logins};
+use super::outside_live::Watched;
 use super::programs::Getting;
 use super::servers;
 
@@ -30,6 +31,25 @@ const MARKS: [&str; 4] = [
     "conversations",
 ];
 const BY_GOOGLE: &str = "Google account";
+/// What `agy` is asked to do with nobody at work in it: its servers and
+/// daemon, and commands that end as soon as they have answered.
+const NOBODY_AT_WORK: [&str; 15] = [
+    "acp",
+    "agent",
+    "agents",
+    "changelog",
+    "conversations",
+    "help",
+    "install",
+    "mcp",
+    "mic-serve",
+    "models",
+    "plugin",
+    "plugins",
+    "remote-control",
+    "update",
+    "usage",
+];
 /// Its own installer, fetched from Google, which puts `agy` in `~/.local/bin`.
 pub const GETTING: Getting = Getting {
     command: &["curl", "-fsSL", "https://antigravity.google/cli/install.sh"],
@@ -103,6 +123,13 @@ impl Outside for Antigravity {
         let mut agy = Command::new(program);
         agy.current_dir(cwd);
         agy
+    }
+
+    fn watched(&self) -> Watched {
+        Watched {
+            program: COMMAND,
+            nobody_at_work: &NOBODY_AT_WORK,
+        }
     }
 
     fn how_signed_in(&self, _: &Path, home: &Path) -> Result<Option<String>> {

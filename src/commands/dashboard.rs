@@ -40,6 +40,7 @@ pub fn run(app: &App) -> Result<()> {
     board.ides = ide::lacking(app);
     board.codeglance = glance(app, &board.profiles);
     board.missing = missing(app.home());
+    board.offered = AgentKind::ALL.to_vec();
     let newer = upgrade::watch(app);
     let mut installed = upgrade::this_one();
     let mut deadlines = Deadlines::start();
@@ -289,6 +290,10 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             Ok("This folder has a login of its own".into())
         }
         Action::Codeglance(home, on) => codeglance::switch(app, home, *on),
+        Action::FirstStart(kind) => {
+            outside::first(app, *kind, &app.cwd)?;
+            Ok(format!("Back from {}", kind.agent().title()))
+        }
         Action::InstallAgent(kind) => {
             let agent = kind.agent();
             if let Err(error) = agent.getting().run(std::env::var_os("PATH"), app.home()) {

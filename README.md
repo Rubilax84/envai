@@ -120,6 +120,10 @@ Keychain entry for the whole Mac. So it has its usual profile alone, called
 and out in `agy` itself (`/login`, `/logout`); `status`, `list` and the
 dashboard tell whether the Keychain holds its login, which envai never reads.
 Its MCP servers are those of every folder, in `~/.gemini/config/mcp_config.json`.
+`envai list` and the dashboard show each `agy` at work, with its folder and
+how long it has run, told the way a Codex is; its servers and the commands
+that only answer (`agy mcp`, `agy acp`, `agy update` and the like) are nobody
+at work.
 
 Gemini CLI was here before: Google no longer signs in individuals to it and
 sends them to Antigravity. envai lets its profiles go: a list that names them
@@ -135,6 +139,11 @@ offers the profile's own folders to start Claude in: Claude asks to trust the
 home folder at every start, and any other folder once. A confined profile does
 not start in the home folder, which holds everything else, nor where it could
 let itself out: among envai's own files or in a profile.
+
+An agent with no profile yet, Codex or Antigravity, has a row of its own under
+the profiles: Enter offers to install one this Mac lacks, and starts one
+installed and never run in the folder you are in, after which its usual
+profile takes the row's place.
 
 An agent this Mac lacks is offered, not failed on: Enter, `l` or `a` on a
 profile whose Claude, Codex or Antigravity is not installed says so and offers
@@ -397,14 +406,18 @@ Homebrew, with the checksum published beside the program.
 
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
 `src/commands` joins them. What is particular to Claude Code is in
-`src/core/claude.rs`, to Codex in `src/core/codex.rs` and, for the Codexes at
-work, `src/core/codex_live.rs`, to Antigravity in `src/core/antigravity.rs`; another
+`src/core/claude.rs`, to Codex in `src/core/codex.rs`, to Antigravity in
+`src/core/antigravity.rs`; the agents envai only starts are told at work by
+`src/core/outside_live.rs`, from what each says of itself in `Outside::watched`; another
 assistant is another such file behind the traits of `src/core/agent.rs`. What
 envai does with one it only starts, it asks of the `Outside` trait, and of
 `SignsIn` where envai may sign its profiles in and out. Where
 Claude comes from, whether a binary is genuine and whether a login exists are
-traits (`ReleaseSource`, `SignatureCheck`, `Logins`, `Codexes`), so the tests
+traits (`ReleaseSource`, `SignatureCheck`, `Logins`, `Processes`), so the tests
 download nothing and ask no Keychain. A new `doctor` check is one function in the list.
+On a Mac, `tests/dashboard_actions.rs` drives the dashboard itself in a terminal
+of its own through `/usr/bin/expect`, with fake installers and agents in a home
+of its own; elsewhere those tests are left out.
 
 ## License
 

@@ -16,6 +16,7 @@ use super::antigravity::Antigravity;
 use super::claude::Claude;
 use super::codex::Codex;
 use super::identity::{Identity, Logins};
+use super::outside_live::Watched;
 
 /// The agents there are, as the registry names them.
 #[derive(
@@ -162,6 +163,8 @@ pub trait Outside: Home + Installable {
     /// `program`, the agent's own, at work in `cwd`: in `profile`, or as it
     /// is without envai where there is none.
     fn started(&self, program: &OsStr, profile: Option<&Path>, cwd: &Path) -> Command;
+    /// How its processes at work are told from those nobody works in.
+    fn watched(&self) -> Watched;
     /// How the profile is signed in, never the login itself.
     fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>>;
 

@@ -93,7 +93,7 @@ impl Dashboard {
 
     fn draw_body(&self, frame: &mut Frame, area: Rect) {
         let wide = area.width >= SIDE_BY_SIDE;
-        let count = self.profiles.len() as u16;
+        let count = self.rows() as u16;
         let most = match wide {
             true => area.height,
             false => (area.height / 2).max(AIRY),
@@ -112,19 +112,23 @@ impl Dashboard {
     }
 
     fn draw_list(&self, frame: &mut Frame, area: Rect, each: u16) {
-        let items = self.profiles.iter().enumerate().map(|(n, profile)| {
-            let mut lines = self.list_lines(n, profile);
+        let profiles = self.profiles.iter().enumerate();
+        let profiles = profiles.map(|(n, profile)| self.list_lines(n, profile));
+        let first = self.profiles.len();
+        let absent = self.absent().into_iter().enumerate();
+        let absent = absent.map(|(n, kind)| self.absent_lines(kind, first + n == self.selected));
+        let items = profiles.chain(absent).map(|mut lines| {
             lines.resize(each.into(), Line::raw(""));
             ListItem::new(Text::from(lines))
         });
         let mut state = ListState::default().with_selected(Some(self.selected));
         frame.render_stateful_widget(List::new(items), area, &mut state);
-        if self.profiles.len() as u16 * each > area.height {
+        if self.rows() as u16 * each > area.height {
             let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
                 .begin_symbol(Some("↑"))
                 .end_symbol(Some("↓"))
                 .style(Style::new().dim());
-            let mut state = ScrollbarState::new(self.profiles.len()).position(self.selected);
+            let mut state = ScrollbarState::new(self.rows()).position(self.selected);
             let [bar_area, _] =
                 Layout::horizontal([Constraint::Min(0), Constraint::Length(1)]).areas(area);
             frame.render_stateful_widget(bar, bar_area, &mut state);

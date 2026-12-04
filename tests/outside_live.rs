@@ -1,5 +1,5 @@
-//! The Codexes at work: told from what their processes hold, never from what
-//! they write.
+//! The agents envai only starts, at work: told from what their processes
+//! hold, never from what they write.
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -7,7 +7,12 @@ use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use envai::core::codex_live::{Codexes, Opened, Running, lasted, live, opened, running};
+use envai::core::agent::Outside;
+use envai::core::antigravity::Antigravity;
+use envai::core::codex::Codex;
+use envai::core::outside_live::{
+    Opened, Processes, Running, Watched, lasted, live, opened, running,
+};
 use envai::core::sessions::Session;
 
 #[test]
@@ -29,7 +34,7 @@ fn ps_names_the_codexes_somebody_works_in() {
 ";
     let told = |number, lasted| Running { number, lasted };
     assert_eq!(
-        running(said),
+        running(said, &Codex.watched()),
         [told(101, 300), told(102, 3600), told(103, 172_801)],
         "the daemon, servers, sign-ins and other programs are nobody at work"
     );
@@ -61,11 +66,12 @@ fn lsof_names_where_each_process_works_and_what_it_holds() {
     assert_eq!(told, BTreeMap::from([(7, seven), (8, eight)]));
 }
 
-/// What a fake system says, and whether `ps` and `lsof` were asked at all.
+/// What a fake system says, and whether `ps`, of which agent, and `lsof` were
+/// asked at all.
 struct Fake {
     running: Vec<Running>,
     opened: BTreeMap<u32, Opened>,
-    listed: Cell<bool>,
+    listed: Cell<Option<Watched>>,
     asked: Cell<bool>,
 }
 
@@ -94,15 +100,15 @@ impl Fake {
         Self {
             running,
             opened,
-            listed: Cell::new(false),
+            listed: Cell::new(None),
             asked: Cell::new(false),
         }
     }
 }
 
-impl Codexes for Fake {
-    fn running(&self) -> Vec<Running> {
-        self.listed.set(true);
+impl Processes for Fake {
+    fn running(&self, watched: &Watched) -> Vec<Running> {
+        self.listed.set(Some(*watched));
         self.running.clone()
     }
 
@@ -142,7 +148,12 @@ fn a_codex_is_told_in_the_profile_whose_files_it_holds() {
             (2, Some("/w/blog"), &["/h/.codex/state_5.sqlite"]),
         ],
     );
-    let live = live(&homes(&["/h/.codex", "/h/.codex-work"]), &fake, at());
+    let live = live(
+        &homes(&["/h/.codex", "/h/.codex-work"]),
+        &Codex.watched(),
+        &fake,
+        at(),
+    );
     let work = &live[&PathBuf::from("/h/.codex-work")];
     assert_eq!(
         work,
@@ -165,7 +176,7 @@ fn a_profile_whose_name_begins_like_another_s_is_not_mistaken_for_it() {
         &[(1, 1)],
         &[(1, Some("/w"), &["/h/.codex-work/state_5.sqlite"])],
     );
-    let live = live(&homes(&["/h/.codex"]), &fake, at());
+    let live = live(&homes(&["/h/.codex"]), &Codex.watched(), &fake, at());
     assert!(live.is_empty(), "{live:?}");
 }
 
@@ -180,7 +191,7 @@ fn a_profile_inside_another_s_folder_is_told_by_the_deepest() {
         ],
     );
     for order in [["/h/.codex", inner], [inner, "/h/.codex"]] {
-        let live = live(&homes(&order), &fake, at());
+        let live = live(&homes(&order), &Codex.watched(), &fake, at());
         assert_eq!(folders(&live[&PathBuf::from(inner)]), ["/w/a"], "{order:?}");
         assert_eq!(
             folders(&live[&PathBuf::from("/h/.codex")]),
@@ -200,7 +211,7 @@ fn a_profile_reached_through_a_link_is_known_by_its_real_folder() {
     let held = real.join("state_5.sqlite");
     let held = held.to_str().unwrap();
     let fake = Fake::new(&[(1, 1)], &[(1, Some("/w"), &[held])]);
-    let live = live(std::slice::from_ref(&link), &fake, at());
+    let live = live(std::slice::from_ref(&link), &Codex.watched(), &fake, at());
     assert_eq!(
         folders(&live[&link]),
         ["/w"],
@@ -217,7 +228,7 @@ fn a_codex_holding_nothing_of_a_profile_or_nowhere_to_work_is_not_told() {
             (2, None, &["/h/.codex/state_5.sqlite"]),
         ],
     );
-    let live = live(&homes(&["/h/.codex"]), &fake, at());
+    let live = live(&homes(&["/h/.codex"]), &Codex.watched(), &fake, at());
     assert!(live.is_empty(), "3 is gone before lsof looked: {live:?}");
 }
 
@@ -231,7 +242,7 @@ fn the_sessions_of_a_profile_are_in_the_order_they_began() {
             (3, Some("/w/mid"), &["/h/.codex/a"]),
         ],
     );
-    let live = live(&homes(&["/h/.codex"]), &fake, at());
+    let live = live(&homes(&["/h/.codex"]), &Codex.watched(), &fake, at());
     assert_eq!(
         folders(&live[&PathBuf::from("/h/.codex")]),
         ["/w/old", "/w/mid", "/w/new"]
@@ -241,7 +252,8 @@ fn the_sessions_of_a_profile_are_in_the_order_they_began() {
 #[test]
 fn a_session_older_than_the_clock_began_with_the_clock() {
     let sessions_at = |fake: &Fake, now| {
-        live(&homes(&["/h/.codex"]), fake, now)[&PathBuf::from("/h/.codex")].clone()
+        live(&homes(&["/h/.codex"]), &Codex.watched(), fake, now)[&PathBuf::from("/h/.codex")]
+            .clone()
     };
     let ancient = Fake::new(&[(1, u64::MAX)], &[(1, Some("/w"), &["/h/.codex/a"])]);
     assert_eq!(sessions_at(&ancient, at())[0].since, 0);
@@ -257,14 +269,22 @@ fn a_session_older_than_the_clock_began_with_the_clock() {
 #[test]
 fn the_system_is_asked_only_when_there_is_a_profile_and_a_codex() {
     let none_running = Fake::new(&[], &[]);
-    assert!(live(&homes(&["/h/.codex"]), &none_running, at()).is_empty());
-    assert!(none_running.listed.get());
+    assert!(
+        live(
+            &homes(&["/h/.codex"]),
+            &Codex.watched(),
+            &none_running,
+            at()
+        )
+        .is_empty()
+    );
+    assert_eq!(none_running.listed.get(), Some(Codex.watched()));
     assert!(!none_running.asked.get(), "no Codex runs");
     let running = Fake::new(&[(1, 1)], &[(1, Some("/w"), &["/h/.codex/a"])]);
-    assert!(live(&[], &running, at()).is_empty());
-    assert!(!running.listed.get(), "no Codex profile: not even ps");
+    assert!(live(&[], &Codex.watched(), &running, at()).is_empty());
+    assert_eq!(running.listed.get(), None, "no Codex profile: not even ps");
     assert!(!running.asked.get(), "no Codex profile");
-    assert!(!live(&homes(&["/h/.codex"]), &running, at()).is_empty());
+    assert!(!live(&homes(&["/h/.codex"]), &Codex.watched(), &running, at()).is_empty());
     assert!(running.asked.get());
 }
 
@@ -283,4 +303,65 @@ fn which_thread_a_codex_is_goes_unsaid_where_a_claude_s_is_said() {
     assert!(codex.get("id").is_none(), "{codex}");
     let claude = serde_json::to_value(session("s1")).unwrap();
     assert_eq!(claude["id"], "s1");
+}
+
+#[test]
+fn ps_names_the_antigravity_sessions_and_not_its_servers_or_quick_answers() {
+    let said = "\
+  201       05:00 agy
+  202       01:00 /h/.local/bin/agy --continue
+  300       00:09 agy acp
+  301       00:09 agy agent list
+  302       00:09 agy agents
+  303       00:09 agy changelog
+  304       00:09 agy conversations
+  305       00:09 agy help
+  306       00:09 agy install
+  307       00:09 agy mcp list
+  308       00:09 agy mic-serve
+  309       00:09 agy models
+  310       00:09 agy plugin add x
+  311       00:09 agy plugins
+  312       00:09 agy remote-control start
+  313       00:09 agy update
+  314       00:09 agy usage
+  209       00:09 codex
+  210       00:09 /x/agy-helper
+";
+    let told = |number, lasted| Running { number, lasted };
+    assert_eq!(
+        running(said, &Antigravity.watched()),
+        [told(201, 300), told(202, 60)],
+        "its servers, daemon and commands that only answer are nobody at work"
+    );
+    assert_eq!(running(said, &Codex.watched()), [told(209, 9)]);
+}
+
+#[test]
+fn an_antigravity_session_is_told_in_its_one_profile() {
+    let fake = Fake::new(
+        &[(1, 60), (2, 5)],
+        &[
+            (
+                1,
+                Some("/w/app"),
+                &["/h/.gemini/antigravity-cli/history.jsonl"],
+            ),
+            (2, Some("/w/other"), &["/h/.gemini/config/mcp_config.json"]),
+        ],
+    );
+    let usual = PathBuf::from("/h/.gemini/antigravity-cli");
+    let live = live(
+        std::slice::from_ref(&usual),
+        &Antigravity.watched(),
+        &fake,
+        at(),
+    );
+    assert_eq!(fake.listed.get(), Some(Antigravity.watched()));
+    assert_eq!(live.len(), 1);
+    assert_eq!(
+        folders(&live[&usual]),
+        ["/w/app"],
+        "the shared servers' file is not its profile"
+    );
 }

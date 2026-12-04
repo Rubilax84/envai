@@ -290,3 +290,44 @@ fn the_variables_that_place_a_profile_are_not_set_by_hand() {
         .set(Key::Env, "GEMINI_CLI_HOME=/x", &world.home)
         .unwrap();
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_running_antigravity_is_told_in_its_profile_with_its_folder() {
+    let cli = Cli::new();
+    let held = cli.world.write(".gemini/antigravity-cli/history.jsonl", "");
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let _server = Working::on(&held, folder, "agy acp");
+    let _working = Working::on(&held, folder, "agy --continue");
+    let said = cli.at(&cli.app(), &["list", "--json"]);
+    let (went, said) = self::said(&said);
+    assert!(went, "{said}");
+    let list: serde_json::Value = serde_json::from_str(&said).unwrap();
+    let profiles = list.as_array().unwrap();
+    let profile = profiles.iter().find(|p| p["name"] == "antigravity");
+    let told = profile.unwrap()["running"].as_array().unwrap().clone();
+    assert_eq!(told.len(), 1, "its server is nobody at work: {list}");
+    assert_eq!(told[0]["folder"], folder.to_str().unwrap());
+    assert!(told[0].get("id").is_none(), "{list}");
+}
+
+/// One look at the processes asks `ps` once, whichever agents it watches:
+/// what starts after the first question is seen only by the next look.
+#[cfg(target_os = "macos")]
+#[test]
+fn one_look_asks_ps_once_for_every_agent() {
+    use envai::core::codex::Codex;
+    use envai::core::outside_live::{Processes, System};
+    let world = World::new();
+    let held = world.write("held", "");
+    let mine = |system: &System| {
+        let numbers: Vec<_> = system.running(&Antigravity.watched());
+        numbers.into_iter().map(|p| p.number).collect::<Vec<_>>()
+    };
+    let look = System::default();
+    let before = mine(&look);
+    let working = Working::on(&held, &world.home, "agy --continue");
+    let _ = look.running(&Codex.watched());
+    assert_eq!(mine(&look), before, "the first answer serves the look");
+    assert!(mine(&System::default()).contains(&working.0.id()));
+}

@@ -5,11 +5,11 @@ use anyhow::{Context, Result, bail};
 
 use crate::core::agent::AgentKind;
 use crate::core::claude::usual_profile;
-use crate::core::codex_live;
 use crate::core::doors::Doors;
 use crate::core::identity::Keychain;
 use crate::core::install::{AnthropicSignature, Installer};
 use crate::core::nest::Nest;
+use crate::core::outside_live;
 use crate::core::paths::Paths;
 use crate::core::profile::{Kind, Profile, Profiles};
 use crate::core::registry::{Place, Record, RegistryStore};
@@ -164,7 +164,8 @@ impl App {
         Ok(Doors::of(&self.paths.config_dir, profiles))
     }
 
-    /// The Claudes and Codexes at work in these profiles.
+    /// The Claudes, and the agents envai only starts, at work in these
+    /// profiles.
     pub fn live(&self, profiles: &[Profile]) -> Live {
         let of = |agent: AgentKind| {
             let theirs = profiles
@@ -173,12 +174,15 @@ impl App {
             theirs.map(|profile| profile.home.as_path())
         };
         let mut live = sessions::live(of(AgentKind::Claude), &Ps);
-        let codexes: Vec<_> = of(AgentKind::Codex).map(Path::to_path_buf).collect();
-        live.extend(codex_live::live(
-            &codexes,
-            &codex_live::System,
-            SystemTime::now(),
-        ));
+        let system = outside_live::System::default();
+        let now = SystemTime::now();
+        for kind in AgentKind::ALL {
+            let Some(outside) = kind.outside() else {
+                continue;
+            };
+            let homes: Vec<_> = of(kind).map(Path::to_path_buf).collect();
+            live.extend(outside_live::live(&homes, &outside.watched(), &system, now));
+        }
         let live = sessions::at_work(live, &sessions::passing_places());
         let usual = self.paths.usual_version();
         let profile = |home: &Path| profiles.iter().find(|profile| profile.home == home);

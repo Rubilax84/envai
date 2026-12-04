@@ -1,7 +1,10 @@
-//! The Codexes at work now. Codex leaves no note of a running session: while
-//! it runs, its process works in its folder and keeps its profile's
-//! databases open. Its daemon keeps them open too, and is nobody at work.
+//! The agents envai only starts, at work now. Codex and Antigravity leave no
+//! note of a running session: while one runs, its process works in its
+//! folder and keeps files of its profile open. What each runs with nobody at
+//! work in it, a daemon or a server, keeps them open too, and is told apart
+//! by what it was asked to do.
 
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -9,14 +12,17 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::sessions::{Live, Session};
 
-const PROGRAM: &str = "codex";
-/// What Codex runs without anybody at work in it: its daemon and servers,
-/// and envai's own sign-ins.
-const NOBODY_AT_WORK: [&str; 4] = ["app-server", "mcp-server", "login", "logout"];
+/// How the processes of one agent are told: its program, and what it is
+/// asked to do when nobody is at work in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Watched {
+    pub program: &'static str,
+    pub nobody_at_work: &'static [&'static str],
+}
 /// The folder a process works in, as `lsof` names that handle.
 const WORKS_IN: &str = "cwd";
 
-/// A Codex process and how long it has run, in seconds.
+/// An agent's process and how long it has run, in seconds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Running {
     pub number: u32,
@@ -30,23 +36,31 @@ pub struct Opened {
     pub files: Vec<PathBuf>,
 }
 
-/// What the system says of this user's Codex processes.
-pub trait Codexes {
-    fn running(&self) -> Vec<Running>;
+/// What the system says of this user's processes of an agent.
+pub trait Processes {
+    fn running(&self, watched: &Watched) -> Vec<Running>;
     fn opened(&self, numbers: &[u32]) -> BTreeMap<u32, Opened>;
 }
 
-/// `ps` and `lsof`, of this user's processes alone.
-pub struct System;
+/// `ps` and `lsof`, of this user's processes alone. `ps` is asked once, the
+/// first time an agent's processes are, and its answer serves every agent
+/// after it.
+#[derive(Default)]
+pub struct System {
+    listed: OnceCell<String>,
+}
 
-impl Codexes for System {
-    fn running(&self) -> Vec<Running> {
-        let ps = quiet("/bin/ps")
-            .args(["-xww", "-o", "pid=,etime=,args="])
-            .output();
-        ps.map_or(Vec::new(), |ps| {
-            running(&String::from_utf8_lossy(&ps.stdout))
-        })
+impl Processes for System {
+    fn running(&self, watched: &Watched) -> Vec<Running> {
+        let said = self.listed.get_or_init(|| {
+            let ps = quiet("/bin/ps")
+                .args(["-xww", "-o", "pid=,etime=,args="])
+                .output();
+            ps.map_or(String::new(), |ps| {
+                String::from_utf8_lossy(&ps.stdout).into_owned()
+            })
+        });
+        running(said, watched)
     }
 
     fn opened(&self, numbers: &[u32]) -> BTreeMap<u32, Opened> {
@@ -69,20 +83,26 @@ fn quiet(program: &str) -> Command {
     command
 }
 
-/// The Codex sessions at work in these profiles; without one, nothing is
-/// asked of the system. A process is told only where it holds something of
-/// one of them: the deepest, as one profile may lie in another's folder.
-pub fn live(homes: &[PathBuf], codexes: &dyn Codexes, now: SystemTime) -> Live {
+/// The sessions of the `watched` agent at work in these profiles; without
+/// one, nothing is asked of the system. A process is told only where it
+/// holds something of one of them: the deepest, as one profile may lie in
+/// another's folder.
+pub fn live(
+    homes: &[PathBuf],
+    watched: &Watched,
+    processes: &dyn Processes,
+    now: SystemTime,
+) -> Live {
     if homes.is_empty() {
         return Live::new();
     }
-    let running = codexes.running();
+    let running = processes.running(watched);
     if running.is_empty() {
         return Live::new();
     }
     let now = millis(now);
     let numbers: Vec<_> = running.iter().map(|process| process.number).collect();
-    let opened = codexes.opened(&numbers);
+    let opened = processes.opened(&numbers);
     let real: Vec<_> = homes.iter().map(|home| (home, real(home))).collect();
     let mut live = Live::new();
     for process in &running {
@@ -128,17 +148,17 @@ fn whose<'a>(homes: &[(&'a PathBuf, PathBuf)], files: &[PathBuf]) -> Option<&'a 
         .map(|(home, _)| *home)
 }
 
-/// The Codex processes somebody works in, from `ps -o pid=,etime=,args=`.
-/// Only the program and what it was asked to do are looked at: the rest may
-/// be what a person typed to it.
-pub fn running(said: &str) -> Vec<Running> {
+/// The processes of the `watched` agent somebody works in, from
+/// `ps -o pid=,etime=,args=`. Only the program and what it was asked to do
+/// are looked at: the rest may be what a person typed to it.
+pub fn running(said: &str, watched: &Watched) -> Vec<Running> {
     let of = |line: &str| {
         let mut words = line.split_whitespace();
         let number = words.next()?.parse().ok()?;
         let lasted = lasted(words.next()?)?;
         let program = Path::new(words.next()?).file_name()?;
         let asked = words.next().unwrap_or_default();
-        let at_work = program == PROGRAM && !NOBODY_AT_WORK.contains(&asked);
+        let at_work = program == watched.program && !watched.nobody_at_work.contains(&asked);
         at_work.then_some(Running { number, lasted })
     };
     said.lines().filter_map(of).collect()

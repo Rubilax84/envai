@@ -1964,3 +1964,180 @@ fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
         );
     }
 }
+
+/// The board as envai shows it, every agent offered: a Claude-only Mac on
+/// which Codex is installed and Antigravity is not.
+fn offering() -> Dashboard {
+    let mut board = board();
+    board.offered = AgentKind::ALL.to_vec();
+    board.missing = [AgentKind::Antigravity].into();
+    board
+}
+
+fn absent_row(board: &mut Dashboard, kind: AgentKind) {
+    let at = match kind {
+        AgentKind::Codex => 0,
+        _ => 1,
+    };
+    board.selected = board.profiles.len() + at;
+}
+
+#[test]
+fn an_agent_with_no_profile_is_listed_under_the_profiles() {
+    let offered = offering();
+    let shown = screen(&offered, 110, 22);
+    let codex = line_of(&shown, "○ Codex");
+    let antigravity = line_of(&shown, "○ Antigravity");
+    let lab = line_of(&shown, "● lab");
+    let row = |line: &str| shown.lines().position(|l| l == line).unwrap();
+    assert!(
+        row(lab) < row(codex) && row(codex) < row(antigravity),
+        "{shown}"
+    );
+    for part in ["installed, never started", "not installed"] {
+        assert!(shown.contains(part), "{part}\n{shown}");
+    }
+    assert!(
+        !shown.contains("○ Claude"),
+        "envai brings Claude itself: {shown}"
+    );
+    let mut plain = board();
+    plain.missing = [AgentKind::Antigravity].into();
+    assert!(
+        !screen(&plain, 110, 22).contains("Antigravity"),
+        "nothing offered"
+    );
+    let mut claudeless = offering();
+    for profile in &mut claudeless.profiles {
+        profile.agent = AgentKind::Codex;
+    }
+    let shown = screen(&claudeless, 110, 22);
+    assert!(
+        !shown.contains("○ Claude"),
+        "not even with no Claude: {shown}"
+    );
+    assert!(shown.contains("○ Antigravity"), "{shown}");
+    let mut listed = offering();
+    listed.profiles[2].agent = AgentKind::Codex;
+    let shown = screen(&listed, 110, 22);
+    assert!(!shown.contains("○ Codex"), "Codex has a profile: {shown}");
+    assert!(shown.contains("○ Antigravity"), "{shown}");
+}
+
+#[test]
+fn enter_on_an_agent_this_mac_lacks_offers_its_installer() {
+    let mut board = offering();
+    absent_row(&mut board, AgentKind::Antigravity);
+    let shown = screen(&board, 110, 22);
+    for part in [
+        "Antigravity is not installed on this Mac",
+        "Antigravity  enter install",
+    ] {
+        assert!(shown.contains(part), "{part}\n{shown}");
+    }
+    assert_eq!(board.press(Enter), None);
+    assert_eq!(
+        board.mode,
+        Mode::Offer(Offer::Agent(AgentKind::Antigravity))
+    );
+    assert_eq!(
+        board.press(Char('y')),
+        Some(Action::InstallAgent(AgentKind::Antigravity))
+    );
+}
+
+#[test]
+fn enter_on_an_agent_never_started_starts_it_where_the_person_is() {
+    let mut board = offering();
+    absent_row(&mut board, AgentKind::Codex);
+    let shown = screen(&board, 110, 22);
+    for part in [
+        "Codex is installed but was never started",
+        "Enter starts codex in ~/work/shop",
+        "Codex  enter start",
+    ] {
+        assert!(shown.contains(part), "{part}\n{shown}");
+    }
+    assert_eq!(
+        board.press(Enter),
+        Some(Action::FirstStart(AgentKind::Codex))
+    );
+    assert_eq!(board.mode, Mode::Browse);
+}
+
+#[test]
+fn an_absent_agent_has_no_profile_to_act_on() {
+    for key in [
+        Char('r'),
+        Char('x'),
+        Char('u'),
+        Char('l'),
+        Char('a'),
+        Char('s'),
+        Char('d'),
+    ] {
+        let mut board = offering();
+        absent_row(&mut board, AgentKind::Codex);
+        assert_eq!(board.press(key), None, "{key:?}");
+        assert_eq!(board.mode, Mode::Browse, "{key:?}");
+    }
+    let mut board = offering();
+    absent_row(&mut board, AgentKind::Codex);
+    assert_eq!(
+        board.press(Char('q')),
+        Some(Action::Quit),
+        "envai's keys still work"
+    );
+    board.press(Char('n'));
+    assert!(matches!(board.mode, Mode::Type(Field::NewProfile, _)));
+}
+
+#[test]
+fn the_selection_walks_into_the_absent_agents_and_stops_at_the_last() {
+    let mut offered = offering();
+    for _ in 0..10 {
+        offered.press(Char('j'));
+    }
+    assert_eq!(offered.selected, offered.profiles.len() + 1);
+    let mut plain = board();
+    for _ in 0..10 {
+        plain.press(Char('j'));
+    }
+    assert_eq!(plain.selected, plain.profiles.len() - 1, "nothing offered");
+}
+
+#[test]
+fn after_its_first_start_an_agent_is_selected_on_its_new_profile() {
+    let mut board = offering();
+    absent_row(&mut board, AgentKind::Codex);
+    let mut list = profiles();
+    let mut codex = profile("codex", Kind::Usual, true);
+    codex.agent = AgentKind::Codex;
+    list.insert(0, codex);
+    board.reload(list, here());
+    assert_eq!(board.profiles[board.selected].name, "codex");
+    let mut still = offering();
+    absent_row(&mut still, AgentKind::Antigravity);
+    let fewer = profiles()[..2].to_vec();
+    still.reload(fewer, here());
+    assert_eq!(
+        still.selected, 3,
+        "still absent: its row, wherever it moved"
+    );
+    let mut more = profiles();
+    more.extend([
+        profile("x", Kind::Made, true),
+        profile("y", Kind::Made, true),
+    ]);
+    still.reload(more, here());
+    assert_eq!(still.selected, 7, "and after more profiles too");
+    let mut gone = offering();
+    absent_row(&mut gone, AgentKind::Antigravity);
+    gone.offered = Vec::new();
+    gone.reload(profiles(), here());
+    assert_eq!(
+        gone.selected,
+        gone.profiles.len() - 1,
+        "no row left: the last one"
+    );
+}

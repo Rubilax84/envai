@@ -101,6 +101,12 @@ impl Dashboard {
                     colour,
                 });
             }
+        } else if let Some(kind) = self.absent_selected() {
+            rows.push(Row {
+                name: tail(kind.agent().title(), NAME_WIDTH).bold(),
+                pairs: vec![self.absent_key(kind)],
+                colour: straw(),
+            });
         }
         let ides = format!("set up {}", self.ides.join(", "));
         let newer = match (&self.installed, &self.newer) {

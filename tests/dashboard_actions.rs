@@ -1,0 +1,290 @@
+//! What the dashboard's keys do, end to end: envai runs in a terminal of its
+//! own, driven by `expect`, in a home of its own where every program it calls
+//! is a fake that writes down what it was asked. Each step waits for what the
+//! one before it left on disk, not for what the screen shows.
+#![cfg(target_os = "macos")]
+
+mod support;
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::process::Command;
+
+use support::*;
+
+/// A step of the person at the keyboard.
+enum Step<'a> {
+    /// Keys, as Tcl writes them: `j`, `\r`, `\033`.
+    Press(&'a str),
+    /// Until this file, under the home, is there.
+    Until(&'a str),
+    /// Until the terminal shows these words, printed outside the dashboard.
+    Shows(&'a str),
+}
+
+struct Desk {
+    world: World,
+}
+
+impl Desk {
+    fn new() -> Self {
+        let world = World::new();
+        fs::create_dir_all(world.home.join("work/app")).unwrap();
+        Self { world }
+    }
+
+    fn app(&self) -> PathBuf {
+        fs::canonicalize(self.world.home.join("work/app")).unwrap()
+    }
+
+    fn program(&self, name: &str, script: &str) {
+        let file = self.world.write(name, script);
+        fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    fn read(&self, name: &str) -> String {
+        fs::read_to_string(self.world.home.join(name)).unwrap_or_default()
+    }
+
+    /// Runs the dashboard through the steps, then `q`, and returns what the
+    /// terminal showed, without its escapes and spaces.
+    fn drive(&self, steps: &[Step]) -> String {
+        let home = &self.world.home;
+        let log = home.join("screen.log");
+        let mut script = format!(
+            r#"set timeout 20
+log_file -noappend {{{log}}}
+set env(HOME) {{{home}}}
+set env(PATH) {{{home}/bin:/usr/bin:/bin}}
+set env(TERM) xterm-256color
+set env(ENVAI_KEEP_SHELL) 1
+set env(HTTPS_PROXY) http://127.0.0.1:9
+cd {{{app}}}
+set stty_init "rows 40 columns 130"
+proc until {{file}} {{
+    for {{set i 0}} {{$i < 200}} {{incr i}} {{
+        if {{[file exists $file]}} {{ expect -timeout 1 -re {{\x01never}} {{}}; return }}
+        after 100
+        expect -timeout 0 -re {{\x01never}} {{}}
+    }}
+    exit 3
+}}
+spawn -noecho {envai}
+expect_after -re "\033\\\[6n" {{ send "\033\[1;1R"; exp_continue }}
+expect -ex "quit" {{}} timeout {{ exit 2 }}
+"#,
+            log = log.display(),
+            home = home.display(),
+            app = self.app().display(),
+            envai = env!("CARGO_BIN_EXE_envai"),
+        );
+        for step in steps {
+            script += &match step {
+                Step::Press(keys) => {
+                    format!("send -- \"{keys}\"\nexpect -timeout 1 -re {{\\x01never}} {{}}\n")
+                }
+                Step::Until(file) => format!("until {{{}}}\n", home.join(file).display()),
+                Step::Shows(words) => {
+                    format!("expect -ex {{{words}}} {{}} timeout {{ exit 4 }}\n")
+                }
+            };
+        }
+        script += "catch { send -- \"q\" }\ncatch { expect eof {} timeout { exit 5 } }\n";
+        let file = self.world.write("drive.exp", &script);
+        let ran = Command::new("/usr/bin/expect").arg(&file).output().unwrap();
+        let shown = flat(&fs::read_to_string(&log).unwrap_or_default());
+        assert!(
+            ran.status.success(),
+            "{:?} {}\n{shown}",
+            ran.status.code(),
+            String::from_utf8_lossy(&ran.stderr)
+        );
+        shown
+    }
+}
+
+/// The screen as one line: escapes and spaces out, since the dashboard skips
+/// the cells that did not change.
+fn flat(screen: &str) -> String {
+    let mut out = String::new();
+    let mut chars = screen.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\u{1b}' => {
+                if chars.next_if_eq(&'[').is_some() {
+                    for c in chars.by_ref() {
+                        if c.is_ascii_alphabetic() || c == '~' {
+                            break;
+                        }
+                    }
+                } else if matches!(chars.next(), Some('(' | ')')) {
+                    chars.next();
+                }
+            }
+            c if c.is_whitespace() || c.is_control() => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn shows(shown: &str, words: &str) -> bool {
+    shown.contains(&words.replace(' ', ""))
+}
+
+/// `curl` that prints the script, or as `-f` does nothing on a failed fetch, `bash` that keeps it and, with `ran` 0,
+/// puts `agy` where Antigravity's installer does, given a script to run.
+fn installers(desk: &Desk, fetched: i32, ran: i32) {
+    desk.program(
+        "bin/curl",
+        &format!("#!/bin/sh\necho \"$*\" > \"$HOME/told\"\n[ {fetched} = 0 ] && echo the script\nexit {fetched}\n"),
+    );
+    desk.program(
+        "bin/bash",
+        &format!(
+            "#!/bin/sh\ncat > \"$HOME/given\"\n[ {ran} = 0 ] || exit {ran}\n[ -s \"$HOME/given\" ] || exit 0\nmkdir -p \"$HOME/.local/bin\"\n\
+             printf '#!/bin/sh\\npwd >> \"$HOME/started\"\\n' > \"$HOME/.local/bin/agy\"\n\
+             chmod +x \"$HOME/.local/bin/agy\"\n"
+        ),
+    );
+}
+
+#[test]
+fn an_agent_never_installed_is_installed_then_started_from_its_row() {
+    let desk = Desk::new();
+    installers(&desk, 0, 0);
+    let shown = desk.drive(&[
+        Step::Press("jj"),
+        Step::Press("\\r"),
+        Step::Press("y"),
+        Step::Until(".local/bin/agy"),
+        Step::Press("\\r"),
+        Step::Until("started"),
+    ]);
+    assert_eq!(
+        desk.read("told").trim(),
+        "-fsSL https://antigravity.google/cli/install.sh"
+    );
+    assert_eq!(desk.read("given").trim(), "the script");
+    assert_eq!(desk.read("started").trim(), desk.app().to_str().unwrap());
+    for words in [
+        "Install Antigravity?",
+        "Antigravity is installed. Press enter to start it",
+        "installed, never started",
+        "Back from Antigravity",
+    ] {
+        assert!(shows(&shown, words), "{words}\n{shown}");
+    }
+}
+
+#[test]
+fn an_installer_that_fails_is_said_after_enter_and_nothing_is_started() {
+    let desk = Desk::new();
+    installers(&desk, 22, 0);
+    let shown = desk.drive(&[
+        Step::Press("jj"),
+        Step::Press("\\r"),
+        Step::Press("y"),
+        Step::Shows("Press Enter to go back"),
+        Step::Press("\\r"),
+        Step::Until("told"),
+    ]);
+    let url = "https://antigravity.google/cli/install.sh";
+    assert!(
+        shows(&shown, &format!("curl could not fetch {url}")),
+        "{shown}"
+    );
+    assert_eq!(desk.read("given"), "", "bash was not given a failed fetch");
+    assert!(!desk.world.home.join(".local/bin/agy").exists());
+    assert!(!shows(&shown, "Back from Antigravity"), "{shown}");
+}
+
+/// Antigravity ran once and `agy` is installed; `agy mcp add` writes its
+/// server where Antigravity keeps them.
+fn antigravity(desk: &Desk) {
+    desk.world
+        .write(".gemini/antigravity-cli/settings.json", "{}");
+    desk.program(
+        ".local/bin/agy",
+        "#!/bin/sh\necho \"$*\" >> \"$HOME/agy-calls\"\nmkdir -p \"$HOME/.gemini/config\"\n\
+         echo '{\"mcpServers\":{\"codeglance\":{}}}' > \"$HOME/.gemini/config/mcp_config.json\"\n",
+    );
+}
+
+/// `cargo install` that puts a `codeglance` answering `board` with `board`.
+fn cargo(desk: &Desk, board: &str) {
+    desk.program(
+        "bin/cargo",
+        &format!(
+            "#!/bin/sh\necho \"$*\" > \"$HOME/cargo-calls\"\nmkdir -p \"$HOME/.cargo/bin\"\n\
+             printf '#!/bin/sh\\n{board}\\n' > \"$HOME/.cargo/bin/codeglance\"\n\
+             chmod +x \"$HOME/.cargo/bin/codeglance\"\n"
+        ),
+    );
+}
+
+#[test]
+fn codeglance_is_installed_given_to_an_agent_and_its_board_shown() {
+    let desk = Desk::new();
+    antigravity(&desk);
+    cargo(
+        &desk,
+        "echo You are envai on this board.; echo claimed-by-alice",
+    );
+    let shown = desk.drive(&[
+        Step::Press("j"),
+        Step::Press("a"),
+        Step::Press("y"),
+        Step::Until("agy-calls"),
+        Step::Press("t"),
+        Step::Press("\\033"),
+    ]);
+    assert_eq!(
+        desk.read("cargo-calls").trim(),
+        "install --locked codeglance"
+    );
+    let program = desk.world.home.join(".cargo/bin/codeglance");
+    assert_eq!(
+        desk.read("agy-calls").trim(),
+        format!("mcp add codeglance -- {} serve", program.display())
+    );
+    for words in [
+        "Install codeglance?",
+        "codeglance is on for antigravity: from its next start",
+        "claimed-by-alice",
+    ] {
+        assert!(shows(&shown, words), "{words}\n{shown}");
+    }
+    assert!(!shows(&shown, "You are envai on this board"), "{shown}");
+}
+
+#[test]
+fn a_board_codeglance_refuses_is_said_and_not_shown() {
+    let desk = Desk::new();
+    antigravity(&desk);
+    cargo(
+        &desk,
+        "echo codeglance: no board in this folder >&2; exit 1",
+    );
+    let shown = desk.drive(&[
+        Step::Press("t"),
+        Step::Press("y"),
+        Step::Until(".cargo/bin/codeglance"),
+        Step::Press("t"),
+        Step::Press("\\033"),
+    ]);
+    for words in [
+        "codeglance is installed. Press a on a profile to give it to its agent",
+        "No board here: no board in this folder",
+    ] {
+        assert!(shows(&shown, words), "{words}\n{shown}");
+    }
+    assert_eq!(desk.read("agy-calls"), "", "nobody asked for it");
+}
+
+#[test]
+fn the_screen_is_read_without_its_escapes_and_spaces() {
+    assert_eq!(flat("a \u{1b}[1;5Hb\u{1b}[0m c\r\n\u{1b}(Bd"), "abcd");
+    assert!(shows("isinstalled.Press", "is installed. Press"));
+}

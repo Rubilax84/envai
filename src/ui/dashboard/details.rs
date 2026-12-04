@@ -21,6 +21,9 @@ const LABEL: usize = 10;
 impl Dashboard {
     pub(super) fn draw_details(&self, frame: &mut Frame, area: Rect) {
         let Some(profile) = self.current() else {
+            if let Some(kind) = self.absent_selected() {
+                self.draw_absent(kind, frame, area);
+            }
             return;
         };
         let colour = self.colour();
