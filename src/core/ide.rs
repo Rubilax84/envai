@@ -165,7 +165,7 @@ impl Ide {
         let Some(settings) = &self.settings else {
             return Ok(());
         };
-        rewrite(settings, how).context("its settings cannot be changed")?;
+        rewrite(settings, how)?;
         Ok(())
     }
 }

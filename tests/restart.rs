@@ -179,11 +179,13 @@ fn the_restart_says_what_runs_and_what_would() {
     assert_eq!(listing::restart(&unknown), None);
 }
 
+/// Every number runs, each process started before any session.
 struct Everyone;
 
 impl Processes for Everyone {
     fn started(&self, numbers: &[u32]) -> BTreeMap<u32, String> {
-        numbers.iter().map(|n| (*n, String::new())).collect()
+        let first = "Thu Jan  1 00:00:00 1970";
+        numbers.iter().map(|n| (*n, first.to_owned())).collect()
     }
 }
 

@@ -307,13 +307,22 @@ fn status_and_list_speak_to_people_and_scripts() {
     );
 }
 
+/// Now in milliseconds: a session of an older Claude, which says no start
+/// of its process, counts only while its process started before it.
+fn now() -> u64 {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.unwrap().as_millis() as u64
+}
+
 #[test]
 fn a_claude_in_a_temporary_folder_is_not_listed_as_running() {
     let cli = Cli::new();
     let pid = std::process::id();
     let said = |n: u32, cwd: &str| {
-        let session =
-            format!(r#"{{"pid":{pid},"sessionId":"s{n}","cwd":"{cwd}","startedAt":{n}}}"#);
+        let session = format!(
+            r#"{{"pid":{pid},"sessionId":"s{n}","cwd":"{cwd}","startedAt":{}}}"#,
+            now() + u64::from(n)
+        );
         let file = cli.nest.profile().join(format!("sessions/{n}.json"));
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, session).unwrap();
@@ -334,8 +343,10 @@ fn a_session_on_another_claude_than_the_next_start_is_told_to_restart() {
     let pid = std::process::id();
     let installed = cli.record().unwrap().installed.unwrap().version;
     let said = |n: u32, more: &str| {
-        let session =
-            format!(r#"{{"pid":{pid},"sessionId":"s{n}","cwd":"/w/app","startedAt":{n}{more}}}"#);
+        let session = format!(
+            r#"{{"pid":{pid},"sessionId":"s{n}","cwd":"/w/app","startedAt":{}{more}}}"#,
+            now() + u64::from(n)
+        );
         let file = cli.nest.profile().join(format!("sessions/{n}.json"));
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, session).unwrap();
