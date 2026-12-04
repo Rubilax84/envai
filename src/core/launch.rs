@@ -3,6 +3,7 @@ use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
@@ -31,6 +32,9 @@ pub struct Launch {
     pub moved: Option<Stamp>,
 }
 
+/// How long a settings file no Claude was started with is kept.
+pub const UNUSED: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+const SETTINGS_ENDING: &str = "json";
 /// Commands that would replace the official Claude outside the folder.
 const OWN_UPDATES: [&str; 3] = ["update", "upgrade", "install"];
 /// With these, a word after them is a prompt, not a command.
@@ -80,6 +84,7 @@ pub fn prepare(
         command.arg("--setting-sources").arg(sources);
     }
     let taken = servers::take(nest, &config, paths, cwd)?;
+    forget_unused(&nest.settings_dir());
     command.args(taken.args);
     command.args(rest);
     command.current_dir(cwd);
@@ -139,10 +144,39 @@ fn write_settings(
         .settings_dir()
         .join(format!("{}.json", short_hash(&bytes)));
     if fs::read(&file).is_ok_and(|current| current == bytes) {
+        // Its time is when it was last used, so it is not forgotten.
+        let _ = fs::File::options()
+            .write(true)
+            .open(&file)
+            .and_then(|used| used.set_modified(SystemTime::now()));
         return Ok(file);
     }
     write_atomic(&file, &bytes)?;
     Ok(file)
+}
+
+/// Each change of the settings writes a file of its own, and the servers of
+/// each folder keep their tokens in another: what no Claude was started
+/// with for `UNUSED` goes.
+fn forget_unused(dir: &Path) {
+    let Some(cutoff) = SystemTime::now().checked_sub(UNUSED) else {
+        return;
+    };
+    let Ok(files) = fs::read_dir(dir) else {
+        return;
+    };
+    for file in files.flatten() {
+        let path = file.path();
+        let settings = path
+            .extension()
+            .is_some_and(|ending| ending == SETTINGS_ENDING);
+        let unused = file
+            .metadata()
+            .is_ok_and(|meta| meta.is_file() && meta.modified().is_ok_and(|at| at < cutoff));
+        if settings && unused {
+            let _ = fs::remove_file(path);
+        }
+    }
 }
 
 fn read_own_settings(own: &OsStr, cwd: &Path) -> Result<Value> {

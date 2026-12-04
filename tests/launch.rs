@@ -409,6 +409,46 @@ fn what_claude_is_started_from_is_not_its_to_edit() {
 }
 
 #[test]
+fn settings_no_claude_was_started_with_for_a_month_go() {
+    use envai::core::launch::UNUSED;
+    use std::time::SystemTime;
+    let world = World::new();
+    let (nest, record) = world.installed(PRINT_ENV);
+    let current = sent(&ready(&world, &nest, &record, &[]).unwrap())[1].clone();
+    let dir = nest.settings_dir();
+    let long_ago = SystemTime::now() - UNUSED - std::time::Duration::from_secs(60);
+    let lately = SystemTime::now() - UNUSED / 2;
+    let at = |name: &str, when: SystemTime| {
+        let file = dir.join(name);
+        if !file.exists() {
+            fs::write(&file, "{}").unwrap();
+        }
+        fs::File::options()
+            .write(true)
+            .open(&file)
+            .unwrap()
+            .set_modified(when)
+            .unwrap();
+        file
+    };
+    let old = at("0123456789ab.json", long_ago);
+    let tokens = at("mcp-0123456789ab.json", long_ago);
+    let notes = at("notes.txt", long_ago);
+    let recent = at("mcp-recent.json", lately);
+    let reused = at(
+        Path::new(&current).file_name().unwrap().to_str().unwrap(),
+        long_ago,
+    );
+    fs::create_dir_all(dir.join("old.json")).unwrap();
+    ready(&world, &nest, &record, &[]).unwrap();
+    assert!(!old.exists() && !tokens.exists());
+    assert!(reused.exists(), "used again, so used lately");
+    assert!(recent.exists() && notes.exists() && dir.join("old.json").exists());
+    ready(&world, &nest, &record, &[]).unwrap();
+    assert!(reused.exists());
+}
+
+#[test]
 fn the_same_settings_are_one_private_file() {
     use std::os::unix::fs::PermissionsExt;
     let world = World::new();
