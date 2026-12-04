@@ -307,11 +307,19 @@ fn each_agent_is_told_its_own_way_and_read_where_it_keeps_its_servers() {
     assert!(!codex(
         "[mcp_servers.codeglance-old]\n# [mcp_servers.codeglance]"
     ));
-    assert!(!codex("[mcp_servers.codeglance.env]"));
     assert!(codex(
         "model = \"x\"\n\n  [mcp_servers.codeglance]  \ncommand = \"c\""
     ));
     assert!(codex("[mcp_servers.\"codeglance\"]"));
+    assert!(codex(
+        "[ mcp_servers . 'codeglance' ] # mine\ncommand = \"c\""
+    ));
+    assert!(codex("[mcp_servers]\ncodeglance = { command = \"c\" }"));
+    assert!(codex("mcp_servers.codeglance.command = \"c\""));
+    assert!(!codex("notes = \"\"\"\n[mcp_servers.codeglance]\n\"\"\"\n"));
+    assert!(!codex("[mcp_servers]\ncodeglance = \"c\""));
+    assert!(!codex("mcp_servers = 1"));
+    assert!(!codex("[mcp_servers.codeglance]\n[broken"));
 }
 
 #[test]

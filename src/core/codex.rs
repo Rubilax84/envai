@@ -27,6 +27,7 @@ const KEYCHAIN_SERVICE: &str = "Codex Auth";
 const MARKS: [&str; 5] = [LOGIN_FILE, CONFIG_FILE, "log", "sessions", "history.jsonl"];
 /// Its settings, the MCP servers among them.
 const CONFIG_FILE: &str = "config.toml";
+const MCP_SERVERS: &str = "mcp_servers";
 /// Codex keys its Keychain entry by this much of the path's digest.
 const KEY_DIGITS: usize = 16;
 /// What Codex reads a login from before its own: one exported for another
@@ -191,15 +192,20 @@ impl Installable for Codex {
 }
 
 impl McpHost for Codex {
+    /// Read as TOML, as Codex reads it: a table written any way TOML
+    /// allows counts, a line inside a string or a comment does not.
     fn lists_server(&self, profile: &Path, _: &Path, name: &str) -> bool {
-        let config = fs::read_to_string(profile.join(CONFIG_FILE)).unwrap_or_default();
-        let tables = [
-            format!("[mcp_servers.{name}]"),
-            format!("[mcp_servers.\"{name}\"]"),
-        ];
+        let Ok(config) = fs::read_to_string(profile.join(CONFIG_FILE)) else {
+            return false;
+        };
+        let Ok(config) = toml::from_str::<toml::Table>(&config) else {
+            return false;
+        };
         config
-            .lines()
-            .any(|line| tables.iter().any(|table| line.trim() == table))
+            .get(MCP_SERVERS)
+            .and_then(toml::Value::as_table)
+            .and_then(|servers| servers.get(name))
+            .is_some_and(toml::Value::is_table)
     }
 
     fn add_server(&self, name: &str, command: &[String]) -> Vec<String> {
