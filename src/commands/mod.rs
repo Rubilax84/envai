@@ -1,4 +1,5 @@
 mod app;
+mod codeglance;
 mod complete;
 mod config;
 mod dashboard;
@@ -131,6 +132,15 @@ enum Verb {
         /// Let them start their own Claude again
         #[arg(long)]
         undo: bool,
+    },
+    /// Give a profile's agent codeglance (a code map and a board the agents
+    /// of a folder share), take it away, or show which have it
+    Codeglance {
+        /// on or off; without it, which profiles have it
+        #[arg(value_parser = ["on", "off"])]
+        state: Option<String>,
+        /// The profile, by default the one that starts here
+        profile: Option<String>,
     },
     /// Bring the newest envai itself
     Upgrade,
@@ -273,6 +283,9 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             github::run(&app, &app.target(profile.as_deref())?, logout)
         }
         Some(Verb::Ide { undo }) => ide::run(&app, undo),
+        Some(Verb::Codeglance { state, profile }) => {
+            codeglance::run(&app, state.as_deref(), profile.as_deref())
+        }
         Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),
         Some(Verb::Doctor { profile }) => doctor::run(&app, &app.target(profile.as_deref())?),

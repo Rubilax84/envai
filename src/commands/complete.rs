@@ -149,6 +149,7 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
             .into(),
         "value" => line.given.first().map_or(Vec::new(), |key| settings(key)),
         "channel" | "to" => several(&CHANNELS),
+        "state" => several(&STATES),
         "group" => groups(app, line.profile),
         "agent" => AgentKind::ALL
             .map(|kind| (kind.agent().command().to_owned(), String::new()))
@@ -158,12 +159,13 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
 }
 
 const CHANNELS: [&str; 3] = ["usual", "stable", "latest"];
+const STATES: [&str; 2] = ["on", "off"];
 
 fn settings(key: &str) -> Offer {
     match Key::parse(key) {
         Ok(Key::Base | Key::AllowRead | Key::AllowEdit) => one(DIRS),
         Ok(Key::Channel) => several(&CHANNELS),
-        Ok(Key::Confine | Key::Inherit) => several(&["on", "off"]),
+        Ok(Key::Confine | Key::Inherit) => several(&STATES),
         Ok(Key::AllowNet | Key::AllowMcp) => several(&["any", "none"]),
         _ => Vec::new(),
     }

@@ -144,6 +144,13 @@ home folder at every start, and any other folder once. A confined profile does
 not start in the home folder, which holds everything else, nor where it could
 let itself out: among envai's own files or in a profile.
 
+An agent this Mac lacks is offered, not failed on: Enter, `l` or `a` on a
+profile whose Claude, Codex or Gemini is not installed says so and offers to
+install it with npm (`npm install -g @anthropic-ai/claude-code`,
+`@openai/codex`, `@google/gemini-cli`), and the commands say the same where
+they would start it. envai brings the Claude of its own profiles itself; only
+the usual one is the `claude` you install.
+
 | Command | What it does |
 | --- | --- |
 | `ls` | every profile, its account, its folders and who works on it now; `--json` for scripts |
@@ -163,6 +170,7 @@ let itself out: among envai's own files or in a profile.
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
+| `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `doctor [profile]` | check that it works and nothing else can use it |
@@ -195,6 +203,21 @@ own gh login, `~/.gitconfig` and SSH keys stay as they are, and a confined
 session may read the profile's login but not change it. The login is kept in a
 file only you can read, as Claude's own is, and `--logout` forgets it on this
 Mac; it stays valid on GitHub until you revoke it there.
+
+Any profile's agent, Claude, Codex or Gemini, can have
+[codeglance](https://gitlab.com/dryaglin.andrei/codeglance): a map of the code,
+so the agent reads the lines it needs instead of whole files, and a board the
+agents working in one folder share: who is there, which files each is
+changing, and notes for each other. Press `a` on a profile in the dashboard, or
+run `envai codeglance on work`. Where codeglance is not installed, envai says
+what it is and offers to build it with `cargo install --locked codeglance`.
+envai adds it with the agent's own command (`claude mcp add`, `codex mcp add`,
+`gemini mcp add`), so it is there from the profile's next session. A Claude
+profile also gets codeglance's entries in its `settings.json`, which bring the
+board's news into the conversation, and a confined Claude that takes only the
+MCP servers it names gets codeglance among them. `off` takes all of it out and
+leaves the rest as it was. `t` in the dashboard shows the board of the folder
+you are in.
 
 A script that starts Claude by itself does not read the shell's line: give it
 `envai run --` as the command. The Claude desktop app runs its own Claude and

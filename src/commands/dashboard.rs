@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::io::IsTerminal;
 use std::path::Path;
@@ -11,16 +12,17 @@ use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use super::app::App;
 use super::deadlines::Deadlines;
 use super::{
-    InitArgs, config, doctor, group, ide, init, login, outside, profile, remove, run as launch,
-    show, update, upgrade,
+    InitArgs, codeglance, config, doctor, group, ide, init, login, outside, profile, remove,
+    run as launch, show, update, upgrade,
 };
+use crate::core::agent::AgentKind;
 use crate::core::config::{Key, NestConfig};
 use crate::core::installed::Installed;
 use crate::core::nest::Nest;
 use crate::core::profile::{Profile, Profiles};
 use crate::core::release::Version;
 use crate::core::talks::Talk;
-use crate::ui::dashboard::{Action, Dashboard, Here};
+use crate::ui::dashboard::{Action, Dashboard, Glance, Here};
 use crate::ui::{palette, screen, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
@@ -36,6 +38,8 @@ pub fn run(app: &App) -> Result<()> {
     palette::current();
     board.newer = upgrade::known(app);
     board.ides = ide::lacking(app);
+    board.codeglance = glance(app, &board.profiles);
+    board.missing = missing();
     let newer = upgrade::watch(app);
     let mut installed = upgrade::this_one();
     let mut deadlines = Deadlines::start();
@@ -84,7 +88,11 @@ fn session(
         for (home, ends) in watch.deadlines.done() {
             board.learn(home, ends);
         }
-        if looked.is_none_or(|at| at.elapsed() >= LOOK) {
+        let stale = looked.is_none_or(|at| at.elapsed() >= LOOK);
+        if let Some(dir) = board.board_due(stale) {
+            board.show_board(read_board(app, &dir));
+        }
+        if stale {
             board.live = app.live(&board.profiles);
             board.now = SystemTime::now();
             let installed = watch.installed.as_mut();
@@ -109,6 +117,8 @@ fn session(
         }
         board.reload(profiles.list, here);
         board.ides = ide::lacking(app);
+        board.codeglance = glance(app, &board.profiles);
+        board.missing = missing();
         looked = None;
         board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
@@ -142,7 +152,34 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Ide
             | Action::Sites(..)
             | Action::Servers(..)
+            | Action::Codeglance(..)
     )
+}
+
+/// The agents whose own command is not on the `PATH`.
+fn missing() -> BTreeSet<AgentKind> {
+    let path = std::env::var_os("PATH");
+    let lacking = AgentKind::ALL.into_iter();
+    lacking
+        .filter(|kind| !kind.is_installed(path.clone()))
+        .collect()
+}
+
+/// Asked again after each action only: a profile's settings can be large.
+fn glance(app: &App, profiles: &[Profile]) -> Glance {
+    let on = profiles
+        .iter()
+        .filter(|profile| codeglance::is_on(profile, app.home()));
+    Glance {
+        installed: codeglance::program(app).is_some(),
+        on: on.map(|profile| profile.home.clone()).collect(),
+    }
+}
+
+fn read_board(app: &App, dir: &Path) -> Result<String, String> {
+    let program = codeglance::program(app).ok_or("codeglance is not installed")?;
+    crate::core::codeglance::board(&program, dir)
+        .map_err(|error| format!("No board here: {error:#}"))
 }
 
 /// Gives the terminal to another program and takes it back.
@@ -249,6 +286,31 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         Action::Own => {
             init::run(app, InitArgs::default())?;
             Ok("This folder has a login of its own".into())
+        }
+        Action::Codeglance(home, on) => codeglance::switch(app, home, *on),
+        Action::InstallAgent(kind) => {
+            let agent = kind.agent();
+            if let Err(error) = agent.getting().run(std::env::var_os("PATH"), &[]) {
+                wait_for_enter()?;
+                return Err(error);
+            }
+            Ok(format!(
+                "{} is installed. Press enter to start it",
+                agent.title()
+            ))
+        }
+        Action::InstallCodeglance(asked) => {
+            let installed = match codeglance::install(app) {
+                Ok(installed) => installed,
+                Err(error) => {
+                    wait_for_enter()?;
+                    return Err(error);
+                }
+            };
+            match asked {
+                Some(home) => codeglance::switch(app, home, true),
+                None => Ok(installed),
+            }
         }
     }
 }

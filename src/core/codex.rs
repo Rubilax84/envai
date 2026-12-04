@@ -3,14 +3,16 @@
 //! under a name made from the folder's path.
 
 use std::ffi::OsStr;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
 
-use super::agent::{Account, Home, Outside};
+use super::agent::{Account, Home, Installable, McpHost, Outside};
 use super::identity::{Identity, Login, Logins};
+use super::programs::{self, Getting};
 use super::text::printable;
 
 pub const USUAL_DIR: &str = ".codex";
@@ -21,13 +23,9 @@ const LOGIN_FILE: &str = "auth.json";
 const KEYCHAIN_SERVICE: &str = "Codex Auth";
 /// What Codex leaves in a folder it has worked from. A login alone leaves
 /// the first two.
-const MARKS: [&str; 5] = [
-    LOGIN_FILE,
-    "config.toml",
-    "log",
-    "sessions",
-    "history.jsonl",
-];
+const MARKS: [&str; 5] = [LOGIN_FILE, CONFIG_FILE, "log", "sessions", "history.jsonl"];
+/// Its settings, the MCP servers among them.
+const CONFIG_FILE: &str = "config.toml";
 /// Codex keys its Keychain entry by this much of the path's digest.
 const KEY_DIGITS: usize = 16;
 /// What Codex reads a login from before its own: one exported for another
@@ -163,5 +161,39 @@ impl Account for Codex {
             login: in_a_file.or(|| logins.find(KEYCHAIN_SERVICE, Some(&account))),
             ..Default::default()
         }
+    }
+}
+
+/// Codex keeps its servers as tables of `config.toml` in the profile.
+/// Its own command comes from npm.
+impl Installable for Codex {
+    fn getting(&self) -> Getting {
+        Getting {
+            command: &["npm", "install", "-g", "@openai/codex"],
+            installer_from: programs::NODE,
+        }
+    }
+}
+
+impl McpHost for Codex {
+    fn lists_server(&self, profile: &Path, _: &Path, name: &str) -> bool {
+        let config = fs::read_to_string(profile.join(CONFIG_FILE)).unwrap_or_default();
+        let tables = [
+            format!("[mcp_servers.{name}]"),
+            format!("[mcp_servers.\"{name}\"]"),
+        ];
+        config
+            .lines()
+            .any(|line| tables.iter().any(|table| line.trim() == table))
+    }
+
+    fn add_server(&self, name: &str, command: &[String]) -> Vec<String> {
+        let mut args: Vec<String> = ["mcp", "add", name, "--"].map(Into::into).into();
+        args.extend_from_slice(command);
+        args
+    }
+
+    fn remove_server(&self, name: &str) -> Vec<String> {
+        ["mcp", "remove", name].map(Into::into).into()
     }
 }

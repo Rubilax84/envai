@@ -2,6 +2,8 @@
 //! them; what an agent does its own way stands behind these traits, and the
 //! rest of envai asks them rather than knowing any agent by name.
 
+use super::programs::{self, Getting};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::str::FromStr;
@@ -45,6 +47,11 @@ impl AgentKind {
             Self::Codex => Some(&Codex),
             Self::Gemini => Some(&Gemini),
         }
+    }
+
+    /// Whether its own command is on `path` (the `PATH` variable).
+    pub fn is_installed(self, path: Option<OsString>) -> bool {
+        programs::find(self.agent().command(), path, &[]).is_some()
     }
 
     /// A list that knows only Claude reads as it did before there were others.
@@ -108,7 +115,22 @@ pub trait Account: Sync {
     fn identity(&self, profile: &Path, home: &Path, logins: &dyn Logins) -> Identity;
 }
 
-pub trait Agent: Home + Account {}
+/// How an agent lists the MCP servers every folder of a profile gets, and
+/// the words of its own command that add or remove one.
+pub trait McpHost: Sync {
+    /// Whether the profile has the server `name` for every folder.
+    fn lists_server(&self, profile: &Path, home: &Path, name: &str) -> bool;
+    /// What follows the agent's command to add `name`, started by `command`.
+    fn add_server(&self, name: &str, command: &[String]) -> Vec<String>;
+    fn remove_server(&self, name: &str) -> Vec<String>;
+}
+
+/// How a person gets the agent's own command where it is not installed.
+pub trait Installable: Sync {
+    fn getting(&self) -> Getting;
+}
+
+pub trait Agent: Home + Account + McpHost + Installable {}
 
 /// An agent envai only starts: signing in and out is the agent's own, and
 /// envai asks it rather than knowing how.
@@ -134,4 +156,4 @@ pub trait Outside: Home {
     }
 }
 
-impl<T: Home + Account> Agent for T {}
+impl<T: Home + Account + McpHost + Installable> Agent for T {}

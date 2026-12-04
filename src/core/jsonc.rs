@@ -39,13 +39,27 @@ pub fn text_of(source: &str, key: &str) -> Result<Option<String>> {
 }
 
 pub fn with_text(source: &str, key: &str, text: &str) -> Result<String> {
-    let [quoted, name] = [text, key].map(|raw| serde_json::Value::from(raw).to_string());
+    with_written(source, key, &serde_json::Value::from(text).to_string())
+}
+
+/// `value` under `key`, written out over lines of its own.
+pub fn with_value(source: &str, key: &str, value: &serde_json::Value) -> Result<String> {
+    with_written(source, key, &serde_json::to_string_pretty(value)?)
+}
+
+/// `quoted`, a JSON value written out, under `key`; a value over several
+/// lines is indented as the key is.
+fn with_written(source: &str, key: &str, quoted: &str) -> Result<String> {
+    let name = serde_json::Value::from(key).to_string();
     if source.trim().is_empty() {
+        let quoted = indented(quoted, INDENT);
         return Ok(format!("{{{INDENT}{name}: {quoted}\n}}\n"));
     }
     let object = Object::read(source)?;
     let mut changed = source.to_owned();
     if let Some(member) = object.only(key)? {
+        let line_start = source[..member.whole.start].rfind('\n').unwrap_or(0);
+        let quoted = indented(quoted, &source[line_start..member.whole.start]);
         changed.replace_range(member.value.clone(), &quoted);
         return Ok(changed);
     }
@@ -54,12 +68,21 @@ pub fn with_text(source: &str, key: &str, text: &str) -> Result<String> {
             let before = &source[object.inside..first.whole.start];
             let alone = before.trim().is_empty() && before.starts_with('\n');
             let indent = if alone { before } else { INDENT };
+            let quoted = indented(quoted, indent);
             format!("{indent}{name}: {quoted},")
         }
-        None => format!("{INDENT}{name}: {quoted}\n"),
+        None => format!("{INDENT}{name}: {}\n", indented(quoted, INDENT)),
     };
     changed.insert_str(object.inside, &line);
     Ok(changed)
+}
+
+/// `quoted` with each line after the first starting with the white space
+/// the last line of `indent` (what stands before the key) starts with.
+fn indented(quoted: &str, indent: &str) -> String {
+    let line = indent.rsplit('\n').next().unwrap_or(indent);
+    let spaces = &line[..line.len() - line.trim_start().len()];
+    quoted.replace('\n', &format!("\n{spaces}"))
 }
 
 pub fn without(source: &str, key: &str) -> Result<String> {

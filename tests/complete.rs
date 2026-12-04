@@ -70,6 +70,8 @@ fn every_place_of_a_line_has_its_own_offer() {
         ("shell", ""),
         ("use ", "main touch-ran- hand"),
         ("use ha", "hand"),
+        ("codeglance ", "on off"),
+        ("codeglance off ", "main touch-ran- hand"),
         ("use hand ", ":dirs"),
         ("use hand x ", ""),
         ("unuse x", ":dirs"),

@@ -21,13 +21,22 @@ const PICKING: [Pair; 5] = [
     ("esc", "cancel"),
 ];
 const TALKING: [Pair; 2] = [("enter", "resume"), ("esc", "close")];
+const BOARD: [Pair; 1] = [("esc", "close")];
+/// Any profile's agent can have it: with the settings of a managed one, on
+/// the one line of the usual and the outside ones.
+const CODEGLANCE: Pair = ("a", "codeglance");
 const GROUPING: [Pair; 4] = [
     ("enter", "its folders"),
     ("n", "new group"),
     ("x", "forget"),
     ("esc", "close"),
 ];
-const COMMON: [Pair; 3] = [("n", "new profile"), ("o", "own login here"), ("q", "quit")];
+const COMMON: [Pair; 4] = [
+    ("n", "new profile"),
+    ("o", "own login here"),
+    ("t", "board"),
+    ("q", "quit"),
+];
 const SETTINGS: [Pair; 6] = [
     ("b", "base"),
     ("c", "confine"),
@@ -64,6 +73,7 @@ impl Dashboard {
             Mode::Pick(_) => vec![inner(&PICKING)],
             Mode::Groups(_) => vec![inner(&GROUPING)],
             Mode::Talk(_) => vec![inner(&TALKING)],
+            Mode::Board(_) => vec![inner(&BOARD)],
             _ => return self.board_keys(width),
         };
         lay_out(&rows, width.into())
@@ -74,15 +84,20 @@ impl Dashboard {
         let mut rows = Vec::new();
         if let Some(profile) = self.current() {
             let name = tail(&profile.name, NAME_WIDTH).fg(colour).bold();
+            let mut does = self.what_it_does();
+            let managed = profile.kind != Kind::Usual && profile.agent.agent().is_managed();
+            if !managed {
+                does.push(CODEGLANCE);
+            }
             rows.push(Row {
                 name,
-                pairs: self.what_it_does(),
+                pairs: does,
                 colour,
             });
-            if profile.kind != Kind::Usual && profile.agent.agent().is_managed() {
+            if managed {
                 rows.push(Row {
                     name: "setup".dim(),
-                    pairs: SETTINGS.into(),
+                    pairs: SETTINGS.into_iter().chain([CODEGLANCE]).collect(),
                     colour,
                 });
             }

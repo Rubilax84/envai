@@ -10,7 +10,7 @@ use envai::core::install::{Installed, Stamp};
 use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
 use envai::core::sessions::Live;
-use envai::ui::dashboard::{Action, Dashboard, Field, Here, Mode, Question};
+use envai::ui::dashboard::{Action, Board, Dashboard, Field, Glance, Here, Mode, Offer, Question};
 use envai::ui::listing::{self, Reason, Starts};
 use envai::ui::palette;
 use envai::ui::report;
@@ -352,7 +352,7 @@ fn what_does_not_fit_is_a_page_key_away() {
         text.contains("◀ you are here") && !text.contains("Parents"),
         "{text}"
     );
-    assert!(text.contains("pgdn 6 more lines"), "{text}");
+    assert!(text.contains("pgdn 7 more lines"), "{text}");
     board.press(PageDown);
     board.press(PageDown);
     board.press(PageDown);
@@ -382,16 +382,16 @@ fn what_does_not_fit_is_a_page_key_away() {
         "the same one stays where it was"
     );
     let text = screen(&on("work"), 110, 15);
-    assert!(text.contains("pgdn 5 more lines"), "{text}");
-    let text = screen(&on("work"), 110, 19);
-    assert!(text.contains("pgdn 1 more line "), "{text}");
+    assert!(text.contains("pgdn 6 more lines"), "{text}");
     let text = screen(&on("work"), 110, 20);
+    assert!(text.contains("pgdn 1 more line "), "{text}");
+    let text = screen(&on("work"), 110, 21);
     assert!(!text.contains("pgdn") && !text.contains("pgup"), "{text}");
     let first = |height| {
         let text = screen(&on("work"), 110, height);
         text.lines().nth(4).unwrap().contains("work/api")
     };
-    assert!(first(20) && !first(21), "a line of air where there is room");
+    assert!(first(21) && !first(22), "a line of air where there is room");
 }
 
 #[test]
@@ -1674,6 +1674,10 @@ fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
         does.contains("l sign in") && does.contains("x remove"),
         "{shown}"
     );
+    assert!(
+        shown.contains("a codeglance"),
+        "every agent can have it\n{shown}"
+    );
     for claude_only in ["h history", "v update", "d doctor", "b base", "setup"] {
         assert!(!shown.contains(claude_only), "{claude_only}\n{shown}");
     }
@@ -1767,4 +1771,193 @@ fn the_header_names_what_every_agent_starts_here() {
     nobody.here.starts.clear();
     let header = line_of(&screen(&nobody, 140, 30), "envai").to_owned();
     assert!(!header.contains("uses"), "{header}");
+}
+
+#[test]
+fn codeglance_is_offered_with_what_it_is_until_it_is_installed() {
+    for (key, asked) in [(Char('a'), Some(home("work"))), (Char('t'), None)] {
+        let mut board = on("work");
+        assert_eq!(board.press(key), None);
+        assert_eq!(board.mode, Mode::Offer(Offer::Codeglance(asked.clone())));
+        let shown = screen(&board, 100, 24);
+        assert!(shown.contains("Install codeglance?"), "{shown}");
+        assert!(shown.contains("a map of the code"), "{shown}");
+        assert!(
+            shown.contains("cargo install --locked codeglance"),
+            "{shown}"
+        );
+        assert!(shown.contains("y install"), "{shown}");
+        let mut cancelled = on("work");
+        cancelled.press(key);
+        assert_eq!(cancelled.press(Enter), None);
+        assert_eq!(cancelled.mode, Mode::Browse);
+        assert_eq!(
+            board.press(Char('y')),
+            Some(Action::InstallCodeglance(asked))
+        );
+        assert_eq!(board.mode, Mode::Browse);
+    }
+    for (width, height) in [(80, 24), (60, 36), (44, 40)] {
+        let mut board = on("work");
+        board.press(Char('t'));
+        let shown = screen(&board, width, height);
+        for part in [
+            "Install codeglance?",
+            "other.",
+            "It runs: cargo",
+            "y install",
+        ] {
+            assert!(shown.contains(part), "{part} at {width}x{height}\n{shown}");
+        }
+    }
+    let mut empty = Dashboard::new(Vec::new(), here(), Path::new(HOME));
+    empty.press(Char('t'));
+    assert_eq!(
+        empty.press(Char('y')),
+        Some(Action::InstallCodeglance(None))
+    );
+}
+
+#[test]
+fn once_installed_a_switches_it_and_t_opens_the_board() {
+    let installed = |name: &str, on_for: &[&str]| {
+        let mut board = on(name);
+        board.codeglance = Glance {
+            installed: true,
+            on: on_for.iter().map(|name| home(name)).collect(),
+        };
+        board
+    };
+    for name in ["main", "work", "lab"] {
+        let pressed = installed(name, &[]).press(Char('a'));
+        assert_eq!(pressed, Some(Action::Codeglance(home(name), true)));
+        let pressed = installed(name, &[name]).press(Char('a'));
+        assert_eq!(pressed, Some(Action::Codeglance(home(name), false)));
+    }
+    let mut board = installed("work", &[]);
+    assert_eq!(board.board_due(false), None, "no board open");
+    assert_eq!(board.press(Char('t')), None);
+    assert_eq!(board.mode, Mode::Board(Board::of(root("shop"))));
+    assert_eq!(board.board_due(false), Some(root("shop")), "read at once");
+    assert!(screen(&board, 100, 24).contains("Reading the board…"));
+    board.show_board(Ok(
+        "At the board now: codex 5 (2 min).\nClaimed:\n- src/a.rs · codex 5 · 9 min left".into(),
+    ));
+    assert_eq!(board.board_due(false), None);
+    assert_eq!(board.board_due(true), Some(root("shop")), "and again later");
+    let shown = screen(&board, 100, 24);
+    assert!(shown.contains("Board of ~/work/shop"), "{shown}");
+    assert!(
+        shown.contains("- src/a.rs · codex 5 · 9 min left"),
+        "{shown}"
+    );
+    assert!(shown.contains("esc close"), "{shown}");
+    let narrow = screen(&board, 44, 40);
+    assert!(
+        narrow.contains("9 min left") && narrow.contains("Claimed:"),
+        "{narrow}"
+    );
+    board.show_board(Err("No board here: not in a repository".into()));
+    assert!(screen(&board, 100, 24).contains("No board here: not in a repository"));
+    for key in [Char('q'), Enter, Char('a'), Down] {
+        assert_eq!(board.press(key), None, "{key:?}");
+        assert!(matches!(board.mode, Mode::Board(_)), "{key:?}");
+    }
+    assert_eq!(board.press(Esc), None);
+    assert_eq!(board.mode, Mode::Browse);
+    let mut browsing = installed("work", &[]);
+    browsing.show_board(Ok("lost".into()));
+    assert_eq!(browsing.mode, Mode::Browse, "a late answer opens nothing");
+}
+
+#[test]
+fn every_profile_says_whether_its_agent_has_codeglance() {
+    let mut board = on("main");
+    let shown = screen(&board, 120, 40);
+    assert!(
+        line_of(&shown, "enter open").contains("a codeglance"),
+        "on the usual profile's one line: {shown}"
+    );
+    assert!(shown.contains("codeglance is not installed"), "{shown}");
+    board.codeglance = Glance {
+        installed: true,
+        on: [home("main")].into(),
+    };
+    assert!(screen(&board, 120, 40).contains("codeglance, on"));
+    board.selected = 1;
+    let shown = screen(&board, 120, 40);
+    assert!(shown.contains("codeglance, off"), "{shown}");
+    assert!(shown.contains("t board"), "{shown}");
+    let setup = line_of(&shown, "b base");
+    assert!(
+        setup.starts_with(" setup") && setup.contains("a codeglance"),
+        "{shown}"
+    );
+    assert!(
+        !line_of(&shown, "enter open").contains("a codeglance"),
+        "{shown}"
+    );
+}
+
+#[test]
+fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
+    let lacking = |name: &str, agent: AgentKind| {
+        let mut board = on(name);
+        let selected = board.selected;
+        board.profiles[selected].agent = agent;
+        board.missing = [agent].into();
+        board
+    };
+    for key in [Enter, Char('l'), Char('a')] {
+        let mut board = lacking("work", AgentKind::Gemini);
+        assert_eq!(board.press(key), None, "{key:?}");
+        assert_eq!(board.mode, Mode::Offer(Offer::Agent(AgentKind::Gemini)));
+        let shown = screen(&board, 100, 24);
+        for part in [
+            "Install Gemini?",
+            "not installed on this Mac",
+            "It runs: npm install -g @google/gemini-cli",
+            "y install",
+        ] {
+            assert!(shown.contains(part), "{part}\n{shown}");
+        }
+        assert_eq!(
+            board.press(Char('y')),
+            Some(Action::InstallAgent(AgentKind::Gemini))
+        );
+        let mut cancelled = lacking("work", AgentKind::Gemini);
+        cancelled.press(key);
+        assert_eq!(cancelled.press(Esc), None);
+        assert_eq!(cancelled.mode, Mode::Browse);
+    }
+    let mut renamed = lacking("work", AgentKind::Codex);
+    renamed.press(Char('r'));
+    assert!(
+        matches!(renamed.mode, Mode::Type(Field::Name, _)),
+        "what needs no agent still works"
+    );
+    let mut usual = lacking("main", AgentKind::Claude);
+    usual.press(Enter);
+    assert_eq!(usual.mode, Mode::Offer(Offer::Agent(AgentKind::Claude)));
+    let shown = screen(&usual, 100, 24);
+    assert!(
+        shown.contains("npm install -g @anthropic-ai/claude-code"),
+        "{shown}"
+    );
+    let mut managed = lacking("work", AgentKind::Claude);
+    assert_eq!(
+        managed.press(Enter),
+        Some(Action::Open(home("work"))),
+        "envai brings the Claude of its own profiles"
+    );
+    for name in ["work", "main"] {
+        let mut there = on(name);
+        there.missing = [AgentKind::Gemini].into();
+        let opened = there.press(Enter);
+        assert_eq!(
+            opened,
+            Some(Action::Open(home(name))),
+            "another agent lacks"
+        );
+    }
 }

@@ -13,8 +13,10 @@ use std::process::Command;
 use anyhow::{Context, Result};
 use serde::Deserialize;
 
-use super::agent::{Account, Home, Outside};
+use super::agent::{Account, Home, Installable, McpHost, Outside};
 use super::identity::{Identity, Login, Logins};
+use super::programs::{self, Getting};
+use super::servers;
 use super::text::printable;
 
 pub const USUAL_DIR: &str = ".gemini";
@@ -32,12 +34,14 @@ const SECRETS: &str = "gemini-credentials.json";
 /// Which Google account signed in. No secret is in it.
 const ACCOUNTS: &str = "google_accounts.json";
 const KEYCHAIN_SERVICE: &str = "gemini-cli-oauth";
+/// Its settings, the MCP servers among them.
+const SETTINGS_FILE: &str = "settings.json";
 /// What Gemini CLI leaves in a folder it has worked from. Antigravity keeps
 /// its own beside them in the usual one and leaves none of these.
 const MARKS: [&str; 5] = [
     GOOGLE_LOGIN,
     ACCOUNTS,
-    "settings.json",
+    SETTINGS_FILE,
     "installation_id",
     "projects.json",
 ];
@@ -224,5 +228,36 @@ impl Account for Gemini {
             email: (how == Some(BY_GOOGLE)).then(|| address(&kept)).flatten(),
             ..Default::default()
         }
+    }
+}
+
+/// Gemini keeps the servers of every folder in the profile's own settings.
+/// Its own command comes from npm.
+impl Installable for Gemini {
+    fn getting(&self) -> Getting {
+        Getting {
+            command: &["npm", "install", "-g", "@google/gemini-cli"],
+            installer_from: programs::NODE,
+        }
+    }
+}
+
+impl McpHost for Gemini {
+    fn lists_server(&self, profile: &Path, home: &Path, name: &str) -> bool {
+        servers::named_in(&kept_in(profile, home).join(SETTINGS_FILE), name)
+    }
+
+    fn add_server(&self, name: &str, command: &[String]) -> Vec<String> {
+        let mut args: Vec<String> = ["mcp", "add", "--scope", "user", name]
+            .map(Into::into)
+            .into();
+        args.extend_from_slice(command);
+        args
+    }
+
+    fn remove_server(&self, name: &str) -> Vec<String> {
+        ["mcp", "remove", "--scope", "user", name]
+            .map(Into::into)
+            .into()
     }
 }

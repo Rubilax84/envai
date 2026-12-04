@@ -1,0 +1,89 @@
+//! A program a key needs and this Mac lacks, offered with what it is and the
+//! command that installs it: codeglance, or the agent a profile starts.
+
+use std::path::PathBuf;
+
+use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
+use ratatui::layout::Rect;
+use ratatui::style::{Style, Stylize};
+use ratatui::text::Line;
+use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
+
+use super::panel::centred;
+use super::view::straw;
+use super::{Action, Dashboard};
+use crate::core::agent::AgentKind;
+use crate::core::codeglance;
+use crate::core::programs::Getting;
+
+const WIDTH: u16 = 60;
+/// The borders and the padding beside the text.
+const AROUND: u16 = 4;
+const BORDERS: u16 = 2;
+const HINT: &str = "y install   any other key cancels";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Offer {
+    /// codeglance, then given to this profile's agent where one asked.
+    Codeglance(Option<PathBuf>),
+    /// The agent's own command, which its profiles start.
+    Agent(AgentKind),
+}
+
+impl Offer {
+    fn said(&self) -> (String, String, Getting) {
+        match self {
+            Offer::Codeglance(_) => (
+                " Install codeglance? ".into(),
+                codeglance::WHAT.into(),
+                codeglance::GETTING,
+            ),
+            Offer::Agent(kind) => {
+                let agent = kind.agent();
+                let title = agent.title();
+                let means = format!(
+                    "{title} is not installed on this Mac, so its profiles cannot start. \
+                     Its own command is {}.",
+                    agent.command()
+                );
+                (format!(" Install {title}? "), means, agent.getting())
+            }
+        }
+    }
+}
+
+impl Dashboard {
+    pub(super) fn on_offer(&mut self, offer: Offer, key: KeyCode) -> Option<Action> {
+        if key != KeyCode::Char('y') {
+            return None;
+        }
+        Some(match offer {
+            Offer::Codeglance(asked) => Action::InstallCodeglance(asked),
+            Offer::Agent(kind) => Action::InstallAgent(kind),
+        })
+    }
+}
+
+/// What it is and how it is installed, before it is.
+pub(super) fn draw(offer: &Offer, frame: &mut Frame, body: Rect) {
+    let (title, means, getting) = offer.said();
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(straw()))
+        .padding(Padding::horizontal(1))
+        .title(Line::from(title).bold());
+    let text = vec![
+        Line::raw(means),
+        Line::raw(""),
+        Line::raw(format!("It runs: {}", getting.line())).dim(),
+        Line::raw(""),
+        Line::from(HINT.dim()),
+    ];
+    let text = Paragraph::new(text).wrap(Wrap { trim: true });
+    let width = WIDTH.min(body.width.saturating_sub(2));
+    let lines = text.line_count(width.saturating_sub(AROUND)) as u16;
+    let area = centred(body, width, lines.saturating_add(BORDERS).min(body.height));
+    frame.render_widget(Clear, area);
+    frame.render_widget(text.block(block), area);
+}

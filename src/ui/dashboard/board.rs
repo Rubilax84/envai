@@ -1,0 +1,97 @@
+//! The board the agents working in the folder the person is in share, as
+//! codeglance shows it: who is there, which files each claimed, what they
+//! noted. Read again while it is open; Esc closes it.
+
+use std::path::PathBuf;
+
+use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
+use ratatui::layout::Rect;
+use ratatui::style::{Style, Stylize};
+use ratatui::text::Line;
+use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
+
+use super::panel::centred;
+use super::view::{clay, straw};
+use super::{Dashboard, Mode};
+use crate::core::fsutil::tilde;
+
+/// The headings codeglance starts its parts with.
+const HEADINGS: [&str; 3] = ["At the board now", "Claimed:", "New:"];
+/// As wide as a board line usually is, where the screen allows.
+const WIDTH: u16 = 90;
+/// The borders and the padding beside the text.
+const AROUND: u16 = 4;
+const BORDERS: u16 = 2;
+/// The last line, said with what others wrote.
+const ORIENTATION: &str = "What other agents wrote here";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Board {
+    pub dir: PathBuf,
+    /// What codeglance said, or why it could not; nothing before it is asked.
+    pub said: Option<Result<String, String>>,
+}
+
+impl Board {
+    pub fn of(dir: PathBuf) -> Self {
+        Self { dir, said: None }
+    }
+}
+
+impl Dashboard {
+    /// The folder whose board is to be read: once when it opens, and again
+    /// when `stale`.
+    pub fn board_due(&self, stale: bool) -> Option<PathBuf> {
+        match &self.mode {
+            Mode::Board(board) if stale || board.said.is_none() => Some(board.dir.clone()),
+            _ => None,
+        }
+    }
+
+    pub fn show_board(&mut self, said: Result<String, String>) {
+        if let Mode::Board(board) = &mut self.mode {
+            board.said = Some(said);
+        }
+    }
+
+    pub(super) fn on_board(&mut self, board: Board, key: KeyCode) {
+        if key != KeyCode::Esc {
+            self.mode = Mode::Board(board);
+        }
+    }
+
+    pub(super) fn draw_board(&self, board: &Board, frame: &mut Frame, body: Rect) {
+        let lines: Vec<Line<'static>> = match &board.said {
+            None => vec![Line::raw("Reading the board…").dim()],
+            Some(Err(why)) => vec![Line::raw(why.clone()).fg(clay())],
+            Some(Ok(said)) => said.lines().map(styled).collect(),
+        };
+        let block = Block::bordered()
+            .border_type(BorderType::Rounded)
+            .border_style(Style::new().fg(straw()))
+            .padding(Padding::horizontal(1))
+            .title(Line::from(format!(" Board of {} ", tilde(&board.dir, &self.home))).bold());
+        let text = Paragraph::new(lines).wrap(Wrap { trim: false });
+        let width = WIDTH.min(body.width.saturating_sub(2));
+        let inside = width.saturating_sub(AROUND);
+        let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
+        let area = centred(body, width, height.min(body.height));
+        frame.render_widget(Clear, area);
+        frame.render_widget(text.block(block), area);
+    }
+}
+
+fn styled(line: &str) -> Line<'static> {
+    let line = Line::raw(line.to_owned());
+    if HEADINGS
+        .iter()
+        .any(|heading| line.to_string().starts_with(heading))
+    {
+        line.bold()
+    } else if line.to_string().starts_with(ORIENTATION) {
+        line.dim()
+    } else {
+        line
+    }
+}

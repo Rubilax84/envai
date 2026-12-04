@@ -1,9 +1,11 @@
 //! What the dashboard holds and what a key does to it. `view` draws it.
 
+mod board;
 mod details;
 mod dialog;
 mod groups;
 mod keys;
+mod offer;
 mod panel;
 mod picker;
 mod picker_view;
@@ -11,12 +13,13 @@ mod talks;
 mod view;
 
 use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
+use crate::core::agent::AgentKind;
 use crate::core::folders::Folders;
 use crate::core::fsutil::tilde;
 use crate::core::named;
@@ -26,7 +29,9 @@ use crate::core::sessions::{Live, Session};
 use crate::core::talks::Talk;
 use crate::ui::ending::Ending;
 use crate::ui::listing::Starts;
+pub use board::Board;
 pub use groups::Listed;
+pub use offer::Offer;
 use picker::Picked;
 pub use picker::Picker;
 pub use talks::Talks;
@@ -69,6 +74,8 @@ pub enum Mode {
     Pick(Picker),
     Talk(Talks),
     Groups(Listed),
+    Board(Board),
+    Offer(Offer),
 }
 
 /// What the person asked for; the command carries it out. A profile is
@@ -103,6 +110,19 @@ pub enum Action {
     Ide,
     /// A login of its own for the folder the person is in.
     Own,
+    /// codeglance on or off for the profile's agent.
+    Codeglance(PathBuf, bool),
+    /// codeglance installed, then on for the profile, where one asked.
+    InstallCodeglance(Option<PathBuf>),
+    /// The agent's own command installed.
+    InstallAgent(AgentKind),
+}
+
+/// Whether codeglance is installed, and which profiles' agents start it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Glance {
+    pub installed: bool,
+    pub on: BTreeSet<PathBuf>,
 }
 
 /// Where the person is, and what would start there.
@@ -136,6 +156,9 @@ pub struct Dashboard {
     /// When each profile's login runs out, where its Claude said.
     pub login_ends: BTreeMap<PathBuf, SystemTime>,
     pub now: SystemTime,
+    pub codeglance: Glance,
+    /// The agents whose own command this Mac lacks.
+    pub missing: BTreeSet<AgentKind>,
     pub(super) home: PathBuf,
     /// How far the details are scrolled. The screen holds it to what there is.
     scroll: Cell<u16>,
@@ -157,6 +180,8 @@ impl Dashboard {
             live: Live::new(),
             login_ends: BTreeMap::new(),
             now: SystemTime::now(),
+            codeglance: Glance::default(),
+            missing: BTreeSet::new(),
             home: home.to_path_buf(),
             scroll: Cell::new(0),
         }
@@ -226,6 +251,11 @@ impl Dashboard {
                 self.in_groups(listed, key);
                 None
             }
+            Mode::Board(board) => {
+                self.on_board(board, key);
+                None
+            }
+            Mode::Offer(offer) => self.on_offer(offer, key),
         }
     }
 
@@ -267,6 +297,10 @@ impl Dashboard {
             KeyCode::Char('e') if self.installed.is_some() => return Some(Action::Restart),
             KeyCode::Char('e') if self.newer.is_some() => return Some(Action::Upgrade),
             KeyCode::Char('i') if !self.ides.is_empty() => return Some(Action::Ide),
+            KeyCode::Char('t') if self.codeglance.installed => {
+                self.mode = Mode::Board(Board::of(self.here.dir.clone()));
+            }
+            KeyCode::Char('t') => self.mode = Mode::Offer(Offer::Codeglance(None)),
             KeyCode::Up | KeyCode::Char('k') => self.select(self.selected.saturating_sub(1)),
             KeyCode::Down | KeyCode::Char('j') => {
                 self.select((self.selected + 1).min(self.profiles.len().saturating_sub(1)));
@@ -289,6 +323,11 @@ impl Dashboard {
     fn on_any(&mut self, key: KeyCode) -> Option<Action> {
         let profile = self.current()?;
         let home = profile.home.clone();
+        let starts_it = matches!(key, KeyCode::Enter | KeyCode::Char('l' | 'a'));
+        if starts_it && profile.starts_own_command() && self.missing.contains(&profile.agent) {
+            self.mode = Mode::Offer(Offer::Agent(profile.agent));
+            return None;
+        }
         match key {
             KeyCode::Enter => Some(Action::Open(home)),
             KeyCode::Char('h') if profile.agent.is_claude() => {
@@ -302,6 +341,14 @@ impl Dashboard {
                 None
             }
             KeyCode::Char('s') if self.can_be_default() => Some(Action::Default(home)),
+            KeyCode::Char('a') if !self.codeglance.installed => {
+                self.mode = Mode::Offer(Offer::Codeglance(Some(home)));
+                None
+            }
+            KeyCode::Char('a') => {
+                let on = self.codeglance.on.contains(&home);
+                Some(Action::Codeglance(home, !on))
+            }
             _ if profile.kind == Kind::Usual => None,
             _ if profile.agent.agent().is_managed() => self.on_ours(key),
             _ => self.on_kept(key),

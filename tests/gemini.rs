@@ -454,13 +454,17 @@ fn a_gemini_profile_signs_in_in_its_own_folder_and_out_by_its_files() {
     fs::remove_file(home.join("usual/gemini")).unwrap();
     let said = cli.fails(&app, &["login", "gemini-work"]);
     assert!(
-        said.contains("cannot start Gemini"),
+        said.contains(
+            "Gemini is not installed. Install it with: npm install -g @google/gemini-cli"
+        ),
         "not installed: {said}"
     );
     cli.ok(&app, &["use", "gemini-work"]);
     let said = cli.fails(&app, &["run", "--agent", "gemini"]);
     assert!(
-        said.contains("cannot start Gemini"),
+        said.contains(
+            "Gemini is not installed. Install it with: npm install -g @google/gemini-cli"
+        ),
         "not installed: {said}"
     );
 }

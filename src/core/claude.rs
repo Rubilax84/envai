@@ -7,8 +7,10 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use super::agent::{Account, Home};
+use super::agent::{Account, Home, Installable, McpHost};
 use super::identity::{Identity, Login, Logins};
+use super::programs::{self, Getting};
+use super::servers;
 use super::text::printable;
 
 pub const USUAL_DIR: &str = ".claude";
@@ -170,5 +172,37 @@ impl Home for Claude {
 impl Account for Claude {
     fn identity(&self, profile: &Path, home: &Path, logins: &dyn Logins) -> Identity {
         identity(profile, home, logins)
+    }
+}
+
+/// Claude keeps a profile's servers for every folder in its account file,
+/// and `claude mcp` writes them there for the user scope.
+/// Its own command comes from npm.
+impl Installable for Claude {
+    fn getting(&self) -> Getting {
+        Getting {
+            command: &["npm", "install", "-g", "@anthropic-ai/claude-code"],
+            installer_from: programs::NODE,
+        }
+    }
+}
+
+impl McpHost for Claude {
+    fn lists_server(&self, profile: &Path, home: &Path, name: &str) -> bool {
+        servers::named_in(&account_file(profile, home), name)
+    }
+
+    fn add_server(&self, name: &str, command: &[String]) -> Vec<String> {
+        let mut args: Vec<String> = ["mcp", "add", "--scope", "user", name, "--"]
+            .map(Into::into)
+            .into();
+        args.extend_from_slice(command);
+        args
+    }
+
+    fn remove_server(&self, name: &str) -> Vec<String> {
+        ["mcp", "remove", "--scope", "user", name]
+            .map(Into::into)
+            .into()
     }
 }

@@ -1,0 +1,391 @@
+//! codeglance as envai sees it: where the program is found, the board it
+//! shows, and its entries in a Claude profile's settings.
+
+mod support;
+
+use std::ffi::OsString;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+use envai::core::agent::AgentKind;
+use envai::core::codeglance::{self, board_text, hooks, serve};
+use serde_json::{Value, json};
+use support::*;
+
+fn program_at(world: &World, path: &str, mode: u32) {
+    let file = world.write(path, "#!/bin/sh\n");
+    fs::set_permissions(file, fs::Permissions::from_mode(mode)).unwrap();
+}
+
+fn joined(world: &World, dirs: &[&str]) -> Option<OsString> {
+    let dirs = dirs.iter().map(|dir| world.home.join(dir));
+    Some(std::env::join_paths(dirs).unwrap())
+}
+
+#[test]
+fn the_program_is_the_first_runnable_one_on_the_path_then_cargos() {
+    let world = World::new();
+    let home = &world.home;
+    assert_eq!(codeglance::program(None, home), None, "nowhere");
+    program_at(&world, ".cargo/bin/codeglance", 0o755);
+    let cargos = home.join(".cargo/bin/codeglance");
+    assert_eq!(codeglance::program(None, home), Some(cargos.clone()));
+    program_at(&world, "plain/codeglance", 0o644);
+    fs::create_dir_all(home.join("dir/codeglance")).unwrap();
+    program_at(&world, "first/codeglance", 0o700);
+    program_at(&world, "second/codeglance", 0o755);
+    let path = |dirs: &[&str]| codeglance::program(joined(&world, dirs), home);
+    assert_eq!(
+        path(&["plain", "dir"]),
+        Some(cargos),
+        "not runnable, a folder"
+    );
+    assert_eq!(
+        path(&["plain", "first", "second"]),
+        Some(home.join("first/codeglance"))
+    );
+    fs::remove_file(home.join(".cargo/bin/codeglance")).unwrap();
+    assert_eq!(path(&["plain"]), None);
+}
+
+#[test]
+fn it_is_installed_by_the_cargo_found_the_same_way() {
+    let world = World::new();
+    let home = &world.home;
+    let path = || joined(&world, &["tools"]);
+    let none = codeglance::install(path(), home).unwrap_err().to_string();
+    assert_eq!(
+        none,
+        "cargo is not here: get it from https://rustup.rs, then run: cargo install --locked codeglance"
+    );
+    let log = home.join("told");
+    let cargo = format!(
+        "#!/bin/sh\necho \"$*\" >> '{}'\n[ -f '{}' ] && exit 101\nexit 0\n",
+        log.display(),
+        home.join("broken").display()
+    );
+    let file = world.write(".cargo/bin/cargo", &cargo);
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    codeglance::install(path(), home).unwrap();
+    assert_eq!(
+        fs::read_to_string(&log).unwrap(),
+        "install --locked codeglance\n"
+    );
+    world.write("broken", "");
+    let failed = codeglance::install(path(), home).unwrap_err().to_string();
+    assert_eq!(failed, "cargo did not install codeglance");
+    fs::rename(&file, home.join("tools-cargo")).unwrap();
+    let file = world.write("tools/cargo", "#!/bin/sh\nexit 0\n");
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    codeglance::install(path(), home).unwrap();
+    assert_eq!(
+        fs::read_to_string(&log).unwrap().lines().count(),
+        2,
+        "the one on the path"
+    );
+    world.write("tools/cargo", "#!/no/such/shell\n");
+    let unstarted = codeglance::install(path(), home).unwrap_err().to_string();
+    assert_eq!(unstarted, "cannot start cargo");
+}
+
+#[test]
+fn the_server_is_started_by_the_program_itself_and_the_board_loses_envais_line() {
+    assert_eq!(
+        serve(Path::new("/a b/codeglance")),
+        ["/a b/codeglance", "serve"]
+    );
+    let said = "You are envai on this board.\nAt the board now: codex 5 (2 min).\n\
+                You are envai on this board, says a note\nNothing new on the board.";
+    assert_eq!(
+        board_text(said),
+        "At the board now: codex 5 (2 min).\n\
+         You are envai on this board, says a note\nNothing new on the board."
+    );
+    assert_eq!(board_text(""), "");
+    assert_eq!(
+        board_text("- codex 5: \u{1b}]52;c;aGk=\u{7}done\u{1b}[2J"),
+        "- codex 5: \u{FFFD}]52;c;aGk=\u{FFFD}done\u{FFFD}[2J",
+        "what another agent wrote reaches the screen as text"
+    );
+}
+
+const PROGRAM: &str = "/h/.cargo/bin/codeglance";
+
+fn hooks_in(settings: &str) -> Value {
+    let value: Value = serde_json::from_str(settings).unwrap();
+    value["hooks"].clone()
+}
+
+fn commands(hooks: &Value, event: &str) -> Vec<String> {
+    let groups = hooks[event].as_array().cloned().unwrap_or_default();
+    groups
+        .iter()
+        .flat_map(|group| group["hooks"].as_array().cloned().unwrap_or_default())
+        .map(|hook| hook["command"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn its_entries_go_on_every_event_once_beside_everything_else() {
+    let theirs = r#"{
+  "model": "opus",
+  "hooks": {
+    "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "guard.sh"}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "ding"}]}]
+  }
+}"#;
+    for settings in ["", "{}", "{\"model\": \"opus\"}", theirs] {
+        assert!(!hooks::has(settings), "{settings}");
+        let with = hooks::with(settings, PROGRAM).unwrap();
+        assert!(hooks::has(&with), "{with}");
+        let again = hooks::with(&with, PROGRAM).unwrap();
+        assert_eq!(again, with, "a second time changes nothing");
+        let hooks = hooks_in(&with);
+        let ours = format!("{PROGRAM} hook");
+        for event in [
+            "PreToolUse",
+            "SessionStart",
+            "PostCompact",
+            "UserPromptSubmit",
+            "PostToolUse",
+        ] {
+            let found = commands(&hooks, event);
+            assert_eq!(found.iter().filter(|c| **c == ours).count(), 1, "{event}");
+        }
+        let pre = hooks["PreToolUse"].as_array().unwrap();
+        let mine = pre
+            .iter()
+            .find(|g| g["hooks"][0]["command"] == ours.as_str());
+        assert_eq!(mine.unwrap()["matcher"], "Read|Bash");
+        assert_eq!(mine.unwrap()["hooks"][0].get("timeout"), None);
+        assert_eq!(hooks["SessionStart"][0]["hooks"][0]["timeout"], 60);
+        assert_eq!(hooks["SessionStart"][0].get("matcher"), None);
+        if settings == theirs {
+            assert_eq!(commands(&hooks, "PreToolUse")[0], "guard.sh");
+            assert_eq!(commands(&hooks, "Stop"), ["ding"]);
+            let value: Value = serde_json::from_str(&with).unwrap();
+            assert_eq!(value["model"], "opus");
+        }
+        let without = hooks::without(&with).unwrap();
+        assert!(!hooks::has(&without), "{without}");
+        match settings == theirs {
+            true => {
+                let left = hooks_in(&without);
+                assert_eq!(commands(&left, "PreToolUse"), ["guard.sh"]);
+                assert_eq!(commands(&left, "Stop"), ["ding"]);
+                assert_eq!(left.as_object().unwrap().len(), 2, "nothing empty is left");
+            }
+            false => assert_eq!(hooks_in(&without), Value::Null, "{without}"),
+        }
+    }
+}
+
+#[test]
+fn it_is_known_by_its_name_and_word_wherever_the_program_lives() {
+    let at = |command: &str| {
+        let hooks = json!({"Stop": [{"hooks": [{"type": "command", "command": command}]}]});
+        json!({ "hooks": hooks }).to_string()
+    };
+    for ours in [
+        "codeglance hook",
+        "/old/place/codeglance hook",
+        "/x/codeglance  hook",
+    ] {
+        let settings = at(ours);
+        assert!(hooks::has(&settings), "{ours}");
+        let moved = hooks::with(&settings, PROGRAM).unwrap();
+        let hooks = hooks_in(&moved);
+        assert_eq!(hooks["Stop"], Value::Null, "taken from where it stood");
+        assert_eq!(commands(&hooks, "PostToolUse"), [format!("{PROGRAM} hook")]);
+    }
+    for theirs in [
+        "codeglance hook --loud",
+        "codeglance serve",
+        "my-codeglance hook",
+        "codeglance",
+        "/x/codeglance/other hook",
+    ] {
+        let settings = at(theirs);
+        assert!(!hooks::has(&settings), "{theirs}");
+        let without = hooks::without(&settings).unwrap();
+        assert_eq!(commands(&hooks_in(&without), "Stop"), [theirs], "{theirs}");
+    }
+}
+
+#[test]
+fn hooks_it_cannot_read_are_not_touched() {
+    for settings in [
+        r#"{"hooks": []}"#,
+        r#"{"hooks": "none"}"#,
+        r#"{"hooks": {"PreToolUse": {"matcher": "x"}}}"#,
+    ] {
+        assert!(!hooks::has(settings), "{settings}");
+        assert!(hooks::with(settings, PROGRAM).is_err(), "{settings}");
+    }
+    let odd = r#"{"hooks": {"Stop": 1, "PostToolUse": [{"matcher": "x"}]}}"#;
+    let without = hooks::without(odd).unwrap();
+    assert_eq!(
+        hooks_in(&without),
+        json!({"Stop": 1, "PostToolUse": [{"matcher": "x"}]})
+    );
+}
+
+#[test]
+fn each_agent_is_told_its_own_way_and_read_where_it_keeps_its_servers() {
+    let command = serve(Path::new("/b/codeglance"));
+    let words = |args: Vec<String>| args.join(" ");
+    let said: Vec<(String, String)> = AgentKind::ALL
+        .map(|kind| {
+            let agent = kind.agent();
+            let added = words(agent.add_server("codeglance", &command));
+            (added, words(agent.remove_server("codeglance")))
+        })
+        .into();
+    assert_eq!(
+        said,
+        [
+            (
+                "mcp add --scope user codeglance -- /b/codeglance serve",
+                "mcp remove --scope user codeglance"
+            ),
+            (
+                "mcp add codeglance -- /b/codeglance serve",
+                "mcp remove codeglance"
+            ),
+            (
+                "mcp add --scope user codeglance /b/codeglance serve",
+                "mcp remove --scope user codeglance"
+            ),
+        ]
+        .map(|(add, remove)| (add.to_owned(), remove.to_owned()))
+    );
+
+    let world = World::new();
+    let home = &world.home;
+    let listed = |kind: AgentKind, profile: &str| {
+        kind.agent()
+            .lists_server(&home.join(profile), home, "codeglance")
+    };
+    let servers = r#"{"mcpServers": {"codeglance": {"command": "x"}}}"#;
+    let others =
+        r#"{"mcpServers": {"other": {}}, "projects": {"/a": {"mcpServers": {"codeglance": {}}}}}"#;
+    for (kind, profile, file) in [
+        (
+            AgentKind::Claude,
+            ".claude-work",
+            ".claude-work/.claude.json",
+        ),
+        (AgentKind::Claude, ".claude", ".claude.json"),
+        (
+            AgentKind::Gemini,
+            ".gemini-work",
+            ".gemini-work/.gemini/settings.json",
+        ),
+        (AgentKind::Gemini, ".gemini", ".gemini/settings.json"),
+    ] {
+        assert!(!listed(kind, profile), "{file}: nothing yet");
+        world.write(file, "{broken");
+        assert!(!listed(kind, profile), "{file}: unreadable");
+        world.write(file, others);
+        assert!(!listed(kind, profile), "{file}: only for a folder");
+        world.write(file, servers);
+        assert!(listed(kind, profile), "{file}");
+    }
+    let codex = |config: &str| {
+        world.write(".codex-work/config.toml", config);
+        listed(AgentKind::Codex, ".codex-work")
+    };
+    assert!(!codex(""));
+    assert!(!codex(
+        "[mcp_servers.codeglance-old]\n# [mcp_servers.codeglance]"
+    ));
+    assert!(!codex("[mcp_servers.codeglance.env]"));
+    assert!(codex(
+        "model = \"x\"\n\n  [mcp_servers.codeglance]  \ncommand = \"c\""
+    ));
+    assert!(codex("[mcp_servers.\"codeglance\"]"));
+}
+
+#[test]
+fn a_path_the_shell_would_misread_is_quoted_and_still_known() {
+    let world = World::new();
+    let dir = world.home.join("it's $(odd) dir");
+    fs::create_dir_all(&dir).unwrap();
+    let ran = world.home.join("ran");
+    let program = dir.join("codeglance");
+    let script = format!("#!/bin/sh\necho \"$*\" > '{}'\n", ran.display());
+    fs::write(&program, script).unwrap();
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    let program = program.to_string_lossy().into_owned();
+    let with = hooks::with("{}", &program).unwrap();
+    assert!(hooks::has(&with), "{with}");
+    assert_eq!(hooks::with(&with, &program).unwrap(), with, "once");
+    let command = commands(&hooks_in(&with), "PostCompact").remove(0);
+    assert!(
+        command.starts_with('\'') && command.ends_with("' hook"),
+        "{command}"
+    );
+    let status = std::process::Command::new("/bin/sh")
+        .args(["-c", &command])
+        .status()
+        .unwrap();
+    assert!(status.success());
+    assert_eq!(fs::read_to_string(&ran).unwrap(), "hook\n", "run as itself");
+    assert!(!world.home.join("odd").exists());
+    let without = hooks::without(&with).unwrap();
+    assert_eq!(hooks_in(&without), Value::Null);
+    let plain = hooks::with("{}", PROGRAM).unwrap();
+    let command = commands(&hooks_in(&plain), "PostCompact").remove(0);
+    assert_eq!(
+        command,
+        format!("{PROGRAM} hook"),
+        "a plain path stays as it is"
+    );
+    for theirs in [
+        "'/a b/codeglance'x hook",
+        "/a b/codeglance hook",
+        "codeglancehook",
+    ] {
+        let settings = json!({"hooks": {"Stop": [{"hooks": [{"command": theirs}]}]}}).to_string();
+        assert!(!hooks::has(&settings), "{theirs}");
+    }
+    let quoted = json!({"hooks": {"Stop": [{"hooks": [{"command": "'/a b/codeglance' hook"}]}]}});
+    assert!(hooks::has(&quoted.to_string()));
+}
+
+#[test]
+fn every_agent_is_installed_by_npm_and_known_by_its_own_command() {
+    let lines = AgentKind::ALL.map(|kind| kind.agent().getting().line());
+    assert_eq!(
+        lines,
+        [
+            "npm install -g @anthropic-ai/claude-code",
+            "npm install -g @openai/codex",
+            "npm install -g @google/gemini-cli"
+        ]
+    );
+    let world = World::new();
+    let path = || joined(&world, &["bin"]);
+    assert!(!AgentKind::Gemini.is_installed(path()));
+    program_at(&world, "bin/gemini", 0o755);
+    assert!(AgentKind::Gemini.is_installed(path()));
+    assert!(!AgentKind::Codex.is_installed(path()));
+    assert!(!AgentKind::Codex.is_installed(None));
+    let npm = AgentKind::Codex.agent().getting();
+    let none = npm.run(path(), &[]).unwrap_err().to_string();
+    assert_eq!(
+        none,
+        "npm is not here: get it from https://nodejs.org, then run: npm install -g @openai/codex"
+    );
+    let log = world.home.join("told");
+    let fake = format!("#!/bin/sh\necho \"$*\" >> '{}'\nexit 1\n", log.display());
+    let file = world.write("bin/npm", &fake);
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    let failed = npm.run(path(), &[]).unwrap_err().to_string();
+    assert_eq!(failed, "npm did not install @openai/codex");
+    assert_eq!(
+        fs::read_to_string(&log).unwrap(),
+        "install -g @openai/codex\n"
+    );
+}

@@ -8,7 +8,7 @@ use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
 use super::panel::centred;
 use super::view::{clay, straw, tail};
-use super::{Dashboard, Field, Mode, Question, groups, picker_view, talks};
+use super::{Dashboard, Field, Mode, Question, groups, offer, picker_view, talks};
 
 const WIDTH: u16 = 60;
 const HEIGHT: u16 = 5;
@@ -36,6 +36,7 @@ impl Dashboard {
                 };
                 return list.draw(&around, frame, body);
             }
+            Mode::Board(board) => return self.draw_board(board, frame, body),
             Mode::Groups(listed) => {
                 let around = groups::Around {
                     name: &name,
@@ -45,6 +46,7 @@ impl Dashboard {
                 };
                 return self.draw_groups(listed, &around, frame, body);
             }
+            Mode::Offer(offered) => return offer::draw(offered, frame, body),
             Mode::Confirm(question) => {
                 let (title, means, hint) = asked(question, &name);
                 (title, Line::from(means), hint, clay())

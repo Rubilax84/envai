@@ -1,4 +1,5 @@
-use envai::core::jsonc::{text_of, with_text, without};
+use envai::core::jsonc::{text_of, with_text, with_value, without};
+use serde_json::json;
 
 const KEY: &str = "a.b";
 
@@ -111,4 +112,46 @@ fn what_cannot_be_understood_is_not_touched() {
         assert!(with_text(source, KEY, "/w").is_err(), "{source}");
         assert!(without(source, KEY).is_err(), "{source}");
     }
+}
+
+#[test]
+fn a_value_over_several_lines_is_indented_as_its_key() {
+    let value = json!({"x": [1]});
+    let cases = [
+        (
+            "",
+            "{\n    \"a.b\": {\n      \"x\": [\n        1\n      ]\n    }\n}\n",
+        ),
+        (
+            "{}",
+            "{\n    \"a.b\": {\n      \"x\": [\n        1\n      ]\n    }\n}",
+        ),
+        (
+            "{\n    \"y\": 2\n}",
+            "{\n    \"a.b\": {\n      \"x\": [\n        1\n      ]\n    },\n    \"y\": 2\n}",
+        ),
+        (
+            "{\n\t\"a.b\": 0\n}",
+            "{\n\t\"a.b\": {\n\t  \"x\": [\n\t    1\n\t  ]\n\t}\n}",
+        ),
+        ("{\"a.b\": 0}", "{\"a.b\": {\n  \"x\": [\n    1\n  ]\n}}"),
+        (
+            "{\"y\": 1, \"a.b\": 0}",
+            "{\"y\": 1, \"a.b\": {\n  \"x\": [\n    1\n  ]\n}}",
+        ),
+    ];
+    for (source, expected) in cases {
+        let with = with_value(source, KEY, &value).unwrap();
+        assert_eq!(with, expected, "{source:?}");
+        let back: serde_json::Value =
+            serde_json::from_str(&text_of(&with, KEY).unwrap().unwrap()).unwrap();
+        assert_eq!(back, value);
+    }
+    let with = with_value(BY_HAND, KEY, &value).unwrap();
+    assert!(
+        with.starts_with(
+            "// mine\n{\n    \"a.b\": {\n      \"x\": [\n        1\n      ]\n    },\n  // the font"
+        ),
+        "{with}"
+    );
 }

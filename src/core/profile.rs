@@ -66,6 +66,12 @@ impl Profile {
     }
 
     /// This profile at work in `root`, if envai starts it at all.
+    /// Whether it starts the agent's own command, the one a person installs:
+    /// envai brings the Claude of every profile but the usual one.
+    pub fn starts_own_command(&self) -> bool {
+        self.kind == Kind::Usual || !self.agent.agent().is_managed()
+    }
+
     pub fn nest(&self, root: &Path, paths: &Paths) -> Option<Nest> {
         match self.kind {
             Kind::Usual => None,

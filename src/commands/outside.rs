@@ -5,6 +5,7 @@
 use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use serde_json::json;
@@ -13,6 +14,27 @@ use super::app::App;
 use crate::core::agent::{AgentKind, Outside};
 use crate::core::profile::{Kind, Profile};
 use crate::ui::{report, theme};
+
+/// The agent at work in `profile`, started in `cwd`, where it is installed.
+fn at_work(app: &App, agent: AgentKind, profile: &Path, cwd: &Path) -> Result<Command> {
+    let outside = of(agent)?;
+    ready(agent)?;
+    Ok(outside.at_work(profile, app.home(), cwd))
+}
+
+/// Stops before a start that could only fail: the agent's own command is
+/// not installed, and the person is told how it is.
+pub fn ready(agent: AgentKind) -> Result<()> {
+    if agent.is_installed(std::env::var_os("PATH")) {
+        return Ok(());
+    }
+    let agent = agent.agent();
+    bail!(
+        "{} is not installed. Install it with: {} (or press enter on its profile in the dashboard)",
+        agent.title(),
+        agent.getting().line()
+    )
+}
 
 /// What envai does with the agent of this profile, which it only starts.
 fn of(agent: AgentKind) -> Result<&'static dyn Outside> {
@@ -36,15 +58,14 @@ pub fn exec(app: &App, agent: AgentKind, name: Option<&str>, args: &[OsString]) 
         Some(profile) => profile,
         None => return app.nothing_here(),
     };
-    let mut started = outside.at_work(&profile, app.home(), &app.cwd);
+    let mut started = at_work(app, agent, &profile, &app.cwd)?;
     Err(started.args(args).exec()).with_context(|| format!("cannot start {}", outside.title()))
 }
 
 /// A session in `folder`, from which one comes back.
 pub fn open(app: &App, profile: &Profile, folder: &Path) -> Result<()> {
-    let outside = of(profile.agent)?;
-    let opened = outside.at_work(&profile.home, app.home(), folder).status();
-    opened.with_context(|| format!("cannot start {}", outside.title()))?;
+    let opened = at_work(app, profile.agent, &profile.home, folder)?.status();
+    opened.with_context(|| format!("cannot start {}", profile.agent.agent().title()))?;
     Ok(())
 }
 
@@ -77,6 +98,7 @@ fn refuse_usual(profile: &Profile, outside: &dyn Outside) -> Result<()> {
 pub fn login(app: &App, profile: &Profile) -> Result<()> {
     let outside = of(profile.agent)?;
     refuse_usual(profile, outside)?;
+    ready(profile.agent)?;
     if let Some(note) = outside.before_sign_in() {
         println!("{note}");
     }

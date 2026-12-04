@@ -1,0 +1,200 @@
+//! codeglance for a profile: on puts its MCP server into the profile through
+//! the agent's own command (and, for Claude, its hook into the settings), off
+//! takes both out. Installing it is cargo's, at the terminal.
+
+use std::ffi::OsString;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use anyhow::{Context, Result, bail};
+
+use super::app::App;
+use super::config;
+use super::outside;
+use super::run;
+use crate::core::codeglance::{self, NAME, hooks};
+use crate::core::config::Key;
+use crate::core::fsutil::write_atomic;
+use crate::core::launch;
+use crate::core::named;
+use crate::core::profile::{Kind, Profile};
+
+/// Claude's settings in a profile, where hooks are kept.
+const SETTINGS: &str = "settings.json";
+const NOT_INSTALLED: &str = "codeglance is not installed. Install it with: cargo install --locked \
+codeglance (or press a on a profile in the dashboard)";
+const NO_CLAUDE: &str = "this profile has no Claude of its own yet: start it once, then try again";
+
+/// `envai codeglance [on|off] [profile]`.
+pub fn run(app: &App, state: Option<&str>, name: Option<&str>) -> Result<()> {
+    let Some(state) = state else {
+        println!("{}", listed(app)?);
+        return Ok(());
+    };
+    let home = match name {
+        Some(name) => app.profiles()?.named(name)?.home.clone(),
+        None => match app.place()? {
+            Some(place) => place.profile,
+            None => bail!("nothing starts here: name the profile"),
+        },
+    };
+    println!("{}", switch(app, &home, state == "on")?);
+    Ok(())
+}
+
+/// Whether it is installed, and which profiles have it.
+fn listed(app: &App) -> Result<String> {
+    let mut lines = vec![match program(app) {
+        Some(program) => format!("codeglance {}", program.display()),
+        None => NOT_INSTALLED.into(),
+    }];
+    for profile in &app.profiles()?.list {
+        let state = if is_on(profile, app.home()) {
+            "on"
+        } else {
+            "off"
+        };
+        lines.push(format!("  {}  {state}", profile.name));
+    }
+    Ok(lines.join("\n"))
+}
+
+/// The program, where it is installed.
+pub fn program(app: &App) -> Option<PathBuf> {
+    codeglance::program(std::env::var_os("PATH"), app.home())
+}
+
+/// Whether the profile's agent starts codeglance.
+pub fn is_on(profile: &Profile, home: &Path) -> bool {
+    profile
+        .agent
+        .agent()
+        .lists_server(&profile.home, home, NAME)
+}
+
+/// codeglance on or off for the profile at `home`, from its next start.
+pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
+    let profiles = app.profiles()?;
+    let profile = profiles.at(home).context("that profile is gone")?;
+    let agent = profile.agent.agent();
+    if !on {
+        let allowed = allow_server(app, profile, false)?;
+        if is_on(profile, app.home()) {
+            ask(app, profile, &agent.remove_server(NAME))?;
+        }
+        set_hook(profile, None)?;
+        return Ok(format!("codeglance is off for {}{allowed}", profile.name));
+    }
+    let program = program(app).context(NOT_INSTALLED)?;
+    if !is_on(profile, app.home()) {
+        ask(
+            app,
+            profile,
+            &agent.add_server(NAME, &codeglance::serve(&program)),
+        )?;
+    }
+    set_hook(profile, Some(&program))?;
+    let allowed = allow_server(app, profile, true)?;
+    Ok(format!(
+        "codeglance is on for {}: from its next start{allowed}",
+        profile.name
+    ))
+}
+
+/// Installs it with cargo, at the terminal.
+pub fn install(app: &App) -> Result<String> {
+    codeglance::install(std::env::var_os("PATH"), app.home())?;
+    Ok("codeglance is installed. Press a on a profile to give it to its agent".into())
+}
+
+/// The agent of the profile told `args`, its answer kept off the screen.
+fn ask(app: &App, profile: &Profile, args: &[String]) -> Result<()> {
+    let mut command = agent_command(app, profile, args)?;
+    let said = command
+        .stdin(Stdio::null())
+        .output()
+        .with_context(|| format!("cannot start {}", profile.agent.agent().command()))?;
+    if !said.status.success() {
+        let why = String::from_utf8_lossy(&said.stderr);
+        bail!("{} said: {}", profile.agent.agent().title(), why.trim())
+    }
+    Ok(())
+}
+
+/// The profile's own agent, the way envai starts it, with `args`. Asked
+/// from the home folder, as a login is: no folder's settings are read.
+fn agent_command(app: &App, profile: &Profile, args: &[String]) -> Result<Command> {
+    if profile.starts_own_command() {
+        outside::ready(profile.agent)?;
+    }
+    if let Some(outside) = profile.agent.outside() {
+        let mut command = outside.at_work(&profile.home, app.home(), app.home());
+        command.args(args);
+        return Ok(command);
+    }
+    if profile.kind == Kind::Usual {
+        let mut claude = run::usual(app.home());
+        claude.args(args);
+        return Ok(claude);
+    }
+    let nest = app.nest_in(profile, app.home()).context(NO_CLAUDE)?;
+    let args: Vec<OsString> = args.iter().map(OsString::from).collect();
+    let record = app.record(&nest)?;
+    let ready = launch::prepare(
+        &nest,
+        &record,
+        &app.paths,
+        nest.root(),
+        &args,
+        std::env::vars_os(),
+    )?;
+    Ok(ready.command)
+}
+
+/// codeglance's hook in a Claude profile's settings, run as `program`, or
+/// taken out with none. Written where a linked settings file points.
+fn set_hook(profile: &Profile, program: Option<&Path>) -> Result<()> {
+    if !profile.agent.is_claude() {
+        return Ok(());
+    }
+    let file = profile.home.join(SETTINGS);
+    let file = fs::canonicalize(&file).unwrap_or(file);
+    let before = fs::read_to_string(&file).unwrap_or_default();
+    let after = match program {
+        Some(program) => hooks::with(&before, &program.to_string_lossy())?,
+        None if hooks::has(&before) => hooks::without(&before)?,
+        None => return Ok(()),
+    };
+    if after != before {
+        write_atomic(&file, after.as_bytes())?;
+    }
+    Ok(())
+}
+
+/// A confined Claude takes only the servers it names: codeglance joins the
+/// list when it is on, and leaves it when it is off.
+fn allow_server(app: &App, profile: &Profile, on: bool) -> Result<String> {
+    let Some(nest) = profile
+        .agent
+        .is_claude()
+        .then(|| app.nest_in(profile, app.home()))
+        .flatten()
+    else {
+        return Ok(String::new());
+    };
+    let Some(mut names) = app.record(&nest)?.config.allow_mcp else {
+        return Ok(String::new());
+    };
+    let has = names.iter().any(|name| name == NAME);
+    match (on, has) {
+        (true, false) => names.push(NAME.into()),
+        (false, true) => names.retain(|name| name != NAME),
+        _ => return Ok(String::new()),
+    }
+    config::set(app, &nest, Key::AllowMcp, &named::show(&Some(names)))?;
+    Ok(match on {
+        true => ", and the MCP servers it may take name it".into(),
+        false => ", and the MCP servers it may take no longer name it".into(),
+    })
+}
