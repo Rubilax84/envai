@@ -11,6 +11,7 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
+use super::next::Next;
 use super::panel::centred;
 use super::screen::Screen;
 use super::view::{clay, straw};
@@ -38,6 +39,14 @@ impl Board {
     pub fn of(dir: PathBuf) -> Self {
         Self { dir, said: None }
     }
+
+    /// Esc closes it; every other key leaves it open.
+    pub(super) fn press(self, key: KeyCode) -> Next {
+        match key {
+            KeyCode::Esc => Next::default(),
+            _ => Next::to(Mode::Board(self)),
+        }
+    }
 }
 
 impl Dashboard {
@@ -53,12 +62,6 @@ impl Dashboard {
     pub fn show_board(&mut self, said: Result<String, String>) {
         if let Mode::Board(board) = &mut self.mode {
             board.said = Some(said);
-        }
-    }
-
-    pub(super) fn on_board(&mut self, board: Board, key: KeyCode) {
-        if key != KeyCode::Esc {
-            self.mode = Mode::Board(board);
         }
     }
 }

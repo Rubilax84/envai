@@ -4,13 +4,10 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::board::Board;
+use super::next::{Facts, Next, Said};
 use super::offer::Offer;
 use super::picker::{Picked, Picker};
-use super::{Action, Dashboard, Field, Mode, Question};
-use crate::core::folders::Folders;
-use crate::core::fsutil::tilde;
-use crate::core::named;
-use crate::core::profile::Kind;
+use super::{Action, Dashboard, Field, Mode, Question, absent, groups, profile_keys, talks};
 
 /// Lines a page key moves the details by.
 const PAGE: u16 = 5;
@@ -44,22 +41,21 @@ impl Dashboard {
     }
 
     pub fn press(&mut self, key: KeyCode) -> Option<Action> {
-        match std::mem::replace(&mut self.mode, Mode::Browse) {
-            Mode::Browse => self.browse(key),
-            Mode::Type(field, text) => self.type_in(key, field, text),
-            Mode::Confirm(question) => self.confirm(question, key),
-            Mode::Pick(picker) => self.pick(picker, key),
-            Mode::Talk(talks) => self.talk(talks, key),
-            Mode::Groups(listed) => {
-                self.in_groups(listed, key);
-                None
-            }
-            Mode::Board(board) => {
-                self.on_board(board, key);
-                None
-            }
-            Mode::Offer(offer) => self.on_offer(offer, key),
+        let next = match std::mem::take(&mut self.mode) {
+            Mode::Browse => return self.browse(key),
+            mode => step(&Facts::of(self), mode, key),
+        };
+        self.apply(next)
+    }
+
+    fn apply(&mut self, next: Next) -> Option<Action> {
+        self.mode = next.mode;
+        match next.said {
+            Said::Kept => {}
+            Said::Cleared => self.message = None,
+            Said::Shown(said) => self.message = Some(said),
         }
+        next.action
     }
 
     fn browse(&mut self, key: KeyCode) -> Option<Action> {
@@ -87,181 +83,96 @@ impl Dashboard {
             }
             KeyCode::PageDown => rows.scroll.set(rows.scroll.get().saturating_add(PAGE)),
             KeyCode::PageUp => rows.scroll.set(rows.scroll.get().saturating_sub(PAGE)),
-            _ => match rows.absent_selected() {
-                Some(kind) => return self.on_absent(kind, key),
-                None => return self.on_any(key),
-            },
-        }
-        None
-    }
-
-    /// What every profile can do, the usual one included.
-    fn on_any(&mut self, key: KeyCode) -> Option<Action> {
-        let profile = self.rows.current()?;
-        let home = profile.home.clone();
-        let starts_it = matches!(key, KeyCode::Enter | KeyCode::Char('l' | 'a'));
-        if starts_it && profile.starts_own_command() && self.seen.missing.contains(&profile.agent) {
-            self.mode = Mode::Offer(Offer::Agent(profile.agent));
-            return None;
-        }
-        match key {
-            KeyCode::Enter => Some(Action::Open(home)),
-            KeyCode::Char('h') if profile.agent.is_claude() => {
-                self.look_back(&home);
-                None
-            }
-            KeyCode::Char('u') if self.rows.is_told_here() => Some(Action::Unuse),
-            KeyCode::Char('u') if self.rows.can_be_used_here() => Some(Action::Use(home)),
-            KeyCode::Char('r') => {
-                self.mode = Mode::Type(Field::Name, profile.name.clone());
-                None
-            }
-            KeyCode::Char('s') if self.rows.can_be_default() => Some(Action::Default(home)),
-            KeyCode::Char('a') if !self.seen.codeglance.installed => {
-                self.mode = Mode::Offer(Offer::Codeglance(Some(home)));
-                None
-            }
-            KeyCode::Char('a') => {
-                let on = self.seen.codeglance.on.contains(&home);
-                Some(Action::Codeglance(home, !on))
-            }
-            _ if profile.kind == Kind::Usual => None,
-            _ if profile.agent.agent().is_managed() => self.on_ours(key),
-            _ => self.on_kept(key),
-        }
-    }
-
-    /// What envai does to any profile but the usual one: its login, and the
-    /// profile itself where envai made it.
-    fn on_kept(&mut self, key: KeyCode) -> Option<Action> {
-        let profile = self.rows.current()?;
-        let home = profile.home.clone();
-        match key {
-            KeyCode::Char('l') if profile.identity.signed_in() => {
-                self.mode = Mode::Confirm(Question::SignOut);
-                None
-            }
-            KeyCode::Char('l') => Some(Action::SignIn(home)),
-            KeyCode::Char('x') if matches!(profile.kind, Kind::Made | Kind::Own) => {
-                self.mode = Mode::Confirm(Question::Remove);
-                None
-            }
-            _ => None,
-        }
-    }
-
-    /// What envai does only to a Claude it installs and starts itself.
-    fn on_ours(&mut self, key: KeyCode) -> Option<Action> {
-        let profile = self.rows.current()?;
-        let home = profile.home.clone();
-        let config = profile.record.as_ref().map(|record| &record.config);
-        match key {
-            KeyCode::Char('v') => Some(Action::Update(home)),
-            KeyCode::Char('d') => Some(Action::Doctor(home)),
-            KeyCode::Char('c') => {
-                let on = config.is_some_and(|config| config.confine);
-                Some(Action::Confine(home, !on))
-            }
-            KeyCode::Char('f') => {
-                let folders = config.map(Folders::of).unwrap_or_default();
-                self.mode = Mode::Pick(Picker::new(folders, &self.rows.here.dir, &self.home));
-                None
-            }
-            KeyCode::Char('g') => {
-                self.list_groups();
-                None
-            }
-            KeyCode::Char('b') => {
-                let base = config.and_then(|config| config.base.as_ref());
-                let base = base.map(|path| tilde(path, &self.home));
-                self.mode = Mode::Type(Field::Base, base.unwrap_or_default());
-                None
-            }
-            KeyCode::Char('w') => {
-                let sites = config.map(|config| named::show(&config.allow_net));
-                self.mode = Mode::Type(Field::Sites, sites.unwrap_or_default());
-                None
-            }
-            KeyCode::Char('m') => {
-                let servers = config.map(|config| named::show(&config.allow_mcp));
-                self.mode = Mode::Type(Field::Servers, servers.unwrap_or_default());
-                None
-            }
-            _ => self.on_kept(key),
-        }
-    }
-
-    fn type_in(&mut self, key: KeyCode, field: Field, mut text: String) -> Option<Action> {
-        match key {
-            KeyCode::Esc => {
-                self.message = None;
-                return None;
-            }
-            KeyCode::Enter if field.is_a_name() && text.is_empty() => {}
-            KeyCode::Enter => return self.typed(field, text),
-            KeyCode::Backspace => {
-                text.pop();
-            }
-            KeyCode::Char(c) => text.push(c),
-            _ => {}
-        }
-        self.mode = Mode::Type(field, text);
-        None
-    }
-
-    fn typed(&mut self, field: Field, text: String) -> Option<Action> {
-        match field {
-            Field::NewProfile => return Some(Action::Add(text)),
-            Field::NewGroup => {
-                self.name_group(text);
-                return None;
-            }
-            _ => {}
-        }
-        let profile = self.rows.current()?;
-        let home = profile.home.clone();
-        match field {
-            Field::Name if text == profile.name => None,
-            Field::Name => Some(Action::Rename(home, text)),
-            Field::Servers => Some(Action::Servers(home, text)),
-            Field::Sites => Some(Action::Sites(home, text)),
-            Field::Base | Field::NewProfile | Field::NewGroup => Some(Action::Base(home, text)),
-        }
-    }
-
-    fn pick(&mut self, picker: Picker, key: KeyCode) -> Option<Action> {
-        self.message = None;
-        let group = picker.group.clone();
-        match picker.press(key) {
-            Picked::Going(picker) => self.mode = Mode::Pick(picker),
-            Picked::Kept(picker) => {
-                if let Some(name) = group {
-                    return self.keep_group(picker, name);
-                }
-                let home = self.rows.current()?.home.clone();
-                return Some(Action::Give(home, picker.folders));
-            }
-            Picked::Dropped => {
-                if let Some(name) = group {
-                    self.back_to_groups(&name);
-                }
+            _ => {
+                let absent = rows.absent_selected();
+                let facts = Facts::of(self);
+                let next = match absent {
+                    Some(kind) => absent::press(&facts, kind, key),
+                    None => profile_keys::press(&facts, key),
+                };
+                return self.apply(next);
             }
         }
         None
     }
+}
 
-    fn confirm(&mut self, question: Question, key: KeyCode) -> Option<Action> {
-        if key != KeyCode::Char('y') {
-            if let Question::Ungroup(name) = question {
-                self.back_to_groups(&name);
-            }
-            return None;
-        }
-        let home = self.rows.current()?.home.clone();
-        Some(match question {
-            Question::SignOut => Action::SignOut(home),
-            Question::Remove => Action::Remove(home),
-            Question::Ungroup(name) => Action::Ungroup(home, name),
-        })
+/// A key in any mode but browsing the profiles.
+fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
+    match mode {
+        Mode::Browse => Next::default(),
+        Mode::Type(field, text) => type_in(facts, key, field, text),
+        Mode::Confirm(question) => confirm(facts, question, key),
+        Mode::Pick(picker) => pick(facts, picker, key),
+        Mode::Talk(found) => talks::talk(facts, found, key),
+        Mode::Groups(listed) => listed.press(facts, key),
+        Mode::Board(board) => board.press(key),
+        Mode::Offer(offer) => offer.press(key),
     }
+}
+
+fn type_in(facts: &Facts, key: KeyCode, field: Field, mut text: String) -> Next {
+    match key {
+        KeyCode::Esc => return Next::default().or_cleared(),
+        KeyCode::Enter if field.is_a_name() && text.is_empty() => {}
+        KeyCode::Enter => return typed(facts, field, text),
+        KeyCode::Backspace => {
+            text.pop();
+        }
+        KeyCode::Char(c) => text.push(c),
+        _ => {}
+    }
+    Next::to(Mode::Type(field, text))
+}
+
+fn typed(facts: &Facts, field: Field, text: String) -> Next {
+    match field {
+        Field::NewProfile => return Next::act(Action::Add(text)),
+        Field::NewGroup => return groups::naming(facts, text),
+        _ => {}
+    }
+    let Some(profile) = facts.rows.current() else {
+        return Next::default();
+    };
+    let home = profile.home.clone();
+    match field {
+        Field::Name if text == profile.name => Next::default(),
+        Field::Name => Next::act(Action::Rename(home, text)),
+        Field::Servers => Next::act(Action::Servers(home, text)),
+        Field::Sites => Next::act(Action::Sites(home, text)),
+        Field::Base | Field::NewProfile | Field::NewGroup => Next::act(Action::Base(home, text)),
+    }
+}
+
+fn pick(facts: &Facts, picker: Picker, key: KeyCode) -> Next {
+    let group = picker.group.clone();
+    let next = match (picker.press(key), group) {
+        (Picked::Going(picker), _) => Next::to(Mode::Pick(picker)),
+        (Picked::Kept(picker), Some(name)) => groups::keep(facts, picker, name),
+        (Picked::Kept(picker), None) => match facts.rows.current() {
+            Some(profile) => Next::act(Action::Give(profile.home.clone(), picker.folders)),
+            None => Next::default(),
+        },
+        (Picked::Dropped, Some(name)) => groups::back_to(facts, &name),
+        (Picked::Dropped, None) => Next::default(),
+    };
+    next.or_cleared()
+}
+
+fn confirm(facts: &Facts, question: Question, key: KeyCode) -> Next {
+    if key != KeyCode::Char('y') {
+        return match question {
+            Question::Ungroup(name) => groups::back_to(facts, &name),
+            _ => Next::default(),
+        };
+    }
+    let Some(profile) = facts.rows.current() else {
+        return Next::default();
+    };
+    let home = profile.home.clone();
+    Next::act(match question {
+        Question::SignOut => Action::SignOut(home),
+        Question::Remove => Action::Remove(home),
+        Question::Ungroup(name) => Action::Ungroup(home, name),
+    })
 }

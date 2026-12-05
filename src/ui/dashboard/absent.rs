@@ -10,24 +10,20 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
+use super::next::{Facts, Next};
 use super::offer::Offer;
 use super::screen::Screen;
 use super::view::straw;
-use super::{Action, Dashboard, Mode};
+use super::{Action, Mode};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
 
-impl Dashboard {
-    /// Enter installs it or starts it; nothing else has a profile to act on.
-    pub(super) fn on_absent(&mut self, kind: AgentKind, key: KeyCode) -> Option<Action> {
-        match key {
-            KeyCode::Enter if self.seen.is_missing(kind) => {
-                self.mode = Mode::Offer(Offer::Agent(kind));
-                None
-            }
-            KeyCode::Enter => Some(Action::FirstStart(kind)),
-            _ => None,
-        }
+/// Enter installs it or starts it; nothing else has a profile to act on.
+pub(super) fn press(facts: &Facts, kind: AgentKind, key: KeyCode) -> Next {
+    match key {
+        KeyCode::Enter if facts.seen.is_missing(kind) => Next::to(Mode::Offer(Offer::Agent(kind))),
+        KeyCode::Enter => Next::act(Action::FirstStart(kind)),
+        _ => Next::default(),
     }
 }
 

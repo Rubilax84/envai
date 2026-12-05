@@ -236,6 +236,10 @@ fn the_first_one_is_named_at_once() {
         assert!(screen(&board).contains("Give it a folder to edit: press space on one"));
         assert!(screen(&board).contains("Folders of the group api"));
         press(&mut board, &[Char(' ')]);
+        assert!(
+            !screen(&board).contains("Give it a folder"),
+            "the next key in the list takes the word away"
+        );
         let folders = Folders {
             read: vec![],
             edit: vec![world.root()],

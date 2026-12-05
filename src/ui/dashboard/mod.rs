@@ -7,11 +7,13 @@ mod dialog;
 mod glance;
 mod groups;
 mod keys;
+mod next;
 mod offer;
 mod panel;
 mod picker;
 mod picker_view;
 mod press;
+mod profile_keys;
 mod rows;
 mod screen;
 mod seen;
@@ -64,8 +66,9 @@ pub enum Question {
     Ungroup(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Mode {
+    #[default]
     Browse,
     Type(Field, String),
     Confirm(Question),
