@@ -1,7 +1,7 @@
 # envai
 
-Which Claude, Codex or Antigravity works in which folder. Every login on your Mac,
-kept apart and seen at once, the way nvm does it for node.
+Which Claude, Codex or Antigravity works in which folder. Every login on your Mac or
+Linux computer, kept apart and seen at once, the way nvm does it for node.
 
 ```
 $ envai ls
@@ -362,8 +362,9 @@ profile gets no files.
 
 - **The login stays where it is.** Claude runs with `CLAUDE_CONFIG_DIR` set to
   the profile. macOS Keychain keys the login by that path, so a copied or moved
-  one is signed out. envai asks the Keychain whether a login exists and never
-  reads it. When the login ends is what the profile's own Claude says to
+  one is signed out; on Linux Claude keeps it in the profile's
+  `.credentials.json`. envai asks the Keychain, or on Linux the Secret Service
+  through `secret-tool`, whether a login exists and never reads it. When the login ends is what the profile's own Claude says to
   `claude auth status`: `envai status` shows it, and the dashboard marks a
   profile whose login ends within a week. It asks each signed-in profile in the
   background when it opens, every hour and after anything it starts.
@@ -375,9 +376,11 @@ profile gets no files.
   folder itself it would also count as the project's settings, hooks included,
   so other profiles read only their own there.
 - **The binary is Anthropic's.** It comes from the address the official
-  installer uses, or from the copy already on your Mac, and is installed only
-  if its SHA-256 matches the published manifest and macOS confirms the
-  signature.
+  installer uses, or from the copy already on this computer, and is installed
+  only if its SHA-256 matches the manifest, and that manifest is the asked
+  version's and signed by Anthropic: the key and its fingerprint are kept in
+  envai. Before 2.1.89 nothing was signed; a Mac then relies on the signature
+  macOS checks on the program, and Linux refuses those versions.
 - **It keeps up with yours.** A profile runs the version your plain `claude` is
   on. When that moves, the next start brings the profile to it. If that cannot
   be done, as without a network, the version that is there starts. A `channel`
@@ -402,8 +405,10 @@ profile gets no files.
   was committed, in capitals or not, stops the launch. git is asked only in a
   repository, and runs none of its programs; a git that cannot answer there
   stops the launch too, rather than being taken for a no.
-- **`confine`** adds Claude's own file limits and the macOS sandbox for shell
-  commands. Claude reads and writes the folder, reads the base and the usual
+- **`confine`** adds Claude's own file limits and its sandbox for shell
+  commands: macOS's own, or on Linux bubblewrap with socat for the network
+  (`apt install bubblewrap socat`). Without them a confined folder starts
+  nothing, and `envai doctor` says what is missing. Claude reads and writes the folder, reads the base and the usual
   toolchains, and nothing else under your home: not the logins that cargo, git
   and Linux keyrings keep there, and of `~/.local` only `bin`, `lib`, `pipx`,
   `share/uv` and `share/mise`, not the histories other programs keep beside
