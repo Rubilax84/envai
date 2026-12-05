@@ -17,12 +17,13 @@ use super::{
     profile, remove, run as launch, show, update, upgrade,
 };
 use crate::core::agent::AgentKind;
+use crate::core::badge;
 use crate::core::codeglance as core_codeglance;
 use crate::core::codeglance::version as codeglance_version;
 use crate::core::config::{Key, NestConfig};
 use crate::core::installed::Installed;
 use crate::core::nest::Nest;
-use crate::core::profile::{Profile, Profiles};
+use crate::core::profile::{NAME_VAR, Profile, Profiles};
 use crate::core::release::Version;
 use crate::core::talks::Talk;
 use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Seen};
@@ -399,6 +400,7 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
     let args: Vec<_> = args.iter().map(OsString::from).collect();
     let real = folder.canonicalize();
     let folder = real.as_deref().unwrap_or(folder);
+    let _badge = badge::in_this_terminal(&profile.name);
     if !profile.agent.agent().is_managed() {
         outside::open(app, profile, folder)?;
         return Ok(format!("Back from {}", profile.name));
@@ -412,6 +414,7 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
         None => {
             launch::before_usual(app);
             let mut claude = launch::usual(folder);
+            claude.env(NAME_VAR, &profile.name);
             claude.args(args).status().context("cannot start Claude")?;
         }
     }

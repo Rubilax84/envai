@@ -2,6 +2,7 @@ pub mod account;
 pub mod agent;
 pub mod antigravity;
 pub mod aside;
+pub mod badge;
 pub mod base;
 pub mod claude;
 pub mod codeglance;

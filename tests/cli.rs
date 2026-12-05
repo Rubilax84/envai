@@ -25,12 +25,14 @@ case "$*" in
   "auth logout") [ ! -f "$CLAUDE_CONFIG_DIR/stuck" ] ;;
   fail) exit 7 ;;
   where) echo "$CLAUDE_CONFIG_DIR" ;;
+  profile) echo "profile ${ENVAI_PROFILE-unset}" ;;
   *) echo "claude ran: $*" ;;
 esac
 "#;
 
 /// The Claude that is there without envai.
 const USUAL: &str = r#"#!/bin/sh
+[ "$1" = profile ] && { echo "usual profile ${ENVAI_PROFILE-unset}"; exit 0; }
 echo "usual claude on ${CLAUDE_CONFIG_DIR-nothing}: $*"
 "#;
 
@@ -177,6 +179,22 @@ fn run_is_claude_itself() {
             .code(),
         Some(7)
     );
+}
+
+/// The agent is told its profile's name, for a status line to show; one
+/// left by an agent around it is not passed on.
+#[test]
+fn claude_is_told_the_name_of_its_profile() {
+    let cli = Cli::new();
+    let told = |args: &[&str]| {
+        let output = cli
+            .command(cli.nest.root(), args)
+            .env("ENVAI_PROFILE", "stale")
+            .output()
+            .unwrap();
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert_eq!(told(&["run", "--", "profile"]), "profile app\n");
 }
 
 #[test]
@@ -686,6 +704,11 @@ fn main_is_claude_as_it_is() {
     let dir = cli.dir("w");
     let usual = (true, "usual claude on nothing: hi\n".to_string());
     assert_eq!(cli.run("w", &["run", "--profile", "main", "hi"]), usual);
+    assert_eq!(
+        cli.run("w", &["run", "--profile", "main", "profile"]),
+        (true, "usual profile main\n".to_string()),
+        "the usual one is told its name too"
+    );
     assert!(
         !cli.run("w", &["run", "hi"]).0,
         "the terminal starts claude itself"
