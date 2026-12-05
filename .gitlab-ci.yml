@@ -8,8 +8,14 @@ workflow:
 
 stages: [check, build, release]
 
+default:
+  tags: [$RUNNER_TAG]
+
 variables:
   CARGO_HOME: $CI_PROJECT_DIR/target/cargo
+  # Which runner takes the jobs: GitLab's own by default. A project setting
+  # of the same name sends them to a runner of the project's own instead.
+  RUNNER_TAG: saas-linux-small-amd64
   PACKAGE: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/envai/$CI_COMMIT_TAG
 
 .rust:
