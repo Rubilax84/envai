@@ -4,6 +4,7 @@
 //! agent to start it as an MCP server, and for Claude adds its hook too.
 
 pub mod checkup;
+pub mod codex_trust;
 pub mod crates;
 pub mod hooks;
 mod installed;

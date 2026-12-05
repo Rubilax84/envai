@@ -131,6 +131,8 @@ pub struct Glance {
     /// What the installed one says it is, where it says.
     pub version: Option<Version>,
     pub on: BTreeSet<PathBuf>,
+    /// Codex homes whose codeglance entries wait for /hooks in Codex.
+    pub waiting: BTreeSet<PathBuf>,
     pub install: Getting,
     pub upgrade: Getting,
 }
@@ -142,6 +144,7 @@ impl Default for Glance {
             installed: false,
             version: None,
             on: BTreeSet::new(),
+            waiting: BTreeSet::new(),
             install: codeglance::CARGO,
             upgrade: codeglance::CARGO,
         }

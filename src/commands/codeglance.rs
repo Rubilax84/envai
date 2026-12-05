@@ -15,7 +15,7 @@ use super::outside;
 use super::run;
 use crate::core::agent::AgentKind;
 use crate::core::codeglance::hooks::{self, CLAUDE, HookFile, SETTINGS};
-use crate::core::codeglance::{self, NAME};
+use crate::core::codeglance::{self, NAME, codex_trust};
 use crate::core::config::Key;
 use crate::core::fsutil::rewrite;
 use crate::core::launch;
@@ -55,6 +55,7 @@ fn listed(app: &App) -> Result<String> {
                 "on, written by an older envai: envai codeglance on {}",
                 profile.name
             ),
+            (true, false) if waits(profile) => format!("on; {}", codex_trust::ASK),
             (true, false) => "on".into(),
             (false, _) => "off".into(),
         };
@@ -65,6 +66,11 @@ fn listed(app: &App) -> Result<String> {
 
 /// A Claude profile whose hook an older envai wrote: subagents are not told
 /// apart on the board until it is written again.
+/// A Codex profile whose codeglance entries were never trusted in Codex.
+pub fn waits(profile: &Profile) -> bool {
+    profile.agent == AgentKind::Codex && codex_trust::waiting(&profile.home)
+}
+
 fn is_stale(profile: &Profile) -> bool {
     if profile.agent != AgentKind::Claude {
         return false;

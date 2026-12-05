@@ -1909,9 +1909,22 @@ fn every_profile_says_whether_its_agent_has_codeglance() {
         on: [home("main")].into(),
         ..Glance::default()
     };
-    assert!(screen(&board, 120, 40).contains("codeglance, on"));
+    let shown = screen(&board, 120, 40);
+    assert!(shown.contains("codeglance, on"), "{shown}");
+    assert!(!shown.contains("waits for your OK"), "{shown}");
+    board.seen.codeglance.waiting = [home("main")].into();
+    let shown = screen(&board, 120, 40);
+    assert!(
+        shown.contains("Codex waits for your OK: type /hooks in Codex"),
+        "the one whose Codex waits is told how to finish: {shown}"
+    );
     board.rows.selected = 1;
     let shown = screen(&board, 120, 40);
+    assert!(
+        !shown.contains("waits for your OK"),
+        "only that one: {shown}"
+    );
+    board.seen.codeglance.waiting.clear();
     assert!(shown.contains("codeglance, off"), "{shown}");
     assert!(shown.contains("t board"), "{shown}");
     let setup = line_of(&shown, "b base");

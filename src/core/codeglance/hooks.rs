@@ -130,6 +130,26 @@ pub fn is_whole(settings: &str) -> bool {
     ours.peek().is_some() && ours.all(|group| group["matcher"] == PRE_TOOL_MATCHER)
 }
 
+/// Where codeglance's entries stand: each one's event, the place of its
+/// group in that event's list and its own place in the group.
+pub fn positions(settings: &str) -> Vec<(String, usize, usize)> {
+    let Ok(hooks) = hooks_of(settings) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    for (event, groups) in &hooks {
+        let groups = groups.as_array().into_iter().flatten();
+        for (group_at, group) in groups.enumerate() {
+            for (entry_at, entry) in entries(group).enumerate() {
+                if is_ours(entry) {
+                    found.push((event.clone(), group_at, entry_at));
+                }
+            }
+        }
+    }
+    found
+}
+
 /// The settings without codeglance's hook; what is left empty goes too.
 pub fn without(settings: &str) -> Result<String> {
     let hooks = without_ours(hooks_of(settings)?);

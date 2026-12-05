@@ -227,7 +227,8 @@ at the board, and a confined Claude that takes only the MCP servers it names
 gets codeglance among them. A Codex profile gets the same entries in its
 `hooks.json`, beside its `config.toml`: the board's news, and word when Codex
 changes a file another agent claimed. Codex runs them only once you trust
-them, with `/hooks` in Codex. Entries an older envai wrote are brought up to
+them, with `/hooks` in Codex; until then the dashboard's details and
+`envai codeglance` say that Codex waits for your OK. Entries an older envai wrote are brought up to
 date when the profile's Claude next starts. A `settings.json` envai cannot
 read, or one that changed while envai was writing it, is left as it is; its
 permissions and a link to it stay. `off` takes all of it out and leaves the
