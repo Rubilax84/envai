@@ -3,6 +3,7 @@
 //! that is not.
 
 use std::ffi::OsString;
+use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -106,13 +107,36 @@ fn started(command: &mut Command, name: &str) -> Result<std::process::ExitStatus
 /// that may be run. A folder of `path` that is not a whole path (`.`, an
 /// empty entry, `bin`) is wherever envai happens to be, and is passed over.
 pub fn find(name: &str, path: Option<OsString>, also: &[PathBuf]) -> Option<PathBuf> {
+    candidates(name, path, also).next()
+}
+
+/// Every copy of `name` there, in the order [`find`] looks: a link and the
+/// file it leads to, or one folder named twice, count once.
+pub fn find_all(name: &str, path: Option<OsString>, also: &[PathBuf]) -> Vec<PathBuf> {
+    let mut seen = Vec::new();
+    let mut copies = Vec::new();
+    for file in candidates(name, path, also) {
+        let real = fs::canonicalize(&file).unwrap_or_else(|_| file.clone());
+        if !seen.contains(&real) {
+            seen.push(real);
+            copies.push(file);
+        }
+    }
+    copies
+}
+
+fn candidates(
+    name: &str,
+    path: Option<OsString>,
+    also: &[PathBuf],
+) -> impl Iterator<Item = PathBuf> {
     let dirs: Vec<PathBuf> =
         path.map_or_else(Vec::new, |path| std::env::split_paths(&path).collect());
     dirs.into_iter()
         .filter(|dir| dir.is_absolute())
         .chain(also.iter().cloned())
-        .map(|dir| dir.join(name))
-        .find(|file| is_program(file))
+        .map(move |dir| dir.join(name))
+        .filter(|file| is_program(file))
 }
 
 fn is_program(file: &Path) -> bool {

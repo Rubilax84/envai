@@ -644,14 +644,7 @@ fn homebrew_installs_the_ready_binary_where_brew_is_and_cargo_builds_it_elsewher
 fn an_installed_one_is_brought_up_to_date_the_way_it_was_installed() {
     let world = World::new();
     let home = &world.home;
-    program_at(&world, "brew/Cellar/codeglance/0.3.3/bin/codeglance", 0o755);
-    let linked = home.join("brew/bin/codeglance");
-    fs::create_dir_all(linked.parent().unwrap()).unwrap();
-    std::os::unix::fs::symlink(
-        home.join("brew/Cellar/codeglance/0.3.3/bin/codeglance"),
-        &linked,
-    )
-    .unwrap();
+    let linked = brewed_at(&world);
     assert_eq!(
         codeglance::upgrading(Some(&linked), None).line(),
         "brew upgrade rubilax84/tap/codeglance",
@@ -678,5 +671,68 @@ fn an_installed_one_is_brought_up_to_date_the_way_it_was_installed() {
     assert_eq!(
         codeglance::upgrading(None, None).line(),
         "cargo install --locked codeglance"
+    );
+}
+
+/// Homebrew's copy: a link in its `bin` into the cellar.
+fn brewed_at(world: &World) -> std::path::PathBuf {
+    program_at(world, "brew/Cellar/codeglance/0.3.3/bin/codeglance", 0o755);
+    let linked = world.home.join("brew/bin/codeglance");
+    fs::create_dir_all(linked.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(
+        world
+            .home
+            .join("brew/Cellar/codeglance/0.3.3/bin/codeglance"),
+        &linked,
+    )
+    .unwrap();
+    linked
+}
+
+#[test]
+fn every_copy_is_found_once_in_the_order_the_program_is() {
+    let world = World::new();
+    let home = &world.home;
+    assert!(codeglance::copies(None, home).is_empty(), "nowhere");
+    let linked = brewed_at(&world);
+    program_at(&world, ".cargo/bin/codeglance", 0o755);
+    program_at(&world, "plain/codeglance", 0o644);
+    let path = joined(
+        &world,
+        &[
+            "brew/bin",
+            "plain",
+            "brew/bin",
+            "brew/Cellar/codeglance/0.3.3/bin",
+        ],
+    );
+    assert_eq!(
+        codeglance::copies(path.clone(), home),
+        [linked, home.join(".cargo/bin/codeglance")],
+        "a folder named twice and the link's own file count once; not runnable is none"
+    );
+    assert_eq!(
+        codeglance::copies(path.clone(), home).first(),
+        codeglance::program(path, home).as_ref()
+    );
+}
+
+#[test]
+fn each_copy_is_taken_away_by_what_put_it_there() {
+    let world = World::new();
+    let home = &world.home;
+    let linked = brewed_at(&world);
+    assert_eq!(
+        codeglance::removing(&linked, home),
+        "brew uninstall rubilax84/tap/codeglance"
+    );
+    assert_eq!(
+        codeglance::removing(&home.join(".cargo/bin/codeglance"), home),
+        "cargo uninstall codeglance"
+    );
+    let elsewhere = home.join("bin/codeglance");
+    assert_eq!(
+        codeglance::removing(&elsewhere, home),
+        format!("rm {}", elsewhere.display())
     );
 }

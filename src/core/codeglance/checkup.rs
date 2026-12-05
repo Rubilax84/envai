@@ -1,11 +1,11 @@
 //! What `envai doctor` asks about codeglance, for a Claude profile that has
 //! it: Claude asks it before each read, the program is there and answers,
-//! Claude starts its tools, and its search model is on this Mac. One
+//! only one copy of it is, Claude starts its tools, and its search model is on this Mac. One
 //! question each; a new check is a new function in the list.
 
 use std::path::{Path, PathBuf};
 
-use super::{hooks, version};
+use super::{hooks, removing, version};
 use crate::core::doctor::{Finding, Verdict};
 use crate::core::fsutil::tilde;
 use crate::core::programs::Getting;
@@ -20,6 +20,8 @@ pub struct Glanced<'a> {
     pub listed: bool,
     /// The codeglance envai finds and writes into the profile.
     pub program: Option<&'a Path>,
+    /// Every copy on this Mac, `program` first.
+    pub copies: &'a [PathBuf],
     /// How this Mac installs it.
     pub getting: Getting,
     /// The search model, or where codeglance looked for one.
@@ -28,7 +30,7 @@ pub struct Glanced<'a> {
 }
 
 type Check = fn(&Glanced) -> Finding;
-const CHECKS: [Check; 4] = [asked, answers, started, model];
+const CHECKS: [Check; 5] = [asked, answers, one_copy, started, model];
 
 /// Whether envai set codeglance up for the profile, whole or in part.
 pub fn is_on(glanced: &Glanced) -> bool {
@@ -88,6 +90,40 @@ fn answers(g: &Glanced) -> Finding {
     }
 }
 
+/// Two copies drift apart: an upgrade reaches one, and envai sets agents up
+/// with the one it finds first.
+fn one_copy(g: &Glanced) -> Finding {
+    const TITLE: &str = "one codeglance on this Mac";
+    if g.copies.len() < 2 {
+        return Finding::new(Verdict::Good, TITLE, "no second copy");
+    }
+    let said: Vec<String> = g
+        .copies
+        .iter()
+        .map(|copy| match version(copy) {
+            Some(version) => format!("{} ({version})", tilde(copy, g.home)),
+            None => tilde(copy, g.home),
+        })
+        .collect();
+    let removals: Vec<String> = g.copies.iter().map(|copy| removing(copy, g.home)).collect();
+    Finding::new(
+        Verdict::Attention,
+        TITLE,
+        format!(
+            "{} copies: {}; envai sets your agents up with the first. Keep the one you upgrade and \
+             remove {}: {}",
+            g.copies.len(),
+            said.join(", "),
+            if g.copies.len() == 2 {
+                "the other"
+            } else {
+                "the others"
+            },
+            removals.join(", or ")
+        ),
+    )
+}
+
 fn started(g: &Glanced) -> Finding {
     const TITLE: &str = "Claude starts codeglance's tools";
     match g.listed {
@@ -110,7 +146,7 @@ fn model(g: &Glanced) -> Finding {
             TITLE,
             format!(
                 "no search model in {}, so agents find code by name only; download it \
-                 once as codeglance's README says under Semantic search",
+                 once: codeglance model",
                 tilde(looked, g.home)
             ),
         ),

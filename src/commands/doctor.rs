@@ -9,7 +9,7 @@ use crate::core::agent::AgentKind;
 use crate::core::claude::SANDBOX_VAR;
 use crate::core::codeglance::checkup::{self, Glanced};
 use crate::core::codeglance::hooks::SETTINGS;
-use crate::core::codeglance::{MODEL_VAR, NAME, getting, model};
+use crate::core::codeglance::{MODEL_VAR, NAME, copies, getting, model};
 use crate::core::doctor::{Examined, Finding, Verdict, examine};
 use crate::core::nest::Nest;
 use crate::core::profile::{Kind, Profile};
@@ -86,12 +86,14 @@ fn verdict(findings: &[Finding]) -> Result<()> {
 fn code_map(app: &App, profile: &Path, name: &str) -> Vec<Finding> {
     let settings = fs::read_to_string(profile.join(SETTINGS)).unwrap_or_default();
     let program = codeglance::program(app);
+    let copies = copies(std::env::var_os("PATH"), app.home());
     let claude = AgentKind::Claude.agent();
     checkup::examine(&Glanced {
         name,
         settings: &settings,
         listed: claude.lists_server(profile, app.home(), NAME),
         program: program.as_deref(),
+        copies: &copies,
         getting: getting(std::env::var_os("PATH")),
         model: model(std::env::var_os(MODEL_VAR), app.home()),
         home: app.home(),
