@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use super::{hooks, version};
-use crate::core::doctor::{Finding, Verdict};
+use crate::core::doctor::{Finding, Verdict, side_by_side};
 use crate::core::fsutil::tilde;
 use crate::core::os::THIS_COMPUTER;
 use crate::core::programs::Getting;
@@ -42,7 +42,7 @@ pub fn is_on(glanced: &Glanced) -> bool {
 /// Nothing where codeglance is off: there is nothing of it to check.
 pub fn examine(glanced: &Glanced) -> Vec<Finding> {
     match is_on(glanced) {
-        true => CHECKS.iter().map(|check| check(glanced)).collect(),
+        true => side_by_side(&CHECKS, glanced),
         false => Vec::new(),
     }
 }

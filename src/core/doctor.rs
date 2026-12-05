@@ -61,7 +61,31 @@ pub const CHECKS: [Check; 8] = [
 ];
 
 pub fn examine(examined: &Examined) -> Vec<Finding> {
-    CHECKS.iter().map(|check| check(examined)).collect()
+    side_by_side(&CHECKS, examined)
+}
+
+/// Every check at once, each on a thread of its own, the findings in the
+/// order of the list. They only read, and the slow ones wait on other
+/// programs or the disk (the binary's hash, codesign, codeglance), so the
+/// doctor takes as long as the slowest, not all of them added up.
+pub fn side_by_side<T: Sync, C: Fn(&T) -> Finding + Sync>(
+    checks: &[C],
+    subject: &T,
+) -> Vec<Finding> {
+    std::thread::scope(|scope| {
+        let running: Vec<_> = checks
+            .iter()
+            .map(|check| scope.spawn(move || check(subject)))
+            .collect();
+        running
+            .into_iter()
+            .map(|check| {
+                check
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
+            .collect()
+    })
 }
 
 fn installed(e: &Examined) -> Finding {
