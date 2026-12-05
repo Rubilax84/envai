@@ -130,13 +130,14 @@ Claude profiles.
 ## Antigravity
 
 Google's Antigravity CLI, `agy`, keeps everything in
-`~/.gemini/antigravity-cli`, which nothing moves, and its Google login in one
-Keychain entry for the whole Mac. So it has its usual profile alone, called
+`~/.gemini/antigravity-cli`, which nothing moves, and its Google login once
+for the whole Mac: in a file of that folder since 1.5, in one Keychain entry
+before. So it has its usual profile alone, called
 `antigravity`: a second one would share the first one's login, and
 `envai add --agent agy` says so. Typing `agy` starts it as it is; `envai run
 --agent agy --profile antigravity` does the same from a script. You sign in
 and out in `agy` itself (`/login`, `/logout`); `status`, `list` and the
-dashboard tell whether the Keychain holds its login, which envai never reads.
+dashboard tell whether there is a login, which envai never reads.
 Its MCP servers are those of every folder, in `~/.gemini/config/mcp_config.json`.
 `envai list` and the dashboard show each `agy` at work, with its folder and
 how long it has run, told the way a Codex is; its servers and the commands

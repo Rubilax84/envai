@@ -95,6 +95,46 @@ fn its_login_is_one_keychain_entry_and_never_read() {
     assert_eq!(signed_in_with(Login::Unseen), None);
 }
 
+/// Since 1.5 the login is a file of its folder: one with something in it is
+/// a login and the Keychain is not asked; an empty one or a folder of that
+/// name is not, and the Keychain entry of earlier versions still counts.
+#[test]
+fn its_login_is_a_token_file_since_1_5_and_never_read() {
+    let world = World::new();
+    let profile = world.home.join(".gemini/antigravity-cli");
+    let token = profile.join("antigravity-oauth-token");
+    let asked = |held: bool| {
+        let logins = FakeLogins {
+            held,
+            ..Default::default()
+        };
+        let identity = AgentKind::Antigravity
+            .agent()
+            .identity(&profile, &world.home, &logins);
+        let asked = logins.asked.lock().unwrap().len();
+        (identity.signed_in(), asked)
+    };
+    world.write(".gemini/antigravity-cli/antigravity-oauth-token", "secret");
+    assert_eq!(asked(false), (true, 0), "the file alone");
+    assert_eq!(
+        Antigravity
+            .how_signed_in(&profile, &world.home)
+            .unwrap()
+            .as_deref(),
+        Some("Google account")
+    );
+    fs::write(&token, "").unwrap();
+    assert_eq!(asked(false), (false, 1), "an empty file is no login");
+    assert_eq!(asked(true), (true, 1), "the Keychain of before 1.5");
+    fs::remove_file(&token).unwrap();
+    fs::create_dir(&token).unwrap();
+    assert_eq!(
+        asked(false),
+        (false, 1),
+        "a folder of that name is no login"
+    );
+}
+
 #[test]
 fn envai_signs_in_and_out_only_where_the_agent_lets_it() {
     assert!(AgentKind::Codex.signs_in().is_some());

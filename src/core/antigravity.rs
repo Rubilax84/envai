@@ -1,8 +1,9 @@
 //! What is particular to Google's Antigravity CLI, `agy`: it keeps everything
 //! in `~/.gemini/antigravity-cli`, which no variable moves, the MCP servers of
-//! every folder in `~/.gemini/config/mcp_config.json`, and its Google login in
-//! one Keychain entry for the whole Mac. So it has its usual profile alone: a
-//! second would share the first one's login.
+//! every folder in `~/.gemini/config/mcp_config.json`, and its Google login
+//! once for the whole Mac: a file of that folder since 1.5, one Keychain entry
+//! before. So it has its usual profile alone: a second would share the first
+//! one's login.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -20,7 +21,9 @@ pub const COMMAND: &str = "agy";
 const USUAL_DIR: &str = ".gemini/antigravity-cli";
 /// The MCP servers of every folder, which Antigravity's other tools read too.
 pub const MCP_CONFIG: &str = ".gemini/config/mcp_config.json";
-/// The Keychain entry its Google login lies in.
+/// The file its Google login lies in since 1.5, in its usual profile.
+pub const TOKEN_FILE: &str = "antigravity-oauth-token";
+/// The Keychain entry it lay in before.
 pub const KEYCHAIN_SERVICE: &str = "gemini";
 pub const KEYCHAIN_ACCOUNT: &str = "antigravity";
 /// What Antigravity leaves in a folder it has worked from.
@@ -62,8 +65,14 @@ pub fn usual_profile(home: &Path) -> PathBuf {
     home.join(USUAL_DIR)
 }
 
-/// Whether the Keychain holds its login; the login itself is never read.
-fn login(logins: &dyn Logins) -> identity::Login {
+/// Whether it holds a login; the login itself is never read. A token file
+/// with something in it is one; without it, the Keychain entry of the
+/// versions before 1.5 is asked.
+fn login(home: &Path, logins: &dyn Logins) -> identity::Login {
+    let file = usual_profile(home).join(TOKEN_FILE);
+    if std::fs::metadata(file).is_ok_and(|kept| kept.is_file() && kept.len() > 0) {
+        return identity::Login::Held;
+    }
     logins.find(KEYCHAIN_SERVICE, Some(KEYCHAIN_ACCOUNT))
 }
 
@@ -133,16 +142,16 @@ impl Outside for Antigravity {
     }
 
     fn how_signed_in(&self, _: &Path, home: &Path) -> Result<Option<String>> {
-        Ok(signed_in_with(login(&Keychain { home })))
+        Ok(signed_in_with(login(home, &Keychain { home })))
     }
 }
 
 /// Who signed in is written only inside the login, which envai never reads:
 /// that there is one is all it tells.
 impl Account for Antigravity {
-    fn identity(&self, _: &Path, _: &Path, logins: &dyn Logins) -> Identity {
+    fn identity(&self, _: &Path, home: &Path, logins: &dyn Logins) -> Identity {
         Identity {
-            login: login(logins),
+            login: login(home, logins),
             ..Default::default()
         }
     }
