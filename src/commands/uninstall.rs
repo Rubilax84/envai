@@ -6,6 +6,7 @@ use anyhow::{Result, bail};
 use super::app::App;
 use super::{ask, codeglance, show};
 use crate::core::fsutil::tilde;
+use crate::core::os::THIS_COMPUTER;
 use crate::core::program::{Program, Tool};
 use crate::core::release::{Channel, Version};
 use crate::core::removal::Removal;
@@ -74,7 +75,7 @@ fn tool(app: &App, tool: Tool, yes: bool) -> Result<()> {
     let home = app.home();
     let title = tool.title();
     let Some(found) = tool.found(path.clone(), home) else {
-        bail!("{title} is not on this Mac")
+        bail!("{title} is not on {THIS_COMPUTER}")
     };
     if tool == Tool::Codeglance {
         refuse_while_on(app)?;

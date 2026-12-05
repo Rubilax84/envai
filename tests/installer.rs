@@ -30,13 +30,15 @@ impl Mac {
     }
 
     fn publish(&self, release: &str, program: &str) {
+        self.publish_as(release, "envai-macos", program);
+    }
+
+    fn publish_as(&self, release: &str, file: &str, program: &str) {
         let dir = format!("releases/{release}/downloads");
-        self.world.write(&format!("{dir}/envai-macos"), program);
+        self.world.write(&format!("{dir}/{file}"), program);
         let sum = hex::encode(Sha256::digest(program));
-        self.world.write(
-            &format!("{dir}/envai-macos.sha256"),
-            &format!("{sum}  envai-macos\n"),
-        );
+        self.world
+            .write(&format!("{dir}/{file}.sha256"), &format!("{sum}  {file}\n"));
     }
 
     fn asset(&self, name: &str) -> PathBuf {
@@ -161,6 +163,20 @@ fn installs_an_executable_and_says_how_to_reach_it() {
 }
 
 #[test]
+fn a_bash_user_is_told_of_bashrc() {
+    let said = Mac::new().set("SHELL", "/bin/bash").ok();
+    assert!(
+        said.contains("for bash with") && said.contains(">> ~/.bashrc"),
+        "{said}"
+    );
+    let said = Mac::new().set("SHELL", "/bin/zsh").ok();
+    assert!(
+        said.contains("for zsh with") && said.contains(">> ~/.zshrc"),
+        "{said}"
+    );
+}
+
+#[test]
 fn in_the_path_it_only_says_how_to_begin() {
     let mac = Mac::new();
     let stubs = mac.world.home.join("stubs");
@@ -243,7 +259,57 @@ fn two_empty_checksums_are_not_a_match() {
     let mac = Mac::new();
     fs::write(mac.asset("envai-macos.sha256"), "").unwrap();
     mac.stub("shasum", "#!/bin/sh\nexit 1\n");
+    mac.stub("sha256sum", "#!/bin/sh\nexit 1\n");
     mac.refuses("checksum");
+}
+
+/// A checksum program that answers `sum` for any file.
+fn summing(sum: &str) -> String {
+    format!("#!/bin/sh\necho '{sum}  file'\n")
+}
+
+#[test]
+fn sha256sum_counts_where_there_is_one() {
+    let mac = Mac::new();
+    let sum = "ab".repeat(32);
+    fs::write(
+        mac.asset("envai-macos.sha256"),
+        format!("{sum}  envai-macos\n"),
+    )
+    .unwrap();
+    mac.stub("sha256sum", &summing(&sum));
+    mac.stub("shasum", "#!/bin/sh\nexit 1\n");
+    mac.ok();
+    assert_eq!(mac.installed().as_deref(), Some(PROGRAM));
+}
+
+/// Only the programs the script needs, and no sha256sum among them.
+#[test]
+fn without_sha256sum_shasum_counts() {
+    for (said, works) in [
+        (hex::encode(Sha256::digest(PROGRAM)), true),
+        ("cd".repeat(32), false),
+    ] {
+        let mac = Mac::new();
+        let tools = mac.world.home.join("tools");
+        fs::create_dir_all(&tools).unwrap();
+        for tool in ["cut", "mkdir", "cp", "chmod", "mv", "rm", "mktemp", "curl"] {
+            let found = Command::new("/bin/sh")
+                .args(["-c", &format!("command -v {tool}")])
+                .output()
+                .unwrap();
+            let found = String::from_utf8(found.stdout).unwrap();
+            symlink(found.trim(), tools.join(tool)).unwrap();
+        }
+        mac.stub("shasum", &summing(&said));
+        let stubs = mac.world.home.join("stubs");
+        let mac = mac.set("PATH", &format!("{}:{}", stubs.display(), tools.display()));
+        if works {
+            mac.ok();
+        } else {
+            mac.refuses("checksum");
+        }
+    }
 }
 
 #[test]
@@ -259,24 +325,57 @@ fn without_a_temporary_folder_nothing_is_fetched() {
 fn a_program_this_mac_cannot_run_is_not_installed() {
     let mac = Mac::new();
     mac.publish("permalink/latest", "#!/bin/sh\nexit 126\n");
-    mac.refuses("cannot run");
+    mac.refuses("this Mac cannot run");
 }
 
 #[test]
-fn only_a_mac_of_a_known_kind() {
-    for (system, machine, why) in [
-        ("Linux", "x86_64", "macOS only"),
-        ("Darwin", "ppc", "no envai for ppc"),
+fn only_a_computer_of_a_known_kind() {
+    for (system, machine) in [
+        ("Darwin", "ppc"),
+        ("Linux", "riscv64"),
+        ("Linux", "i686"),
+        ("FreeBSD", "amd64"),
     ] {
         let mac = Mac::new();
         mac.computer(system, machine);
-        mac.refuses(why);
+        mac.refuses(&format!("no envai for {machine} on {system}"));
     }
-    for machine in ["arm64", "x86_64"] {
+}
+
+/// Every file is published, so each computer must pick its own.
+#[test]
+fn each_computer_installs_the_file_built_for_it() {
+    for (system, machine, file) in [
+        ("Darwin", "arm64", "envai-macos"),
+        ("Darwin", "x86_64", "envai-macos"),
+        ("Linux", "x86_64", "envai-linux-x64"),
+        ("Linux", "aarch64", "envai-linux-arm64"),
+        ("Linux", "arm64", "envai-linux-arm64"),
+    ] {
         let mac = Mac::new();
-        mac.computer("Darwin", machine);
-        mac.ok();
+        for each in ["envai-macos", "envai-linux-x64", "envai-linux-arm64"] {
+            let program = format!("#!/bin/sh\necho {each} 9.9.9\n");
+            mac.publish_as("permalink/latest", each, &program);
+        }
+        mac.computer(system, machine);
+        let said = mac.ok();
+        assert!(
+            said.contains(&format!("{file} 9.9.9 is in")),
+            "{system} {machine}: {said}"
+        );
     }
+}
+
+#[test]
+fn a_program_a_linux_computer_cannot_run_is_named_so() {
+    let mac = Mac::new();
+    mac.publish_as(
+        "permalink/latest",
+        "envai-linux-x64",
+        "#!/bin/sh\nexit 126\n",
+    );
+    mac.computer("Linux", "x86_64");
+    mac.refuses("this computer cannot run");
 }
 
 #[test]

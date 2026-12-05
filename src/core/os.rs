@@ -24,7 +24,18 @@ impl Os {
             Os::Linux
         }
     }
+
+    /// The computer envai runs on, as its texts name it to a person.
+    pub const fn this_computer(self) -> &'static str {
+        match self {
+            Os::Mac => "this Mac",
+            Os::Linux => "this computer",
+        }
+    }
 }
+
+/// This computer in what envai tells a person: "not installed on this Mac".
+pub const THIS_COMPUTER: &str = Os::here().this_computer();
 
 /// Where the system keeps what programs leave for a person.
 #[derive(Debug, Clone, PartialEq, Eq)]

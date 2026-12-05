@@ -17,6 +17,7 @@ use super::view::straw;
 use super::{Action, Mode};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
+use crate::core::os::THIS_COMPUTER;
 
 /// Enter installs it or starts it; nothing else has a profile to act on.
 pub(super) fn press(facts: &Facts, kind: AgentKind, key: KeyCode) -> Next {
@@ -61,7 +62,7 @@ impl Screen<'_> {
         let title = agent.title();
         let said = match self.seen.is_missing(kind) {
             true => format!(
-                "{title} is not installed on this Mac. Enter shows the command that \
+                "{title} is not installed on {THIS_COMPUTER}. Enter shows the command that \
                  installs it, and runs it only on your yes."
             ),
             false => format!(

@@ -1,13 +1,13 @@
 #!/bin/sh
-# Builds target/dist/envai-macos, one file for both kinds of Mac, and its
-# checksum. Needs cargo-zigbuild and zig, and runs on Linux as well: GitLab
-# builds every release with it.
+# Builds into target/dist envai-macos, one file for both kinds of Mac, and
+# envai-linux-x64 and envai-linux-arm64, static programs that run on any Linux
+# distribution, each with its checksum. Needs cargo-zigbuild and zig, and runs
+# on Linux as well: GitLab builds every release with it.
 set -eu
 cd "$(dirname "$0")/.."
 
 NAME=envai
 OUT=target/dist
-FILE=$OUT/$NAME-macos
 BUILT=target/release-build
 
 # The compiler writes source paths into the program. Whoever builds a release
@@ -23,11 +23,19 @@ export CARGO_TARGET_DIR=$BUILT
 }
 rm -rf "$OUT"
 mkdir -p "$OUT"
-cargo zigbuild --release --locked --target universal2-apple-darwin
-cp "$BUILT/universal2-apple-darwin/release/$NAME" "$FILE"
-if grep -aoF -e "$PWD/" -e "$HOME/" "$FILE"; then
-  echo "the program carries the paths of this machine" >&2
-  exit 1
-fi
-(cd "$OUT" && shasum -a 256 "$NAME-macos" >"$NAME-macos.sha256")
-cat "$FILE.sha256"
+
+# build <Rust target> <file in target/dist>
+build() {
+  cargo zigbuild --release --locked --target "$1"
+  cp "$BUILT/$1/release/$NAME" "$OUT/$2"
+  if grep -aoF -e "$PWD/" -e "$HOME/" "$OUT/$2"; then
+    echo "$2 carries the paths of this machine" >&2
+    exit 1
+  fi
+  (cd "$OUT" && shasum -a 256 "$2" >"$2.sha256")
+  cat "$OUT/$2.sha256"
+}
+
+build universal2-apple-darwin "$NAME-macos"
+build x86_64-unknown-linux-musl "$NAME-linux-x64"
+build aarch64-unknown-linux-musl "$NAME-linux-arm64"

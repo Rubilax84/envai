@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 
 use super::newest::Newest;
+use super::os::THIS_COMPUTER;
 use super::program::{CLAUDE, Program, Tool};
 use super::release::{Line, ReleaseSource, Version};
 
@@ -64,8 +65,11 @@ fn rows(program: &Program, published: &Published, here: &Here) -> Vec<(String, S
 fn claude(said: Result<Version>, here: &Here) -> String {
     told(said.map(|version| match here.claudes.get(&version) {
         None => version.to_string(),
-        Some(users) if users.is_empty() => format!("{version}  on this Mac"),
-        Some(users) => format!("{version}  on this Mac, used by {}", users.join(", ")),
+        Some(users) if users.is_empty() => format!("{version}  on {THIS_COMPUTER}"),
+        Some(users) => format!(
+            "{version}  on {THIS_COMPUTER}, used by {}",
+            users.join(", ")
+        ),
     }))
 }
 

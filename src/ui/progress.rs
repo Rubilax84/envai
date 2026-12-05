@@ -4,6 +4,7 @@ use std::io::IsTerminal;
 use cliclack::ProgressBar;
 
 use crate::core::install::{InstallProgress, Origin};
+use crate::core::os::THIS_COMPUTER;
 use crate::core::release::Version;
 
 /// A download bar, or a spinner when the Claude is already on this Mac.
@@ -39,7 +40,7 @@ impl InstallProgress for InstallBar {
             ),
             Origin::OnThisMac | Origin::Cache => (
                 cliclack::spinner(),
-                format!("Installing Claude {version} from this Mac"),
+                format!("Installing Claude {version} from {THIS_COMPUTER}"),
             ),
         };
         bar.start(message);

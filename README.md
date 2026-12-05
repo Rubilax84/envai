@@ -42,8 +42,8 @@ folders](docs/dashboard.gif)
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
 ```
 
-It puts one program for Apple silicon and Intel into `~/.local/bin`, after
-checking its SHA-256. It needs no sudo. Run it again to update. To choose the
+It puts one program for Apple silicon and Intel Macs, or a static one for Linux
+on x86-64 or ARM64, into `~/.local/bin`, after checking its SHA-256. It needs no sudo. Run it again to update. To choose the
 folder or the version:
 
 ```
@@ -51,7 +51,7 @@ curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
   ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.12.1 sh
 ```
 
-With Homebrew, `brew upgrade envai` then updates it:
+With Homebrew on a Mac, `brew upgrade envai` then updates it:
 
 ```
 brew install rubilax84/tap/envai
@@ -470,7 +470,7 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 GitLab runs the same on every push. A tag `v<version>` is built there for both
-kinds of Mac with `scripts/build-release.sh` and published as a release; the
+kinds of Mac and for Linux on x86-64 and ARM64 with `scripts/build-release.sh` and published as a release; the
 tag's text is its note. `scripts/formula.sh` then prints `Formula/envai.rb` for
 Homebrew, with the checksum published beside the program.
 

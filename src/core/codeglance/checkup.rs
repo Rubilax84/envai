@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use super::{hooks, version};
 use crate::core::doctor::{Finding, Verdict};
 use crate::core::fsutil::tilde;
+use crate::core::os::THIS_COMPUTER;
 use crate::core::programs::Getting;
 use crate::core::removal::Removal;
 
@@ -94,9 +95,9 @@ fn answers(g: &Glanced) -> Finding {
 /// Two copies drift apart: an upgrade reaches one, and envai sets agents up
 /// with the one it finds first.
 fn one_copy(g: &Glanced) -> Finding {
-    const TITLE: &str = "one codeglance on this Mac";
+    let title = &format!("one codeglance on {THIS_COMPUTER}");
     if g.copies.len() < 2 {
-        return Finding::new(Verdict::Good, TITLE, "no second copy");
+        return Finding::new(Verdict::Good, title, "no second copy");
     }
     let said: Vec<String> = g
         .copies
@@ -113,7 +114,7 @@ fn one_copy(g: &Glanced) -> Finding {
         .collect();
     Finding::new(
         Verdict::Attention,
-        TITLE,
+        title,
         format!(
             "{} copies: {}; envai sets your agents up with the first. Keep the one you upgrade and \
              remove {}: {}",

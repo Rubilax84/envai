@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 
 use super::fsutil::{private_dir, temp_sibling};
 use super::nest::Nest;
-use super::os::Os;
+use super::os::{Os, THIS_COMPUTER};
 use super::release::{Artifact, Version};
 use super::signed::SignedReleases;
 
@@ -191,7 +191,8 @@ impl Installer<'_> {
         let local = self.official_versions.join(version.to_string());
         if matches(&local, artifact) {
             progress.found(version, Origin::OnThisMac, artifact.size);
-            fs::copy(&local, partial).context("cannot copy the Claude on this Mac")?;
+            fs::copy(&local, partial)
+                .with_context(|| format!("cannot copy the Claude on {THIS_COMPUTER}"))?;
         } else {
             progress.found(version, Origin::Download, artifact.size);
             self.download(version, artifact, partial, progress)?;

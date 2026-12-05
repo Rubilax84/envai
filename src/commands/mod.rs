@@ -33,6 +33,7 @@ use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 
 use crate::core::agent::AgentKind;
+use crate::core::os::THIS_COMPUTER;
 use crate::core::shell::{CANNOT_TELL, Shell};
 use app::App;
 
@@ -40,7 +41,9 @@ use app::App;
 #[command(
     name = "envai",
     version,
-    about = "Which Claude, Codex or Antigravity works in which folder: every login on this Mac, kept apart",
+    about = format!(
+        "Which Claude, Codex or Antigravity works in which folder: every login on {THIS_COMPUTER}, kept apart"
+    ),
     after_help = "Run it without a command for the dashboard."
 )]
 pub struct Cli {

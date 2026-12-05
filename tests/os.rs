@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use envai::core::identity::{Login, Logins, SystemLogins, store_name};
-use envai::core::os::{Os, Places};
+use envai::core::os::{Os, Places, THIS_COMPUTER};
 use envai::core::outside_live::first_there;
 use envai::core::paths::Paths;
 use envai::core::secret_service::SecretService;
@@ -32,6 +32,13 @@ fn told(name: &str) -> Option<OsString> {
         _ => return None,
     };
     Some(dir.into())
+}
+
+#[test]
+fn a_person_is_told_of_this_computer_by_the_name_of_its_kind() {
+    assert_eq!(Os::Mac.this_computer(), "this Mac");
+    assert_eq!(Os::Linux.this_computer(), "this computer");
+    assert_eq!(THIS_COMPUTER, Os::here().this_computer());
 }
 
 #[test]

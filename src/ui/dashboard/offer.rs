@@ -17,6 +17,7 @@ use super::view::straw;
 use super::{Action, Glance};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance;
+use crate::core::os::THIS_COMPUTER;
 use crate::core::programs::Getting;
 use crate::core::release::Version;
 
@@ -60,7 +61,7 @@ impl Offer {
                 let agent = kind.agent();
                 let title = agent.title();
                 let means = format!(
-                    "{title} is not installed on this Mac, so its profiles cannot start. \
+                    "{title} is not installed on {THIS_COMPUTER}, so its profiles cannot start. \
                      Its own command is {}.",
                     agent.command()
                 );
@@ -68,7 +69,7 @@ impl Offer {
             }
             Offer::Upgrade { from, to } => (
                 " Upgrade codeglance? ".into(),
-                format!("codeglance {to} is out; this Mac has {from}."),
+                format!("codeglance {to} is out; {THIS_COMPUTER} has {from}."),
                 glance.upgrade,
             ),
         }

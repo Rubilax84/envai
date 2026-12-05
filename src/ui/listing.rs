@@ -11,6 +11,7 @@ use super::ago::since_millis;
 use super::theme::{accent, bad, badge, banner, dim, good, tinted};
 use crate::core::fsutil::tilde;
 use crate::core::identity::{Login, UNSEEN};
+use crate::core::os::THIS_COMPUTER;
 use crate::core::profile::{Kind, Link, Profile};
 use crate::core::registry::Record;
 use crate::core::release::Version;
@@ -279,8 +280,9 @@ pub fn current(profiles: &[Profile], starts: &Starts, cwd: &Path, home: &Path) -
 
 pub fn versions(versions: &BTreeMap<Version, Vec<String>>) -> String {
     if versions.is_empty() {
-        return "No Claude on this Mac yet. envai add <name> makes a profile and installs one."
-            .into();
+        return format!(
+            "No Claude on {THIS_COMPUTER} yet. envai add <name> makes a profile and installs one."
+        );
     }
     let width = width(versions.keys().map(Version::to_string));
     let lines = versions.iter().rev().map(|(version, users)| {

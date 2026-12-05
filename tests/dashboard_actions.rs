@@ -6,6 +6,7 @@
 
 mod support;
 
+use envai::core::os::THIS_COMPUTER;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -367,7 +368,7 @@ fn a_newer_codeglance_is_offered_and_installed_on_a_yes() {
     for words in [
         "upgrade codeglance",
         "Upgrade codeglance?",
-        "codeglance 0.2.6 is out; this Mac has 0.2.5.",
+        format!("codeglance 0.2.6 is out; {THIS_COMPUTER} has 0.2.5.").as_str(),
         "codeglance 0.2.6 is installed",
     ] {
         assert!(shows(&shown, words), "{words}\n{shown}");

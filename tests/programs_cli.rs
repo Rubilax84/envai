@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use envai::core::nest::Nest;
+use envai::core::os::THIS_COMPUTER;
 use envai::core::registry::RegistryStore;
 use support::*;
 
@@ -212,7 +213,10 @@ fn a_second_copy_is_named_and_one_that_stayed_is_an_error() {
 fn a_program_a_script_put_in_place_goes_to_the_trash() {
     let mac = Mac::new();
     let said = mac.fails(&["uninstall", "agy", "-y"]);
-    assert!(said.contains("Antigravity is not on this Mac"), "{said}");
+    assert!(
+        said.contains(&format!("Antigravity is not on {THIS_COMPUTER}")),
+        "{said}"
+    );
     let agy = mac.script(".local/bin/agy", "");
     assert_eq!(mac.ok(&["uninstall", "agy", "-y"]), "Antigravity is gone\n");
     assert!(!agy.exists());
