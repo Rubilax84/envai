@@ -179,13 +179,42 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
     let on = cli.ok(&["on", "codex-work"]);
     assert_eq!(
         on.trim(),
-        "codeglance is on for codex-work: from its next start"
+        "codeglance is on for codex-work: from its next start. Codex runs its hook once \
+         you trust it: /hooks in Codex"
     );
     assert_eq!(
         cli.calls(&home),
         [format!(
             "codex|~/.codex-work|mcp add codeglance -- {program} serve"
         )]
+    );
+    let written = fs::read_to_string(home.join(".codex-work/hooks.json")).unwrap();
+    let hooks: serde_json::Value = serde_json::from_str(&written).unwrap();
+    let events: Vec<&String> = hooks["hooks"].as_object().unwrap().keys().collect();
+    assert_eq!(
+        events,
+        [
+            "PostToolUse",
+            "PreToolUse",
+            "SessionStart",
+            "UserPromptSubmit"
+        ],
+        "Codex's events, no PostCompact: {written}"
+    );
+    assert_eq!(
+        hooks["hooks"]["PreToolUse"][0]["matcher"],
+        "Read|Bash|mcp__.*codeglance.*"
+    );
+    assert!(
+        hooks["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+            .as_str()
+            .unwrap()
+            .ends_with("codeglance hook"),
+        "{written}"
+    );
+    assert!(
+        !home.join(".codex-work/settings.json").exists(),
+        "nothing of Claude's"
     );
     cli.world
         .write(".codex-work/config.toml", "[mcp_servers.codeglance]\n");
@@ -196,11 +225,25 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
         cli.calls(&home),
         ["codex|~/.codex-work|mcp remove codeglance"]
     );
+    let left = fs::read_to_string(home.join(".codex-work/hooks.json")).unwrap();
+    assert!(
+        !left.contains("codeglance"),
+        "off takes the hook out: {left}"
+    );
 
     cli.ok(&["on", "antigravity"]);
     assert_eq!(
         cli.calls(&home),
         [format!("agy||mcp add codeglance -- {program} serve")]
+    );
+    let antigravity = home.join(".gemini/antigravity-cli");
+    assert!(
+        !antigravity.join("hooks.json").exists(),
+        "Antigravity has no hooks codeglance answers"
+    );
+    assert_eq!(
+        fs::read_to_string(antigravity.join("settings.json")).unwrap(),
+        "{}"
     );
     cli.world.write(".codex-work/config.toml", "");
     fs::remove_file(home.join("usual/codex")).unwrap();

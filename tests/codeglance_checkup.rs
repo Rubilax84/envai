@@ -33,7 +33,9 @@ impl Case {
         let model = world
             .home
             .join(".cache/codeglance/coreml/CodeRankEmbed.mlpackage");
-        let settings = hooks::with("{}", &program.to_string_lossy()).unwrap();
+        let settings = hooks::CLAUDE
+            .with("{}", &program.to_string_lossy())
+            .unwrap();
         Self {
             world,
             settings,

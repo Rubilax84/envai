@@ -14,7 +14,7 @@ use super::config;
 use super::outside;
 use super::run;
 use crate::core::agent::AgentKind;
-use crate::core::codeglance::hooks::{self, SETTINGS};
+use crate::core::codeglance::hooks::{self, CLAUDE, HookFile, SETTINGS};
 use crate::core::codeglance::{self, NAME};
 use crate::core::config::Key;
 use crate::core::fsutil::rewrite;
@@ -24,6 +24,8 @@ use crate::core::profile::{Kind, Profile};
 
 const NOT_INSTALLED: &str = "codeglance is not installed. Install it with: cargo install --locked \
 codeglance (or press a on a profile in the dashboard)";
+/// Codex runs a hook only once the person trusted it.
+const CODEX_TRUST: &str = ". Codex runs its hook once you trust it: /hooks in Codex";
 const NO_CLAUDE: &str = "this profile has no Claude of its own yet: start it once, then try again";
 
 /// `envai codeglance [on|off] [profile]`.
@@ -94,7 +96,7 @@ pub fn keep_hook_current(app: &App, profile: &Path) -> Result<()> {
     };
     let program = program.to_string_lossy();
     rewrite(&profile.join(SETTINGS), |before| {
-        hooks::current(before, &program)
+        CLAUDE.current(before, &program)
     })?;
     Ok(())
 }
@@ -122,8 +124,12 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
     }
     set_hook(profile, Some(&program))?;
     let allowed = allow_server(app, profile, true)?;
+    let trust = match profile.agent {
+        AgentKind::Codex => CODEX_TRUST,
+        _ => "",
+    };
     Ok(format!(
-        "codeglance is on for {}: from its next start{allowed}",
+        "codeglance is on for {}: from its next start{allowed}{trust}",
         profile.name
     ))
 }
@@ -188,14 +194,14 @@ fn agent_command(app: &App, profile: &Profile, args: &[String]) -> Result<Comman
     Ok(ready.command)
 }
 
-/// codeglance's hook in a Claude profile's settings, run as `program`, or
-/// taken out with none. Written where a linked settings file points.
+/// codeglance's hook in the hook file of the profile's agent, run as
+/// `program`, or taken out with none. Written where a linked file points.
 fn set_hook(profile: &Profile, program: Option<&Path>) -> Result<()> {
-    if !profile.agent.is_claude() {
+    let Some(file) = HookFile::of(profile.agent) else {
         return Ok(());
-    }
-    rewrite(&profile.home.join(SETTINGS), |before| match program {
-        Some(program) => hooks::with(before, &program.to_string_lossy()),
+    };
+    rewrite(&profile.home.join(file.name), |before| match program {
+        Some(program) => file.with(before, &program.to_string_lossy()),
         None if hooks::has(before) => hooks::without(before),
         None => Ok(before.to_owned()),
     })?;

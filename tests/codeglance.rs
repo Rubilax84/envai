@@ -145,9 +145,9 @@ fn its_entries_go_on_every_event_once_beside_everything_else() {
 }"#;
     for settings in ["", "{}", "{\"model\": \"opus\"}", theirs] {
         assert!(!hooks::has(settings), "{settings}");
-        let with = hooks::with(settings, PROGRAM).unwrap();
+        let with = hooks::CLAUDE.with(settings, PROGRAM).unwrap();
         assert!(hooks::has(&with), "{with}");
-        let again = hooks::with(&with, PROGRAM).unwrap();
+        let again = hooks::CLAUDE.with(&with, PROGRAM).unwrap();
         assert_eq!(again, with, "a second time changes nothing");
         let hooks = hooks_in(&with);
         let ours = format!("{PROGRAM} hook");
@@ -202,7 +202,7 @@ fn it_is_known_by_its_name_and_word_wherever_the_program_lives() {
     ] {
         let settings = at(ours);
         assert!(hooks::has(&settings), "{ours}");
-        let moved = hooks::with(&settings, PROGRAM).unwrap();
+        let moved = hooks::CLAUDE.with(&settings, PROGRAM).unwrap();
         let hooks = hooks_in(&moved);
         assert_eq!(hooks["Stop"], Value::Null, "taken from where it stood");
         assert_eq!(commands(&hooks, "PostToolUse"), [format!("{PROGRAM} hook")]);
@@ -229,7 +229,7 @@ fn hooks_it_cannot_read_are_not_touched() {
         r#"{"hooks": {"PreToolUse": {"matcher": "x"}}}"#,
     ] {
         assert!(!hooks::has(settings), "{settings}");
-        assert!(hooks::with(settings, PROGRAM).is_err(), "{settings}");
+        assert!(hooks::CLAUDE.with(settings, PROGRAM).is_err(), "{settings}");
     }
     let odd = r#"{"hooks": {"Stop": 1, "PostToolUse": [{"matcher": "x"}]}}"#;
     let without = hooks::without(odd).unwrap();
@@ -333,9 +333,9 @@ fn a_path_the_shell_would_misread_is_quoted_and_still_known() {
     fs::write(&program, script).unwrap();
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
     let program = program.to_string_lossy().into_owned();
-    let with = hooks::with("{}", &program).unwrap();
+    let with = hooks::CLAUDE.with("{}", &program).unwrap();
     assert!(hooks::has(&with), "{with}");
-    assert_eq!(hooks::with(&with, &program).unwrap(), with, "once");
+    assert_eq!(hooks::CLAUDE.with(&with, &program).unwrap(), with, "once");
     let command = commands(&hooks_in(&with), "PostCompact").remove(0);
     assert!(
         command.starts_with('\'') && command.ends_with("' hook"),
@@ -350,7 +350,7 @@ fn a_path_the_shell_would_misread_is_quoted_and_still_known() {
     assert!(!world.home.join("odd").exists());
     let without = hooks::without(&with).unwrap();
     assert_eq!(hooks_in(&without), Value::Null);
-    let plain = hooks::with("{}", PROGRAM).unwrap();
+    let plain = hooks::CLAUDE.with("{}", PROGRAM).unwrap();
     let command = commands(&hooks_in(&plain), "PostCompact").remove(0);
     assert_eq!(
         command,
@@ -499,7 +499,7 @@ fn an_older_hook_is_brought_to_the_current_one_and_no_hook_is_added() {
     ]
   }
 }"#;
-    let current = hooks::current(older, "/new/codeglance").unwrap();
+    let current = hooks::CLAUDE.current(older, "/new/codeglance").unwrap();
     let read: serde_json::Value = serde_json::from_str(&current).unwrap();
     assert_eq!(read["model"], "opus");
     let pre = read["hooks"]["PreToolUse"].as_array().unwrap();
@@ -507,12 +507,15 @@ fn an_older_hook_is_brought_to_the_current_one_and_no_hook_is_added() {
     assert_eq!(pre[0]["matcher"], "Read|Bash|mcp__.*codeglance.*");
     assert_eq!(pre[0]["hooks"][0]["command"], "/new/codeglance hook");
     assert_eq!(
-        hooks::current(&current, "/new/codeglance").unwrap(),
+        hooks::CLAUDE.current(&current, "/new/codeglance").unwrap(),
         current
     );
     let none = "{\n  // mine\n  \"model\": \"opus\"\n}";
-    assert_eq!(hooks::current(none, "/new/codeglance").unwrap(), none);
-    assert_eq!(hooks::current("", "/new/codeglance").unwrap(), "");
+    assert_eq!(
+        hooks::CLAUDE.current(none, "/new/codeglance").unwrap(),
+        none
+    );
+    assert_eq!(hooks::CLAUDE.current("", "/new/codeglance").unwrap(), "");
 }
 
 /// Someone else's entry in the same group as an older one of ours, and one
@@ -531,7 +534,7 @@ fn bringing_ours_up_to_date_keeps_every_other_hook() {
     "Stop": [{"hooks": [{"type": "command", "command": "ding"}]}]
   }
 }"#;
-    let current = hooks::current(older, "/new/codeglance").unwrap();
+    let current = hooks::CLAUDE.current(older, "/new/codeglance").unwrap();
     let read = hooks_in(&current);
     assert_eq!(
         commands(&read, "PreToolUse"),
@@ -548,7 +551,7 @@ fn bringing_ours_up_to_date_keeps_every_other_hook() {
 
 #[test]
 fn ours_is_whole_only_when_every_entry_of_ours_looks_at_every_tool() {
-    let whole = hooks::with("", PROGRAM).unwrap();
+    let whole = hooks::CLAUDE.with("", PROGRAM).unwrap();
     assert!(hooks::is_whole(&whole));
     let narrow = whole.replace("Read|Bash|mcp__.*codeglance.*", "Read|Bash");
     assert!(hooks::has(&narrow) && !hooks::is_whole(&narrow), "{narrow}");

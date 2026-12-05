@@ -105,7 +105,8 @@ so envai asks `ps` and `lsof` which of your `codex` processes hold a profile's
 files open, and reads none of them. Its background `app-server` is nobody at
 work and is left out.
 
-envai starts the Codex you installed, and does no more for now: versions,
+envai starts the Codex you installed, and gives it codeglance (see
+[Commands](#commands)); no more for now: versions,
 `confine`, the base, `doctor`, the editors, groups and the history are for
 Claude profiles.
 
@@ -221,7 +222,10 @@ envai adds it with the agent's own command (`claude mcp add`, `codex mcp add`,
 profile also gets codeglance's entries in its `settings.json`, which bring the
 board's news into the conversation and give each subagent a seat of its own
 at the board, and a confined Claude that takes only the MCP servers it names
-gets codeglance among them. Entries an older envai wrote are brought up to
+gets codeglance among them. A Codex profile gets the same entries in its
+`hooks.json`, beside its `config.toml`: the board's news, and word when Codex
+changes a file another agent claimed. Codex runs them only once you trust
+them, with `/hooks` in Codex. Entries an older envai wrote are brought up to
 date when the profile's Claude next starts. A `settings.json` envai cannot
 read, or one that changed while envai was writing it, is left as it is; its
 permissions and a link to it stay. `off` takes all of it out and leaves the
