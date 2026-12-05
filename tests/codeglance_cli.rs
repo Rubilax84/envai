@@ -153,6 +153,38 @@ fn the_list_says_where_it_is_and_which_profiles_have_it() {
     assert_eq!(first, format!("codeglance {}", program.display()));
     let codex = listed.lines().filter(|line| line.ends_with("  on"));
     assert_eq!(codex.count(), 1, "{listed}");
+    let hooks = envai::core::codeglance::hooks::CODEX
+        .with("{}", &program.to_string_lossy())
+        .unwrap();
+    let file = cli.world.write(".codex-work/hooks.json", &hooks);
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("\n  codex-work  on; Codex waits for your OK: type /hooks in Codex"),
+        "{listed}"
+    );
+    let trusted: String = [
+        "pre_tool_use",
+        "session_start",
+        "user_prompt_submit",
+        "post_tool_use",
+    ]
+    .iter()
+    .map(|event| {
+        format!(
+            "[hooks.state.\"{}:{event}:0:0\"]\ntrusted_hash = \"sha256:ab\"\n",
+            file.display()
+        )
+    })
+    .collect();
+    cli.world.write(
+        ".codex-work/config.toml",
+        &format!("[mcp_servers.codeglance]\ncommand = \"x\"\n{trusted}"),
+    );
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("\n  codex-work  on\n") || listed.ends_with("\n  codex-work  on"),
+        "{listed}"
+    );
 }
 
 #[test]

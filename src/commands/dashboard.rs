@@ -197,16 +197,23 @@ fn missing(home: &Path) -> BTreeSet<AgentKind> {
 
 /// Asked again after each action only: a profile's settings can be large.
 fn glance(app: &App, profiles: &[Profile]) -> Glance {
-    let on = profiles
+    let on: Vec<&Profile> = profiles
         .iter()
-        .filter(|profile| codeglance::is_on(profile, app.home()));
+        .filter(|profile| codeglance::is_on(profile, app.home()))
+        .collect();
+    let waiting = on
+        .iter()
+        .filter(|profile| codeglance::waits(profile))
+        .map(|profile| profile.home.clone())
+        .collect();
     let program = codeglance::program(app);
     let install = core_codeglance::getting(std::env::var_os("PATH"));
     Glance {
         installed: program.is_some(),
         upgrade: core_codeglance::upgrading(program.as_deref(), std::env::var_os("PATH")),
         version: program.and_then(|program| codeglance_version(&program)),
-        on: on.map(|profile| profile.home.clone()).collect(),
+        on: on.iter().map(|profile| profile.home.clone()).collect(),
+        waiting,
         install,
     }
 }
