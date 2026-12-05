@@ -47,6 +47,9 @@ Then, with that binary:
 - `envai codeglance` lists who has it, when codeglance is installed.
 - Every feature the release brings, used by hand: the key, the command or
   the screen, on a real profile.
+- A release that changes what envai does on Linux is also used there: the
+  static build (`target-linux/dist`, made the way `build` makes it) run as
+  a plain user in a fresh Ubuntu container.
 - A release that changes what envai writes for codeglance also passes
   codeglance's own live check (its `scripts/live-check.sh`).
 
@@ -67,10 +70,11 @@ git push origin vX.Y.Z
 ```
 
 Tags `v*` are protected: only a maintainer can push one. CI then runs
-`check`, `build` (cargo-zigbuild, both macOS architectures in one binary),
+`check`, `build` (cargo-zigbuild: both macOS architectures in one binary, and a static musl binary for Linux on each of x86-64 and ARM64),
 `upload` (refuses a tag that differs from `Cargo.toml`'s version, checks
 the SHA-256) and `publish`, which makes the GitLab release with
-`envai-macos` and `envai-macos.sha256`. Wait until the pipeline is green.
+`envai-macos`, `envai-linux-x64` and `envai-linux-arm64`, each with its
+`.sha256`. Wait until the pipeline is green.
 
 ## 5. crates.io
 
