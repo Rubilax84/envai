@@ -11,6 +11,8 @@ use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
 
+use super::fsutil::when_not_busy;
+
 /// How a program is installed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Getting {
@@ -80,16 +82,15 @@ impl Getting {
         let shell_program = found(shell)?;
         // The whole script first: a fetch cut off halfway would otherwise
         // have the shell run the half that came.
-        let fetched = command
-            .stderr(Stdio::inherit())
-            .output()
+        command.stderr(Stdio::inherit());
+        let fetched = when_not_busy(|| command.output())
             .with_context(|| format!("cannot start {installer}"))?;
         if !fetched.status.success() || fetched.stdout.is_empty() {
             bail!("{installer} could not fetch {what}")
         }
-        let mut running = Command::new(shell_program)
-            .stdin(Stdio::piped())
-            .spawn()
+        let mut shell_command = Command::new(shell_program);
+        shell_command.stdin(Stdio::piped());
+        let mut running = when_not_busy(|| shell_command.spawn())
             .with_context(|| format!("cannot start {shell}"))?;
         if let Some(mut stdin) = running.stdin.take() {
             // A shell that ends before reading it all says so by its status.
@@ -105,11 +106,10 @@ impl Getting {
     }
 }
 
-/// The status `command`, named `name`, ends with.
-fn started(command: &mut Command, name: &str) -> Result<std::process::ExitStatus> {
-    command
-        .status()
-        .with_context(|| format!("cannot start {name}"))
+/// The status `command`, named `name`, ends with. A program written a moment
+/// ago may still be held open for writing by another thread's fork.
+pub fn started(command: &mut Command, name: &str) -> Result<std::process::ExitStatus> {
+    when_not_busy(|| command.status()).with_context(|| format!("cannot start {name}"))
 }
 
 /// The program `name` on `path`, or in one of `also`: the first file there

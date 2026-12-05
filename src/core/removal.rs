@@ -92,10 +92,7 @@ impl Removal {
         if let Some((name, value)) = env {
             command.env(name, value);
         }
-        let ran = command
-            .status()
-            .with_context(|| format!("cannot start {tool}"))?;
-        if !ran.success() {
+        if !programs::started(&mut command, tool)?.success() {
             bail!("{} did not finish", self.line())
         }
         Ok(())
