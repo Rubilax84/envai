@@ -177,6 +177,41 @@ fn a_bash_user_is_told_of_bashrc() {
 }
 
 #[test]
+fn a_shell_without_a_file_of_its_own_is_told_of_profile() {
+    let said = Mac::new().set("SHELL", "/bin/sh").ok();
+    assert!(
+        said.contains("for sh with") && said.contains(">> ~/.profile"),
+        "{said}"
+    );
+    let said = Mac::new().set("SHELL", "/usr/bin/dash").ok();
+    assert!(
+        said.contains("for dash with") && said.contains(">> ~/.profile"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_fish_user_is_told_its_own_command() {
+    let mac = Mac::new().set("SHELL", "/usr/bin/fish");
+    let dir = mac.dir().display().to_string();
+    let said = mac.ok();
+    assert!(
+        said.contains("for fish with") && said.contains(&format!("fish_add_path '{dir}'")),
+        "{said}"
+    );
+    assert!(!said.contains("export PATH"), "{said}");
+}
+
+#[test]
+fn no_shell_named_is_taken_for_zsh() {
+    let said = Mac::new().set("SHELL", "").ok();
+    assert!(
+        said.contains("for zsh with") && said.contains(">> ~/.zshrc"),
+        "{said}"
+    );
+}
+
+#[test]
 fn in_the_path_it_only_says_how_to_begin() {
     let mac = Mac::new();
     let stubs = mac.world.home.join("stubs");

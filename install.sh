@@ -91,12 +91,19 @@ advise() {
   elif [ -n "$found" ]; then
     printf '! Another one comes first in your PATH: %s\n' "$found"
   else
+    # Each shell reads its own file, sh and its kin ~/.profile; fish has a
+    # command of its own.
     case "${SHELL:-}" in
-      */bash) shell=bash ;;
-      *) shell=zsh ;;
+      */bash) shell=bash file=.bashrc ;;
+      '' | */zsh) shell=zsh file=.zshrc ;;
+      *) shell=${SHELL##*/} file=.profile ;;
     esac
     printf '! %s is not in your PATH. Add it, for %s with:\n\n' "$1" "$shell"
-    printf "  echo 'export PATH=\"%s:\$PATH\"' >> ~/.%src\n\n" "$1" "$shell"
+    if [ "$shell" = fish ]; then
+      printf "  fish_add_path '%s'\n\n" "$1"
+    else
+      printf "  echo 'export PATH=\"%s:\$PATH\"' >> ~/%s\n\n" "$1" "$file"
+    fi
     printf 'Then open a new terminal and run envai\n'
   fi
 }
