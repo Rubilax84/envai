@@ -199,7 +199,10 @@ fn a_missing_model_is_a_hint_that_says_where_it_looked() {
     assert!(
         said.detail
             .starts_with("no search model in ~/.cache/codeglance/coreml")
-            && said.detail.contains("codeglance's README"),
+            && said.detail.contains(
+                "download it once as codeglance's README says under \
+                 Semantic search"
+            ),
         "{said:?}"
     );
 }

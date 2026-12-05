@@ -109,8 +109,8 @@ fn model(g: &Glanced) -> Finding {
             Verdict::Attention,
             TITLE,
             format!(
-                "no search model in {}, so agents find code by name only; make it once \
-                 as codeglance's README says under Set-up",
+                "no search model in {}, so agents find code by name only; download it \
+                 once as codeglance's README says under Semantic search",
                 tilde(looked, g.home)
             ),
         ),
