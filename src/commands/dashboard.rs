@@ -297,7 +297,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         Action::Upgrade => upgrade::become_newer(app),
         Action::Restart => upgrade::restart(),
         Action::Doctor(home) => {
-            let outcome = doctor::run(app, &nest(app, home)?);
+            let outcome = doctor::whole(app, &nest(app, home)?);
             wait_for_enter()?;
             outcome.map(|()| "All is well".into())
         }

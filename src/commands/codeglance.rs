@@ -3,6 +3,7 @@
 //! takes both out. Installing it is cargo's, at the terminal.
 
 use std::ffi::OsString;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -12,6 +13,7 @@ use super::app::App;
 use super::config;
 use super::outside;
 use super::run;
+use crate::core::agent::AgentKind;
 use crate::core::codeglance::hooks::{self, SETTINGS};
 use crate::core::codeglance::{self, NAME};
 use crate::core::config::Key;
@@ -48,14 +50,27 @@ fn listed(app: &App) -> Result<String> {
         None => NOT_INSTALLED.into(),
     }];
     for profile in &app.profiles()?.list {
-        let state = if is_on(profile, app.home()) {
-            "on"
-        } else {
-            "off"
+        let state = match (is_on(profile, app.home()), is_stale(profile)) {
+            (true, true) => format!(
+                "on, written by an older envai: envai codeglance on {}",
+                profile.name
+            ),
+            (true, false) => "on".into(),
+            (false, _) => "off".into(),
         };
         lines.push(format!("  {}  {state}", profile.name));
     }
     Ok(lines.join("\n"))
+}
+
+/// A Claude profile whose hook an older envai wrote: subagents are not told
+/// apart on the board until it is written again.
+fn is_stale(profile: &Profile) -> bool {
+    if profile.agent != AgentKind::Claude {
+        return false;
+    }
+    let settings = fs::read_to_string(profile.home.join(SETTINGS)).unwrap_or_default();
+    hooks::has(&settings) && !hooks::is_whole(&settings)
 }
 
 /// The program, where it is installed.

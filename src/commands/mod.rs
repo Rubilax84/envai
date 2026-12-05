@@ -290,7 +290,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         }
         Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),
-        Some(Verb::Doctor { profile }) => doctor::run(&app, &app.target(profile.as_deref())?),
+        Some(Verb::Doctor { profile }) => doctor::run(&app, profile.as_deref()),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),
         Some(Verb::Shell { shell }) => {
             let shell = Shell::parse(&shell)?;

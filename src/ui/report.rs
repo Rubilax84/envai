@@ -190,6 +190,13 @@ pub fn heading(name: &str, nest: &Nest, home: &Path) -> String {
     format!("{} {}  {place}\n", accent("●"), accent(name))
 }
 
+/// The usual Claude's page: envai leaves it as it is, so only codeglance,
+/// which envai keeps there, is checked.
+pub fn usual_heading(name: &str) -> String {
+    let said = dim("your usual Claude: envai checks only codeglance here");
+    format!("{} {}  {said}\n", accent("●"), accent(name))
+}
+
 /// `github` is the GitHub user of the profile's own login, if it has one.
 pub fn status(
     name: &str,

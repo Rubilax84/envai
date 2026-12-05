@@ -503,3 +503,96 @@ fn settings_that_cannot_be_read_do_not_keep_claude_from_starting() {
     assert!(cli.file("calls").starts_with("claude||"), "it started");
     assert_eq!(fs::read_to_string(&settings).unwrap(), OLDER);
 }
+
+/// Listed and hooked, but by an older envai: the list says so and how to
+/// set it right; a hook as this envai writes it, or none, is plain "on".
+#[test]
+fn the_list_names_a_claude_whose_entry_an_older_envai_wrote() {
+    let cli = Cli::new();
+    cli.installed();
+    cli.world.write(
+        ".claude.json",
+        r#"{"mcpServers":{"codeglance":{"command":"x"}}}"#,
+    );
+    let line_of = |listed: &str, name: &str| {
+        let start = format!("  {name}  ");
+        listed
+            .lines()
+            .find(|line| line.starts_with(&start))
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let main = |listed: &str| line_of(listed, "main");
+    assert_eq!(main(&cli.ok(&[])), "  main  on", "a server, no hook yet");
+    cli.world.write(".claude/settings.json", OLDER);
+    assert_eq!(
+        main(&cli.ok(&[])),
+        "  main  on, written by an older envai: envai codeglance on main"
+    );
+    cli.world.write(
+        ".codex-work/config.toml",
+        "[mcp_servers.codeglance]\ncommand = \"x\"\n",
+    );
+    cli.world.write(".codex-work/settings.json", OLDER);
+    assert_eq!(
+        line_of(&cli.ok(&[]), "codex-work"),
+        "  codex-work  on",
+        "a Codex has no hook to be old, whatever lies beside it"
+    );
+    cli.ok(&["on", "main"]);
+    assert_eq!(main(&cli.ok(&[])), "  main  on", "written again");
+}
+
+/// envai leaves the usual Claude as it is, but keeps codeglance there, so
+/// its doctor asks only about codeglance.
+#[test]
+fn the_doctor_of_the_usual_claude_asks_only_about_codeglance() {
+    let cli = Cli::new();
+    cli.installed();
+    let doctor = || said(&cli.envai(&["doctor", "main"]).output().unwrap());
+    let (ok, off) = doctor();
+    assert!(
+        ok && off.contains("main  your usual Claude: envai checks only codeglance here"),
+        "{off}"
+    );
+    assert!(
+        !off.contains("codeglance runs"),
+        "off, nothing to check: {off}"
+    );
+    cli.world.write(
+        ".claude.json",
+        r#"{"mcpServers":{"codeglance":{"command":"x"}}}"#,
+    );
+    cli.world.write(".claude/settings.json", OLDER);
+    let (ok, older) = doctor();
+    assert!(
+        !ok && older.contains("1 check failed"),
+        "a codeglance that does not say its version fails it: {older}"
+    );
+    for words in [
+        "not before codeglance's own tools",
+        "run envai codeglance on main",
+        "codeglance runs",
+    ] {
+        assert!(older.contains(words), "{words}\n{older}");
+    }
+    assert!(
+        !older.contains("Signed by Anthropic"),
+        "nothing of what envai does not keep there: {older}"
+    );
+}
+
+/// Only the usual Claude has its doctor cut down to codeglance: a Claude
+/// made by hand gets the whole doctor, another agent's profile is refused as
+/// before.
+#[test]
+fn the_doctor_cut_down_to_codeglance_is_the_usual_claudes_alone() {
+    let cli = Cli::new();
+    cli.installed();
+    cli.world.write(".claude-hand/.claude.json", "{}");
+    cli.world.write(".codex/history.jsonl", "");
+    for name in ["hand", "codex", "codex-work"] {
+        let (ok, told) = said(&cli.envai(&["doctor", name]).output().unwrap());
+        assert!(!ok && !told.contains("your usual Claude"), "{name}: {told}");
+    }
+}

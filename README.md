@@ -236,7 +236,9 @@ offers it and installs it the same way, with `cargo install --locked
 codeglance`. `envai doctor` checks codeglance for a profile that has it:
 Claude asks it before each read, the program is there and answers, Claude
 starts its tools, and its search model is on this Mac; each finding says what
-to do.
+to do. For your usual Claude it checks codeglance alone, the one thing envai
+keeps there. `envai codeglance` marks a profile whose entry an older envai
+wrote, and `envai codeglance on <profile>` writes it again.
 
 A script that starts Claude by itself does not read the shell's line: give it
 `envai run --` as the command. The Claude desktop app runs its own Claude and

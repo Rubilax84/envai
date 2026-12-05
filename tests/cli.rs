@@ -701,7 +701,7 @@ fn main_is_claude_as_it_is() {
         current.contains("main") && current.contains("~/w"),
         "{current}"
     );
-    for verb in ["login", "logout", "update", "doctor", "remove"] {
+    for verb in ["login", "logout", "update", "remove"] {
         for args in [&[verb][..], &[verb, "main"]] {
             let (ok, said) = cli.run("w", args);
             assert!(
@@ -709,6 +709,13 @@ fn main_is_claude_as_it_is() {
                 "{args:?}: {said}"
             );
         }
+    }
+    for args in [&["doctor"][..], &["doctor", "main"]] {
+        let (ok, said) = cli.run("w", args);
+        assert!(
+            ok && said.contains("your usual Claude: envai checks only codeglance here"),
+            "only codeglance, which envai keeps there: {args:?}: {said}"
+        );
     }
     assert!(
         !cli.run("w", &["config", "--profile", "main", "confine", "on"])
@@ -1197,7 +1204,11 @@ fn every_command_means_the_profile_that_current_names() {
             .1
             .contains("usual claude on nothing: hi")
     );
-    assert!(!usual(&dir, &["doctor"]).0);
+    let (ok, said) = usual(&dir, &["doctor"]);
+    assert!(
+        ok && said.contains("main  your usual Claude"),
+        "the terminal names the usual Claude: {said}"
+    );
     let (_, said) = usual(cli.nest.root(), &["run", "where"]);
     assert!(
         said.contains(".envai/home"),
