@@ -240,9 +240,10 @@ up through it this week and how many files it still read whole, counted by
 crates.io has a newer codeglance than the one installed, `p` in the dashboard
 offers it and brings it up to date the way it was installed: `brew upgrade`
 for Homebrew's, `cargo install` for one cargo built. `envai doctor` checks codeglance for a profile that has it:
-Claude asks it before each read, the program is there and answers, Claude
-starts its tools, and its search model is on this Mac; each finding says what
-to do. For your usual Claude it checks codeglance alone, the one thing envai
+Claude asks it before each read, the program is there and answers, only one
+copy of it is installed (two drift apart: an upgrade reaches one), Claude
+starts its tools, and its search model is on this Mac (`codeglance model`
+downloads it); each finding says what to do. For your usual Claude it checks codeglance alone, the one thing envai
 keeps there. `envai codeglance` marks a profile whose entry an older envai
 wrote, and `envai codeglance on <profile>` writes it again.
 

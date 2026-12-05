@@ -17,6 +17,7 @@ struct Case {
     settings: String,
     listed: bool,
     program: Option<PathBuf>,
+    copies: Vec<PathBuf>,
     model: Result<PathBuf, PathBuf>,
     getting: envai::core::programs::Getting,
 }
@@ -41,6 +42,7 @@ impl Case {
             world,
             settings,
             listed: true,
+            copies: vec![program.clone()],
             program: Some(program),
             model: Ok(model),
             getting: envai::core::codeglance::CARGO,
@@ -57,6 +59,7 @@ impl Case {
             settings: &self.settings,
             listed: self.listed,
             program: self.program.as_deref(),
+            copies: &self.copies,
             getting: self.getting,
             model: self.model.clone(),
             home: &self.world.home,
@@ -75,6 +78,7 @@ impl Case {
 
 const ASKED: &str = "Claude asks codeglance before it reads";
 const RUNS: &str = "codeglance runs";
+const ONE: &str = "one codeglance on this Mac";
 const STARTED: &str = "Claude starts codeglance's tools";
 const MODEL: &str = "codeglance can search code by what it does";
 
@@ -83,7 +87,7 @@ fn all_good_is_said_for_each_check() {
     let case = Case::whole();
     let findings = case.findings();
     let titles: Vec<&str> = findings.iter().map(|f| f.title.as_str()).collect();
-    assert_eq!(titles, [ASKED, RUNS, STARTED, MODEL]);
+    assert_eq!(titles, [ASKED, RUNS, ONE, STARTED, MODEL]);
     assert!(
         findings.iter().all(|f| f.verdict == Verdict::Good),
         "{findings:?}"
@@ -94,6 +98,40 @@ fn all_good_is_said_for_each_check() {
         "~/.cache/codeglance/coreml/CodeRankEmbed.mlpackage"
     );
     assert_eq!(case.said(STARTED).detail, "its MCP server is listed");
+    assert_eq!(case.said(ONE).detail, "no second copy");
+}
+
+#[test]
+fn a_second_copy_is_a_hint_naming_both_and_how_each_goes() {
+    let mut case = Case::whole();
+    let other = case.world.write(
+        "brew/Cellar/codeglance/0.3.3/bin/codeglance",
+        "#!/bin/sh\necho codeglance 0.3.3\n",
+    );
+    fs::set_permissions(&other, fs::Permissions::from_mode(0o755)).unwrap();
+    let silent = case.world.write("bin/codeglance", "#!/bin/sh\n");
+    fs::set_permissions(&silent, fs::Permissions::from_mode(0o755)).unwrap();
+    case.copies.push(other);
+    let said = case.said(ONE);
+    assert_eq!(said.verdict, Verdict::Attention, "a hint, not an error");
+    assert!(
+        said.detail.starts_with(
+            "2 copies: ~/.cargo/bin/codeglance (0.2.6), \
+             ~/brew/Cellar/codeglance/0.3.3/bin/codeglance (0.3.3); envai sets your agents up with the first."
+        ) && said.detail.ends_with(
+            "remove the other: cargo uninstall codeglance, or \
+             brew uninstall rubilax84/tap/codeglance"
+        ),
+        "{said:?}"
+    );
+    case.copies.push(silent);
+    let said = case.said(ONE);
+    assert!(
+        said.detail.starts_with("3 copies: ")
+            && said.detail.contains(", ~/bin/codeglance; envai sets")
+            && said.detail.contains("remove the others: "),
+        "a copy that says no version is named without one: {said:?}"
+    );
 }
 
 #[test]
@@ -199,10 +237,7 @@ fn a_missing_model_is_a_hint_that_says_where_it_looked() {
     assert!(
         said.detail
             .starts_with("no search model in ~/.cache/codeglance/coreml")
-            && said.detail.contains(
-                "download it once as codeglance's README says under \
-                 Semantic search"
-            ),
+            && said.detail.ends_with("download it once: codeglance model"),
         "{said:?}"
     );
 }
