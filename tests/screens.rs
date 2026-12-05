@@ -1575,7 +1575,7 @@ fn a_login_that_ends_soon_is_marked_in_the_list_and_explained_in_the_details() {
     let board = ending_board("work", soon);
     let page = screen(&board, 140, 40);
     assert!(page.contains("work  login ends"), "{page}");
-    assert!(page.contains("Login     ends in 3 d"), "{page}");
+    assert!(page.contains("Login     ends in 3\u{a0}d"), "{page}");
     assert!(page.contains("/login in Claude renews it"), "{page}");
     let mut elsewhere = board;
     elsewhere.rows.selected = 0;
@@ -1591,7 +1591,7 @@ fn a_login_that_ends_soon_is_marked_in_the_list_and_explained_in_the_details() {
 fn a_login_that_ends_later_is_only_told_in_the_details() {
     let later = std::time::Duration::from_secs(20 * DAYS + 60);
     let page = screen(&ending_board("work", later), 140, 40);
-    assert!(page.contains("Login     ends in 20 d"), "{page}");
+    assert!(page.contains("Login     ends in 20\u{a0}d"), "{page}");
     assert!(
         !page.contains("login ends") && !page.contains("renews it"),
         "{page}"

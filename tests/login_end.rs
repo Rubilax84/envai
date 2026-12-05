@@ -68,11 +68,11 @@ fn a_login_ends_later_soon_or_is_over() {
     assert!(matches!(Ending::of(ends(), now), Ending::Later(_)));
     assert!(!Ending::of(ends(), now).is_pressing());
     let soon = Ending::of(ends(), ends() - SOON);
-    assert_eq!(soon, Ending::Soon("7 d".into()));
+    assert_eq!(soon, Ending::Soon("7\u{a0}d".into()));
     assert!(soon.is_pressing());
-    assert_eq!(soon.text(), "ends in 7 d");
+    assert_eq!(soon.text(), "ends in 7\u{a0}d");
     let three = Ending::of(ends(), ends() - 3 * DAY + Duration::from_secs(4 * 3600));
-    assert_eq!(three.text(), "ends in 2 d 20 h");
+    assert_eq!(three.text(), "ends in 2\u{a0}d 20\u{a0}h");
     assert_eq!(Ending::of(ends(), ends()).text(), "ends in under a minute");
     let over = Ending::of(ends(), ends() + Duration::from_millis(1));
     assert_eq!(over, Ending::Over);
@@ -93,13 +93,13 @@ fn the_status_says_when_the_login_ends_and_how_to_renew_it() {
         r#"{{"loggedIn":true,"email":"a@b.c","loginExpiresAt":"{ENDS}"}}"#
     ));
     let soon = status(&account, ends() - 3 * DAY);
-    assert!(soon.contains("Login     ends in 3 d\n"), "{soon}");
+    assert!(soon.contains("Login     ends in 3\u{a0}d\n"), "{soon}");
     assert!(soon.contains(RENEW), "{soon}");
     let at = |page: &str, what: &str| page.find(what).unwrap();
     assert!(at(&soon, "Account") < at(&soon, "Login ") && at(&soon, "Login ") < at(&soon, "Home"));
     let later = status(&account, ends() - 20 * DAY);
     assert!(
-        later.contains("Login     ends in 20 d\n") && !later.contains(RENEW),
+        later.contains("Login     ends in 20\u{a0}d\n") && !later.contains(RENEW),
         "{later}"
     );
     let over = status(&account, ends() + DAY);

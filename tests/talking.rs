@@ -96,12 +96,12 @@ fn time_is_told_in_words() {
     let words = |secs| since(now() - Duration::from_secs(secs), now());
     assert_eq!(words(0), "under a minute");
     assert_eq!(words(59), "under a minute");
-    assert_eq!(words(60), "1 min");
-    assert_eq!(words(3599), "59 min");
-    assert_eq!(words(3600), "1 h");
-    assert_eq!(words(7500), "2 h 5 min");
-    assert_eq!(words(86400), "1 d");
-    assert_eq!(words(86400 * 3 + 3600 * 4 + 60), "3 d 4 h");
+    assert_eq!(words(60), "1\u{a0}min");
+    assert_eq!(words(3599), "59\u{a0}min");
+    assert_eq!(words(3600), "1\u{a0}h");
+    assert_eq!(words(7500), "2\u{a0}h 5\u{a0}min");
+    assert_eq!(words(86400), "1\u{a0}d");
+    assert_eq!(words(86400 * 3 + 3600 * 4 + 60), "3\u{a0}d 4\u{a0}h");
     let ahead = now() + Duration::from_secs(60);
     assert_eq!(
         since(ahead, now()),
@@ -130,10 +130,35 @@ fn who_is_at_work_is_on_the_screen() {
     board.rows.selected = 1;
     let shown = screen(&board, 100, 24);
     assert!(
-        shown.contains("Running   ~/work/app, 2 h 5 min, busy"),
+        shown.contains("Running   ~/work/app, 2\u{a0}h 5\u{a0}min, busy"),
         "{shown}"
     );
-    assert!(shown.contains("          ~/work/api, 1 min, desktop app"));
+    assert!(shown.contains("          ~/work/api, 1\u{a0}min, desktop app"));
+}
+
+#[test]
+fn a_narrow_panel_never_wraps_a_number_apart_from_its_unit() {
+    let world = World::new();
+    let mut board = board(&world);
+    let long = session(
+        "c",
+        world.home.join("work/layercrm-monorepo"),
+        86400 + 9 * 3600,
+    );
+    board.seen.live = Live::from([(world.home.join("work"), vec![long])]);
+    board.rows.selected = 1;
+    for width in 70..=110 {
+        let shown = screen(&board, width, 24);
+        let cut = shown.lines().find(|line| {
+            let line = line.trim_end();
+            line.strip_suffix('│')
+                .is_some_and(|inside| inside.trim_end().ends_with(|c: char| c.is_ascii_digit()))
+        });
+        assert!(
+            cut.is_none(),
+            "at {width} columns a number ends a line: {cut:?}\n{shown}"
+        );
+    }
 }
 
 #[test]
@@ -168,8 +193,8 @@ fn a_conversation_is_gone_on_with_where_it_was() {
     assert_eq!(board.press(Char('h')), None);
     let shown = screen(&board, 100, 24);
     assert!(shown.contains(" Conversations of work "), "{shown}");
-    assert!(shown.contains("▌  first") && shown.contains("1 h ago  ~/work/app"));
-    assert!(shown.contains("1 d 2 h ago") && shown.contains("enter resume"));
+    assert!(shown.contains("▌  first") && shown.contains("1\u{a0}h ago  ~/work/app"));
+    assert!(shown.contains("1\u{a0}d 2\u{a0}h ago") && shown.contains("enter resume"));
     for key in [Up, Down, Down, Char('x')] {
         assert_eq!(board.press(key), None);
     }
