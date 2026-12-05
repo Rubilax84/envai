@@ -11,9 +11,10 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
+use super::next::Next;
 use super::panel::centred;
 use super::view::straw;
-use super::{Action, Dashboard, Glance};
+use super::{Action, Glance};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance;
 use crate::core::programs::Getting;
@@ -36,6 +37,18 @@ pub enum Offer {
 }
 
 impl Offer {
+    /// `y` installs or upgrades it; any other key leaves it.
+    pub(super) fn press(self, key: KeyCode) -> Next {
+        if key != KeyCode::Char('y') {
+            return Next::default();
+        }
+        Next::act(match self {
+            Offer::Codeglance(asked) => Action::InstallCodeglance(asked),
+            Offer::Agent(kind) => Action::InstallAgent(kind),
+            Offer::Upgrade { .. } => Action::UpgradeCodeglance,
+        })
+    }
+
     fn said(&self, glance: &Glance) -> (String, String, Getting) {
         match self {
             Offer::Codeglance(_) => (
@@ -59,19 +72,6 @@ impl Offer {
                 glance.upgrade,
             ),
         }
-    }
-}
-
-impl Dashboard {
-    pub(super) fn on_offer(&mut self, offer: Offer, key: KeyCode) -> Option<Action> {
-        if key != KeyCode::Char('y') {
-            return None;
-        }
-        Some(match offer {
-            Offer::Codeglance(asked) => Action::InstallCodeglance(asked),
-            Offer::Agent(kind) => Action::InstallAgent(kind),
-            Offer::Upgrade { .. } => Action::UpgradeCodeglance,
-        })
     }
 }
 
