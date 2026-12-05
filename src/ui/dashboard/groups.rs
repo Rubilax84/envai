@@ -35,7 +35,10 @@ impl Listed {
 
 impl Dashboard {
     fn groups(&self) -> Groups {
-        let record = self.current().and_then(|profile| profile.record.as_ref());
+        let record = self
+            .rows
+            .current()
+            .and_then(|profile| profile.record.as_ref());
         record.map_or(Groups::new(), |record| record.config.groups.clone())
     }
 
@@ -88,7 +91,7 @@ impl Dashboard {
 
     fn pick_for(&mut self, name: &str) {
         let folders = self.groups().remove(name).unwrap_or_default();
-        let picker = Picker::new(folders, &self.here.dir, &self.home);
+        let picker = Picker::new(folders, &self.rows.here.dir, &self.home);
         self.mode = Mode::Pick(picker.of_group(name));
     }
 
@@ -96,7 +99,7 @@ impl Dashboard {
     pub(super) fn keep_group(&mut self, picker: Picker, name: String) -> Option<Action> {
         match groups::checked(picker.folders.clone()) {
             Ok(folders) => {
-                let home = self.current()?.home.clone();
+                let home = self.rows.current()?.home.clone();
                 Some(Action::Group(home, name, folders))
             }
             Err(_) => {

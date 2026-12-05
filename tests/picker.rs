@@ -297,10 +297,10 @@ fn enter_keeps_it_and_escape_drops_it() {
 fn a_profile_with_no_settings_yet_has_no_folders() {
     let world = world();
     let mut board = board(&world, &["far"], &[], "work/app");
-    board.profiles[0].record = None;
+    board.rows.profiles[0].record = None;
     board.press(Char('f'));
     assert_eq!(picker(&board).folders, Folders::default());
-    board.profiles[0].kind = Kind::Usual;
+    board.rows.profiles[0].kind = Kind::Usual;
     board.mode = Mode::Browse;
     board.press(Char('f'));
     assert_eq!(board.mode, Mode::Browse, "the usual one is left as it is");
@@ -322,10 +322,15 @@ fn the_screen_says_how_many_and_whether_they_count() {
         assert!(text.contains(keys), "{text}");
     }
     assert!(text.contains("enter save") && !text.contains("new profile"));
-    board.profiles[0].record.as_mut().unwrap().config.confine = false;
+    board.rows.profiles[0]
+        .record
+        .as_mut()
+        .unwrap()
+        .config
+        .confine = false;
     assert!(screen(&board, 110, 30).contains(off));
     assert!(screen(&board, 40, 30).contains(off));
-    board.profiles[0].record = None;
+    board.rows.profiles[0].record = None;
     assert!(screen(&board, 110, 30).contains(off));
     board.press(Esc);
     let text = screen(&board, 110, 30);

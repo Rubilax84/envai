@@ -54,7 +54,7 @@ fn board(world: &World) -> Dashboard {
         starts: vec![starts(world)],
     };
     let mut board = Dashboard::new(list, here, &world.home);
-    board.now = now();
+    board.seen.now = now();
     board
 }
 
@@ -123,11 +123,11 @@ fn who_is_at_work_is_on_the_screen() {
             ..session("b", world.home.join("work/api"), 60)
         },
     ];
-    board.live = Live::from([(world.home.join("work"), sessions)]);
+    board.seen.live = Live::from([(world.home.join("work"), sessions)]);
     let of_another = screen(&board, 100, 24);
     assert!(of_another.contains("work  ▶ 2"), "{of_another}");
     assert!(!of_another.contains("Running"));
-    board.selected = 1;
+    board.rows.selected = 1;
     let shown = screen(&board, 100, 24);
     assert!(
         shown.contains("Running   ~/work/app, 2 h 5 min, busy"),
@@ -162,7 +162,7 @@ fn the_list_says_who_is_at_work() {
 fn a_conversation_is_gone_on_with_where_it_was() {
     let world = World::new();
     let mut board = board(&world);
-    board.selected = 1;
+    board.rows.selected = 1;
     said(&world, "work", "a", &world.root(), "first", 1);
     said(&world, "work", "b", &world.root(), "second", 26);
     assert_eq!(board.press(Char('h')), None);
@@ -211,7 +211,7 @@ fn one_that_is_open_or_has_no_folder_is_not_gone_on_with() {
     said(&world, "usual", "a", &world.root(), "first", 1);
     said(&world, "usual", "b", &world.home.join("gone"), "second", 2);
     let sessions = vec![session("a", world.root(), 1)];
-    board.live = Live::from([(world.home.join("usual"), sessions)]);
+    board.seen.live = Live::from([(world.home.join("usual"), sessions)]);
     board.press(Char('h'));
     let shown = screen(&board, 100, 24);
     assert!(shown.contains("~/work/app  open now"), "{shown}");

@@ -49,19 +49,19 @@ impl Dashboard {
 
     /// The selected profile's own.
     pub(super) fn colour(&self) -> Color {
-        tint(hue(self.selected))
+        tint(hue(self.rows.selected))
     }
 
     fn draw_header(&self, frame: &mut Frame, area: Rect) {
         let [_, area] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
-        let eggs = self.profiles.len().min(palette::current().hues.len());
+        let eggs = self.rows.profiles.len().min(palette::current().hues.len());
         let mut title = vec![Span::raw(" "), "╰".fg(straw())];
         title.extend((0..eggs).map(|n| "●".fg(tint(hue(n)))));
         title.extend(["╯".fg(straw()), " envai".bold()]);
         title.push(format!(" {}", Version::of_envai()).dim());
-        if let Some(installed) = &self.installed {
+        if let Some(installed) = &self.seen.installed {
             title.push(format!("  {installed} is installed").fg(straw()));
-        } else if let Some(newer) = &self.newer {
+        } else if let Some(newer) = &self.seen.newer {
             title.push(format!("  {newer} is out").fg(straw()));
         }
         let title = Line::from(title);
@@ -70,20 +70,25 @@ impl Dashboard {
         frame.render_widget(Paragraph::new(title), left);
 
         let mut uses = Vec::new();
-        for starts in &self.here.starts {
-            let Some(n) = self.profiles.iter().position(|p| p.home == starts.profile) else {
+        for starts in &self.rows.here.starts {
+            let Some(n) = self
+                .rows
+                .profiles
+                .iter()
+                .position(|p| p.home == starts.profile)
+            else {
                 continue;
             };
             let joint = if uses.is_empty() { " uses " } else { " and " };
             uses.extend([
                 joint.dim(),
-                self.profiles[n].name.clone().fg(tint(hue(n))).bold(),
+                self.rows.profiles[n].name.clone().fg(tint(hue(n))).bold(),
             ]);
         }
         uses.push(Span::raw(" "));
         let taken: usize = uses.iter().map(Span::width).sum();
         let room = usize::from(right.width).saturating_sub(taken + 1);
-        let dir = tail(&tilde(&self.here.dir, &self.home), room);
+        let dir = tail(&tilde(&self.rows.here.dir, &self.home), room);
         let place = std::iter::once(dir.dim()).chain(uses);
         frame.render_widget(
             Paragraph::new(Line::from_iter(place)).right_aligned(),
@@ -93,7 +98,7 @@ impl Dashboard {
 
     fn draw_body(&self, frame: &mut Frame, area: Rect) {
         let wide = area.width >= SIDE_BY_SIDE;
-        let count = self.rows() as u16;
+        let count = self.rows.count() as u16;
         let most = match wide {
             true => area.height,
             false => (area.height / 2).max(AIRY),
@@ -112,23 +117,24 @@ impl Dashboard {
     }
 
     fn draw_list(&self, frame: &mut Frame, area: Rect, each: u16) {
-        let profiles = self.profiles.iter().enumerate();
+        let profiles = self.rows.profiles.iter().enumerate();
         let profiles = profiles.map(|(n, profile)| self.list_lines(n, profile));
-        let first = self.profiles.len();
-        let absent = self.absent().into_iter().enumerate();
-        let absent = absent.map(|(n, kind)| self.absent_lines(kind, first + n == self.selected));
+        let first = self.rows.profiles.len();
+        let absent = self.rows.absent().into_iter().enumerate();
+        let absent =
+            absent.map(|(n, kind)| self.absent_lines(kind, first + n == self.rows.selected));
         let items = profiles.chain(absent).map(|mut lines| {
             lines.resize(each.into(), Line::raw(""));
             ListItem::new(Text::from(lines))
         });
-        let mut state = ListState::default().with_selected(Some(self.selected));
+        let mut state = ListState::default().with_selected(Some(self.rows.selected));
         frame.render_stateful_widget(List::new(items), area, &mut state);
-        if self.rows() as u16 * each > area.height {
+        if self.rows.count() as u16 * each > area.height {
             let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
                 .begin_symbol(Some("↑"))
                 .end_symbol(Some("↓"))
                 .style(Style::new().dim());
-            let mut state = ScrollbarState::new(self.rows()).position(self.selected);
+            let mut state = ScrollbarState::new(self.rows.count()).position(self.rows.selected);
             let [bar_area, _] =
                 Layout::horizontal([Constraint::Min(0), Constraint::Length(1)]).areas(area);
             frame.render_stateful_widget(bar, bar_area, &mut state);
@@ -137,7 +143,7 @@ impl Dashboard {
 
     fn list_lines(&self, n: usize, profile: &Profile) -> Vec<Line<'static>> {
         let colour = tint(hue(n));
-        let bar = match n == self.selected {
+        let bar = match n == self.rows.selected {
             true => "▌".fg(colour),
             false => Span::raw(" "),
         };
@@ -147,12 +153,12 @@ impl Dashboard {
             " ○ ".dim()
         };
         let name = profile.name.clone();
-        let name = match n == self.selected {
+        let name = match n == self.rows.selected {
             true => name.fg(colour).bold(),
             false => name.fg(colour),
         };
         let mut head = vec![bar.clone(), dot, name];
-        match self.ending(profile) {
+        match self.seen.ending(profile) {
             Some(Ending::Soon(_)) => head.push("  login ends".fg(straw())),
             Some(Ending::Over) => head.push("  login ended".fg(clay())),
             Some(Ending::Later(_)) | None => {}
@@ -160,7 +166,7 @@ impl Dashboard {
         if let Some(plan) = listing::tag(profile) {
             head.extend([Span::raw("  "), badge(plan, colour)]);
         }
-        let running = self.running(&profile.home).len();
+        let running = self.seen.running(&profile.home).len();
         if running > 0 {
             head.push(format!("  ▶ {running}").fg(moss()));
         }

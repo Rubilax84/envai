@@ -87,7 +87,12 @@ fn board() -> Dashboard {
 /// The board with one of the profiles chosen.
 fn on(name: &str) -> Dashboard {
     let mut board = board();
-    board.selected = board.profiles.iter().position(|p| p.name == name).unwrap();
+    board.rows.selected = board
+        .rows
+        .profiles
+        .iter()
+        .position(|p| p.name == name)
+        .unwrap();
     board
 }
 
@@ -117,7 +122,9 @@ fn opens_on_the_profile_that_starts_here() {
         starts: vec![starts("gone", Reason::Default)],
     };
     assert_eq!(
-        Dashboard::new(profiles(), elsewhere, Path::new(HOME)).selected,
+        Dashboard::new(profiles(), elsewhere, Path::new(HOME))
+            .rows
+            .selected,
         0
     );
 }
@@ -139,9 +146,14 @@ fn each_key_asks_for_its_action() {
     assert_eq!(press("work", Char('c')), confine(true));
     assert_eq!(press("work", Char('z')), None);
     let mut confined = on("work");
-    confined.profiles[1].record.as_mut().unwrap().config.confine = true;
+    confined.rows.profiles[1]
+        .record
+        .as_mut()
+        .unwrap()
+        .config
+        .confine = true;
     assert_eq!(confined.press(Char('c')), confine(false));
-    confined.profiles[1].record = None;
+    confined.rows.profiles[1].record = None;
     assert_eq!(confined.press(Char('c')), confine(true));
 }
 
@@ -150,7 +162,7 @@ fn u_uses_a_profile_here_and_takes_it_back() {
     assert_eq!(on("work").press(Char('u')), Some(Action::Unuse));
     assert_eq!(on("main").press(Char('u')), Some(Action::Use(home("main"))));
     let mut api = on("work");
-    api.here.dir = root("api");
+    api.rows.here.dir = root("api");
     assert_eq!(
         api.press(Char('u')),
         Some(Action::Use(home("work"))),
@@ -214,12 +226,12 @@ fn the_list_stops_at_both_ends() {
         board.press(Char('j'));
         board.press(Down);
     }
-    assert_eq!(board.selected, 3);
+    assert_eq!(board.rows.selected, 3);
     for _ in 0..5 {
         board.press(Char('k'));
         board.press(Up);
     }
-    assert_eq!(board.selected, 0);
+    assert_eq!(board.rows.selected, 0);
 }
 
 #[test]
@@ -254,7 +266,7 @@ fn a_new_profile_and_a_base_are_typed_too() {
     assert!(screen(&board, 100, 24).contains("Name of the new profile"));
     board.press(Char('x'));
     assert_eq!(board.press(Enter), Some(Action::Add("x".into())));
-    board.profiles[1].record.as_mut().unwrap().config.base = Some("/Users/x/base".into());
+    board.rows.profiles[1].record.as_mut().unwrap().config.base = Some("/Users/x/base".into());
     board.press(Char('b'));
     assert_eq!(board.mode, Mode::Type(Field::Base, "~/base".into()));
     assert!(screen(&board, 100, 24).contains("Base of work: shared skills and rules"));
@@ -316,13 +328,13 @@ fn signing_out_needs_a_y_and_signing_in_does_not() {
 #[test]
 fn only_what_would_change_something_is_offered() {
     let mut other = on("work");
-    other.profiles[1].is_default = true;
+    other.rows.profiles[1].is_default = true;
     assert_eq!(other.press(Char('s')), None);
     assert!(!screen(&other, 110, 26).contains("s use everywhere else"));
     let lab = |dir: &str, starts_it: bool| {
         let mut board = on("lab");
-        board.here.dir = root(dir);
-        board.here.starts = vec![starts(
+        board.rows.here.dir = root(dir);
+        board.rows.here.starts = vec![starts(
             if starts_it { "lab" } else { "work" },
             Reason::Default,
         )];
@@ -376,7 +388,7 @@ fn what_does_not_fit_is_a_page_key_away() {
     );
     board.press(PageDown);
     board.press(PageDown);
-    board.reload(profiles(), here());
+    board.rows.reload(profiles(), here());
     assert!(
         screen(&board, 110, 14).contains("Parents"),
         "the same one stays where it was"
@@ -439,13 +451,13 @@ fn a_long_message_is_read_whole() {
 #[test]
 fn a_long_folder_gives_way_to_the_profiles_name() {
     let mut board = board();
-    board.here.dir = root(&"deep/".repeat(40)).join("last");
+    board.rows.here.dir = root(&"deep/".repeat(40)).join("last");
     let text = screen(&board, 60, 30);
     assert!(
         text.contains("…") && text.contains("/last uses work"),
         "{text}"
     );
-    board.here.dir = root("shop");
+    board.rows.here.dir = root("shop");
     assert!(screen(&board, 60, 30).contains(" ~/work/shop uses work"));
 }
 
@@ -600,12 +612,14 @@ fn a_reload_stays_on_the_same_profile() {
         dir: root("x"),
         starts: vec![starts("main", Reason::Default)],
     };
-    board.reload(fewer, elsewhere.clone());
-    assert_eq!((board.selected, &board.here), (2, &elsewhere));
-    board.reload(vec![profile("main", Kind::Usual, true)], here());
-    assert_eq!(board.selected, 0, "it is gone");
-    board.reload(Vec::new(), here());
-    assert_eq!(board.selected, 0);
+    board.rows.reload(fewer, elsewhere.clone());
+    assert_eq!((board.rows.selected, &board.rows.here), (2, &elsewhere));
+    board
+        .rows
+        .reload(vec![profile("main", Kind::Usual, true)], here());
+    assert_eq!(board.rows.selected, 0, "it is gone");
+    board.rows.reload(Vec::new(), here());
+    assert_eq!(board.rows.selected, 0);
 }
 
 #[test]
@@ -1040,7 +1054,7 @@ fn each_setting_explains_itself_where_there_is_room() {
         profile.record = Some(record.clone());
     }
     let mut board = on("work");
-    board.reload(list, here());
+    board.rows.reload(list, here());
     let text = screen(&board, 110, 30);
     let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("{what}\n{text}"));
     assert!(
@@ -1073,7 +1087,7 @@ fn an_unseen_login_is_called_so_everywhere() {
     let said: Vec<_> = (0..3).map(|n| json[n]["signedIn"].clone()).collect();
     assert_eq!(said, [true.into(), serde_json::Value::Null, false.into()]);
     let mut board = on("work");
-    board.reload(list, here());
+    board.rows.reload(list, here());
     let text = screen(&board, 110, 30);
     assert_eq!(
         text.matches(SAID).count(),
@@ -1149,7 +1163,7 @@ fn a_newer_envai_is_offered_only_when_it_is_out() {
     let mut board = board();
     assert_eq!(board.press(Char('e')), None);
     assert!(!screen(&board, 100, 24).contains("upgrade envai"));
-    board.newer = Some("9.0.0".parse().unwrap());
+    board.seen.newer = Some("9.0.0".parse().unwrap());
     for width in [100, 60] {
         let shown = screen(&board, width, 30);
         let header = format!("envai {}  9.0.0 is out", env!("CARGO_PKG_VERSION"));
@@ -1162,8 +1176,8 @@ fn a_newer_envai_is_offered_only_when_it_is_out() {
 #[test]
 fn an_envai_installed_under_the_dashboard_is_offered_to_restart_into() {
     let mut board = board();
-    board.newer = Some("0.6.0".parse().unwrap());
-    board.installed = Some("0.6.0".parse().unwrap());
+    board.seen.newer = Some("0.6.0".parse().unwrap());
+    board.seen.installed = Some("0.6.0".parse().unwrap());
     for width in [100, 60] {
         let shown = screen(&board, width, 30);
         let header = format!("envai {}  0.6.0 is installed", env!("CARGO_PKG_VERSION"));
@@ -1179,8 +1193,8 @@ fn sites_are_typed_and_shown_while_confined() {
     let with = |confine: bool, allow_net: Option<&[&str]>| {
         let mut board = on("work");
         let sites = allow_net.map(|sites| sites.iter().map(|site| site.to_string()).collect());
-        let selected = board.selected;
-        board.profiles[selected].record = Some(Record {
+        let selected = board.rows.selected;
+        board.rows.profiles[selected].record = Some(Record {
             agent: AgentKind::Claude,
             config: NestConfig {
                 confine,
@@ -1235,8 +1249,8 @@ fn servers_are_typed_and_shown_while_confined() {
             allow_mcp,
             ..Default::default()
         };
-        let selected = board.selected;
-        board.profiles[selected].record = Some(Record {
+        let selected = board.rows.selected;
+        board.rows.profiles[selected].record = Some(Record {
             agent: AgentKind::Claude,
             config,
             installed: None,
@@ -1273,9 +1287,9 @@ fn servers_are_typed_and_shown_while_confined() {
 #[test]
 fn a_long_value_goes_on_under_itself() {
     let mut board = on("work");
-    let selected = board.selected;
+    let selected = board.rows.selected;
     let sites = ["api.example.com", "registry.example.org", "github.com"];
-    board.profiles[selected].record = Some(Record {
+    board.rows.profiles[selected].record = Some(Record {
         agent: AgentKind::Claude,
         config: NestConfig {
             confine: true,
@@ -1302,9 +1316,9 @@ fn a_long_value_goes_on_under_itself() {
 #[test]
 fn a_value_is_broken_where_its_place_ends() {
     let mut board = on("work");
-    let selected = board.selected;
-    board.profiles[selected].identity.company = Some("abcdefgh ijklmnop".into());
-    board.profiles[selected].identity.login = Login::Held;
+    let selected = board.rows.selected;
+    board.rows.profiles[selected].identity.company = Some("abcdefgh ijklmnop".into());
+    board.rows.profiles[selected].identity.login = Login::Held;
     let with_place = |place: u16| {
         let page = screen(&board, place + 13, 40);
         page.contains("Company   abcdefgh ijklmnop")
@@ -1375,11 +1389,11 @@ fn the_ides_are_offered_only_while_one_is_not_set_up() {
     let mut board = on("work");
     assert_eq!(board.press(Char('i')), None);
     assert!(!screen(&board, 130, 30).contains(" i set up"));
-    board.ides = vec!["VS Code".into(), "Cursor".into()];
+    board.seen.ides = vec!["VS Code".into(), "Cursor".into()];
     let text = screen(&board, 130, 30);
     assert!(text.contains(" i set up VS Code, Cursor"), "{text}");
     assert_eq!(board.press(Char('i')), Some(Action::Ide));
-    board.profiles.clear();
+    board.rows.profiles.clear();
     assert_eq!(
         board.press(Char('i')),
         Some(Action::Ide),
@@ -1414,7 +1428,7 @@ fn only_q_leaves() {
         assert_eq!(board.press(Esc), None);
         assert_eq!(board.mode, Mode::Browse);
     }
-    assert_eq!(board.profiles[board.selected].name, "work");
+    assert_eq!(board.rows.profiles[board.rows.selected].name, "work");
     board.press(Char('n'));
     for key in [plain(Char('a')), held(Char('c')), plain(Char('q'))] {
         assert_eq!(board.hear(key), None);
@@ -1474,8 +1488,8 @@ fn the_keys_stand_in_named_lines() {
 #[test]
 fn a_long_profile_name_keeps_its_end_in_the_keys() {
     let mut board = on("work");
-    let selected = board.selected;
-    board.profiles[selected].name = "a-very-long-profile-name".into();
+    let selected = board.rows.selected;
+    board.rows.profiles[selected].name = "a-very-long-profile-name".into();
     let shown = screen(&board, 120, 30);
     let does = line_of(&shown, "enter open");
     assert!(does.starts_with(" …rofile-name  enter open"), "{shown}");
@@ -1548,7 +1562,7 @@ fn a_key_stands_on_a_block_or_in_brackets() {
 /// Three days and a little: what Claude itself warns of.
 fn ending_board(name: &str, left: std::time::Duration) -> Dashboard {
     let mut board = on(name);
-    board.learn(home(name), Some(board.now + left));
+    board.seen.learn(home(name), Some(board.seen.now + left));
     board
 }
 
@@ -1563,7 +1577,7 @@ fn a_login_that_ends_soon_is_marked_in_the_list_and_explained_in_the_details() {
     assert!(page.contains("Login     ends in 3 d"), "{page}");
     assert!(page.contains("/login in Claude renews it"), "{page}");
     let mut elsewhere = board;
-    elsewhere.selected = 0;
+    elsewhere.rows.selected = 0;
     let page = screen(&elsewhere, 140, 40);
     assert!(
         page.contains("work  login ends"),
@@ -1586,9 +1600,9 @@ fn a_login_that_ends_later_is_only_told_in_the_details() {
 #[test]
 fn a_login_that_ended_says_so() {
     let mut board = on("work");
-    board.learn(
+    board.seen.learn(
         home("work"),
-        Some(board.now - std::time::Duration::from_secs(60)),
+        Some(board.seen.now - std::time::Duration::from_secs(60)),
     );
     let page = screen(&board, 140, 40);
     assert!(page.contains("work  login ended"), "{page}");
@@ -1607,17 +1621,17 @@ fn only_a_login_that_is_there_ends_and_a_silent_claude_forgets_it() {
         !page.contains("login end") && !page.contains("Login     "),
         "{page}"
     );
-    board.learn(home("work"), Some(board.now + soon));
-    board.selected = 1;
+    board.seen.learn(home("work"), Some(board.seen.now + soon));
+    board.rows.selected = 1;
     assert!(screen(&board, 140, 40).contains("Login     ends"));
-    board.learn(home("work"), None);
+    board.seen.learn(home("work"), None);
     let page = screen(&board, 140, 40);
     assert!(
         !page.contains("Login     ") && !page.contains("login end"),
         "{page}"
     );
     assert!(
-        board.login_ends.contains_key(&home("new")),
+        board.seen.login_ends.contains_key(&home("new")),
         "the others are kept"
     );
 }
@@ -1634,7 +1648,7 @@ fn a_session_older_than_its_profile_s_claude_is_offered_a_restart() {
         version: Some("2.1.333".parse().unwrap()),
         restarts_into: restarts.map(|v| v.parse().unwrap()),
     };
-    board.live = Live::from([(
+    board.seen.live = Live::from([(
         home("work"),
         vec![session("a", Some("2.1.335")), session("b", None)],
     )]);
@@ -1656,13 +1670,13 @@ fn a_session_older_than_its_profile_s_claude_is_offered_a_restart() {
 fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
     let codex = |name: &str| {
         let mut board = on(name);
-        let selected = board.selected;
-        board.profiles[selected].agent = AgentKind::Codex;
+        let selected = board.rows.selected;
+        board.rows.profiles[selected].agent = AgentKind::Codex;
         board
     };
     let mut quiet = codex("work");
-    let selected = quiet.selected;
-    quiet.profiles[selected].identity.plan = None;
+    let selected = quiet.rows.selected;
+    quiet.rows.profiles[selected].identity.plan = None;
     let shown = screen(&quiet, 200, 30);
     let row = line_of(&shown, "● work");
     assert!(row.contains("Codex"), "its badge says whose it is\n{shown}");
@@ -1728,9 +1742,10 @@ fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
 #[test]
 fn the_header_names_what_every_agent_starts_here() {
     let mut board = on("new");
-    let selected = board.selected;
-    board.profiles[selected].agent = AgentKind::Codex;
+    let selected = board.rows.selected;
+    board.rows.profiles[selected].agent = AgentKind::Codex;
     board
+        .rows
         .here
         .starts
         .push(starts("new", Reason::Told(root("shop"))));
@@ -1746,8 +1761,8 @@ fn the_header_names_what_every_agent_starts_here() {
         "{shown}"
     );
     let mut usual = on("main");
-    let selected = usual.selected;
-    usual.profiles[selected].agent = AgentKind::Codex;
+    let selected = usual.rows.selected;
+    usual.rows.profiles[selected].agent = AgentKind::Codex;
     let shown = screen(&usual, 140, 30);
     assert!(
         shown.contains("Your usual Codex. envai leaves it as it is."),
@@ -1764,11 +1779,11 @@ fn the_header_names_what_every_agent_starts_here() {
     };
     let first = Dashboard::new(profiles(), elsewhere, Path::new(HOME));
     assert_eq!(
-        first.profiles[first.selected].name, "new",
+        first.rows.profiles[first.rows.selected].name, "new",
         "the one that starts here"
     );
     let mut nobody = on("work");
-    nobody.here.starts.clear();
+    nobody.rows.here.starts.clear();
     let header = line_of(&screen(&nobody, 140, 30), "envai").to_owned();
     assert!(!header.contains("uses"), "{header}");
 }
@@ -1822,7 +1837,7 @@ fn codeglance_is_offered_with_what_it_is_until_it_is_installed() {
 fn once_installed_a_switches_it_and_t_opens_the_board() {
     let installed = |name: &str, on_for: &[&str]| {
         let mut board = on(name);
-        board.codeglance = Glance {
+        board.seen.codeglance = Glance {
             installed: true,
             on: on_for.iter().map(|name| home(name)).collect(),
         };
@@ -1879,12 +1894,12 @@ fn every_profile_says_whether_its_agent_has_codeglance() {
         "on the usual profile's one line: {shown}"
     );
     assert!(shown.contains("codeglance is not installed"), "{shown}");
-    board.codeglance = Glance {
+    board.seen.codeglance = Glance {
         installed: true,
         on: [home("main")].into(),
     };
     assert!(screen(&board, 120, 40).contains("codeglance, on"));
-    board.selected = 1;
+    board.rows.selected = 1;
     let shown = screen(&board, 120, 40);
     assert!(shown.contains("codeglance, off"), "{shown}");
     assert!(shown.contains("t board"), "{shown}");
@@ -1903,9 +1918,9 @@ fn every_profile_says_whether_its_agent_has_codeglance() {
 fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
     let lacking = |name: &str, agent: AgentKind| {
         let mut board = on(name);
-        let selected = board.selected;
-        board.profiles[selected].agent = agent;
-        board.missing = [agent].into();
+        let selected = board.rows.selected;
+        board.rows.profiles[selected].agent = agent;
+        board.seen.missing = [agent].into();
         board
     };
     for key in [Enter, Char('l'), Char('a')] {
@@ -1955,7 +1970,7 @@ fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
     );
     for name in ["work", "main"] {
         let mut there = on(name);
-        there.missing = [AgentKind::Antigravity].into();
+        there.seen.missing = [AgentKind::Antigravity].into();
         let opened = there.press(Enter);
         assert_eq!(
             opened,
@@ -1969,8 +1984,8 @@ fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
 /// which Codex is installed and Antigravity is not.
 fn offering() -> Dashboard {
     let mut board = board();
-    board.offered = AgentKind::ALL.to_vec();
-    board.missing = [AgentKind::Antigravity].into();
+    board.rows.offered = AgentKind::ALL.to_vec();
+    board.seen.missing = [AgentKind::Antigravity].into();
     board
 }
 
@@ -1979,7 +1994,7 @@ fn absent_row(board: &mut Dashboard, kind: AgentKind) {
         AgentKind::Codex => 0,
         _ => 1,
     };
-    board.selected = board.profiles.len() + at;
+    board.rows.selected = board.rows.profiles.len() + at;
 }
 
 #[test]
@@ -2002,13 +2017,13 @@ fn an_agent_with_no_profile_is_listed_under_the_profiles() {
         "envai brings Claude itself: {shown}"
     );
     let mut plain = board();
-    plain.missing = [AgentKind::Antigravity].into();
+    plain.seen.missing = [AgentKind::Antigravity].into();
     assert!(
         !screen(&plain, 110, 22).contains("Antigravity"),
         "nothing offered"
     );
     let mut claudeless = offering();
-    for profile in &mut claudeless.profiles {
+    for profile in &mut claudeless.rows.profiles {
         profile.agent = AgentKind::Codex;
     }
     let shown = screen(&claudeless, 110, 22);
@@ -2018,7 +2033,7 @@ fn an_agent_with_no_profile_is_listed_under_the_profiles() {
     );
     assert!(shown.contains("○ Antigravity"), "{shown}");
     let mut listed = offering();
-    listed.profiles[2].agent = AgentKind::Codex;
+    listed.rows.profiles[2].agent = AgentKind::Codex;
     let shown = screen(&listed, 110, 22);
     assert!(!shown.contains("○ Codex"), "Codex has a profile: {shown}");
     assert!(shown.contains("○ Antigravity"), "{shown}");
@@ -2098,12 +2113,16 @@ fn the_selection_walks_into_the_absent_agents_and_stops_at_the_last() {
     for _ in 0..10 {
         offered.press(Char('j'));
     }
-    assert_eq!(offered.selected, offered.profiles.len() + 1);
+    assert_eq!(offered.rows.selected, offered.rows.profiles.len() + 1);
     let mut plain = board();
     for _ in 0..10 {
         plain.press(Char('j'));
     }
-    assert_eq!(plain.selected, plain.profiles.len() - 1, "nothing offered");
+    assert_eq!(
+        plain.rows.selected,
+        plain.rows.profiles.len() - 1,
+        "nothing offered"
+    );
 }
 
 #[test]
@@ -2114,14 +2133,14 @@ fn after_its_first_start_an_agent_is_selected_on_its_new_profile() {
     let mut codex = profile("codex", Kind::Usual, true);
     codex.agent = AgentKind::Codex;
     list.insert(0, codex);
-    board.reload(list, here());
-    assert_eq!(board.profiles[board.selected].name, "codex");
+    board.rows.reload(list, here());
+    assert_eq!(board.rows.profiles[board.rows.selected].name, "codex");
     let mut still = offering();
     absent_row(&mut still, AgentKind::Antigravity);
     let fewer = profiles()[..2].to_vec();
-    still.reload(fewer, here());
+    still.rows.reload(fewer, here());
     assert_eq!(
-        still.selected, 3,
+        still.rows.selected, 3,
         "still absent: its row, wherever it moved"
     );
     let mut more = profiles();
@@ -2129,15 +2148,15 @@ fn after_its_first_start_an_agent_is_selected_on_its_new_profile() {
         profile("x", Kind::Made, true),
         profile("y", Kind::Made, true),
     ]);
-    still.reload(more, here());
-    assert_eq!(still.selected, 7, "and after more profiles too");
+    still.rows.reload(more, here());
+    assert_eq!(still.rows.selected, 7, "and after more profiles too");
     let mut gone = offering();
     absent_row(&mut gone, AgentKind::Antigravity);
-    gone.offered = Vec::new();
-    gone.reload(profiles(), here());
+    gone.rows.offered = Vec::new();
+    gone.rows.reload(profiles(), here());
     assert_eq!(
-        gone.selected,
-        gone.profiles.len() - 1,
+        gone.rows.selected,
+        gone.rows.profiles.len() - 1,
         "no row left: the last one"
     );
 }

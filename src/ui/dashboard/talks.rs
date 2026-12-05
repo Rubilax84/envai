@@ -125,7 +125,7 @@ impl Talks {
 
 impl Dashboard {
     pub(super) fn look_back(&mut self, home: &Path) {
-        match Talks::of(home, self.running(home)) {
+        match Talks::of(home, self.seen.running(home)) {
             Some(talks) => self.mode = Mode::Talk(talks),
             None => self.message = Some(Ok("It has no conversations to go on with".into())),
         }
@@ -140,7 +140,7 @@ impl Dashboard {
                 self.message = Some(Err(why.into()));
             }
             Told::Chosen(talk) => {
-                return Some(Action::Resume(self.current()?.home.clone(), talk));
+                return Some(Action::Resume(self.rows.current()?.home.clone(), talk));
             }
             Told::Dropped => {}
         }

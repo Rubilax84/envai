@@ -82,7 +82,7 @@ impl Dashboard {
     fn board_keys(&self, width: u16) -> Text<'static> {
         let colour = self.colour();
         let mut rows = Vec::new();
-        if let Some(profile) = self.current() {
+        if let Some(profile) = self.rows.current() {
             let name = tail(&profile.name, NAME_WIDTH).fg(colour).bold();
             let mut does = self.what_it_does();
             let managed = profile.kind != Kind::Usual && profile.agent.agent().is_managed();
@@ -101,20 +101,20 @@ impl Dashboard {
                     colour,
                 });
             }
-        } else if let Some(kind) = self.absent_selected() {
+        } else if let Some(kind) = self.rows.absent_selected() {
             rows.push(Row {
                 name: tail(kind.agent().title(), NAME_WIDTH).bold(),
                 pairs: vec![self.absent_key(kind)],
                 colour: straw(),
             });
         }
-        let ides = format!("set up {}", self.ides.join(", "));
-        let newer = match (&self.installed, &self.newer) {
+        let ides = format!("set up {}", self.seen.ides.join(", "));
+        let newer = match (&self.seen.installed, &self.seen.newer) {
             (Some(_), _) => Some(("e", "restart envai")),
             (None, Some(_)) => Some(("e", "upgrade envai")),
             (None, None) => None,
         };
-        let ides = (!self.ides.is_empty()).then_some(("i", ides.as_str()));
+        let ides = (!self.seen.ides.is_empty()).then_some(("i", ides.as_str()));
         rows.push(Row {
             name: "envai".fg(straw()).bold(),
             pairs: newer.into_iter().chain(ides).chain(COMMON).collect(),
@@ -126,21 +126,22 @@ impl Dashboard {
     fn what_it_does(&self) -> Vec<Pair<'static>> {
         let mut does = vec![("enter", "open")];
         if self
+            .rows
             .current()
             .is_some_and(|profile| profile.agent.is_claude())
         {
             does.push(("h", "history"));
         }
-        if self.is_told_here() {
+        if self.rows.is_told_here() {
             does.push(("u", "stop using here"));
-        } else if self.can_be_used_here() {
+        } else if self.rows.can_be_used_here() {
             does.push(("u", "use here"));
         }
         does.push(("r", "rename"));
-        if self.can_be_default() {
+        if self.rows.can_be_default() {
             does.push(("s", "use everywhere else"));
         }
-        let Some(profile) = self.current().filter(|p| p.kind != Kind::Usual) else {
+        let Some(profile) = self.rows.current().filter(|p| p.kind != Kind::Usual) else {
             return does;
         };
         let login = match profile.identity.signed_in() {

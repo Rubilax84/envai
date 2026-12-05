@@ -18,6 +18,7 @@ const AROUND_TEXT: u16 = 5;
 impl Dashboard {
     pub(super) fn draw_dialog(&self, frame: &mut Frame, body: Rect) {
         let name = self
+            .rows
             .current()
             .map_or(String::new(), |profile| profile.name.clone());
         let area = centred(body, WIDTH, HEIGHT);
@@ -32,7 +33,7 @@ impl Dashboard {
                     name: &name,
                     colour: self.colour(),
                     home: &self.home,
-                    now: self.now,
+                    now: self.seen.now,
                 };
                 return list.draw(&around, frame, body);
             }
@@ -85,11 +86,14 @@ impl Dashboard {
 
 impl Dashboard {
     fn around<'a>(&'a self, name: &'a str) -> picker_view::Around<'a> {
-        let record = self.current().and_then(|profile| profile.record.as_ref());
+        let record = self
+            .rows
+            .current()
+            .and_then(|profile| profile.record.as_ref());
         picker_view::Around {
             name,
             colour: self.colour(),
-            here: &self.here.dir,
+            here: &self.rows.here.dir,
             home: &self.home,
             confined: record.is_some_and(|record| record.config.confine),
         }

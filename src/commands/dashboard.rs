@@ -22,7 +22,7 @@ use crate::core::nest::Nest;
 use crate::core::profile::{Profile, Profiles};
 use crate::core::release::Version;
 use crate::core::talks::Talk;
-use crate::ui::dashboard::{Action, Dashboard, Glance, Here};
+use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Seen};
 use crate::ui::{palette, screen, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
@@ -36,11 +36,9 @@ pub fn run(app: &App) -> Result<()> {
     let (profiles, here) = look(app)?;
     let mut board = Dashboard::new(profiles.list, here, app.home());
     palette::current();
-    board.newer = upgrade::known(app);
-    board.ides = ide::lacking(app);
-    board.codeglance = glance(app, &board.profiles);
-    board.missing = missing(app.home());
-    board.offered = AgentKind::ALL.to_vec();
+    board.seen.newer = upgrade::known(app);
+    look_around(app, &mut board.seen, &board.rows.profiles);
+    board.rows.offered = AgentKind::ALL.to_vec();
     let newer = upgrade::watch(app);
     let mut installed = upgrade::this_one();
     let mut deadlines = Deadlines::start();
@@ -81,23 +79,23 @@ fn session(
     let mut looked: Option<Instant> = None;
     loop {
         if let Ok(version) = watch.newer.try_recv() {
-            board.newer = Some(version);
+            board.seen.newer = Some(version);
         }
         if watch.deadlines.is_due() {
-            watch.deadlines.ask(app, &board.profiles);
+            watch.deadlines.ask(app, &board.rows.profiles);
         }
         for (home, ends) in watch.deadlines.done() {
-            board.learn(home, ends);
+            board.seen.learn(home, ends);
         }
         let stale = looked.is_none_or(|at| at.elapsed() >= LOOK);
         if let Some(dir) = board.board_due(stale) {
             board.show_board(read_board(app, &dir));
         }
         if stale {
-            board.live = app.live(&board.profiles);
-            board.now = SystemTime::now();
+            board.seen.live = app.live(&board.rows.profiles);
+            board.seen.now = SystemTime::now();
             let installed = watch.installed.as_mut();
-            board.installed = installed.and_then(|it| it.look().cloned());
+            board.seen.installed = installed.and_then(|it| it.look().cloned());
             looked = Some(Instant::now());
         }
         terminal.draw(|frame| board.draw(frame))?;
@@ -116,10 +114,8 @@ fn session(
         if takes_terminal(&action) {
             watch.deadlines.ask(app, &profiles.list);
         }
-        board.reload(profiles.list, here);
-        board.ides = ide::lacking(app);
-        board.codeglance = glance(app, &board.profiles);
-        board.missing = missing(app.home());
+        board.rows.reload(profiles.list, here);
+        look_around(app, &mut board.seen, &board.rows.profiles);
         looked = None;
         board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
@@ -155,6 +151,14 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Servers(..)
             | Action::Codeglance(..)
     )
+}
+
+/// What only an action changes: looked at when the dashboard opens and
+/// after each action, never on the clock.
+fn look_around(app: &App, seen: &mut Seen, profiles: &[Profile]) {
+    seen.ides = ide::lacking(app);
+    seen.codeglance = glance(app, profiles);
+    seen.missing = missing(app.home());
 }
 
 /// The agents whose own command is neither on the `PATH` nor where their

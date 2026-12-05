@@ -20,8 +20,8 @@ const LABEL: usize = 10;
 
 impl Dashboard {
     pub(super) fn draw_details(&self, frame: &mut Frame, area: Rect) {
-        let Some(profile) = self.current() else {
-            if let Some(kind) = self.absent_selected() {
+        let Some(profile) = self.rows.current() else {
+            if let Some(kind) = self.rows.absent_selected() {
                 self.draw_absent(kind, frame, area);
             }
             return;
@@ -55,8 +55,8 @@ impl Dashboard {
         }
         let hidden = height(&lines).saturating_sub(inner.height.into()) as u16;
         let text = Paragraph::new(lines).wrap(Wrap { trim: false });
-        let scroll = self.scroll.get().min(hidden);
-        self.scroll.set(scroll);
+        let scroll = self.rows.scroll.get().min(hidden);
+        self.rows.scroll.set(scroll);
         let mut block = Block::bordered()
             .border_type(BorderType::Rounded)
             .border_style(Style::new().fg(colour))
@@ -83,16 +83,16 @@ impl Dashboard {
             Login::Unseen => account.dim(),
         };
         let mut lines = Vec::new();
-        for (n, session) in self.running(&profile.home).iter().enumerate() {
+        for (n, session) in self.seen.running(&profile.home).iter().enumerate() {
             let label = if n == 0 { "Running" } else { "" };
-            let value = running(session, self.now, &self.home);
+            let value = running(session, self.seen.now, &self.home);
             lines.extend(fact(label, value.fg(moss())));
             if let Some(restart) = listing::restart(session) {
                 lines.extend(fact("", restart.fg(straw())));
             }
         }
         lines.extend(fact("Account", account));
-        if let Some(ending) = self.ending(profile) {
+        if let Some(ending) = self.seen.ending(profile) {
             let text = match ending {
                 Ending::Later(_) => Span::raw(ending.text()),
                 Ending::Soon(_) => ending.text().fg(straw()),
@@ -133,8 +133,8 @@ impl Dashboard {
 
     fn codeglance_state(&self, profile: &Profile) -> Span<'static> {
         match (
-            self.codeglance.installed,
-            self.codeglance.on.contains(&profile.home),
+            self.seen.codeglance.installed,
+            self.seen.codeglance.on.contains(&profile.home),
         ) {
             (false, _) => "codeglance is not installed".dim(),
             (true, true) => "codeglance, on".fg(moss()),
@@ -143,7 +143,7 @@ impl Dashboard {
     }
 
     fn places(&self, profile: &Profile, colour: Color) -> Vec<Line<'static>> {
-        let rows = listing::rows(profile, &self.here.starts, &self.home);
+        let rows = listing::rows(profile, &self.rows.here.starts, &self.home);
         if rows.is_empty() {
             let hint = "Not used in any folder. Press u to use it in this one.";
             return vec![Line::from(format!(" {hint}").dim())];

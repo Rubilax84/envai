@@ -288,3 +288,29 @@ fn the_screen_is_read_without_its_escapes_and_spaces() {
     assert_eq!(flat("a \u{1b}[1;5Hb\u{1b}[0m c\r\n\u{1b}(Bd"), "abcd");
     assert!(shows("isinstalled.Press", "is installed. Press"));
 }
+
+/// An IDE with the Claude extension that is not set up is offered under `i`
+/// as the dashboard opens; `i` sets it up.
+#[test]
+fn an_ide_found_as_the_dashboard_opens_is_offered_and_set_up() {
+    let desk = Desk::new();
+    fs::create_dir_all(
+        desk.world
+            .home
+            .join(".vscode/extensions/anthropic.claude-code-1.0.0"),
+    )
+    .unwrap();
+    let settings = "Library/Application Support/Code/User/settings.json";
+    let shown = desk.drive(&[Step::Press("i"), Step::Until(settings)]);
+    assert!(shows(&shown, "set up VS Code"), "{shown}");
+    assert!(
+        shows(&shown, "VS Code set up. Reload the window"),
+        "{shown}"
+    );
+    assert!(
+        desk.read(settings)
+            .contains("claudeCode.claudeProcessWrapper"),
+        "{}",
+        desk.read(settings)
+    );
+}

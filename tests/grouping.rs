@@ -276,7 +276,7 @@ fn one_is_forgotten_only_after_a_question() {
 fn the_usual_claude_has_no_groups() {
     let world = world();
     let mut board = board(&world, None);
-    board.profiles[0].kind = Kind::Usual;
+    board.rows.profiles[0].kind = Kind::Usual;
     assert_eq!(board.press(Char('g')), None);
     assert_eq!(board.mode, Mode::Browse);
     assert!(!screen(&board).contains("groups"));
