@@ -5,10 +5,11 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{hooks, removing, version};
+use super::{hooks, version};
 use crate::core::doctor::{Finding, Verdict};
 use crate::core::fsutil::tilde;
 use crate::core::programs::Getting;
+use crate::core::removal::Removal;
 
 /// What the checks look at, read by the caller.
 pub struct Glanced<'a> {
@@ -105,7 +106,11 @@ fn one_copy(g: &Glanced) -> Finding {
             None => tilde(copy, g.home),
         })
         .collect();
-    let removals: Vec<String> = g.copies.iter().map(|copy| removing(copy, g.home)).collect();
+    let removals: Vec<String> = g
+        .copies
+        .iter()
+        .map(|copy| Removal::of(copy, g.home).line())
+        .collect();
     Finding::new(
         Verdict::Attention,
         TITLE,

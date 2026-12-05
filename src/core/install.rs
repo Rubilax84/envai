@@ -109,10 +109,25 @@ impl Installer<'_> {
         version: &Version,
         progress: &dyn InstallProgress,
     ) -> Result<Installed> {
+        let (cached, artifact) = self.kept(version, progress)?;
+        self.place(&cached, nest, version, &artifact)
+    }
+
+    /// Keeps the version in envai's store, checked and signed, where a
+    /// profile takes it from at once; the place it is kept.
+    pub fn keep(&self, version: &Version, progress: &dyn InstallProgress) -> Result<PathBuf> {
+        self.kept(version, progress).map(|(cached, _)| cached)
+    }
+
+    fn kept(
+        &self,
+        version: &Version,
+        progress: &dyn InstallProgress,
+    ) -> Result<(PathBuf, Artifact)> {
         let artifact = self.releases.artifact(version)?;
         let cached = self.cached(version, &artifact, progress)?;
         self.signature.check(&cached)?;
-        self.place(&cached, nest, version, &artifact)
+        Ok((cached, artifact))
     }
 
     /// Drops the kept copy of a version nothing uses any more: a Claude that

@@ -1,9 +1,8 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use super::fsutil::{private_dir, write_atomic};
+use super::fsutil::{private_dir, to_trash, write_atomic};
 use super::git;
 use super::paths::Paths;
 
@@ -127,17 +126,7 @@ impl Nest {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        let trash = home.join(".Trash");
-        let target = (1..)
-            .map(|n| match n {
-                1 => trash.join(format!("envai {name}")),
-                _ => trash.join(format!("envai {name} {n}")),
-            })
-            .find(|path| !path.exists())
-            .expect("an unused name exists");
-        fs::rename(self.dir(), &target)
-            .with_context(|| format!("cannot move {} to the Trash", self.dir().display()))?;
-        Ok(Some(target))
+        to_trash(&self.dir(), &format!("envai {name}"), home).map(Some)
     }
 }
 

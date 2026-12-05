@@ -3,13 +3,13 @@
 //! taken away by whatever put it there.
 
 use std::ffi::OsString;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
 use super::NAME;
 use crate::core::programs::{self, Getting};
+use crate::core::removal::by_homebrew;
 
 /// Its formula in envai's Homebrew tap: a ready binary for the Mac.
 const FORMULA: &str = "rubilax84/tap/codeglance";
@@ -32,8 +32,6 @@ pub const CARGO: Getting = Getting {
     installer_from: "https://rustup.rs",
     lands_in: Some(".cargo/bin"),
 };
-/// The folder Homebrew keeps what it installed in, under its prefix.
-const CELLAR: &str = "Cellar";
 /// The program on `path` (the `PATH` variable), or where cargo installs it.
 pub fn program(path: Option<OsString>, home: &Path) -> Option<PathBuf> {
     programs::find(NAME, path, &CARGO.also(home))
@@ -67,27 +65,6 @@ fn as_installed(program: &Path) -> Getting {
         true => HOMEBREW_UPGRADE,
         false => CARGO,
     }
-}
-
-/// What takes `copy` away: the installer that put it there, else the file.
-pub fn removing(copy: &Path, home: &Path) -> String {
-    if by_homebrew(copy) {
-        return format!("brew uninstall {FORMULA}");
-    }
-    match CARGO
-        .also(home)
-        .iter()
-        .any(|dir| copy.parent() == Some(dir.as_path()))
-    {
-        true => format!("cargo uninstall {NAME}"),
-        false => format!("rm {}", copy.display()),
-    }
-}
-
-/// Homebrew's copy is a link into its cellar.
-fn by_homebrew(program: &Path) -> bool {
-    let real = fs::canonicalize(program).unwrap_or_default();
-    real.components().any(|part| part.as_os_str() == CELLAR)
 }
 
 /// Installs it the way [`getting`] says, at the terminal.

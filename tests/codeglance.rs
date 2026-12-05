@@ -716,23 +716,3 @@ fn every_copy_is_found_once_in_the_order_the_program_is() {
         codeglance::program(path, home).as_ref()
     );
 }
-
-#[test]
-fn each_copy_is_taken_away_by_what_put_it_there() {
-    let world = World::new();
-    let home = &world.home;
-    let linked = brewed_at(&world);
-    assert_eq!(
-        codeglance::removing(&linked, home),
-        "brew uninstall rubilax84/tap/codeglance"
-    );
-    assert_eq!(
-        codeglance::removing(&home.join(".cargo/bin/codeglance"), home),
-        "cargo uninstall codeglance"
-    );
-    let elsewhere = home.join("bin/codeglance");
-    assert_eq!(
-        codeglance::removing(&elsewhere, home),
-        format!("rm {}", elsewhere.display())
-    );
-}

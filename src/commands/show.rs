@@ -163,6 +163,12 @@ pub fn starts(app: &App, profiles: &Profiles, agent: AgentKind) -> Result<Starts
 }
 
 pub fn versions(app: &App) -> Result<()> {
+    println!("{}", listing::versions(&claudes(app)?));
+    Ok(())
+}
+
+/// Every Claude on this Mac, with the profiles that use each.
+pub fn claudes(app: &App) -> Result<BTreeMap<Version, Vec<String>>> {
     let mut versions: BTreeMap<Version, Vec<String>> = BTreeMap::new();
     for dir in [&app.paths.cache_dir, &app.paths.official_versions()] {
         for version in names_in(dir) {
@@ -177,11 +183,11 @@ pub fn versions(app: &App) -> Result<()> {
             versions.entry(version).or_default().push(profile.name);
         }
     }
-    println!("{}", listing::versions(&versions));
-    Ok(())
+    Ok(versions)
 }
 
-fn names_in(dir: &PathBuf) -> Vec<Version> {
+/// The versions kept in `dir`, one file each.
+pub fn names_in(dir: &PathBuf) -> Vec<Version> {
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
     entries
         .filter_map(|entry| entry.file_name().to_str()?.parse().ok())
