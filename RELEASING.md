@@ -29,7 +29,31 @@ descriptions too.
 
 Commit as `chore: X.Y.Z` and push `main`.
 
-## 3. The note and the tag
+## 3. The live check
+
+Nothing is tagged before the release was used the way people use it.
+Green tests are not enough: they run envai as the tests set it up, not
+against the agents, the profiles and the terminal of a real Mac.
+
+```bash
+cargo install --path . --locked
+```
+
+Then, with that binary:
+
+- `envai list` and the dashboard (`envai`) show every profile as it is.
+- `envai doctor <profile>` on a profile of each agent: no finding that the
+  release should have fixed.
+- `envai codeglance` lists who has it, when codeglance is installed.
+- Every feature the release brings, used by hand: the key, the command or
+  the screen, on a real profile.
+- A release that changes what envai writes for codeglance also passes
+  codeglance's own live check (its `scripts/live-check.sh`).
+
+What could not be tried live is said in the release's review before the
+tag, never left out.
+
+## 4. The note and the tag
 
 Write the note in a file: a sentence on what the release is, then a list.
 **No backticks and no dollar signs in it.** GitLab once put a tag's text
@@ -48,7 +72,7 @@ Tags `v*` are protected: only a maintainer can push one. CI then runs
 the SHA-256) and `publish`, which makes the GitLab release with
 `envai-macos` and `envai-macos.sha256`. Wait until the pipeline is green.
 
-## 4. crates.io
+## 5. crates.io
 
 ```bash
 cargo publish --dry-run
@@ -61,7 +85,7 @@ replaced.
 It refuses a tree with changes nobody committed, so publish from the
 tagged commit, before the formula or anything else is written.
 
-## 5. Homebrew
+## 6. Homebrew
 
 The formula takes the SHA-256 that CI published beside the binary:
 
@@ -72,7 +96,7 @@ scripts/formula.sh X.Y.Z <sha256> >Formula/envai.rb
 
 Commit as `chore: the Homebrew formula of X.Y.Z` and push.
 
-## 6. Check it from outside
+## 7. Check it from outside
 
 - The GitLab release page lists both files.
 - `cargo search envai` shows the new version.
