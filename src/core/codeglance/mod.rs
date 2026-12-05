@@ -27,13 +27,29 @@ pub const NAME: &str = "codeglance";
 pub const WHAT: &str = "codeglance gives your agents a map of the code, so they read the \
 lines they need instead of whole files, and a board the agents working in one folder share: \
 who is there, which files each is changing, and notes for each other.";
-/// How it is installed: from crates.io, built here.
-pub const GETTING: Getting = Getting {
+/// Its formula in envai's Homebrew tap: a ready binary for the Mac.
+const FORMULA: &str = "rubilax84/tap/codeglance";
+/// How it is installed where Homebrew is: the ready binary, in seconds.
+const HOMEBREW: Getting = Getting {
+    command: &["brew", "install", FORMULA],
+    piped_to: None,
+    installer_from: "https://brew.sh",
+    lands_in: None,
+};
+/// How Homebrew brings the one it installed up to date.
+const HOMEBREW_UPGRADE: Getting = Getting {
+    command: &["brew", "upgrade", FORMULA],
+    ..HOMEBREW
+};
+/// How it is installed elsewhere: from crates.io, built here.
+pub const CARGO: Getting = Getting {
     command: &["cargo", "install", "--locked", NAME],
     piped_to: None,
     installer_from: "https://rustup.rs",
     lands_in: Some(".cargo/bin"),
 };
+/// The folder Homebrew keeps what it installed in, under its prefix.
+const CELLAR: &str = "Cellar";
 /// The name envai reads the board under.
 pub const READER: &str = "envai";
 /// Where codeglance is told which search model to use instead of its own.
@@ -45,7 +61,32 @@ const MODEL_KIND: &str = "mlpackage";
 
 /// The program on `path` (the `PATH` variable), or where cargo installs it.
 pub fn program(path: Option<OsString>, home: &Path) -> Option<PathBuf> {
-    programs::find(NAME, path, &GETTING.also(home))
+    programs::find(NAME, path, &CARGO.also(home))
+}
+
+/// How it is installed here: with Homebrew where `brew` is on `path`, which
+/// needs no Rust; else built by cargo.
+pub fn getting(path: Option<OsString>) -> Getting {
+    match programs::find("brew", path, &[]) {
+        Some(_) => HOMEBREW,
+        None => CARGO,
+    }
+}
+
+/// How the newest takes the place of `program`: the way that one was
+/// installed; with none, the way [`getting`] installs it.
+pub fn upgrading(program: Option<&Path>, path: Option<OsString>) -> Getting {
+    program.map_or_else(|| getting(path), as_installed)
+}
+
+/// Homebrew's is a link into its cellar, and `brew install` leaves an
+/// installed one as it is; anything else cargo builds again.
+fn as_installed(program: &Path) -> Getting {
+    let real = fs::canonicalize(program).unwrap_or_default();
+    match real.components().any(|part| part.as_os_str() == CELLAR) {
+        true => HOMEBREW_UPGRADE,
+        false => CARGO,
+    }
 }
 
 /// The version the program says it is, if it answers as codeglance does.
@@ -82,9 +123,9 @@ pub fn serve(program: &Path) -> Vec<String> {
     vec![program.to_string_lossy().into_owned(), "serve".into()]
 }
 
-/// Installs it with cargo, found where it installs too.
+/// Installs it the way [`getting`] says, at the terminal.
 pub fn install(path: Option<OsString>, home: &Path) -> Result<()> {
-    GETTING.run(path, home)
+    getting(path.clone()).run(path, home)
 }
 
 /// The board of the repository at `dir`, as `program` shows it to envai.

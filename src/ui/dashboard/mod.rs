@@ -22,8 +22,10 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use crate::core::agent::AgentKind;
+use crate::core::codeglance;
 use crate::core::folders::Folders;
 use crate::core::profile::Profile;
+use crate::core::programs::Getting;
 use crate::core::release::Version;
 use crate::core::talks::Talk;
 use crate::ui::listing::Starts;
@@ -118,14 +120,29 @@ pub enum Action {
     FirstStart(AgentKind),
 }
 
-/// Whether codeglance is installed, which version, and which profiles'
-/// agents start it.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// Whether codeglance is installed, which version, which profiles' agents
+/// start it, and how this Mac installs it and brings it up to date.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Glance {
     pub installed: bool,
     /// What the installed one says it is, where it says.
     pub version: Option<Version>,
     pub on: BTreeSet<PathBuf>,
+    pub install: Getting,
+    pub upgrade: Getting,
+}
+
+/// Nothing installed, and cargo to install it until the loop looks.
+impl Default for Glance {
+    fn default() -> Self {
+        Self {
+            installed: false,
+            version: None,
+            on: BTreeSet::new(),
+            install: codeglance::CARGO,
+            upgrade: codeglance::CARGO,
+        }
+    }
 }
 
 /// Where the person is, and what would start there.

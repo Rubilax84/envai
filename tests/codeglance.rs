@@ -608,3 +608,75 @@ fn a_board_refusal_says_this_folder_instead_of_its_path() {
         assert!(!board_refusal(said).contains('\u{1b}'), "{said:?}");
     }
 }
+
+#[test]
+fn homebrew_installs_the_ready_binary_where_brew_is_and_cargo_builds_it_elsewhere() {
+    let world = World::new();
+    let home = &world.home;
+    let path = || joined(&world, &["tools"]);
+    assert_eq!(
+        codeglance::getting(path()).line(),
+        "cargo install --locked codeglance"
+    );
+    let log = home.join("told");
+    let brew = world.write(
+        "tools/brew",
+        &format!("#!/bin/sh\necho \"$*\" >> '{}'\n", log.display()),
+    );
+    fs::set_permissions(&brew, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(
+        codeglance::getting(path()).line(),
+        "brew install rubilax84/tap/codeglance"
+    );
+    codeglance::install(path(), home).unwrap();
+    assert_eq!(
+        fs::read_to_string(&log).unwrap(),
+        "install rubilax84/tap/codeglance\n",
+        "no cargo needed"
+    );
+    assert_eq!(
+        codeglance::getting(None).line(),
+        "cargo install --locked codeglance"
+    );
+}
+
+#[test]
+fn an_installed_one_is_brought_up_to_date_the_way_it_was_installed() {
+    let world = World::new();
+    let home = &world.home;
+    program_at(&world, "brew/Cellar/codeglance/0.3.3/bin/codeglance", 0o755);
+    let linked = home.join("brew/bin/codeglance");
+    fs::create_dir_all(linked.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(
+        home.join("brew/Cellar/codeglance/0.3.3/bin/codeglance"),
+        &linked,
+    )
+    .unwrap();
+    assert_eq!(
+        codeglance::upgrading(Some(&linked), None).line(),
+        "brew upgrade rubilax84/tap/codeglance",
+        "Homebrew's link into its cellar"
+    );
+    program_at(&world, ".cargo/bin/codeglance", 0o755);
+    assert_eq!(
+        codeglance::upgrading(Some(&home.join(".cargo/bin/codeglance")), None).line(),
+        "cargo install --locked codeglance"
+    );
+    assert_eq!(
+        codeglance::upgrading(Some(&home.join("gone/codeglance")), None).line(),
+        "cargo install --locked codeglance",
+        "one that is gone is built again"
+    );
+    let brew = world.write("tools/brew", "#!/bin/sh\n");
+    fs::set_permissions(&brew, fs::Permissions::from_mode(0o755)).unwrap();
+    let path = joined(&world, &["tools"]);
+    assert_eq!(
+        codeglance::upgrading(None, path).line(),
+        "brew install rubilax84/tap/codeglance",
+        "none installed: installed the way this Mac installs it"
+    );
+    assert_eq!(
+        codeglance::upgrading(None, None).line(),
+        "cargo install --locked codeglance"
+    );
+}

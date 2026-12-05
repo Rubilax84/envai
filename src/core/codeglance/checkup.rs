@@ -5,9 +5,10 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{GETTING, hooks, version};
+use super::{hooks, version};
 use crate::core::doctor::{Finding, Verdict};
 use crate::core::fsutil::tilde;
+use crate::core::programs::Getting;
 
 /// What the checks look at, read by the caller.
 pub struct Glanced<'a> {
@@ -19,6 +20,8 @@ pub struct Glanced<'a> {
     pub listed: bool,
     /// The codeglance envai finds and writes into the profile.
     pub program: Option<&'a Path>,
+    /// How this Mac installs it.
+    pub getting: Getting,
     /// The search model, or where codeglance looked for one.
     pub model: Result<PathBuf, PathBuf>,
     pub home: &'a Path,
@@ -66,7 +69,7 @@ fn asked(g: &Glanced) -> Finding {
 
 fn answers(g: &Glanced) -> Finding {
     const TITLE: &str = "codeglance runs";
-    let install = GETTING.line();
+    let install = g.getting.line();
     let Some(program) = g.program else {
         return Finding::new(
             Verdict::Broken,

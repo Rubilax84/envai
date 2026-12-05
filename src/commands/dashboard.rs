@@ -17,6 +17,7 @@ use super::{
     profile, remove, run as launch, show, update, upgrade,
 };
 use crate::core::agent::AgentKind;
+use crate::core::codeglance as core_codeglance;
 use crate::core::codeglance::version as codeglance_version;
 use crate::core::config::{Key, NestConfig};
 use crate::core::installed::Installed;
@@ -200,10 +201,13 @@ fn glance(app: &App, profiles: &[Profile]) -> Glance {
         .iter()
         .filter(|profile| codeglance::is_on(profile, app.home()));
     let program = codeglance::program(app);
+    let install = core_codeglance::getting(std::env::var_os("PATH"));
     Glance {
         installed: program.is_some(),
+        upgrade: core_codeglance::upgrading(program.as_deref(), std::env::var_os("PATH")),
         version: program.and_then(|program| codeglance_version(&program)),
         on: on.map(|profile| profile.home.clone()).collect(),
+        install,
     }
 }
 

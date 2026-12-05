@@ -22,8 +22,6 @@ use crate::core::launch;
 use crate::core::named;
 use crate::core::profile::{Kind, Profile};
 
-const NOT_INSTALLED: &str = "codeglance is not installed. Install it with: cargo install --locked \
-codeglance (or press a on a profile in the dashboard)";
 /// Codex runs a hook only once the person trusted it.
 const CODEX_TRUST: &str = ". Codex runs its hook once you trust it: /hooks in Codex";
 const NO_CLAUDE: &str = "this profile has no Claude of its own yet: start it once, then try again";
@@ -49,7 +47,7 @@ pub fn run(app: &App, state: Option<&str>, name: Option<&str>) -> Result<()> {
 fn listed(app: &App) -> Result<String> {
     let mut lines = vec![match program(app) {
         Some(program) => format!("codeglance {}", program.display()),
-        None => NOT_INSTALLED.into(),
+        None => not_installed(),
     }];
     for profile in &app.profiles()?.list {
         let state = match (is_on(profile, app.home()), is_stale(profile)) {
@@ -114,7 +112,7 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
         set_hook(profile, None)?;
         return Ok(format!("codeglance is off for {}{allowed}", profile.name));
     }
-    let program = program(app).context(NOT_INSTALLED)?;
+    let program = program(app).with_context(not_installed)?;
     if !is_on(profile, app.home()) {
         ask(
             app,
@@ -140,9 +138,19 @@ pub fn install(app: &App) -> Result<String> {
     Ok("codeglance is installed. Press a on a profile to give it to its agent".into())
 }
 
-/// The newest in place of the one there: cargo installs it the same way.
+/// What is said where it is not installed, with how this Mac installs it.
+fn not_installed() -> String {
+    format!(
+        "codeglance is not installed. Install it with: {} (or press a on a profile in the \
+         dashboard)",
+        codeglance::getting(std::env::var_os("PATH")).line()
+    )
+}
+
+/// The newest in place of the one there, the way that one was installed.
 pub fn upgrade(app: &App) -> Result<String> {
-    codeglance::install(std::env::var_os("PATH"), app.home())?;
+    let path = std::env::var_os("PATH");
+    codeglance::upgrading(program(app).as_deref(), path.clone()).run(path, app.home())?;
     let version = program(app).and_then(|program| codeglance::version(&program));
     Ok(match version {
         Some(version) => format!("codeglance {version} is installed"),

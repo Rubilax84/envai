@@ -216,7 +216,9 @@ so the agent reads the lines it needs instead of whole files, and a board the
 agents working in one folder share: who is there, which files each is
 changing, and notes for each other. Press `a` on a profile in the dashboard, or
 run `envai codeglance on work`. Where codeglance is not installed, envai says
-what it is and offers to build it with `cargo install --locked codeglance`.
+what it is and offers to install it: with Homebrew where `brew` is, `brew
+install rubilax84/tap/codeglance`, a ready binary in seconds; elsewhere
+`cargo install --locked codeglance` builds it.
 envai adds it with the agent's own command (`claude mcp add`, `codex mcp add`,
 `agy mcp add`), so it is there from the profile's next session. A Claude
 profile also gets codeglance's entries in its `settings.json`, which bring the
@@ -236,8 +238,8 @@ The details of a Claude profile whose agent has codeglance say what it looked
 up through it this week and how many files it still read whole, counted by
 `codeglance stats` when the dashboard opens and after each action. When
 crates.io has a newer codeglance than the one installed, `p` in the dashboard
-offers it and installs it the same way, with `cargo install --locked
-codeglance`. `envai doctor` checks codeglance for a profile that has it:
+offers it and brings it up to date the way it was installed: `brew upgrade`
+for Homebrew's, `cargo install` for one cargo built. `envai doctor` checks codeglance for a profile that has it:
 Claude asks it before each read, the program is there and answers, Claude
 starts its tools, and its search model is on this Mac; each finding says what
 to do. For your usual Claude it checks codeglance alone, the one thing envai

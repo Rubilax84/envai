@@ -1803,6 +1803,14 @@ fn codeglance_is_offered_with_what_it_is_until_it_is_installed() {
             "{shown}"
         );
         assert!(shown.contains("y install"), "{shown}");
+        let mut brewed = on("work");
+        brewed.seen.codeglance.install = brewed_getting("install");
+        brewed.press(key);
+        let shown = screen(&brewed, 100, 24);
+        assert!(
+            shown.contains("It runs: brew install rubilax84/tap/codeglance"),
+            "{shown}"
+        );
         let mut cancelled = on("work");
         cancelled.press(key);
         assert_eq!(cancelled.press(Enter), None);
@@ -2164,6 +2172,24 @@ fn after_its_first_start_an_agent_is_selected_on_its_new_profile() {
     );
 }
 
+/// How a Mac with Homebrew installs codeglance (`install`) or brings it up
+/// to date (`upgrade`), as the loop learns it.
+fn brewed_getting(how: &str) -> envai::core::programs::Getting {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap().keep();
+    let brew = dir.join("tools/brew");
+    let program = dir.join("Cellar/codeglance/1/bin/codeglance");
+    for file in [&brew, &program] {
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    match how {
+        "install" => envai::core::codeglance::getting(Some(dir.join("tools").into())),
+        _ => envai::core::codeglance::upgrading(Some(&program), None),
+    }
+}
+
 /// codeglance installed at `installed`, `newest` the newest out.
 fn glancing(installed: Option<&str>, newest: Option<&str>) -> Dashboard {
     let mut board = on("work");
@@ -2171,6 +2197,7 @@ fn glancing(installed: Option<&str>, newest: Option<&str>) -> Dashboard {
         installed: true,
         version: installed.map(|v| v.parse().unwrap()),
         on: [home("main")].into(),
+        ..Glance::default()
     };
     board.seen.codeglance_newest = newest.map(|v| v.parse().unwrap());
     board
@@ -2206,6 +2233,14 @@ fn a_newer_codeglance_is_offered_under_p_and_installed_on_a_yes() {
     }
     assert_eq!(board.press(Char('y')), Some(Action::UpgradeCodeglance));
     assert_eq!(board.mode, Mode::Browse);
+    let mut brewed = glancing(Some("0.2.5"), Some("0.2.6"));
+    brewed.seen.codeglance.upgrade = brewed_getting("upgrade");
+    brewed.press(Char('p'));
+    let shown = screen(&brewed, 100, 30);
+    assert!(
+        shown.contains("It runs: brew upgrade rubilax84/tap/codeglance"),
+        "the way this Mac installed it: {shown}"
+    );
     let mut cancelled = glancing(Some("0.2.5"), Some("0.2.6"));
     cancelled.press(Char('p'));
     assert_eq!(cancelled.press(Char('n')), None);

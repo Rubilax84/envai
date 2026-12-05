@@ -18,6 +18,7 @@ struct Case {
     listed: bool,
     program: Option<PathBuf>,
     model: Result<PathBuf, PathBuf>,
+    getting: envai::core::programs::Getting,
 }
 
 impl Case {
@@ -42,6 +43,7 @@ impl Case {
             listed: true,
             program: Some(program),
             model: Ok(model),
+            getting: envai::core::codeglance::CARGO,
         }
     }
 
@@ -55,6 +57,7 @@ impl Case {
             settings: &self.settings,
             listed: self.listed,
             program: self.program.as_deref(),
+            getting: self.getting,
             model: self.model.clone(),
             home: &self.world.home,
         }
@@ -139,6 +142,14 @@ fn a_missing_program_is_broken_and_told_how_to_install() {
     assert_eq!(
         said.detail,
         "not found; install it: cargo install --locked codeglance"
+    );
+    let brew = case.world.write("tools/brew", "#!/bin/sh\n");
+    fs::set_permissions(&brew, fs::Permissions::from_mode(0o755)).unwrap();
+    case.getting = envai::core::codeglance::getting(Some(case.world.home.join("tools").into()));
+    assert_eq!(
+        case.said(RUNS).detail,
+        "not found; install it: brew install rubilax84/tap/codeglance",
+        "the way this Mac installs it"
     );
 }
 

@@ -1,6 +1,6 @@
 //! A program a key needs and this Mac lacks, offered with what it is and the
 //! command that installs it: codeglance, or the agent a profile starts; and
-//! a newer codeglance, installed by the same command.
+//! a newer codeglance, brought up to date the way it was installed.
 
 use std::path::PathBuf;
 
@@ -13,7 +13,7 @@ use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
 use super::panel::centred;
 use super::view::straw;
-use super::{Action, Dashboard};
+use super::{Action, Dashboard, Glance};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance;
 use crate::core::programs::Getting;
@@ -36,12 +36,12 @@ pub enum Offer {
 }
 
 impl Offer {
-    fn said(&self) -> (String, String, Getting) {
+    fn said(&self, glance: &Glance) -> (String, String, Getting) {
         match self {
             Offer::Codeglance(_) => (
                 " Install codeglance? ".into(),
                 codeglance::WHAT.into(),
-                codeglance::GETTING,
+                glance.install,
             ),
             Offer::Agent(kind) => {
                 let agent = kind.agent();
@@ -56,7 +56,7 @@ impl Offer {
             Offer::Upgrade { from, to } => (
                 " Upgrade codeglance? ".into(),
                 format!("codeglance {to} is out; this Mac has {from}."),
-                codeglance::GETTING,
+                glance.upgrade,
             ),
         }
     }
@@ -76,8 +76,8 @@ impl Dashboard {
 }
 
 /// What it is and how it is installed, before it is.
-pub(super) fn draw(offer: &Offer, frame: &mut Frame, body: Rect) {
-    let (title, means, getting) = offer.said();
+pub(super) fn draw(offer: &Offer, glance: &Glance, frame: &mut Frame, body: Rect) {
+    let (title, means, getting) = offer.said(glance);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(Style::new().fg(straw()))

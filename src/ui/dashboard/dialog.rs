@@ -48,7 +48,9 @@ impl Screen<'_> {
                 };
                 return self.draw_groups(listed, &around, frame, body);
             }
-            Mode::Offer(offered) => return offer::draw(offered, frame, body),
+            Mode::Offer(offered) => {
+                return offer::draw(offered, &self.seen.codeglance, frame, body);
+            }
             Mode::Confirm(question) => {
                 let (title, means, hint) = asked(question, &name);
                 (title, Line::from(means), hint, clay())
