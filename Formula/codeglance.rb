@@ -1,8 +1,8 @@
 class Codeglance < Formula
   desc "Shows an AI coding agent the shape of a repository, and a board agents share"
   homepage "https://gitlab.com/dryaglin.andrei/codeglance"
-  url "https://gitlab.com/dryaglin.andrei/codeglance/-/releases/v0.3.3/downloads/codeglance-macos"
-  sha256 "35f09b4ddf223b68356d8bad7ec694611054d5f1c477f60e0d13fbda3fa5a0e7"
+  url "https://gitlab.com/dryaglin.andrei/codeglance/-/releases/v0.3.4/downloads/codeglance-macos"
+  sha256 "9514cffa6e67c7876c798365e88b77a0748d26aec69f57247b922adb979cce68"
   license "MIT"
 
   depends_on :macos
@@ -15,7 +15,9 @@ class Codeglance < Formula
     <<~EOS
       Add it to Claude Code, from inside a repository:
         claude mcp add codeglance -- codeglance serve
-      The hooks and the semantic search model are set up as the README says:
+      Semantic search (Apple Neural Engine) needs its model once, 252 MB:
+        codeglance model
+      The hooks, for Claude Code and Codex, are set up as the README says:
         https://gitlab.com/dryaglin.andrei/codeglance#add-it-to-claude-code
     EOS
   end
