@@ -96,10 +96,31 @@ pub fn board(program: &Path, dir: &Path) -> Result<String> {
         .output()
         .context("cannot ask codeglance for the board")?;
     if !said.status.success() {
-        let why = String::from_utf8_lossy(&said.stderr);
-        bail!("{}", why.trim().trim_start_matches("codeglance: "))
+        bail!("{}", board_refusal(&String::from_utf8_lossy(&said.stderr)))
     }
     Ok(board_text(&String::from_utf8_lossy(&said.stdout)))
+}
+
+/// Why the program shows no board, for a panel: without the quotes it gives
+/// a terminal, and a quoted path, the folder the panel's title already
+/// names, said as "this folder".
+pub fn board_refusal(said: &str) -> String {
+    let why = said.trim().trim_start_matches("codeglance: ");
+    let parts: Vec<&str> = why.split('`').collect();
+    if parts.len().is_multiple_of(2) {
+        return printable_lines(why);
+    }
+    let plain: String = parts
+        .iter()
+        .enumerate()
+        .map(
+            |(at, part)| match at % 2 == 1 && part.starts_with(['/', '~']) {
+                true => "this folder",
+                false => part,
+            },
+        )
+        .collect();
+    printable_lines(&plain)
 }
 
 /// The board as the program shows it, without the line naming the reader.

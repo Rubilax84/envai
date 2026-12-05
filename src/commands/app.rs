@@ -263,7 +263,7 @@ pub fn refuse_unmanaged(profile: &Profile) -> Result<()> {
     let agent = profile.agent.agent();
     if !agent.is_managed() {
         bail!(
-            "{} is a {} profile. envai does this for Claude profiles for now",
+            "{} is a profile of {}. envai does this for Claude profiles for now",
             profile.name,
             agent.title()
         )

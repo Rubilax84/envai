@@ -9,7 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use envai::core::agent::AgentKind;
-use envai::core::codeglance::{self, board_text, hooks, serve};
+use envai::core::codeglance::{self, board_refusal, board_text, hooks, serve};
 use serde_json::{Value, json};
 use support::*;
 
@@ -569,5 +569,39 @@ fn ours_is_whole_only_when_every_entry_of_ours_looks_at_every_tool() {
     assert!(hooks::has(elsewhere) && !hooks::is_whole(elsewhere));
     for unread in ["", "{}", "{\"hooks\": 1}", "not json"] {
         assert!(!hooks::is_whole(unread), "{unread}");
+    }
+}
+
+/// A refusal names the folder the panel's title already shows: as "this
+/// folder", without the quotes and the full path codeglance gives a terminal.
+#[test]
+fn a_board_refusal_says_this_folder_instead_of_its_path() {
+    assert_eq!(
+        board_refusal(
+            "codeglance: `/private/tmp` is not inside a git repository, and no directory right under it is one\n"
+        ),
+        "this folder is not inside a git repository, and no directory right under it is one"
+    );
+    assert_eq!(
+        board_refusal("codeglance: `~/x` holds no `git` repository"),
+        "this folder holds no git repository",
+        "a quoted word that is no path only loses its quotes"
+    );
+    assert_eq!(
+        board_refusal("codeglance: a `half quote"),
+        "a `half quote",
+        "an unpaired quote is left as it is"
+    );
+    assert_eq!(
+        board_refusal("cannot open the board\n"),
+        "cannot open the board"
+    );
+    assert_eq!(
+        board_refusal("codeglance: /usr/bin/git failed in `~/x`"),
+        "/usr/bin/git failed in this folder",
+        "a path outside the quotes stays"
+    );
+    for said in ["x\u{1b}[2Jy", "a `half\u{1b}[2J quote"] {
+        assert!(!board_refusal(said).contains('\u{1b}'), "{said:?}");
     }
 }

@@ -97,7 +97,7 @@ fn named(app: &App, agent: AgentKind, name: &str) -> Result<Profile> {
     let profile = app.profiles()?.named(name)?.clone();
     if profile.agent != agent {
         bail!(
-            "{name} is a {} profile, not a {} one",
+            "{name} is a profile of {}, not of {}",
             profile.agent.agent().title(),
             agent.agent().title()
         )

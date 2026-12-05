@@ -548,14 +548,14 @@ fn a_profile_named_to_run_is_codex_s_and_the_usual_one_is_left_as_it_is() {
         [format!("{}|none|sk-outer|sk-outer|", other.display())]
     );
     let said = cli.fails(&other, &["run", "--agent", "codex", "--profile", "main"]);
-    assert!(said.contains("main is a Claude profile"), "{said}");
+    assert!(said.contains("main is a profile of Claude"), "{said}");
     let said = cli.fails(&other, &["run", "--profile", "codex"]);
     assert!(
-        said.contains("codex is a Codex profile"),
+        said.contains("codex is a profile of Codex"),
         "not the usual Claude: {said}"
     );
     let said = cli.fails(&other, &["run", "--profile", "codex-work"]);
-    assert!(said.contains("codex-work is a Codex profile"), "{said}");
+    assert!(said.contains("codex-work is a profile of Codex"), "{said}");
     let mut named = cli.command(&other, &["run", "--agent", "codex"]);
     named.env("CODEX_HOME", &work);
     assert!(
@@ -687,7 +687,7 @@ fn what_envai_does_for_claude_alone_is_refused_for_codex() {
         let said = cli.fails(&app, &args);
         assert!(
             said.contains(
-                "codex-work is a Codex profile. envai does this for Claude profiles for now"
+                "codex-work is a profile of Codex. envai does this for Claude profiles for now"
             ),
             "{args:?}: {said}"
         );
