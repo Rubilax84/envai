@@ -165,8 +165,8 @@ impl Installable for Antigravity {
 
 /// Its servers are those of every folder, kept outside its own.
 impl McpHost for Antigravity {
-    fn lists_server(&self, _: &Path, home: &Path, name: &str) -> bool {
-        servers::named_in(&home.join(MCP_CONFIG), name)
+    fn server_command(&self, _: &Path, home: &Path, name: &str) -> Option<String> {
+        servers::command_in(&home.join(MCP_CONFIG), name)
     }
 
     fn add_server(&self, name: &str, command: &[String]) -> Vec<String> {

@@ -189,8 +189,8 @@ impl Installable for Claude {
 }
 
 impl McpHost for Claude {
-    fn lists_server(&self, profile: &Path, home: &Path, name: &str) -> bool {
-        servers::named_in(&account_file(profile, home), name)
+    fn server_command(&self, profile: &Path, home: &Path, name: &str) -> Option<String> {
+        servers::command_in(&account_file(profile, home), name)
     }
 
     fn add_server(&self, name: &str, command: &[String]) -> Vec<String> {

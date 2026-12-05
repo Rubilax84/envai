@@ -119,12 +119,16 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
         return Ok(format!("codeglance is off for {}{allowed}", profile.name));
     }
     let program = program(app).with_context(not_installed)?;
-    if !is_on(profile, app.home()) {
-        ask(
-            app,
-            profile,
-            &agent.add_server(NAME, &codeglance::serve(&program)),
-        )?;
+    let serve = codeglance::serve(&program);
+    match agent.server_command(&profile.home, app.home(), NAME) {
+        Some(command) if command == serve[0] => {}
+        // One that starts another program, as one moved from cargo to
+        // Homebrew, is taken out first: the agent adds no name twice.
+        Some(_) => {
+            ask(app, profile, &agent.remove_server(NAME))?;
+            ask(app, profile, &agent.add_server(NAME, &serve))?;
+        }
+        None => ask(app, profile, &agent.add_server(NAME, &serve))?,
     }
     set_hook(profile, Some(&program))?;
     let allowed = allow_server(app, profile, true)?;
