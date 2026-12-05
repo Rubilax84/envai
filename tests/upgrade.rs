@@ -9,8 +9,9 @@ use std::time::{Duration, SystemTime};
 
 use anyhow::{Result, bail};
 use envai::core::newest::Newest;
+use envai::core::os::Os;
 use envai::core::release::Version;
-use envai::core::upgrade::{OwnReleases, Place, known as envai_known, sum_in, version_in};
+use envai::core::upgrade::{OwnReleases, Place, asset, known as envai_known, sum_in, version_in};
 use sha2::{Digest, Sha256};
 use support::*;
 
@@ -235,4 +236,24 @@ fn without_an_answer_what_was_known_stays_and_is_not_asked_again_at_once() {
     assert!(known.learn(&silent).is_err());
     assert_eq!(known.newer_than(&version("0.1.0")), Some(version("9.0.0")));
     assert_eq!(silent.asked.get(), 2);
+}
+
+/// What install.sh and the release pipeline name each file too.
+#[test]
+fn each_computer_takes_the_file_built_for_it() {
+    for (os, arch, file) in [
+        (Os::Mac, "aarch64", "envai-macos"),
+        (Os::Mac, "x86_64", "envai-macos"),
+        (Os::Linux, "x86_64", "envai-linux-x64"),
+        (Os::Linux, "aarch64", "envai-linux-arm64"),
+    ] {
+        assert_eq!(asset(os, arch).unwrap(), file, "{os:?} {arch}");
+    }
+    for (os, arch) in [(Os::Linux, "riscv64"), (Os::Mac, "powerpc")] {
+        let said = asset(os, arch).unwrap_err().to_string();
+        assert!(
+            said.contains(&format!("no envai is published for {arch}")),
+            "{said}"
+        );
+    }
 }

@@ -6,12 +6,16 @@ use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 
 use envai::core::ide::{State, found, named_first, wrapper_file, write_wrapper};
+use envai::core::os::Os;
 use support::*;
 
-const SUPPORT: &str = "Library/Application Support";
+/// Where this system keeps programs' settings.
+fn support(world: &World) -> PathBuf {
+    world.paths.places.settings.clone()
+}
 
 fn told(world: &World) -> Vec<(String, State)> {
-    let found = found(&world.home, &wrapper(world));
+    let found = found(&world.home, &support(world), &wrapper(world));
     found.into_iter().map(|ide| (ide.name, ide.state)).collect()
 }
 
@@ -25,13 +29,15 @@ fn vscode(world: &World, own: &str) {
 }
 
 fn plugin(world: &World, ide: &str) {
-    let dir = format!("{SUPPORT}/JetBrains/{ide}/plugins/claude-code-jetbrains-plugin");
-    fs::create_dir_all(world.home.join(dir)).unwrap();
+    let dir = format!("JetBrains/{ide}/plugins/claude-code-jetbrains-plugin");
+    fs::create_dir_all(support(world).join(dir)).unwrap();
 }
 
 fn command(world: &World, ide: &str, xml: &str) {
-    let file = format!("{SUPPORT}/JetBrains/{ide}/options/claude-code-plugin-settings.xml");
-    world.write(&file, xml);
+    let file = format!("JetBrains/{ide}/options/claude-code-plugin-settings.xml");
+    let file = support(world).join(file);
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(file, xml).unwrap();
 }
 
 #[test]
@@ -45,13 +51,7 @@ fn only_those_with_claude_in_them_are_found() {
     ] {
         fs::create_dir_all(world.home.join(dir)).unwrap();
     }
-    fs::create_dir_all(
-        world
-            .home
-            .join(SUPPORT)
-            .join("JetBrains/GoLand2026.3/plugins"),
-    )
-    .unwrap();
+    fs::create_dir_all(support(&world).join("JetBrains/GoLand2026.3/plugins")).unwrap();
     assert_eq!(told(&world), []);
     for own in [
         ".vscode",
@@ -83,7 +83,9 @@ fn an_editor_says_what_it_starts() {
     assert_eq!(state(), State::Unset, "no settings yet");
     let line = |value: &str| {
         let text = format!("{{\"claudeCode.claudeProcessWrapper\": {value}}}");
-        world.write(&format!("{SUPPORT}/Cursor/User/settings.json"), &text);
+        let file = support(&world).join("Cursor/User/settings.json");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
     };
     for value in ["\"\"", "null"] {
         line(value);
@@ -109,8 +111,8 @@ fn settings_stay_the_file_and_as_readable_as_they_were() {
     vscode(&world, ".vscode");
     let real = world.write("dotfiles/code.json", "{}");
     fs::set_permissions(&real, fs::Permissions::from_mode(0o644)).unwrap();
-    let user = world.home.join(SUPPORT).join("Code/User");
-    let ide = || found(&world.home, &wrapper(&world)).remove(0);
+    let user = support(&world).join("Code/User");
+    let ide = || found(&world.home, &support(&world), &wrapper(&world)).remove(0);
     let link = user.join("settings.json");
     ide().set_up(&wrapper(&world)).unwrap();
     assert!(
@@ -136,7 +138,7 @@ fn jetbrains_types_claude_unless_it_was_told_otherwise() {
     plugin(&world, "WebStorm2026.2");
     plugin(&world, "WebStorm2026.3");
     plugin(&world, "Daemon");
-    fs::create_dir_all(world.home.join(SUPPORT).join("JetBrains/WebStorm2026.4")).unwrap();
+    fs::create_dir_all(support(&world).join("JetBrains/WebStorm2026.4")).unwrap();
     command(
         &world,
         "WebStorm2026.2",
@@ -164,10 +166,10 @@ fn jetbrains_types_claude_unless_it_was_told_otherwise() {
     ] {
         command(&world, "WebStorm2026.3", &xml);
         assert_eq!(state(), expected, "{xml}");
-        let ide = found(&world.home, &wrapper(&world)).remove(0);
+        let ide = found(&world.home, &support(&world), &wrapper(&world)).remove(0);
         assert!(!ide.can_be_set_up() && !ide.is_set_up(), "{xml}");
     }
-    let ide = found(&world.home, &wrapper(&world)).remove(0);
+    let ide = found(&world.home, &support(&world), &wrapper(&world)).remove(0);
     ide.set_up(&wrapper(&world)).unwrap();
     ide.take_back().unwrap();
 }
@@ -198,4 +200,26 @@ fn only_a_program_with_its_whole_path_is_the_editors_own() {
         assert_eq!(named_first(&args), (None, &args[..]), "{first}");
     }
     assert_eq!(named_first(&[]), (None, &[][..]));
+}
+
+/// Each system keeps editors' settings in its own place: the editors and
+/// JetBrains are looked for there, their extensions in the home folder.
+#[test]
+fn the_settings_are_looked_for_where_the_system_keeps_them() {
+    for (os, place) in [
+        (Os::Mac, "Library/Application Support"),
+        (Os::Linux, ".config"),
+    ] {
+        let world = World::new();
+        vscode(&world, ".vscode");
+        let settings = world.paths_of(os).places.settings;
+        assert_eq!(settings, world.home.join(place));
+        let plugin = "JetBrains/GoLand2026.3/plugins/claude-code-jetbrains-plugin";
+        fs::create_dir_all(settings.join(plugin)).unwrap();
+        let found = found(&world.home, &settings, &wrapper(&world));
+        let names: Vec<_> = found.iter().map(|ide| ide.name.as_str()).collect();
+        assert_eq!(names, ["VS Code", "GoLand 2026.3"], "{os:?}");
+        found[0].set_up(&wrapper(&world)).unwrap();
+        assert!(settings.join("Code/User/settings.json").is_file(), "{os:?}");
+    }
 }

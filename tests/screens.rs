@@ -8,6 +8,7 @@ use envai::core::codeglance::week::Week;
 use envai::core::config::NestConfig;
 use envai::core::identity::{Identity, Login};
 use envai::core::install::{Installed, Stamp};
+use envai::core::os::THIS_COMPUTER;
 use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
 use envai::core::sessions::Live;
@@ -1957,7 +1958,7 @@ fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
         let shown = screen(&board, 100, 24);
         for part in [
             "Install Antigravity?",
-            "not installed on this Mac",
+            format!("not installed on {THIS_COMPUTER}").as_str(),
             "It runs: curl -fsSL https://antigravity.google/cli/install.sh | bash",
             "y install",
         ] {
@@ -2069,7 +2070,7 @@ fn enter_on_an_agent_this_mac_lacks_offers_its_installer() {
     absent_row(&mut board, AgentKind::Antigravity);
     let shown = screen(&board, 110, 22);
     for part in [
-        "Antigravity is not installed on this Mac",
+        format!("Antigravity is not installed on {THIS_COMPUTER}").as_str(),
         "Antigravity  enter install",
     ] {
         assert!(shown.contains(part), "{part}\n{shown}");
@@ -2238,7 +2239,7 @@ fn a_newer_codeglance_is_offered_under_p_and_installed_on_a_yes() {
     let shown = screen(&board, 100, 30);
     for part in [
         "Upgrade codeglance?",
-        "codeglance 0.2.6 is out; this Mac has 0.2.5.",
+        format!("codeglance 0.2.6 is out; {THIS_COMPUTER} has 0.2.5.").as_str(),
         "It runs: cargo install --locked codeglance",
         "y install",
     ] {

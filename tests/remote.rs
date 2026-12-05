@@ -8,6 +8,7 @@ use anyhow::{Result, bail};
 use envai::core::agent::AgentKind;
 use envai::core::newest::Newest;
 use envai::core::npm::{address, version_in};
+use envai::core::os::THIS_COMPUTER;
 use envai::core::program::{Program, Tool};
 use envai::core::release::Version;
 use envai::core::remote::{Here, Published, every, listing};
@@ -59,11 +60,13 @@ fn every_program_has_its_lines_aligned_and_claude_one_for_each_line() {
     };
     assert_eq!(
         listing(&every().unwrap(), &published, &here),
-        "claude@stable  2.1.330  on this Mac, used by work, home\n\
-         claude@latest  2.1.333  on this Mac\n\
+        format!(
+            "claude@stable  2.1.330  on {THIS_COMPUTER}, used by work, home\n\
+         claude@latest  2.1.333  on {THIS_COMPUTER}\n\
          codex          0.63.0\n\
          agy            its installer brings the newest; no versions are listed\n\
          codeglance     0.3.5  installed"
+        )
     );
 }
 

@@ -12,6 +12,7 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Context, Result};
 
 use super::fsutil::{private_dir, when_not_busy, write_atomic};
+use super::os::THIS_COMPUTER;
 use super::release::Version;
 
 /// Keeps envai from asking by itself whether there is a newer one, of
@@ -32,7 +33,7 @@ pub fn is_silenced() -> bool {
 /// The version `program` says it is, where it says it as `name <version>`.
 pub fn version_said(program: &Path, name: &str) -> Result<Option<Version>> {
     let said = when_not_busy(|| Command::new(program).arg("--version").output());
-    let said = said.with_context(|| format!("this Mac cannot run {}", program.display()))?;
+    let said = said.with_context(|| format!("{THIS_COMPUTER} cannot run {}", program.display()))?;
     let said = String::from_utf8_lossy(&said.stdout);
     let version = said
         .trim()

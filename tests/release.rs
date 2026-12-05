@@ -1,6 +1,9 @@
 use std::fs;
 use std::process::Command;
 
+use envai::core::os::Os;
+use envai::core::upgrade::asset;
+
 const PIPELINE: &str = include_str!("../.gitlab-ci.yml");
 
 fn publish() -> (&'static str, &'static str) {
@@ -42,4 +45,48 @@ fn a_note_is_published_as_it_was_written() {
         format!("{note}\n")
     );
     assert!(!folder.path().join("ran").exists());
+}
+
+/// What envai upgrades from and install.sh installs is what a release
+/// builds, checks, uploads and links, file by file.
+#[test]
+fn every_file_a_computer_takes_is_built_and_published() {
+    let built = include_str!("../scripts/build-release.sh");
+    let installer = include_str!("../install.sh");
+    let upload = PIPELINE.split("\nupload:\n").nth(1).unwrap();
+    let upload = upload.split("\npublish:\n").next().unwrap();
+    let words = |line: &str| -> Vec<String> {
+        let line = upload
+            .lines()
+            .find(|l| l.trim_start().starts_with(line))
+            .unwrap();
+        line.split_whitespace().map(String::from).collect()
+    };
+    let (_, release) = publish();
+    for (os, arch) in [
+        (Os::Mac, "aarch64"),
+        (Os::Mac, "x86_64"),
+        (Os::Linux, "x86_64"),
+        (Os::Linux, "aarch64"),
+    ] {
+        let file = asset(os, arch).unwrap();
+        let named = format!("\"$NAME-{}\"", file.strip_prefix("envai-").unwrap());
+        let builds = |line: &str| line.starts_with("build ") && line.ends_with(&named);
+        assert!(built.lines().any(builds), "{file}");
+        assert!(installer.contains(&named), "{file}");
+        let sum = format!("{file}.sha256");
+        assert!(words("- cd target/dist").contains(&sum), "{file}");
+        assert!(
+            words("for file in")
+                .iter()
+                .any(|word| word.trim_end_matches(';') == file),
+            "{file}"
+        );
+        for each in [file, &sum] {
+            let link = format!(
+                "- name: {each}\n          url: $PACKAGE/{each}\n          filepath: /{each}\n"
+            );
+            assert!(release.contains(&link), "{each}");
+        }
+    }
 }

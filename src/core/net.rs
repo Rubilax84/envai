@@ -6,6 +6,7 @@ use anyhow::{Context, Result};
 use ureq::{Agent, config::ConfigBuilder, typestate::AgentScope};
 
 const SMALL_BODY: u64 = 1024 * 1024;
+const NOT_FOUND: u16 = 404;
 
 /// Over https alone, redirects included, and as nobody in particular.
 pub fn careful() -> ConfigBuilder<AgentScope> {
@@ -31,10 +32,19 @@ pub fn introduction() -> String {
 }
 
 pub fn text(agent: &Agent, address: &str) -> Result<String> {
-    let mut response = agent
-        .get(address)
-        .call()
-        .with_context(|| format!("cannot reach {address}"))?;
+    let response = agent.get(address).call();
+    read(response.with_context(|| format!("cannot reach {address}"))?)
+}
+
+/// The same, `None` where the site says there is nothing at `address`.
+pub fn text_if_there(agent: &Agent, address: &str) -> Result<Option<String>> {
+    match agent.get(address).call() {
+        Err(ureq::Error::StatusCode(NOT_FOUND)) => Ok(None),
+        response => read(response.with_context(|| format!("cannot reach {address}"))?).map(Some),
+    }
+}
+
+fn read(mut response: ureq::http::Response<ureq::Body>) -> Result<String> {
     let body = response.body_mut().with_config().limit(SMALL_BODY);
     Ok(body.read_to_string()?)
 }

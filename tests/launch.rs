@@ -22,7 +22,7 @@ fn ready(world: &World, nest: &Nest, record: &Record, list: &[&str]) -> anyhow::
         &world.paths,
         nest.root(),
         &args(list),
-        env(&[("PATH", "/usr/bin:/bin")]),
+        env(&[("PATH", &world.sandbox_path())]),
     )
 }
 

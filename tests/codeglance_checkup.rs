@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use envai::core::codeglance::checkup::{Glanced, examine, is_on};
 use envai::core::codeglance::hooks;
 use envai::core::doctor::{Finding, Verdict};
+use envai::core::os::THIS_COMPUTER;
 use support::*;
 
 struct Case {
@@ -78,7 +79,9 @@ impl Case {
 
 const ASKED: &str = "Claude asks codeglance before it reads";
 const RUNS: &str = "codeglance runs";
-const ONE: &str = "one codeglance on this Mac";
+fn one() -> String {
+    format!("one codeglance on {THIS_COMPUTER}")
+}
 const STARTED: &str = "Claude starts codeglance's tools";
 const MODEL: &str = "codeglance can search code by what it does";
 
@@ -87,7 +90,7 @@ fn all_good_is_said_for_each_check() {
     let case = Case::whole();
     let findings = case.findings();
     let titles: Vec<&str> = findings.iter().map(|f| f.title.as_str()).collect();
-    assert_eq!(titles, [ASKED, RUNS, ONE, STARTED, MODEL]);
+    assert_eq!(titles, [ASKED, RUNS, &one(), STARTED, MODEL]);
     assert!(
         findings.iter().all(|f| f.verdict == Verdict::Good),
         "{findings:?}"
@@ -98,7 +101,7 @@ fn all_good_is_said_for_each_check() {
         "~/.cache/codeglance/coreml/CodeRankEmbed.mlpackage"
     );
     assert_eq!(case.said(STARTED).detail, "its MCP server is listed");
-    assert_eq!(case.said(ONE).detail, "no second copy");
+    assert_eq!(case.said(&one()).detail, "no second copy");
 }
 
 #[test]
@@ -112,7 +115,7 @@ fn a_second_copy_is_a_hint_naming_both_and_how_each_goes() {
     let silent = case.world.write("bin/codeglance", "#!/bin/sh\n");
     fs::set_permissions(&silent, fs::Permissions::from_mode(0o755)).unwrap();
     case.copies.push(other);
-    let said = case.said(ONE);
+    let said = case.said(&one());
     assert_eq!(said.verdict, Verdict::Attention, "a hint, not an error");
     assert!(
         said.detail.starts_with(
@@ -125,7 +128,7 @@ fn a_second_copy_is_a_hint_naming_both_and_how_each_goes() {
         "{said:?}"
     );
     case.copies.push(silent);
-    let said = case.said(ONE);
+    let said = case.said(&one());
     assert!(
         said.detail.starts_with("3 copies: ")
             && said.detail.contains(", ~/bin/codeglance; envai sets")

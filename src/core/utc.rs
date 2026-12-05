@@ -31,6 +31,31 @@ pub fn parse(text: &str) -> Option<SystemTime> {
     Some(SystemTime::UNIX_EPOCH + since)
 }
 
+/// The other way round, to the second and without a zone, as a moment is
+/// written where no zone is said: `2026-12-06T15:15:48`. A time before 1970
+/// is 1970.
+pub fn written(time: SystemTime) -> String {
+    let secs = time
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs());
+    let (mut days, second) = (secs / DAY, secs % DAY);
+    let mut year = 1970;
+    while days >= days_of(year) {
+        days -= days_of(year);
+        year += 1;
+    }
+    let mut month = 1;
+    while days >= days_in(year, month) {
+        days -= days_in(year, month);
+        month += 1;
+    }
+    let (hour, minute, second) = (second / 3600, second % 3600 / 60, second % 60);
+    format!(
+        "{year:04}-{month:02}-{:02}T{hour:02}:{minute:02}:{second:02}",
+        days + 1
+    )
+}
+
 const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
@@ -89,10 +114,12 @@ fn days_in(year: u64, month: u64) -> u64 {
     }
 }
 
+fn days_of(year: u64) -> u64 {
+    if is_leap(year) { 366 } else { 365 }
+}
+
 fn days_since_1970(year: u64, month: u64, day: u64) -> u64 {
-    let years: u64 = (1970..year)
-        .map(|y| if is_leap(y) { 366 } else { 365 })
-        .sum();
+    let years: u64 = (1970..year).map(days_of).sum();
     let months: u64 = (1..month).map(|m| days_in(year, m)).sum();
     years + months + day - 1
 }

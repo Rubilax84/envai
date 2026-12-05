@@ -9,7 +9,9 @@ use std::process::{Command, Output, Stdio};
 
 use envai::core::confine::passing;
 use envai::core::direnv::allowance;
+use envai::core::identity::store_name;
 use envai::core::nest::Nest;
+use envai::core::os::Os;
 use envai::core::registry::{Record, Registry, RegistryStore};
 use serde_json::Value;
 use support::*;
@@ -44,7 +46,7 @@ struct Cli {
 impl Cli {
     fn new() -> Self {
         let world = World::new();
-        fs::create_dir_all(world.home.join(".Trash")).unwrap();
+        world.sandbox_programs("usual");
         let (nest, mut record) = world.installed(CLAUDE);
         record.config.channel = "2.1.330".parse().unwrap();
         let cli = Self { world, nest };
@@ -494,11 +496,12 @@ fn remove_asks_signs_out_and_trashes() {
     assert!(cli.fails(&["remove"]).contains("--yes"));
     assert!(cli.record().is_some() && cli.nest.binary().exists());
     let said = cli.ok(&["remove", "--yes"]);
-    assert!(said.contains("~/.Trash/envai app"), "{said}");
+    let trashed = cli.world.trashed("envai app");
+    assert!(said.contains(&cli.world.shown(&trashed)), "{said}");
     assert!(!said.contains("Keychain"));
     assert!(cli.record().is_none() && !cli.nest.dir().exists());
-    let trashed = cli.world.home.join(".Trash/envai app/home/calls");
-    assert!(fs::read_to_string(trashed).unwrap().contains("auth logout"));
+    let calls = trashed.join("home/calls");
+    assert!(fs::read_to_string(calls).unwrap().contains("auth logout"));
 }
 
 #[test]
@@ -511,7 +514,8 @@ fn remove_says_when_the_login_may_have_stayed() {
             _ => fs::remove_dir_all(cli.nest.dir()).unwrap(),
         }
         let said = cli.ok(&["remove", "--yes"]);
-        assert!(said.contains("Keychain Access"), "{damage}: {said}");
+        let store = store_name(Os::here());
+        assert!(said.contains(store), "{damage}: {said}");
         assert!(cli.record().is_none());
     }
 }
@@ -585,6 +589,11 @@ fn init_again_changes_the_settings_and_keeps_the_rest() {
 #[test]
 fn doctor_fails_when_something_is_broken() {
     let cli = Cli::new();
+    if Os::here() == Os::Linux {
+        // A script has no signature to fail on a Mac; on Linux no build has
+        // one of its own, and what fails is a binary replaced.
+        fs::write(cli.nest.binary(), "evil").unwrap();
+    }
     let output = cli.at(cli.nest.root(), &["doctor"]);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).contains("Signed by Anthropic"));
@@ -905,7 +914,9 @@ fn a_named_profile_is_reached_from_anywhere() {
     );
     assert!(cli.registry().profiles[&client.profile()].config.confine);
     assert!(cli.run("x", &["update", "client"]).1.contains("already"));
-    assert!(!cli.run("x", &["doctor", "client"]).0);
+    // The script has no signature to pass a Mac's check; on Linux nothing fails.
+    let healthy = cli.run("x", &["doctor", "client"]).0;
+    assert_eq!(healthy, Os::here() == Os::Linux);
     let (_, said) = cli.run("x", &["update", "client", "--to", "2.1.331"]);
     assert!(said.contains("cannot reach"), "{said}");
     let channel = cli.registry().profiles[&client.profile()]
@@ -966,7 +977,8 @@ fn a_shared_profile_is_removed_by_its_name() {
     assert!(cli.run("w", &["rm", "client"]).1.contains("--yes"));
     assert!(client.profile().exists());
     let (ok, said) = cli.run("w", &["rm", "client", "--yes"]);
-    assert!(ok && said.contains("~/.Trash/envai client"), "{said}");
+    let trashed = cli.world.shown(&cli.world.trashed("envai client"));
+    assert!(ok && said.contains(&trashed), "{said}");
     assert!(!client.dir().exists());
     let left = cli.registry();
     assert!(left.profiles.is_empty() && left.names.is_empty() && left.folders.is_empty());
@@ -1332,6 +1344,16 @@ fn in_a_sandbox_the_signature_is_left_for_later() {
         }
         said(&command.output().unwrap())
     };
+    if Os::here() == Os::Linux {
+        for sandboxed in [false, true] {
+            let (_, said) = doctor(sandboxed);
+            assert!(
+                said.contains("matched a manifest Anthropic signed"),
+                "{said}"
+            );
+        }
+        return;
+    }
     assert!(doctor(false).1.contains("no valid signature"));
     let (_, said) = doctor(true);
     assert!(said.contains("use a terminal of your own"), "{said}");
@@ -1821,8 +1843,14 @@ fn why_speaks_of_the_real_place() {
 /// A home with VS Code and its extension in it.
 fn with_vscode(cli: &Cli) -> PathBuf {
     cli.dir(".vscode/extensions/anthropic.claude-code-2.1.330");
-    let settings = "Library/Application Support/Code/User/settings.json";
-    cli.world.write(settings, "{\n  \"x\": 1 // mine\n}\n")
+    let settings = cli
+        .world
+        .paths
+        .places
+        .settings
+        .join("Code/User/settings.json");
+    let settings = cli.world.under_home(&settings);
+    cli.world.write(&settings, "{\n  \"x\": 1 // mine\n}\n")
 }
 
 const WRAPPER: &str = ".config/envai/ide/claude";

@@ -23,7 +23,8 @@ pub fn run(app: &App, undo: bool) -> Result<()> {
 }
 
 pub fn found(app: &App) -> Vec<Ide> {
-    ide::found(app.home(), &wrapper_file(&app.paths.config_dir))
+    let settings = &app.paths.places.settings;
+    ide::found(app.home(), settings, &wrapper_file(&app.paths.config_dir))
 }
 
 /// Those that start a Claude of their own until they are set up.

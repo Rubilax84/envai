@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use super::os::{Os, Places};
 use super::release::Version;
 use anyhow::{Context, Result};
 use sha2::{Digest, Sha256};
@@ -10,6 +11,8 @@ pub struct Paths {
     pub home: PathBuf,
     pub config_dir: PathBuf,
     pub cache_dir: PathBuf,
+    /// Where the system keeps what is not envai's own.
+    pub places: Places,
 }
 
 impl Paths {
@@ -20,21 +23,25 @@ impl Paths {
         let home = PathBuf::from(home);
         let home = home.canonicalize().unwrap_or(home);
         let moved = std::env::var_os("ENVAI_DIR").map(PathBuf::from);
-        Ok(Self::new(&home, moved.as_deref()))
+        let places = Places::of(Os::here(), &home, |name| std::env::var_os(name));
+        Ok(Self::with(&home, moved.as_deref(), places))
     }
 
+    /// This system's places as they are without a word from the environment.
     pub fn new(home: &Path, moved: Option<&Path>) -> Self {
+        Self::with(home, moved, Places::of(Os::here(), home, |_| None))
+    }
+
+    pub fn with(home: &Path, moved: Option<&Path>, places: Places) -> Self {
         let (config_dir, cache_dir) = match moved {
             Some(dir) => (dir.join("config"), dir.join("cache")),
-            None => (
-                home.join(".config/envai"),
-                home.join("Library/Caches/envai"),
-            ),
+            None => (home.join(".config/envai"), places.caches.join("envai")),
         };
         Self {
             home: home.to_path_buf(),
             config_dir,
             cache_dir,
+            places,
         }
     }
 

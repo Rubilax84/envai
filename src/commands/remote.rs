@@ -16,8 +16,9 @@ pub fn run(app: &App, program: Option<&str>) -> Result<()> {
         None => remote::every()?,
     };
     let npm = |package| Box::new(NpmRegistry::of(package)) as Box<dyn Newest>;
+    let installer = app.installer()?;
     let published = Published {
-        claude: app.installer().releases,
+        claude: installer.releases.source,
         npm: &npm,
         codeglance: &CratesIo::default(),
     };

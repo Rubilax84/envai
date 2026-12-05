@@ -35,8 +35,8 @@ fn world() -> World {
     });
     told.unwrap();
     // A Claude envai keeps, and a file there that is no version.
-    world.write("Library/Caches/envai/2.1.330", "claude");
-    world.write("Library/Caches/envai/2.1.330.partial", "");
+    world.write(&world.cache("2.1.330"), "claude");
+    world.write(&world.cache("2.1.330.partial"), "");
     world
 }
 

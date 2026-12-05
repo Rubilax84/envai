@@ -12,7 +12,7 @@ use std::process::Command;
 use anyhow::Result;
 
 use super::agent::{Account, Beside, Home, Installable, McpHost, Outside};
-use super::identity::{self, Identity, Keychain, Logins};
+use super::identity::{self, Identity, Logins, SystemLogins};
 use super::outside_live::Watched;
 use super::programs::Getting;
 use super::servers;
@@ -142,7 +142,7 @@ impl Outside for Antigravity {
     }
 
     fn how_signed_in(&self, _: &Path, home: &Path) -> Result<Option<String>> {
-        Ok(signed_in_with(login(home, &Keychain { home })))
+        Ok(signed_in_with(login(home, &SystemLogins::here(home))))
     }
 }
 

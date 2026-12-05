@@ -54,11 +54,11 @@ pub fn make_ready(app: &App, nest: &Nest) -> Result<()> {
 pub fn install(app: &App, nest: &Nest, say: impl Fn(&str)) -> Result<()> {
     nest.create()?;
     let record = app.record(nest)?;
-    let installer = app.installer();
+    let installer = app.installer()?;
     let version = record
         .config
         .channel
-        .version(app.paths.usual_version(), installer.releases)?;
+        .version(app.paths.usual_version(), installer.releases.source)?;
     let intact = record
         .installed
         .as_ref()

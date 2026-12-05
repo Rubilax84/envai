@@ -11,8 +11,8 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 
-use super::fsutil::to_trash;
 use super::programs;
+use super::trash::Trash;
 
 /// The folder Homebrew keeps what it installed in, under its prefix.
 const CELLAR: &str = "Cellar";
@@ -68,11 +68,11 @@ impl Removal {
 
     /// Takes it away, the tool showing what it does at the terminal. A name
     /// read from a path that would read as an option is refused.
-    pub fn run(&self, path: Option<OsString>, home: &Path) -> Result<()> {
+    pub fn run(&self, path: Option<OsString>, home: &Path, trash: &Trash) -> Result<()> {
         let (tool, args, env): (&str, Vec<&str>, Option<(&str, &str)>) = match self {
             Self::Trash(program) => {
                 let name = program.file_name().unwrap_or_default().to_string_lossy();
-                to_trash(program, &name, home)?;
+                trash.put(program, &name)?;
                 return Ok(());
             }
             Self::Homebrew { formula } => ("brew", vec!["uninstall", formula], KEEP_LIBRARIES),

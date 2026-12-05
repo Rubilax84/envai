@@ -4,18 +4,31 @@ use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::fs;
 use std::io::{Cursor, Read};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::OnceLock;
 
 use anyhow::{Result, bail};
 use envai::core::agent::AgentKind;
 use envai::core::confine::passing;
-use envai::core::fsutil::when_not_busy;
+use envai::core::fsutil::{tilde, when_not_busy};
 use envai::core::install::{InstallProgress, Installer, Origin, SignatureCheck};
 use envai::core::nest::Nest;
+use envai::core::os::{Os, Places};
 use envai::core::paths::Paths;
+use envai::core::platform::Platform;
 use envai::core::registry::Record;
-use envai::core::release::{Artifact, Line, ReleaseSource, Version};
+use envai::core::release::{Line, ReleaseSource, Version};
+use envai::core::release_key::ReleaseKey;
+use envai::core::signed::SignedReleases;
+use envai::core::trash::Trash;
+use pgp::composed::{
+    ArmorOptions, DetachedSignature, KeyType, SecretKeyParamsBuilder, SignedPublicKey,
+    SignedSecretKey,
+};
+use pgp::crypto::hash::HashAlgorithm;
+use pgp::types::{KeyDetails, Password};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
@@ -48,6 +61,57 @@ impl World {
         Self { dir, home, paths }
     }
 
+    /// `place` as a person writes it, `~/...`.
+    pub fn shown(&self, place: &Path) -> String {
+        tilde(place, &self.home)
+    }
+
+    /// `place` under the home folder, as `write` takes it.
+    pub fn under_home(&self, place: &Path) -> String {
+        let under = place.strip_prefix(&self.home).unwrap();
+        under.to_str().unwrap().to_owned()
+    }
+
+    /// Stand-ins for the programs Claude's sandbox needs on Linux, in `dir`
+    /// under the home folder, which a test puts on `PATH`: a confined
+    /// session is refused without them.
+    pub fn sandbox_programs(&self, dir: &str) -> PathBuf {
+        for program in envai::core::sandbox::LINUX_NEEDS {
+            let file = self.write(&format!("{dir}/{program}"), "#!/bin/sh\n");
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        self.home.join(dir)
+    }
+
+    /// A `PATH` with the sandbox's programs on it, and the system's.
+    pub fn sandbox_path(&self) -> String {
+        let dir = self.sandbox_programs("sandbox");
+        format!("{}:/usr/bin:/bin", dir.display())
+    }
+
+    /// `name` in envai's cache, as `write` takes it.
+    pub fn cache(&self, name: &str) -> String {
+        self.under_home(&self.paths.cache_dir.join(name))
+    }
+
+    /// The places `os` keeps things in, under this home folder.
+    pub fn paths_of(&self, os: Os) -> Paths {
+        Paths::with(&self.home, None, Places::of(os, &self.home, |_| None))
+    }
+
+    /// This system's Trash under the home folder.
+    pub fn trash(&self) -> &Trash {
+        &self.paths.places.trash
+    }
+
+    /// Where a thing put into the Trash as `name` lies.
+    pub fn trashed(&self, name: &str) -> PathBuf {
+        match self.trash() {
+            Trash::Mac(dir) => dir.join(name),
+            Trash::Freedesktop(dir) => dir.join("files").join(name),
+        }
+    }
+
     pub fn root(&self) -> PathBuf {
         self.home.join("work/app")
     }
@@ -71,7 +135,11 @@ impl World {
         signature: &'a FakeSignature,
     ) -> Installer<'a> {
         Installer {
-            releases,
+            releases: SignedReleases {
+                source: releases,
+                key: test_key().pinned(),
+                platform: Platform::here().unwrap(),
+            },
             signature,
             cache_dir: self.paths.cache_dir.clone(),
             official_versions: self.paths.official_versions(),
@@ -142,16 +210,104 @@ impl ReleaseSource for FakeReleases {
         .parse()
     }
 
-    fn artifact(&self, _: &Version) -> Result<Artifact> {
-        Ok(Artifact {
-            sha256: hex::encode(Sha256::digest(&self.published)),
-            size: self.published.len() as u64,
-        })
+    fn manifest(&self, _: &Version) -> Result<String> {
+        Ok(manifest(&self.published))
     }
 
-    fn open(&self, _: &Version) -> Result<Box<dyn Read>> {
+    fn manifest_signature(&self, version: &Version) -> Result<Option<String>> {
+        Ok(Some(test_key().sign(&self.manifest(version)?)))
+    }
+
+    fn open(&self, _: &Version, _: Platform) -> Result<Box<dyn Read>> {
         self.downloads.set(self.downloads.get() + 1);
         Ok(Box::new(Cursor::new(self.served.clone())))
+    }
+}
+
+/// A manifest as Anthropic writes one, promising `binary` for every
+/// platform.
+pub fn manifest(binary: &[u8]) -> String {
+    let entry = serde_json::json!({
+        "binary": "claude",
+        "checksum": hex::encode(Sha256::digest(binary)),
+        "size": binary.len(),
+    });
+    let names = [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-arm64",
+        "linux-x64",
+        "linux-arm64-musl",
+        "linux-x64-musl",
+    ];
+    let platforms: serde_json::Map<_, _> = names
+        .iter()
+        .map(|name| (name.to_string(), entry.clone()))
+        .collect();
+    serde_json::json!({ "version": "2.1.330", "platforms": platforms }).to_string()
+}
+
+/// A signing key of the tests' own, made once for each test program: what it
+/// signs passes only where an installer was told to trust it.
+pub struct TestKey {
+    secret: SignedSecretKey,
+}
+
+/// The key the installers of the tests trust.
+pub fn test_key() -> &'static TestKey {
+    static KEY: OnceLock<TestKey> = OnceLock::new();
+    KEY.get_or_init(TestKey::new)
+}
+
+/// Another one, which nobody trusts.
+pub fn stranger_key() -> &'static TestKey {
+    static KEY: OnceLock<TestKey> = OnceLock::new();
+    KEY.get_or_init(TestKey::new)
+}
+
+impl TestKey {
+    fn new() -> Self {
+        let mut params = SecretKeyParamsBuilder::default();
+        params
+            .key_type(KeyType::Ed25519Legacy)
+            .can_certify(true)
+            .can_sign(true)
+            .primary_user_id("Test Release Signing <test@example.invalid>".into());
+        let secret = params
+            .build()
+            .unwrap()
+            .generate(rand::thread_rng())
+            .unwrap();
+        Self { secret }
+    }
+
+    pub fn armored(&self) -> String {
+        let public = SignedPublicKey::from(self.secret.clone());
+        public.to_armored_string(ArmorOptions::default()).unwrap()
+    }
+
+    pub fn fingerprint(&self) -> String {
+        hex::encode_upper(self.secret.fingerprint().as_bytes())
+    }
+
+    /// This key, trusted by its own fingerprint.
+    pub fn pinned(&self) -> ReleaseKey {
+        ReleaseKey::pinned(self.armored(), self.fingerprint())
+    }
+
+    /// A detached signature over `text`, armored.
+    pub fn sign(&self, text: &str) -> String {
+        let signature = DetachedSignature::sign_binary_data(
+            rand::thread_rng(),
+            &self.secret.primary_key,
+            &Password::empty(),
+            HashAlgorithm::Sha256,
+            text.as_bytes(),
+        )
+        .unwrap();
+        signature
+            .to_armored_string(ArmorOptions::default())
+            .unwrap()
     }
 }
 

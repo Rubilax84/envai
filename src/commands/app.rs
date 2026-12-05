@@ -6,16 +6,19 @@ use anyhow::{Context, Result, bail};
 use crate::core::agent::AgentKind;
 use crate::core::claude::usual_profile;
 use crate::core::doors::Doors;
-use crate::core::identity::Keychain;
-use crate::core::install::{AnthropicSignature, Installer};
+use crate::core::identity::SystemLogins;
+use crate::core::install::{Installer, binary_signature};
 use crate::core::nest::Nest;
 use crate::core::outside_live;
 use crate::core::paths::Paths;
+use crate::core::platform::Platform;
 use crate::core::profile::{Kind, Profile, Profiles};
 use crate::core::registry::{Place, Record, RegistryStore};
 use crate::core::release::OfficialReleases;
+use crate::core::release_key::ReleaseKey;
 use crate::core::sessions::{self, Live, Ps};
 use crate::core::shell::{Shell, Terminal};
+use crate::core::signed::SignedReleases;
 use crate::core::typing::{self, Typing};
 use crate::ui::report;
 
@@ -194,7 +197,7 @@ impl App {
         Ok(Profiles::read(
             &self.store.load()?,
             &self.paths,
-            &Keychain { home: self.home() },
+            &SystemLogins::here(self.home()),
         ))
     }
 
@@ -229,13 +232,19 @@ impl App {
         })
     }
 
-    pub fn installer(&self) -> Installer<'_> {
-        Installer {
-            releases: &self.releases,
-            signature: &AnthropicSignature,
+    /// Claude Code as Anthropic publishes it, for this computer, checked
+    /// against Anthropic's own key.
+    pub fn installer(&self) -> Result<Installer<'_>> {
+        Ok(Installer {
+            releases: SignedReleases {
+                source: &self.releases,
+                key: ReleaseKey::anthropic(),
+                platform: Platform::here()?,
+            },
+            signature: binary_signature(self.paths.places.os),
             cache_dir: self.paths.cache_dir.clone(),
             official_versions: self.paths.official_versions(),
-        }
+        })
     }
 
     pub fn terminal(&self) -> Option<Terminal> {

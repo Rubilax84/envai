@@ -132,7 +132,7 @@ pub trait Home: Sync {
     fn usual_name(&self) -> &'static str;
     /// Whether its own profile is shown, as there is nothing in it yet.
     fn has_usual(&self, home: &Path) -> bool;
-    /// What its logins are called in Keychain Access.
+    /// What its logins are called in the system's store of them.
     fn keychain_name(&self) -> &'static str;
     /// The profile a terminal names by setting `home_var` to `named`.
     fn named_profile(&self, named: PathBuf, _home: &Path) -> PathBuf {

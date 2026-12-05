@@ -12,12 +12,12 @@ use super::fsutil::temp_sibling;
 use super::install::sha256_of;
 use super::net;
 use super::newest::{Known, Newest, version_said};
+use super::os::Os;
 use super::paths::Paths;
 use super::release::Version;
 
 const FORMULA: &str = "rubilax84/tap/envai";
 const RELEASES: &str = "https://gitlab.com/dryaglin.andrei/envai/-/releases";
-const FILE: &str = "envai-macos";
 /// Several times what it is: a wrong answer must not fill the disk.
 const MOST: u64 = 200 * 1024 * 1024;
 
@@ -57,16 +57,35 @@ impl Newest for GitLab {
 
 impl OwnReleases for GitLab {
     fn checksum(&self, version: &Version) -> Result<String> {
-        let address = format!("{RELEASES}/v{version}/downloads/{FILE}.sha256");
+        let file = own_asset()?;
+        let address = format!("{RELEASES}/v{version}/downloads/{file}.sha256");
         sum_in(&net::text(&self.agent, &address)?)
     }
 
     fn open(&self, version: &Version) -> Result<Box<dyn Read>> {
-        let address = format!("{RELEASES}/v{version}/downloads/{FILE}");
+        let file = own_asset()?;
+        let address = format!("{RELEASES}/v{version}/downloads/{file}");
         let response = self.agent.get(&address).call();
         let response = response.with_context(|| format!("cannot download {address}"))?;
         Ok(Box::new(response.into_body().into_reader()))
     }
+}
+
+/// The file of a release that runs on `os` and `arch` (as Rust names it):
+/// one for both kinds of Mac, keeping the name older envais upgrade from, and
+/// one static program for each kind of Linux, whatever its distribution.
+pub fn asset(os: Os, arch: &str) -> Result<&'static str> {
+    Ok(match (os, arch) {
+        (Os::Mac, "aarch64" | "x86_64") => "envai-macos",
+        (Os::Linux, "x86_64") => "envai-linux-x64",
+        (Os::Linux, "aarch64") => "envai-linux-arm64",
+        (os, arch) => bail!("no envai is published for {arch} on {os:?}"),
+    })
+}
+
+/// The file of a release this envai is built from.
+fn own_asset() -> Result<&'static str> {
+    asset(Os::here(), std::env::consts::ARCH)
 }
 
 pub fn version_in(address: &str) -> Result<Version> {

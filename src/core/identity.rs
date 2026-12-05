@@ -1,10 +1,15 @@
 //! Who a profile is signed in as, whichever agent keeps it: what is known of
 //! the account, and whether a login is held at all.
 
+use std::ffi::OsString;
 use std::fs;
 use std::io::{Error, ErrorKind};
 use std::path::Path;
 use std::process::{Command, Stdio};
+
+use super::os::Os;
+use super::programs;
+use super::secret_service::{SECRET_TOOL, SecretService};
 
 const KEYCHAINS: &str = "Library/Keychains";
 const SECURITY: &str = "/usr/bin/security";
@@ -110,5 +115,46 @@ impl Logins for Keychain<'_> {
             .status()
             .is_ok_and(|status| status.success());
         Login::of_keychain(found, &self.home.join(KEYCHAINS))
+    }
+}
+
+/// Where a person finds the logins the system keeps, to delete one by hand.
+pub fn store_name(os: Os) -> &'static str {
+    match os {
+        Os::Mac => "Keychain Access",
+        Os::Linux => "the keyring (Passwords and Keys, or KWallet)",
+    }
+}
+
+/// The system's own store of logins: the Keychain on a Mac, the Secret
+/// Service on Linux.
+pub enum SystemLogins<'a> {
+    Keychain(Keychain<'a>),
+    SecretService(SecretService),
+}
+
+impl<'a> SystemLogins<'a> {
+    /// This system's, `secret-tool` looked for on `PATH`.
+    pub fn here(home: &'a Path) -> Self {
+        Self::of(Os::here(), home, std::env::var_os("PATH"))
+    }
+
+    /// `path` is the `PATH` variable, read on Linux alone.
+    pub fn of(os: Os, home: &'a Path, path: Option<OsString>) -> Self {
+        match os {
+            Os::Mac => Self::Keychain(Keychain { home }),
+            Os::Linux => Self::SecretService(SecretService {
+                program: programs::find(SECRET_TOOL, path, &[]),
+            }),
+        }
+    }
+}
+
+impl Logins for SystemLogins<'_> {
+    fn find(&self, service: &str, account: Option<&str>) -> Login {
+        match self {
+            Self::Keychain(keychain) => keychain.find(service, account),
+            Self::SecretService(secrets) => secrets.find(service, account),
+        }
     }
 }

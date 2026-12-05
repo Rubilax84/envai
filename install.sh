@@ -1,5 +1,6 @@
 #!/bin/sh
-# Installs envai, a ready program for Apple silicon and Intel Macs.
+# Installs envai, a ready program for Apple silicon and Intel Macs, and for
+# Linux on x86-64 and ARM64 (one static program for any distribution).
 #
 #   curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
 #
@@ -40,17 +41,35 @@ release_address() {
   esac
 }
 
-check_mac() {
-  [ "$(uname -s)" = Darwin ] || fail "$NAME runs on macOS only"
-  case "$(uname -m)" in
-    arm64 | x86_64) ;;
-    *) fail "there is no $NAME for $(uname -m)" ;;
+# The file of a release built for this computer: one for both kinds of Mac.
+asset() {
+  case "$(uname -s) $(uname -m)" in
+    'Darwin arm64' | 'Darwin x86_64') echo "$NAME-macos" ;;
+    'Linux x86_64') echo "$NAME-linux-x64" ;;
+    'Linux aarch64' | 'Linux arm64') echo "$NAME-linux-arm64" ;;
+    *) fail "there is no $NAME for $(uname -m) on $(uname -s)" ;;
   esac
+}
+
+computer() {
+  case "$(uname -s)" in
+    Darwin) echo 'this Mac' ;;
+    *) echo 'this computer' ;;
+  esac
+}
+
+# Linux has sha256sum, not always shasum; every Mac has shasum.
+sha256() {
+  if command -v sha256sum >/dev/null; then
+    sha256sum "$1"
+  else
+    shasum -a 256 "$1"
+  fi
 }
 
 check_sum() {
   expected=$(cut -d ' ' -f 1 <"$2")
-  actual=$(shasum -a 256 "$1" | cut -d ' ' -f 1)
+  actual=$(sha256 "$1" | cut -d ' ' -f 1)
   [ -n "$expected" ] && [ "$expected" = "$actual" ] ||
     fail "the download does not match its checksum; nothing was installed"
 }
@@ -72,14 +91,18 @@ advise() {
   elif [ -n "$found" ]; then
     printf '! Another one comes first in your PATH: %s\n' "$found"
   else
-    printf '! %s is not in your PATH. Add it, for zsh with:\n\n' "$1"
-    printf "  echo 'export PATH=\"%s:\$PATH\"' >> ~/.zshrc\n\n" "$1"
+    case "${SHELL:-}" in
+      */bash) shell=bash ;;
+      *) shell=zsh ;;
+    esac
+    printf '! %s is not in your PATH. Add it, for %s with:\n\n' "$1" "$shell"
+    printf "  echo 'export PATH=\"%s:\$PATH\"' >> ~/.%src\n\n" "$1" "$shell"
     printf 'Then open a new terminal and run envai\n'
   fi
 }
 
 main() {
-  check_mac
+  file=$(asset)
   dir="${ENVAI_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}"
   case "$dir" in
     /*) ;;
@@ -90,11 +113,11 @@ main() {
   work=$(mktemp -d "${TMPDIR:-/tmp}/envai.XXXXXX") || fail "cannot make a temporary folder"
   trap 'rm -rf "$work"' EXIT
   trap 'exit 1' HUP INT TERM
-  fetch "$address/$NAME-macos" "$work/$NAME"
-  fetch "$address/$NAME-macos.sha256" "$work/sum"
+  fetch "$address/$file" "$work/$NAME"
+  fetch "$address/$file.sha256" "$work/sum"
   check_sum "$work/$NAME" "$work/sum"
   chmod 755 "$work/$NAME"
-  version=$("$work/$NAME" --version) || fail "this Mac cannot run the download; nothing was installed"
+  version=$("$work/$NAME" --version) || fail "$(computer) cannot run the download; nothing was installed"
   place "$work/$NAME" "$dir"
   printf '✓ %s is in %s\n' "$version" "$dir"
   advise "$dir"

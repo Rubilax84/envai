@@ -4,6 +4,7 @@ use super::app::App;
 use super::{ask, login, outside};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
+use crate::core::identity::store_name;
 use crate::core::nest::Nest;
 
 pub fn run(app: &App, profile: Option<&str>, yes: bool) -> Result<()> {
@@ -50,7 +51,7 @@ pub fn remove(app: &App, nest: &Nest) -> Result<String> {
         true if nobody_ran_it => Ok(()),
         true => login::sign_out(app, nest),
     };
-    let trashed = nest.move_to_trash(app.home())?;
+    let trashed = nest.move_to_trash(&app.paths.places.trash)?;
     app.store.update(|registry| {
         registry.forget(&nest.profile());
         Ok(())
@@ -62,8 +63,8 @@ pub fn remove(app: &App, nest: &Nest) -> Result<String> {
     Ok(match signed_out {
         Ok(()) => place,
         Err(error) => format!(
-            "{place}\nIt could not sign out ({error}). Its login may still be in Keychain Access \
-             under {}",
+            "{place}\nIt could not sign out ({error}). Its login may still be in {} under {}",
+            store_name(app.paths.places.os),
             agent.keychain_name()
         ),
     })

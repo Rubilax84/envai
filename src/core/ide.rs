@@ -54,20 +54,21 @@ pub struct Ide {
     settings: Option<PathBuf>,
 }
 
-/// Those on this Mac that have Claude in them.
-pub fn found(home: &Path, wrapper: &Path) -> Vec<Ide> {
-    let mut found = editors(home, wrapper);
-    found.extend(jetbrains(home));
+/// Those here that have Claude in them. Their settings are under
+/// `settings`, where the system keeps those of every program; their
+/// extensions are in the home folder on every system.
+pub fn found(home: &Path, settings: &Path, wrapper: &Path) -> Vec<Ide> {
+    let mut found = editors(home, settings, wrapper);
+    found.extend(jetbrains(settings));
     found
 }
 
-fn editors(home: &Path, wrapper: &Path) -> Vec<Ide> {
+fn editors(home: &Path, all_settings: &Path, wrapper: &Path) -> Vec<Ide> {
     let known = EDITORS.iter();
     let known = known.filter(|(_, _, own)| has_extension(&home.join(own)));
     known
         .map(|(name, support, _)| {
-            let dir = home.join("Library/Application Support").join(support);
-            let settings = dir.join("User/settings.json");
+            let settings = all_settings.join(support).join("User/settings.json");
             Ide {
                 name: (*name).into(),
                 state: state_of(&settings, home, wrapper),
@@ -103,8 +104,8 @@ fn read(settings: &Path) -> Result<String> {
 }
 
 /// The newest of each kind: an update leaves the settings of the one before.
-fn jetbrains(home: &Path) -> Vec<Ide> {
-    let dir = home.join("Library/Application Support/JetBrains");
+fn jetbrains(all_settings: &Path) -> Vec<Ide> {
+    let dir = all_settings.join("JetBrains");
     let mut newest = BTreeMap::new();
     let mut names: Vec<_> = names_in(&dir).collect();
     names.sort();

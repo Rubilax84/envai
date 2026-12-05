@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use super::base::{self, Memory};
@@ -5,8 +6,10 @@ use super::fsutil::{pasteable, tilde};
 use super::install::{AnthropicSignature, SignatureCheck, sha256_of};
 use super::isolation;
 use super::nest::Nest;
+use super::os::Os;
 use super::paths::Paths;
 use super::registry::Record;
+use super::sandbox;
 use super::shell::Terminal;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,13 +43,16 @@ pub struct Examined<'a> {
     pub terminal: Option<Terminal>,
     /// Inside Claude's sandbox macOS calls every signature broken.
     pub sandboxed: bool,
+    /// The `PATH` Claude is started with, where its sandbox's programs are.
+    pub path: Option<OsString>,
 }
 
 /// One question each. A new check is a new function in the list.
 type Check = fn(&Examined) -> Finding;
-pub const CHECKS: [Check; 7] = [
+pub const CHECKS: [Check; 8] = [
     installed,
     signed,
+    walls_can_stand,
     untracked,
     private,
     base_linked,
@@ -74,6 +80,13 @@ fn installed(e: &Examined) -> Finding {
 
 fn signed(e: &Examined) -> Finding {
     const TITLE: &str = "Signed by Anthropic";
+    if e.paths.places.os == Os::Linux {
+        return Finding::new(
+            Verdict::Good,
+            TITLE,
+            "Linux builds are not signed one by one; this one matched a manifest Anthropic signed",
+        );
+    }
     match AnthropicSignature.check(&e.nest.binary()) {
         Ok(()) => Finding::new(Verdict::Good, TITLE, "macOS confirms it"),
         Err(_) if e.sandboxed => Finding::new(
@@ -82,6 +95,23 @@ fn signed(e: &Examined) -> Finding {
             "macOS cannot tell from inside a sandbox; use a terminal of your own",
         ),
         Err(_) => Finding::new(Verdict::Broken, TITLE, "no valid signature"),
+    }
+}
+
+fn walls_can_stand(e: &Examined) -> Finding {
+    const TITLE: &str = "Claude's sandbox can be built";
+    if !e.record.config.confine {
+        return Finding::new(
+            Verdict::Good,
+            TITLE,
+            "not needed: this folder is not confined",
+        );
+    }
+    let os = e.paths.places.os;
+    match sandbox::missing(os, e.path.clone()).as_slice() {
+        [] if os == Os::Mac => Finding::new(Verdict::Good, TITLE, "macOS has it built in"),
+        [] => Finding::new(Verdict::Good, TITLE, "bubblewrap and socat are installed"),
+        missing => Finding::new(Verdict::Broken, TITLE, sandbox::advice(missing)),
     }
 }
 
