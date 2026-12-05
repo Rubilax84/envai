@@ -65,13 +65,28 @@ impl Processes for System {
 
     fn opened(&self, numbers: &[u32]) -> BTreeMap<u32, Opened> {
         let list: Vec<_> = numbers.iter().map(u32::to_string).collect();
-        let lsof = quiet("/usr/sbin/lsof")
+        let Some(program) = first_there(&LSOF) else {
+            return BTreeMap::new();
+        };
+        let lsof = quiet(program)
             .args(["-n", "-P", "-w", "-Fpfn", "-p", &list.join(",")])
             .output();
         lsof.map_or(BTreeMap::new(), |lsof| {
             opened(&String::from_utf8_lossy(&lsof.stdout))
         })
     }
+}
+
+/// Where systems put `lsof`: macOS among its own tools, Debian and Fedora
+/// with the rest. Where it is not installed nobody is seen at work.
+pub const LSOF: [&str; 2] = ["/usr/sbin/lsof", "/usr/bin/lsof"];
+
+/// The first of `places` that holds a file.
+pub fn first_there<'a>(places: &[&'a str]) -> Option<&'a str> {
+    places
+        .iter()
+        .copied()
+        .find(|place| Path::new(place).is_file())
 }
 
 fn quiet(program: &str) -> Command {

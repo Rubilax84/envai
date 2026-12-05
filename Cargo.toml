@@ -17,6 +17,7 @@ cliclack = "0.5.7"
 console = "0.16.6"
 crossterm = "0.29.0"
 hex = "0.4.3"
+pgp = { version = "=0.21.1", default-features = false }
 ratatui = { version = "0.30.2", features = ["unstable-rendered-line-info"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -26,6 +27,7 @@ toml = { version = "1.1.8", default-features = false, features = ["parse", "serd
 ureq = "3.5.2"
 
 [dev-dependencies]
+rand = "0.8.6"
 tempfile = "3.27.0"
 
 [profile.release]

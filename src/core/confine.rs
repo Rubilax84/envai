@@ -14,6 +14,7 @@ use super::folders::folders_in;
 use super::github::Login;
 use super::isolation::{escape, merge};
 use super::nest::{NEST_DIR, Nest};
+use super::os::Os;
 use super::paths::Paths;
 
 /// Toolchains and git settings most builds cannot do without. Of `~/.local`
@@ -40,7 +41,7 @@ const TOOLCHAINS: [&str; 17] = [
 ];
 
 /// The caches builds read, one by one: next to them lie the browsers'.
-const CACHES: [&str; 13] = [
+const MAC_CACHES: [&str; 13] = [
     "CocoaPods",
     "Homebrew",
     "Yarn",
@@ -55,6 +56,30 @@ const CACHES: [&str; 13] = [
     "typescript",
     "uv",
 ];
+
+/// The same where Linux keeps them: Yarn names its own in small letters
+/// there, and CocoaPods has none.
+const LINUX_CACHES: [&str; 12] = [
+    "Homebrew",
+    "deno",
+    "go-build",
+    "ms-playwright",
+    "node-gyp",
+    "org.swift.swiftpm",
+    "pip",
+    "pnpm",
+    "pypoetry",
+    "typescript",
+    "uv",
+    "yarn",
+];
+
+fn caches_of(os: Os) -> &'static [&'static str] {
+    match os {
+        Os::Mac => &MAC_CACHES,
+        Os::Linux => &LINUX_CACHES,
+    }
+}
 
 /// Logins that lie among the toolchains.
 pub(super) const CREDENTIALS: [&str; 4] = [
@@ -131,12 +156,12 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     readable.extend(config.base.iter().cloned());
     readable.extend(config.allow_read.iter().cloned());
     readable.extend(in_home(&TOOLCHAINS));
-    let caches = paths.home.join("Library/Caches");
-    readable.extend(CACHES.iter().map(|name| caches.join(name)));
+    let (os, caches) = (paths.places.os, &paths.places.caches);
+    readable.extend(caches_of(os).iter().map(|name| caches.join(name)));
     readable.push(passing(nest));
     let github = Login::of(nest).map(|login| login.dir().to_path_buf());
     readable.extend(github.clone());
-    let common = fs::metadata(&paths.home).map_or(Vec::new(), |home| shared_temp(home.uid()));
+    let common = fs::metadata(&paths.home).map_or(Vec::new(), |home| shared_temp(os, home.uid()));
     let mut unreadable = vec![paths.home.clone()];
     unreadable.extend(in_home(&CREDENTIALS));
     unreadable.push(places("*"));

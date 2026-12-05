@@ -87,8 +87,7 @@ impl Mac {
     }
 
     fn kept(&self, version: &str) -> PathBuf {
-        self.world
-            .write(&format!("Library/Caches/envai/{version}"), "claude")
+        self.world.write(&self.world.cache(version), "claude")
     }
 
     /// A profile named `name` whose Claude is `version`.
@@ -217,7 +216,7 @@ fn a_program_a_script_put_in_place_goes_to_the_trash() {
     let agy = mac.script(".local/bin/agy", "");
     assert_eq!(mac.ok(&["uninstall", "agy", "-y"]), "Antigravity is gone\n");
     assert!(!agy.exists());
-    assert!(mac.home().join(".Trash/agy").exists());
+    assert!(mac.world.trashed("agy").exists());
 }
 
 #[test]
@@ -277,7 +276,7 @@ fn a_claude_a_profile_uses_or_envai_does_not_keep_stays() {
         said.contains("work use Claude 2.1.330. Move them to another first"),
         "{said}"
     );
-    assert!(mac.home().join("Library/Caches/envai/2.1.330").exists());
+    assert!(mac.world.paths.cache_dir.join("2.1.330").exists());
     mac.world
         .write(".local/share/claude/versions/2.1.200", "claude");
     let said = mac.fails(&["uninstall", "claude@2.1.200", "-y"]);
@@ -317,8 +316,9 @@ fn a_kept_claude_that_cannot_be_deleted_is_said() {
     fs::set_permissions(&store, fs::Permissions::from_mode(0o500)).unwrap();
     let said = mac.fails(&["uninstall", "claude@2.1.300", "-y"]);
     fs::set_permissions(&store, fs::Permissions::from_mode(0o700)).unwrap();
+    let shown = mac.world.shown(&kept);
     assert!(
-        said.contains("Claude 2.1.300 could not be deleted: ~/Library/Caches/envai/2.1.300"),
+        said.contains(&format!("Claude 2.1.300 could not be deleted: {shown}")),
         "{said}"
     );
 }
@@ -359,5 +359,5 @@ fn a_claude_that_cannot_be_fetched_is_not_kept() {
     let mac = Mac::new();
     let said = mac.fails(&["install", "claude@latest"]);
     assert!(said.contains("cannot"), "{said}");
-    assert!(!mac.home().join("Library/Caches/envai").exists());
+    assert!(!mac.world.paths.cache_dir.exists());
 }

@@ -9,6 +9,7 @@ use sha2::{Digest, Sha256};
 
 use super::agent::{Account, Beside, Home, Installable, McpHost};
 use super::identity::{Identity, Login, Logins};
+use super::os::Os;
 use super::programs::{self, Getting};
 use super::servers;
 use super::text::printable;
@@ -25,12 +26,16 @@ pub const SANDBOX_VAR: &str = "SANDBOX_RUNTIME";
 const ACCOUNT_FILE: &str = ".claude.json";
 const KEYCHAIN_SERVICE: &str = "Claude Code-credentials";
 
-/// The places sessions share, under both names of the system's.
-pub fn shared_temp(user: u32) -> Vec<PathBuf> {
+/// The places sessions share, under every name the system gives `/tmp`:
+/// macOS calls it `/private/tmp` too, Linux nothing else.
+pub fn shared_temp(os: Os, user: u32) -> Vec<PathBuf> {
     let names = ["claude".to_owned(), format!("claude-{user}")];
-    let dirs = ["/tmp", "/private/tmp"].map(Path::new);
+    let dirs: &[&str] = match os {
+        Os::Mac => &["/tmp", "/private/tmp"],
+        Os::Linux => &["/tmp"],
+    };
     let under = |dir: &Path| names.iter().map(|name| dir.join(name)).collect::<Vec<_>>();
-    dirs.into_iter().flat_map(under).collect()
+    dirs.iter().map(Path::new).flat_map(under).collect()
 }
 
 #[derive(Deserialize, Default)]

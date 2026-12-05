@@ -19,6 +19,7 @@ use super::isolation;
 use super::nest::Nest;
 use super::paths::Paths;
 use super::registry::Record;
+use super::sandbox;
 use super::servers;
 
 /// Everything checked and ready to run.
@@ -35,6 +36,8 @@ pub struct Launch {
 /// How long a settings file no Claude was started with is kept.
 pub const UNUSED: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const SETTINGS_ENDING: &str = "json";
+/// Where Claude, and its sandbox, look for programs.
+const PATH: &str = "PATH";
 /// Commands that would replace the official Claude outside the folder.
 const OWN_UPDATES: [&str; 3] = ["update", "upgrade", "install"];
 /// With these, a word after them is a prompt, not a command.
@@ -68,6 +71,10 @@ pub fn prepare(
         Integrity::Moved(stamp) => Some(stamp),
     };
     let config = record.config.in_folder(cwd);
+    let outer: Vec<(OsString, OsString)> = outer_env.into_iter().collect();
+    if config.confine {
+        sandbox::refuse_if_missing(paths.places.os, claudes_path(&outer, &config))?;
+    }
     let shadowed = sync_base(nest, &config, paths)?;
     let all: Vec<OsString> = config
         .args
@@ -88,7 +95,7 @@ pub fn prepare(
     command.args(taken.args);
     command.args(rest);
     command.current_dir(cwd);
-    apply_env(&mut command, nest, &config, outer_env);
+    apply_env(&mut command, nest, &config, outer);
     if config.confine {
         let place = confine::passing(nest);
         own_dir(&place, fs::metadata(&paths.home)?.uid())?;
@@ -249,6 +256,14 @@ fn apply_env(
     }
     command.env(CONFIG_DIR_VAR, nest.profile());
     command.env("DISABLE_UPDATES", "1");
+}
+
+/// The `PATH` Claude gets: the folder's own where it names one, as
+/// `apply_env` sets it after the terminal's.
+fn claudes_path(outer: &[(OsString, OsString)], config: &NestConfig) -> Option<OsString> {
+    let own = config.env.get(PATH).map(OsString::from);
+    let terminals = outer.iter().find(|(name, _)| name == PATH);
+    own.or_else(|| terminals.map(|(_, path)| path.clone()))
 }
 
 /// Where the IDE around the terminal listens: a number, the word that goes

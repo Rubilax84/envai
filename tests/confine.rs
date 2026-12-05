@@ -6,6 +6,7 @@ use std::os::unix::fs::symlink;
 use envai::core::config::NestConfig;
 use envai::core::confine::{keep_notes, passing, tighten, walls};
 use envai::core::nest::Nest;
+use envai::core::os::Os;
 use serde_json::{Value, json};
 use support::*;
 
@@ -41,16 +42,35 @@ fn of_local_only_the_programs_are_open() {
     assert!(!readable.contains(&local("share")));
 }
 
+/// Each system's names, in each system's place.
+#[test]
+fn the_caches_of_builds_are_where_each_system_keeps_them() {
+    let world = World::new();
+    let nest = world.nest();
+    for (os, place, only, not) in [
+        (Os::Mac, "Library/Caches", "CocoaPods", "yarn"),
+        (Os::Linux, ".cache", "yarn", "CocoaPods"),
+    ] {
+        let walls = walls(&nest, &NestConfig::default(), &world.paths_of(os));
+        let readable = walls["sandbox"]["filesystem"]["allowRead"].clone();
+        let readable = readable.as_array().unwrap();
+        let cache = |name: &str| json!(world.home.join(place).join(name));
+        assert!(readable.contains(&cache("go-build")), "{os:?}");
+        assert!(readable.contains(&cache(only)), "{os:?}");
+        assert!(!readable.contains(&cache(not)), "{os:?}");
+    }
+}
+
 #[test]
 fn the_caches_of_builds_are_open_and_the_browsers_are_not() {
     let world = World::new();
     let files = filesystem(&world, &world.nest());
     let readable = files["allowRead"].as_array().unwrap();
-    let cache = |name: &str| json!(world.home.join("Library/Caches").join(name));
+    let caches = &world.paths.places.caches;
+    let cache = |name: &str| json!(caches.join(name));
     assert!(readable.contains(&cache("go-build")) && readable.contains(&cache("pip")));
     assert!(!readable.contains(&cache("")));
-    let whole = json!(world.home.join("Library/Caches"));
-    assert!(!readable.contains(&whole));
+    assert!(!readable.contains(&json!(caches)));
 }
 
 #[test]
@@ -499,23 +519,36 @@ fn notes_stay_where_they_are_when_nothing_shuts_them_or_the_person_chose() {
     assert_eq!(odd, json!(null));
 }
 
+/// Under every name the system gives `/tmp`: macOS has two, Linux one.
 #[test]
 fn what_other_sessions_write_in_passing_is_shut() {
     use std::os::unix::fs::MetadataExt;
     let world = World::new();
     let nest = world.nest();
-    let files = filesystem(&world, &nest);
-    let has = |list: &str, path: &str| files[list].as_array().unwrap().contains(&json!(path));
     let user = std::fs::metadata(&world.home).unwrap().uid();
-    for name in ["claude".to_owned(), format!("claude-{user}")] {
-        for dir in ["/tmp", "/private/tmp"] {
-            let place = format!("{dir}/{name}");
-            assert!(
-                has("denyRead", &place) && has("denyWrite", &place),
-                "{place}"
-            );
+    for (os, named, unnamed) in [
+        (Os::Mac, &["/tmp", "/private/tmp"][..], &[][..]),
+        (Os::Linux, &["/tmp"][..], &["/private/tmp"][..]),
+    ] {
+        let walls = walls(&nest, &NestConfig::default(), &world.paths_of(os));
+        let files = &walls["sandbox"]["filesystem"];
+        let has = |list: &str, path: &str| files[list].as_array().unwrap().contains(&json!(path));
+        for name in ["claude".to_owned(), format!("claude-{user}")] {
+            for dir in named {
+                let place = format!("{dir}/{name}");
+                assert!(
+                    has("denyRead", &place) && has("denyWrite", &place),
+                    "{os:?} {place}"
+                );
+            }
+            for dir in unnamed {
+                let place = format!("{dir}/{name}");
+                assert!(!has("denyRead", &place), "{os:?} {place}");
+            }
         }
     }
+    let files = filesystem(&world, &nest);
+    let has = |list: &str, path: &str| files[list].as_array().unwrap().contains(&json!(path));
     let own = passing(&nest);
     let any = own.with_file_name("envai-*");
     assert!(has("denyRead", any.to_str().unwrap()));

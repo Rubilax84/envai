@@ -19,8 +19,8 @@ pub fn run(app: &App, program: &str) -> Result<()> {
 /// Kept checked and signed, the way `update` installs one, where any
 /// profile takes it from at once.
 fn claude(app: &App, channel: &Channel) -> Result<()> {
-    let installer = app.installer();
-    let version = channel.version(None, installer.releases)?;
+    let installer = app.installer()?;
+    let version = channel.version(None, installer.releases.source)?;
     let bar = InstallBar::default();
     installer
         .keep(&version, &bar)

@@ -306,7 +306,13 @@ fn an_ide_found_as_the_dashboard_opens_is_offered_and_set_up() {
             .join(".vscode/extensions/anthropic.claude-code-1.0.0"),
     )
     .unwrap();
-    let settings = "Library/Application Support/Code/User/settings.json";
+    let settings = desk
+        .world
+        .paths
+        .places
+        .settings
+        .join("Code/User/settings.json");
+    let settings = &desk.world.under_home(&settings);
     let shown = desk.drive(&[Step::Press("i"), Step::Until(settings)]);
     assert!(shows(&shown, "set up VS Code"), "{shown}");
     assert!(
@@ -336,7 +342,10 @@ fn codeglance_at(desk: &Desk, version: &str, next: &str) {
     );
 }
 
-const NEWEST: &str = "Library/Caches/envai/codeglance-newest";
+/// What envai keeps of crates.io's answer.
+fn newest(desk: &Desk) -> String {
+    desk.world.cache("codeglance-newest")
+}
 
 /// What crates.io answered within the day is offered without asking again,
 /// and `p` then `y` installs it as installing it does.
@@ -344,7 +353,7 @@ const NEWEST: &str = "Library/Caches/envai/codeglance-newest";
 fn a_newer_codeglance_is_offered_and_installed_on_a_yes() {
     let desk = Desk::new();
     codeglance_at(&desk, "0.2.5", "0.2.6");
-    desk.world.write(NEWEST, "0.2.6");
+    desk.world.write(&newest(&desk), "0.2.6");
     let shown = desk.drive(&[
         Step::Press("p"),
         Step::Press("y"),
@@ -363,7 +372,7 @@ fn a_newer_codeglance_is_offered_and_installed_on_a_yes() {
     ] {
         assert!(shows(&shown, words), "{words}\n{shown}");
     }
-    assert_eq!(desk.read(NEWEST), "0.2.6", "not asked again");
+    assert_eq!(desk.read(&newest(&desk)), "0.2.6", "not asked again");
 }
 
 /// crates.io out of reach: nothing is offered and nothing is said.
@@ -371,8 +380,12 @@ fn a_newer_codeglance_is_offered_and_installed_on_a_yes() {
 fn a_codeglance_whose_newest_is_unknown_is_offered_nothing() {
     let desk = Desk::new();
     codeglance_at(&desk, "0.2.5", "0.2.6");
-    let shown = desk.drive(&[Step::Until(NEWEST), Step::Press(""), Step::Press("p")]);
-    assert_eq!(desk.read(NEWEST), "", "asked, and no answer kept");
+    let shown = desk.drive(&[
+        Step::Until(&newest(&desk)),
+        Step::Press(""),
+        Step::Press("p"),
+    ]);
+    assert_eq!(desk.read(&newest(&desk)), "", "asked, and no answer kept");
     assert!(!shows(&shown, "upgrade codeglance"), "{shown}");
     assert!(!shows(&shown, "Upgrade codeglance?"), "{shown}");
     assert!(!shown.contains('✗'), "nothing said: {shown}");
@@ -410,7 +423,7 @@ fn a_claude_profiles_week_with_codeglance_is_shown() {
 fn nothing_is_asked_about_a_codeglance_not_installed() {
     let desk = Desk::new();
     let shown = desk.drive(&[Step::Press(""), Step::Press("p")]);
-    assert!(!desk.world.home.join(NEWEST).exists(), "not asked");
+    assert!(!desk.world.home.join(newest(&desk)).exists(), "not asked");
     assert!(!shows(&shown, "Upgrade codeglance?"), "{shown}");
 }
 
@@ -419,7 +432,7 @@ fn nothing_is_asked_about_a_codeglance_not_installed() {
 fn a_silenced_envai_neither_asks_nor_offers_a_newer_codeglance() {
     let desk = Desk::new();
     codeglance_at(&desk, "0.2.5", "0.2.6");
-    desk.world.write(NEWEST, "0.2.6");
+    desk.world.write(&newest(&desk), "0.2.6");
     let shown = desk.drive_with(
         "set env(ENVAI_NO_UPDATE_CHECK) 1",
         &[Step::Press(""), Step::Press("p")],
@@ -439,7 +452,7 @@ fn an_upgrade_is_said_as_it_went() {
         "bin/cargo",
         "#!/bin/sh\necho \"$*\" > \"$HOME/cargo-calls\"\nprintf '#!/bin/sh\\n' > \"$HOME/.cargo/bin/codeglance\"\n",
     );
-    desk.world.write(NEWEST, "0.2.6");
+    desk.world.write(&newest(&desk), "0.2.6");
     let shown = desk.drive(&[
         Step::Press("p"),
         Step::Press("y"),
@@ -454,7 +467,7 @@ fn an_upgrade_is_said_as_it_went() {
         "bin/cargo",
         "#!/bin/sh\necho \"$*\" > \"$HOME/cargo-calls\"\nexit 101\n",
     );
-    failing.world.write(NEWEST, "0.2.6");
+    failing.world.write(&newest(&failing), "0.2.6");
     let shown = failing.drive(&[
         Step::Press("p"),
         Step::Press("y"),

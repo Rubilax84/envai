@@ -10,6 +10,7 @@ use envai::core::doctor::{Examined, Finding, Verdict, examine};
 use envai::core::fsutil::own_dir;
 use envai::core::fsutil::{expand_home, pasteable, tilde};
 use envai::core::nest::{Nest, checked_root};
+use envai::core::os::Os;
 use envai::core::registry::{Record, Registry, RegistryStore};
 use envai::core::shell::{Shell, Terminal};
 use envai::core::typing::{Typing, set_up};
@@ -69,13 +70,14 @@ fn only_a_project_folder_can_be_nested() {
 #[test]
 fn removal_goes_to_the_trash_and_never_over_another() {
     let world = World::new();
-    fs::create_dir_all(world.home.join(".Trash")).unwrap();
-    let first = world.nest().move_to_trash(&world.home).unwrap().unwrap();
-    let second = world.nest().move_to_trash(&world.home).unwrap().unwrap();
+    let first = world.nest().move_to_trash(world.trash()).unwrap().unwrap();
+    let second = world.nest().move_to_trash(world.trash()).unwrap().unwrap();
     assert_ne!(first, second);
     assert!(first.join("home").is_dir() && second.join("home").is_dir());
     assert_eq!(
-        Nest::at(&world.root()).move_to_trash(&world.home).unwrap(),
+        Nest::at(&world.root())
+            .move_to_trash(world.trash())
+            .unwrap(),
         None
     );
 }
@@ -489,13 +491,15 @@ fn the_doctor_tells_well_from_broken() {
     let world = World::new();
     let (nest, mut record) = world.installed("claude");
     let shell = Some(terminal(Shell::Zsh, &world));
+    let mac = world.paths_of(Os::Mac);
     let look = |record: &Record, terminal| {
         examine(&Examined {
             nest: &nest,
             record,
-            paths: &world.paths,
+            paths: &mac,
             terminal,
             sandboxed: false,
+            path: None,
         })
     };
 
@@ -564,6 +568,7 @@ fn parent_skills_stop_at_the_repository_above() {
             paths: &world.paths,
             terminal: None,
             sandboxed: false,
+            path: None,
         })
     };
     assert_eq!(verdict(&look(), "No skills"), Verdict::Attention);
@@ -602,13 +607,15 @@ fn a_place_of_ones_own_is_a_real_folder_that_only_its_owner_enters() {
 fn a_signature_that_cannot_be_checked_is_not_called_broken() {
     let world = World::new();
     let (nest, record) = world.installed("#!/bin/sh\n");
+    let mac = world.paths_of(Os::Mac);
     let look = |sandboxed| {
         examine(&Examined {
             nest: &nest,
             record: &record,
-            paths: &world.paths,
+            paths: &mac,
             terminal: None,
             sandboxed,
+            path: None,
         })
     };
     assert_eq!(verdict(&look(false), "Signed"), Verdict::Broken);

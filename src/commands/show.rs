@@ -12,7 +12,7 @@ use crate::core::account::{self, Account};
 use crate::core::agent::AgentKind;
 use crate::core::claude;
 use crate::core::github::Login as GitHub;
-use crate::core::identity::{Identity, Keychain, Login};
+use crate::core::identity::{Identity, Login, SystemLogins};
 use crate::core::profile::{Kind, Profiles};
 use crate::core::registry::Why;
 use crate::core::release::Version;
@@ -85,7 +85,7 @@ fn is_forbidden(error: &Error) -> bool {
 }
 
 fn identity(app: &App, profile: &Path) -> Identity {
-    claude::identity(profile, app.home(), &Keychain { home: app.home() })
+    claude::identity(profile, app.home(), &SystemLogins::here(app.home()))
 }
 
 pub fn list(app: &App, json: bool) -> Result<()> {

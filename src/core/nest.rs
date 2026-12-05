@@ -2,9 +2,10 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use super::fsutil::{private_dir, to_trash, write_atomic};
+use super::fsutil::{private_dir, write_atomic};
 use super::git;
 use super::paths::Paths;
+use super::trash::Trash;
 
 pub const NEST_DIR: &str = ".envai";
 
@@ -113,7 +114,7 @@ impl Nest {
     }
 
     /// Puts the folder's Claude into the Trash, where it can be found again.
-    pub fn move_to_trash(&self, home: &Path) -> Result<Option<PathBuf>> {
+    pub fn move_to_trash(&self, trash: &Trash) -> Result<Option<PathBuf>> {
         if !self.dir().exists() {
             return Ok(None);
         }
@@ -126,7 +127,7 @@ impl Nest {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        to_trash(&self.dir(), &format!("envai {name}"), home).map(Some)
+        trash.put(&self.dir(), &format!("envai {name}")).map(Some)
     }
 }
 

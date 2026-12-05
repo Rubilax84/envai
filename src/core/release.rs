@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::net;
+use super::platform::Platform;
 
 /// A version that is safe to put into a path or an address.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -170,14 +171,19 @@ pub struct Artifact {
     pub size: u64,
 }
 
-/// Where Claude Code comes from.
+/// Where Claude Code comes from. It hands over what is published as it is:
+/// believing it is `SignedReleases`'s to decide.
 pub trait ReleaseSource {
     fn newest(&self, line: Line) -> Result<Version>;
-    fn artifact(&self, version: &Version) -> Result<Artifact>;
-    fn open(&self, version: &Version) -> Result<Box<dyn Read>>;
+    /// The version's manifest, the checksums of every build.
+    fn manifest(&self, version: &Version) -> Result<String>;
+    /// Its detached signature, armored; `None` where none is published.
+    fn manifest_signature(&self, version: &Version) -> Result<Option<String>>;
+    fn open(&self, version: &Version, platform: Platform) -> Result<Box<dyn Read>>;
 }
 
 const RELEASES: &str = "https://downloads.claude.ai/claude-code-releases";
+const MANIFEST: &str = "manifest.json";
 
 /// The address the official installer downloads from.
 pub struct OfficialReleases {
@@ -203,15 +209,17 @@ impl ReleaseSource for OfficialReleases {
         self.text(line.path())?.trim().parse()
     }
 
-    fn artifact(&self, version: &Version) -> Result<Artifact> {
-        parse_manifest(
-            &self.text(&format!("{version}/manifest.json"))?,
-            platform()?,
-        )
+    fn manifest(&self, version: &Version) -> Result<String> {
+        self.text(&format!("{version}/{MANIFEST}"))
     }
 
-    fn open(&self, version: &Version) -> Result<Box<dyn Read>> {
-        let address = format!("{RELEASES}/{version}/{}/claude", platform()?);
+    fn manifest_signature(&self, version: &Version) -> Result<Option<String>> {
+        let address = format!("{RELEASES}/{version}/{MANIFEST}.sig");
+        net::text_if_there(&self.agent, &address)
+    }
+
+    fn open(&self, version: &Version, platform: Platform) -> Result<Box<dyn Read>> {
+        let address = format!("{RELEASES}/{version}/{}/claude", platform.name());
         let response = self
             .agent
             .get(&address)
@@ -236,12 +244,4 @@ pub fn parse_manifest(json: &str, platform: &str) -> Result<Artifact> {
         sha256: sha256.into(),
         size,
     })
-}
-
-fn platform() -> Result<&'static str> {
-    match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64") => Ok("darwin-arm64"),
-        ("macos", "x86_64") => Ok("darwin-x64"),
-        (os, arch) => bail!("envai runs on macOS, not on {os} {arch}"),
-    }
 }

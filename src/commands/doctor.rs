@@ -62,6 +62,7 @@ pub fn whole(app: &App, nest: &Nest) -> Result<()> {
         paths: &app.paths,
         terminal: app.terminal(),
         sandboxed: std::env::var_os(SANDBOX_VAR).is_some(),
+        path: std::env::var_os("PATH"),
     });
     findings.extend(code_map(app, &nest.profile(), &name));
     println!("{}", report::heading(&name, nest, app.home()));

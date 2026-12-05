@@ -1,6 +1,6 @@
 use std::time::{Duration, SystemTime};
 
-use envai::core::utc::parse;
+use envai::core::utc::{parse, written};
 
 fn at(millis: u64) -> Option<SystemTime> {
     Some(SystemTime::UNIX_EPOCH + Duration::from_millis(millis))
@@ -86,4 +86,22 @@ fn a_start_as_ps_tells_it_is_read() {
     ] {
         assert_eq!(parse_ps(not), None, "{not}");
     }
+}
+
+/// Written back to the second, as a moment without a zone is written; the
+/// last day of a leap year and the first of the next both land right.
+#[test]
+fn a_moment_is_written_as_it_is_read() {
+    let back = |text: &str| written(parse(&format!("{text}Z")).unwrap());
+    for text in [
+        "1970-01-01T00:00:00",
+        "2024-02-29T23:59:59",
+        "2024-12-31T12:30:05",
+        "2025-01-01T00:00:00",
+        "2026-12-06T15:15:48",
+    ] {
+        assert_eq!(back(text), text);
+    }
+    let before = SystemTime::UNIX_EPOCH - Duration::from_secs(1);
+    assert_eq!(written(before), "1970-01-01T00:00:00");
 }

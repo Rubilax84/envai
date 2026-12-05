@@ -10,7 +10,9 @@ use sha2::{Digest, Sha256};
 
 use super::fsutil::{private_dir, temp_sibling};
 use super::nest::Nest;
-use super::release::{Artifact, ReleaseSource, Version};
+use super::os::Os;
+use super::release::{Artifact, Version};
+use super::signed::SignedReleases;
 
 /// Enough of a file's identity to notice that somebody replaced it without
 /// reading 400 MB on every launch. A change of content moves `ctime`, which
@@ -77,6 +79,26 @@ impl SignatureCheck for AnthropicSignature {
     }
 }
 
+/// On Linux Anthropic signs no binary, only the manifest of a release, so
+/// there is nothing to check here: the checksum the binary was matched to
+/// came from a manifest whose signature held, and a version without one is
+/// never installed on Linux.
+pub struct VouchedByManifest;
+
+impl SignatureCheck for VouchedByManifest {
+    fn check(&self, _: &Path) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// What checks a binary's own signature on `os`.
+pub fn binary_signature(os: Os) -> &'static dyn SignatureCheck {
+    match os {
+        Os::Mac => &AnthropicSignature,
+        Os::Linux => &VouchedByManifest,
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
     Cache,
@@ -94,15 +116,16 @@ pub struct Quiet;
 impl InstallProgress for Quiet {}
 
 pub struct Installer<'a> {
-    pub releases: &'a dyn ReleaseSource,
+    pub releases: SignedReleases<'a>,
     pub signature: &'a dyn SignatureCheck,
     pub cache_dir: PathBuf,
     pub official_versions: PathBuf,
 }
 
 impl Installer<'_> {
-    /// Puts the version into the nest. The copy is an APFS clone, so a tenth
-    /// folder with the same version takes no more disk than the first.
+    /// Puts the version into the nest. The copy is a clone where the disk
+    /// can make one (APFS, Btrfs, XFS), so a tenth folder with the same
+    /// version takes no more disk than the first.
     pub fn install(
         &self,
         nest: &Nest,

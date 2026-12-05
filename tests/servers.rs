@@ -147,7 +147,7 @@ fn what_the_person_asked_comes_after_the_servers() {
         &world.paths,
         nest.root(),
         &args(&["hello"]),
-        env(&[]),
+        env(&[("PATH", &world.sandbox_path())]),
     );
     let launch = launch.unwrap();
     let sent: Vec<_> = launch

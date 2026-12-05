@@ -405,7 +405,6 @@ struct Cli {
 impl Cli {
     fn new() -> Self {
         let world = World::new();
-        fs::create_dir_all(world.home.join(".Trash")).unwrap();
         let codex = world.write("usual/codex", FAKE_CODEX);
         fs::set_permissions(codex, fs::Permissions::from_mode(0o755)).unwrap();
         world.write(".codex-work/config.toml", "");

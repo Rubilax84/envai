@@ -165,7 +165,7 @@ fn each_tool_is_run_with_its_own_words() {
     Removal::Homebrew {
         formula: "codeglance".into(),
     }
-    .run(path, home)
+    .run(path, home, world.trash())
     .unwrap();
     assert_eq!(
         said(&world),
@@ -175,21 +175,21 @@ fn each_tool_is_run_with_its_own_words() {
     Removal::HomebrewCask {
         cask: "codex".into(),
     }
-    .run(tool(&world, "brew", 0), home)
+    .run(tool(&world, "brew", 0), home, world.trash())
     .unwrap();
     assert_eq!(said(&world), "brew uninstall --cask codex [1]\n");
     let path = tool(&world, "npm", 0);
     Removal::Npm {
         package: "@openai/codex".into(),
     }
-    .run(path, home)
+    .run(path, home, world.trash())
     .unwrap();
     assert_eq!(said(&world), "npm uninstall -g @openai/codex []\n");
     let path = tool(&world, "cargo", 0);
     Removal::Cargo {
         name: "codeglance".into(),
     }
-    .run(path, home)
+    .run(path, home, world.trash())
     .unwrap();
     assert_eq!(said(&world), "cargo uninstall codeglance []\n");
 }
@@ -208,7 +208,7 @@ fn cargo_is_found_where_it_puts_itself() {
     Removal::Cargo {
         name: "codeglance".into(),
     }
-    .run(None, &world.home)
+    .run(None, &world.home, world.trash())
     .unwrap();
     assert_eq!(said(&world), "cargo uninstall codeglance\n");
 }
@@ -221,13 +221,13 @@ fn a_tool_that_fails_or_is_missing_says_what_could_not_run() {
     let failed = Removal::Npm {
         package: "tool".into(),
     }
-    .run(path.clone(), home)
+    .run(path.clone(), home, world.trash())
     .unwrap_err();
     assert_eq!(failed.to_string(), "npm uninstall -g tool did not finish");
     let missing = Removal::Homebrew {
         formula: "codeglance".into(),
     }
-    .run(path, home)
+    .run(path, home, world.trash())
     .unwrap_err();
     assert_eq!(
         missing.to_string(),
@@ -242,7 +242,7 @@ fn a_name_that_reads_as_an_option_is_refused_before_anything_runs() {
     let refused = Removal::Npm {
         package: "-g".into(),
     }
-    .run(path, &world.home)
+    .run(path, &world.home, world.trash())
     .unwrap_err();
     assert_eq!(refused.to_string(), "-g does not read as a program's name");
     assert_eq!(said(&world), "", "npm never ran");
@@ -253,12 +253,16 @@ fn a_lone_program_goes_to_the_trash_under_a_free_name() {
     let world = World::new();
     let home = &world.home;
     let first = program(&world, ".local/bin/agy");
-    Removal::Trash(first.clone()).run(None, home).unwrap();
+    Removal::Trash(first.clone())
+        .run(None, home, world.trash())
+        .unwrap();
     assert!(!first.exists());
-    assert!(home.join(".Trash/agy").exists());
+    assert!(world.trashed("agy").exists());
     let second = program(&world, ".local/bin/agy");
-    Removal::Trash(second.clone()).run(None, home).unwrap();
-    assert!(home.join(".Trash/agy 2").exists(), "the first one kept");
+    Removal::Trash(second.clone())
+        .run(None, home, world.trash())
+        .unwrap();
+    assert!(world.trashed("agy 2").exists(), "the first one kept");
 }
 
 #[test]
@@ -266,7 +270,7 @@ fn a_program_that_cannot_be_moved_is_said() {
     let world = World::new();
     let gone = world.home.join(".local/bin/agy");
     let failed = Removal::Trash(gone.clone())
-        .run(None, &world.home)
+        .run(None, &world.home, world.trash())
         .unwrap_err();
     assert_eq!(
         failed.to_string(),

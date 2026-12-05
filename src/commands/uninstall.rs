@@ -56,7 +56,7 @@ fn claude(app: &App, version: &Version, yes: bool) -> Result<()> {
         println!("{NOTHING}");
         return Ok(());
     }
-    app.installer().forget(version);
+    app.installer()?.forget(version);
     if kept.exists() {
         bail!(
             "Claude {version} could not be deleted: {}",
@@ -85,7 +85,7 @@ fn tool(app: &App, tool: Tool, yes: bool) -> Result<()> {
         println!("{NOTHING}");
         return Ok(());
     }
-    removal.run(path.clone(), home)?;
+    removal.run(path.clone(), home, &app.paths.places.trash)?;
     match tool.found(path, home) {
         Some(other) if other != found => {
             println!(
