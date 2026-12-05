@@ -24,7 +24,7 @@ pub struct Finding {
 }
 
 impl Finding {
-    fn new(verdict: Verdict, title: &str, detail: impl Into<String>) -> Self {
+    pub fn new(verdict: Verdict, title: &str, detail: impl Into<String>) -> Self {
         Self {
             verdict,
             title: title.into(),

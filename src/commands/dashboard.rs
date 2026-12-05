@@ -10,12 +10,14 @@ use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
 use super::app::App;
+use super::codeglance_weeks::Weeks;
 use super::deadlines::Deadlines;
 use super::{
-    InitArgs, codeglance, config, doctor, group, ide, init, login, outside, profile, remove,
-    run as launch, show, update, upgrade,
+    InitArgs, codeglance, codeglance_newer, config, doctor, group, ide, init, login, outside,
+    profile, remove, run as launch, show, update, upgrade,
 };
 use crate::core::agent::AgentKind;
+use crate::core::codeglance::version as codeglance_version;
 use crate::core::config::{Key, NestConfig};
 use crate::core::installed::Installed;
 use crate::core::nest::Nest;
@@ -37,14 +39,19 @@ pub fn run(app: &App) -> Result<()> {
     let mut board = Dashboard::new(profiles.list, here, app.home());
     palette::current();
     board.seen.newer = upgrade::known(app);
-    look_around(app, &mut board.seen, &board.rows.profiles);
+    board.seen.codeglance_newest = codeglance_newer::known(app);
+    let weeks = Weeks::start();
+    look_around(app, &mut board.seen, &board.rows.profiles, &weeks);
     board.rows.offered = AgentKind::ALL.to_vec();
     let newer = upgrade::watch(app);
+    let codeglance_newer = codeglance_newer::watch(app);
     let mut installed = upgrade::this_one();
     let mut deadlines = Deadlines::start();
     let mut terminal = ratatui::init();
     let watch = Watch {
         newer: &newer,
+        codeglance_newer: &codeglance_newer,
+        weeks: &weeks,
         installed: installed.as_mut(),
         deadlines: &mut deadlines,
     };
@@ -66,8 +73,31 @@ fn look(app: &App) -> Result<(Profiles, Here)> {
 /// What changes under the dashboard while it is open.
 struct Watch<'a> {
     newer: &'a Receiver<Version>,
+    codeglance_newer: &'a Receiver<Version>,
+    weeks: &'a Weeks,
     installed: Option<&'a mut Installed>,
     deadlines: &'a mut Deadlines,
+}
+
+impl Watch<'_> {
+    /// What was found out beside the screen since the last look.
+    fn hand_in(&mut self, app: &App, seen: &mut Seen, profiles: &[Profile]) {
+        if let Ok(version) = self.newer.try_recv() {
+            seen.newer = Some(version);
+        }
+        if let Ok(version) = self.codeglance_newer.try_recv() {
+            seen.codeglance_newest = Some(version);
+        }
+        if self.deadlines.is_due() {
+            self.deadlines.ask(app, profiles);
+        }
+        for (home, ends) in self.deadlines.done() {
+            seen.learn(home, ends);
+        }
+        for (home, week) in self.weeks.done() {
+            seen.count(home, week);
+        }
+    }
 }
 
 fn session(
@@ -78,15 +108,7 @@ fn session(
 ) -> Result<()> {
     let mut looked: Option<Instant> = None;
     loop {
-        if let Ok(version) = watch.newer.try_recv() {
-            board.seen.newer = Some(version);
-        }
-        if watch.deadlines.is_due() {
-            watch.deadlines.ask(app, &board.rows.profiles);
-        }
-        for (home, ends) in watch.deadlines.done() {
-            board.seen.learn(home, ends);
-        }
+        watch.hand_in(app, &mut board.seen, &board.rows.profiles);
         let stale = looked.is_none_or(|at| at.elapsed() >= LOOK);
         if let Some(dir) = board.board_due(stale) {
             board.show_board(read_board(app, &dir));
@@ -115,7 +137,7 @@ fn session(
             watch.deadlines.ask(app, &profiles.list);
         }
         board.rows.reload(profiles.list, here);
-        look_around(app, &mut board.seen, &board.rows.profiles);
+        look_around(app, &mut board.seen, &board.rows.profiles, watch.weeks);
         looked = None;
         board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
@@ -154,10 +176,11 @@ fn takes_terminal(action: &Action) -> bool {
 }
 
 /// What only an action changes: looked at when the dashboard opens and
-/// after each action, never on the clock.
-fn look_around(app: &App, seen: &mut Seen, profiles: &[Profile]) {
+/// after each action, never on the clock. The weeks are counted beside it.
+fn look_around(app: &App, seen: &mut Seen, profiles: &[Profile], weeks: &Weeks) {
     seen.ides = ide::lacking(app);
     seen.codeglance = glance(app, profiles);
+    weeks.ask(app, profiles, &seen.codeglance);
     seen.missing = missing(app.home());
 }
 
@@ -176,8 +199,10 @@ fn glance(app: &App, profiles: &[Profile]) -> Glance {
     let on = profiles
         .iter()
         .filter(|profile| codeglance::is_on(profile, app.home()));
+    let program = codeglance::program(app);
     Glance {
-        installed: codeglance::program(app).is_some(),
+        installed: program.is_some(),
+        version: program.and_then(|program| codeglance_version(&program)),
         on: on.map(|profile| profile.home.clone()).collect(),
     }
 }
@@ -300,29 +325,29 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         }
         Action::InstallAgent(kind) => {
             let agent = kind.agent();
-            if let Err(error) = agent.getting().run(std::env::var_os("PATH"), app.home()) {
-                wait_for_enter()?;
-                return Err(error);
-            }
+            seen_through(agent.getting().run(std::env::var_os("PATH"), app.home()))?;
             Ok(format!(
                 "{} is installed. Press enter to start it",
                 agent.title()
             ))
         }
         Action::InstallCodeglance(asked) => {
-            let installed = match codeglance::install(app) {
-                Ok(installed) => installed,
-                Err(error) => {
-                    wait_for_enter()?;
-                    return Err(error);
-                }
-            };
+            let installed = seen_through(codeglance::install(app))?;
             match asked {
                 Some(home) => codeglance::switch(app, home, true),
                 None => Ok(installed),
             }
         }
+        Action::UpgradeCodeglance => seen_through(codeglance::upgrade(app)),
     }
+}
+
+/// An installer's failure stays on the screen until the person has read it.
+fn seen_through<T>(outcome: Result<T>) -> Result<T> {
+    if outcome.is_err() {
+        wait_for_enter()?;
+    }
+    outcome
 }
 
 fn name(app: &App, home: &Path) -> Result<String> {
@@ -374,6 +399,7 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
             launch::session(app, &nest, cwd, &args)?;
         }
         None => {
+            launch::before_usual(app);
             let mut claude = launch::usual(folder);
             claude.args(args).status().context("cannot start Claude")?;
         }

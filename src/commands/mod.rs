@@ -1,5 +1,7 @@
 mod app;
 mod codeglance;
+mod codeglance_newer;
+mod codeglance_weeks;
 mod complete;
 mod config;
 mod dashboard;

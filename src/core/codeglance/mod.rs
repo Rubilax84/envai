@@ -3,15 +3,22 @@
 //! the agents working in one folder share. envai finds it, tells a profile's
 //! agent to start it as an MCP server, and for Claude adds its hook too.
 
+pub mod checkup;
+pub mod crates;
 pub mod hooks;
+pub mod week;
 
 use std::ffi::OsString;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
 
+use crate::core::newest::{Known, version_said};
+use crate::core::paths::Paths;
 use crate::core::programs::{self, Getting};
+use crate::core::release::Version;
 use crate::core::text::printable_lines;
 
 /// The program, and the name its MCP server is listed under.
@@ -29,10 +36,45 @@ pub const GETTING: Getting = Getting {
 };
 /// The name envai reads the board under.
 pub const READER: &str = "envai";
+/// Where codeglance is told which search model to use instead of its own.
+pub const MODEL_VAR: &str = "CODEGLANCE_MODEL";
+/// Where it looks for its search model when told nothing, under the home.
+const MODELS: &str = ".cache/codeglance/coreml";
+/// What a search model is kept as.
+const MODEL_KIND: &str = "mlpackage";
 
 /// The program on `path` (the `PATH` variable), or where cargo installs it.
 pub fn program(path: Option<OsString>, home: &Path) -> Option<PathBuf> {
     programs::find(NAME, path, &GETTING.also(home))
+}
+
+/// The version the program says it is, if it answers as codeglance does.
+pub fn version(program: &Path) -> Option<Version> {
+    version_said(program, NAME).ok().flatten()
+}
+
+/// What was found out about the newest codeglance, beside envai's own.
+pub fn known(paths: &Paths) -> Known {
+    Known::at(paths.cache_dir.join("codeglance-newest"))
+}
+
+/// Its search model, or where it looked for one: the one `named` (what
+/// [`MODEL_VAR`] says), else one in its own folder under `home`.
+pub fn model(named: Option<OsString>, home: &Path) -> Result<PathBuf, PathBuf> {
+    if let Some(named) = named.filter(|named| !named.is_empty()) {
+        let named = PathBuf::from(named);
+        return if named.exists() {
+            Ok(named)
+        } else {
+            Err(named)
+        };
+    }
+    let dir = home.join(MODELS);
+    let entries = fs::read_dir(&dir).into_iter().flatten().flatten();
+    let found = entries
+        .map(|entry| entry.path())
+        .find(|path| path.extension().is_some_and(|kind| kind == MODEL_KIND));
+    found.ok_or(dir)
 }
 
 /// What starts its MCP server.

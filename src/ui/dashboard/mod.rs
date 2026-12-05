@@ -4,6 +4,7 @@ mod absent;
 mod board;
 mod details;
 mod dialog;
+mod glance;
 mod groups;
 mod keys;
 mod offer;
@@ -22,6 +23,7 @@ use std::path::{Path, PathBuf};
 use crate::core::agent::AgentKind;
 use crate::core::folders::Folders;
 use crate::core::profile::Profile;
+use crate::core::release::Version;
 use crate::core::talks::Talk;
 use crate::ui::listing::Starts;
 pub use board::Board;
@@ -107,16 +109,21 @@ pub enum Action {
     Codeglance(PathBuf, bool),
     /// codeglance installed, then on for the profile, where one asked.
     InstallCodeglance(Option<PathBuf>),
+    /// The newest codeglance installed in place of the one there.
+    UpgradeCodeglance,
     /// The agent's own command installed.
     InstallAgent(AgentKind),
     /// An agent installed and never started, started where the person is.
     FirstStart(AgentKind),
 }
 
-/// Whether codeglance is installed, and which profiles' agents start it.
+/// Whether codeglance is installed, which version, and which profiles'
+/// agents start it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Glance {
     pub installed: bool,
+    /// What the installed one says it is, where it says.
+    pub version: Option<Version>,
     pub on: BTreeSet<PathBuf>,
 }
 

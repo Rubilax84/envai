@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use envai::core::account::{self, Account};
 use envai::core::agent::AgentKind;
+use envai::core::codeglance::week::Week;
 use envai::core::config::NestConfig;
 use envai::core::identity::{Identity, Login};
 use envai::core::install::{Installed, Stamp};
@@ -1840,6 +1841,7 @@ fn once_installed_a_switches_it_and_t_opens_the_board() {
         board.seen.codeglance = Glance {
             installed: true,
             on: on_for.iter().map(|name| home(name)).collect(),
+            ..Glance::default()
         };
         board
     };
@@ -1897,6 +1899,7 @@ fn every_profile_says_whether_its_agent_has_codeglance() {
     board.seen.codeglance = Glance {
         installed: true,
         on: [home("main")].into(),
+        ..Glance::default()
     };
     assert!(screen(&board, 120, 40).contains("codeglance, on"));
     board.rows.selected = 1;
@@ -2158,5 +2161,119 @@ fn after_its_first_start_an_agent_is_selected_on_its_new_profile() {
         gone.rows.selected,
         gone.rows.profiles.len() - 1,
         "no row left: the last one"
+    );
+}
+
+/// codeglance installed at `installed`, `newest` the newest out.
+fn glancing(installed: Option<&str>, newest: Option<&str>) -> Dashboard {
+    let mut board = on("work");
+    board.seen.codeglance = Glance {
+        installed: true,
+        version: installed.map(|v| v.parse().unwrap()),
+        on: [home("main")].into(),
+    };
+    board.seen.codeglance_newest = newest.map(|v| v.parse().unwrap());
+    board
+}
+
+#[test]
+fn a_newer_codeglance_is_offered_under_p_and_installed_on_a_yes() {
+    for width in [120, 60] {
+        let shown = screen(&glancing(Some("0.2.5"), Some("0.2.6")), width, 30);
+        let envai = line_of(&shown, "p upgrade codeglance");
+        assert!(
+            envai.starts_with(" envai "),
+            "first on envai's own line: {shown}"
+        );
+    }
+    let mut board = glancing(Some("0.2.5"), Some("0.2.6"));
+    assert_eq!(board.press(Char('p')), None);
+    assert_eq!(
+        board.mode,
+        Mode::Offer(Offer::Upgrade {
+            from: "0.2.5".parse().unwrap(),
+            to: "0.2.6".parse().unwrap()
+        })
+    );
+    let shown = screen(&board, 100, 30);
+    for part in [
+        "Upgrade codeglance?",
+        "codeglance 0.2.6 is out; this Mac has 0.2.5.",
+        "It runs: cargo install --locked codeglance",
+        "y install",
+    ] {
+        assert!(shown.contains(part), "{part}\n{shown}");
+    }
+    assert_eq!(board.press(Char('y')), Some(Action::UpgradeCodeglance));
+    assert_eq!(board.mode, Mode::Browse);
+    let mut cancelled = glancing(Some("0.2.5"), Some("0.2.6"));
+    cancelled.press(Char('p'));
+    assert_eq!(cancelled.press(Char('n')), None);
+    assert_eq!(cancelled.mode, Mode::Browse);
+}
+
+#[test]
+fn no_codeglance_upgrade_is_offered_unless_one_newer_than_the_installed_is_out() {
+    for (installed, newest) in [
+        (Some("0.2.6"), Some("0.2.6")),
+        (Some("0.2.7"), Some("0.2.6")),
+        (Some("0.2.6"), None),
+        (None, Some("0.2.6")),
+        (None, None),
+    ] {
+        let mut board = glancing(installed, newest);
+        let shown = screen(&board, 120, 30);
+        assert!(
+            !shown.contains("upgrade codeglance"),
+            "{installed:?} {newest:?}\n{shown}"
+        );
+        assert_eq!(board.press(Char('p')), None);
+        assert_eq!(board.mode, Mode::Browse, "{installed:?} {newest:?}");
+        assert_eq!(board.message, None);
+    }
+}
+
+#[test]
+fn a_claude_profiles_week_with_codeglance_is_said_in_its_details() {
+    let week = |lookups, whole_file_reads| Week {
+        lookups,
+        whole_file_reads,
+    };
+    let mut board = glancing(Some("0.2.6"), None);
+    board.rows.selected = 0;
+    board.seen.count(home("main"), Some(week(370, 48)));
+    let shown = screen(&board, 120, 40);
+    assert!(
+        shown.contains("This week: 370 lookups, 48 files read whole"),
+        "{shown}"
+    );
+    let week_line = line_of(&shown, "This week");
+    assert!(
+        !week_line.contains("Code map") && line_of(&shown, "Code map").contains("codeglance, on"),
+        "under the state, its label said once: {shown}"
+    );
+    board.seen.count(home("main"), Some(week(1, 1)));
+    let shown = screen(&board, 120, 40);
+    assert!(
+        shown.contains("This week: 1 lookup, 1 file read whole"),
+        "{shown}"
+    );
+    board.seen.count(home("main"), None);
+    assert!(
+        !screen(&board, 120, 40).contains("This week"),
+        "no longer counted"
+    );
+    board.seen.count(home("main"), Some(week(370, 48)));
+    board.seen.codeglance.on.clear();
+    let shown = screen(&board, 120, 40);
+    assert!(
+        shown.contains("codeglance, off") && !shown.contains("This week"),
+        "turned off since: {shown}"
+    );
+    let mut other = glancing(Some("0.2.6"), None);
+    other.seen.count(home("main"), Some(week(370, 48)));
+    assert!(
+        !screen(&other, 120, 40).contains("This week"),
+        "another profile's"
     );
 }

@@ -1,0 +1,39 @@
+//! What the details say of codeglance for a profile: whether its agent has
+//! it, and what that agent looked up through it this week.
+
+use ratatui::style::Stylize;
+use ratatui::text::Span;
+
+use super::Seen;
+use super::view::moss;
+use crate::core::codeglance::week::Week;
+use crate::core::profile::Profile;
+
+/// The state, then the week where it was counted.
+pub(super) fn code_map(seen: &Seen, profile: &Profile) -> Vec<Span<'static>> {
+    let state = match (
+        seen.codeglance.installed,
+        seen.codeglance.on.contains(&profile.home),
+    ) {
+        (false, _) => "codeglance is not installed".dim(),
+        (true, true) => "codeglance, on".fg(moss()),
+        (true, false) => Span::raw("codeglance, off"),
+    };
+    let week = seen.week(profile).map(|week| said(week).dim());
+    std::iter::once(state).chain(week).collect()
+}
+
+fn said(week: &Week) -> String {
+    format!(
+        "This week: {}, {} read whole",
+        counted(week.lookups, "lookup"),
+        counted(week.whole_file_reads, "file")
+    )
+}
+
+fn counted(count: u64, thing: &str) -> String {
+    match count {
+        1 => format!("1 {thing}"),
+        count => format!("{count} {thing}s"),
+    }
+}

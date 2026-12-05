@@ -50,6 +50,11 @@ impl Desk {
     /// Runs the dashboard through the steps, then `q`, and returns what the
     /// terminal showed, without its escapes and spaces.
     fn drive(&self, steps: &[Step]) -> String {
+        self.drive_with("", steps)
+    }
+
+    /// As `drive`, the dashboard started with `env`, Tcl lines setting it.
+    fn drive_with(&self, env: &str, steps: &[Step]) -> String {
         let home = &self.world.home;
         let log = home.join("screen.log");
         let mut script = format!(
@@ -60,6 +65,7 @@ set env(PATH) {{{home}/bin:/usr/bin:/bin}}
 set env(TERM) xterm-256color
 set env(ENVAI_KEEP_SHELL) 1
 set env(HTTPS_PROXY) http://127.0.0.1:9
+{env}
 cd {{{app}}}
 set stty_init "rows 40 columns 130"
 proc until {{file}} {{
@@ -313,4 +319,149 @@ fn an_ide_found_as_the_dashboard_opens_is_offered_and_set_up() {
         "{}",
         desk.read(settings)
     );
+}
+
+/// A codeglance that says it is `version`, and a `cargo install` that puts
+/// one in its place saying it is `next`.
+fn codeglance_at(desk: &Desk, version: &str, next: &str) {
+    let says = |version: &str| format!("#!/bin/sh\necho codeglance {version}\n");
+    desk.program(".cargo/bin/codeglance", &says(version));
+    desk.program(
+        "bin/cargo",
+        &format!(
+            "#!/bin/sh\necho \"$*\" > \"$HOME/cargo-calls\"\n\
+             printf '{}' > \"$HOME/.cargo/bin/codeglance\"\n",
+            says(next).replace('\n', "\\n")
+        ),
+    );
+}
+
+const NEWEST: &str = "Library/Caches/envai/codeglance-newest";
+
+/// What crates.io answered within the day is offered without asking again,
+/// and `p` then `y` installs it as installing it does.
+#[test]
+fn a_newer_codeglance_is_offered_and_installed_on_a_yes() {
+    let desk = Desk::new();
+    codeglance_at(&desk, "0.2.5", "0.2.6");
+    desk.world.write(NEWEST, "0.2.6");
+    let shown = desk.drive(&[
+        Step::Press("p"),
+        Step::Press("y"),
+        Step::Until("cargo-calls"),
+        Step::Press(""),
+    ]);
+    assert_eq!(
+        desk.read("cargo-calls").trim(),
+        "install --locked codeglance"
+    );
+    for words in [
+        "upgrade codeglance",
+        "Upgrade codeglance?",
+        "codeglance 0.2.6 is out; this Mac has 0.2.5.",
+        "codeglance 0.2.6 is installed",
+    ] {
+        assert!(shows(&shown, words), "{words}\n{shown}");
+    }
+    assert_eq!(desk.read(NEWEST), "0.2.6", "not asked again");
+}
+
+/// crates.io out of reach: nothing is offered and nothing is said.
+#[test]
+fn a_codeglance_whose_newest_is_unknown_is_offered_nothing() {
+    let desk = Desk::new();
+    codeglance_at(&desk, "0.2.5", "0.2.6");
+    let shown = desk.drive(&[Step::Until(NEWEST), Step::Press(""), Step::Press("p")]);
+    assert_eq!(desk.read(NEWEST), "", "asked, and no answer kept");
+    assert!(!shows(&shown, "upgrade codeglance"), "{shown}");
+    assert!(!shows(&shown, "Upgrade codeglance?"), "{shown}");
+    assert!(!shown.contains('✗'), "nothing said: {shown}");
+    assert_eq!(desk.read("cargo-calls"), "");
+}
+
+/// The usual Claude has codeglance: its week is counted beside the screen
+/// and said in its details.
+#[test]
+fn a_claude_profiles_week_with_codeglance_is_shown() {
+    let desk = Desk::new();
+    desk.world.write(".claude/settings.json", "{}");
+    desk.world
+        .write(".claude.json", r#"{"mcpServers": {"codeglance": {}}}"#);
+    desk.program(
+        ".cargo/bin/codeglance",
+        "#!/bin/sh\ncase \"$1\" in\n  stats) echo \"$*\" > \"$HOME/stats-asked\"\n\
+         echo '{\"codeglance_calls\": 370, \"whole_file_reads\": 48}' ;;\n\
+         --version) echo codeglance 0.2.6 ;;\nesac\n",
+    );
+    let shown = desk.drive(&[Step::Until("stats-asked"), Step::Press("")]);
+    assert_eq!(
+        desk.read("stats-asked").trim(),
+        format!(
+            "stats --config-dir {} --days 7 --json",
+            desk.world.home.join(".claude").display()
+        )
+    );
+    // The cells that did not change are skipped: "read" shares its "a".
+    assert!(shows(&shown, "This week: 370 lookups, 48 files"), "{shown}");
+}
+
+/// Nothing is asked of crates.io for a codeglance that is not there.
+#[test]
+fn nothing_is_asked_about_a_codeglance_not_installed() {
+    let desk = Desk::new();
+    let shown = desk.drive(&[Step::Press(""), Step::Press("p")]);
+    assert!(!desk.world.home.join(NEWEST).exists(), "not asked");
+    assert!(!shows(&shown, "Upgrade codeglance?"), "{shown}");
+}
+
+/// Told not to ask, envai neither asks nor offers what it learnt before.
+#[test]
+fn a_silenced_envai_neither_asks_nor_offers_a_newer_codeglance() {
+    let desk = Desk::new();
+    codeglance_at(&desk, "0.2.5", "0.2.6");
+    desk.world.write(NEWEST, "0.2.6");
+    let shown = desk.drive_with(
+        "set env(ENVAI_NO_UPDATE_CHECK) 1",
+        &[Step::Press(""), Step::Press("p")],
+    );
+    assert!(!shows(&shown, "upgrade codeglance"), "{shown}");
+    assert!(!shows(&shown, "Upgrade codeglance?"), "{shown}");
+    assert_eq!(desk.read("cargo-calls"), "");
+}
+
+/// A newer codeglance that installs but does not say its version is still
+/// said to be installed; a failed install waits for Enter, as installing does.
+#[test]
+fn an_upgrade_is_said_as_it_went() {
+    let desk = Desk::new();
+    codeglance_at(&desk, "0.2.5", "0.2.6");
+    desk.program(
+        "bin/cargo",
+        "#!/bin/sh\necho \"$*\" > \"$HOME/cargo-calls\"\nprintf '#!/bin/sh\\n' > \"$HOME/.cargo/bin/codeglance\"\n",
+    );
+    desk.world.write(NEWEST, "0.2.6");
+    let shown = desk.drive(&[
+        Step::Press("p"),
+        Step::Press("y"),
+        Step::Until("cargo-calls"),
+        Step::Press(""),
+    ]);
+    assert!(shows(&shown, "codeglance is installed"), "{shown}");
+
+    let failing = Desk::new();
+    codeglance_at(&failing, "0.2.5", "0.2.6");
+    failing.program(
+        "bin/cargo",
+        "#!/bin/sh\necho \"$*\" > \"$HOME/cargo-calls\"\nexit 101\n",
+    );
+    failing.world.write(NEWEST, "0.2.6");
+    let shown = failing.drive(&[
+        Step::Press("p"),
+        Step::Press("y"),
+        Step::Shows("Press Enter to go back"),
+        Step::Press("\\r"),
+        Step::Press(""),
+    ]);
+    assert!(shown.contains('✗'), "the failure is said: {shown}");
+    assert!(!shows(&shown, "codeglance is installed"), "{shown}");
 }

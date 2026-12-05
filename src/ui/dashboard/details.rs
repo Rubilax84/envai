@@ -8,6 +8,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Paragraph, Wrap};
 
 use super::Dashboard;
+use super::glance;
 use super::view::{badge, clay, moss, straw};
 use crate::core::fsutil::tilde;
 use crate::core::identity::Login;
@@ -107,7 +108,10 @@ impl Dashboard {
             lines.extend(fact("Company", Span::raw(company)));
         }
         lines.extend(fact("Home", Span::raw(tilde(&profile.home, &self.home))));
-        lines.extend(fact("Code map", self.codeglance_state(profile)));
+        let code_map = glance::code_map(&self.seen, profile).into_iter();
+        for (n, said) in code_map.enumerate() {
+            lines.extend(fact(if n == 0 { "Code map" } else { "" }, said));
+        }
         let agent = profile.agent.agent();
         if profile.kind == Kind::Usual {
             lines.extend(fact("", report::usual(agent.title()).dim()));
@@ -129,17 +133,6 @@ impl Dashboard {
         }
         lines.extend(means.into_iter().flatten());
         lines
-    }
-
-    fn codeglance_state(&self, profile: &Profile) -> Span<'static> {
-        match (
-            self.seen.codeglance.installed,
-            self.seen.codeglance.on.contains(&profile.home),
-        ) {
-            (false, _) => "codeglance is not installed".dim(),
-            (true, true) => "codeglance, on".fg(moss()),
-            (true, false) => Span::raw("codeglance, off"),
-        }
     }
 
     fn places(&self, profile: &Profile, colour: Color) -> Vec<Line<'static>> {

@@ -228,6 +228,16 @@ permissions and a link to it stay. `off` takes all of it out and leaves the
 rest as it was. `t` in the dashboard shows the board of the folder
 you are in.
 
+The details of a Claude profile whose agent has codeglance say what it looked
+up through it this week and how many files it still read whole, counted by
+`codeglance stats` when the dashboard opens and after each action. When
+crates.io has a newer codeglance than the one installed, `p` in the dashboard
+offers it and installs it the same way, with `cargo install --locked
+codeglance`. `envai doctor` checks codeglance for a profile that has it:
+Claude asks it before each read, the program is there and answers, Claude
+starts its tools, and its search model is on this Mac; each finding says what
+to do.
+
 A script that starts Claude by itself does not read the shell's line: give it
 `envai run --` as the command. The Claude desktop app runs its own Claude and
 knows nothing of envai.
@@ -327,8 +337,10 @@ profile gets no files.
   another version. One an app started runs the Claude that app carries.
 - **It looks for a newer envai.** The dashboard asks GitLab once a day which
   release is the newest, sends nothing but that question, and offers it with
-  `e`; `ENVAI_NO_UPDATE_CHECK=1` keeps it from asking. Typing `claude` never
-  asks. One upgraded while the dashboard runs, in another terminal or by
+  `e`. Where codeglance is installed it asks crates.io the same way, once a
+  day, which codeglance is the newest, saying only that envai asks and where
+  envai is made. `ENVAI_NO_UPDATE_CHECK=1` keeps it from asking either.
+  Typing `claude` never asks. One upgraded while the dashboard runs, in another terminal or by
   Homebrew, is named in its header, and `e` restarts the dashboard as it. `envai upgrade` puts a file in only if it matches the published
   checksum and starts; Homebrew's own is left to `brew upgrade`. A list that a
   newer envai wrote is refused, never read in part.

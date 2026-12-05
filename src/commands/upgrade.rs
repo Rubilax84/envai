@@ -2,7 +2,6 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::{Receiver, channel};
-use std::thread;
 use std::time::SystemTime;
 
 use anyhow::{Context, Result, bail};
@@ -10,8 +9,9 @@ use anyhow::{Context, Result, bail};
 use super::app::App;
 use crate::core::claude::SANDBOX_VAR;
 use crate::core::installed::Installed;
+use crate::core::newest::is_silenced;
 use crate::core::release::Version;
-use crate::core::upgrade::{GitLab, Known, Place, SILENCE_VAR};
+use crate::core::upgrade::{self as own, GitLab, Place};
 
 pub fn run(app: &App) -> Result<()> {
     match bring(app)? {
@@ -31,7 +31,7 @@ fn bring(app: &App) -> Result<Option<(Version, PathBuf)>> {
         )
     }
     let releases = GitLab::default();
-    let newest = Known::of(&app.paths).learn(&releases)?;
+    let newest = own::known(&app.paths).learn(&releases)?;
     if newest <= Version::of_envai() {
         return Ok(None);
     }
@@ -73,23 +73,15 @@ fn started_by() -> std::io::Result<PathBuf> {
 
 /// What is known already. Nobody waits for a network to see their profiles.
 pub fn known(app: &App) -> Option<Version> {
-    let asked = std::env::var_os(SILENCE_VAR).is_none();
-    let newer = || Known::of(&app.paths).newer_than(&Version::of_envai());
-    asked.then(newer).flatten()
+    let newer = || own::known(&app.paths).newer_than(&Version::of_envai());
+    (!is_silenced()).then(newer).flatten()
 }
 
 /// Asks beside the dashboard, once a day, and answers when it knows.
 pub fn watch(app: &App) -> Receiver<Version> {
-    let (tell, newer) = channel();
-    let known = Known::of(&app.paths);
-    let silent = std::env::var_os(SILENCE_VAR).is_some();
-    if !silent && known.is_stale(SystemTime::now()) {
-        thread::spawn(move || {
-            let newest = known.learn(&GitLab::default());
-            if let Some(newest) = newest.ok().filter(|newest| *newest > Version::of_envai()) {
-                let _ = tell.send(newest);
-            }
-        });
+    if is_silenced() {
+        return channel().1;
     }
-    newer
+    let newer = |newest: &Version| *newest > Version::of_envai();
+    own::known(&app.paths).watch(GitLab::default(), SystemTime::now(), newer)
 }

@@ -1,0 +1,192 @@
+//! What `envai doctor` says of codeglance: each finding and what to do
+//! about it, and nothing at all where codeglance is off.
+
+mod support;
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+
+use envai::core::codeglance::checkup::{Glanced, examine, is_on};
+use envai::core::codeglance::hooks;
+use envai::core::doctor::{Finding, Verdict};
+use support::*;
+
+struct Case {
+    world: World,
+    settings: String,
+    listed: bool,
+    program: Option<PathBuf>,
+    model: Result<PathBuf, PathBuf>,
+}
+
+impl Case {
+    /// Set up whole: the entries, the server, a codeglance that answers and
+    /// a model.
+    fn whole() -> Self {
+        let world = World::new();
+        let program = world.write(
+            ".cargo/bin/codeglance",
+            "#!/bin/sh\necho codeglance 0.2.6\n",
+        );
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        let model = world
+            .home
+            .join(".cache/codeglance/coreml/CodeRankEmbed.mlpackage");
+        let settings = hooks::with("{}", &program.to_string_lossy()).unwrap();
+        Self {
+            world,
+            settings,
+            listed: true,
+            program: Some(program),
+            model: Ok(model),
+        }
+    }
+
+    fn findings(&self) -> Vec<Finding> {
+        examine(&self.glanced())
+    }
+
+    fn glanced(&self) -> Glanced<'_> {
+        Glanced {
+            name: "work",
+            settings: &self.settings,
+            listed: self.listed,
+            program: self.program.as_deref(),
+            model: self.model.clone(),
+            home: &self.world.home,
+        }
+    }
+
+    /// The one finding of this title.
+    fn said(&self, title: &str) -> Finding {
+        let findings = self.findings();
+        let found = findings.iter().find(|finding| finding.title == title);
+        found
+            .unwrap_or_else(|| panic!("{title}: {findings:?}"))
+            .clone()
+    }
+}
+
+const ASKED: &str = "Claude asks codeglance before it reads";
+const RUNS: &str = "codeglance runs";
+const STARTED: &str = "Claude starts codeglance's tools";
+const MODEL: &str = "codeglance can search code by what it does";
+
+#[test]
+fn all_good_is_said_for_each_check() {
+    let case = Case::whole();
+    let findings = case.findings();
+    let titles: Vec<&str> = findings.iter().map(|f| f.title.as_str()).collect();
+    assert_eq!(titles, [ASKED, RUNS, STARTED, MODEL]);
+    assert!(
+        findings.iter().all(|f| f.verdict == Verdict::Good),
+        "{findings:?}"
+    );
+    assert_eq!(case.said(RUNS).detail, "0.2.6, ~/.cargo/bin/codeglance");
+    assert_eq!(
+        case.said(MODEL).detail,
+        "~/.cache/codeglance/coreml/CodeRankEmbed.mlpackage"
+    );
+    assert_eq!(case.said(STARTED).detail, "its MCP server is listed");
+}
+
+#[test]
+fn nothing_is_said_where_codeglance_is_off() {
+    let mut case = Case::whole();
+    case.settings =
+        r#"{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "ding"}]}]}}"#.into();
+    case.listed = false;
+    case.program = None;
+    assert!(!is_on(&case.glanced()));
+    assert_eq!(case.findings(), []);
+}
+
+#[test]
+fn a_profile_without_codeglances_entries_is_told_to_turn_it_on() {
+    let mut case = Case::whole();
+    case.settings = "{}".into();
+    assert!(is_on(&case.glanced()), "its server is listed");
+    let said = case.said(ASKED);
+    assert_eq!(said.verdict, Verdict::Attention);
+    assert_eq!(said.detail, "not set up; run envai codeglance on work");
+}
+
+#[test]
+fn a_narrow_matcher_is_told_to_be_widened() {
+    let mut case = Case::whole();
+    case.settings = case
+        .settings
+        .replace("Read|Bash|mcp__.*codeglance.*", "Read|Bash");
+    let said = case.said(ASKED);
+    assert_eq!(said.verdict, Verdict::Attention);
+    assert!(
+        said.detail.starts_with("not before codeglance's own tools")
+            && said.detail.ends_with("; run envai codeglance on work"),
+        "{said:?}"
+    );
+    assert!(!said.detail.contains("hook"), "plain words: {said:?}");
+}
+
+#[test]
+fn a_missing_program_is_broken_and_told_how_to_install() {
+    let mut case = Case::whole();
+    case.program = None;
+    let said = case.said(RUNS);
+    assert_eq!(said.verdict, Verdict::Broken);
+    assert_eq!(
+        said.detail,
+        "not found; install it: cargo install --locked codeglance"
+    );
+}
+
+#[test]
+fn a_program_that_does_not_answer_is_broken_and_told_to_be_installed_again() {
+    for (name, script) in [
+        ("mute", "#!/bin/sh\nexit 1\n"),
+        ("stranger", "#!/bin/sh\necho something else 1.0.0\n"),
+    ] {
+        let mut broken = Case::whole();
+        let file = broken.world.write("bin/codeglance", script);
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+        broken.program = Some(file);
+        let said = broken.said(RUNS);
+        assert_eq!(said.verdict, Verdict::Broken, "{name}");
+        assert!(
+            said.detail.ends_with(
+                "does not say its version; install it again: cargo install --locked codeglance"
+            ),
+            "{said:?}"
+        );
+    }
+    let mut gone = Case::whole();
+    gone.program = Some(Path::new("/nowhere/codeglance").into());
+    assert_eq!(gone.said(RUNS).verdict, Verdict::Broken);
+}
+
+#[test]
+fn a_server_not_listed_is_broken_and_told_to_turn_it_on() {
+    let mut case = Case::whole();
+    case.listed = false;
+    assert!(is_on(&case.glanced()), "its entries are there");
+    let said = case.said(STARTED);
+    assert_eq!(said.verdict, Verdict::Broken);
+    assert_eq!(
+        said.detail,
+        "its MCP server is not listed; run envai codeglance on work"
+    );
+}
+
+#[test]
+fn a_missing_model_is_a_hint_that_says_where_it_looked() {
+    let mut case = Case::whole();
+    case.model = Err(case.world.home.join(".cache/codeglance/coreml"));
+    let said = case.said(MODEL);
+    assert_eq!(said.verdict, Verdict::Attention, "a hint, not an error");
+    assert!(
+        said.detail
+            .starts_with("no search model in ~/.cache/codeglance/coreml")
+            && said.detail.contains("codeglance's README"),
+        "{said:?}"
+    );
+}

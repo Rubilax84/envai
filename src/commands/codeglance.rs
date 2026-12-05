@@ -12,15 +12,14 @@ use super::app::App;
 use super::config;
 use super::outside;
 use super::run;
-use crate::core::codeglance::{self, NAME, hooks};
+use crate::core::codeglance::hooks::{self, SETTINGS};
+use crate::core::codeglance::{self, NAME};
 use crate::core::config::Key;
 use crate::core::fsutil::rewrite;
 use crate::core::launch;
 use crate::core::named;
 use crate::core::profile::{Kind, Profile};
 
-/// Claude's settings in a profile, where hooks are kept.
-const SETTINGS: &str = "settings.json";
 const NOT_INSTALLED: &str = "codeglance is not installed. Install it with: cargo install --locked \
 codeglance (or press a on a profile in the dashboard)";
 const NO_CLAUDE: &str = "this profile has no Claude of its own yet: start it once, then try again";
@@ -118,6 +117,16 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
 pub fn install(app: &App) -> Result<String> {
     codeglance::install(std::env::var_os("PATH"), app.home())?;
     Ok("codeglance is installed. Press a on a profile to give it to its agent".into())
+}
+
+/// The newest in place of the one there: cargo installs it the same way.
+pub fn upgrade(app: &App) -> Result<String> {
+    codeglance::install(std::env::var_os("PATH"), app.home())?;
+    let version = program(app).and_then(|program| codeglance::version(&program));
+    Ok(match version {
+        Some(version) => format!("codeglance {version} is installed"),
+        None => "codeglance is installed".into(),
+    })
 }
 
 /// The agent of the profile told `args`, its answer kept off the screen.

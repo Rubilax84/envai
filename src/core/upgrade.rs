@@ -5,28 +5,24 @@ use std::io::{self, Read};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result, bail};
 
-use super::fsutil::{private_dir, temp_sibling, when_not_busy, write_atomic};
+use super::fsutil::temp_sibling;
 use super::install::sha256_of;
 use super::net;
+use super::newest::{Known, Newest, version_said};
 use super::paths::Paths;
 use super::release::Version;
 
-/// Keeps envai from asking by itself whether there is a newer one.
-pub const SILENCE_VAR: &str = "ENVAI_NO_UPDATE_CHECK";
 const FORMULA: &str = "rubilax84/tap/envai";
 const RELEASES: &str = "https://gitlab.com/dryaglin.andrei/envai/-/releases";
 const FILE: &str = "envai-macos";
-const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Several times what it is: a wrong answer must not fill the disk.
 const MOST: u64 = 200 * 1024 * 1024;
 
 /// Where envai comes from.
-pub trait OwnReleases {
-    fn newest(&self) -> Result<Version>;
+pub trait OwnReleases: Newest {
     fn checksum(&self, version: &Version) -> Result<String>;
     fn open(&self, version: &Version) -> Result<Box<dyn Read>>;
 }
@@ -43,7 +39,7 @@ impl Default for GitLab {
     }
 }
 
-impl OwnReleases for GitLab {
+impl Newest for GitLab {
     /// The address of the newest release leads to the one that has its name.
     fn newest(&self) -> Result<Version> {
         let asked = format!("{RELEASES}/permalink/latest");
@@ -57,7 +53,9 @@ impl OwnReleases for GitLab {
         let to = response.headers().get("location");
         version_in(to.and_then(|to| to.to_str().ok()).unwrap_or_default())
     }
+}
 
+impl OwnReleases for GitLab {
     fn checksum(&self, version: &Version) -> Result<String> {
         let address = format!("{RELEASES}/v{version}/downloads/{FILE}.sha256");
         sum_in(&net::text(&self.agent, &address)?)
@@ -191,51 +189,10 @@ fn is(program: &Path, version: &Version) -> Result<bool> {
 
 /// The version `program` says it is, if it says it as envai does.
 pub fn version_of(program: &Path) -> Result<Option<Version>> {
-    let said = when_not_busy(|| Command::new(program).arg("--version").output());
-    let said = said.with_context(|| format!("this Mac cannot run {}", program.display()))?;
-    let said = String::from_utf8_lossy(&said.stdout);
-    let version = said.trim().strip_prefix("envai ");
-    Ok(version.and_then(|version| version.parse().ok()))
+    version_said(program, "envai")
 }
 
-/// What was found out about the newest version, kept so that nobody is asked
-/// more than once a day.
-pub struct Known {
-    file: PathBuf,
-}
-
-impl Known {
-    pub fn of(paths: &Paths) -> Self {
-        Self {
-            file: paths.cache_dir.join("newest"),
-        }
-    }
-
-    /// The newest there is, if it is newer than `current`.
-    pub fn newer_than(&self, current: &Version) -> Option<Version> {
-        let newest: Version = fs::read_to_string(&self.file).ok()?.trim().parse().ok()?;
-        (newest > *current).then_some(newest)
-    }
-
-    /// An answer of the future is as good as none: the clock was moved.
-    pub fn is_stale(&self, now: SystemTime) -> bool {
-        let told = fs::metadata(&self.file).and_then(|file| file.modified());
-        let age = told.ok().and_then(|told| now.duration_since(told).ok());
-        age.is_none_or(|age| age >= DAY)
-    }
-
-    /// No answer is kept too, as what was known: without a network each start
-    /// would ask again.
-    pub fn learn(&self, releases: &dyn OwnReleases) -> Result<Version> {
-        let answer = releases.newest();
-        let kept = match &answer {
-            Ok(version) => version.to_string(),
-            Err(_) => fs::read_to_string(&self.file).unwrap_or_default(),
-        };
-        if let Some(dir) = self.file.parent() {
-            private_dir(dir)?;
-        }
-        write_atomic(&self.file, kept.as_bytes())?;
-        answer
-    }
+/// What was found out about envai's newest version.
+pub fn known(paths: &Paths) -> Known {
+    Known::at(paths.cache_dir.join("newest"))
 }

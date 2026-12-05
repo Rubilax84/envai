@@ -9,11 +9,15 @@ use serde_json::{Map, Value, json};
 use super::NAME;
 use crate::core::jsonc;
 
+/// Claude's settings in a profile, where hooks are kept.
+pub const SETTINGS: &str = "settings.json";
 const HOOKS: &str = "hooks";
+/// The event before a tool runs, the one that looks at which tool it is.
+const PRE_TOOL: &str = "PreToolUse";
 /// The events, the tools it looks at before they run, and how long each
 /// may take in seconds (none: Claude's own limit).
 const EVENTS: [(&str, Option<&str>, Option<u64>); 5] = [
-    ("PreToolUse", Some(PRE_TOOL_MATCHER), None),
+    (PRE_TOOL, Some(PRE_TOOL_MATCHER), None),
     ("SessionStart", None, Some(60)),
     ("PostCompact", None, Some(10)),
     ("UserPromptSubmit", None, Some(30)),
@@ -35,6 +39,21 @@ pub fn has(settings: &str) -> bool {
             .flatten()
             .any(|group| entries(group).any(is_ours))
     })
+}
+
+/// Whether codeglance's hook before a tool runs is there and looks at every
+/// tool it guards, as this envai writes it.
+pub fn is_whole(settings: &str) -> bool {
+    let Ok(hooks) = hooks_of(settings) else {
+        return false;
+    };
+    let groups = hooks.get(PRE_TOOL).and_then(Value::as_array);
+    let mut ours = groups
+        .into_iter()
+        .flatten()
+        .filter(|group| entries(group).any(is_ours))
+        .peekable();
+    ours.peek().is_some() && ours.all(|group| group["matcher"] == PRE_TOOL_MATCHER)
 }
 
 /// The settings with codeglance's hook, run as `program`, on every event.

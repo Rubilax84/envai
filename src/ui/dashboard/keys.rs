@@ -25,6 +25,8 @@ const BOARD: [Pair; 1] = [("esc", "close")];
 /// Any profile's agent can have it: with the settings of a managed one, on
 /// the one line of the usual and the outside ones.
 const CODEGLANCE: Pair = ("a", "codeglance");
+/// Beside envai's own, where a newer codeglance is out.
+const CODEGLANCE_NEWER: Pair = ("p", "upgrade codeglance");
 const GROUPING: [Pair; 4] = [
     ("enter", "its folders"),
     ("n", "new group"),
@@ -115,9 +117,15 @@ impl Dashboard {
             (None, None) => None,
         };
         let ides = (!self.seen.ides.is_empty()).then_some(("i", ides.as_str()));
+        let codeglance = self.seen.codeglance_newer().map(|_| CODEGLANCE_NEWER);
         rows.push(Row {
             name: "envai".fg(straw()).bold(),
-            pairs: newer.into_iter().chain(ides).chain(COMMON).collect(),
+            pairs: newer
+                .into_iter()
+                .chain(codeglance)
+                .chain(ides)
+                .chain(COMMON)
+                .collect(),
             colour: straw(),
         });
         lay_out(&rows, width.into())

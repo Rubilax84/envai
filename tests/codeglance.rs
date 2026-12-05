@@ -514,3 +514,60 @@ fn an_older_hook_is_brought_to_the_current_one_and_no_hook_is_added() {
     assert_eq!(hooks::current(none, "/new/codeglance").unwrap(), none);
     assert_eq!(hooks::current("", "/new/codeglance").unwrap(), "");
 }
+
+/// Someone else's entry in the same group as an older one of ours, and one
+/// of their own beside it, stay as they were when ours is brought up to date.
+#[test]
+fn bringing_ours_up_to_date_keeps_every_other_hook() {
+    let older = r#"{
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "Read|Bash", "hooks": [
+        {"type": "command", "command": "/old/codeglance hook"},
+        {"type": "command", "command": "audit.sh"}
+      ]},
+      {"matcher": "Edit", "hooks": [{"type": "command", "command": "fmt.sh"}]}
+    ],
+    "Stop": [{"hooks": [{"type": "command", "command": "ding"}]}]
+  }
+}"#;
+    let current = hooks::current(older, "/new/codeglance").unwrap();
+    let read = hooks_in(&current);
+    assert_eq!(
+        commands(&read, "PreToolUse"),
+        ["audit.sh", "fmt.sh", "/new/codeglance hook"],
+        "{current}"
+    );
+    let pre = read["PreToolUse"].as_array().unwrap();
+    assert_eq!(pre[0]["matcher"], "Read|Bash", "theirs keeps its matcher");
+    assert_eq!(pre[1]["matcher"], "Edit");
+    assert_eq!(pre[2]["matcher"], "Read|Bash|mcp__.*codeglance.*");
+    assert_eq!(commands(&read, "Stop"), ["ding"]);
+    assert!(hooks::is_whole(&current));
+}
+
+#[test]
+fn ours_is_whole_only_when_every_entry_of_ours_looks_at_every_tool() {
+    let whole = hooks::with("", PROGRAM).unwrap();
+    assert!(hooks::is_whole(&whole));
+    let narrow = whole.replace("Read|Bash|mcp__.*codeglance.*", "Read|Bash");
+    assert!(hooks::has(&narrow) && !hooks::is_whole(&narrow), "{narrow}");
+    let theirs = r#"{"hooks": {"PreToolUse": [{"matcher": "Read|Bash|mcp__.*codeglance.*",
+        "hooks": [{"type": "command", "command": "guard.sh"}]}]}}"#;
+    assert!(
+        !hooks::is_whole(theirs),
+        "someone else's matcher is not ours"
+    );
+    let twice = r#"{"hooks": {"PreToolUse": [
+        {"matcher": "Read|Bash|mcp__.*codeglance.*", "hooks": [{"type": "command", "command": "codeglance hook"}]},
+        {"matcher": "Read", "hooks": [{"type": "command", "command": "codeglance hook"}]}]}}"#;
+    assert!(
+        !hooks::is_whole(twice),
+        "one narrow entry of ours is enough"
+    );
+    let elsewhere = r#"{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "codeglance hook"}]}]}}"#;
+    assert!(hooks::has(elsewhere) && !hooks::is_whole(elsewhere));
+    for unread in ["", "{}", "{\"hooks\": 1}", "not json"] {
+        assert!(!hooks::is_whole(unread), "{unread}");
+    }
+}

@@ -1,0 +1,115 @@
+//! What `envai doctor` asks about codeglance, for a Claude profile that has
+//! it: Claude asks it before each read, the program is there and answers,
+//! Claude starts its tools, and its search model is on this Mac. One
+//! question each; a new check is a new function in the list.
+
+use std::path::{Path, PathBuf};
+
+use super::{GETTING, hooks, version};
+use crate::core::doctor::{Finding, Verdict};
+use crate::core::fsutil::tilde;
+
+/// What the checks look at, read by the caller.
+pub struct Glanced<'a> {
+    /// The profile as the person names it, for the command that sets it right.
+    pub name: &'a str,
+    /// The profile's `settings.json`; empty where there is none.
+    pub settings: &'a str,
+    /// Whether the profile's Claude lists codeglance's MCP server.
+    pub listed: bool,
+    /// The codeglance envai finds and writes into the profile.
+    pub program: Option<&'a Path>,
+    /// The search model, or where codeglance looked for one.
+    pub model: Result<PathBuf, PathBuf>,
+    pub home: &'a Path,
+}
+
+type Check = fn(&Glanced) -> Finding;
+const CHECKS: [Check; 4] = [asked, answers, started, model];
+
+/// Whether envai set codeglance up for the profile, whole or in part.
+pub fn is_on(glanced: &Glanced) -> bool {
+    glanced.listed || hooks::has(glanced.settings)
+}
+
+/// Nothing where codeglance is off: there is nothing of it to check.
+pub fn examine(glanced: &Glanced) -> Vec<Finding> {
+    match is_on(glanced) {
+        true => CHECKS.iter().map(|check| check(glanced)).collect(),
+        false => Vec::new(),
+    }
+}
+
+fn turn_on(glanced: &Glanced) -> String {
+    format!("run envai codeglance on {}", glanced.name)
+}
+
+fn asked(g: &Glanced) -> Finding {
+    const TITLE: &str = "Claude asks codeglance before it reads";
+    if hooks::is_whole(g.settings) {
+        return Finding::new(
+            Verdict::Good,
+            TITLE,
+            "before reads, searches and codeglance's own tools",
+        );
+    }
+    let detail = match hooks::has(g.settings) {
+        true => format!(
+            "not before codeglance's own tools, so subagents are not told apart on \
+             the board; {}",
+            turn_on(g)
+        ),
+        false => format!("not set up; {}", turn_on(g)),
+    };
+    Finding::new(Verdict::Attention, TITLE, detail)
+}
+
+fn answers(g: &Glanced) -> Finding {
+    const TITLE: &str = "codeglance runs";
+    let install = GETTING.line();
+    let Some(program) = g.program else {
+        return Finding::new(
+            Verdict::Broken,
+            TITLE,
+            format!("not found; install it: {install}"),
+        );
+    };
+    let at = tilde(program, g.home);
+    match version(program) {
+        Some(version) => Finding::new(Verdict::Good, TITLE, format!("{version}, {at}")),
+        None => Finding::new(
+            Verdict::Broken,
+            TITLE,
+            format!("{at} does not say its version; install it again: {install}"),
+        ),
+    }
+}
+
+fn started(g: &Glanced) -> Finding {
+    const TITLE: &str = "Claude starts codeglance's tools";
+    match g.listed {
+        true => Finding::new(Verdict::Good, TITLE, "its MCP server is listed"),
+        false => Finding::new(
+            Verdict::Broken,
+            TITLE,
+            format!("its MCP server is not listed; {}", turn_on(g)),
+        ),
+    }
+}
+
+/// Without a model codeglance still works; only searching by meaning is off.
+fn model(g: &Glanced) -> Finding {
+    const TITLE: &str = "codeglance can search code by what it does";
+    match &g.model {
+        Ok(found) => Finding::new(Verdict::Good, TITLE, tilde(found, g.home)),
+        Err(looked) => Finding::new(
+            Verdict::Attention,
+            TITLE,
+            format!(
+                "no search model in {}, so agents find code by name only; make it once \
+                 as codeglance's README says under Set-up",
+                tilde(looked, g.home)
+            ),
+        ),
+    }
+}

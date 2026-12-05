@@ -83,10 +83,16 @@ impl Cli {
     }
 
     fn command(&self, args: &[&str]) -> Command {
+        let mut command = self.envai(&["codeglance"]);
+        command.args(args);
+        command
+    }
+
+    /// envai with `args`, in the folder, as nobody but this home.
+    fn envai(&self, args: &[&str]) -> Command {
         let home = self.world.home.to_str().unwrap();
         let mut command = Command::new(env!("CARGO_BIN_EXE_envai"));
         command
-            .arg("codeglance")
             .args(args)
             .current_dir(self.world.root())
             .env_clear()
@@ -387,4 +393,113 @@ fn the_board_is_what_codeglance_says_without_its_greeting() {
             .to_string()
             .contains("cannot ask codeglance")
     );
+}
+
+/// What an older envai wrote, with someone else's entry beside it.
+const OLDER: &str = r#"{
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "Read|Bash", "hooks": [{"type": "command", "command": "/old/codeglance hook"}]},
+      {"matcher": "Bash", "hooks": [{"type": "command", "command": "guard.sh"}]}
+    ]
+  }
+}"#;
+
+fn brought_up_to_date(settings: &str, program: &Path) {
+    let read: Value = serde_json::from_str(settings).unwrap();
+    let pre = read["hooks"]["PreToolUse"].as_array().unwrap();
+    let ours = format!("{} hook", program.display());
+    let commands: Vec<&str> = pre
+        .iter()
+        .map(|group| group["hooks"][0]["command"].as_str().unwrap())
+        .collect();
+    assert_eq!(commands, ["guard.sh", ours.as_str()], "{settings}");
+    assert_eq!(pre[0]["matcher"], "Bash");
+    assert_eq!(pre[1]["matcher"], "Read|Bash|mcp__.*codeglance.*");
+}
+
+/// The usual Claude, started through envai, finds codeglance's entries as
+/// this envai writes them, the person's own beside them kept.
+#[test]
+fn the_usual_claude_starts_with_codeglances_entries_up_to_date() {
+    let cli = Cli::new();
+    let program = cli.installed();
+    let settings = cli.world.write(".claude/settings.json", OLDER);
+    let ran = cli.envai(&["run", "--profile", "main"]).output().unwrap();
+    assert!(ran.status.success(), "{}", said(&ran).1);
+    assert!(cli.file("calls").starts_with("claude||"), "it started");
+    brought_up_to_date(&fs::read_to_string(&settings).unwrap(), &program);
+}
+
+/// A profile envai made, started through it, gets them the same way.
+#[test]
+fn a_made_profiles_claude_starts_with_codeglances_entries_up_to_date() {
+    let cli = Cli::new();
+    let program = cli.installed();
+    let made = cli.made("work");
+    fs::write(made.join("settings.json"), OLDER).unwrap();
+    let ran = cli.envai(&["run", "--profile", "work"]).output().unwrap();
+    assert!(ran.status.success(), "{}", said(&ran).1);
+    assert_eq!(cli.calls(made.parent().unwrap()).len(), 1, "it started");
+    let settings = fs::read_to_string(made.join("settings.json")).unwrap();
+    brought_up_to_date(&settings, &program);
+}
+
+/// Without codeglance's entries nothing of the person's is written.
+#[test]
+fn a_claude_without_codeglance_starts_with_its_settings_untouched() {
+    let cli = Cli::new();
+    cli.installed();
+    let theirs = "{\n  // mine\n  \"model\": \"opus\"\n}";
+    let settings = cli.world.write(".claude/settings.json", theirs);
+    let ran = cli.envai(&["run", "--profile", "main"]).output().unwrap();
+    assert!(ran.status.success(), "{}", said(&ran).1);
+    assert_eq!(fs::read_to_string(&settings).unwrap(), theirs);
+}
+
+#[test]
+fn the_doctor_checks_codeglance_where_the_profile_has_it() {
+    let cli = Cli::new();
+    cli.installed();
+    let made = cli.made("work");
+    let doctor = || said(&cli.envai(&["doctor", "work"]).output().unwrap()).1;
+    let off = doctor();
+    assert!(!off.contains("codeglance"), "off, nothing to check: {off}");
+    cli.ok(&["on", "work"]);
+    let on = doctor();
+    for words in [
+        "Claude asks codeglance before it reads",
+        "before reads, searches and codeglance's own tools",
+        "codeglance runs",
+        "Claude starts codeglance's tools",
+        "its MCP server is listed",
+        "no search model in ~/.cache/codeglance/coreml",
+    ] {
+        assert!(on.contains(words), "{words}\n{on}");
+    }
+    fs::write(made.join(".claude.json"), "{}").unwrap();
+    let unlisted = doctor();
+    assert!(
+        unlisted.contains("its MCP server is not listed; run envai codeglance on work"),
+        "{unlisted}"
+    );
+}
+
+/// Settings envai cannot read are left alone, and Claude starts all the same.
+#[test]
+fn settings_that_cannot_be_read_do_not_keep_claude_from_starting() {
+    let cli = Cli::new();
+    cli.installed();
+    let settings = cli.world.write(".claude/settings.json", OLDER);
+    fs::set_permissions(&settings, fs::Permissions::from_mode(0o000)).unwrap();
+    let ran = cli.envai(&["run", "--profile", "main"]).output().unwrap();
+    fs::set_permissions(&settings, fs::Permissions::from_mode(0o600)).unwrap();
+    let (good, told) = said(&ran);
+    assert!(good, "{told}");
+    assert!(
+        told.contains("envai: codeglance's settings were left as they were"),
+        "{told}"
+    );
+    assert!(cli.file("calls").starts_with("claude||"), "it started");
+    assert_eq!(fs::read_to_string(&settings).unwrap(), OLDER);
 }

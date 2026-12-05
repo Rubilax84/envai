@@ -8,6 +8,7 @@ use std::time::SystemTime;
 
 use super::Glance;
 use crate::core::agent::AgentKind;
+use crate::core::codeglance::week::Week;
 use crate::core::profile::Profile;
 use crate::core::release::Version;
 use crate::core::sessions::{Live, Session};
@@ -26,6 +27,10 @@ pub struct Seen {
     pub login_ends: BTreeMap<PathBuf, SystemTime>,
     pub now: SystemTime,
     pub codeglance: Glance,
+    /// The newest codeglance out, as last learnt.
+    pub codeglance_newest: Option<Version>,
+    /// What each Claude profile's agents looked up through codeglance this week.
+    pub weeks: BTreeMap<PathBuf, Week>,
     /// The agents whose own command this Mac lacks.
     pub missing: BTreeSet<AgentKind>,
 }
@@ -41,6 +46,8 @@ impl Seen {
             login_ends: BTreeMap::new(),
             now: SystemTime::now(),
             codeglance: Glance::default(),
+            codeglance_newest: None,
+            weeks: BTreeMap::new(),
             missing: BTreeSet::new(),
         }
     }
@@ -51,6 +58,28 @@ impl Seen {
             Some(ends) => self.login_ends.insert(home, ends),
             None => self.login_ends.remove(&home),
         };
+    }
+
+    /// A week that could not be counted is said no more.
+    pub fn count(&mut self, home: PathBuf, week: Option<Week>) {
+        match week {
+            Some(week) => self.weeks.insert(home, week),
+            None => self.weeks.remove(&home),
+        };
+    }
+
+    /// The installed codeglance and the newer one out, where one is: nothing
+    /// is offered for one not installed, or one that does not say its version.
+    pub(super) fn codeglance_newer(&self) -> Option<(Version, Version)> {
+        let installed = self.codeglance.version.clone()?;
+        let newest = self.codeglance_newest.clone()?;
+        (newest > installed).then_some((installed, newest))
+    }
+
+    /// The week of a profile whose agent has codeglance now.
+    pub(super) fn week(&self, profile: &Profile) -> Option<&Week> {
+        let on = self.codeglance.on.contains(&profile.home);
+        self.weeks.get(&profile.home).filter(|_| on)
     }
 
     /// Only a login that is there runs out.

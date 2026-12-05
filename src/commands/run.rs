@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail};
 use super::app::App;
 use super::{codeglance, config, update};
 use crate::core::agent::Home;
-use crate::core::claude::{CONFIG_DIR_VAR, Claude};
+use crate::core::claude::{CONFIG_DIR_VAR, Claude, usual_profile};
 use crate::core::confine;
 use crate::core::fsutil::tilde;
 use crate::core::ide;
@@ -46,6 +46,7 @@ pub fn for_ide(args: &[OsString]) -> Start<'_> {
 /// its own.
 pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     if app.wants_usual(profile)? {
+        before_usual(app);
         let mut claude = unmoved(start.usual, &app.cwd);
         return Err(claude.args(start.args).exec()).context("cannot start Claude");
     }
@@ -54,6 +55,18 @@ pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     let mut launch = ready(app, &nest, &app.cwd, start.args, start.told)?;
     warn_of(&launch);
     Err(launch.command.exec()).context("cannot start Claude")
+}
+
+/// What envai keeps up to date in the usual profile before its Claude starts.
+pub fn before_usual(app: &App) {
+    keep_codeglance_current(app, &usual_profile(app.home()));
+}
+
+/// codeglance's entries as this envai writes them; a Claude starts either way.
+fn keep_codeglance_current(app: &App, profile: &Path) {
+    if let Err(error) = codeglance::keep_hook_current(app, profile) {
+        eprintln!("envai: codeglance's settings were left as they were: {error:#}");
+    }
 }
 
 /// Claude as it is without envai, whatever the terminal was told.
@@ -116,9 +129,7 @@ pub fn spawn(app: &App, nest: &Nest, cwd: &Path, args: &[&str]) -> Result<ExitSt
 
 fn ready(app: &App, nest: &Nest, cwd: &Path, args: &[OsString], told: &[&str]) -> Result<Launch> {
     update::make_ready(app, nest)?;
-    if let Err(error) = codeglance::keep_hook_current(app, &nest.profile()) {
-        eprintln!("envai: codeglance's settings were left as they were: {error:#}");
-    }
+    keep_codeglance_current(app, &nest.profile());
     prepare(app, nest, cwd, args, told)
 }
 

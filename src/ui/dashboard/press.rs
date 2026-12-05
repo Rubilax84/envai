@@ -76,6 +76,11 @@ impl Dashboard {
                 self.mode = Mode::Board(Board::of(rows.here.dir.clone()));
             }
             KeyCode::Char('t') => self.mode = Mode::Offer(Offer::Codeglance(None)),
+            KeyCode::Char('p') => {
+                if let Some((from, to)) = self.seen.codeglance_newer() {
+                    self.mode = Mode::Offer(Offer::Upgrade { from, to });
+                }
+            }
             KeyCode::Up | KeyCode::Char('k') => rows.select(rows.selected.saturating_sub(1)),
             KeyCode::Down | KeyCode::Char('j') => {
                 rows.select((rows.selected + 1).min(rows.count().saturating_sub(1)));

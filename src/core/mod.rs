@@ -26,6 +26,7 @@ pub mod launch;
 pub mod named;
 pub mod nest;
 pub mod net;
+pub mod newest;
 pub mod outside_live;
 pub mod paths;
 pub mod profile;

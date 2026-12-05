@@ -1,5 +1,6 @@
 //! A program a key needs and this Mac lacks, offered with what it is and the
-//! command that installs it: codeglance, or the agent a profile starts.
+//! command that installs it: codeglance, or the agent a profile starts; and
+//! a newer codeglance, installed by the same command.
 
 use std::path::PathBuf;
 
@@ -16,6 +17,7 @@ use super::{Action, Dashboard};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance;
 use crate::core::programs::Getting;
+use crate::core::release::Version;
 
 const WIDTH: u16 = 60;
 /// The borders and the padding beside the text.
@@ -29,6 +31,8 @@ pub enum Offer {
     Codeglance(Option<PathBuf>),
     /// The agent's own command, which its profiles start.
     Agent(AgentKind),
+    /// A newer codeglance than the one installed.
+    Upgrade { from: Version, to: Version },
 }
 
 impl Offer {
@@ -49,6 +53,11 @@ impl Offer {
                 );
                 (format!(" Install {title}? "), means, agent.getting())
             }
+            Offer::Upgrade { from, to } => (
+                " Upgrade codeglance? ".into(),
+                format!("codeglance {to} is out; this Mac has {from}."),
+                codeglance::GETTING,
+            ),
         }
     }
 }
@@ -61,6 +70,7 @@ impl Dashboard {
         Some(match offer {
             Offer::Codeglance(asked) => Action::InstallCodeglance(asked),
             Offer::Agent(kind) => Action::InstallAgent(kind),
+            Offer::Upgrade { .. } => Action::UpgradeCodeglance,
         })
     }
 }

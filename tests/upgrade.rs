@@ -8,8 +8,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Result, bail};
+use envai::core::newest::Newest;
 use envai::core::release::Version;
-use envai::core::upgrade::{Known, OwnReleases, Place, sum_in, version_in};
+use envai::core::upgrade::{OwnReleases, Place, known as envai_known, sum_in, version_in};
 use sha2::{Digest, Sha256};
 use support::*;
 
@@ -33,7 +34,7 @@ impl Published {
     }
 }
 
-impl OwnReleases for Published {
+impl Newest for Published {
     fn newest(&self) -> Result<Version> {
         self.asked.set(self.asked.get() + 1);
         match self.newest {
@@ -41,7 +42,9 @@ impl OwnReleases for Published {
             None => bail!("no network"),
         }
     }
+}
 
+impl OwnReleases for Published {
     fn checksum(&self, _: &Version) -> Result<String> {
         Ok(self.sum.clone())
     }
@@ -199,7 +202,7 @@ fn a_checksum_is_the_first_word_and_nothing_else_will_do() {
 #[test]
 fn what_is_newest_is_asked_once_a_day() {
     let world = World::new();
-    let known = Known::of(&world.paths);
+    let known = envai_known(&world.paths);
     let now = SystemTime::now();
     assert!(known.is_stale(now) && known.newer_than(&version("0.1.0")).is_none());
     assert_eq!(known.learn(&Published::of("")).unwrap(), version("9.0.0"));
@@ -222,7 +225,7 @@ fn what_is_newest_is_asked_once_a_day() {
 #[test]
 fn without_an_answer_what_was_known_stays_and_is_not_asked_again_at_once() {
     let world = World::new();
-    let known = Known::of(&world.paths);
+    let known = envai_known(&world.paths);
     let mut silent = Published::of("");
     silent.newest = None;
     assert!(known.learn(&silent).is_err());

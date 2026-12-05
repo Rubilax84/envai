@@ -16,6 +16,20 @@ pub fn careful() -> ConfigBuilder<AgentScope> {
         .user_agent("envai")
 }
 
+/// For a site that wants to know who asks: the program and where it is
+/// made, nothing of the person.
+pub fn introduced() -> ConfigBuilder<AgentScope> {
+    careful().user_agent(introduction())
+}
+
+pub fn introduction() -> String {
+    format!(
+        "envai/{} ({})",
+        env!("CARGO_PKG_VERSION"),
+        env!("CARGO_PKG_REPOSITORY")
+    )
+}
+
 pub fn text(agent: &Agent, address: &str) -> Result<String> {
     let mut response = agent
         .get(address)
