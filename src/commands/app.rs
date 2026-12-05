@@ -200,9 +200,7 @@ impl App {
 
     /// What a person calls it.
     pub fn name(&self, nest: &Nest) -> Result<String> {
-        let profiles = self.profiles()?;
-        let profile = profiles.at(&nest.profile());
-        Ok(profile.map(|found| found.name.clone()).unwrap_or_default())
+        Ok(self.profiles()?.name_at(&nest.profile()))
     }
 
     /// A profile made by hand is not in the registry until it is changed.

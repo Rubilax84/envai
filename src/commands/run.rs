@@ -14,6 +14,7 @@ use crate::core::fsutil::tilde;
 use crate::core::ide;
 use crate::core::launch::{self, Launch};
 use crate::core::nest::Nest;
+use crate::core::profile::NAME_VAR;
 
 /// What a Claude is started with.
 pub struct Start<'a> {
@@ -48,6 +49,8 @@ pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     if app.wants_usual(profile)? {
         before_usual(app);
         let mut claude = unmoved(start.usual, &app.cwd);
+        let name = app.profiles()?.name_at(&usual_profile(app.home()));
+        claude.env(NAME_VAR, name);
         return Err(claude.args(start.args).exec()).context("cannot start Claude");
     }
     let nest = app.target(profile)?;
@@ -130,7 +133,9 @@ pub fn spawn(app: &App, nest: &Nest, cwd: &Path, args: &[&str]) -> Result<ExitSt
 fn ready(app: &App, nest: &Nest, cwd: &Path, args: &[OsString], told: &[&str]) -> Result<Launch> {
     update::make_ready(app, nest)?;
     keep_codeglance_current(app, &nest.profile());
-    prepare(app, nest, cwd, args, told)
+    let mut launch = prepare(app, nest, cwd, args, told)?;
+    launch.command.env(NAME_VAR, app.name(nest)?);
+    Ok(launch)
 }
 
 /// Where nobody asked for a profile of the folder's own, the folder is read

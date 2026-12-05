@@ -12,14 +12,16 @@ use serde_json::json;
 
 use super::app::App;
 use crate::core::agent::{AgentKind, Outside, SignsIn};
-use crate::core::profile::{Kind, Profile};
+use crate::core::profile::{Kind, NAME_VAR, Profile};
 use crate::ui::{report, theme};
 
 /// The agent at work in `profile`, started in `cwd`, where it is installed.
 fn at_work(app: &App, agent: AgentKind, profile: &Path, cwd: &Path) -> Result<Command> {
     let outside = of(agent)?;
     ready(agent, app.home())?;
-    Ok(outside.at_work(profile, app.home(), cwd))
+    let mut started = outside.at_work(profile, app.home(), cwd);
+    started.env(NAME_VAR, app.profiles()?.name_at(profile));
+    Ok(started)
 }
 
 /// Stops before a start that could only fail: the agent's own command is

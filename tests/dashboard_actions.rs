@@ -465,3 +465,50 @@ fn an_upgrade_is_said_as_it_went() {
     assert!(shown.contains('✗'), "the failure is said: {shown}");
     assert!(!shows(&shown, "codeglance is installed"), "{shown}");
 }
+
+/// Antigravity installed, telling what profile it was started in.
+fn telling_antigravity(desk: &Desk) {
+    desk.world
+        .write(".gemini/antigravity-cli/settings.json", "{}");
+    desk.program(
+        ".local/bin/agy",
+        "#!/bin/sh\necho \"${ENVAI_PROFILE-unset}\" > \"$HOME/told\"\n",
+    );
+}
+
+/// In iTerm2 the pane carries the profile's name while its agent runs, and
+/// loses it when the agent is done; another terminal gets no badge. The
+/// agent is told the name either way.
+#[test]
+fn an_agent_started_from_its_row_is_named_on_the_pane_while_it_runs() {
+    let set = "1337;SetBadgeFormat=YW50aWdyYXZpdHk=";
+    for (env, badged) in [("set env(LC_TERMINAL) iTerm2", true), ("", false)] {
+        let desk = Desk::new();
+        telling_antigravity(&desk);
+        let shown = desk.drive_with(
+            env,
+            &[Step::Press("j"), Step::Press("\\r"), Step::Until("told")],
+        );
+        assert_eq!(desk.read("told"), "antigravity\n");
+        let at = shown.find(set);
+        assert_eq!(at.is_some(), badged, "{env:?}\n{shown}");
+        if let Some(at) = at {
+            let after = &shown[at + set.len()..];
+            assert!(after.contains("1337;SetBadgeFormat="), "taken off: {shown}");
+        }
+        assert_eq!(shown.contains("SetBadgeFormat"), badged, "{shown}");
+    }
+}
+
+/// The usual Claude, started from its row, is told its name too.
+#[test]
+fn the_usual_claude_started_from_its_row_is_told_its_name() {
+    let desk = Desk::new();
+    fs::create_dir_all(desk.world.home.join(".claude")).unwrap();
+    desk.program(
+        "bin/claude",
+        "#!/bin/sh\necho \"${ENVAI_PROFILE-unset}\" > \"$HOME/told\"\n",
+    );
+    desk.drive(&[Step::Press("\\r"), Step::Until("told")]);
+    assert_eq!(desk.read("told"), "main\n");
+}

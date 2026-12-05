@@ -799,3 +799,14 @@ fn an_allowance_is_named_as_direnv_names_it() {
         "91c4607f7f0b872371641acc53d462a7938206550f273902d457c93a3fa36041"
     );
 }
+
+/// What a person calls a profile, by where it lives; nothing for a folder
+/// that is no profile.
+#[test]
+fn a_profile_is_named_by_its_home_and_a_stranger_by_nothing() {
+    let world = World::new();
+    world.write(".claude-work/.claude.json", "{}");
+    let profiles = Profiles::names(&Registry::default(), &world.paths);
+    assert_eq!(profiles.name_at(&world.home.join(".claude-work")), "work");
+    assert_eq!(profiles.name_at(&world.home.join("elsewhere")), "");
+}

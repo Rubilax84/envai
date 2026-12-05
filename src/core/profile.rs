@@ -17,6 +17,10 @@ use super::paths::Paths;
 use super::registry::{Record, Registry};
 use super::release::Version;
 
+/// Where an agent envai starts finds its profile's name, for a status
+/// line to show which account it works in.
+pub const NAME_VAR: &str = "ENVAI_PROFILE";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
     /// `~/.claude`, which Claude takes by itself. envai leaves it as it is.
@@ -129,6 +133,14 @@ impl Profiles {
 
     pub fn at(&self, home: &Path) -> Option<&Profile> {
         self.list.iter().find(|profile| profile.home == home)
+    }
+
+    /// What a person calls the profile at `home`; empty for one envai does
+    /// not know.
+    pub fn name_at(&self, home: &Path) -> String {
+        self.at(home)
+            .map(|found| found.name.clone())
+            .unwrap_or_default()
     }
 
     pub fn named(&self, name: &str) -> Result<&Profile> {

@@ -20,6 +20,7 @@ use support::*;
 /// Says what it was asked and where.
 const FAKE_AGY: &str = r#"#!/bin/sh
 echo "$(pwd)|$*" >> "$HOME/calls"
+echo "${ENVAI_PROFILE-unset}" > "$HOME/told"
 "#;
 
 #[derive(Default)]
@@ -213,6 +214,11 @@ fn it_starts_from_where_its_installer_put_it() {
     assert!(ran.status.success(), "{}", said(&ran).1);
     let app = fs::canonicalize(cli.app()).unwrap();
     assert_eq!(cli.calls(), format!("{}|hello\n", app.display()));
+    assert_eq!(
+        fs::read_to_string(cli.world.home.join("told")).unwrap(),
+        "antigravity\n",
+        "told the name of its profile"
+    );
     fs::remove_file(cli.world.home.join(".local/bin/agy")).unwrap();
     let lacking = cli.fails(&["run", "--agent", "agy", "--profile", "antigravity"]);
     assert!(
