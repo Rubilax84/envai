@@ -119,20 +119,36 @@ fn what_is_not_wanted_is_kept_but_not_told() {
 }
 
 #[test]
-fn crates_io_names_the_newest_stable_version() {
-    let answer = r#"{"crate": {"name": "codeglance", "max_version": "0.3.0-beta.1",
-        "max_stable_version": "0.2.6"}, "versions": []}"#;
-    assert_eq!(crates::version_in(answer).unwrap(), version("0.2.6"));
+fn crates_io_names_the_newest_stable_version_not_yanked() {
+    let index = r#"{"name":"codeglance","vers":"0.2.5","yanked":false}
+{"name":"codeglance","vers":"0.3.0","yanked":true}
+{"name":"codeglance","vers":"0.3.1-beta1","yanked":false}
+{"name":"codeglance","vers":"0.2.7","yanked":false}
+
+{"name":"codeglance","vers":"0.2.6"}
+"#;
+    assert_eq!(crates::version_in(index).unwrap(), version("0.2.7"));
     for odd in [
-        r#"{"crate": {"max_stable_version": null}}"#,
-        r#"{"crate": {"max_stable_version": "soon"}}"#,
-        r#"{"crate": {}}"#,
+        r#"{"name":"codeglance","vers":"0.3.0","yanked":true}"#,
+        r#"{"name":"codeglance","vers":"1.0.0-rc1","yanked":false}"#,
+        r#"{"name":"codeglance","vers":"soon","yanked":false}"#,
         r#"{"errors": [{"detail": "Not Found"}]}"#,
         "<html>busy</html>",
+        "{\"name\":\"codeglance\",\"vers\":\"0.2.5\"}\n<html>busy</html>",
         "",
     ] {
         assert!(crates::version_in(odd).is_err(), "{odd}");
     }
+}
+
+#[test]
+fn the_index_keeps_a_crate_where_cargo_looks_for_it() {
+    assert_eq!(crates::index_path("codeglance"), "co/de/codeglance");
+    assert_eq!(crates::index_path("Serde"), "se/rd/serde");
+    assert_eq!(crates::index_path("abcd"), "ab/cd/abcd");
+    assert_eq!(crates::index_path("syn"), "3/s/syn");
+    assert_eq!(crates::index_path("cc"), "2/cc");
+    assert_eq!(crates::index_path("a"), "1/a");
 }
 
 #[test]

@@ -3,6 +3,8 @@
 mod support;
 
 use std::collections::BTreeMap;
+use std::sync::{Condvar, Mutex};
+use std::time::Duration;
 
 use anyhow::{Result, bail};
 use envai::core::agent::AgentKind;
@@ -138,4 +140,59 @@ fn npm_is_asked_about_a_scoped_package_as_npm_asks() {
         "https://registry.npmjs.org/@openai%2Fcodex/latest"
     );
     assert_eq!(address("tool"), "https://registry.npmjs.org/tool/latest");
+}
+
+/// A registry that answers only once the other has been asked too: asked
+/// one after the other, the first gives up and its line says so.
+struct Meeting<'a> {
+    met: &'a (Mutex<u32>, Condvar),
+    version: &'static str,
+}
+
+impl Newest for Meeting<'_> {
+    fn newest(&self) -> Result<Version> {
+        let (count, arrived) = self.met;
+        let mut count = count.lock().unwrap();
+        *count += 1;
+        arrived.notify_all();
+        let (count, waited) = arrived
+            .wait_timeout_while(count, Duration::from_secs(5), |count| *count < 2)
+            .unwrap();
+        if waited.timed_out() {
+            bail!("asked alone after {count} of 2")
+        }
+        self.version.parse()
+    }
+}
+
+#[test]
+fn the_registries_are_asked_at_the_same_time() {
+    let met: &'static _ = Box::leak(Box::new((Mutex::new(0), Condvar::new())));
+    let npm = |_: &'static str| {
+        Box::new(Meeting {
+            met,
+            version: "0.63.0",
+        }) as Box<dyn Newest>
+    };
+    let releases = FakeReleases::of(b"claude");
+    let published = Published {
+        claude: &releases,
+        npm: &npm,
+        codeglance: &Meeting {
+            met,
+            version: "0.3.5",
+        },
+    };
+    let here = Here {
+        claudes: &BTreeMap::new(),
+        installed: &nothing_installed,
+    };
+    let programs = [
+        Program::Tool(Tool::Agent(AgentKind::Codex)),
+        Program::Tool(Tool::Codeglance),
+    ];
+    assert_eq!(
+        listing(&programs, &published, &here),
+        "codex       0.63.0\ncodeglance  0.3.5"
+    );
 }

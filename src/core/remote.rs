@@ -2,6 +2,7 @@
 //! has: one line each, a line that cannot be told saying why.
 
 use std::collections::BTreeMap;
+use std::thread;
 
 use anyhow::Result;
 
@@ -14,23 +15,45 @@ use super::release::{Line, ReleaseSource, Version};
 pub struct Published<'a> {
     pub claude: &'a dyn ReleaseSource,
     /// The npm registry, for a package.
-    pub npm: &'a dyn Fn(&'static str) -> Box<dyn Newest>,
-    pub codeglance: &'a dyn Newest,
+    pub npm: &'a (dyn Fn(&'static str) -> Box<dyn Newest> + Sync),
+    pub codeglance: &'a (dyn Newest + Sync),
 }
 
 /// What this Mac has.
 pub struct Here<'a> {
     /// Every Claude on it, with the profiles that use each.
     pub claudes: &'a BTreeMap<Version, Vec<String>>,
-    pub installed: &'a dyn Fn(Tool) -> bool,
+    pub installed: &'a (dyn Fn(Tool) -> bool + Sync),
 }
 
-/// The lines for `programs`, the names aligned.
+/// The lines for `programs`, the names aligned. Each tool's registry is
+/// asked on a thread of its own while Claude's lines are asked here: the
+/// wait is the slowest answer, not all of them added up.
 pub fn listing(programs: &[Program], published: &Published, here: &Here) -> String {
-    let rows: Vec<(String, String)> = programs
-        .iter()
-        .flat_map(|program| rows(program, published, here))
-        .collect();
+    let tools = Tools {
+        npm: published.npm,
+        codeglance: published.codeglance,
+        installed: here.installed,
+    };
+    let rows: Vec<(String, String)> = thread::scope(|scope| {
+        let tools = &tools;
+        let asked: Vec<_> = programs
+            .iter()
+            .map(|program| match program {
+                Program::Tool(tool) => Err(scope.spawn(move || tools.rows(*tool))),
+                Program::Claude(_) => Ok(program),
+            })
+            .collect();
+        asked
+            .into_iter()
+            .flat_map(|asked| match asked {
+                Ok(_) => claude_rows(published, here),
+                Err(thread) => thread
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
+            })
+            .collect()
+    });
     let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
     let lines: Vec<String> = rows
         .iter()
@@ -39,24 +62,43 @@ pub fn listing(programs: &[Program], published: &Published, here: &Here) -> Stri
     lines.join("\n")
 }
 
-fn rows(program: &Program, published: &Published, here: &Here) -> Vec<(String, String)> {
-    match program {
-        Program::Claude(_) => [Line::Stable, Line::Latest]
-            .map(|line| {
-                let said = published.claude.newest(line);
-                (format!("{CLAUDE}@{}", line.path()), claude(said, here))
-            })
-            .into(),
-        Program::Tool(tool) => {
-            let said = newest(*tool, published).map(|version| match version {
-                Some(version) => version.to_string(),
-                None => "its installer brings the newest; no versions are listed".into(),
-            });
-            let mark = match (here.installed)(*tool) {
-                true => "  installed",
-                false => "",
-            };
-            vec![(tool.to_string(), told(said.map(|said| said + mark)))]
+fn claude_rows(published: &Published, here: &Here) -> Vec<(String, String)> {
+    [Line::Stable, Line::Latest]
+        .map(|line| {
+            let said = published.claude.newest(line);
+            (format!("{CLAUDE}@{}", line.path()), claude(said, here))
+        })
+        .into()
+}
+
+/// What a tool's line needs, and nothing of Claude's: it goes to a thread.
+struct Tools<'a> {
+    npm: &'a (dyn Fn(&'static str) -> Box<dyn Newest> + Sync),
+    codeglance: &'a (dyn Newest + Sync),
+    installed: &'a (dyn Fn(Tool) -> bool + Sync),
+}
+
+impl Tools<'_> {
+    fn rows(&self, tool: Tool) -> Vec<(String, String)> {
+        let said = self.newest(tool).map(|version| match version {
+            Some(version) => version.to_string(),
+            None => "its installer brings the newest; no versions are listed".into(),
+        });
+        let mark = match (self.installed)(tool) {
+            true => "  installed",
+            false => "",
+        };
+        vec![(tool.to_string(), told(said.map(|said| said + mark)))]
+    }
+
+    /// The newest the tool's installer brings, where it is published.
+    fn newest(&self, tool: Tool) -> Result<Option<Version>> {
+        match tool {
+            Tool::Codeglance => self.codeglance.newest().map(Some),
+            Tool::Agent(kind) => match kind.agent().getting().npm_package() {
+                Some(package) => (self.npm)(package).newest().map(Some),
+                None => Ok(None),
+            },
         }
     }
 }
@@ -71,17 +113,6 @@ fn claude(said: Result<Version>, here: &Here) -> String {
             users.join(", ")
         ),
     }))
-}
-
-/// The newest the tool's installer brings, where it is published.
-fn newest(tool: Tool, published: &Published) -> Result<Option<Version>> {
-    match tool {
-        Tool::Codeglance => published.codeglance.newest().map(Some),
-        Tool::Agent(kind) => match kind.agent().getting().npm_package() {
-            Some(package) => (published.npm)(package).newest().map(Some),
-            None => Ok(None),
-        },
-    }
 }
 
 fn told(said: Result<String>) -> String {
