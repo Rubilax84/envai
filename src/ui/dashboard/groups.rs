@@ -10,6 +10,7 @@ use ratatui::text::{Line, Span};
 
 use super::panel::{Panel, bar};
 use super::picker::Picker;
+use super::screen::Screen;
 use super::view::{straw, tail};
 use super::{Action, Dashboard, Field, Mode, Question};
 use crate::core::fsutil::tilde;
@@ -34,17 +35,9 @@ impl Listed {
 }
 
 impl Dashboard {
-    fn groups(&self) -> Groups {
-        let record = self
-            .rows
-            .current()
-            .and_then(|profile| profile.record.as_ref());
-        record.map_or(Groups::new(), |record| record.config.groups.clone())
-    }
-
     /// The first one is asked for at once.
     pub(super) fn list_groups(&mut self) {
-        self.mode = match Listed::of(&self.groups()) {
+        self.mode = match Listed::of(&self.rows.groups()) {
             Some(listed) => Mode::Groups(listed),
             None => Mode::Type(Field::NewGroup, String::new()),
         };
@@ -82,7 +75,7 @@ impl Dashboard {
 
     /// Back from one of them, on it still.
     pub(super) fn back_to_groups(&mut self, name: &str) {
-        if let Some(mut listed) = Listed::of(&self.groups()) {
+        if let Some(mut listed) = Listed::of(&self.rows.groups()) {
             let at = listed.names.iter().position(|one| one == name);
             listed.selected = at.unwrap_or(0);
             self.mode = Mode::Groups(listed);
@@ -90,7 +83,7 @@ impl Dashboard {
     }
 
     fn pick_for(&mut self, name: &str) {
-        let folders = self.groups().remove(name).unwrap_or_default();
+        let folders = self.rows.groups().remove(name).unwrap_or_default();
         let picker = Picker::new(folders, &self.rows.here.dir, &self.home);
         self.mode = Mode::Pick(picker.of_group(name));
     }
@@ -109,7 +102,9 @@ impl Dashboard {
             }
         }
     }
+}
 
+impl Screen<'_> {
     pub(super) fn draw_groups(
         &self,
         listed: &Listed,
@@ -121,7 +116,7 @@ impl Dashboard {
             true => Vec::new(),
             false => vec![Line::from(" confine is off: all is open".fg(straw()))],
         };
-        let groups = self.groups();
+        let groups = self.rows.groups();
         let panel = Panel {
             title: format!(" Groups of {} ", around.name),
             colour: around.colour,

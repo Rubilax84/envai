@@ -8,7 +8,7 @@ use ratatui::widgets::{
     List, ListItem, ListState, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState, Wrap,
 };
 
-use super::Dashboard;
+use super::screen::Screen;
 use crate::core::fsutil::tilde;
 use crate::core::identity::Login;
 use crate::core::profile::Profile;
@@ -27,8 +27,8 @@ const TIGHT: u16 = 2;
 /// A longer message leaves no place for what it is about.
 const MESSAGE_LINES: u16 = 4;
 
-impl Dashboard {
-    pub fn draw(&self, frame: &mut Frame) {
+impl Screen<'_> {
+    pub(super) fn draw(&self, frame: &mut Frame) {
         let width = frame.area().width;
         let keys = self.keys(width);
         let message = self.message_text();
@@ -88,7 +88,7 @@ impl Dashboard {
         uses.push(Span::raw(" "));
         let taken: usize = uses.iter().map(Span::width).sum();
         let room = usize::from(right.width).saturating_sub(taken + 1);
-        let dir = tail(&tilde(&self.rows.here.dir, &self.home), room);
+        let dir = tail(&tilde(&self.rows.here.dir, self.home), room);
         let place = std::iter::once(dir.dim()).chain(uses);
         frame.render_widget(
             Paragraph::new(Line::from_iter(place)).right_aligned(),

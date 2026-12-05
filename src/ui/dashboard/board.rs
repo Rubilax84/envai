@@ -12,6 +12,7 @@ use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
 use super::panel::centred;
+use super::screen::Screen;
 use super::view::{clay, straw};
 use super::{Dashboard, Mode};
 use crate::core::fsutil::tilde;
@@ -60,7 +61,9 @@ impl Dashboard {
             self.mode = Mode::Board(board);
         }
     }
+}
 
+impl Screen<'_> {
     pub(super) fn draw_board(&self, board: &Board, frame: &mut Frame, body: Rect) {
         let lines: Vec<Line<'static>> = match &board.said {
             None => vec![Line::raw("Reading the board…").dim()],
@@ -71,7 +74,7 @@ impl Dashboard {
             .border_type(BorderType::Rounded)
             .border_style(Style::new().fg(straw()))
             .padding(Padding::horizontal(1))
-            .title(Line::from(format!(" Board of {} ", tilde(&board.dir, &self.home))).bold());
+            .title(Line::from(format!(" Board of {} ", tilde(&board.dir, self.home))).bold());
         let text = Paragraph::new(lines).wrap(Wrap { trim: false });
         let width = WIDTH.min(body.width.saturating_sub(2));
         let inside = width.saturating_sub(AROUND);

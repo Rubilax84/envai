@@ -13,6 +13,7 @@ mod picker;
 mod picker_view;
 mod press;
 mod rows;
+mod screen;
 mod seen;
 mod talks;
 mod view;

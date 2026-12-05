@@ -7,15 +7,16 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
 
 use super::panel::centred;
+use super::screen::Screen;
 use super::view::{clay, straw, tail};
-use super::{Dashboard, Field, Mode, Question, groups, offer, picker_view, talks};
+use super::{Field, Mode, Question, groups, offer, picker_view, talks};
 
 const WIDTH: u16 = 60;
 const HEIGHT: u16 = 5;
 /// The borders, the padding and the cursor.
 const AROUND_TEXT: u16 = 5;
 
-impl Dashboard {
+impl Screen<'_> {
     pub(super) fn draw_dialog(&self, frame: &mut Frame, body: Rect) {
         let name = self
             .rows
@@ -32,7 +33,7 @@ impl Dashboard {
                 let around = talks::Around {
                     name: &name,
                     colour: self.colour(),
-                    home: &self.home,
+                    home: self.home,
                     now: self.seen.now,
                 };
                 return list.draw(&around, frame, body);
@@ -42,7 +43,7 @@ impl Dashboard {
                 let around = groups::Around {
                     name: &name,
                     colour: self.colour(),
-                    home: &self.home,
+                    home: self.home,
                     confined: self.around(&name).confined,
                 };
                 return self.draw_groups(listed, &around, frame, body);
@@ -84,7 +85,7 @@ impl Dashboard {
     }
 }
 
-impl Dashboard {
+impl Screen<'_> {
     fn around<'a>(&'a self, name: &'a str) -> picker_view::Around<'a> {
         let record = self
             .rows
@@ -94,7 +95,7 @@ impl Dashboard {
             name,
             colour: self.colour(),
             here: &self.rows.here.dir,
-            home: &self.home,
+            home: self.home,
             confined: record.is_some_and(|record| record.config.confine),
         }
     }

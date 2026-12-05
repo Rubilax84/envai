@@ -6,6 +6,7 @@ use std::cell::Cell;
 
 use super::Here;
 use crate::core::agent::AgentKind;
+use crate::core::groups::Groups;
 use crate::core::profile::{Kind, Link, Profile};
 
 pub struct Rows {
@@ -53,6 +54,12 @@ impl Rows {
 
     pub(super) fn current(&self) -> Option<&Profile> {
         self.profiles.get(self.selected)
+    }
+
+    /// The selected profile's groups; none for a profile envai did not make.
+    pub(super) fn groups(&self) -> Groups {
+        let record = self.current().and_then(|profile| profile.record.as_ref());
+        record.map_or(Groups::new(), |record| record.config.groups.clone())
     }
 
     pub(super) fn select(&mut self, index: usize) {

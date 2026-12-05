@@ -11,6 +11,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::offer::Offer;
+use super::screen::Screen;
 use super::view::straw;
 use super::{Action, Dashboard, Mode};
 use crate::core::agent::AgentKind;
@@ -28,7 +29,9 @@ impl Dashboard {
             _ => None,
         }
     }
+}
 
+impl Screen<'_> {
     /// What Enter does on it, for the keys along the bottom.
     pub(super) fn absent_key(&self, kind: AgentKind) -> (&'static str, &'static str) {
         match self.seen.is_missing(kind) {
@@ -69,7 +72,7 @@ impl Dashboard {
                 "{title} is installed but was never started, so it has no profile yet. \
                  Enter starts {} in {}; its profile is listed once it has run.",
                 agent.command(),
-                tilde(&self.rows.here.dir, &self.home)
+                tilde(&self.rows.here.dir, self.home)
             ),
         };
         let block = Block::bordered()

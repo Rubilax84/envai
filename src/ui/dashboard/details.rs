@@ -7,8 +7,8 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Paragraph, Wrap};
 
-use super::Dashboard;
 use super::glance;
+use super::screen::Screen;
 use super::view::{badge, clay, moss, straw};
 use crate::core::fsutil::tilde;
 use crate::core::identity::Login;
@@ -19,7 +19,7 @@ use crate::ui::report;
 
 const LABEL: usize = 10;
 
-impl Dashboard {
+impl Screen<'_> {
     pub(super) fn draw_details(&self, frame: &mut Frame, area: Rect) {
         let Some(profile) = self.rows.current() else {
             if let Some(kind) = self.rows.absent_selected() {
@@ -86,7 +86,7 @@ impl Dashboard {
         let mut lines = Vec::new();
         for (n, session) in self.seen.running(&profile.home).iter().enumerate() {
             let label = if n == 0 { "Running" } else { "" };
-            let value = running(session, self.seen.now, &self.home);
+            let value = running(session, self.seen.now, self.home);
             lines.extend(fact(label, value.fg(moss())));
             if let Some(restart) = listing::restart(session) {
                 lines.extend(fact("", restart.fg(straw())));
@@ -107,8 +107,8 @@ impl Dashboard {
         if let Some(company) = profile.identity.company.clone().filter(|_| signed_in) {
             lines.extend(fact("Company", Span::raw(company)));
         }
-        lines.extend(fact("Home", Span::raw(tilde(&profile.home, &self.home))));
-        let code_map = glance::code_map(&self.seen, profile).into_iter();
+        lines.extend(fact("Home", Span::raw(tilde(&profile.home, self.home))));
+        let code_map = glance::code_map(self.seen, profile).into_iter();
         for (n, said) in code_map.enumerate() {
             lines.extend(fact(if n == 0 { "Code map" } else { "" }, said));
         }
@@ -123,7 +123,7 @@ impl Dashboard {
         }
         let record = profile.record.clone().unwrap_or_default();
         let mut means = None;
-        for (label, value) in report::settings_facts(&record, &self.home) {
+        for (label, value) in report::settings_facts(&record, self.home) {
             if !label.is_empty() {
                 lines.extend(means.take().into_iter().flatten());
             }
@@ -136,7 +136,7 @@ impl Dashboard {
     }
 
     fn places(&self, profile: &Profile, colour: Color) -> Vec<Line<'static>> {
-        let rows = listing::rows(profile, &self.rows.here.starts, &self.home);
+        let rows = listing::rows(profile, &self.rows.here.starts, self.home);
         if rows.is_empty() {
             let hint = "Not used in any folder. Press u to use it in this one.";
             return vec![Line::from(format!(" {hint}").dim())];

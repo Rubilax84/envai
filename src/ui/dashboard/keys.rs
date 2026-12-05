@@ -5,8 +5,9 @@
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span, Text};
 
+use super::Mode;
+use super::screen::Screen;
 use super::view::{straw, tail, tint};
-use super::{Dashboard, Mode};
 use crate::core::profile::Kind;
 use crate::ui::keycap::keycap;
 use crate::ui::palette;
@@ -62,7 +63,7 @@ struct Row<'a> {
     colour: Color,
 }
 
-impl Dashboard {
+impl Screen<'_> {
     /// A key and its word stay together when the line is too narrow.
     pub(super) fn keys(&self, width: u16) -> Text<'static> {
         let colour = self.colour();
