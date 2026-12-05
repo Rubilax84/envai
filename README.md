@@ -197,6 +197,9 @@ the usual one is the `claude` you install.
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
+| `install <program>` | `claude@2.1.337`, `claude@stable` or `claude@latest` into envai's store; `codex`, `agy` or `codeglance` by its own installer |
+| `uninstall <program>` | a Claude version out of envai's store, or `codex`, `agy`, `codeglance` by whatever put it here; asks first, `--yes` does not |
+| `ls-remote [program]` | the newest of each, and which this Mac has and who uses it |
 | `doctor [profile]` | check that it works and nothing else can use it |
 | `rm [profile]` | sign out and move it to the Trash |
 | `run -- <args>` | run the folder's Claude; or just `claude`. `--agent codex` or `--agent agy` for theirs |
@@ -206,10 +209,26 @@ and `rm` only of one that envai itself was told. `init` and
 `add` take `--base`; `init` also takes `--channel` and `--confine`, and `--yes`
 asks nothing.
 
+`install` and `uninstall` work as nvm does, for every agent envai knows.
+`envai install claude@2.1.337` keeps that Claude in envai's store, checked
+and signed as `update` checks it, and `envai update work --to 2.1.337` then
+puts it in a profile at once, without a download; a version nobody uses any
+more may be dropped from the store when a profile moves off it. Codex, Antigravity and
+codeglance come only as their newest: their installers take no version, so
+`install` runs the installer and shows it first, and leaves one already here
+as it is (`envai upgrade` and their own updates bring newer ones).
+`uninstall claude@<version>` deletes only what envai keeps: a version a
+profile uses, or one of your usual Claude's own, stays. A program goes the
+way it came: `brew uninstall` for Homebrew's (`--cask` for a cask), `npm uninstall -g` for npm's,
+`cargo uninstall` for cargo's, and one an install script put in place goes to
+the Trash. codeglance stays while a profile's agent starts it. `ls-remote`
+asks Anthropic, npm and crates.io; Antigravity publishes no versions, so its
+line says so.
+
 Typing `claude` works by itself: the first command that needs it adds one line
 to `~/.zshrc` (bash and fish work too). `ENVAI_KEEP_SHELL=1` keeps envai from
 it; `envai run` works without the line. The same line makes Tab finish the
-commands, the profiles, the groups and the folders you type to envai.
+commands, the profiles, the groups, the programs and the folders you type to envai.
 
 An IDE gets the Claude of the folder it has open. The JetBrains plugin types
 `claude` into the terminal, so there is nothing to do. For VS Code, VSCodium,

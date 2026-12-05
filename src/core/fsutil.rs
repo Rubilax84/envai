@@ -160,3 +160,20 @@ pub fn when_not_busy<T>(mut start: impl FnMut() -> io::Result<T>) -> io::Result<
     }
     start()
 }
+
+/// Moves `from` into the Trash under `home` as `name`, or `name 2` and on
+/// where that is taken, where it can be found again; the place it got.
+pub fn to_trash(from: &Path, name: &str, home: &Path) -> Result<PathBuf> {
+    let trash = home.join(".Trash");
+    fs::create_dir_all(&trash).with_context(|| format!("cannot open {}", trash.display()))?;
+    let target = (1..)
+        .map(|n| match n {
+            1 => trash.join(name),
+            _ => trash.join(format!("{name} {n}")),
+        })
+        .find(|path| !path.exists())
+        .expect("an unused name exists");
+    fs::rename(from, &target)
+        .with_context(|| format!("cannot move {} to the Trash", from.display()))?;
+    Ok(target)
+}

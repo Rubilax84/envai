@@ -1,4 +1,5 @@
 mod app;
+mod ask;
 mod codeglance;
 mod codeglance_newer;
 mod codeglance_weeks;
@@ -11,12 +12,15 @@ mod github;
 mod group;
 mod ide;
 mod init;
+mod install;
 mod login;
 mod outside;
 mod profile;
+mod remote;
 mod remove;
 mod run;
 mod show;
+mod uninstall;
 mod update;
 mod upgrade;
 mod why;
@@ -148,6 +152,21 @@ enum Verb {
     Upgrade,
     /// Show the versions of Claude on this Mac and who uses them
     Versions,
+    /// Install claude@<version> (or @stable, @latest) into envai's store, or codex, agy, codeglance
+    Install { program: String },
+    /// Delete claude@<version> from envai's store, or take codex, agy, codeglance away
+    Uninstall {
+        #[arg(value_name = "PROGRAM")]
+        installed: String,
+        #[arg(long, short)]
+        yes: bool,
+    },
+    /// Show the newest claude, codex, agy and codeglance out, and which this Mac has
+    #[command(name = "ls-remote")]
+    LsRemote {
+        #[arg(id = "names", value_name = "PROGRAM")]
+        program: Option<String>,
+    },
     /// Check that a profile works and nothing else can use it
     Doctor { profile: Option<String> },
     /// Sign out and move a profile to the Trash
@@ -290,6 +309,9 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         }
         Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),
+        Some(Verb::Install { program }) => install::run(&app, &program),
+        Some(Verb::Uninstall { installed, yes }) => uninstall::run(&app, &installed, yes),
+        Some(Verb::LsRemote { program }) => remote::run(&app, program.as_deref()),
         Some(Verb::Doctor { profile }) => doctor::run(&app, profile.as_deref()),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),
         Some(Verb::Shell { shell }) => {

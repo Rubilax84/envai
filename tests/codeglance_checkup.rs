@@ -120,7 +120,7 @@ fn a_second_copy_is_a_hint_naming_both_and_how_each_goes() {
              ~/brew/Cellar/codeglance/0.3.3/bin/codeglance (0.3.3); envai sets your agents up with the first."
         ) && said.detail.ends_with(
             "remove the other: cargo uninstall codeglance, or \
-             brew uninstall rubilax84/tap/codeglance"
+             brew uninstall codeglance"
         ),
         "{said:?}"
     );

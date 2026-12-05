@@ -34,6 +34,9 @@ fn world() -> World {
         Ok(())
     });
     told.unwrap();
+    // A Claude envai keeps, and a file there that is no version.
+    world.write("Library/Caches/envai/2.1.330", "claude");
+    world.write("Library/Caches/envai/2.1.330.partial", "");
     world
 }
 
@@ -65,8 +68,19 @@ fn offered(world: &World, line: &str) -> String {
 fn every_place_of_a_line_has_its_own_offer() {
     let world = world();
     for (line, expected) in [
-        ("u", "use unuse update upgrade"),
-        ("ls", "ls"),
+        ("u", "use unuse update upgrade uninstall"),
+        ("ins", "install"),
+        (
+            "install ",
+            "claude codex agy codeglance claude@stable claude@latest",
+        ),
+        ("install claude@", "claude@stable claude@latest"),
+        ("install codex ", ""),
+        ("uninstall ", "claude@2.1.330 codex agy codeglance"),
+        ("uninstall c", "claude@2.1.330 codex codeglance"),
+        ("uninstall --y", "--yes"),
+        ("ls-remote ", "claude codex agy codeglance"),
+        ("ls", "ls ls-remote"),
         ("shell", ""),
         ("use ", "main touch-ran- hand"),
         ("use ha", "hand"),

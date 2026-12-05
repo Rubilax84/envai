@@ -10,7 +10,7 @@ pub mod hooks;
 mod installed;
 pub mod week;
 
-pub use installed::{CARGO, copies, getting, install, program, removing, upgrading};
+pub use installed::{CARGO, copies, getting, install, program, upgrading};
 
 use std::ffi::OsString;
 use std::fs;

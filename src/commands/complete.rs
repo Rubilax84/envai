@@ -6,8 +6,10 @@ use clap::{Arg, Command, CommandFactory};
 
 use super::Cli;
 use super::app::App;
+use super::show;
 use crate::core::config::Key;
 use crate::core::fsutil::tilde;
+use crate::core::program::{CLAUDE, NAMES as PROGRAM_NAMES};
 use crate::core::text::printable;
 use crate::ui::report;
 
@@ -151,6 +153,16 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
         "channel" | "to" => several(&CHANNELS),
         "state" => several(&STATES),
         "group" => groups(app, line.profile),
+        "program" => {
+            let lines = ["stable", "latest"].map(|line| format!("{CLAUDE}@{line}"));
+            let names = PROGRAM_NAMES.iter().map(ToString::to_string);
+            names
+                .chain(lines)
+                .map(|name| (name, String::new()))
+                .collect()
+        }
+        "installed" => installed(app),
+        "names" => several(&PROGRAM_NAMES),
         "agent" => AgentKind::ALL
             .map(|kind| (kind.agent().command().to_owned(), String::new()))
             .into(),
@@ -179,6 +191,16 @@ fn several(names: &[&str]) -> Offer {
     let names = names.iter();
     names
         .map(|name| (name.to_string(), String::new()))
+        .collect()
+}
+
+/// The programs there are to take away, Claude by each version envai keeps.
+fn installed(app: &App) -> Offer {
+    let kept = show::names_in(&app.paths.cache_dir).into_iter();
+    let claudes = kept.map(|version| (format!("{CLAUDE}@{version}"), String::new()));
+    let tools = PROGRAM_NAMES.iter().filter(|name| **name != CLAUDE);
+    claudes
+        .chain(tools.map(|name| (name.to_string(), String::new())))
         .collect()
 }
 

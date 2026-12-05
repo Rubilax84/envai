@@ -1,9 +1,7 @@
-use std::io::IsTerminal;
-
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::{login, outside};
+use super::{ask, login, outside};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
 use crate::core::nest::Nest;
@@ -18,9 +16,6 @@ pub fn run(app: &App, profile: Option<&str>, yes: bool) -> Result<()> {
         bail!("other folders may use this profile too. Say its name: envai rm <profile>")
     }
     if !yes {
-        if !std::io::stdin().is_terminal() {
-            bail!("remove asks before it acts; pass --yes to skip the question")
-        }
         let what = match nest.is_shared() {
             true => app
                 .profiles()?
@@ -32,10 +27,7 @@ pub fn run(app: &App, profile: Option<&str>, yes: bool) -> Result<()> {
             "Sign out and move {} to the Trash?",
             what.unwrap_or_default()
         );
-        if !cliclack::confirm(question)
-            .initial_value(false)
-            .interact()?
-        {
+        if !ask::confirmed("remove", &question)? {
             println!("Nothing was changed");
             return Ok(());
         }

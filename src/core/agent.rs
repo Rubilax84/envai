@@ -62,7 +62,12 @@ impl AgentKind {
     /// Whether its own command is on `path` (the `PATH` variable), or where
     /// its installer puts it under `home`.
     pub fn is_installed(self, path: Option<OsString>, home: &Path) -> bool {
-        programs_of(self.agent(), path, home).is_some()
+        self.program(path, home).is_some()
+    }
+
+    /// Its own command on `path`, or where its installer puts it.
+    pub fn program(self, path: Option<OsString>, home: &Path) -> Option<PathBuf> {
+        programs_of(self.agent(), path, home)
     }
 
     /// A list that knows only Claude reads as it did before there were others.

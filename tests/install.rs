@@ -285,3 +285,35 @@ fn the_manifest_must_hold_a_real_checksum_and_size() {
         .is_err()
     );
 }
+
+#[test]
+fn a_kept_version_is_checked_and_signed_and_a_profile_takes_it_without_a_download() {
+    let world = World::new();
+    let (releases, signature, seen) = (
+        FakeReleases::of(b"claude"),
+        FakeSignature::valid(),
+        Watched::default(),
+    );
+    let installer = world.installer(&releases, &signature);
+    let kept = installer.keep(&version("2.1.330"), &seen).unwrap();
+    assert_eq!(kept, world.paths.cache_dir.join("2.1.330"));
+    assert_eq!(fs::read(&kept).unwrap(), b"claude");
+    assert_eq!(*seen.origin.borrow(), Some(Origin::Download));
+    let nest = world.nest();
+    installer
+        .install(&nest, &version("2.1.330"), &Quiet)
+        .unwrap();
+    assert_eq!(releases.downloads.get(), 1, "the profile took the kept one");
+    assert_eq!(fs::read(nest.binary()).unwrap(), b"claude");
+}
+
+#[test]
+fn a_forged_binary_is_not_kept_as_good() {
+    let world = World::new();
+    let (releases, signature) = (FakeReleases::of(b"claude"), FakeSignature::forged());
+    let refused = world
+        .installer(&releases, &signature)
+        .keep(&version("2.1.330"), &Quiet)
+        .unwrap_err();
+    assert_eq!(refused.to_string(), "not signed");
+}

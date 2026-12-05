@@ -39,6 +39,15 @@ impl Getting {
         }
     }
 
+    /// The package npm installs it from, where npm is its installer: its
+    /// newest version is published there.
+    pub fn npm_package(&self) -> Option<&'static str> {
+        match self.command {
+            ["npm", "install", "-g", package] => Some(package),
+            _ => None,
+        }
+    }
+
     /// Where else than on `PATH` the installer and what it installs are.
     pub fn also(&self, home: &Path) -> Vec<PathBuf> {
         self.lands_in.iter().map(|dir| home.join(dir)).collect()
