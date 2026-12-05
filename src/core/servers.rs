@@ -62,12 +62,12 @@ pub fn take(nest: &Nest, config: &NestConfig, paths: &Paths, cwd: &Path) -> Resu
     Ok(taken)
 }
 
-/// Whether the JSON settings `file` has the server `name` for every folder.
-pub fn named_in(file: &Path, name: &str) -> bool {
-    let settings: Option<Value> = fs::read(file)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok());
-    settings.is_some_and(|settings| settings[SERVERS].get(name).is_some())
+/// The command of the server `name` the JSON settings `file` has for every
+/// folder, empty where it names none.
+pub fn command_in(file: &Path, name: &str) -> Option<String> {
+    let settings: Value = serde_json::from_slice(&fs::read(file).ok()?).ok()?;
+    let server = settings[SERVERS].get(name)?;
+    Some(server["command"].as_str().unwrap_or_default().to_owned())
 }
 
 /// What can be named: the servers of the profile, in whatever folder.

@@ -148,8 +148,13 @@ pub trait Account: Sync {
 /// How an agent lists the MCP servers every folder of a profile gets, and
 /// the words of its own command that add or remove one.
 pub trait McpHost: Sync {
+    /// The command the profile's server `name` for every folder starts: empty
+    /// for one that starts none, none where the profile has no such server.
+    fn server_command(&self, profile: &Path, home: &Path, name: &str) -> Option<String>;
     /// Whether the profile has the server `name` for every folder.
-    fn lists_server(&self, profile: &Path, home: &Path, name: &str) -> bool;
+    fn lists_server(&self, profile: &Path, home: &Path, name: &str) -> bool {
+        self.server_command(profile, home, name).is_some()
+    }
     /// What follows the agent's command to add `name`, started by `command`.
     fn add_server(&self, name: &str, command: &[String]) -> Vec<String>;
     fn remove_server(&self, name: &str) -> Vec<String>;

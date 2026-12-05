@@ -194,18 +194,16 @@ impl Installable for Codex {
 impl McpHost for Codex {
     /// Read as TOML, as Codex reads it: a table written any way TOML
     /// allows counts, a line inside a string or a comment does not.
-    fn lists_server(&self, profile: &Path, _: &Path, name: &str) -> bool {
-        let Ok(config) = fs::read_to_string(profile.join(CONFIG_FILE)) else {
-            return false;
-        };
-        let Ok(config) = toml::from_str::<toml::Table>(&config) else {
-            return false;
-        };
-        config
+    fn server_command(&self, profile: &Path, _: &Path, name: &str) -> Option<String> {
+        let config = fs::read_to_string(profile.join(CONFIG_FILE)).ok()?;
+        let config = toml::from_str::<toml::Table>(&config).ok()?;
+        let server = config
             .get(MCP_SERVERS)
             .and_then(toml::Value::as_table)
             .and_then(|servers| servers.get(name))
-            .is_some_and(toml::Value::is_table)
+            .and_then(toml::Value::as_table)?;
+        let command = server.get("command").and_then(toml::Value::as_str);
+        Some(command.unwrap_or_default().to_owned())
     }
 
     fn add_server(&self, name: &str, command: &[String]) -> Vec<String> {

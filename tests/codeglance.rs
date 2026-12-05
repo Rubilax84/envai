@@ -298,6 +298,19 @@ fn each_agent_is_told_its_own_way_and_read_where_it_keeps_its_servers() {
         assert!(!listed(kind, profile), "{file}: only for a folder");
         world.write(file, servers);
         assert!(listed(kind, profile), "{file}");
+        let command = kind
+            .agent()
+            .server_command(&home.join(profile), home, "codeglance");
+        assert_eq!(command.as_deref(), Some("x"), "{file}");
+        world.write(file, r#"{"mcpServers": {"codeglance": {"url": "u"}}}"#);
+        let command = kind
+            .agent()
+            .server_command(&home.join(profile), home, "codeglance");
+        assert_eq!(
+            command.as_deref(),
+            Some(""),
+            "{file}: one that starts nothing"
+        );
     }
     let codex = |config: &str| {
         world.write(".codex-work/config.toml", config);
@@ -316,6 +329,22 @@ fn each_agent_is_told_its_own_way_and_read_where_it_keeps_its_servers() {
     ));
     assert!(codex("[mcp_servers]\ncodeglance = { command = \"c\" }"));
     assert!(codex("mcp_servers.codeglance.command = \"c\""));
+    let command = |config: &str| {
+        world.write(".codex-work/config.toml", config);
+        AgentKind::Codex
+            .agent()
+            .server_command(&home.join(".codex-work"), home, "codeglance")
+    };
+    assert_eq!(
+        command("[mcp_servers.codeglance]\ncommand = \"/b/codeglance\"").as_deref(),
+        Some("/b/codeglance")
+    );
+    assert_eq!(
+        command("[mcp_servers.codeglance]\ncommand = 1").as_deref(),
+        Some(""),
+        "a command that is no text starts nothing envai knows"
+    );
+    assert_eq!(command("").as_deref(), None);
     assert!(!codex("notes = \"\"\"\n[mcp_servers.codeglance]\n\"\"\"\n"));
     assert!(!codex("[mcp_servers]\ncodeglance = \"c\""));
     assert!(!codex("mcp_servers = 1"));

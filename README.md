@@ -283,7 +283,9 @@ copy of it is installed (two drift apart: an upgrade reaches one), Claude
 starts its tools, and its search model is on this Mac (`codeglance model`
 downloads it); each finding says what to do. For your usual Claude it checks codeglance alone, the one thing envai
 keeps there. `envai codeglance` marks a profile whose entry an older envai
-wrote, and `envai codeglance on <profile>` writes it again.
+wrote, and `envai codeglance on <profile>` writes it again. It also moves a
+server that starts another codeglance, such as one cargo installed before
+Homebrew's, to the one installed now.
 
 A script that starts Claude by itself does not read the shell's line: give it
 `envai run --` as the command. The Claude desktop app runs its own Claude and

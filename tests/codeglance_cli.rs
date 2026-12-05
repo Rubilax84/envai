@@ -204,8 +204,8 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
     );
     let refused = cli.fails(&["on", "codex-work"]);
     assert!(refused.contains("codeglance is not installed"), "{refused}");
-    let program = cli.installed();
-    let program = program
+    let installed = cli.installed();
+    let program = installed
         .to_string_lossy()
         .replace(&*home.to_string_lossy(), "~");
     let on = cli.ok(&["on", "codex-work"]);
@@ -248,10 +248,37 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
         !home.join(".codex-work/settings.json").exists(),
         "nothing of Claude's"
     );
-    cli.world
-        .write(".codex-work/config.toml", "[mcp_servers.codeglance]\n");
+    let started_by = |command: &str| {
+        cli.world.write(
+            ".codex-work/config.toml",
+            &format!("[mcp_servers.codeglance]\ncommand = \"{command}\"\n"),
+        );
+    };
+    started_by(&installed.to_string_lossy());
     cli.ok(&["on", "codex-work"]);
     assert_eq!(cli.calls(&home), Vec::<String>::new(), "already on");
+    started_by("/usr/local/old/codeglance");
+    cli.ok(&["on", "codex-work"]);
+    assert_eq!(
+        cli.calls(&home),
+        [
+            "codex|~/.codex-work|mcp remove codeglance".to_owned(),
+            format!("codex|~/.codex-work|mcp add codeglance -- {program} serve")
+        ],
+        "one that starts another program is moved to this one"
+    );
+    cli.world
+        .write(".codex-work/config.toml", "[mcp_servers.codeglance]\n");
+    fs::write(home.join("refuse"), "").unwrap();
+    let refused = cli.fails(&["on", "codex-work"]);
+    fs::remove_file(home.join("refuse")).unwrap();
+    assert!(refused.contains("said: no, not now"), "{refused}");
+    assert_eq!(
+        cli.calls(&home),
+        ["codex|~/.codex-work|mcp remove codeglance"],
+        "nothing is added where the old one could not be taken out"
+    );
+    started_by(&installed.to_string_lossy());
     cli.ok(&["off", "codex-work"]);
     assert_eq!(
         cli.calls(&home),
