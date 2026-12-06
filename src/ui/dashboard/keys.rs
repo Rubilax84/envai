@@ -161,7 +161,7 @@ impl Screen<'_> {
         if profile.agent.agent().is_managed() {
             does.extend([("v", "update"), ("d", "doctor")]);
         }
-        if matches!(profile.kind, Kind::Made | Kind::Own) {
+        if profile.kind.can_be_removed() {
             does.push(("x", "remove"));
         }
         does

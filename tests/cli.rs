@@ -928,22 +928,50 @@ fn a_named_profile_is_reached_from_anywhere() {
 }
 
 #[test]
-fn a_profile_made_by_hand_is_used_and_never_deleted() {
+fn a_profile_made_by_hand_asks_and_goes_to_the_trash() {
     let cli = Cli::new();
     let hand = cli.by_hand();
     cli.run("w", &["use", "hand"]);
+    cli.run("w", &["default", "hand"]);
     assert!(cli.run("w", &["run", "where"]).1.contains(".claude-hand"));
-    for args in [&["rm", "hand", "--yes"][..], &["rm", "--yes"]] {
-        let (ok, said) = cli.run("w", args);
-        assert!(!ok && said.contains("not made by envai"), "{said}");
-    }
-    assert!(hand.profile().join("calls").exists());
-    assert!(
-        !fs::read_to_string(hand.profile().join("calls"))
-            .unwrap()
-            .contains("logout")
-    );
+
+    let (ok, said) = cli.run("w", &["rm", "--yes"]);
+    assert!(!ok && said.contains("Say its name"), "{said}");
+
+    let (ok, said) = cli.run("w", &["rm", "hand"]);
+    assert!(!ok && said.contains("--yes"), "{said}");
+    assert!(hand.profile().exists());
     assert_eq!(cli.registry().folders.len(), 1);
+
+    let (ok, said) = cli.run("w", &["rm", "hand", "--yes"]);
+    let trashed = cli.world.trashed("envai .claude-hand");
+    assert!(ok && said.contains(&cli.world.shown(&trashed)), "{said}");
+    assert!(!hand.profile().exists() && !hand.dir().exists());
+    assert!(
+        fs::read_to_string(trashed.join("calls"))
+            .unwrap()
+            .contains("auth logout")
+    );
+    let left = cli.registry();
+    assert!(left.profiles.is_empty() && left.names.is_empty() && left.folders.is_empty());
+    assert!(left.default.is_none());
+
+    // A hand-made profile envai never ran is also trashed cleanly.
+    cli.world.write(".claude-raw/.claude.json", "{}");
+    let raw = cli.world.home.join(".claude-raw");
+    let (ok, said) = cli.run("w", &["rm", "raw", "--yes"]);
+    let trashed_raw = cli.world.trashed("envai .claude-raw");
+    assert!(
+        ok && said.contains(&cli.world.shown(&trashed_raw)),
+        "{said}"
+    );
+    assert!(!raw.exists() && trashed_raw.join(".claude.json").exists());
+
+    // The usual profile stays refused.
+    cli.world.write(".claude/.claude.json", "{}");
+    let (ok, said) = cli.run("w", &["rm", "main", "--yes"]);
+    assert!(!ok && said.contains("usual Claude"), "{said}");
+    assert!(cli.world.home.join(".claude").exists());
 }
 
 #[test]

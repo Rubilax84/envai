@@ -74,7 +74,8 @@ kinds, and the first two are there before you do anything:
 
 - **main** is your usual Claude, `~/.claude`. envai leaves it as it is.
 - **Yours from before**: each `~/.claude-something`, and any profile that a
-  folder's `.envrc` names. They keep their logins; envai never deletes them.
+  folder's `.envrc` names. They keep their logins; `envai rm` asks before
+  moving one to the Trash.
 - **Made by envai**: `envai add client` makes one and signs you in.
 - **A folder's own**: `envai init` puts Claude and its login inside the
   folder, where no other folder can use it.

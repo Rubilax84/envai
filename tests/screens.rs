@@ -190,7 +190,7 @@ fn a_profile_is_asked_only_for_what_it_can_do() {
     );
     for (name, offered) in [
         ("main", false),
-        ("work", false),
+        ("work", true),
         ("new", true),
         ("lab", true),
     ] {
@@ -582,10 +582,27 @@ fn removal_needs_a_y() {
     ] {
         let mut board = on("new");
         board.press(Char('x'));
-        assert!(screen(&board, 100, 24).contains("Remove new?"));
+        let shown = screen(&board, 100, 24);
+        assert!(
+            shown.contains("Remove new?")
+                && shown.contains("It signs out and goes to the Trash.")
+                && !shown.contains("did not make"),
+            "{shown}"
+        );
         assert_eq!(board.press(key), action);
         assert_eq!(board.mode, Mode::Browse);
     }
+    let mut found = on("work");
+    found.press(Char('x'));
+    let shown = screen(&found, 100, 24);
+    assert!(
+        shown.contains("Remove work?")
+            && shown.contains("envai did not make ~/.claude-work")
+            && shown.contains("y remove"),
+        "{shown}"
+    );
+    assert_eq!(found.press(Char('y')), Some(Action::Remove(home("work"))));
+    assert_eq!(found.mode, Mode::Browse);
 }
 
 #[test]
@@ -1716,9 +1733,15 @@ fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
     made.press(Char('x'));
     assert_eq!(made.mode, Mode::Confirm(Question::Remove));
     let mut found = codex("work");
-    assert_eq!(found.press(Char('x')), None);
-    assert_eq!(found.mode, Mode::Browse, "envai did not make it");
+    found.press(Char('x'));
+    assert_eq!(found.mode, Mode::Confirm(Question::Remove));
     let mut usual = codex("main");
+    assert_eq!(
+        usual.press(Char('x')),
+        None,
+        "the usual one is never removed"
+    );
+    assert_eq!(usual.mode, Mode::Browse);
     assert_eq!(
         usual.press(Char('l')),
         None,

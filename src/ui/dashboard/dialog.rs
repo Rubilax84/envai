@@ -1,5 +1,7 @@
 //! What stands over the screen: a field to type in, or a question.
 
+use std::path::Path;
+
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Style, Stylize};
@@ -10,6 +12,8 @@ use super::panel::centred;
 use super::screen::Screen;
 use super::view::{clay, straw, tail};
 use super::{Field, Mode, Question, groups, offer, picker_view, talks};
+use crate::core::fsutil::tilde;
+use crate::core::profile::{Kind, Profile};
 
 const WIDTH: u16 = 60;
 const HEIGHT: u16 = 5;
@@ -18,10 +22,8 @@ const AROUND_TEXT: u16 = 5;
 
 impl Screen<'_> {
     pub(super) fn draw_dialog(&self, frame: &mut Frame, body: Rect) {
-        let name = self
-            .rows
-            .current()
-            .map_or(String::new(), |profile| profile.name.clone());
+        let current = self.rows.current();
+        let name = current.map_or(String::new(), |profile| profile.name.clone());
         let area = centred(body, WIDTH, HEIGHT);
         let (title, line, hint, colour) = match &self.mode {
             Mode::Browse => return,
@@ -52,7 +54,7 @@ impl Screen<'_> {
                 return offer::draw(offered, &self.seen.codeglance, frame, body);
             }
             Mode::Confirm(question) => {
-                let (title, means, hint) = asked(question, &name);
+                let (title, means, hint) = asked(question, &name, current, self.home);
                 (title, Line::from(means), hint, clay())
             }
             Mode::Type(field, text) => {
@@ -103,21 +105,35 @@ impl Screen<'_> {
     }
 }
 
-fn asked(question: &Question, name: &str) -> (String, &'static str, &'static str) {
+fn asked(
+    question: &Question,
+    name: &str,
+    profile: Option<&Profile>,
+    home: &Path,
+) -> (String, String, &'static str) {
     match question {
         Question::SignOut => (
             format!(" Sign out of {name}? "),
-            "To use it again you will have to sign in.",
+            "To use it again you will have to sign in.".into(),
             "y sign out   any other key cancels",
         ),
-        Question::Remove => (
-            format!(" Remove {name}? "),
-            "It signs out and goes to the Trash.",
-            "y remove   any other key cancels",
-        ),
+        Question::Remove => {
+            let means = match profile.filter(|p| p.kind == Kind::Found) {
+                Some(profile) => format!(
+                    "envai did not make {}. It signs out and goes to the Trash.",
+                    tilde(&profile.home, home)
+                ),
+                None => "It signs out and goes to the Trash.".into(),
+            };
+            (
+                format!(" Remove {name}? "),
+                means,
+                "y remove   any other key cancels",
+            )
+        }
         Question::Ungroup(group) => (
             format!(" Forget the group {group}? "),
-            "Sessions no longer get its folders. The folders stay.",
+            "Sessions no longer get its folders. The folders stay.".into(),
             "y forget   any other key cancels",
         ),
     }

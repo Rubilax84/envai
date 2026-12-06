@@ -33,6 +33,13 @@ pub enum Kind {
     Own,
 }
 
+impl Kind {
+    /// Whether envai may sign out and move a profile of this kind to the Trash.
+    pub fn can_be_removed(self) -> bool {
+        matches!(self, Self::Found | Self::Made | Self::Own)
+    }
+}
+
 /// Who decided that a folder uses a profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Link {

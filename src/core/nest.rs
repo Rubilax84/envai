@@ -113,13 +113,20 @@ impl Nest {
         Ok(())
     }
 
-    /// Puts the folder's Claude into the Trash, where it can be found again.
+    /// Puts the profile into the Trash, where it can be found again.
     pub fn move_to_trash(&self, trash: &Trash) -> Result<Option<PathBuf>> {
-        if !self.dir().exists() {
+        let target = match self.profile().starts_with(self.dir()) {
+            true => self.dir(),
+            false => self.profile(),
+        };
+        if !target.exists() && !target.is_symlink() {
+            if target != self.dir() && self.dir().exists() {
+                std::fs::remove_dir_all(self.dir())?;
+            }
             return Ok(None);
         }
         let named_after = match self.is_shared() {
-            true => self.dir(),
+            true => target.clone(),
             false => self.root.clone(),
         };
         let name = named_after
@@ -127,7 +134,11 @@ impl Nest {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        trash.put(&self.dir(), &format!("envai {name}")).map(Some)
+        let trashed = trash.put(&target, &format!("envai {name}"))?;
+        if target != self.dir() && self.dir().exists() {
+            std::fs::remove_dir_all(self.dir())?;
+        }
+        Ok(Some(trashed))
     }
 }
 

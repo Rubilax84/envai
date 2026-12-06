@@ -733,10 +733,24 @@ fn a_codex_profile_envai_made_is_signed_out_and_trashed() {
         cli.registry().agents.is_empty(),
         "no folder uses it any more"
     );
-    let said = cli.fails(&app, &["rm", "codex-work", "--yes"]);
-    assert!(said.contains("was not made by envai"), "{said}");
+    let said = cli.fails(&app, &["rm", "codex-work"]);
+    assert!(said.contains("--yes"), "{said}");
+    assert!(cli.work().exists());
+    let said = cli.ok(&app, &["rm", "codex-work", "--yes"]);
+    assert!(said.contains("It is in the Trash"), "{said}");
+    assert!(!cli.work().exists());
+    assert!(
+        cli.world
+            .trashed("envai .codex-work")
+            .join("config.toml")
+            .exists()
+    );
     let said = cli.fails(&app, &["rm", "codex", "--yes"]);
-    assert!(said.contains("was not made by envai"), "{said}");
+    assert!(
+        said.contains("usual Codex") && said.contains("envai leaves it as it is"),
+        "{said}"
+    );
+    assert!(cli.world.home.join(".codex").exists());
     cli.ok(&app, &["add", "late", "--agent", "codex", "--no-login"]);
     fs::write(cli.world.home.join("stuck"), "").unwrap();
     let said = cli.ok(&app, &["rm", "late", "--yes"]);

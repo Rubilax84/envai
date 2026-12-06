@@ -44,8 +44,7 @@ pub(super) fn press(facts: &Facts, key: KeyCode) -> Next {
     }
 }
 
-/// What envai does to any profile but the usual one: its login, and the
-/// profile itself where envai made it.
+/// What envai does to any profile but the usual one: its login, and removing it.
 fn kept(facts: &Facts, key: KeyCode) -> Next {
     let Some(profile) = facts.rows.current() else {
         return Next::default();
@@ -55,7 +54,7 @@ fn kept(facts: &Facts, key: KeyCode) -> Next {
             Next::to(Mode::Confirm(Question::SignOut))
         }
         KeyCode::Char('l') => Next::act(Action::SignIn(profile.home.clone())),
-        KeyCode::Char('x') if matches!(profile.kind, Kind::Made | Kind::Own) => {
+        KeyCode::Char('x') if profile.kind.can_be_removed() => {
             Next::to(Mode::Confirm(Question::Remove))
         }
         _ => Next::default(),
