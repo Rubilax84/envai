@@ -8,14 +8,14 @@ $ envai ls
 
 ╰●●●╯ envai  3 profiles
 
-● main      Max 5x   me@example.com
+● main      Claude Max 5x   me@example.com
   ╰ everywhere else
 
-● work      Team     me@company.com  Company  Claude 2.1.330
+● work      Claude Team     me@company.com  Company  Claude 2.1.330
   ├ ~/work/shop      ◀ you are here
   ╰ ~/work/billing
 
-● client    Pro      me@client.com  Claude 2.1.330
+● client    Claude Pro      me@client.com  Claude 2.1.330
   ╰ ~/work/client    own login
 ```
 

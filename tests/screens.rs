@@ -474,11 +474,11 @@ fn details_that_do_not_fit_go_under() {
             line,
         ))
     };
-    let whole = "● work  [Team]  work@example.com  Acme\n";
+    let whole = "● work  [Claude Team]  work@example.com  Acme\n";
     assert!(list(whole.trim().chars().count()).contains(whole));
     assert!(list(whole.trim().chars().count() - 1).contains("work@example.com\n  Acme\n  ├"));
     assert!(
-        list(1).contains("○ new           not signed in\n  not used"),
+        list(1).contains("○ new   [Claude]       not signed in\n  not used"),
         "nothing to put under"
     );
 }
@@ -488,8 +488,8 @@ fn every_profile_can_be_told_apart_before_it_is_chosen() {
     let list = profiles();
     let names = listing::name_width(&list);
     let say = |n: usize| plain(&listing::choice(n, &list[n], names));
-    assert_eq!(say(1), "work  work@example.com  Team");
-    assert_eq!(say(2), "new   not signed in");
+    assert_eq!(say(1), "work  work@example.com  Claude Team");
+    assert_eq!(say(2), "new   not signed in  Claude");
 }
 
 #[test]
@@ -720,9 +720,9 @@ fn the_list_says_who_is_where() {
         text.starts_with("╰●●●●╯ envai  4 profiles\n\n● main"),
         "{text}"
     );
-    assert!(text.contains("● work  [Team]  work@example.com  Acme\n  ├ ~/work/api  by .envrc\n  ╰ ~/work/shop  ◀ you are here\n"), "{text}");
+    assert!(text.contains("● work  [Claude Team]  work@example.com  Acme\n  ├ ~/work/api  by .envrc\n  ╰ ~/work/shop  ◀ you are here\n"), "{text}");
     assert!(
-        text.contains("○ new           not signed in\n  not used in any folder\n"),
+        text.contains("○ new   [Claude]       not signed in\n  not used in any folder\n"),
         "{text}"
     );
     assert!(text.contains("  ╰ ~/work/lab  its own login"), "{text}");
@@ -799,7 +799,7 @@ fn current_says_what_starts_and_why() {
     };
     assert_eq!(
         say("work", Reason::Told(root("shop")), "shop"),
-        "● work  [Team]  work@example.com\n  in ~/work/shop: this folder uses it"
+        "● work  [Claude Team]  work@example.com\n  in ~/work/shop: this folder uses it"
     );
     for (name, reason, why) in [
         (
@@ -823,7 +823,7 @@ fn current_says_what_starts_and_why() {
         let text = say(name, reason, "x/y");
         assert!(text.ends_with(&format!("in ~/work/x/y: {why}")), "{text}");
     }
-    assert!(say("new", Reason::Default, "x").starts_with("● new  not signed in\n"));
+    assert!(say("new", Reason::Default, "x").starts_with("● new  [Claude]  not signed in\n"));
     assert!(say("gone", Reason::Terminal(None), "x").starts_with("● ~/.claude-gone  in "));
 }
 

@@ -894,14 +894,38 @@ fn a_login_without_an_address_is_still_a_login() {
     assert_eq!(envai::ui::listing::account(&profile), "signed in");
     assert_eq!(
         envai::ui::listing::tag(&profile),
-        None,
-        "Claude without a plan"
+        "Claude",
+        "Claude without a plan still says it is Claude"
+    );
+    let claude_max = Profile {
+        identity: Identity {
+            plan: Some("Max 5x".into()),
+            ..profile.identity.clone()
+        },
+        ..profile.clone()
+    };
+    assert_eq!(
+        envai::ui::listing::tag(&claude_max),
+        "Claude Max 5x",
+        "the agent, then the plan"
+    );
+    let signed_out = Profile {
+        identity: Identity {
+            login: Login::Absent,
+            ..claude_max.identity.clone()
+        },
+        ..claude_max
+    };
+    assert_eq!(
+        envai::ui::listing::tag(&signed_out),
+        "Claude",
+        "no plan shown without a login"
     );
     let codex = Profile {
         agent: CODEX,
         ..profile
     };
-    assert_eq!(envai::ui::listing::tag(&codex), Some("Codex"));
+    assert_eq!(envai::ui::listing::tag(&codex), "Codex");
     assert!(
         envai::ui::listing::details(&codex, Path::new("/")).is_empty(),
         "said once, on its badge"
@@ -915,7 +939,7 @@ fn a_login_without_an_address_is_still_a_login() {
     };
     assert_eq!(
         envai::ui::listing::tag(&planned),
-        Some("Plus"),
-        "a plan comes first"
+        "Codex Plus",
+        "the agent, then its plan"
     );
 }

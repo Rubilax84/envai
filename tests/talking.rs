@@ -125,7 +125,7 @@ fn who_is_at_work_is_on_the_screen() {
     ];
     board.seen.live = Live::from([(world.home.join("work"), sessions)]);
     let of_another = screen(&board, 100, 24);
-    assert!(of_another.contains("work  ▶ 2"), "{of_another}");
+    assert!(of_another.contains("work   Claude   ▶ 2"), "{of_another}");
     assert!(!of_another.contains("Running"));
     board.rows.selected = 1;
     let shown = screen(&board, 100, 24);
