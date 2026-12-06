@@ -163,9 +163,7 @@ impl Screen<'_> {
             Some(Ending::Over) => head.push("  login ended".fg(clay())),
             Some(Ending::Later(_)) | None => {}
         }
-        if let Some(plan) = listing::tag(profile) {
-            head.extend([Span::raw("  "), badge(plan, colour)]);
-        }
+        head.extend([Span::raw("  "), badge(&listing::tag(profile), colour)]);
         let running = self.seen.running(&profile.home).len();
         if running > 0 {
             head.push(format!("  ▶ {running}").fg(moss()));

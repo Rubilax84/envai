@@ -33,9 +33,7 @@ impl Screen<'_> {
             profile.name.clone().fg(colour).bold(),
             Span::raw(" "),
         ];
-        if let Some(plan) = listing::tag(profile) {
-            title.extend([badge(plan, colour), Span::raw(" ")]);
-        }
+        title.extend([badge(&listing::tag(profile), colour), Span::raw(" ")]);
         let inner = Block::bordered().inner(area);
         let height = |lines: &[Line]| {
             let text = Paragraph::new(lines.to_vec()).wrap(Wrap { trim: false });
