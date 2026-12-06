@@ -16,6 +16,7 @@ pub mod fsutil;
 pub mod git;
 pub mod github;
 pub mod groups;
+pub mod hooks;
 pub mod ide;
 pub mod identity;
 pub mod install;

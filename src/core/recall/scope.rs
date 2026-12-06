@@ -63,6 +63,16 @@ pub fn parse_show_address(raw: &str) -> Result<(Address, usize)> {
     Ok((Address { session, agent }, number))
 }
 
+/// All known Claude profile homes (usual, `~/.claude-*`, registered, and envai-made).
+pub fn claude_profile_homes(registry: &Registry, paths: &Paths) -> Vec<PathBuf> {
+    Profiles::names(registry, paths)
+        .list
+        .into_iter()
+        .filter(|p| p.agent == AgentKind::Claude)
+        .map(|p| p.home)
+        .collect()
+}
+
 /// The Claude profile homes in scope for this call.
 pub fn scoped_profiles(
     registry: &Registry,
@@ -70,13 +80,8 @@ pub fn scoped_profiles(
     cwd: &Path,
     claude_config_dir: Option<&Path>,
 ) -> Vec<PathBuf> {
-    let profiles = Profiles::names(registry, paths);
-    let claude_profiles: Vec<&PathBuf> = profiles
-        .list
-        .iter()
-        .filter(|p| p.agent == AgentKind::Claude)
-        .map(|p| &p.home)
-        .collect();
+    let claude_homes = claude_profile_homes(registry, paths);
+    let claude_profiles: Vec<&PathBuf> = claude_homes.iter().collect();
 
     let caller = caller_profile(&claude_profiles, registry, paths, cwd, claude_config_dir);
     let Some(caller_email) = claude::account_email(&caller, &paths.home) else {

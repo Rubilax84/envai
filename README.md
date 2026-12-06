@@ -295,6 +295,13 @@ personal ones), in this folder and its worktrees or everywhere with
 term bags are kept in envai's cache with owner-only permissions so repeated
 searches stay fast.
 
+`envai recall --set on` (or `--set off`, with optional `--profile NAME`) sets up
+a Claude profile so that after a compaction the session is told how to look up
+earlier entries, and the first prompt after the compaction gets back the closest
+pre-compaction entries from that session automatically (masked, and kept
+owner-only while waiting). Only envai's own entries in `settings.json` are
+changed; everything else stays as written.
+
 ## The base
 
 A base is a folder with what several projects share:

@@ -1,0 +1,235 @@
+//! Claude Code compaction events for `envai recall --event`:
+//! - `SessionStart` (`source: "compact"`): tells the session how to search its
+//!   pre-compaction transcript.
+//! - `PostCompact`: keeps the masked compaction summary in envai's cache.
+//! - `UserPromptSubmit`: on the first prompt after a compaction, takes the kept
+//!   summary and puts back the closest pre-compaction entries from the session's
+//!   main transcript.
+
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde_json::{Value, json};
+
+use super::bm25::{self, Bag};
+use super::handoff::SummaryHandoff;
+use super::render;
+use super::scope::address_of;
+use super::transcript::{self, Entry};
+use crate::core::hooks::{Event, Hooked, SETTINGS};
+use crate::core::talks;
+
+const SESSION_START: &str = "SessionStart";
+const POST_COMPACT: &str = "PostCompact";
+const USER_PROMPT_SUBMIT: &str = "UserPromptSubmit";
+const SOURCE_COMPACT: &str = "compact";
+const AGENT_ID: &str = "agent_id";
+
+const QUERY_SECTIONS: usize = 2;
+const QUERY_CHARS: usize = 1500;
+const HITS_PER_QUERY: usize = 3;
+const SNIPPET_CHARS: usize = 600;
+
+const EVENTS: [Event; 3] = [
+    (SESSION_START, None, Some(10)),
+    (POST_COMPACT, None, Some(10)),
+    (USER_PROMPT_SUBMIT, None, Some(10)),
+];
+
+/// envai's entries in a Claude profile's `settings.json`.
+pub const HOOKED: Hooked = Hooked {
+    file: SETTINGS,
+    program_name: "envai",
+    word: "recall --event",
+    events: &EVENTS,
+};
+
+/// Answers one Claude Code event, or returns `None` to leave it untouched.
+pub fn answer(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Option<Value> {
+    match event["hook_event_name"].as_str()? {
+        SESSION_START => {
+            let text = after_compact(event, claude_profiles)?;
+            Some(context_output(SESSION_START, &text))
+        }
+        POST_COMPACT => {
+            keep_summary(event, claude_profiles, cache_dir);
+            None
+        }
+        USER_PROMPT_SUBMIT => {
+            let text = put_back(event, claude_profiles, cache_dir)?;
+            Some(context_output(USER_PROMPT_SUBMIT, &text))
+        }
+        _ => None,
+    }
+}
+
+fn after_compact(event: &Value, claude_profiles: &[PathBuf]) -> Option<String> {
+    if event["source"] != SOURCE_COMPACT {
+        return None;
+    }
+    let path = allowed(
+        Path::new(event["transcript_path"].as_str()?),
+        claude_profiles,
+    )?;
+    Some(format!(
+        "Nothing from before the compaction is lost: the whole session is in {}. \
+         Before working out again a command, a path, a number or a decision, look it up: \
+         envai recall \"<what you need>\" lists the entries that match, \
+         envai recall --show <address>#<n> prints one whole.",
+        path.display()
+    ))
+}
+
+fn keep_summary(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) {
+    let Some(raw) = event["transcript_path"].as_str() else {
+        return;
+    };
+    let Some(path) = allowed(Path::new(raw), claude_profiles) else {
+        return;
+    };
+    let Some(session) = session_key(event, &path) else {
+        return;
+    };
+    if let Some(handoff) = SummaryHandoff::at(cache_dir, &session) {
+        handoff.put(event["compact_summary"].as_str().unwrap_or_default());
+    }
+}
+
+fn put_back(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Option<String> {
+    if event[AGENT_ID].is_string() {
+        return None;
+    }
+    let path = allowed(
+        Path::new(event["transcript_path"].as_str()?),
+        claude_profiles,
+    )?;
+    let address = address_of(&path)?;
+    if address.agent.is_some() {
+        return None;
+    }
+    let session = session_key(event, &path)?;
+    let summary = SummaryHandoff::at(cache_dir, &session)?.take()?;
+    let entries = transcript::read(&path).ok()?;
+    let bags: Vec<Bag> = entries.iter().map(Entry::bag).collect();
+    let bag_refs: Vec<&Bag> = bags.iter().collect();
+
+    let mut seen = HashSet::new();
+    let mut found = Vec::new();
+    for query in queries(&summary) {
+        let q_terms = bm25::query_terms(&query);
+        for idx in bm25::top_k(&q_terms, &bag_refs, HITS_PER_QUERY) {
+            let entry = &entries[idx];
+            if seen.insert(entry.number) {
+                found.push(entry);
+            }
+        }
+    }
+    if found.is_empty() {
+        return None;
+    }
+    let snippets: Vec<String> = found
+        .iter()
+        .map(|entry| {
+            format!(
+                "{address}#{}  {}  {}\n{}",
+                entry.number,
+                entry.time,
+                entry.kind.label(),
+                render::cut(&entry.text, SNIPPET_CHARS),
+            )
+        })
+        .collect();
+    Some(format!(
+        "The entries from before the compaction closest to the work in flight; \
+         `envai recall --show <address>#<n>` prints one whole.\n\n{}",
+        snippets.join("\n\n")
+    ))
+}
+
+fn allowed(path: &Path, claude_profiles: &[PathBuf]) -> Option<PathBuf> {
+    if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+        return None;
+    }
+    let real = fs::canonicalize(path).ok()?;
+    if !real.is_file() || real.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+        return None;
+    }
+    let under_profile = claude_profiles.iter().any(|profile| {
+        fs::canonicalize(profile.join(talks::KEPT_IN))
+            .is_ok_and(|projects| real.starts_with(&projects))
+    });
+    under_profile.then_some(real)
+}
+
+fn session_key(event: &Value, path: &Path) -> Option<String> {
+    event["session_id"]
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_owned)
+        .or_else(|| path.file_stem()?.to_str().map(str::to_owned))
+}
+
+/// The last sections of the summary, each cut short; without headings, its end.
+/// A heading starts with `#` or `N. ` unindented: an indented `3.` is an item.
+fn queries(summary: &str) -> Vec<String> {
+    let mut sections: Vec<String> = vec![String::new()];
+    for line in summary.lines() {
+        if is_heading(line) {
+            sections.push(String::new());
+        }
+        let section = sections.last_mut().expect("never empty");
+        section.push_str(line);
+        section.push('\n');
+    }
+    sections.retain(|section| !section.trim().is_empty());
+    let last = sections.len().saturating_sub(QUERY_SECTIONS);
+    sections[last..]
+        .iter()
+        .map(|section| section.chars().take(QUERY_CHARS).collect())
+        .collect()
+}
+
+fn is_heading(line: &str) -> bool {
+    let digits = line.chars().take_while(char::is_ascii_digit).count();
+    line.starts_with('#') || (digits > 0 && line[digits..].starts_with(". "))
+}
+
+fn context_output(event: &str, text: &str) -> Value {
+    json!({
+        "hookSpecificOutput": {
+            "hookEventName": event,
+            "additionalContext": text,
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn heading_and_queries_take_last_two_sections() {
+        for h in ["# Work", "## Next", "8. Current Work:", "12. Next step"] {
+            assert!(is_heading(h), "{h}");
+        }
+        for not_h in [
+            "  12. Next",
+            " # indented",
+            "8.5 percent",
+            "1.",
+            "- 1. item",
+            "",
+        ] {
+            assert!(!is_heading(not_h), "{not_h}");
+        }
+        let summary = "intro\n1. Request:\n ask\n2. Work:\n doing\n3. Next:\n then";
+        assert_eq!(
+            queries(summary),
+            ["2. Work:\n doing\n", "3. Next:\n then\n"]
+        );
+        assert_eq!(queries("no headings at all"), ["no headings at all\n"]);
+        let long = "a".repeat(QUERY_CHARS + 50);
+        assert_eq!(queries(&long)[0].chars().count(), QUERY_CHARS);
+    }
+}
