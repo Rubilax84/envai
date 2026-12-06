@@ -81,7 +81,7 @@ mod tests {
 
     fn handoff() -> (tempfile::TempDir, SummaryHandoff) {
         let dir = tempfile::tempdir().unwrap();
-        let handoff = SummaryHandoff::at(dir.path(), "4f03e3c1").unwrap();
+        let handoff = SummaryHandoff::at(dir.path(), "1a2b3c4d").unwrap();
         (dir, handoff)
     }
 
