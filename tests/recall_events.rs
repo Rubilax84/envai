@@ -1,0 +1,506 @@
+//! Integration tests for `envai recall --event` and `envai recall --set`:
+//! compaction events, secret masking and permissions, path confinement,
+//! settings.json updates with comments/other hooks, Codex refusal, and
+//! coexistence with codeglance's entries.
+mod support;
+
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+use envai::core::codeglance::hooks as codeglance_hooks;
+use envai::core::recall::events::HOOKED;
+use envai::core::talks;
+use serde_json::{Value, json};
+use support::*;
+
+fn run_envai(world: &World, cwd: &Path, args: &[&str], stdin_body: Option<&str>) -> Output {
+    let home = world.home.to_str().unwrap();
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_envai"));
+    cmd.args(args)
+        .current_dir(cwd)
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .envs([("SHELL", "/bin/zsh"), ("HOME", home)])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .stdin(if stdin_body.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        });
+    let mut child = cmd.spawn().unwrap();
+    if let Some(body) = stdin_body {
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(body.as_bytes())
+            .unwrap();
+    }
+    child.wait_with_output().unwrap()
+}
+
+fn write_transcript(
+    world: &World,
+    profile_rel: &str,
+    slug: &str,
+    rel: &str,
+    lines: &[Value],
+) -> PathBuf {
+    let body: String = lines.iter().map(|v| format!("{v}\n")).collect();
+    world.write(&format!("{profile_rel}/projects/{slug}/{rel}"), &body)
+}
+
+fn user_entry(ts: &str, text: &str) -> Value {
+    json!({
+        "type": "user",
+        "timestamp": ts,
+        "message": { "role": "user", "content": text }
+    })
+}
+
+fn assistant_entry(ts: &str, text: &str) -> Value {
+    json!({
+        "type": "assistant",
+        "timestamp": ts,
+        "message": { "role": "assistant", "content": [{ "type": "text", "text": text }] }
+    })
+}
+
+fn commands(hooks: &Value, event: &str) -> Vec<String> {
+    hooks[event]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .flat_map(|group| group["hooks"].as_array().cloned().unwrap_or_default())
+        .map(|entry| entry["command"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn event_session_start_compact_and_other_sources() {
+    let world = World::new();
+    let app = world.root();
+    let slug = talks::slug(&app);
+    let transcript = write_transcript(
+        &world,
+        ".claude",
+        &slug,
+        "5e551on00.jsonl",
+        &[user_entry("2026-12-03T10:00:00Z", "hello")],
+    );
+
+    let compact = json!({
+        "hook_event_name": "SessionStart",
+        "source": "compact",
+        "session_id": "5e551on00",
+        "transcript_path": transcript,
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&compact.to_string()),
+    );
+    assert!(out.status.success());
+    let reply: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(reply["hookSpecificOutput"]["hookEventName"], "SessionStart");
+    let ctx = reply["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(ctx.contains(&transcript.display().to_string()), "{ctx}");
+    assert!(ctx.contains("envai recall"), "{ctx}");
+    assert!(ctx.contains("envai recall --show"), "{ctx}");
+    assert!(!ctx.to_ascii_lowercase().contains("hook"), "{ctx}");
+
+    for source in ["startup", "resume", "clear"] {
+        let other = json!({
+            "hook_event_name": "SessionStart",
+            "source": source,
+            "session_id": "5e551on00",
+            "transcript_path": transcript,
+        });
+        let out = run_envai(
+            &world,
+            &app,
+            &["recall", "--event"],
+            Some(&other.to_string()),
+        );
+        assert!(out.status.success());
+        assert!(out.stdout.is_empty(), "source={source}");
+    }
+}
+
+#[test]
+fn event_post_compact_masks_secret_and_user_prompt_puts_back_once() {
+    let world = World::new();
+    let app = world.root();
+    let slug = talks::slug(&app);
+    let secret = "sk-ant-api03-1234567890abcdef1234567890";
+    let long_detail = format!("deploy_port_7419 {} tail_end", "x".repeat(700));
+    let transcript = write_transcript(
+        &world,
+        ".claude",
+        &slug,
+        "aaaa11112222.jsonl",
+        &[
+            user_entry(
+                "2026-12-03T10:00:00Z",
+                &format!("token {secret} for deploy_port_7419"),
+            ),
+            assistant_entry("2026-12-03T10:01:00Z", &long_detail),
+        ],
+    );
+    let subagent = write_transcript(
+        &world,
+        ".claude",
+        &slug,
+        "aaaa11112222/subagents/agent-sub12345.jsonl",
+        &[user_entry(
+            "2026-12-03T10:02:00Z",
+            "deploy_port_7419 subagent",
+        )],
+    );
+
+    // PostCompact keeps the summary masked with 0600 permissions in a 0700 dir.
+    let post = json!({
+        "hook_event_name": "PostCompact",
+        "session_id": "aaaa11112222",
+        "transcript_path": transcript,
+        "compact_summary": format!(
+            "1. Request:\n old\n2. Current Work:\n deploy_port_7419 {secret}\n3. Next:\n verify"
+        ),
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&post.to_string()),
+    );
+    assert!(out.status.success());
+    assert!(out.stdout.is_empty());
+
+    let handoff_dir = world.paths.recall_cache_dir().join("handoff");
+    let kept = handoff_dir.join("aaaa11112222.txt");
+    assert!(kept.exists());
+    let kept_text = fs::read_to_string(&kept).unwrap();
+    assert!(!kept_text.contains(secret));
+    assert!(kept_text.contains("[masked]"));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            fs::metadata(&kept).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(
+            fs::metadata(&handoff_dir).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+    }
+
+    // Subagent event (agent_id) is ignored and leaves the kept summary intact.
+    let sub_ev = json!({
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "aaaa11112222",
+        "agent_id": "agent-sub12345",
+        "transcript_path": transcript,
+        "prompt": "hi",
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&sub_ev.to_string()),
+    );
+    assert!(out.status.success());
+    assert!(out.stdout.is_empty());
+    assert!(kept.exists());
+
+    // Subagent transcript path without agent_id is also ignored.
+    let sub_path_ev = json!({
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "aaaa11112222",
+        "transcript_path": subagent,
+        "prompt": "hi",
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&sub_path_ev.to_string()),
+    );
+    assert!(out.status.success());
+    assert!(out.stdout.is_empty());
+    assert!(kept.exists());
+
+    // First main prompt gets back the matching entries, masked and truncated.
+    let prompt = json!({
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "aaaa11112222",
+        "transcript_path": transcript,
+        "prompt": "continue",
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&prompt.to_string()),
+    );
+    assert!(out.status.success());
+    let reply: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        reply["hookSpecificOutput"]["hookEventName"],
+        "UserPromptSubmit"
+    );
+    let ctx = reply["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(ctx.contains("envai recall --show"), "{ctx}");
+    assert!(ctx.contains("aaaa1111#1"), "{ctx}");
+    assert!(ctx.contains("deploy_port_7419"), "{ctx}");
+    assert!(!ctx.contains(secret), "{ctx}");
+    assert!(ctx.contains("[masked]"), "{ctx}");
+    assert!(
+        !ctx.contains("tail_end"),
+        "long entry should be cut to 600 chars"
+    );
+    assert!(!kept.exists(), "summary must be consumed once");
+
+    // Second prompt gets nothing.
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&prompt.to_string()),
+    );
+    assert!(out.status.success());
+    assert!(out.stdout.is_empty());
+
+    // Without session_id, both PostCompact and UserPromptSubmit fall back to the file stem.
+    let post_no_id = json!({
+        "hook_event_name": "PostCompact",
+        "transcript_path": transcript,
+        "compact_summary": "1. Work:\n deploy_port_7419",
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&post_no_id.to_string()),
+    );
+    assert!(out.status.success());
+    let prompt_no_id = json!({
+        "hook_event_name": "UserPromptSubmit",
+        "transcript_path": transcript,
+        "prompt": "next",
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&prompt_no_id.to_string()),
+    );
+    assert!(out.status.success());
+    let reply: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let ctx = reply["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(ctx.contains("deploy_port_7419"), "{ctx}");
+}
+
+#[test]
+fn event_rejects_outside_transcript_bad_json_and_unknown_event() {
+    let world = World::new();
+    let app = world.root();
+    let stray = world.write("notes.jsonl", "{\"type\":\"user\"}\n");
+    let slug = talks::slug(&app);
+    let non_jsonl = world.write(&format!(".claude/projects/{slug}/notes.txt"), "hi");
+
+    for path in [&stray, &non_jsonl] {
+        for event in [
+            json!({
+                "hook_event_name": "SessionStart",
+                "source": "compact",
+                "transcript_path": path,
+            }),
+            json!({
+                "hook_event_name": "PostCompact",
+                "transcript_path": path,
+                "compact_summary": "work",
+            }),
+            json!({
+                "hook_event_name": "UserPromptSubmit",
+                "transcript_path": path,
+                "prompt": "go",
+            }),
+        ] {
+            let out = run_envai(
+                &world,
+                &app,
+                &["recall", "--event"],
+                Some(&event.to_string()),
+            );
+            assert!(out.status.success());
+            assert!(out.stdout.is_empty(), "{event}");
+        }
+    }
+    assert!(!world.paths.recall_cache_dir().join("handoff").exists());
+
+    for raw in [
+        "not json at all",
+        r#"{"hook_event_name": "PostToolUse"}"#,
+        r#"{"hook_event_name": "Unknown"}"#,
+    ] {
+        let out = run_envai(&world, &app, &["recall", "--event"], Some(raw));
+        assert!(out.status.success(), "{raw}");
+        assert!(out.stdout.is_empty(), "{raw}");
+    }
+}
+
+#[test]
+fn recall_help_hides_event_and_never_mentions_hook() {
+    let world = World::new();
+    let out = run_envai(&world, &world.root(), &["recall", "--help"], None);
+    assert!(out.status.success());
+    let help = String::from_utf8_lossy(&out.stdout);
+    assert!(!help.contains("--event"), "{help}");
+    assert!(!help.to_ascii_lowercase().contains("hook"), "{help}");
+}
+
+#[test]
+fn set_on_off_preserves_comments_and_other_hooks_handles_missing_and_refuses_codex() {
+    let world = World::new();
+    let app = world.root();
+    let theirs = r#"{
+  // keep this comment
+  "model": "opus",
+  "hooks": {
+    "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "guard.sh"}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "ding"}]}]
+  }
+}"#;
+    world.write(".claude-work/.claude.json", "{}");
+    let work_settings = world.write(".claude-work/settings.json", theirs);
+
+    // Turn on for work profile.
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--set", "on", "--profile", "work"],
+        None,
+    );
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("recall after a compaction is on for work"),
+        "{stdout}"
+    );
+    assert!(!stdout.to_ascii_lowercase().contains("hook"), "{stdout}");
+
+    let after_on = fs::read_to_string(&work_settings).unwrap();
+    assert!(after_on.contains("// keep this comment"), "{after_on}");
+    assert!(HOOKED.has(&after_on));
+    let parsed: Value = serde_json::from_str(&strip_line_comments(&after_on)).unwrap();
+    assert_eq!(parsed["model"], "opus");
+    assert_eq!(commands(&parsed["hooks"], "PreToolUse"), ["guard.sh"]);
+    assert_eq!(commands(&parsed["hooks"], "Stop"), ["ding"]);
+    for event in ["SessionStart", "PostCompact", "UserPromptSubmit"] {
+        let cmds = commands(&parsed["hooks"], event);
+        assert_eq!(cmds.len(), 1, "{event}: {cmds:?}");
+        assert!(cmds[0].ends_with(" recall --event"), "{cmds:?}");
+        assert_eq!(parsed["hooks"][event][0]["hooks"][0]["timeout"], 10);
+    }
+
+    // Turning on twice produces no duplicates.
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--set", "on", "--profile", "work"],
+        None,
+    );
+    assert!(out.status.success());
+    assert_eq!(fs::read_to_string(&work_settings).unwrap(), after_on);
+
+    // Turn off leaves comments and other hooks intact.
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--set", "off", "--profile", "work"],
+        None,
+    );
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("recall after a compaction is off for work"),
+        "{stdout}"
+    );
+    let after_off = fs::read_to_string(&work_settings).unwrap();
+    assert!(after_off.contains("// keep this comment"), "{after_off}");
+    assert!(!HOOKED.has(&after_off));
+    let parsed: Value = serde_json::from_str(&strip_line_comments(&after_off)).unwrap();
+    assert_eq!(commands(&parsed["hooks"], "PreToolUse"), ["guard.sh"]);
+    assert_eq!(commands(&parsed["hooks"], "Stop"), ["ding"]);
+
+    // Missing settings.json on default main profile is created with only the hooks.
+    world.write(".claude/.keep", "");
+    let main_settings = world.home.join(".claude/settings.json");
+    assert!(!main_settings.exists());
+    let out = run_envai(&world, &app, &["recall", "--set", "on"], None);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let created = fs::read_to_string(&main_settings).unwrap();
+    assert!(HOOKED.has(&created));
+    let parsed: Value = serde_json::from_str(&created).unwrap();
+    assert_eq!(parsed.as_object().unwrap().len(), 1);
+
+    // Codex profile is refused with a clear message.
+    world.write(".codex/config.toml", "");
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--set", "on", "--profile", "codex"],
+        None,
+    );
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("Codex"), "{stderr}");
+    assert!(!stderr.to_ascii_lowercase().contains("hook"), "{stderr}");
+}
+
+#[test]
+fn envai_and_codeglance_entries_live_side_by_side() {
+    let with_cg = codeglance_hooks::CLAUDE
+        .with("", "/usr/local/bin/codeglance")
+        .unwrap();
+    let with_both = HOOKED.with(&with_cg, "/usr/local/bin/envai").unwrap();
+    assert!(codeglance_hooks::has(&with_both));
+    assert!(HOOKED.has(&with_both));
+
+    let without_envai = HOOKED.without(&with_both).unwrap();
+    assert!(!HOOKED.has(&without_envai));
+    assert!(codeglance_hooks::has(&without_envai));
+    assert!(codeglance_hooks::is_whole(&without_envai));
+
+    let without_cg = codeglance_hooks::without(&with_both).unwrap();
+    assert!(!codeglance_hooks::has(&without_cg));
+    assert!(HOOKED.has(&without_cg));
+}
+
+fn strip_line_comments(jsonc: &str) -> String {
+    jsonc
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}

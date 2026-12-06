@@ -87,10 +87,7 @@ pub fn search(
         }
     }
 
-    let scores = bm25::scores(&q_terms, &bags);
-    let mut order: Vec<usize> = (0..scores.len()).filter(|&i| scores[i] > 0.0).collect();
-    order.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]));
-    order.truncate(opts.limit);
+    let order = bm25::top_k(&q_terms, &bags, opts.limit);
 
     let picks: Vec<(usize, usize)> = order.into_iter().map(|i| locations[i]).collect();
     for &(slot_idx, _) in &picks {

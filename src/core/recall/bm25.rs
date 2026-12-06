@@ -122,6 +122,15 @@ pub fn scores(query: &[Term], bags: &[&Bag]) -> Vec<f32> {
         .collect()
 }
 
+/// Indices of up to `limit` positive-scoring bags, highest score first.
+pub fn top_k(query: &[Term], bags: &[&Bag], limit: usize) -> Vec<usize> {
+    let scores = scores(query, bags);
+    let mut order: Vec<usize> = (0..scores.len()).filter(|&i| scores[i] > 0.0).collect();
+    order.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]));
+    order.truncate(limit);
+    order
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

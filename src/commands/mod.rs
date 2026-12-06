@@ -228,6 +228,15 @@ pub struct RecallArgs {
     /// Print one or more entries whole (`<session>#<n>` or `<session>:<agent>#<n>`)
     #[arg(long, value_name = "ADDRESS", num_args = 1..)]
     pub show: Vec<String>,
+    /// Turn recall after a compaction on or off for a Claude profile
+    #[arg(long, value_parser = ["on", "off"], value_name = "STATE")]
+    pub set: Option<String>,
+    /// The profile for --set, by default the folder's
+    #[arg(long)]
+    pub profile: Option<String>,
+    /// Read one Claude Code event on stdin and print any answer on stdout
+    #[arg(long, hide = true)]
+    pub event: bool,
 }
 
 #[derive(Args)]
@@ -271,6 +280,7 @@ pub struct InitArgs {
 pub fn dispatch(cli: Cli) -> Result<()> {
     let app = match (App::new(), &cli.command) {
         (Err(_), Some(Verb::Which { quiet: true, .. })) => std::process::exit(CANNOT_TELL),
+        (Err(_), Some(Verb::Recall(args))) if args.event => return Ok(()),
         (app, _) => app?,
     };
     match cli.command {

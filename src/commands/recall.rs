@@ -1,10 +1,23 @@
-use anyhow::Result;
+use std::io::Read;
+
+use anyhow::{Context, Result};
 
 use super::RecallArgs;
-use super::app::App;
+use super::app::{App, refuse_unmanaged};
+use crate::core::claude;
+use crate::core::fsutil::rewrite;
+use crate::core::profile::Profile;
 use crate::core::recall::{self, Cache, SearchOptions};
 
 pub fn run(app: &App, args: RecallArgs) -> Result<()> {
+    if args.event {
+        run_event(app);
+        return Ok(());
+    }
+    if let Some(state) = args.set.as_deref() {
+        return set(app, state == "on", args.profile.as_deref());
+    }
+
     let registry = app.store.load()?;
     let claude_config_dir = app.named_by_terminal();
     let profiles = recall::scoped_profiles(
@@ -31,4 +44,63 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     let outcome = recall::search(&transcripts, &cache, &query, opts)?;
     println!("{}", recall::render::hits(&outcome));
     Ok(())
+}
+
+fn run_event(app: &App) {
+    let mut input = String::new();
+    if std::io::stdin().read_to_string(&mut input).is_err() {
+        return;
+    }
+    let Ok(event) = serde_json::from_str::<serde_json::Value>(&input) else {
+        return;
+    };
+    let Ok(registry) = app.store.load() else {
+        return;
+    };
+    let profiles = recall::claude_profile_homes(&registry, &app.paths);
+    if let Some(reply) = recall::events::answer(&event, &profiles, &app.paths.recall_cache_dir()) {
+        println!("{reply}");
+    }
+}
+
+fn set(app: &App, on: bool, name: Option<&str>) -> Result<()> {
+    let profile = resolve_profile(app, name)?;
+    refuse_unmanaged(&profile)?;
+    let settings = profile.home.join(recall::events::HOOKED.file);
+    if on {
+        let program = std::env::current_exe()
+            .and_then(std::path::absolute)
+            .context("cannot tell where this envai is")?;
+        let program = program.to_string_lossy();
+        rewrite(&settings, |before| {
+            recall::events::HOOKED.with(before, &program)
+        })?;
+    } else {
+        rewrite(&settings, |before| {
+            match recall::events::HOOKED.has(before) {
+                true => recall::events::HOOKED.without(before),
+                false => Ok(before.to_owned()),
+            }
+        })?;
+    }
+    let state = if on { "on" } else { "off" };
+    println!("recall after a compaction is {state} for {}", profile.name);
+    Ok(())
+}
+
+fn resolve_profile(app: &App, name: Option<&str>) -> Result<Profile> {
+    let profiles = app.profiles()?;
+    if let Some(name) = name {
+        return Ok(profiles.named(name)?.clone());
+    }
+    let home = match app.place()? {
+        Some(place) => place.profile,
+        None => app
+            .named_by_terminal()
+            .unwrap_or_else(|| claude::usual_profile(app.home())),
+    };
+    profiles
+        .at(&home)
+        .cloned()
+        .context("nothing starts here: name the profile")
 }

@@ -89,13 +89,17 @@ pub fn snippet(text: &str, query_terms: &[Term]) -> String {
     out
 }
 
+/// Cuts `text` to at most `max_chars` characters, appending `…` when trimmed.
+pub fn cut(text: &str, max_chars: usize) -> String {
+    match text.char_indices().nth(max_chars) {
+        Some((end, _)) => format!("{}…", text[..end].trim_end()),
+        None => text.to_owned(),
+    }
+}
+
 /// Single-line summary of the user question that preceded a tool or assistant hit.
 pub fn asked(text: &str) -> String {
-    let flat = collapse_whitespace(text);
-    match flat.char_indices().nth(ASKED_CHARS) {
-        Some((end, _)) => format!("{}…", flat[..end].trim_end()),
-        None => flat,
-    }
+    cut(&collapse_whitespace(text), ASKED_CHARS)
 }
 
 fn collapse_whitespace(text: &str) -> String {
