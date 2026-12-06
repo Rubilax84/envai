@@ -35,6 +35,7 @@ pub mod platform;
 pub mod profile;
 pub mod program;
 pub mod programs;
+pub mod recall;
 pub mod registry;
 pub mod release;
 pub mod release_key;

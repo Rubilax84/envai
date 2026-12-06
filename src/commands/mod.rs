@@ -16,6 +16,7 @@ mod install;
 mod login;
 mod outside;
 mod profile;
+mod recall;
 mod remote;
 mod remove;
 mod run;
@@ -182,6 +183,8 @@ enum Verb {
     /// Print what makes `claude` folder-aware; envai sets it up by itself
     #[command(hide = true)]
     Shell { shell: String },
+    /// Search earlier Claude sessions of this account by their words
+    Recall(RecallArgs),
     /// Print what Tab offers; the shells ask it
     #[command(hide = true)]
     Complete {
@@ -210,6 +213,21 @@ pub struct AddArgs {
     /// Do not sign in now
     #[arg(long)]
     pub no_login: bool,
+}
+
+#[derive(Args)]
+pub struct RecallArgs {
+    /// Words to search for: a command, a path, a number, a decision
+    pub query: Vec<String>,
+    /// Maximum number of hits to show
+    #[arg(long, default_value_t = crate::core::recall::DEFAULT_LIMIT)]
+    pub limit: usize,
+    /// Search every project folder of this account, not only this folder
+    #[arg(long)]
+    pub everywhere: bool,
+    /// Print one or more entries whole (`<session>#<n>` or `<session>:<agent>#<n>`)
+    #[arg(long, value_name = "ADDRESS", num_args = 1..)]
+    pub show: Vec<String>,
 }
 
 #[derive(Args)]
@@ -316,6 +334,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Uninstall { installed, yes }) => uninstall::run(&app, &installed, yes),
         Some(Verb::LsRemote { program }) => remote::run(&app, program.as_deref()),
         Some(Verb::Doctor { profile }) => doctor::run(&app, profile.as_deref()),
+        Some(Verb::Recall(args)) => recall::run(&app, args),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),
         Some(Verb::Shell { shell }) => {
             let shell = Shell::parse(&shell)?;

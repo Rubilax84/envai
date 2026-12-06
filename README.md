@@ -188,6 +188,7 @@ the usual one is the `claude` you install.
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
+| `recall [query]` | search earlier Claude sessions of this account; `--everywhere`, `--limit`, `--show` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
@@ -284,6 +285,15 @@ Homebrew's, to the one installed now.
 A script that starts Claude by itself does not read the shell's line: give it
 `envai run --` as the command. The Claude desktop app runs its own Claude and
 knows nothing of envai.
+
+`envai recall <query>` searches earlier Claude sessions (including subagent
+transcripts) for a command, path, number or decision, and `envai recall --show
+<address>#<n>` prints a matched entry whole. It searches only Claude profiles
+that share the calling profile's account email (work sessions never appear in
+personal ones), in this folder and its worktrees or everywhere with
+`--everywhere`. Secrets are masked before anything is cached or printed, and
+term bags are kept in envai's cache with owner-only permissions so repeated
+searches stay fast.
 
 ## The base
 

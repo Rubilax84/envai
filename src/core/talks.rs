@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use super::text::printable;
 
-const KEPT_IN: &str = "projects";
+pub(crate) const KEPT_IN: &str = "projects";
 const END: u64 = 64 * 1024;
 /// So many are looked into for one that can be gone on with.
 const LOOKED_AT: usize = 8;
@@ -36,15 +36,55 @@ pub fn recent(profile: &Path, most: usize) -> Vec<Talk> {
 
 fn files(profile: &Path) -> impl Iterator<Item = (PathBuf, SystemTime)> {
     let projects = fs::read_dir(profile.join(KEPT_IN)).into_iter().flatten();
-    let entries = projects
+    projects
         .flatten()
-        .flat_map(|project| fs::read_dir(project.path()).into_iter().flatten().flatten());
-    entries.filter_map(|entry| {
-        let meta = entry.metadata().ok().filter(fs::Metadata::is_file)?;
+        .flat_map(|project| project_files(&project.path(), false))
+}
+
+/// The `.jsonl` transcripts in one project folder, and optionally its
+/// `<session>/subagents/agent-*.jsonl` files. Symlinks are not followed.
+pub(crate) fn project_files(project: &Path, include_subagents: bool) -> Vec<(PathBuf, SystemTime)> {
+    let Ok(entries) = fs::read_dir(project) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    for entry in entries.flatten() {
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
         let path = entry.path();
-        let written = path.extension().is_some_and(|ending| ending == "jsonl");
-        written.then_some((path, meta.modified().ok()?))
-    })
+        if kind.is_file() {
+            if let Some(item) = jsonl_entry(&path, false) {
+                found.push(item);
+            }
+        } else if include_subagents && kind.is_dir() {
+            let subagents = path.join("subagents");
+            if let Ok(subs) = fs::read_dir(subagents) {
+                for sub in subs.flatten() {
+                    if sub.file_type().is_ok_and(|k| k.is_file())
+                        && let Some(item) = jsonl_entry(&sub.path(), true)
+                    {
+                        found.push(item);
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
+fn jsonl_entry(path: &Path, agent_only: bool) -> Option<(PathBuf, SystemTime)> {
+    if path.extension().is_none_or(|ending| ending != "jsonl") {
+        return None;
+    }
+    if agent_only {
+        let stem = path.file_stem()?.to_str()?;
+        if !stem.starts_with("agent-") {
+            return None;
+        }
+    }
+    let meta = fs::metadata(path).ok()?;
+    Some((path.to_path_buf(), meta.modified().ok()?))
 }
 
 fn talk(path: &Path, when: SystemTime) -> Option<Talk> {
@@ -145,10 +185,19 @@ fn asked(line: &Value) -> Option<String> {
     said.then(|| text.to_owned())
 }
 
+/// Claude names a project folder by replacing every non-ASCII-alphanumeric
+/// character with `-`.
+pub fn slug(folder: &Path) -> String {
+    folder
+        .to_string_lossy()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect()
+}
+
 /// Claude names the folder of a project by its path. A long one is cut.
 fn kept_under(folder: &Path, project: &str) -> bool {
-    let plain = |c: char| if c.is_ascii_alphanumeric() { c } else { '-' };
-    let name: String = folder.to_string_lossy().chars().map(plain).collect();
+    let name = slug(folder);
     const LONGEST: usize = 200;
     name == project || (name.len() > LONGEST && project.starts_with(&name[..LONGEST]))
 }

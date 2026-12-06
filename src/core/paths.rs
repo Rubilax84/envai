@@ -49,6 +49,10 @@ impl Paths {
         self.config_dir.join("nests.json")
     }
 
+    pub fn recall_cache_dir(&self) -> PathBuf {
+        self.cache_dir.join("recall")
+    }
+
     /// Where a new named profile goes.
     pub fn profiles_dir(&self) -> PathBuf {
         self.config_dir.join("profiles")

@@ -1,0 +1,493 @@
+//! Integration tests for `envai recall`: account boundary, slug and
+//! worktree scoping, subagent addresses, `--show`, secret masking in output
+//! and cache files, cache invalidation, time budget, and CLI error cases.
+mod support;
+
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, SystemTime};
+
+use envai::core::recall::{
+    self, Cache, SearchOptions, render, scoped_profiles, transcripts_in_scope,
+};
+use envai::core::registry::{Registry, RegistryStore};
+use envai::core::talks;
+use support::*;
+
+fn run_envai(world: &World, cwd: &Path, args: &[&str], extra_env: &[(&str, &str)]) -> Output {
+    let home = world.home.to_str().unwrap();
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_envai"));
+    cmd.args(args)
+        .current_dir(cwd)
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .envs([("SHELL", "/bin/zsh"), ("HOME", home)])
+        .stdin(Stdio::null());
+    for &(k, v) in extra_env {
+        cmd.env(k, v);
+    }
+    cmd.output().unwrap()
+}
+
+fn write_account(world: &World, profile_rel: &str, email: &str) {
+    let json = serde_json::json!({
+        "oauthAccount": { "emailAddress": email }
+    })
+    .to_string();
+    if profile_rel == ".claude" {
+        world.write(".claude/.keep", "");
+        world.write(".claude.json", &json);
+    } else {
+        world.write(&format!("{profile_rel}/.claude.json"), &json);
+    }
+}
+
+fn write_transcript(
+    world: &World,
+    profile_rel: &str,
+    project_slug: &str,
+    rel_file: &str,
+    minutes_ago: u64,
+    lines: &[String],
+) -> PathBuf {
+    let path = world.write(
+        &format!("{profile_rel}/projects/{project_slug}/{rel_file}"),
+        &(lines.join("\n") + "\n"),
+    );
+    let at = SystemTime::now() - Duration::from_secs(minutes_ago * 60);
+    File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(at)
+        .unwrap();
+    path
+}
+
+fn user_line(ts: &str, text: &str) -> String {
+    serde_json::json!({
+        "type": "user",
+        "timestamp": ts,
+        "message": { "content": text }
+    })
+    .to_string()
+}
+
+fn assistant_line(ts: &str, text: &str) -> String {
+    serde_json::json!({
+        "type": "assistant",
+        "timestamp": ts,
+        "message": { "content": [{ "type": "text", "text": text }] }
+    })
+    .to_string()
+}
+
+fn subagent_user_line(ts: &str, text: &str) -> String {
+    serde_json::json!({
+        "type": "user",
+        "isSidechain": true,
+        "timestamp": ts,
+        "message": { "content": text }
+    })
+    .to_string()
+}
+
+fn bash_lines(ts: &str, id: &str, desc: &str, cmd: &str, output: &str) -> [String; 2] {
+    let call = serde_json::json!({
+        "type": "assistant",
+        "timestamp": ts,
+        "message": {
+            "content": [{
+                "type": "tool_use",
+                "id": id,
+                "name": "Bash",
+                "input": { "description": desc, "command": cmd }
+            }]
+        }
+    })
+    .to_string();
+    let res = serde_json::json!({
+        "type": "user",
+        "timestamp": ts,
+        "message": {
+            "content": [{
+                "type": "tool_result",
+                "tool_use_id": id,
+                "content": output
+            }]
+        }
+    })
+    .to_string();
+    [call, res]
+}
+
+#[test]
+fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
+    let world = World::new();
+    let app_dir = world.root();
+    let other_dir = world.home.join("other/proj");
+    fs::create_dir_all(&other_dir).unwrap();
+
+    // Two personal profiles sharing alice@example.com, one work profile bob@corp.example.
+    write_account(&world, ".claude", "alice@example.com");
+    write_account(&world, ".claude-extra", "alice@example.com");
+    write_account(&world, ".claude-work", "bob@corp.example");
+
+    let app_slug = talks::slug(&app_dir);
+    let wt_slug = format!("{app_slug}-wt1");
+    let other_slug = talks::slug(&other_dir);
+
+    write_transcript(
+        &world,
+        ".claude",
+        &app_slug,
+        "11111111aaaa.jsonl",
+        10,
+        &[user_line(
+            "2026-12-03T10:00:00Z",
+            "sharedneedle in main profile",
+        )],
+    );
+    write_transcript(
+        &world,
+        ".claude-extra",
+        &wt_slug,
+        "22222222bbbb.jsonl",
+        8,
+        &[user_line(
+            "2026-12-03T10:05:00Z",
+            "sharedneedle in extra worktree",
+        )],
+    );
+    write_transcript(
+        &world,
+        ".claude",
+        &other_slug,
+        "33333333cccc.jsonl",
+        6,
+        &[user_line(
+            "2026-12-03T10:10:00Z",
+            "sharedneedle in other project",
+        )],
+    );
+    write_transcript(
+        &world,
+        ".claude-work",
+        &app_slug,
+        "44444444dddd.jsonl",
+        4,
+        &[user_line(
+            "2026-12-03T10:15:00Z",
+            "sharedneedle secret_work_only",
+        )],
+    );
+
+    // Default (main = alice): sees main + extra worktree, never work, not other project.
+    let out = run_envai(&world, &app_dir, &["recall", "sharedneedle"], &[]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("11111111"), "main hit missing: {stdout}");
+    assert!(
+        stdout.contains("22222222"),
+        "same-email worktree hit missing: {stdout}"
+    );
+    assert!(
+        !stdout.contains("33333333"),
+        "other project leaked without --everywhere: {stdout}"
+    );
+    assert!(!stdout.contains("44444444"), "other email leaked: {stdout}");
+    assert!(
+        !stdout.contains("secret_work_only"),
+        "other email text leaked: {stdout}"
+    );
+
+    // With --everywhere: sees other project of alice, still never work.
+    let out = run_envai(
+        &world,
+        &app_dir,
+        &["recall", "--everywhere", "sharedneedle"],
+        &[],
+    );
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("33333333"),
+        "other project missing with --everywhere: {stdout}"
+    );
+    assert!(
+        !stdout.contains("44444444"),
+        "other email leaked with --everywhere: {stdout}"
+    );
+
+    // CLAUDE_CONFIG_DIR selects work profile: sees only work, never alice.
+    let work_dir = world.home.join(".claude-work");
+    let out = run_envai(
+        &world,
+        &app_dir,
+        &["recall", "sharedneedle"],
+        &[("CLAUDE_CONFIG_DIR", work_dir.to_str().unwrap())],
+    );
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("44444444"), "work hit missing: {stdout}");
+    assert!(
+        !stdout.contains("11111111"),
+        "personal hit leaked into work: {stdout}"
+    );
+    assert!(
+        !stdout.contains("22222222"),
+        "extra personal hit leaked into work: {stdout}"
+    );
+
+    // --show cannot cross account boundary.
+    let out = run_envai(&world, &app_dir, &["recall", "--show", "44444444#1"], &[]);
+    assert!(!out.status.success());
+}
+
+#[test]
+fn subagent_hits_asked_line_show_and_bad_addresses() {
+    let world = World::new();
+    let app_dir = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    let app_slug = talks::slug(&app_dir);
+
+    let [call, res] = bash_lines(
+        "2026-12-03T11:01:00Z",
+        "b1",
+        "check version 0.3.7",
+        "echo RESEND_LIMIT\ncat <<'EOF'\nignored_heredoc_word\nEOF",
+        "ok",
+    );
+    write_transcript(
+        &world,
+        ".claude",
+        &app_slug,
+        "1a2b3c4dffff.jsonl",
+        5,
+        &[
+            user_line("2026-12-03T11:00:00Z", "please verify release 0.3.7"),
+            call,
+            res,
+            assistant_line("2026-12-03T11:02:00Z", "confirmed zebra_assistant_note"),
+        ],
+    );
+    write_transcript(
+        &world,
+        ".claude",
+        &app_slug,
+        "1a2b3c4dffff/subagents/agent-a0b1c2d39999.jsonl",
+        3,
+        &[subagent_user_line(
+            "2026-12-03T11:03:00Z",
+            "subagent found cobalt_subagent_token",
+        )],
+    );
+
+    // Assistant hit includes indented `  asked: ...` from preceding user entry.
+    let out = run_envai(&world, &app_dir, &["recall", "zebra_assistant_note"], &[]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("1a2b3c4d  #3  2026-12-03 11:02  assistant"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("  asked: please verify release 0.3.7"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("envai recall --show <address>#<n> prints an entry whole."));
+
+    // Subagent hit is addressed `<session8>:<agent8>` and has no `asked:` (it is a user entry).
+    let out = run_envai(&world, &app_dir, &["recall", "cobalt_subagent_token"], &[]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("1a2b3c4d:a0b1c2d3  #1  2026-12-03 11:03  user"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("  asked:"), "{stdout}");
+
+    // Heredoc body is not indexed, while description/first line (0.3.7, RESEND_LIMIT) are.
+    let out = run_envai(&world, &app_dir, &["recall", "ignored_heredoc_word"], &[]);
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("nothing found"));
+
+    let out = run_envai(&world, &app_dir, &["recall", "0.3.7"], &[]);
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("1a2b3c4d"));
+
+    let out = run_envai(&world, &app_dir, &["recall", "resend"], &[]);
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("1a2b3c4d  #2"));
+
+    // --show works for both main and subagent addresses.
+    let out = run_envai(
+        &world,
+        &app_dir,
+        &["recall", "--show", "1a2b3c4d#3", "1a2b3c4d:a0b1c2d3#1"],
+        &[],
+    );
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("confirmed zebra_assistant_note"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("subagent found cobalt_subagent_token"),
+        "{stdout}"
+    );
+
+    // Bad / unknown addresses fail with non-zero exit.
+    for bad in ["deadbeef#1", "1a2b3c4d#99", "not-an-address"] {
+        let out = run_envai(&world, &app_dir, &["recall", "--show", bad], &[]);
+        assert!(!out.status.success(), "expected failure for {bad}");
+    }
+}
+
+#[test]
+fn secrets_never_reach_output_or_cache_and_cache_invalidates_on_change() {
+    let world = World::new();
+    let app_dir = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    let app_slug = talks::slug(&app_dir);
+
+    let secret = "sk-ant-0123456789abcdef9999";
+    let path = write_transcript(
+        &world,
+        ".claude",
+        &app_slug,
+        "aaaa1111bbbb.jsonl",
+        5,
+        &[user_line(
+            "2026-12-03T12:00:00Z",
+            &format!("canary_secret_entry token {secret} and DB_PASSWORD=supersecretpass"),
+        )],
+    );
+
+    let out = run_envai(&world, &app_dir, &["recall", "canary_secret_entry"], &[]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("[masked]"), "{stdout}");
+    assert!(
+        !stdout.contains(secret),
+        "secret leaked in snippet: {stdout}"
+    );
+    assert!(
+        !stdout.contains("supersecretpass"),
+        "password leaked in snippet: {stdout}"
+    );
+
+    // Check `--show` masks secrets too.
+    let out = run_envai(&world, &app_dir, &["recall", "--show", "aaaa1111#1"], &[]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("[masked]"));
+    assert!(!stdout.contains(secret));
+    assert!(!stdout.contains("supersecretpass"));
+
+    // Read the cache file back and verify no secret bytes exist in it.
+    let cache = Cache::new(world.paths.recall_cache_dir());
+    let cache_file = cache.file_for(&path);
+    assert!(
+        cache_file.is_file(),
+        "cache file should be created at {}",
+        cache_file.display()
+    );
+    let cache_bytes = fs::read(&cache_file).unwrap();
+    let cache_lossy = String::from_utf8_lossy(&cache_bytes);
+    assert!(!cache_lossy.contains(secret));
+    assert!(!cache_lossy.contains("supersecretpass"));
+
+    // Second run uses cache; modifying length or mtime triggers a re-read.
+    let out = run_envai(&world, &app_dir, &["recall", "canary_secret_entry"], &[]);
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("aaaa1111"));
+
+    // Append a new entry (changes file length + mtime) and confirm it is found.
+    let mut updated = fs::read_to_string(&path).unwrap();
+    updated.push_str(&user_line(
+        "2026-12-03T12:05:00Z",
+        "freshly_added_quartz_word",
+    ));
+    updated.push('\n');
+    fs::write(&path, updated).unwrap();
+
+    let out = run_envai(
+        &world,
+        &app_dir,
+        &["recall", "freshly_added_quartz_word"],
+        &[],
+    );
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("aaaa1111  #2"));
+}
+
+#[test]
+fn budget_line_empty_query_and_no_hit() {
+    let world = World::new();
+    let app_dir = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    let app_slug = talks::slug(&app_dir);
+
+    for i in 0..4u64 {
+        write_transcript(
+            &world,
+            ".claude",
+            &app_slug,
+            &format!("sess{i:04}aaaa.jsonl"),
+            i + 1,
+            &[user_line(
+                "2026-12-03T13:00:00Z",
+                &format!("budget_item_{i}"),
+            )],
+        );
+    }
+
+    // Injectable budget = 0 with recent = 1 leaves 3 older sessions unread.
+    let registry = RegistryStore::new(world.paths.registry_file())
+        .load()
+        .unwrap_or_else(|_| Registry::default());
+    let profiles = scoped_profiles(&registry, &world.paths, &app_dir, None);
+    let transcripts = transcripts_in_scope(&profiles, &app_dir, false);
+    assert_eq!(transcripts.len(), 4);
+
+    let cache = Cache::new(world.paths.recall_cache_dir());
+    let outcome = recall::search(
+        &transcripts,
+        &cache,
+        "budget_item_0",
+        SearchOptions {
+            limit: 10,
+            recent: 1,
+            budget: Duration::ZERO,
+        },
+    )
+    .unwrap();
+    assert_eq!(outcome.unread, 3);
+    let rendered = render::hits(&outcome);
+    assert!(
+        rendered.contains("3 older sessions not read yet: run again to include them."),
+        "{rendered}"
+    );
+
+    // No hit exits 0 with one line.
+    let out = run_envai(&world, &app_dir, &["recall", "nonexistent_xyzzy_999"], &[]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("nothing found"));
+
+    // Empty query without --show exits non-zero.
+    let out = run_envai(&world, &app_dir, &["recall"], &[]);
+    assert!(!out.status.success());
+    let out = run_envai(&world, &app_dir, &["recall", "   "], &[]);
+    assert!(!out.status.success());
+
+    // Verify talks::recent still works alongside recall's shared helper.
+    assert!(talks::recent(&world.home.join(".claude"), 5).len() <= 5);
+}
