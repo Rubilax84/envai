@@ -53,9 +53,26 @@ struct OauthAccount {
     organization_rate_limit_tier: Option<String>,
 }
 
+fn read_account(profile: &Path, home: &Path) -> std::io::Result<Option<OauthAccount>> {
+    let bytes = fs::read(account_file(profile, home))?;
+    Ok(serde_json::from_slice::<AccountFile>(&bytes)
+        .ok()
+        .and_then(|file| file.oauth_account))
+}
+
+/// The profile's account email from its account file alone, without asking
+/// the Keychain.
+pub fn account_email(profile: &Path, home: &Path) -> Option<String> {
+    read_account(profile, home)
+        .ok()
+        .flatten()?
+        .email_address
+        .map(|email| printable(&email))
+}
+
 pub fn identity(profile: &Path, home: &Path, logins: &dyn Logins) -> Identity {
-    let account = match fs::read(account_file(profile, home)) {
-        Ok(bytes) => serde_json::from_slice::<AccountFile>(&bytes).ok(),
+    let account = match read_account(profile, home) {
+        Ok(account) => account,
         Err(error) => {
             return Identity {
                 login: Login::of_unread(&error),
@@ -63,7 +80,7 @@ pub fn identity(profile: &Path, home: &Path, logins: &dyn Logins) -> Identity {
             };
         }
     };
-    let Some(account) = account.and_then(|file| file.oauth_account) else {
+    let Some(account) = account else {
         return Identity::default();
     };
     let kind = account.organization_type.as_deref().unwrap_or_default();

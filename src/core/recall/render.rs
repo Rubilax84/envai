@@ -1,0 +1,163 @@
+//! Formats recall search hits, snippets, `asked:` lines, and `--show` output.
+
+use super::bm25::{Term, term};
+use super::search::{SearchOutcome, ShownEntry};
+use super::words::words;
+
+const SNIPPET_CHARS: usize = 160;
+const ASKED_CHARS: usize = 100;
+const LEAD_CHARS: usize = 40;
+
+pub fn hits(outcome: &SearchOutcome) -> String {
+    let mut lines = Vec::new();
+    if outcome.hits.is_empty() {
+        lines.push(
+            "nothing found: try other words (a command, a path, a number, a decision)".to_owned(),
+        );
+    } else {
+        for hit in &outcome.hits {
+            lines.push(format!(
+                "{}  #{}  {}  {}  {}",
+                hit.address,
+                hit.number,
+                hit.time,
+                hit.kind.label(),
+                hit.snippet,
+            ));
+            if let Some(asked) = &hit.asked {
+                lines.push(format!("  asked: {asked}"));
+            }
+        }
+        lines.push("envai recall --show <address>#<n> prints an entry whole.".to_owned());
+    }
+    if outcome.unread > 0 {
+        lines.push(format!(
+            "{} older sessions not read yet: run again to include them.",
+            outcome.unread
+        ));
+    }
+    lines.join("\n")
+}
+
+pub fn shown(entries: &[ShownEntry]) -> String {
+    entries
+        .iter()
+        .map(|item| {
+            format!(
+                "{}  #{}  {}  {}\n{}",
+                item.address,
+                item.entry.number,
+                item.entry.time,
+                item.entry.kind.label(),
+                item.entry.text,
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
+/// Single-line snippet of ~160 chars centered around the first query term in `text`.
+pub fn snippet(text: &str, query_terms: &[Term]) -> String {
+    let flat = collapse_whitespace(text);
+    let chars: Vec<(usize, char)> = flat.char_indices().collect();
+    if chars.len() <= SNIPPET_CHARS {
+        return flat;
+    }
+    let match_char = first_match_char(&flat, query_terms).unwrap_or(0);
+    let start_idx = if match_char <= SNIPPET_CHARS / 2 {
+        0
+    } else {
+        let desired = match_char.saturating_sub(LEAD_CHARS);
+        let max_start = chars.len().saturating_sub(SNIPPET_CHARS);
+        desired.min(max_start)
+    };
+    let end_idx = (start_idx + SNIPPET_CHARS).min(chars.len());
+    let start_byte = chars[start_idx].0;
+    let end_byte = if end_idx < chars.len() {
+        chars[end_idx].0
+    } else {
+        flat.len()
+    };
+    let mut out = String::new();
+    if start_idx > 0 {
+        out.push('…');
+    }
+    out.push_str(flat[start_byte..end_byte].trim());
+    if end_idx < chars.len() {
+        out.push('…');
+    }
+    out
+}
+
+/// Single-line summary of the user question that preceded a tool or assistant hit.
+pub fn asked(text: &str) -> String {
+    let flat = collapse_whitespace(text);
+    match flat.char_indices().nth(ASKED_CHARS) {
+        Some((end, _)) => format!("{}…", flat[..end].trim_end()),
+        None => flat,
+    }
+}
+
+fn collapse_whitespace(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn first_match_char(flat: &str, query_terms: &[Term]) -> Option<usize> {
+    if query_terms.is_empty() {
+        return None;
+    }
+    let mut char_offset = 0;
+    let mut byte_pos = 0;
+    while byte_pos < flat.len() {
+        let rest = &flat[byte_pos..];
+        let ws = rest
+            .char_indices()
+            .find(|&(_, c)| !c.is_whitespace())
+            .map_or(rest.len(), |(i, _)| i);
+        char_offset += rest[..ws].chars().count();
+        byte_pos += ws;
+        if byte_pos >= flat.len() {
+            break;
+        }
+        let rest = &flat[byte_pos..];
+        let token_len = rest
+            .char_indices()
+            .find(|&(_, c)| c.is_whitespace())
+            .map_or(rest.len(), |(i, _)| i);
+        let token = &rest[..token_len];
+        if words(token)
+            .iter()
+            .any(|w| query_terms.binary_search(&term(w)).is_ok())
+        {
+            return Some(char_offset);
+        }
+        char_offset += token.chars().count();
+        byte_pos += token_len;
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::recall::bm25::query_terms;
+
+    #[test]
+    fn snippet_windows_around_late_match_with_ellipsis() {
+        let text = format!("{} targetword {}", "word ".repeat(50), "tail ".repeat(50));
+        let s = snippet(&text, &query_terms("targetword"));
+        assert!(s.contains("targetword"));
+        assert!(s.starts_with('…'));
+        assert!(s.ends_with('…'));
+        assert!(!s.contains('\n'));
+    }
+
+    #[test]
+    fn asked_cuts_long_text_to_single_line() {
+        let long = format!("first\nline {}", "x".repeat(120));
+        let cut = asked(&long);
+        assert!(!cut.contains('\n'));
+        assert!(cut.ends_with('…'));
+        assert!(cut.chars().count() <= ASKED_CHARS + 1);
+    }
+}
