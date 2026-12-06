@@ -94,13 +94,6 @@ status line can show it beside the model. In Claude Code's
 printf '%s · ' "${ENVAI_PROFILE:-main}"
 ```
 
-In iTerm2, an agent started from the dashboard also puts the name on its
-pane as a badge, taken off when it ends, so two panes side by side say which
-account each one works in. An agent started by typing its name in a folder
-gets no badge: envai becomes that agent and is not there to take the name
-off afterwards. iTerm2 sets the badge's size in Settings, Profiles, General;
-a badge of your own profile is cleared too once the agent ends.
-
 ## Codex
 
 OpenAI's Codex CLI has profiles the same way. `~/.codex` is your usual Codex,
