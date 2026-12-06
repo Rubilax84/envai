@@ -490,13 +490,12 @@ fn telling_antigravity(desk: &Desk) {
     );
 }
 
-/// In iTerm2 the pane carries the profile's name while its agent runs, and
-/// loses it when the agent is done; another terminal gets no badge. The
-/// agent is told the name either way.
+/// An agent started from its row is told its profile's name, and nothing is
+/// drawn on the pane for it, in iTerm2 or elsewhere: the status line says
+/// which account it is.
 #[test]
-fn an_agent_started_from_its_row_is_named_on_the_pane_while_it_runs() {
-    let set = "1337;SetBadgeFormat=YW50aWdyYXZpdHk=";
-    for (env, badged) in [("set env(LC_TERMINAL) iTerm2", true), ("", false)] {
+fn an_agent_started_from_its_row_is_told_its_name_and_the_pane_is_left_alone() {
+    for env in ["set env(LC_TERMINAL) iTerm2", ""] {
         let desk = Desk::new();
         telling_antigravity(&desk);
         let shown = desk.drive_with(
@@ -504,13 +503,7 @@ fn an_agent_started_from_its_row_is_named_on_the_pane_while_it_runs() {
             &[Step::Press("j"), Step::Press("\\r"), Step::Until("told")],
         );
         assert_eq!(desk.read("told"), "antigravity\n");
-        let at = shown.find(set);
-        assert_eq!(at.is_some(), badged, "{env:?}\n{shown}");
-        if let Some(at) = at {
-            let after = &shown[at + set.len()..];
-            assert!(after.contains("1337;SetBadgeFormat="), "taken off: {shown}");
-        }
-        assert_eq!(shown.contains("SetBadgeFormat"), badged, "{shown}");
+        assert!(!shown.contains("SetBadgeFormat"), "{env:?}\n{shown}");
     }
 }
 
