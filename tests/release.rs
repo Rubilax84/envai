@@ -53,6 +53,7 @@ fn a_note_is_published_as_it_was_written() {
 fn every_file_a_computer_takes_is_built_and_published() {
     let built = include_str!("../scripts/build-release.sh");
     let installer = include_str!("../install.sh");
+    let mac_upload = include_str!("../scripts/publish-macos.sh");
     let upload = PIPELINE.split("\nupload:\n").nth(1).unwrap();
     let upload = upload.split("\npublish:\n").next().unwrap();
     let words = |line: &str| -> Vec<String> {
@@ -71,10 +72,21 @@ fn every_file_a_computer_takes_is_built_and_published() {
     ] {
         let file = asset(os, arch).unwrap();
         let named = format!("\"$NAME-{}\"", file.strip_prefix("envai-").unwrap());
-        let builds = |line: &str| line.starts_with("build ") && line.ends_with(&named);
-        assert!(built.lines().any(builds), "{file}");
         assert!(installer.contains(&named), "{file}");
         let sum = format!("{file}.sha256");
+        if os == Os::Mac {
+            // Built and uploaded on a Mac: it links Core ML, which GitLab's
+            // Linux runner lacks.
+            assert!(built.contains("-output \"$OUT/$NAME-macos\""), "{file}");
+            assert!(
+                mac_upload.contains(&format!("for each in {file} {sum}")),
+                "{file}"
+            );
+            assert_linked(release, file, &sum);
+            continue;
+        }
+        let builds = |line: &str| line.trim_start().starts_with("build ") && line.ends_with(&named);
+        assert!(built.lines().any(builds), "{file}");
         assert!(words("- cd target/dist").contains(&sum), "{file}");
         assert!(
             words("for file in")
@@ -82,11 +94,16 @@ fn every_file_a_computer_takes_is_built_and_published() {
                 .any(|word| word.trim_end_matches(';') == file),
             "{file}"
         );
-        for each in [file, &sum] {
-            let link = format!(
-                "- name: {each}\n          url: $PACKAGE/{each}\n          filepath: /{each}\n"
-            );
-            assert!(release.contains(&link), "{each}");
-        }
+        assert_linked(release, file, &sum);
+    }
+}
+
+/// The release links a file and its checksum to the package they are uploaded to.
+fn assert_linked(release: &str, file: &str, sum: &str) {
+    for each in [file, sum] {
+        let link = format!(
+            "- name: {each}\n          url: $PACKAGE/{each}\n          filepath: /{each}\n"
+        );
+        assert!(release.contains(&link), "{each}");
     }
 }
