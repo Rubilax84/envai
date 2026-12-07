@@ -202,6 +202,7 @@ impl Cli {
             .current_dir(cwd)
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
+            .env("TMPDIR", self.world.temp())
             .envs([("SHELL", "/bin/zsh"), ("HOME", home)])
             .env("ENVAI_KEEP_SHELL", "1")
             .env("HTTPS_PROXY", "http://127.0.0.1:9")
@@ -342,7 +343,7 @@ fn the_variables_that_place_a_profile_are_not_set_by_hand() {
 fn a_running_antigravity_is_told_in_its_profile_with_its_folder() {
     let cli = Cli::new();
     let held = cli.world.write(".gemini/antigravity-cli/history.jsonl", "");
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let folder = &cli.world.root();
     let _server = Working::on(&held, folder, "agy acp");
     let _working = Working::on(&held, folder, "agy --continue");
     let said = cli.at(&cli.app(), &["list", "--json"]);
