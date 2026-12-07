@@ -234,6 +234,9 @@ pub struct RecallArgs {
     /// The profile for --set, by default the folder's
     #[arg(long)]
     pub profile: Option<String>,
+    /// Download the model that reorders hits by meaning (macOS, 113 MB)
+    #[arg(long)]
+    pub get_model: bool,
     /// Read one Claude Code event on stdin and print any answer on stdout
     #[arg(long, hide = true)]
     pub event: bool,

@@ -14,6 +14,9 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
         run_event(app);
         return Ok(());
     }
+    if args.get_model {
+        return get_model(app);
+    }
     if let Some(state) = args.set.as_deref() {
         return set(app, state == "on", args.profile.as_deref());
     }
@@ -41,9 +44,40 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
         limit: args.limit,
         ..Default::default()
     };
-    let outcome = recall::search(&transcripts, &cache, &query, opts)?;
+    let reranker = build_reranker(app);
+    let outcome = recall::search(&transcripts, &cache, &query, opts, reranker.as_deref())?;
     println!("{}", recall::render::hits(&outcome));
     Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn build_reranker(app: &App) -> Option<Box<dyn recall::Reranker>> {
+    recall::semantic::Semantic::open(&app.paths.models_dir(), &app.paths)
+        .map(|s| Box::new(s) as Box<dyn recall::Reranker>)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn build_reranker(_app: &App) -> Option<Box<dyn recall::Reranker>> {
+    None
+}
+
+#[cfg(target_os = "macos")]
+fn get_model(app: &App) -> Result<()> {
+    let pkg = recall::model::Package::default_model();
+    match recall::model::install(&pkg, &app.paths.models_dir())? {
+        recall::model::Outcome::Present(path) => {
+            println!("model already installed at {}", path.display());
+        }
+        recall::model::Outcome::Installed(path) => {
+            println!("model installed at {}", path.display());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn get_model(_app: &App) -> Result<()> {
+    Err(recall::model::unsupported_platform())
 }
 
 fn run_event(app: &App) {

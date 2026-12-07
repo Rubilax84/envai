@@ -53,6 +53,10 @@ impl Paths {
         self.cache_dir.join("recall")
     }
 
+    pub fn models_dir(&self) -> PathBuf {
+        self.cache_dir.join("models")
+    }
+
     /// Where a new named profile goes.
     pub fn profiles_dir(&self) -> PathBuf {
         self.config_dir.join("profiles")

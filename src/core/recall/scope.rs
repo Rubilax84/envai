@@ -39,6 +39,7 @@ impl fmt::Display for Address {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TranscriptRef {
     pub path: PathBuf,
+    pub profile: PathBuf,
     pub modified: SystemTime,
     pub address: Address,
 }
@@ -157,6 +158,7 @@ pub fn transcripts_in_scope(
                 if let Some(address) = address_of(&path) {
                     found.push(TranscriptRef {
                         path,
+                        profile: profile.clone(),
                         modified,
                         address,
                     });
