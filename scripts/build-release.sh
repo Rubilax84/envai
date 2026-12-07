@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds into target/dist envai-macos, one file for both kinds of Mac, and
 # envai-linux-x64 and envai-linux-arm64, static programs that run on any Linux
-# distribution, each with its checksum. Needs cargo-zigbuild and zig, and runs
-# on Linux as well: GitLab builds every release with it.
+# distribution, each with its checksum. Needs cargo-zigbuild and zig. On a Mac
+# it builds the Mac program only, on Linux (GitLab) the Linux ones only.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -36,6 +36,12 @@ build() {
   cat "$OUT/$2.sha256"
 }
 
-build universal2-apple-darwin "$NAME-macos"
-build x86_64-unknown-linux-musl "$NAME-linux-x64"
-build aarch64-unknown-linux-musl "$NAME-linux-arm64"
+# The Mac build links Core ML and Metal from the macOS SDK, so it is made on a
+# Mac only (scripts/publish-macos.sh uploads it); GitLab's Linux runner makes
+# the two Linux programs.
+if [ "$(uname -s)" = Darwin ]; then
+  build universal2-apple-darwin "$NAME-macos"
+else
+  build x86_64-unknown-linux-musl "$NAME-linux-x64"
+  build aarch64-unknown-linux-musl "$NAME-linux-arm64"
+fi

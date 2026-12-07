@@ -49,7 +49,7 @@ build:
     - apt-get update -qq && apt-get install -qqy python3-venv >/dev/null
     - python3 -m venv /tools && . /tools/bin/activate
     - 'pip install -q --require-hashes --no-deps --only-binary :all: -r ci/build-tools.txt'
-    - rustup target add aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+    - rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
     - scripts/build-release.sh
   artifacts:
     paths: [target/dist]
@@ -66,9 +66,9 @@ upload:
   needs: [check, build]
   script:
     - test "$CI_COMMIT_TAG" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-    - cd target/dist && sha256sum -c envai-macos.sha256 envai-linux-x64.sha256 envai-linux-arm64.sha256
+    - cd target/dist && sha256sum -c envai-linux-x64.sha256 envai-linux-arm64.sha256
     - |
-      for file in envai-macos envai-linux-x64 envai-linux-arm64; do
+      for file in envai-linux-x64 envai-linux-arm64; do
         for each in "$file" "$file.sha256"; do
           curl -fsS --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$each" "$PACKAGE/$each"
         done
@@ -78,6 +78,8 @@ publish:
   extends: .release
   image: registry.gitlab.com/gitlab-org/cli:v1.124.0
   needs: [upload]
+  # envai-macos is built and uploaded from a Mac (scripts/publish-macos.sh),
+  # since it links Core ML; the link below points at that upload.
   # The note goes through a file: GitLab puts what is under `release:` into a
   # shell line as it stands, and would run whatever the note has in backticks.
   script:

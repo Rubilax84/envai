@@ -1,8 +1,8 @@
 # Releasing envai
 
 A release is an annotated tag `vX.Y.Z` whose text is the release note.
-GitLab CI builds the macOS binary from the tag and publishes the GitLab
-release; crates.io and the Homebrew formula follow by hand, once CI is
+GitLab CI builds the Linux binaries from the tag and publishes the GitLab
+release; the macOS binary is built on a Mac (it links Core ML) and uploaded by hand; crates.io and the Homebrew formula follow by hand, once CI is
 green.
 
 ## 1. The tree is green
@@ -70,11 +70,21 @@ git push origin vX.Y.Z
 ```
 
 Tags `v*` are protected: only a maintainer can push one. CI then runs
-`check`, `build` (cargo-zigbuild: both macOS architectures in one binary, and a static musl binary for Linux on each of x86-64 and ARM64),
+`check`, `build` (cargo-zigbuild: a static musl binary for Linux on each of x86-64 and ARM64),
 `upload` (refuses a tag that differs from `Cargo.toml`'s version, checks
 the SHA-256) and `publish`, which makes the GitLab release with
 `envai-macos`, `envai-linux-x64` and `envai-linux-arm64`, each with its
 `.sha256`. Wait until the pipeline is green.
+
+The macOS binary links Core ML and Metal from the macOS SDK, which GitLab's
+Linux runner does not have, so it is built on a Mac from the tagged commit
+(both kinds of Mac in one file) and uploaded to the same package, where the
+release's envai-macos link points:
+
+```bash
+scripts/build-release.sh
+scripts/publish-macos.sh vX.Y.Z
+```
 
 ## 5. crates.io
 
