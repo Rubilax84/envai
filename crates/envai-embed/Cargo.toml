@@ -1,0 +1,25 @@
+[package]
+name = "envai-embed"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Core ML embeddings for envai recall on macOS"
+license = "MIT"
+repository = "https://gitlab.com/dryaglin.andrei/envai"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+anyhow = "1.0.105"
+block2 = "0.6.2"
+half = "2.7.1"
+objc2 = "0.6.5"
+objc2-core-ml = "0.3.2"
+objc2-foundation = "0.3.2"
+tokenizers = { version = "0.22.2", default-features = false, features = ["fancy-regex"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tempfile = "3.27.0"
+
+[lints.rust]
+unsafe_code = "deny"

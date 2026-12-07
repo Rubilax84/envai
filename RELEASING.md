@@ -78,9 +78,14 @@ the SHA-256) and `publish`, which makes the GitLab release with
 
 ## 5. crates.io
 
+Publish `envai-embed` before `envai` (whenever `envai-embed`'s version changed),
+since `envai` depends on it by version on macOS:
+
 ```bash
-cargo publish --dry-run
-cargo publish
+cargo publish -p envai-embed --dry-run
+cargo publish -p envai-embed
+cargo publish -p envai --dry-run
+cargo publish -p envai
 ```
 
 Only after CI is green: a version on crates.io can be yanked but never

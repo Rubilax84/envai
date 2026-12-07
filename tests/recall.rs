@@ -467,6 +467,7 @@ fn budget_line_empty_query_and_no_hit() {
             recent: 1,
             budget: Duration::ZERO,
         },
+        None,
     )
     .unwrap();
     assert_eq!(outcome.unread, 3);
@@ -490,4 +491,34 @@ fn budget_line_empty_query_and_no_hit() {
 
     // Verify talks::recent still works alongside recall's shared helper.
     assert!(talks::recent(&world.home.join(".claude"), 5).len() <= 5);
+}
+
+#[test]
+fn get_model_flag_handles_installed_or_non_macos() {
+    let world = World::new();
+    let app_dir = world.root();
+
+    let help = run_envai(&world, &app_dir, &["recall", "--help"], &[]);
+    assert!(help.status.success());
+    let help_text = String::from_utf8_lossy(&help.stdout);
+    assert!(help_text.contains("--get-model"), "{help_text}");
+
+    #[cfg(target_os = "macos")]
+    {
+        let target = recall::model::model_dir(&world.paths.models_dir());
+        std::fs::create_dir_all(target.join("model.mlpackage")).unwrap();
+        std::fs::write(target.join("tokenizer.json"), "{}").unwrap();
+        let out = run_envai(&world, &app_dir, &["recall", "--get-model"], &[]);
+        assert!(out.status.success());
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(stdout.contains(&target.display().to_string()), "{stdout}");
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let out = run_envai(&world, &app_dir, &["recall", "--get-model"], &[]);
+        assert!(!out.status.success());
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("the model runs on macOS only"), "{stderr}");
+    }
 }

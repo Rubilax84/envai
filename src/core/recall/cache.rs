@@ -13,7 +13,7 @@ use super::transcript::{Entry, EntryKind};
 use crate::core::fsutil;
 
 const MAGIC: &[u8; 4] = b"ERC1";
-const FORMAT_VERSION: u32 = 1;
+const FORMAT_VERSION: u32 = 2;
 const TERM_BYTES: usize = 6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +38,7 @@ pub struct CachedEntry {
     pub number: usize,
     pub time: String,
     pub kind: EntryKind,
+    pub length: u32,
     pub bag: Bag,
 }
 
@@ -47,6 +48,7 @@ impl CachedEntry {
             number: entry.number,
             time: entry.time.clone(),
             kind: entry.kind.clone(),
+            length: u32::try_from(entry.text.len()).unwrap_or(u32::MAX),
             bag: entry.bag(),
         }
     }
@@ -63,8 +65,7 @@ impl Cache {
     }
 
     pub fn file_for(&self, transcript: &Path) -> PathBuf {
-        let digest = Sha256::digest(transcript.as_os_str().as_encoded_bytes());
-        let key = hex::encode(&digest[..16]);
+        let key = transcript_key(transcript);
         self.dir.join(format!("v{FORMAT_VERSION}-{key}.erc"))
     }
 
@@ -91,6 +92,12 @@ impl Cache {
     }
 }
 
+/// Stable short hash of a transcript path, shared by the term and vector caches.
+pub(super) fn transcript_key(transcript: &Path) -> String {
+    let digest = Sha256::digest(transcript.as_os_str().as_encoded_bytes());
+    hex::encode(&digest[..16])
+}
+
 fn encode(stamp: Stamp, entries: &[CachedEntry]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     out.extend_from_slice(MAGIC);
@@ -109,6 +116,7 @@ fn encode(stamp: Stamp, entries: &[CachedEntry]) -> Option<Vec<u8>> {
                 push_str(&mut out, name)?;
             }
         }
+        out.extend_from_slice(&entry.length.to_le_bytes());
         out.extend_from_slice(&entry.bag.weighted_len.to_le_bytes());
         out.extend_from_slice(&u32::try_from(entry.bag.counts.len()).ok()?.to_le_bytes());
         for &(term, count) in &entry.bag.counts {
@@ -141,6 +149,7 @@ fn decode(bytes: &[u8], expected: Stamp) -> Option<Vec<CachedEntry>> {
             2 => EntryKind::Tool(take_str(&mut rest)?),
             _ => return None,
         };
+        let length = take_u32(&mut rest)?;
         let weighted_len = take_u32(&mut rest)?;
         let term_count = usize::try_from(take_u32(&mut rest)?).ok()?;
         let (terms, after) = rest.split_at_checked(term_count.checked_mul(TERM_BYTES)?)?;
@@ -163,6 +172,7 @@ fn decode(bytes: &[u8], expected: Stamp) -> Option<Vec<CachedEntry>> {
             number,
             time,
             kind,
+            length,
             bag: Bag {
                 weighted_len,
                 counts,
@@ -237,12 +247,14 @@ mod tests {
                 number: 1,
                 time: "2026-12-03 09:17".into(),
                 kind: EntryKind::User,
+                length: 16,
                 bag: Bag::from_weighted(&[("deploy migration", WEIGHT_USER)]),
             },
             CachedEntry {
                 number: 2,
                 time: "2026-12-03 09:18".into(),
                 kind: EntryKind::Tool("Bash".into()),
+                length: 0,
                 bag: Bag::default(),
             },
         ];
@@ -269,6 +281,47 @@ mod tests {
         let mut bytes = fs::read(&file).unwrap();
         bytes.pop();
         fs::write(&file, &bytes).unwrap();
+        assert_eq!(cache.load(path, stamp), None);
+    }
+
+    #[test]
+    fn from_entry_records_length_and_v1_cache_is_a_miss() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().join("recall"));
+        let path = Path::new("/tmp/fake/v1-session.jsonl");
+        let stamp = Stamp {
+            length: 42,
+            written: 1000,
+        };
+
+        let raw = serde_json::json!({
+            "type": "user",
+            "timestamp": "2026-12-03T09:17:00Z",
+            "message": { "content": "deploy migration now" }
+        })
+        .to_string();
+        let entries = crate::core::recall::transcript::entries_from_str(&raw);
+        let cached = CachedEntry::from_entry(&entries[0]);
+        assert_eq!(cached.length, "deploy migration now".len() as u32);
+
+        // A v1 cache file at the old filename is ignored by v2.
+        let key = transcript_key(path);
+        fsutil::private_dir(&dir.path().join("recall")).unwrap();
+        let mut v1_bytes = Vec::new();
+        v1_bytes.extend_from_slice(MAGIC);
+        v1_bytes.extend_from_slice(&1u32.to_le_bytes());
+        v1_bytes.extend_from_slice(&stamp.length.to_le_bytes());
+        v1_bytes.extend_from_slice(&stamp.written.to_le_bytes());
+        v1_bytes.extend_from_slice(&0u32.to_le_bytes());
+        fs::write(
+            dir.path().join("recall").join(format!("v1-{key}.erc")),
+            &v1_bytes,
+        )
+        .unwrap();
+        assert_eq!(cache.load(path, stamp), None);
+
+        // Even if v1-versioned bytes sit at the v2 path, decode rejects the old version.
+        fs::write(cache.file_for(path), &v1_bytes).unwrap();
         assert_eq!(cache.load(path, stamp), None);
     }
 }

@@ -293,7 +293,11 @@ that share the calling profile's account email (work sessions never appear in
 personal ones), in this folder and its worktrees or everywhere with
 `--everywhere`. Secrets are masked before anything is cached or printed, and
 term bags are kept in envai's cache with owner-only permissions so repeated
-searches stay fast.
+searches stay fast. On a Mac, `envai recall --get-model` downloads a 113 MB Core
+ML model once so `envai recall` reorders its top hits by meaning on the Neural
+Engine, finding answers even when you ask in different words. Passage vectors
+are cached owner-only in each profile's folder and removed with it; without the
+model, or on Linux, recall stays keyword-only.
 
 `envai recall --set on` (or `--set off`, with optional `--profile NAME`) sets up
 a Claude profile so that after a compaction the session is told how to look up

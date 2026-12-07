@@ -3,6 +3,8 @@
 //! key blocks, and sensitive key=value / key: value / "key": "value" pairs.
 
 pub const MASKED: &str = "[masked]";
+/// Bump on any change to what is masked so cached vectors are rebuilt.
+pub const MASK_VERSION: u32 = 1;
 
 const MIN_TOKEN_LEN: usize = 16;
 
