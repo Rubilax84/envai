@@ -1,8 +1,9 @@
 #!/bin/sh
 # Builds into target/dist envai-macos, one file for both kinds of Mac, and
 # envai-linux-x64 and envai-linux-arm64, static programs that run on any Linux
-# distribution, each with its checksum. Needs cargo-zigbuild and zig. On a Mac
-# it builds the Mac program only, on Linux (GitLab) the Linux ones only.
+# distribution, each with its checksum. On a Mac (plain cargo, lipo, codesign)
+# it builds the Mac program only; on Linux (GitLab, cargo-zigbuild and zig) the
+# Linux ones only.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -40,7 +41,21 @@ build() {
 # Mac only (scripts/publish-macos.sh uploads it); GitLab's Linux runner makes
 # the two Linux programs.
 if [ "$(uname -s)" = Darwin ]; then
-  build universal2-apple-darwin "$NAME-macos"
+  for target in aarch64-apple-darwin x86_64-apple-darwin; do
+    cargo build --release --locked --target "$target"
+  done
+  lipo -create -output "$OUT/$NAME-macos" \
+    "$BUILT/aarch64-apple-darwin/release/$NAME" "$BUILT/x86_64-apple-darwin/release/$NAME"
+  # An ad-hoc signature on both halves: Apple Silicon starts nothing unsigned,
+  # and lipo keeps only what the arm64 linker signed.
+  codesign --force --sign - "$OUT/$NAME-macos"
+  codesign --verify --strict "$OUT/$NAME-macos"
+  if grep -aoF -e "$PWD/" -e "$HOME/" "$OUT/$NAME-macos"; then
+    echo "$NAME-macos carries the paths of this machine" >&2
+    exit 1
+  fi
+  (cd "$OUT" && shasum -a 256 "$NAME-macos" >"$NAME-macos.sha256")
+  cat "$OUT/$NAME-macos.sha256"
 else
   build x86_64-unknown-linux-musl "$NAME-linux-x64"
   build aarch64-unknown-linux-musl "$NAME-linux-arm64"
