@@ -422,6 +422,7 @@ impl Cli {
             .current_dir(cwd)
             .env_clear()
             .env("PATH", format!("{home}/usual:/usr/bin:/bin"))
+            .env("TMPDIR", self.world.temp())
             .envs([
                 ("SHELL", "/bin/zsh"),
                 ("HOME", home),
@@ -813,7 +814,7 @@ fn a_codex_profile_has_no_claude_sessions_and_no_claude_version() {
 fn a_running_codex_is_told_in_its_profile_with_its_folder() {
     let cli = Cli::new();
     let held = cli.world.write(".codex-work/state_5.sqlite", "");
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let folder = &cli.world.root();
     let _daemon = Working::on(&held, folder, "codex app-server --listen unix:///s");
     let _working = Working::on(&held, folder, "codex resume --last");
     let said = cli.ok(&cli.other(), &["list", "--json"]);

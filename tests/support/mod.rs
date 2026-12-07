@@ -116,6 +116,14 @@ impl World {
         self.home.join("work/app")
     }
 
+    /// A temporary folder of the world's own, for envai's `TMPDIR`. The
+    /// system's, where every world lies, is a place nobody is at work in.
+    pub fn temp(&self) -> PathBuf {
+        let temp = self.home.with_file_name("tmp");
+        fs::create_dir_all(&temp).unwrap();
+        temp
+    }
+
     pub fn nest(&self) -> Nest {
         let nest = Nest::at(&self.root());
         nest.create().unwrap();
