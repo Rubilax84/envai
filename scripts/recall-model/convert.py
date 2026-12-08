@@ -6,6 +6,7 @@ Downloads the pinned revision, refuses any file whose sha256 differs, traces the
 pooling and L2 normalisation, converts it to a fixed-shape (1 x 128 tokens) FP16 ML program for the
 CPU and the Neural Engine with INT8 weights, checks it against PyTorch on both compute units, and
 zips the package with its tokenizer and licence. Nothing it downloads or makes is committed.
+`envai recall --tune` ships this file and calls `build` on the weights it fine-tuned.
 """
 import hashlib, shutil, sys, zipfile
 from pathlib import Path
@@ -83,9 +84,22 @@ class MeanEmbed(torch.nn.Module):
 
 def main(out: Path):
     folder = fetch()
-    tok = AutoTokenizer.from_pretrained(folder)
+    staging = out / ID
+    build(folder, folder, staging)
+    archive = out / f"envai-recall-{ID}.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+        for path in sorted(staging.rglob("*")):
+            if path.is_file():
+                zf.write(path, path.relative_to(out))
+    print(archive, hashlib.sha256(archive.read_bytes()).hexdigest())
+
+
+def build(weights: Path, tokenizer: Path, staging: Path):
+    """The checked package in `staging` from `weights` (config.json, model.safetensors) and the
+    tokenizer.json in `tokenizer`."""
+    tok = AutoTokenizer.from_pretrained(tokenizer)
     # The default (sdpa) attention: "eager" builds its mask from float32.min, NaN in FP16 on the CPU.
-    embed = MeanEmbed(AutoModel.from_pretrained(folder).eval()).eval()
+    embed = MeanEmbed(AutoModel.from_pretrained(weights).eval()).eval()
     example = tok(["hello"], padding="max_length", max_length=SEQ, return_tensors="pt")
     with torch.no_grad():
         traced = torch.jit.trace(embed, (example["input_ids"], example["attention_mask"]), strict=False)
@@ -100,19 +114,12 @@ def main(out: Path):
     )
     config = cto.OptimizationConfig(global_config=cto.OpLinearQuantizerConfig(mode="linear_symmetric", dtype="int8", granularity="per_channel"))
     model = cto.linear_quantize_weights(model, config)
-    staging = out / ID
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
     model.save(str(staging / "model.mlpackage"))
-    shutil.copy(folder / "tokenizer.json", staging / "tokenizer.json")
+    shutil.copy(tokenizer / "tokenizer.json", staging / "tokenizer.json")
     (staging / "LICENSE").write_text(LICENSE)
     check(staging / "model.mlpackage", tok, embed)
-    archive = out / f"envai-recall-{ID}.zip"
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
-        for path in sorted(staging.rglob("*")):
-            if path.is_file():
-                zf.write(path, path.relative_to(out))
-    print(archive, hashlib.sha256(archive.read_bytes()).hexdigest())
 
 
 def check(package, tok, embed):

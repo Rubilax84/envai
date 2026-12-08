@@ -49,7 +49,11 @@ pub fn model_dir(models_dir: &Path) -> PathBuf {
 }
 
 pub fn is_installed(models_dir: &Path) -> bool {
-    let dir = model_dir(models_dir);
+    holds_model(&model_dir(models_dir))
+}
+
+/// Whether `dir` holds a package and tokenizer envai can load, the base model's or a tuned one's.
+pub fn holds_model(dir: &Path) -> bool {
     dir.join(MODEL_PACKAGE).is_dir() && dir.join(TOKENIZER_FILE).is_file()
 }
 
@@ -119,7 +123,7 @@ fn move_model(from: &Path, models_dir: &Path) -> Result<()> {
         .with_context(|| format!("cannot move the model into {}", target.display()))
 }
 
-fn run(command: &mut Command, what: &str) -> Result<()> {
+pub(crate) fn run(command: &mut Command, what: &str) -> Result<()> {
     let status = command
         .status()
         .with_context(|| format!("cannot {what}: {:?} did not start", command.get_program()))?;

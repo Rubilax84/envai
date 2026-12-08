@@ -188,7 +188,7 @@ the usual one is the `claude` you install.
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
-| `recall [query]` | search earlier Claude and Codex sessions of this account; `--everywhere`, `--limit`, `--show`, `--session`, `--commit` |
+| `recall [query]` | search earlier Claude and Codex sessions of this account; `--everywhere`, `--limit`, `--show`, `--session`, `--commit`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
@@ -299,6 +299,23 @@ searches stay fast. On a Mac, `envai recall --get-model` downloads a 113 MB Core
 ML model once so `envai recall` reorders its top hits by meaning on the CPU, finding answers even when you ask in different words. Passage vectors
 are cached owner-only in each profile's folder and removed with it; without the
 model, or on Linux, recall stays keyword-only.
+
+`envai recall --tune` fine-tunes that model on your own sessions, on your Mac,
+and recall switches to the result only if it finds clearly more. It says what
+it will do and asks first (`--yes` agrees without the question; with no
+terminal and no `--yes` it does nothing), and it does not start on battery.
+It makes a Python 3.13 environment in envai's cache folder (`tune/`, yours
+alone) from wheels pinned by version and sha256, downloads the base weights at
+their pinned revision and sha256, and pairs each question you asked in this
+account's sessions with the last answer it got, masked like everything recall
+keeps. About 10% of the sessions, picked by a hash of their id, are never
+trained on: the old and the new model are both scored on them (recall@5,
+through the same Core ML package recall loads), and the new one is kept only
+when it scores at least 0.02 higher. Training runs about 10-30 minutes on the
+GPU at a background priority; the pairs and the trained weights stay on the
+computer and are deleted when the run ends. A kept model lives beside the
+downloaded one under a name made of its digest, so its passage vectors are
+cached apart; `envai recall --untune` switches back to the model used before.
 
 `envai recall --session <id>` lists one session's latest entries (10, or
 `--limit N`), newest last, its subagents' among them, under the same masked
