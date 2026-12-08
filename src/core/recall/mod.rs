@@ -1,6 +1,7 @@
 //! Search across the Claude transcripts and Codex rollouts of one account's profiles.
 
 pub mod active_model;
+mod address;
 pub mod bm25;
 pub mod cache;
 mod call_view;
@@ -36,6 +37,7 @@ pub mod tune;
 pub mod vectors;
 pub mod words;
 
+pub use address::make_unique;
 pub use cache::Cache;
 pub use claude_scope::transcripts_in_scope;
 pub use codex_scope::{codex_homes_in_scope, rollouts_in_scope};

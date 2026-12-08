@@ -5,6 +5,7 @@
 
 use super::bm25::{Term, term};
 use super::commit::Found;
+use super::scope::TranscriptRef;
 use super::search::SearchOutcome;
 use super::session::Session;
 use super::show::ShownEntry;
@@ -140,6 +141,25 @@ pub fn candidates(prefix: &str, sessions: &[Session]) -> String {
             session.id,
             session.project,
             utc::written(session.modified)
+        )
+    }));
+    printable_text(&lines.join("\n"))
+}
+
+/// The transcripts an address names, one line each: its address as now
+/// listed, when it was last written and its file.
+pub fn named_by(raw: &str, transcripts: &[&TranscriptRef]) -> String {
+    let mut lines = vec![format!(
+        "{raw} names {} transcripts; give the address of the one you mean:",
+        transcripts.len()
+    )];
+    lines.extend(transcripts.iter().map(|t| {
+        format!(
+            "{}{}  {}  {}",
+            t.address,
+            t.format.tag(),
+            utc::written(t.modified),
+            t.path.display()
         )
     }));
     printable_text(&lines.join("\n"))

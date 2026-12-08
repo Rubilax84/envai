@@ -13,14 +13,13 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::address::{Address, SHORT_CHARS};
 use super::call_view::CallInput;
 use super::entry::{Entry, EntryKind, EntryLog, minute};
 use super::noise::{is_recall, strip_tags};
-use super::scope::Address;
 use super::shell_view;
 
 const ROLLOUT_PREFIX: &str = "rollout-";
-const SHORT_CHARS: usize = 8;
 const UUID_CHARS: usize = 36;
 /// What Codex wraps around context it adds to a user turn, and around a
 /// command the person ran in shell mode (`!`) with what it printed.

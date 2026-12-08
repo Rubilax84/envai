@@ -406,3 +406,76 @@ fn a_codex_session_is_found_by_the_id_its_rollout_is_named_after() {
     ));
     assert!(shown.contains("codex words [masked]"), "{shown}");
 }
+
+const TWIN_ONE: &str = "abcdef01-1111-4000-8000-000000000001";
+const TWIN_TWO: &str = "abcdef01-2222-4000-8000-000000000002";
+
+/// Two sessions whose ids start alike, the first with two compacting
+/// subagents: every listing gives each an address of its own, and an
+/// address printed before they grew names them all instead of the first.
+#[test]
+fn addresses_that_collide_grow_apart_and_an_old_one_lists_what_it_names() {
+    let world = World::new();
+    let app = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    let slug = talks::slug(&app);
+    write(
+        &world,
+        ".claude",
+        &slug,
+        &format!("{TWIN_ONE}.jsonl"),
+        &[said("user", 1, "zircon main one")],
+    );
+    write(
+        &world,
+        ".claude",
+        &slug,
+        &format!("{TWIN_TWO}.jsonl"),
+        &[said("user", 2, "zircon main two")],
+    );
+    for (agent, minute, word) in [("1111aaaa", 3, "one"), ("3333cccc", 4, "two")] {
+        let rel = format!("{TWIN_ONE}/subagents/agent-acompact-{agent}.jsonl");
+        write(
+            &world,
+            ".claude",
+            &slug,
+            &rel,
+            &[said("user", minute, &format!("compact {word}"))],
+        );
+    }
+
+    let hits = stdout_of(&run_envai(&world, &app, &["recall", "zircon"]));
+    assert!(
+        hits.contains("abcdef01-1  #1") && hits.contains("abcdef01-2  #1"),
+        "{hits}"
+    );
+    let hits = stdout_of(&run_envai(&world, &app, &["recall", "compact"]));
+    assert!(hits.contains("abcdef01-1:acompact-1  #1"), "{hits}");
+    assert!(hits.contains("abcdef01-1:acompact-3  #1"), "{hits}");
+    let listed = stdout_of(&run_envai(&world, &app, &["recall", "--session", TWIN_ONE]));
+    assert!(listed.contains("abcdef01-1:acompact-3  #1"), "{listed}");
+
+    let shown = stdout_of(&run_envai(
+        &world,
+        &app,
+        &["recall", "--show", "abcdef01-1:acompact-3#1"],
+    ));
+    assert!(
+        shown.contains("compact two") && !shown.contains("compact one"),
+        "{shown}"
+    );
+    let shown = stdout_of(&run_envai(
+        &world,
+        &app,
+        &["recall", "--show", "abcdef01-2#1"],
+    ));
+    assert!(shown.contains("zircon main two"), "{shown}");
+    for (old, names) in [
+        ("abcdef01:acompact#1", "acompact-1"),
+        ("abcdef01#1", "abcdef01-2"),
+    ] {
+        let err = stderr_of(&run_envai(&world, &app, &["recall", "--show", old]));
+        assert!(err.contains(&format!("{old} names 2 transcripts")), "{err}");
+        assert!(err.contains(names), "{err}");
+    }
+}
