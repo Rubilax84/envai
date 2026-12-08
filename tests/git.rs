@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use envai::core::git::tracks;
+use envai::core::git::{commit_of, tracks};
 
 /// A `git` that leaves a mark when it runs, says `said` and ends with `code`.
 fn fake_git(bin: &Path, said: &str, code: i32) {
@@ -60,4 +60,67 @@ fn inside_one_a_git_that_cannot_answer_is_an_error() {
     fs::create_dir_all(&empty).unwrap();
     let error = tracks(&folder, ".envai", path_to(&empty)).unwrap_err();
     assert!(error.to_string().contains("cannot be started"), "{error}");
+}
+
+const FULL: &str = "1a2b3c4d5e6f708192a3b4c5d6e7f80910111213";
+
+/// A repository folder under `dir` and a `git` in `bin` that runs `body`.
+fn scripted_git(dir: &Path, body: &str) -> (std::path::PathBuf, Vec<(OsString, OsString)>) {
+    let bin = dir.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let file = bin.join("git");
+    fs::write(&file, format!("#!/bin/sh\n{body}\n")).unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    let folder = dir.join("work/app");
+    fs::create_dir_all(folder.join(".git")).unwrap();
+    (folder, path_to(&bin))
+}
+
+#[test]
+fn a_commit_is_asked_for_by_argv_with_the_revision_after_the_end_of_options() {
+    let dir = tempfile::tempdir().unwrap();
+    let args = dir.path().join("args");
+    let (folder, env) = scripted_git(
+        dir.path(),
+        &format!("printf '%s\\n' \"$@\" > '{}'\necho {FULL}", args.display()),
+    );
+    assert_eq!(commit_of(&folder, "1a2b3c4", env).as_deref(), Some(FULL));
+    let said = fs::read_to_string(args).unwrap();
+    assert!(
+        said.contains("rev-parse\n--verify\n--quiet\n--end-of-options\n1a2b3c4^{commit}\n"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_commit_git_does_not_name_is_none() {
+    let dir = tempfile::tempdir().unwrap();
+    for body in [
+        "exit 1",
+        "echo not-a-hash",
+        &format!("echo {}", &FULL[..39]),
+        &format!("echo {}", "z".repeat(40)),
+        &format!("echo {FULL}; exit 1"),
+    ] {
+        let (folder, env) = scripted_git(dir.path(), body);
+        assert_eq!(commit_of(&folder, "1a2b3c4", env), None, "{body}");
+    }
+    let outside = dir.path().join("plain");
+    fs::create_dir_all(&outside).unwrap();
+    let (_, env) = scripted_git(dir.path(), &format!("echo {FULL}"));
+    assert_eq!(commit_of(&outside, "1a2b3c4", env), None, "no repository");
+    assert_eq!(
+        commit_of(&dir.path().join("work/app"), "1a2b3c4", path_to(&outside)),
+        None,
+        "no git to start"
+    );
+}
+
+#[test]
+fn a_git_that_does_not_answer_in_time_is_none() {
+    let dir = tempfile::tempdir().unwrap();
+    let (folder, env) = scripted_git(dir.path(), "exec /bin/sleep 60");
+    let started = std::time::Instant::now();
+    assert_eq!(commit_of(&folder, "1a2b3c4", env), None);
+    assert!(started.elapsed() < std::time::Duration::from_secs(30));
 }
