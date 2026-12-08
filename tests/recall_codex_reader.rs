@@ -5,7 +5,7 @@
 use std::fs;
 
 use envai::core::recall::bm25::{Bag, query_terms, term};
-use envai::core::recall::codex_rollout::{address_of, entries_from_str, session_cwd};
+use envai::core::recall::codex_rollout::{self, address_of, entries_from_str, session_cwd};
 use envai::core::recall::entry::{Entry, EntryKind};
 use serde_json::{Value, json};
 
@@ -239,6 +239,26 @@ fn a_rollout_is_addressed_by_the_random_tail_of_its_id() {
     assert!(named("history.jsonl").is_none(), "not a rollout");
     assert!(named("rollout-2026-12-05T11-52-50-not-an-id-zz.jsonl").is_none());
     assert!(named("rollout-x.jsonl").is_none(), "no id at all");
+}
+
+#[test]
+fn a_rollout_names_its_whole_session_id_only_when_it_is_a_uuid() {
+    let dir = "/h/.codex/sessions/2026/12/05";
+    let id = |name: &str| {
+        codex_rollout::session_id(std::path::Path::new(&format!("{dir}/{name}"))).map(str::to_owned)
+    };
+    assert_eq!(
+        id("rollout-2026-12-05T11-52-50-01a2459e-df44-7983-9a99-59a8ffcfb6ed.jsonl").as_deref(),
+        Some("01a2459e-df44-7983-9a99-59a8ffcfb6ed")
+    );
+    for odd in [
+        "history-2026-12-05T11-52-50-01a2459e-df44-7983-9a99-59a8ffcfb6ed.jsonl",
+        "rollout-2026-12-05T11-52-50-01a2459e-df44-7983-9a99-59a8ffcfb6eg.jsonl",
+        "rollout-2026-12-05T11-52-50-01a2459e_df44-7983-9a99-59a8ffcfb6ed.jsonl",
+        "rollout-x.jsonl",
+    ] {
+        assert_eq!(id(odd), None, "{odd}");
+    }
 }
 
 #[test]

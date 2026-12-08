@@ -228,6 +228,10 @@ pub struct RecallArgs {
     /// Print one or more entries whole (`<session>#<n>` or `<session>:<agent>#<n>`)
     #[arg(long, value_name = "ADDRESS", num_args = 1..)]
     pub show: Vec<String>,
+    /// One session's latest entries (its id, or the first 6 or more characters
+    /// of it); with words, search that session only
+    #[arg(long, value_name = "ID", conflicts_with_all = ["show", "everywhere"])]
+    pub session: Option<String>,
     /// Turn recall after a compaction on or off for a Claude profile
     #[arg(long, value_parser = ["on", "off"], value_name = "STATE")]
     pub set: Option<String>,

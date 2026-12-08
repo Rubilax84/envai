@@ -18,6 +18,7 @@ use super::scope::Address;
 
 const ROLLOUT_PREFIX: &str = "rollout-";
 const SHORT_CHARS: usize = 8;
+const UUID_CHARS: usize = 36;
 /// What Codex wraps around context it adds to a user turn.
 const INJECTED_TAGS: &[&str] = &[
     "environment_context",
@@ -65,6 +66,23 @@ pub fn address_of(path: &Path) -> Option<Address> {
             session: short.to_owned(),
             agent: None,
         })
+}
+
+/// The whole session id a rollout is named after: the UUID that ends
+/// `rollout-<time>-<id>`.
+pub fn session_id(path: &Path) -> Option<&str> {
+    let stem = path.file_stem()?.to_str()?;
+    if !stem.starts_with(ROLLOUT_PREFIX) {
+        return None;
+    }
+    let id = stem.get(stem.len().checked_sub(UUID_CHARS)?..)?;
+    let dashes = [8, 13, 18, 23];
+    id.char_indices()
+        .all(|(at, c)| match dashes.contains(&at) {
+            true => c == '-',
+            false => c.is_ascii_hexdigit(),
+        })
+        .then_some(id)
 }
 
 #[derive(Deserialize)]

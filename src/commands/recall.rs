@@ -1,6 +1,6 @@
 use std::io::Read;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use super::RecallArgs;
 use super::app::{App, refuse_unmanaged};
@@ -8,6 +8,7 @@ use crate::core::agent::AgentKind;
 use crate::core::claude;
 use crate::core::fsutil::rewrite;
 use crate::core::profile::Profile;
+use crate::core::recall::session::{self, Lookup};
 use crate::core::recall::{self, Cache, SearchOptions, TranscriptRef};
 use crate::core::registry::Registry;
 
@@ -35,20 +36,65 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     }
 
     let query = args.query.join(" ");
+    if let Some(id) = args.session.as_deref() {
+        let homes = homes_in_scope(app, &registry, claude_config_dir);
+        return run_session(app, &homes, id, &query, args.limit);
+    }
     let transcripts = in_scope(app, &registry, claude_config_dir, args.everywhere);
+    search(app, &transcripts, &query, args.limit)
+}
+
+fn search(app: &App, transcripts: &[TranscriptRef], query: &str, limit: usize) -> Result<()> {
     let cache = Cache::new(app.paths.recall_cache_dir());
     let opts = SearchOptions {
-        limit: args.limit,
+        limit,
         ..Default::default()
     };
     let reranker = build_reranker(app);
-    let outcome = recall::search(&transcripts, &cache, &query, opts, reranker.as_deref())?;
+    let outcome = recall::search(transcripts, &cache, query, opts, reranker.as_deref())?;
     println!("{}", recall::render::hits(&outcome));
     Ok(())
 }
 
-/// Claude transcripts and Codex rollouts this call may read, newest first;
-/// each agent's account boundary is its scope module's.
+/// `--session`: the session's latest entries, or with words a search of
+/// that session alone. Only its own files are read; one outside the scope
+/// is not found, the same as one that never was.
+fn run_session(app: &App, homes: &Homes, id: &str, query: &str, limit: usize) -> Result<()> {
+    let session = match session::find(&homes.claude, &homes.codex, id)? {
+        Lookup::Found(session) => session,
+        Lookup::Ambiguous(sessions) => bail!("{}", recall::render::candidates(id, &sessions)),
+        Lookup::Missing => bail!("no session {id} in this account's transcripts"),
+    };
+    if !query.trim().is_empty() {
+        return search(app, &session.transcripts, query, limit);
+    }
+    let (entries, total) = session::last_entries(&session, limit)?;
+    println!("{}", recall::render::listed(&session, &entries, total));
+    Ok(())
+}
+
+/// The Claude profiles and Codex homes this call may read; each agent's
+/// account boundary is its scope module's.
+struct Homes {
+    claude: Vec<std::path::PathBuf>,
+    codex: Vec<std::path::PathBuf>,
+}
+
+fn homes_in_scope(
+    app: &App,
+    registry: &Registry,
+    claude_config_dir: Option<&std::path::Path>,
+) -> Homes {
+    let (paths, cwd) = (&app.paths, &app.cwd);
+    let caller = recall::caller_profile_of(registry, paths, cwd, claude_config_dir);
+    let codex_named = app.named_by(AgentKind::Codex);
+    Homes {
+        claude: recall::scoped_profiles(registry, paths, cwd, claude_config_dir),
+        codex: recall::codex_homes_in_scope(registry, paths, cwd, &caller, codex_named.as_deref()),
+    }
+}
+
+/// Claude transcripts and Codex rollouts this call may read, newest first.
 fn in_scope(
     app: &App,
     registry: &Registry,
@@ -56,11 +102,10 @@ fn in_scope(
     everywhere: bool,
 ) -> Vec<TranscriptRef> {
     let (paths, cwd) = (&app.paths, &app.cwd);
-    let profiles = recall::scoped_profiles(registry, paths, cwd, claude_config_dir);
-    let caller = recall::caller_profile_of(registry, paths, cwd, claude_config_dir);
-    let codex_named = app.named_by(AgentKind::Codex);
-    let codex_homes =
-        recall::codex_homes_in_scope(registry, paths, cwd, &caller, codex_named.as_deref());
+    let Homes {
+        claude: profiles,
+        codex: codex_homes,
+    } = homes_in_scope(app, registry, claude_config_dir);
     let mut found = recall::transcripts_in_scope(&profiles, cwd, everywhere);
     let cache_dir = paths.recall_cache_dir();
     found.extend(recall::rollouts_in_scope(
