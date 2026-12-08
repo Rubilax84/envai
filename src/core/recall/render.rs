@@ -1,6 +1,7 @@
 //! Formats recall search hits, snippets, `asked:` lines, and `--show` output.
 
 use super::bm25::{Term, term};
+use super::commit::Found;
 use super::search::SearchOutcome;
 use super::session::Session;
 use super::show::ShownEntry;
@@ -71,21 +72,54 @@ pub fn listed(session: &Session, entries: &[ShownEntry], total: usize) -> String
         session.project,
         entries.len()
     )];
-    for item in entries {
-        lines.push(format!(
-            "{}{}  #{}  {}  {}  {}",
-            item.address,
-            item.format.tag(),
-            item.entry.number,
-            item.entry.time,
-            item.entry.kind.label(),
-            snippet(&item.entry.text, &[]),
-        ));
-    }
+    lines.extend(entries.iter().map(|item| line(item, &[])));
     if !entries.is_empty() {
         lines.push(SHOW_HINT.to_owned());
     }
     lines.join("\n")
+}
+
+/// `recall --commit`: the entry that made the commit under the entries
+/// before it, then the other mentions, one line each.
+pub fn committed(hash: &str, found: &Found) -> String {
+    let mut lines = Vec::new();
+    match &found.made {
+        Some(made) => {
+            let how = if made.line_seen { "made" } else { "first seen" };
+            lines.push(format!(
+                "commit {hash} {how} at {}#{} (the entries before it, then it):",
+                made.entry.address, made.entry.entry.number
+            ));
+            lines.extend(
+                made.why
+                    .iter()
+                    .chain(std::iter::once(&made.entry))
+                    .map(|item| line(item, &found.terms)),
+            );
+        }
+        None => lines.push(format!("commit {hash}: no entry names it")),
+    }
+    if !found.mentions.is_empty() {
+        lines.push("other mentions, newest first:".to_owned());
+        lines.extend(found.mentions.iter().map(|item| line(item, &found.terms)));
+    }
+    if found.made.is_some() {
+        lines.push(SHOW_HINT.to_owned());
+    }
+    lines.join("\n")
+}
+
+/// `<address>  #<n>  <time>  <kind>  <snippet>`, the line `--show` is read from.
+fn line(item: &ShownEntry, terms: &[Term]) -> String {
+    format!(
+        "{}{}  #{}  {}  {}  {}",
+        item.address,
+        item.format.tag(),
+        item.entry.number,
+        item.entry.time,
+        item.entry.kind.label(),
+        snippet(&item.entry.text, terms),
+    )
 }
 
 /// The sessions a prefix names, one line each: its whole id, its project

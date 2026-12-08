@@ -5,6 +5,7 @@ pub mod cache;
 pub mod codex_cwds;
 pub mod codex_rollout;
 pub mod codex_scope;
+pub mod commit;
 pub mod entry;
 pub mod events;
 pub mod format;

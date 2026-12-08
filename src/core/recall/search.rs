@@ -406,7 +406,7 @@ fn ensure_entries(
     }
 }
 
-fn workers(jobs: usize) -> usize {
+pub(super) fn workers(jobs: usize) -> usize {
     thread::available_parallelism()
         .map_or(4, |n| n.get())
         .min(8)

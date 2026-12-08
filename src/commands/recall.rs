@@ -7,10 +7,14 @@ use super::app::{App, refuse_unmanaged};
 use crate::core::agent::AgentKind;
 use crate::core::claude;
 use crate::core::fsutil::rewrite;
+use crate::core::git;
 use crate::core::profile::Profile;
+use crate::core::recall::commit;
 use crate::core::recall::session::{self, Lookup};
 use crate::core::recall::{self, Cache, SearchOptions, TranscriptRef};
 use crate::core::registry::Registry;
+
+const WIDENED: &str = "nothing in this folder's sessions; searched all of this account's folders";
 
 pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     if args.event {
@@ -24,6 +28,7 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
         return set(app, state == "on", args.profile.as_deref());
     }
 
+    refuse_commit_with_others(&args)?;
     let registry = app.store.load()?;
     let claude_config_dir = app.named_by_terminal();
     let claude_config_dir = claude_config_dir.as_deref();
@@ -36,12 +41,47 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     }
 
     let query = args.query.join(" ");
+    if let Some(sha) = args.commit.as_deref() {
+        return run_commit(app, &registry, claude_config_dir, sha, &args);
+    }
     if let Some(id) = args.session.as_deref() {
         let homes = homes_in_scope(app, &registry, claude_config_dir);
         return run_session(app, &homes, id, &query, args.limit);
     }
     let transcripts = in_scope(app, &registry, claude_config_dir, args.everywhere);
     search(app, &transcripts, &query, args.limit)
+}
+
+fn refuse_commit_with_others(args: &RecallArgs) -> Result<()> {
+    let others = !args.query.is_empty() || args.session.is_some() || !args.show.is_empty();
+    if args.commit.is_some() && others {
+        bail!("--commit stands alone: no words, no --session, no --show");
+    }
+    Ok(())
+}
+
+/// `--commit`: the full hash when this folder's repository knows the
+/// prefix, else the prefix as given; then where the transcripts name it. A
+/// commit is often made in a session opened in another folder, so when this
+/// folder's sessions name nothing, the account's other folders are read too.
+fn run_commit(
+    app: &App,
+    registry: &Registry,
+    claude_config_dir: Option<&std::path::Path>,
+    sha: &str,
+    args: &RecallArgs,
+) -> Result<()> {
+    let given = commit::checked(sha)?;
+    let hash = git::commit_of(&app.cwd, &given, std::env::vars_os()).unwrap_or(given);
+    let transcripts = in_scope(app, registry, claude_config_dir, args.everywhere);
+    let mut found = commit::find(&transcripts, &hash, args.limit);
+    if found.made.is_none() && !args.everywhere {
+        let all = in_scope(app, registry, claude_config_dir, true);
+        found = commit::find(&all, &hash, args.limit);
+        println!("{WIDENED}");
+    }
+    println!("{}", recall::render::committed(&hash, &found));
+    Ok(())
 }
 
 fn search(app: &App, transcripts: &[TranscriptRef], query: &str, limit: usize) -> Result<()> {

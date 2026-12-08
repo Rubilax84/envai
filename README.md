@@ -188,7 +188,7 @@ the usual one is the `claude` you install.
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
-| `recall [query]` | search earlier Claude and Codex sessions of this account; `--everywhere`, `--limit`, `--show`, `--session` |
+| `recall [query]` | search earlier Claude and Codex sessions of this account; `--everywhere`, `--limit`, `--show`, `--session`, `--commit` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
@@ -310,6 +310,20 @@ by file name in the same profiles as a search, and only that session's
 transcripts are opened; one from another account reads `no session <id> in
 this account's transcripts`, the same as one that never was. A Codex session
 is named by the UUID its rollout file ends in.
+
+`envai recall --commit <sha>` goes from `git blame` to the conversation behind
+a line: it prints the entry whose tool output is git's own `[<branch> <hash>]
+<subject>` line (the session that made the commit) under the three entries
+before it in that transcript, which say why, then up to `--limit N` other
+entries that name the commit, newest first, all under the addresses `--show`
+takes. Give 7 to 40 hexadecimal digits; inside a git repository the prefix is
+first resolved to the full hash (so a longer abbreviation in a transcript still
+matches), elsewhere it is used as given. An entry names the commit when any
+prefix of its hash of 7 or more digits stands as a whole word in its text, tool
+output included. It searches the same profiles and folders as a search, all of
+the account's folders with `--everywhere`, and automatically, with a one-line note, when this folder's sessions name nothing, and takes no words, `--session` or
+`--show`. Only transcripts whose bytes hold the first seven digits are opened as
+entries. Secrets are masked as everywhere else.
 
 `envai recall --set on` (or `--set off`, with optional `--profile NAME`) sets up
 a Claude profile so that after a compaction the session is told how to look up

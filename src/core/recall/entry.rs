@@ -10,7 +10,7 @@ use super::mask::mask;
 const TEXT_INDEX_BYTES: usize = 16 * 1024;
 pub(super) const TOOL_INPUT_INDEX_BYTES: usize = 1024;
 const TOOL_RESULT_INDEX_BYTES: usize = 2048;
-const RESULT_MARK: &str = "\n=> ";
+pub(super) const RESULT_MARK: &str = "\n=> ";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EntryKind {
