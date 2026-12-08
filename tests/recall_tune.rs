@@ -89,6 +89,28 @@ fn tune_runs_on_macos_only() {
     assert!(stderr(&out).contains("macOS only"), "{}", stderr(&out));
 }
 
+#[test]
+fn a_refused_tune_and_an_untune_delete_what_a_killed_run_left() {
+    use envai::core::recall::mask::MASK_VERSION;
+    for args in [&["recall", "--tune", "--yes"][..], &["recall", "--untune"]] {
+        let world = World::new();
+        let tune = tune_dir(&world.paths.cache_dir);
+        let left = ["tmp", "pairs", "out"].map(|name| tune.join(name));
+        for dir in &left {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("train.jsonl"), "masked pairs").unwrap();
+        }
+        let vectors = world.paths.profiles_dir().join("abc/recall-vectors");
+        let pruned = vectors.join(format!("tuned-bb-m{MASK_VERSION}"));
+        std::fs::create_dir_all(&pruned).unwrap();
+        let out = run_envai(&world, args);
+        assert!(!out.status.success(), "{args:?} is refused");
+        assert!(left.iter().all(|dir| !dir.exists()), "{args:?}");
+        assert!(!pruned.exists(), "{args:?}: a pruned model's vectors");
+        assert!(tune.exists(), "the tune folder itself stays");
+    }
+}
+
 fn tune_dir(cache: &Path) -> std::path::PathBuf {
     cache.join(envai::core::recall::tune::TUNE_DIR)
 }

@@ -20,7 +20,8 @@ pub fn plan(tune_dir: &Path, models_dir: &Path) -> String {
   4. The new model is checked against the one recall uses now on sessions it never trained on;
      it replaces it only if it finds clearly more ({models}). `envai recall --untune` switches back.
 
-The pairs and the trained weights never leave this computer and are deleted when it ends.",
+The pairs and the trained weights never leave this computer and are deleted when it ends, also when
+you stop it with Ctrl-C; whatever a run killed outright leaves, the next --tune or --untune deletes.",
         tune = tune_dir.display(),
         models = models_dir.display(),
     )
@@ -112,6 +113,8 @@ mod tests {
             "battery",
             "--untune",
             "never leave",
+            "Ctrl-C",
+            "the next --tune or --untune deletes",
         ] {
             assert!(text.contains(part), "{part}: {text}");
         }

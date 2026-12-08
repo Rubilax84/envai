@@ -51,7 +51,8 @@ pub enum Lookup {
 }
 
 /// The session `raw` names, a whole id or a prefix of at least
-/// `PREFIX_MIN` characters, among `claude_profiles` and `codex_homes`.
+/// `PREFIX_MIN` characters, among `claude_profiles` and `codex_homes`; a
+/// Codex session also by the end of its id, which recall shows as its address.
 pub fn find(claude_profiles: &[PathBuf], codex_homes: &[PathBuf], raw: &str) -> Result<Lookup> {
     let wanted = checked(raw)?;
     let mut found = Found::default();
@@ -130,11 +131,12 @@ impl Found {
         }
     }
 
-    /// The newest rollouts of `home` whose id starts with the one wanted.
+    /// The newest rollouts of `home` whose id starts or ends with the one
+    /// wanted: a hit's address is the id's random tail (`address_of`).
     fn codex(&mut self, home: &Path, wanted: &str) {
         for path in rollout_files(home) {
             if let Some(id) = codex_rollout::session_id(&path)
-                && id.starts_with(wanted)
+                && (id.starts_with(wanted) || id.ends_with(wanted))
             {
                 let id = id.to_owned();
                 self.add(&id, CODEX_PROJECT, home, &path, Format::Codex);

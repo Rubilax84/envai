@@ -7,11 +7,14 @@
 //! (`check`) and the kept model (`package`, `active_model`).
 //!
 //! Nothing leaves the computer: the pairs and the trained PyTorch weights
-//! live in scratch folders deleted when the run ends, success or failure; a
-//! run killed outright leaves them to the next run, which deletes them first.
+//! live in scratch folders deleted when the run ends, success, failure or
+//! Ctrl-C while Python runs (`interrupt`); a run killed outright leaves them
+//! to the next `--tune` or `--untune`, which deletes them first
+//! (`clear_left_over`).
 
 pub mod check;
 pub mod consent;
+pub mod interrupt;
 pub mod lock;
 pub mod mine;
 pub mod package;
@@ -109,6 +112,22 @@ fn load(dir: &Path) -> Result<envai_embed::Model> {
     envai_embed::Model::at(dir).with_context(|| format!("no Core ML model in {}", dir.display()))
 }
 
+/// Deletes the scratch folders a run killed outright left in `tune_dir`;
+/// not while a run holds the lock, since they are that run's.
+pub fn clear_left_over(tune_dir: &Path) -> Result<()> {
+    let is_dir = std::fs::symlink_metadata(tune_dir).is_ok_and(|found| found.is_dir());
+    if !is_dir {
+        return Ok(());
+    }
+    let Some(_lock) = lock::RunLock::try_take(tune_dir)? else {
+        return Ok(());
+    };
+    for name in [venv::TMP, PAIRS, OUT] {
+        scratch::remove(&tune_dir.join(name))?;
+    }
+    Ok(())
+}
+
 /// A swap moves the package into the models folder and makes it recall's
 /// model; a keep leaves it where it is, to be deleted with the run.
 pub fn settle(verdict: Verdict, package: &Path, models_dir: &Path) -> Result<Option<String>> {
@@ -143,6 +162,30 @@ mod tests {
         let id = settle(Verdict::Swap, &package, &models).unwrap().unwrap();
         assert_eq!(active_model::active(&models).unwrap().id, id);
         assert_eq!(active_model::revert(&models).unwrap(), MODEL_ID);
+    }
+
+    #[test]
+    fn left_over_scratch_is_deleted_unless_a_run_holds_the_lock() {
+        let root = tempfile::tempdir().unwrap();
+        let tune = root.path().join(TUNE_DIR);
+        clear_left_over(&tune).unwrap();
+        assert!(!tune.exists(), "no tune folder is made");
+        let left = [venv::TMP, PAIRS, OUT].map(|name| tune.join(name));
+        for dir in &left {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("train.jsonl"), "masked pairs").unwrap();
+        }
+        fs::create_dir_all(tune.join("venv")).unwrap();
+        let held = lock::RunLock::take(&tune).unwrap();
+        clear_left_over(&tune).unwrap();
+        assert!(
+            left.iter().all(|dir| dir.exists()),
+            "a running run's folders stay"
+        );
+        drop(held);
+        lock::retake(|| clear_left_over(&tune));
+        assert!(left.iter().all(|dir| !dir.exists()));
+        assert!(tune.join("venv").exists(), "the venv is kept");
     }
 
     #[test]

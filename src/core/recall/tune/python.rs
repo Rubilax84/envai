@@ -10,6 +10,7 @@ use std::process::Command;
 
 use anyhow::Result;
 
+use super::interrupt;
 use super::venv::TuneDir;
 use crate::core::recall::model;
 
@@ -50,8 +51,9 @@ impl Python {
         self
     }
 
+    /// Ctrl-C stops Python, and this run once Python is gone (`interrupt`).
     pub fn run(mut self, what: &str) -> Result<()> {
-        model::run(&mut self.command, what)
+        interrupt::shielded(|| model::run(&mut self.command, what))
     }
 
     #[cfg(test)]

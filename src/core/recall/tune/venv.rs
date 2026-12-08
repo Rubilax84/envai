@@ -18,7 +18,7 @@ use crate::core::fsutil::{own_dir, private_dir, write_atomic};
 pub const PYTHON: &str = "python3.13";
 const VENV: &str = "venv";
 const SCRIPTS: &str = "scripts";
-const TMP: &str = "tmp";
+pub(super) const TMP: &str = "tmp";
 const OTHERS_WRITE: u32 = 0o022;
 
 pub const REQUIREMENTS: &str = include_str!("../../../../scripts/recall-model/requirements.txt");

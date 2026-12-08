@@ -145,6 +145,24 @@ fn only_the_newest_rollouts_are_walked_newest_date_first() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn a_linked_rollout_or_date_folder_is_not_followed() {
+    use std::os::unix::fs::symlink;
+    let world = World::new();
+    let app = world.root();
+    let codex = world.home.join(".codex");
+    let real = write_rollout(&world, ".codex", "cafe0001", &app, "real words");
+    let outside = write_rollout(&world, "outside", "cafe0002", &app, "outside words");
+    let day = real.parent().unwrap();
+    // Named like a rollout, so only its being a link keeps it out.
+    symlink(&outside, day.join(outside.file_name().unwrap())).unwrap();
+    symlink(outside.parent().unwrap(), day.parent().unwrap().join("06")).unwrap();
+    let walked = rollouts_in_scope(&[codex], &app, true, Path::new(""));
+    let paths: Vec<_> = walked.iter().map(|t| t.path.clone()).collect();
+    assert_eq!(paths, [real], "links are skipped");
+}
+
 #[test]
 fn a_warm_call_takes_the_folder_from_the_cache_until_the_stamp_changes() {
     let world = World::new();

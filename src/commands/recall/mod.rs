@@ -1,20 +1,22 @@
+//! `envai recall`: a search of this account's sessions, `--show`, and the
+//! settings around it. `--commit`, `--session` and which transcripts a call
+//! may read have files of their own; `--tune` is `recall_tune`'s.
+
+mod commit;
+mod scope;
+mod session;
+
 use std::io::Read;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 
 use super::RecallArgs;
 use super::app::{App, refuse_unmanaged};
-use crate::core::agent::AgentKind;
 use crate::core::claude;
 use crate::core::fsutil::rewrite;
-use crate::core::git;
 use crate::core::profile::Profile;
-use crate::core::recall::commit;
-use crate::core::recall::session::{self, Lookup};
 use crate::core::recall::{self, Cache, SearchOptions, TranscriptRef};
-use crate::core::registry::Registry;
-
-const WIDENED: &str = "nothing in this folder's sessions; searched all of this account's folders";
+pub(super) use scope::in_scope;
 
 pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     if args.event {
@@ -34,7 +36,10 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
         return set(app, state == "on", args.profile.as_deref());
     }
 
-    refuse_commit_with_others(&args)?;
+    commit::refuse_with_others(&args)?;
+    if let Err(error) = recall::stale::forget_older_masks(&app.paths) {
+        eprintln!("envai: caches an older mask made are still there: {error:#}");
+    }
     let registry = app.store.load()?;
     let claude_config_dir = app.named_by_terminal();
     let claude_config_dir = claude_config_dir.as_deref();
@@ -48,46 +53,14 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
 
     let query = args.query.join(" ");
     if let Some(sha) = args.commit.as_deref() {
-        return run_commit(app, &registry, claude_config_dir, sha, &args);
+        return commit::run(app, &registry, claude_config_dir, sha, &args);
     }
     if let Some(id) = args.session.as_deref() {
-        let homes = homes_in_scope(app, &registry, claude_config_dir);
-        return run_session(app, &homes, id, &query, args.limit);
+        let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
+        return session::run(app, &homes, id, &query, args.limit);
     }
     let transcripts = in_scope(app, &registry, claude_config_dir, args.everywhere);
     search(app, &transcripts, &query, args.limit)
-}
-
-fn refuse_commit_with_others(args: &RecallArgs) -> Result<()> {
-    let others = !args.query.is_empty() || args.session.is_some() || !args.show.is_empty();
-    if args.commit.is_some() && others {
-        bail!("--commit stands alone: no words, no --session, no --show");
-    }
-    Ok(())
-}
-
-/// `--commit`: the full hash when this folder's repository knows the
-/// prefix, else the prefix as given; then where the transcripts name it. A
-/// commit is often made in a session opened in another folder, so when this
-/// folder's sessions name nothing, the account's other folders are read too.
-fn run_commit(
-    app: &App,
-    registry: &Registry,
-    claude_config_dir: Option<&std::path::Path>,
-    sha: &str,
-    args: &RecallArgs,
-) -> Result<()> {
-    let given = commit::checked(sha)?;
-    let hash = git::commit_of(&app.cwd, &given, std::env::vars_os()).unwrap_or(given);
-    let transcripts = in_scope(app, registry, claude_config_dir, args.everywhere);
-    let mut found = commit::find(&transcripts, &hash, args.limit);
-    if found.made.is_none() && !args.everywhere {
-        let all = in_scope(app, registry, claude_config_dir, true);
-        found = commit::find(&all, &hash, args.limit);
-        println!("{WIDENED}");
-    }
-    println!("{}", recall::render::committed(&hash, &found));
-    Ok(())
 }
 
 fn search(app: &App, transcripts: &[TranscriptRef], query: &str, limit: usize) -> Result<()> {
@@ -100,68 +73,6 @@ fn search(app: &App, transcripts: &[TranscriptRef], query: &str, limit: usize) -
     let outcome = recall::search(transcripts, &cache, query, opts, reranker.as_deref())?;
     println!("{}", recall::render::hits(&outcome));
     Ok(())
-}
-
-/// `--session`: the session's latest entries, or with words a search of
-/// that session alone. Only its own files are read; one outside the scope
-/// is not found, the same as one that never was.
-fn run_session(app: &App, homes: &Homes, id: &str, query: &str, limit: usize) -> Result<()> {
-    let session = match session::find(&homes.claude, &homes.codex, id)? {
-        Lookup::Found(session) => session,
-        Lookup::Ambiguous(sessions) => bail!("{}", recall::render::candidates(id, &sessions)),
-        Lookup::Missing => bail!("no session {id} in this account's transcripts"),
-    };
-    if !query.trim().is_empty() {
-        return search(app, &session.transcripts, query, limit);
-    }
-    let (entries, total) = session::last_entries(&session, limit)?;
-    println!("{}", recall::render::listed(&session, &entries, total));
-    Ok(())
-}
-
-/// The Claude profiles and Codex homes this call may read; each agent's
-/// account boundary is its scope module's.
-struct Homes {
-    claude: Vec<std::path::PathBuf>,
-    codex: Vec<std::path::PathBuf>,
-}
-
-fn homes_in_scope(
-    app: &App,
-    registry: &Registry,
-    claude_config_dir: Option<&std::path::Path>,
-) -> Homes {
-    let (paths, cwd) = (&app.paths, &app.cwd);
-    let caller = recall::caller_profile_of(registry, paths, cwd, claude_config_dir);
-    let codex_named = app.named_by(AgentKind::Codex);
-    Homes {
-        claude: recall::scoped_profiles(registry, paths, cwd, claude_config_dir),
-        codex: recall::codex_homes_in_scope(registry, paths, cwd, &caller, codex_named.as_deref()),
-    }
-}
-
-/// Claude transcripts and Codex rollouts this call may read, newest first.
-pub(super) fn in_scope(
-    app: &App,
-    registry: &Registry,
-    claude_config_dir: Option<&std::path::Path>,
-    everywhere: bool,
-) -> Vec<TranscriptRef> {
-    let (paths, cwd) = (&app.paths, &app.cwd);
-    let Homes {
-        claude: profiles,
-        codex: codex_homes,
-    } = homes_in_scope(app, registry, claude_config_dir);
-    let mut found = recall::transcripts_in_scope(&profiles, cwd, everywhere);
-    let cache_dir = paths.recall_cache_dir();
-    found.extend(recall::rollouts_in_scope(
-        &codex_homes,
-        cwd,
-        everywhere,
-        &cache_dir,
-    ));
-    found.sort_by_key(|t| (std::cmp::Reverse(t.modified), t.path.clone()));
-    found
 }
 
 #[cfg(target_os = "macos")]

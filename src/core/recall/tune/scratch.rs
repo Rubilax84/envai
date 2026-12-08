@@ -35,7 +35,8 @@ impl Drop for Scratch {
     }
 }
 
-fn remove(dir: &Path) -> Result<()> {
+/// Deletes `dir` whole, or the link or file in its place; none is fine.
+pub(super) fn remove(dir: &Path) -> Result<()> {
     let found = match fs::symlink_metadata(dir) {
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
         found => found.with_context(|| format!("cannot read {}", dir.display()))?,

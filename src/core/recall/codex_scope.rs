@@ -123,14 +123,19 @@ fn newest_rollouts(sessions: &Path, most: usize) -> Vec<PathBuf> {
 }
 
 /// Folders (or files) under `dir`, by name descending: dates and rollout
-/// names both sort by time.
+/// names both sort by time. A link is neither, so it is never followed (as
+/// a Claude transcript's is not): it could point out of the Codex home.
 fn children_newest_first(dir: &Path, folders: bool) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(dir) else {
         return Vec::new();
     };
+    let wanted = |kind: fs::FileType| match folders {
+        true => kind.is_dir(),
+        false => kind.is_file(),
+    };
     let mut found: Vec<PathBuf> = entries
         .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir() == folders))
+        .filter(|entry| entry.file_type().is_ok_and(wanted))
         .map(|entry| entry.path())
         .collect();
     found.sort_unstable_by(|a, b| b.cmp(a));

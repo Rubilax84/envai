@@ -14,7 +14,7 @@ use super::mask::MASK_VERSION;
 use crate::core::fsutil;
 use crate::core::paths::Paths;
 
-const VECTORS_DIR: &str = "recall-vectors";
+pub(super) const VECTORS_DIR: &str = "recall-vectors";
 const MAGIC: &[u8; 4] = b"ERV1";
 const FORMAT_VERSION: u32 = 2;
 const DIGEST_BYTES: usize = 8;

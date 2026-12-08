@@ -293,7 +293,9 @@ that share the calling profile's account email (work sessions never appear in
 personal ones), in this folder and its worktrees or everywhere with
 `--everywhere`. Codex sessions come from `~/.codex` only, and only when the
 calling Claude profile and the folder's Codex profile are the usual ones: envai
-reads no Codex login, so it cannot tell another Codex home's account. Secrets are masked before anything is cached or printed, and
+reads no Codex login, so it cannot tell another Codex home's account. Secrets are masked before anything is cached or printed (tokens, keys, JWTs,
+passwords in URLs, values whose name says secret); when the masking learns a
+new form, the first search deletes every cache built before it, and
 term bags are kept in envai's cache with owner-only permissions so repeated
 searches stay fast. On a Mac, `envai recall --get-model` downloads a 113 MB Core
 ML model once so `envai recall` reorders its top hits by meaning on the CPU, finding answers even when you ask in different words. Passage vectors
@@ -307,15 +309,19 @@ terminal and no `--yes` it does nothing), and it does not start on battery.
 It makes a Python 3.13 environment in envai's cache folder (`tune/`, yours
 alone) from wheels pinned by version and sha256, downloads the base weights at
 their pinned revision and sha256, and pairs each question you asked in this
-account's sessions with the last answer it got, masked like everything recall
-keeps. About 10% of the sessions, picked by a hash of their id, are never
+account's sessions with its answers, masked like everything recall keeps:
+training uses every answer of a turn, the check only its last. About 10% of
+the sessions, picked by a hash of their id, are never
 trained on: the old and the new model are both scored on them (recall@5,
 through the same Core ML package recall loads), and the new one is kept only
 when it scores at least 0.02 higher. Training runs about 10-30 minutes on the
 GPU at a background priority; the pairs and the trained weights stay on the
-computer and are deleted when the run ends. A kept model lives beside the
+computer and are deleted when the run ends, also when Ctrl-C stops it (Python
+stops, envai cleans up and exits with an error); what a run killed outright
+leaves, the next `--tune` or `--untune` deletes. A kept model lives beside the
 downloaded one under a name made of its digest, so its passage vectors are
-cached apart; `envai recall --untune` switches back to the model used before.
+cached apart, and deleted with it; `envai recall --untune` switches back to
+the model used before.
 
 `envai recall --session <id>` lists one session's latest entries (10, or
 `--limit N`), newest last, its subagents' among them, under the same masked
@@ -326,18 +332,20 @@ words, `--session <id> <query>` searches that session alone. The id is found
 by file name in the same profiles as a search, and only that session's
 transcripts are opened; one from another account reads `no session <id> in
 this account's transcripts`, the same as one that never was. A Codex session
-is named by the UUID its rollout file ends in.
+is named by the UUID its rollout file ends in, and found by its start or by
+the last eight characters recall shows as its address; only the newest 500
+Codex sessions are searched.
 
 `envai recall --commit <sha>` goes from `git blame` to the conversation behind
 a line: it prints the entry whose tool output is git's own `[<branch> <hash>]
 <subject>` line (the session that made the commit) under the three entries
 before it in that transcript, which say why, then up to `--limit N` other
 entries that name the commit, newest first, all under the addresses `--show`
-takes. Give 7 to 40 hexadecimal digits; inside a git repository the prefix is
-first resolved to the full hash (so a longer abbreviation in a transcript still
-matches), elsewhere it is used as given. An entry names the commit when any
-prefix of its hash of 7 or more digits stands as a whole word in its text, tool
-output included. It searches the same profiles and folders as a search, all of
+takes. Give 7 to 64 hexadecimal digits; inside a git repository the prefix is
+first resolved to the full hash. An entry names the commit when any prefix of
+its hash of 7 or more digits stands as a whole word in its text, tool output
+included; where git cannot resolve it (no repository, or one without that
+commit), a longer hash that starts with the digits given names it too. It searches the same profiles and folders as a search, all of
 the account's folders with `--everywhere`, and automatically, with a one-line note, when this folder's sessions name nothing, and takes no words, `--session` or
 `--show`. Only transcripts whose bytes hold the first seven digits are opened as
 entries. Secrets are masked as everywhere else.
