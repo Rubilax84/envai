@@ -2,7 +2,8 @@
 //! sessions, on their Mac, and switches recall to it only if it finds
 //! measurably more. Each step is its own module: what the person is told and
 //! whether it may start (`consent`), the pairs (`turns`, `mine`, `pairs`), the Python
-//! environment and how Python runs (`venv`, `python`), one run at a time
+//! environment, the one Python it fits and how Python runs (`venv`,
+//! `platform`, `python`), one run at a time
 //! (`lock`), the comparison
 //! (`check`) and the kept model (`package`, `active_model`).
 //!
@@ -19,6 +20,7 @@ pub mod lock;
 pub mod mine;
 pub mod package;
 pub mod pairs;
+pub mod platform;
 pub mod python;
 pub mod scratch;
 pub mod turns;
@@ -37,6 +39,7 @@ pub const TUNE_DIR: &str = "tune";
 const PAIRS: &str = "pairs";
 const OUT: &str = "out";
 /// Where tune.py leaves the converted package inside its out folder.
+#[cfg(target_os = "macos")]
 const PACKAGE: &str = "package";
 
 pub struct Job<'a> {

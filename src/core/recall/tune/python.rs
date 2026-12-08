@@ -18,7 +18,7 @@ pub const TASKPOLICY: &str = "/usr/sbin/taskpolicy";
 pub const NICE: &str = "/usr/bin/nice";
 pub const QOS: &str = "utility";
 pub const NICENESS: &str = "10";
-const SYSTEM_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
+pub(super) const SYSTEM_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
 
 pub struct Python {
     command: Command,

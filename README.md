@@ -327,7 +327,10 @@ and recall switches to the result only if it finds clearly more. It says what
 it will do and asks first (`--yes` agrees without the question; with no
 terminal and no `--yes` it does nothing), and it does not start on battery.
 It makes a Python 3.13 environment in envai's cache folder (`tune/`, yours
-alone) from wheels pinned by version and sha256, downloads the base weights at
+alone) from wheels pinned by version and sha256. Those wheels exist only for
+CPython 3.13 on Apple silicon (arm64), so `python3.13` on the PATH is asked
+what it is first, and any other build is refused by name before the question.
+It downloads the base weights at
 their pinned revision and sha256, and pairs each question you asked in this
 account's sessions with its answers, masked like everything recall keeps:
 training uses every answer of a turn, the check only its last. About 10% of
@@ -376,6 +379,26 @@ earlier entries, and the first prompt after the compaction gets back the closest
 pre-compaction entries from that session automatically (masked, and kept
 owner-only while waiting). Only envai's own entries in `settings.json` are
 changed; everything else stays as written.
+
+It also adds a `SubagentStart` hook: a subagent starts with up to five entries
+of this folder's past sessions closest to its task, each under its address for
+`--show` (at most about 25 lines). The hook event does not carry the task, so
+envai reads it from the parent's waiting Agent call in the parent's
+transcript; when it cannot tell which call started the subagent (none yet, or
+two of the same agent type at once, or a subagent started by a subagent), it
+adds nothing. The search covers the same profile and folder as a plain
+`envai recall`, masked the same way, and leaves out the parent's own
+transcript and entries younger than five minutes. Only entries holding enough
+of the task's rarer words are given, so an unrelated task gets nothing rather
+than noise. It never holds a start: a search that takes longer than 2.5 s
+gives nothing, and the hook always exits 0. To add it by hand, put this under
+`"hooks"` in the profile's `settings.json`:
+
+```json
+"SubagentStart": [
+  { "hooks": [{ "type": "command", "command": "envai recall --event", "timeout": 10 }] }
+]
+```
 
 ## The base
 

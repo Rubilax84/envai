@@ -117,7 +117,9 @@ fn run_event(app: &App) {
         return;
     };
     let profiles = recall::claude_profile_homes(&registry, &app.paths);
-    if let Some(reply) = recall::events::answer(&event, &profiles, &app.paths.recall_cache_dir()) {
+    let scope = |profile: &std::path::Path| in_scope(app, &registry, Some(profile), false);
+    let cache_dir = app.paths.recall_cache_dir();
+    if let Some(reply) = recall::events::answer(&event, &profiles, &cache_dir, &scope) {
         println!("{reply}");
     }
 }
