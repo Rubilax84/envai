@@ -188,7 +188,7 @@ the usual one is the `claude` you install.
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
-| `recall [query]` | search earlier Claude sessions of this account; `--everywhere`, `--limit`, `--show` |
+| `recall [query]` | search earlier Claude and Codex sessions of this account; `--everywhere`, `--limit`, `--show` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
@@ -287,15 +287,16 @@ A script that starts Claude by itself does not read the shell's line: give it
 knows nothing of envai.
 
 `envai recall <query>` searches earlier Claude sessions (including subagent
-transcripts) for a command, path, number or decision, and `envai recall --show
+transcripts) and Codex sessions for a command, path, number or decision, and `envai recall --show
 <address>#<n>` prints a matched entry whole. It searches only Claude profiles
 that share the calling profile's account email (work sessions never appear in
 personal ones), in this folder and its worktrees or everywhere with
-`--everywhere`. Secrets are masked before anything is cached or printed, and
+`--everywhere`. Codex sessions come from `~/.codex` only, and only when the
+calling Claude profile and the folder's Codex profile are the usual ones: envai
+reads no Codex login, so it cannot tell another Codex home's account. Secrets are masked before anything is cached or printed, and
 term bags are kept in envai's cache with owner-only permissions so repeated
 searches stay fast. On a Mac, `envai recall --get-model` downloads a 113 MB Core
-ML model once so `envai recall` reorders its top hits by meaning on the Neural
-Engine, finding answers even when you ask in different words. Passage vectors
+ML model once so `envai recall` reorders its top hits by meaning on the CPU, finding answers even when you ask in different words. Passage vectors
 are cached owner-only in each profile's folder and removed with it; without the
 model, or on Linux, recall stays keyword-only.
 
