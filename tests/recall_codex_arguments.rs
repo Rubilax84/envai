@@ -49,14 +49,18 @@ fn a_quoted_secret_in_a_shell_call_is_masked_whole() {
 
 #[test]
 fn a_secret_argument_of_any_tool_is_masked_and_shown_as_name_and_value() {
-    let arguments =
-        json!({ "api_key": "plain value one", "body": "{\"token\": \"nested value two\"}" });
+    let arguments = json!({
+        "api_key": "plain value one",
+        "password": "hunter2",
+        "body": "{\"token\": \"nested value two\"}",
+    });
     let entries = read(&[call("mcp__notes__write", arguments)]);
     let text = &entries[0].text;
-    for leaked in ["plain value one", "nested value two"] {
+    for leaked in ["plain", "value one", "hunter2", "nested value two"] {
         assert!(!text.contains(leaked), "{leaked}: {text}");
     }
-    assert!(text.contains("api_key: [masked]"), "{text}");
+    assert!(text.contains("api_key: [masked]\n"), "{text}");
+    assert!(text.contains("password: [masked]"), "{text}");
     assert!(
         indexes(&entries[0], "body"),
         "a tool that is no shell is weighed by its shown input"

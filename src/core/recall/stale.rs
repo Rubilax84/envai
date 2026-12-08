@@ -1,6 +1,6 @@
 //! Caches recall no longer reads and must not keep. Term bags and passage
 //! vectors built under an older `MASK_VERSION` may hold what that mask let
-//! through, so the first run under a new one deletes them; a tuned model's
+//! through, so the first run under a newer one deletes them; a tuned model's
 //! vectors go when the model itself is pruned. Nothing here follows a link:
 //! one found where a cache folder should be is removed, never entered.
 
@@ -24,10 +24,13 @@ const SWEPT: &str = "mask-version";
 /// Once per mask version: deletes the term caches and the passage vectors
 /// made under an older one. Later calls read one small file. The mark is
 /// written only once everything is gone, so a failed sweep is tried again.
+/// Only older is ever deleted, and a mark is never lowered: an older envai
+/// run after a newer one (a release beside a build of the next) sweeps
+/// nothing, so the two do not delete each other's caches at every switch.
 pub fn forget_older_masks(paths: &Paths) -> Result<()> {
     let cache_dir = paths.recall_cache_dir();
     let mark = cache_dir.join(SWEPT);
-    if fs::read_to_string(&mark).is_ok_and(|text| text.trim() == MASK_VERSION.to_string()) {
+    if swept_version(&mark).is_some_and(|swept| swept >= MASK_VERSION) {
         return Ok(());
     }
     for item in children(&cache_dir)? {
@@ -36,9 +39,15 @@ pub fn forget_older_masks(paths: &Paths) -> Result<()> {
             remove(&item.path())?;
         }
     }
-    forget_vectors(paths, |_, mask| mask == MASK_VERSION)?;
+    forget_vectors(paths, |_, mask| mask >= MASK_VERSION)?;
     private_dir(&cache_dir)?;
     write_atomic(&mark, MASK_VERSION.to_string().as_bytes())
+}
+
+/// The mask version `mark` says was swept for; none when it is missing or
+/// holds no number.
+fn swept_version(mark: &Path) -> Option<u32> {
+    fs::read_to_string(mark).ok()?.trim().parse().ok()
 }
 
 /// Deletes, in every profile's folder, the passage vectors of tuned models
