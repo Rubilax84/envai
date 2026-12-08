@@ -53,8 +53,12 @@ impl Drop for World {
 }
 
 impl World {
+    /// The world lies in Cargo's folder for test files, never in the
+    /// system's temporary folder: `/tmp` and `TMPDIR` are places nobody is
+    /// at work in (`sessions::passing_places`), and a `TMPDIR` under
+    /// `/tmp` would hide every session a test starts.
     pub fn new() -> Self {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
         let home = dir.path().canonicalize().unwrap().join("home");
         fs::create_dir_all(home.join("work/app")).unwrap();
         let paths = Paths::new(&home, None);
@@ -116,8 +120,8 @@ impl World {
         self.home.join("work/app")
     }
 
-    /// A temporary folder of the world's own, for envai's `TMPDIR`. The
-    /// system's, where every world lies, is a place nobody is at work in.
+    /// A temporary folder of the world's own, for envai's `TMPDIR`: the
+    /// system's is a place nobody is at work in.
     pub fn temp(&self) -> PathBuf {
         let temp = self.home.with_file_name("tmp");
         fs::create_dir_all(&temp).unwrap();
