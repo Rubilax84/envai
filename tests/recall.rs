@@ -280,6 +280,81 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     assert!(!out.status.success());
 }
 
+/// A `CLAUDE_CONFIG_DIR` that names no known profile speaks for that
+/// directory alone, or for the profiles of its own account; it never falls
+/// back to the folder's profile, by search, `--show` or `--session`.
+#[test]
+fn a_config_dir_that_is_no_known_profile_never_falls_back_to_the_usual_one() {
+    let world = World::new();
+    let app_dir = world.root();
+    let app_slug = talks::slug(&app_dir);
+    write_account(&world, ".claude", "alice@example.com");
+    write_transcript(
+        &world,
+        ".claude",
+        &app_slug,
+        "11111111aaaa.jsonl",
+        10,
+        &[user_line(
+            "2026-12-03T10:00:00Z",
+            "dirneedle alice_only_words",
+        )],
+    );
+    let named = |rel: &str| world.home.join(rel).to_str().unwrap().to_owned();
+    let run = |dir: &str, args: &[&str]| {
+        let out = run_envai(&world, &app_dir, args, &[("CLAUDE_CONFIG_DIR", dir)]);
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+
+    // A directory that is not there: nothing is searched or shown.
+    let missing = named("nowhere");
+    for args in [
+        &["recall", "dirneedle"][..],
+        &["recall", "--show", "11111111#1"],
+        &["recall", "--session", "11111111"],
+    ] {
+        let shown = run(&missing, args);
+        assert!(!shown.contains("alice_only_words"), "{args:?}: {shown}");
+    }
+
+    // A directory of no known account: searched alone.
+    write_transcript(
+        &world,
+        "elsewhere",
+        &app_slug,
+        "66666666ffff.jsonl",
+        5,
+        &[user_line(
+            "2026-12-03T10:20:00Z",
+            "dirneedle elsewhere_words",
+        )],
+    );
+    let alone = run(&named("elsewhere"), &["recall", "dirneedle"]);
+    assert!(alone.contains("66666666"), "its own sessions: {alone}");
+    assert!(
+        !alone.contains("11111111"),
+        "the usual profile leaked: {alone}"
+    );
+
+    // A directory of alice's account: alice's profiles and its own.
+    write_account(&world, "aliased", "alice@example.com");
+    write_transcript(
+        &world,
+        "aliased",
+        &app_slug,
+        "77777777abcd.jsonl",
+        4,
+        &[user_line("2026-12-03T10:30:00Z", "dirneedle aliased_words")],
+    );
+    let same = run(&named("aliased"), &["recall", "dirneedle"]);
+    assert!(same.contains("77777777"), "its own sessions: {same}");
+    assert!(same.contains("11111111"), "same account's profile: {same}");
+    assert!(
+        !same.contains("66666666"),
+        "an unknown account leaked: {same}"
+    );
+}
+
 #[test]
 fn subagent_hits_asked_line_show_and_bad_addresses() {
     let world = World::new();

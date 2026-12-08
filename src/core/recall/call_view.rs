@@ -7,7 +7,7 @@
 
 use serde_json::Value;
 
-use super::entry::cut_bytes;
+use super::entry::masked_cut;
 use super::shell_view;
 
 /// What a call was given: its JSON fields, or the raw text of a custom tool.
@@ -94,8 +94,9 @@ fn patch_files(body: &str) -> String {
         .join("\n")
 }
 
+/// A field as `name: value`, its value masked before it is cut.
 fn line(name: &str, value: &str) -> String {
-    format!("{name}: {}", cut_bytes(value, FIELD_BYTES))
+    format!("{name}: {}", masked_cut(value, FIELD_BYTES).0)
 }
 
 #[cfg(test)]
@@ -148,6 +149,13 @@ mod tests {
             kept("Read", Fields(&long)).len(),
             "path: ".len() + FIELD_BYTES
         );
+    }
+
+    #[test]
+    fn a_field_is_masked_before_it_is_cut() {
+        let url = format!("{} ghp_{}", "a".repeat(190), "Ab1".repeat(12));
+        let shown = kept("WebFetch", Fields(&json!({ "url": url })));
+        assert_eq!(shown, format!("url: {} [masked]", "a".repeat(190)));
     }
 
     #[test]

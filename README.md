@@ -293,23 +293,29 @@ that share the calling profile's account email (work sessions never appear in
 personal ones), in this folder, the folders under it and the git worktrees
 its repository lists (by the folder each session ran in, so a sibling such as
 `app-other` is not this folder), or everywhere with
-`--everywhere`. Codex sessions come from `~/.codex` only, and only when the
+`--everywhere`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
+is no known profile searches that directory alone, or with the profiles of
+its own account, never the folder's. Codex sessions come from `~/.codex` only, and only when the
 calling Claude profile and the folder's Codex profile are the usual ones: envai
 reads no Codex login, so it cannot tell another Codex home's account.
 
 Of a session recall keeps the user's and the assistant's messages, and of each
 tool call only what names it: a shell command's description, or without one
-its program and the words after it up to the first flag or assignment (four
-words and 80 bytes at most); the files a patch adds, updates, deletes or
-moves; and of any other call its description and the fields that name a file,
-path, pattern, URL, agent or skill (each cut to 200 bytes).
-Tool output, file contents, edit and patch bodies, scripts, other tool
-arguments and thinking are never indexed, cached or printed; the one exception
+its program and the words after it up to the first flag, assignment or quoted
+word, split as the shell splits them (four words and 80 bytes at most, and
+nothing when a quote is never closed); the files a patch adds, updates,
+deletes or moves; and of any other call its description and the fields that
+name a file, path, pattern, URL, agent or skill (each masked, then cut to 200
+bytes). A command run in shell mode (`!`) is kept as a call's command is.
+Tool output, shell mode's output, file contents, edit and patch bodies,
+scripts, other tool arguments and thinking are never indexed, cached or
+printed; the one exception
 is the `[<branch> <hash>]` git prints for a commit, kept for `--commit`.
 What is kept is masked before it is cached or printed, first by named forms
 (known token prefixes, JWTs, private key blocks, passwords in URLs, webhook
 URLs, Authorization and cookie headers, a value whose name or long flag says
-secret), then by a backstop that masks any word that reads as random: 12 or
+secret, written after `=` or `:`, after `is` in prose, in the next table cell
+or in a code span), then by a backstop that masks any word that reads as random: 12 or
 more letters and digits, mixed, turning class often, of varied characters.
 Hashes (4 to 16, 40 or 64 hex digits), UUIDs, paths, versions, numbers and
 identifiers are left alone; so are a weak password whose name does not say

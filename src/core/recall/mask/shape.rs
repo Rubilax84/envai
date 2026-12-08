@@ -18,8 +18,8 @@
 //!   (`@` first), a negation (`!` first) or a shell reference (`$` first);
 //! - a path of identifiers (`process.env.API_KEY`, `std::env::var`);
 //! - a number;
-//! - a name without a digit (`YOUR_API_KEY`, `SecretString`,
-//!   `XMLHttpRequest`), unless its letters turn case at random
+//! - a name or a word of any alphabet without a digit (`YOUR_API_KEY`,
+//!   `SecretString`, `XMLHttpRequest`, `обязателен`), unless its letters turn case at random
 //!   (`abcDEFghiJKLmnoPQR`): one turn in `TURN_EVERY` characters or more,
 //!   over `RANDOM_MIN` at least. A passphrase of lower case letters
 //!   (`correcthorsebatterystaple`) cannot be told from a name and is left.
@@ -69,7 +69,8 @@ pub(super) fn is_kept(value: &str) -> bool {
 
 pub(super) fn looks_like_secret(value: &str) -> bool {
     let bytes = value.as_bytes();
-    let plain_name = is_name(bytes) && !bytes.iter().any(u8::is_ascii_digit);
+    let word = is_name(bytes) || value.chars().all(char::is_alphabetic);
+    let plain_name = word && !bytes.iter().any(u8::is_ascii_digit);
     bytes.len() >= MIN_LEN
         && !is_kept(value)
         && !is_code(bytes)
@@ -113,7 +114,7 @@ fn is_number(bytes: &[u8]) -> bool {
 }
 
 /// Case turns between two letters, one in `TURN_EVERY` characters or more.
-fn turns_at_random(bytes: &[u8]) -> bool {
+pub(super) fn turns_at_random(bytes: &[u8]) -> bool {
     let turns = bytes
         .windows(2)
         .filter(|pair| {

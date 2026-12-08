@@ -54,11 +54,13 @@ fn masks_stripe_slack_and_temporary_aws_keys() {
 #[test]
 fn masks_hugging_face_and_npm_tokens_but_not_identifiers_they_start() {
     masked_alone("hf_AbCdEfGh0123456789IjKlMnOpQr");
+    masked_alone("hf_AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfGh");
     masked_alone("npm_AbCdEfGh0123456789IjKlMnOpQrSt");
     for plain in [
         "hf_hub_download_function_name",
         "npm_config_cache_directory",
         "hf_AbCdEfGhIjKlMnOpQrStUv",
+        "hf_abcdefghijklmnopqrstuvwxyzabcdefgh",
         "npm_AbCdEf0123456789Gh_suffix",
     ] {
         assert_eq!(mask(plain), plain);

@@ -14,13 +14,16 @@
 //! ")`) has no value: the quote after it closes that string.
 //!
 //! A shell reference (`${DB_PASSWORD:-}`, `"$API_KEY"`) and a command's
-//! output (`$(gh auth token)`) are kept (`reference`).
+//! output (`$(gh auth token)`) are kept (`reference`); a code span is a
+//! quoted value (`` password: `x` ``). What joins a key to its value, in
+//! code, prose and tables, is read by `separator`.
 
 pub(super) use super::names::names_secret;
-use super::quote::{Quote, keep_quoted, mask_quoted, quoted_content};
+use super::quote::Quote;
+use super::separator::{opens_a_cell, separator_end};
 use super::shape::{is_kept, is_placeholder, looks_like_prose, looks_like_secret};
 use super::value::{holds_mask, plain_end};
-use super::{Found, MASKED, is_word_boundary, reference, scan_name, skip_blanks};
+use super::{Found, MASKED, is_token_char, is_word_boundary, last_char, reference, scan_capped};
 
 /// `type` before a name declares a TypeScript type (`type Token = ...`).
 const TYPE_KEYWORD: &[u8] = b"type";
@@ -30,13 +33,13 @@ const TYPE_KEYWORD: &[u8] = b"type";
 const TYPE_BLANKS_MAX: usize = 8;
 
 pub(super) fn try_key_value(text: &str, i: usize, before: &str) -> Found {
-    if !is_word_boundary(before) {
+    let bytes = text.as_bytes();
+    if !is_word_boundary(before) || inside_a_word(bytes[i], before) {
         return None;
     }
-    let bytes = text.as_bytes();
     let quote = Quote::at(bytes, i);
     let name_start = i + quote.map_or(0, Quote::len);
-    let name_end = scan_name(text, name_start)?;
+    let name_end = scan_key_name(text, name_start)?;
     if !names_secret(&text[name_start..name_end]) {
         return None;
     }
@@ -51,39 +54,50 @@ pub(super) fn try_key_value(text: &str, i: usize, before: &str) -> Found {
             pos += 1;
         }
     }
-    let (pos, spaced) = separator_end(bytes, pos)?;
+    let (pos, spaced) = separator_end(bytes, pos, opens_a_cell(before))?;
     if declares_type(before) {
         return None;
     }
-    match Quote::at(bytes, pos) {
+    match Quote::value_at(text, pos) {
         Some(value_quote) => {
             // A key inside a quoted string: the quote after it closes that
             // string (`getpass("Password: ")`), it opens no value.
             let closes_a_string = quote.is_none()
                 && Quote::before(before.as_bytes()).is_some_and(|opened| opened.same(value_quote));
-            (!closes_a_string).then(|| mask_quoted_value(text, i, pos, spaced))?
+            (!closes_a_string).then(|| mask_quoted_value(text, i, pos, value_quote, spaced))?
         }
         None => mask_plain_value(text, i, pos, spaced),
     }
 }
 
+/// A letter of another alphabet right after one: the middle of a word,
+/// where no key starts (`is_word_boundary` reads only ASCII).
+fn inside_a_word(first: u8, before: &str) -> bool {
+    !first.is_ascii() && last_char(before).is_some_and(char::is_alphanumeric)
+}
+
+/// The end of a key's name from `pos`: token characters and letters of
+/// other alphabets (`пароль`), bounded as every name is.
+fn scan_key_name(text: &str, pos: usize) -> Option<usize> {
+    scan_capped(text, pos, |b| is_token_char(b) || !b.is_ascii())
+}
+
 /// The quoted value at `pos`: a reference or a command's output, kept as
 /// `reference` keeps it; a placeholder, a literal, a path or a sentence,
 /// kept whole; anything else masked.
-fn mask_quoted_value(text: &str, i: usize, pos: usize, spaced: bool) -> Found {
+fn mask_quoted_value(text: &str, i: usize, pos: usize, value_quote: Quote, spaced: bool) -> Found {
     let bytes = text.as_bytes();
-    let value_quote = Quote::at(bytes, pos)?;
     let content_start = pos + value_quote.len();
     if let Some((emit, end)) = reference::try_reference(text, i, content_start)
         && (value_quote.closes_at(bytes, end) || reference::opens_a_command(&emit))
     {
         return Some((emit, end));
     }
-    let content = quoted_content(text, pos)?;
+    let content = value_quote.content(text, pos);
     let readable = is_placeholder(content) || is_kept(content);
     match readable || (spaced && looks_like_prose(content)) {
-        true => keep_quoted(text, i, pos),
-        false => mask_quoted(text, i, pos),
+        true => value_quote.keep(text, i, pos),
+        false => value_quote.mask(text, i, pos),
     }
 }
 
@@ -118,34 +132,4 @@ fn declares_type(before: &str) -> bool {
         return false;
     };
     &bytes[word_start..word_end] == TYPE_KEYWORD && is_word_boundary(&before[..word_start])
-}
-
-/// Past `=`, `:`, `:=` or `=>`, and whether a blank stands on either side
-/// of it; `==` and `::` are code, not an assignment, `=>` is an arrow
-/// unless a quote follows it, and a line's end leaves nothing to mask.
-fn separator_end(bytes: &[u8], name_end: usize) -> Option<(usize, bool)> {
-    let mut pos = skip_blanks(bytes, name_end);
-    let blank_before = pos > name_end;
-    let sep = *bytes.get(pos)?;
-    if sep != b'=' && sep != b':' {
-        return None;
-    }
-    pos += 1;
-    let mut arrow = false;
-    match (sep, bytes.get(pos)) {
-        (b':', Some(b'=')) => pos += 1,
-        (b'=', Some(b'>')) => {
-            pos += 1;
-            arrow = true;
-        }
-        (_, Some(b'=' | b'>' | b':')) => return None,
-        _ => {}
-    }
-    let value_start = skip_blanks(bytes, pos);
-    let first = *bytes.get(value_start)?;
-    let spaced = blank_before || value_start > pos;
-    if arrow && Quote::at(bytes, value_start).is_none() {
-        return None;
-    }
-    (first != b'\n' && first != b'\r').then_some((value_start, spaced))
 }

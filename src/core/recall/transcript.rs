@@ -2,7 +2,8 @@
 //! user and assistant text, and of each tool call what `call_view` keeps.
 //! Sidechains are kept (subagent transcripts carry `isSidechain: true`);
 //! thinking, compaction summaries, recall self-calls and system-reminder-only
-//! messages are not.
+//! messages are not. A command the person ran in shell mode (`!`) is kept as
+//! `shell_view` shows a call's command, and what it printed is dropped.
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
@@ -13,7 +14,8 @@ use serde_json::Value;
 use super::call_view::CallInput;
 pub use super::entry::{Entry, EntryKind};
 use super::entry::{EntryLog, minute};
-use super::noise::{is_recall, strip_tags};
+use super::noise::{is_recall, replace_tag_blocks, strip_tags};
+use super::shell_view;
 
 const COMPACT_SUMMARY_KEY: &str = "isCompactSummary";
 const CWD_KEY: &str = "cwd";
@@ -26,7 +28,11 @@ const INJECTED_TAGS: &[&str] = &[
     "command-args",
     "local-command-stdout",
     "task-notification",
+    "bash-stdout",
+    "bash-stderr",
 ];
+/// A command the person ran in shell mode (`!`), in a user turn.
+const SHELL_INPUT_TAG: &str = "bash-input";
 
 pub fn entries_from_str(jsonl: &str) -> Vec<Entry> {
     let mut reader = Reader::default();
@@ -115,7 +121,8 @@ impl Reader {
 
     fn push_text(&mut self, time: &str, role: EntryKind, raw: &str) {
         let cleaned = if role == EntryKind::User {
-            strip_tags(raw, INJECTED_TAGS)
+            let stripped = strip_tags(raw, INJECTED_TAGS);
+            replace_tag_blocks(&stripped, SHELL_INPUT_TAG, shell_view::short)
         } else {
             raw.to_owned()
         };
@@ -263,7 +270,31 @@ mod tests {
         let entries = entries_from_str(&lines.join("\n"));
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0].text, "command: grep recall notes.txt");
-        assert_eq!(entries[1].text, "command: echo \"envai is nice\"");
+        assert_eq!(entries[1].text, "command: echo …");
+    }
+
+    #[test]
+    fn a_shell_mode_command_is_kept_as_a_call_s_command_and_its_output_dropped() {
+        let user = |text: &str| {
+            serde_json::json!({
+                "type": "user", "timestamp": "2026-12-03T09:20:00Z",
+                "message": {"content": text}
+            })
+            .to_string()
+        };
+        let lines = [
+            user("<bash-input>cat .env</bash-input>"),
+            user("<bash-input>MYSQL_PWD=\"a b c\" mysql -p x</bash-input>"),
+            user(
+                "<bash-stdout>NOTE=stdout_only_token</bash-stdout><bash-stderr>stderr_only_token</bash-stderr>",
+            ),
+            user("before <bash-stdout>stdout_only_token</bash-stdout> after"),
+            user("<bash-input>ls -la"),
+            user("<bash-stderr>stderr_only_token"),
+        ];
+        let entries = entries_from_str(&lines.join("\n"));
+        let texts: Vec<&str> = entries.iter().map(|e| e.text.as_str()).collect();
+        assert_eq!(texts, ["cat .env", "mysql …", "before  after", "ls …"]);
     }
 
     #[test]

@@ -4,7 +4,7 @@
 //! shapes and Bearer values (`tokens`, `prefixes`), credentials a URL
 //! carries (`url`), HTTP credentials and cookies (`headers`), a long flag
 //! that names a secret (`flags`) and a value whose key names one
-//! (`key_value`, `names`, `shape`, `value`); last the backstop, any piece
+//! (`key_value`, `names`, `separator`, `shape`, `value`); last the backstop, any piece
 //! that reads as random (`entropy`, `random`), whatever introduces it.
 //!
 //! Linear time is kept by every matcher: what it scans at a position is
@@ -22,6 +22,7 @@ mod prefixes;
 mod quote;
 mod random;
 mod reference;
+mod separator;
 mod shape;
 mod tokens;
 mod url;
@@ -30,7 +31,7 @@ mod value;
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older
 /// version are deleted (`stale`), since they may hold what it let through.
-pub const MASK_VERSION: u32 = 5;
+pub const MASK_VERSION: u32 = 6;
 
 /// A token body shorter than this is left alone: too short to be a secret
 /// and too likely to be an ordinary word.

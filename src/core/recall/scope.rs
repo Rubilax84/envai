@@ -2,7 +2,9 @@
 //! their transcripts (`claude_scope` lists the transcripts themselves).
 //! Account boundary: only Claude profiles whose `.claude.json` email equals
 //! the calling profile's email are ever searched; a profile with an unknown
-//! email is searched only when it is the calling profile itself.
+//! email is searched only when it is the calling profile itself. A terminal
+//! whose `CLAUDE_CONFIG_DIR` names a directory speaks for that directory,
+//! listed as a profile or not: nothing falls back to the folder's profile.
 
 use std::fmt;
 use std::fs;
@@ -115,8 +117,8 @@ pub fn scoped_profiles(
     matched
 }
 
-/// The Claude profile this call speaks for: the one the terminal names when
-/// it is known, else the folder's.
+/// The Claude profile this call speaks for: the one the terminal names,
+/// else the folder's.
 pub fn caller_profile_of(
     registry: &Registry,
     paths: &Paths,
@@ -136,19 +138,24 @@ fn caller_profile(
     claude_config_dir: Option<&Path>,
 ) -> PathBuf {
     if let Some(dir) = claude_config_dir {
-        let expanded = expand_home(&dir.to_string_lossy(), &paths.home);
-        let canonical = fs::canonicalize(&expanded).unwrap_or_else(|_| expanded.clone());
-        if let Some(found) = claude_profiles
-            .iter()
-            .find(|home| ***home == expanded || ***home == canonical)
-        {
-            return (*found).clone();
-        }
+        return config_dir_profile(claude_profiles, dir, &paths.home);
     }
     match registry.place(AgentKind::Claude, cwd, paths) {
         Some(place) => place.profile,
         None => claude::usual_profile(&paths.home),
     }
+}
+
+/// The profile `CLAUDE_CONFIG_DIR` names: the known profile it is, else the
+/// directory itself, which may hold another account or nothing at all, so
+/// it is never taken for the folder's or the usual profile.
+fn config_dir_profile(claude_profiles: &[&PathBuf], dir: &Path, home: &Path) -> PathBuf {
+    let expanded = expand_home(&dir.to_string_lossy(), home);
+    let canonical = fs::canonicalize(&expanded).unwrap_or_else(|_| expanded.clone());
+    claude_profiles
+        .iter()
+        .find(|known| ***known == expanded || ***known == canonical)
+        .map_or(canonical, |known| (*known).clone())
 }
 
 pub fn address_of(path: &Path) -> Option<Address> {

@@ -126,6 +126,14 @@ pub(super) fn minute(timestamp: &str) -> String {
         .replacen('T', " ", 1)
 }
 
+/// `text` masked, then cut to `limit` bytes, and whether the cut took any:
+/// a secret cut first could fall under the length its rule masks.
+pub(super) fn masked_cut(text: &str, limit: usize) -> (String, bool) {
+    let masked = mask(text);
+    let kept = cut_bytes(&masked, limit);
+    (kept.to_owned(), kept.len() < masked.len())
+}
+
 pub(super) fn cut_bytes(text: &str, limit: usize) -> &str {
     let mut end = text.len().min(limit);
     while !text.is_char_boundary(end) {
