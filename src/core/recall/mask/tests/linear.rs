@@ -1,0 +1,41 @@
+//! Text built so that a match fails at every position must cost no more
+//! than any other: each matcher bounds what it scans before failing.
+
+use std::time::{Duration, Instant};
+
+use crate::core::recall::mask::mask;
+
+/// A megabyte; quadratic work on it takes minutes, linear well under this
+/// bound even in a debug build on a slow runner.
+const SIZE: usize = 1 << 20;
+const BOUND: Duration = Duration::from_secs(2);
+
+#[test]
+fn masks_a_megabyte_built_to_fail_everywhere_in_linear_time() {
+    for unit in [
+        "ab-",
+        "eyJ-",
+        "-----BEGIN ",
+        "-----END PRIVATE",
+        " -p",
+        " -px",
+        " --ab",
+        "Cookie:",
+        "Cookie: a",
+        "Authorization:",
+        "Authorization: Basic",
+        "a://",
+        "token = a(",
+    ] {
+        let mut text = String::new();
+        if unit.starts_with("-----END") {
+            text.push_str("-----BEGIN PRIVATE KEY-----\n");
+        }
+        text.push_str(&unit.repeat(SIZE / unit.len()));
+        let started = Instant::now();
+        mask(&text);
+        let took = started.elapsed();
+        eprintln!("{unit:?}: {took:?}");
+        assert!(took < BOUND, "{unit:?} x {}: {took:?}", SIZE / unit.len());
+    }
+}

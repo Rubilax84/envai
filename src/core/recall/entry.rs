@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use serde_json::Value;
 
 use super::bm25::{Bag, WEIGHT_ASSISTANT, WEIGHT_TOOL_INPUT, WEIGHT_TOOL_RESULT, WEIGHT_USER};
-use super::mask::mask;
+use super::mask::{MASKED, mask, names_secret};
 
 const TEXT_INDEX_BYTES: usize = 16 * 1024;
 pub(super) const TOOL_INPUT_INDEX_BYTES: usize = 1024;
@@ -154,12 +154,17 @@ pub(super) fn minute(timestamp: &str) -> String {
 
 /// A tool's input as lines of `name: value`, a string as itself and a list of
 /// strings (a command's words) joined by spaces: JSON quoting would turn
-/// every `"` into `\"`, which hides a quoted value from `mask`.
+/// every `"` into `\"`, which hides a quoted value from `mask`. A field
+/// whose name says secret shows `[masked]` whole: unquoted, `api_key: two
+/// words` is the form `mask` reads as code and leaves.
 pub(super) fn input_text(input: &Value) -> String {
     match input {
         Value::Object(fields) => fields
             .iter()
-            .map(|(name, value)| format!("{name}: {}", value_text(value)))
+            .map(|(name, value)| match names_secret(name) {
+                true => format!("{name}: {MASKED}"),
+                false => format!("{name}: {}", value_text(value)),
+            })
             .collect::<Vec<_>>()
             .join("\n"),
         other => value_text(other),

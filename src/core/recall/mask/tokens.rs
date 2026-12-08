@@ -86,25 +86,26 @@ fn plain_token(text: &str, body_start: usize) -> Found {
     (shaped && ends_clean).then(|| (MASKED.to_owned(), body_end))
 }
 
-/// `eyJ<header>.eyJ<payload>.<signature>`, all three parts masked.
+/// `eyJ<header>.eyJ<payload>.<signature>`, all three parts masked. A JWT
+/// starts a run of its own characters: one inside a run (`x-eyJ…`) is not
+/// a token, and trying each would scan the run again from every `-`.
 pub(super) fn try_jwt(text: &str, i: usize, prev: Option<char>) -> Found {
-    if !is_word_boundary(prev) {
+    if prev.is_some_and(|c| u8::try_from(c).is_ok_and(is_token_char)) {
         return None;
     }
-    let is_part = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b == b'-';
-    let header_end = jwt_part(text, i, is_part)?;
-    let payload_end = jwt_part(text, header_end + 1, is_part)?;
+    let header_end = jwt_part(text, i)?;
+    let payload_end = jwt_part(text, header_end + 1)?;
     let signature_start = payload_end + 1;
-    let signature_end = scan_while(text, signature_start, is_part);
+    let signature_end = scan_while(text, signature_start, is_token_char);
     (signature_end > signature_start).then(|| (MASKED.to_owned(), signature_end))
 }
 
 /// The end of a part that starts `eyJ` at `start`, when a `.` follows it.
-fn jwt_part(text: &str, start: usize, is_part: impl Fn(u8) -> bool) -> Option<usize> {
+fn jwt_part(text: &str, start: usize) -> Option<usize> {
     if !text.get(start..)?.starts_with(JWT_HEAD) {
         return None;
     }
-    let end = scan_while(text, start, is_part);
+    let end = scan_while(text, start, is_token_char);
     let long_enough = end - start >= JWT_PART_MIN;
     (long_enough && text.as_bytes().get(end) == Some(&b'.')).then_some(end)
 }

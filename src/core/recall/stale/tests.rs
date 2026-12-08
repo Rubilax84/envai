@@ -67,6 +67,44 @@ fn a_new_mask_version_deletes_older_term_bags_and_vectors_once() {
 }
 
 #[test]
+fn a_newer_masks_caches_stay_when_the_newer_envai_sweeps_the_older() {
+    let place = place();
+    let cache_dir = place.paths.recall_cache_dir();
+    let newer_bags = cache_dir.join(format!("v2-m{}-0123abcd.erc", MASK_VERSION + 1));
+    fs::write(&newer_bags, "bags").unwrap();
+    let older_bags = cache_dir.join(format!("v2-m{}-0123abcd.erc", MASK_VERSION - 1));
+    fs::write(&older_bags, "bags").unwrap();
+    let newer = vector_dir(&place, &format!("{MODEL_ID}-m{}", MASK_VERSION + 1));
+    fs::write(cache_dir.join(SWEPT), "garbage").unwrap();
+
+    forget_older_masks(&place.paths).unwrap();
+    assert!(
+        newer_bags.exists() && newer.exists(),
+        "a newer mask's caches stay"
+    );
+    assert!(!older_bags.exists(), "an unreadable mark sweeps");
+}
+
+#[test]
+fn an_older_envai_after_a_newer_one_sweeps_nothing_and_keeps_the_mark() {
+    let place = place();
+    let cache_dir = place.paths.recall_cache_dir();
+    let newer_mark = (MASK_VERSION + 1).to_string();
+    fs::write(cache_dir.join(SWEPT), &newer_mark).unwrap();
+    let own_old_bags = cache_dir.join(format!("v2-m{}-0123abcd.erc", MASK_VERSION - 1));
+    fs::write(&own_old_bags, "bags").unwrap();
+    let old = vector_dir(&place, &format!("{MODEL_ID}-m{}", MASK_VERSION - 1));
+
+    forget_older_masks(&place.paths).unwrap();
+    assert!(
+        own_old_bags.exists() && old.exists(),
+        "a newer mark: no sweep"
+    );
+    let mark = fs::read_to_string(cache_dir.join(SWEPT)).unwrap();
+    assert_eq!(mark, newer_mark, "the mark is never lowered");
+}
+
+#[test]
 fn nothing_to_sweep_is_no_error_and_links_are_removed_not_followed() {
     let empty = tempfile::tempdir().unwrap();
     let paths = Paths::new(

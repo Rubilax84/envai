@@ -294,8 +294,10 @@ personal ones), in this folder and its worktrees or everywhere with
 `--everywhere`. Codex sessions come from `~/.codex` only, and only when the
 calling Claude profile and the folder's Codex profile are the usual ones: envai
 reads no Codex login, so it cannot tell another Codex home's account. Secrets are masked before anything is cached or printed (tokens, keys, JWTs,
-passwords in URLs, values whose name says secret); when the masking learns a
-new form, the first search deletes every cache built before it, and
+passwords in URLs, webhook URLs, Authorization and cookie headers, password
+flags on a command line, values whose name says secret); when the masking learns a
+new form, the first search deletes every cache an older envai built (an older
+envai leaves a newer one's caches alone), and
 term bags are kept in envai's cache with owner-only permissions so repeated
 searches stay fast. On a Mac, `envai recall --get-model` downloads a 113 MB Core
 ML model once so `envai recall` reorders its top hits by meaning on the CPU, finding answers even when you ask in different words. Passage vectors

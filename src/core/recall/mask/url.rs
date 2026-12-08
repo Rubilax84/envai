@@ -1,9 +1,13 @@
-//! The password of a URL: `scheme://user:password@host` keeps the user and
-//! the host and loses the password.
+//! What a URL carries: the password of `scheme://user:password@host`,
+//! which keeps the user and the host, and the path of a webhook, which is
+//! its secret (`hooks.slack.com/services/T…/B…/…`).
 
-use super::{Found, MASKED};
+use super::{Found, MASKED, is_word_boundary, scan_while};
 
 const SCHEME_END: &str = "://";
+
+/// Where a webhook's secret path starts: everything after it is masked.
+const WEBHOOK_PREFIXES: &[&str] = &["hooks.slack.com/services/"];
 
 pub(super) fn try_userinfo(text: &str, i: usize, prev: Option<char>) -> Found {
     if !prev.is_some_and(|c| c.is_ascii_alphanumeric()) || !text[i..].starts_with(SCHEME_END) {
@@ -23,6 +27,21 @@ pub(super) fn try_userinfo(text: &str, i: usize, prev: Option<char>) -> Found {
         return None;
     }
     Some((format!("{SCHEME_END}{user}:{MASKED}@"), at + 1))
+}
+
+/// `hooks.slack.com/services/<path>`, the path masked.
+pub(super) fn try_webhook(text: &str, i: usize, prev: Option<char>) -> Found {
+    if !is_word_boundary(prev) {
+        return None;
+    }
+    let prefix = WEBHOOK_PREFIXES
+        .iter()
+        .find(|p| text[i..].starts_with(**p))?;
+    let start = i + prefix.len();
+    let end = scan_while(text, start, |b| {
+        b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'-')
+    });
+    (end > start).then(|| (format!("{prefix}{MASKED}"), end))
 }
 
 /// The authority ends at the path, the query, the fragment, or where the
