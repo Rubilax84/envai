@@ -1,7 +1,8 @@
 //! Secrets recognised by their own shape, wherever they stand: a provider's
-//! token prefix, an AWS access key id, a JWT, and the value after `Bearer`.
+//! token prefix (`ya29.` for a Google OAuth access token), an AWS access key
+//! id, a JWT, and the value after `Bearer`.
 
-use super::{Found, MASKED, MIN_TOKEN_LEN, is_token_char, is_word_boundary, scan_while};
+use super::{Found, MASKED, MIN_TOKEN_LEN, is_token_char, is_word_boundary, last_char, scan_while};
 
 const BEARER: &str = "bearer ";
 
@@ -24,6 +25,7 @@ const TOKEN_PREFIXES: &[&str] = &[
     "xoxb-",
     "xoxp-",
     "AIza",
+    "ya29.",
 ];
 
 /// Prefixes that also start ordinary identifiers (`hf_hub_download`,
@@ -38,24 +40,30 @@ const AWS_PREFIXES: &[&str] = &["AKIA", "ASIA"];
 const JWT_HEAD: &str = "eyJ";
 const JWT_PART_MIN: usize = 10;
 
-/// `Bearer <token>` in any case; the word is kept as written.
-pub(super) fn try_bearer(text: &str, i: usize, prev: Option<char>) -> Found {
+/// `Bearer <token>` in any case; the word is kept as written. A value that
+/// already holds a mask is passed over as it is: a shorter one around a
+/// secret masked by another matcher grows past `MIN_TOKEN_LEN` once
+/// masked, and would be masked again on a second pass.
+pub(super) fn try_bearer(text: &str, i: usize, before: &str) -> Found {
     let word = text.get(i..i + BEARER.len())?;
-    if !is_word_boundary(prev) || !word.eq_ignore_ascii_case(BEARER) {
+    if !is_word_boundary(before) || !word.eq_ignore_ascii_case(BEARER) {
         return None;
     }
     let val_start = i + BEARER.len();
     let val_end = scan_while(text, val_start, |b| {
         !b.is_ascii_whitespace() && b != b'"' && b != b'\'' && b != b'\\'
     });
+    if text[val_start..val_end].contains(MASKED) {
+        return Some((text[i..val_end].to_owned(), val_end));
+    }
     if val_end - val_start < MIN_TOKEN_LEN {
         return None;
     }
     Some((format!("{word}{MASKED}"), val_end))
 }
 
-pub(super) fn try_prefix_token(text: &str, i: usize, prev: Option<char>) -> Found {
-    if !is_word_boundary(prev) {
+pub(super) fn try_prefix_token(text: &str, i: usize, before: &str) -> Found {
+    if !is_word_boundary(before) {
         return None;
     }
     let rest = &text[i..];
@@ -89,8 +97,8 @@ fn plain_token(text: &str, body_start: usize) -> Found {
 /// `eyJ<header>.eyJ<payload>.<signature>`, all three parts masked. A JWT
 /// starts a run of its own characters: one inside a run (`x-eyJ…`) is not
 /// a token, and trying each would scan the run again from every `-`.
-pub(super) fn try_jwt(text: &str, i: usize, prev: Option<char>) -> Found {
-    if prev.is_some_and(|c| u8::try_from(c).is_ok_and(is_token_char)) {
+pub(super) fn try_jwt(text: &str, i: usize, before: &str) -> Found {
+    if last_char(before).is_some_and(|c| u8::try_from(c).is_ok_and(is_token_char)) {
         return None;
     }
     let header_end = jwt_part(text, i)?;

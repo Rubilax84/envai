@@ -18,8 +18,8 @@ const SCHEMES: &[&str] = &["basic", "bearer", "token"];
 const COOKIE_HEADERS: &[(&str, bool)] = &[("set-cookie", false), ("cookie", true)];
 
 /// `Authorization: <scheme> <credentials>`, the credentials masked.
-pub(super) fn try_authorization(text: &str, i: usize, prev: Option<char>) -> Found {
-    let scheme_start = header_value(text, i, prev, AUTHORIZATION)?;
+pub(super) fn try_authorization(text: &str, i: usize, before: &str) -> Found {
+    let scheme_start = header_value(text, i, before, AUTHORIZATION)?;
     let scheme_end = scan_capped(text, scheme_start, |b| b.is_ascii_alphabetic())?;
     let scheme = &text[scheme_start..scheme_end];
     if !SCHEMES
@@ -38,16 +38,14 @@ pub(super) fn try_authorization(text: &str, i: usize, prev: Option<char>) -> Fou
 
 /// `Cookie: a=1; b=2` and `Set-Cookie: a=1; Path=/`, the cookies' values
 /// masked.
-pub(super) fn try_cookie(text: &str, i: usize, prev: Option<char>) -> Found {
+pub(super) fn try_cookie(text: &str, i: usize, before: &str) -> Found {
     let (start, every_pair) = COOKIE_HEADERS
         .iter()
-        .find_map(|&(name, every)| Some((header_value(text, i, prev, name)?, every)))?;
+        .find_map(|&(name, every)| Some((header_value(text, i, before, name)?, every)))?;
     let bytes = text.as_bytes();
     let mut out = String::from(&text[i..start]);
     let mut pos = start;
-    let mut masked = false;
-    while let Some((value_end, hidden)) = mask_pair(text, pos, &mut out) {
-        masked |= hidden;
+    while let Some(value_end) = mask_pair(text, pos, &mut out) {
         pos = value_end;
         if !every_pair || bytes.get(pos) != Some(&b';') {
             break;
@@ -56,13 +54,16 @@ pub(super) fn try_cookie(text: &str, i: usize, prev: Option<char>) -> Found {
         out.push_str(&text[pos..next]);
         pos = next;
     }
-    masked.then_some((out, pos))
+    // A header whose values are masked already is passed over all the
+    // same: declined, what its pairs hold would be read by the other
+    // matchers on a second pass, and masked there.
+    (pos > start).then_some((out, pos))
 }
 
 /// Writes the `name=value` pair at `pos` to `out`, its value masked, and
-/// says where it ends and whether anything was hidden; none, writing
-/// nothing, when no pair starts there or its name runs past the cap.
-fn mask_pair(text: &str, pos: usize, out: &mut String) -> Option<(usize, bool)> {
+/// says where it ends; none, writing nothing, when no pair starts there or
+/// its name runs past the cap.
+fn mask_pair(text: &str, pos: usize, out: &mut String) -> Option<usize> {
     let name_end = scan_capped(text, pos, |b| {
         !matches!(b, b'=' | b';') && is_credential_char(b)
     })?;
@@ -75,13 +76,13 @@ fn mask_pair(text: &str, pos: usize, out: &mut String) -> Option<(usize, bool)> 
     let hidden = !value.is_empty() && !masked_at(text, value_start);
     out.push_str(&text[pos..value_start]);
     out.push_str(if hidden { MASKED } else { value });
-    Some((value_end, hidden))
+    Some(value_end)
 }
 
 /// Where the value of header `name` (lower case) starts, past its colon,
 /// the blanks after it and the quote that opens a JSON value.
-fn header_value(text: &str, i: usize, prev: Option<char>, name: &str) -> Option<usize> {
-    if !is_word_boundary(prev) {
+fn header_value(text: &str, i: usize, before: &str, name: &str) -> Option<usize> {
+    if !is_word_boundary(before) {
         return None;
     }
     let bytes = text.as_bytes();
