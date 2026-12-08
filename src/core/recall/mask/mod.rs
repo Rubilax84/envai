@@ -2,27 +2,32 @@
 //! linear-time scanning, one kind of secret per module: PEM private key
 //! blocks (`pem`), known token shapes and Bearer values (`tokens`), what a
 //! URL carries (`url`), credentials and cookies in HTTP headers
-//! (`headers`), a secret passed on a command line (`flags`), and values
-//! whose key names a secret (`key_value`).
+//! (`headers`), a secret passed on a command line (`flags`, `switches`),
+//! the password of a connection string (`connection`), and values whose
+//! key names a secret (`key_value`).
 //!
 //! Linear time is kept by every matcher: what it scans at a position is
 //! either consumed when it matches or bounded by a constant (a name by
 //! `MAX_NAME_LEN`), so text built to fail at every position costs no more
 //! than any other.
 
+mod block;
+mod connection;
 mod flags;
 mod headers;
 mod key_value;
 mod pem;
 mod quote;
+mod reference;
 mod shape;
+mod switches;
 mod tokens;
 mod url;
 
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older
 /// version are deleted (`stale`), since they may hold what it let through.
-pub const MASK_VERSION: u32 = 3;
+pub const MASK_VERSION: u32 = 4;
 
 /// A token body shorter than this is left alone: too short to be a secret
 /// and too likely to be an ordinary word.
@@ -35,8 +40,11 @@ const MAX_NAME_LEN: usize = 64;
 /// What one matcher found at a position: the text to emit and where to go on.
 type Found = Option<(String, usize)>;
 
-/// A matcher reads the text at a position, given the character before it.
-type Matcher = fn(&str, usize, Option<char>) -> Found;
+/// A matcher reads the text at a position, given what was written before
+/// it. What it reads behind is that output, never the text: a second pass
+/// reads behind each position exactly what the first wrote there, which
+/// is what keeps masking twice from changing anything.
+type Matcher = fn(&str, usize, &str) -> Found;
 
 /// Tried in order at every position; the first to match wins.
 const MATCHERS: &[Matcher] = &[
@@ -48,7 +56,8 @@ const MATCHERS: &[Matcher] = &[
     headers::try_authorization,
     headers::try_cookie,
     flags::try_long_flag,
-    flags::try_password_switch,
+    switches::try_switch,
+    connection::try_pwd,
     key_value::try_key_value,
 ];
 
@@ -69,8 +78,7 @@ fn mask_inline(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
     while i < text.len() {
-        let prev = text[..i].chars().next_back();
-        if let Some((emit, next)) = MATCHERS.iter().find_map(|matcher| matcher(text, i, prev)) {
+        if let Some((emit, next)) = MATCHERS.iter().find_map(|matcher| matcher(text, i, &out)) {
             out.push_str(&emit);
             i = next;
             continue;
@@ -82,8 +90,12 @@ fn mask_inline(text: &str) -> String {
     out
 }
 
-fn is_word_boundary(prev: Option<char>) -> bool {
-    prev.is_none_or(|c| !c.is_ascii_alphanumeric() && c != '_')
+fn last_char(before: &str) -> Option<char> {
+    before.chars().next_back()
+}
+
+fn is_word_boundary(before: &str) -> bool {
+    last_char(before).is_none_or(|c| !c.is_ascii_alphanumeric() && c != '_')
 }
 
 fn is_token_char(b: u8) -> bool {
@@ -116,6 +128,15 @@ fn scan_capped(text: &str, pos: usize, pred: impl Fn(u8) -> bool) -> Option<usiz
 /// is not masked again, so masking twice changes nothing.
 fn masked_at(text: &str, pos: usize) -> bool {
     text[pos..].starts_with(MASKED)
+}
+
+/// The mask at `pos`, kept, after the text from `from`. A matcher whose
+/// value is masked already passes over it as it did when it masked it:
+/// declined, what the first pass consumed would be read by the other
+/// matchers on the second.
+fn keep_masked(text: &str, from: usize, pos: usize) -> Found {
+    let end = pos + MASKED.len();
+    masked_at(text, pos).then(|| (text[from..end].to_owned(), end))
 }
 
 /// Past the spaces and tabs at `pos`.

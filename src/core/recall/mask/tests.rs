@@ -1,9 +1,14 @@
 use super::*;
 
 mod commands;
+mod connection;
+mod forms;
 mod headers;
+mod idempotent;
 mod key_value;
 mod linear;
+mod readable;
+mod switches;
 
 const TAIL: &str = "0123456789abcdef";
 

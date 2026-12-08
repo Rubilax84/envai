@@ -26,6 +26,13 @@ fn masks_a_megabyte_built_to_fail_everywhere_in_linear_time() {
         "Authorization: Basic",
         "a://",
         "token = a(",
+        " curl -u a:",
+        " -a x",
+        "Server=;PWD=a",
+        "type token = a(",
+        "password: |\n",
+        "password=${a:-",
+        "-----BEGIN PGP PRIVATE KEY",
     ] {
         let mut text = String::new();
         if unit.starts_with("-----END") {

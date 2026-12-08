@@ -126,3 +126,25 @@ fn leaves_prose_code_and_names_that_only_start_with_a_secret_word() {
         "a name at the cap is one"
     );
 }
+
+#[test]
+fn a_key_inside_a_quoted_prompt_has_no_value() {
+    for plain in [
+        r#"getpass("Passphrase: ")"#,
+        r#"input('Password: ')"#,
+        r#"{"command": "read -p \"Password: \" pw"}"#,
+        r#"prompt("Token:"); x"#,
+    ] {
+        assert_eq!(mask(plain), plain);
+    }
+}
+
+#[test]
+fn masks_a_quoted_value_after_a_key_inside_a_string_of_another_quote() {
+    for (line, shown) in [
+        (r#"'password: "abc"'"#, r#"'password: "[masked]"'"#),
+        (r#""DB_PASSWORD=\"abc\"""#, r#""DB_PASSWORD=\"[masked]\"""#),
+    ] {
+        assert_eq!(mask(line), shown, "{line}");
+    }
+}

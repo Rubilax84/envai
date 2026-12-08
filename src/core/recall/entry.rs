@@ -190,3 +190,28 @@ pub(super) fn cut_bytes(text: &str, limit: usize) -> &str {
     }
     &text[..end]
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::input_text;
+
+    #[test]
+    fn shows_fields_named_for_a_tables_key_and_hides_a_secrets() {
+        let input = json!({
+            "sort_key": "created_at",
+            "primaryKey": "id",
+            "cache_key": "users",
+            "foreign_key": "org_id",
+            "partition_key": "tenant",
+            "key_path": "a.b",
+            "api_key": "two words",
+        });
+        assert_eq!(
+            input_text(&input),
+            "api_key: [masked]\ncache_key: users\nforeign_key: org_id\nkey_path: a.b\n\
+             partition_key: tenant\nprimaryKey: id\nsort_key: created_at"
+        );
+    }
+}

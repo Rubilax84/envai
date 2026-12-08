@@ -5,10 +5,13 @@ use super::MASKED;
 
 const BEGIN: &str = "-----BEGIN ";
 const END: &str = "-----END ";
-const PRIVATE: &str = "PRIVATE KEY-----";
+/// How a private key's label ends: `-----BEGIN RSA PRIVATE KEY-----`, and
+/// OpenPGP's armour, `-----BEGIN PGP PRIVATE KEY BLOCK-----`.
+const PRIVATE_LABELS: &[&str] = &["PRIVATE KEY", "PRIVATE KEY BLOCK"];
+const DASHES: &str = "-----";
 
 /// A PEM label line is short (`-----BEGIN ENCRYPTED PRIVATE KEY-----`):
-/// `PRIVATE KEY-----` is looked for this far past `BEGIN` or `END` only, so
+/// a private label is looked for this far past `BEGIN` or `END` only, so
 /// a line of thousands of markers is not read again from each.
 const LABEL_MAX: usize = 64;
 
@@ -46,17 +49,22 @@ fn find_pem_end(after_header: &str) -> Option<usize> {
     None
 }
 
-/// Where `PRIVATE KEY-----` ends on the marker line `line` starts, when it
-/// is there within `LABEL_MAX` bytes.
+/// Where a private key's label ends on the marker line `line` starts
+/// (`-----BEGIN ` or `-----END `), when its label is one: capitals, digits
+/// and spaces ending in a private label, within `LABEL_MAX` bytes. Text
+/// that only holds one further on (`-----BEGIN x=[masked] PRIVATE
+/// KEY-----`) is no label: masking it would depend on what an earlier pass
+/// shortened.
 fn private_label_end(line: &str) -> Option<usize> {
     let bytes = line.as_bytes();
-    let label = &bytes[..bytes.len().min(LABEL_MAX)];
-    let label = &label[..label
-        .iter()
-        .position(|&b| b == b'\n')
-        .unwrap_or(label.len())];
-    let at = label
-        .windows(PRIVATE.len())
-        .position(|window| window == PRIVATE.as_bytes())?;
-    Some(at + PRIVATE.len())
+    let label_start = bytes.iter().position(|&b| b == b' ')? + 1;
+    let limit = bytes.len().min(label_start + LABEL_MAX);
+    let label_end = label_start
+        + bytes[label_start..limit]
+            .iter()
+            .take_while(|&&b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b' ')
+            .count();
+    let label = &line[label_start..label_end];
+    let private = PRIVATE_LABELS.iter().any(|name| label.ends_with(name));
+    (private && line[label_end..].starts_with(DASHES)).then_some(label_end + DASHES.len())
 }
