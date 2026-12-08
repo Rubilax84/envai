@@ -41,8 +41,8 @@ pub(crate) fn in_scope(
         claude: profiles,
         codex: codex_homes,
     } = homes_in_scope(app, registry, claude_config_dir);
-    let mut found = recall::transcripts_in_scope(&profiles, cwd, everywhere);
     let cache_dir = paths.recall_cache_dir();
+    let mut found = recall::transcripts_in_scope(&profiles, cwd, everywhere, &cache_dir);
     found.extend(recall::rollouts_in_scope(
         &codex_homes,
         cwd,

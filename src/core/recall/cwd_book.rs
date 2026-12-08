@@ -1,8 +1,8 @@
-//! Remembers the folder each Codex rollout ran in, so folder scope parses a
-//! rollout's first line (about 19 KB of `session_meta`) once, not on every
-//! call. One file beside the recall cache, private like it (0700 directory,
-//! 0600 file), each entry valid while the rollout's length and mtime are
-//! the ones recorded: the same invalidation as the term cache.
+//! Remembers the folder each Claude transcript or Codex rollout ran in, so
+//! folder scope reads a file's first lines once, not on every call. One file
+//! per agent beside the recall cache, private like it (0700 directory, 0600
+//! file), each entry valid while the file's length and mtime are the ones
+//! recorded: the same invalidation as the term cache.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -13,7 +13,10 @@ use serde::{Deserialize, Serialize};
 use super::cache::Stamp;
 use crate::core::fsutil;
 
-const FILE_NAME: &str = "codex-cwds-v1.json";
+/// Codex rollouts' book.
+pub const CODEX_BOOK: &str = "codex-cwds-v1.json";
+/// Claude transcripts' book.
+pub const CLAUDE_BOOK: &str = "claude-cwds-v1.json";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Known {
@@ -39,9 +42,9 @@ pub struct CwdBook {
 }
 
 impl CwdBook {
-    /// The book kept in `cache_dir`; an empty path keeps nothing.
-    pub fn open(cache_dir: &Path) -> Self {
-        let file = (!cache_dir.as_os_str().is_empty()).then(|| cache_dir.join(FILE_NAME));
+    /// The book `name` kept in `cache_dir`; an empty path keeps nothing.
+    pub fn open(cache_dir: &Path, name: &str) -> Self {
+        let file = (!cache_dir.as_os_str().is_empty()).then(|| cache_dir.join(name));
         let known = file
             .as_ref()
             .and_then(|file| fs::read(file).ok())
@@ -111,7 +114,7 @@ mod tests {
     };
 
     fn look(dir: &Path, path: &str, stamp: Stamp, reads: &Cell<usize>) -> Option<PathBuf> {
-        let mut book = CwdBook::open(dir);
+        let mut book = CwdBook::open(dir, CODEX_BOOK);
         let cwd = book.cwd(Path::new(path), stamp, |_| {
             reads.set(reads.get() + 1);
             Some(PathBuf::from("/w/app"))
@@ -158,7 +161,7 @@ mod tests {
         let cache = dir.path().join("recall");
         let reads = Cell::new(0);
         look(&cache, "/r/a.jsonl", STAMP, &reads);
-        let file = cache.join(FILE_NAME);
+        let file = cache.join(CODEX_BOOK);
         let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&cache), 0o700);
         assert_eq!(mode(&file), 0o600);
@@ -168,14 +171,14 @@ mod tests {
             serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
         assert_eq!(kept.keys().collect::<Vec<_>>(), [Path::new("/r/b.jsonl")]);
 
-        let mut book = CwdBook::open(&cache);
+        let mut book = CwdBook::open(&cache, CODEX_BOOK);
         assert_eq!(book.cwd(Path::new("/r/none.jsonl"), STAMP, |_| None), None);
         book.save();
-        let mut book = CwdBook::open(&cache);
+        let mut book = CwdBook::open(&cache, CODEX_BOOK);
         let cwd = book.cwd(Path::new("/r/none.jsonl"), STAMP, |_| panic!("re-read"));
         assert_eq!(cwd, None, "a rollout with no folder is remembered too");
 
-        let mut book = CwdBook::open(Path::new(""));
+        let mut book = CwdBook::open(Path::new(""), CODEX_BOOK);
         book.cwd(Path::new("/r/a.jsonl"), STAMP, |_| None);
         book.save();
     }

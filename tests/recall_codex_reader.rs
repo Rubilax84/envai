@@ -32,7 +32,7 @@ fn has_word(bag: &Bag, word: &str) -> bool {
 }
 
 #[test]
-fn messages_calls_and_outputs_become_entries_in_order() {
+fn messages_and_calls_become_entries_in_order_without_their_outputs() {
     let entries = read(&[
         message("user", "input_text", "how do we rotate the logs"),
         message("assistant", "output_text", "with logrotate weekly"),
@@ -51,24 +51,19 @@ fn messages_calls_and_outputs_become_entries_in_order() {
             "output": [{ "type": "input_text", "text": "4.0K total" }] })),
     ]);
     let kinds: Vec<&str> = entries.iter().map(|e| e.kind.label()).collect();
-    assert_eq!(kinds, ["user", "assistant", "shell", "exec"]);
+    assert_eq!(kinds, ["user", "assistant", "shell"]);
     assert_eq!(
         entries.iter().map(|e| e.number).collect::<Vec<_>>(),
-        [1, 2, 3, 4]
+        [1, 2, 3]
     );
     assert_eq!(entries[0].time, "2026-12-05 10:00");
-    assert!(entries[2].text.contains("ls /var/log") && entries[2].text.contains("=> syslog"));
-    assert!(entries[3].text.contains("du -sh") && entries[3].text.contains("=> 4.0K total"));
+    assert_eq!(entries[2].text, "command: ls /var/log");
     let shell = entries[2].bag();
     assert!(
         shell.count(term("command")) > 0,
-        "a shell call is weighed by its command line"
+        "a shell call is weighed by its command"
     );
-    assert!(
-        has_word(&shell, "auth"),
-        "the output is indexed on the call"
-    );
-    assert!(has_word(&entries[3].bag(), "total"));
+    assert!(!has_word(&shell, "auth"), "an output is never indexed");
 }
 
 #[test]
@@ -157,34 +152,25 @@ fn recall_self_calls_and_their_outputs_are_dropped() {
             "output": { "content": "notes match", "success": true } })),
     ]);
     assert_eq!(entries.len(), 1);
-    assert!(entries[0].text.contains("grep recall notes.txt"));
-    assert!(entries[0].text.contains("=> notes match"));
+    assert_eq!(entries[0].text, "command: grep recall notes.txt");
 }
 
 #[test]
-fn a_non_shell_call_is_weighed_by_its_arguments_and_odd_outputs_still_show() {
+fn a_call_whose_arguments_are_no_json_or_name_nothing_is_no_entry() {
     let entries = read(&[
         item(
             json!({ "type": "function_call", "name": "apply_patch", "call_id": "p1",
             "arguments": "{\"patch\":\"quartzpatch\"}" }),
         ),
-        item(json!({ "type": "function_call_output", "call_id": "p1", "output": { "exit": 0 } })),
+        item(
+            json!({ "type": "function_call_output", "call_id": "p1", "output": "[main 1a2b3c4] x" }),
+        ),
         item(
             json!({ "type": "function_call", "name": "shell", "call_id": "p2", "arguments": "not json" }),
         ),
         item(json!({ "type": "function_call_output", "call_id": "p2", "output": 7 })),
     ]);
-    assert_eq!(entries.len(), 2);
-    assert!(has_word(&entries[0].bag(), "quartzpatch"));
-    assert!(entries[0].text.contains("=> {\"exit\":0}"));
-    assert!(
-        has_word(&entries[1].bag(), "json"),
-        "unparsable arguments are indexed as they are"
-    );
-    assert!(
-        entries[1].text.ends_with("=> "),
-        "a number output shows as nothing"
-    );
+    assert!(entries.is_empty(), "{entries:?}");
 }
 
 #[test]
@@ -215,7 +201,9 @@ fn every_codex_text_is_masked_before_it_is_kept_or_indexed() {
         item(json!({ "type": "custom_tool_call_output", "call_id": "s2",
             "output": [{ "type": "input_text", "text": format!("api_key: {secret}") }] })),
     ]);
-    assert_eq!(entries.len(), 4);
+    assert_eq!(entries.len(), 3, "the custom call keeps nothing");
+    assert!(entries[0].text.contains("[masked]") && entries[1].text.contains("[masked]"));
+    assert_eq!(entries[2].text, "command: curl …", "no value past a flag");
     for entry in &entries {
         assert!(
             !entry.text.contains(secret),
@@ -223,7 +211,6 @@ fn every_codex_text_is_masked_before_it_is_kept_or_indexed() {
             entry.kind.label()
         );
         assert!(!entry.text.contains("hunter2pass"));
-        assert!(entry.text.contains("[masked]"), "{}", entry.kind.label());
         let bag = entry.bag();
         assert!(!has_word(&bag, "0123456789abcdef9999"));
         assert!(!has_word(&bag, "hunter2pass"));

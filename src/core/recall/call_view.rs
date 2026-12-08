@@ -1,0 +1,164 @@
+//! What recall keeps of a tool call, for every transcript format: what names
+//! it, never what it carried. A shell call is its description, or its program
+//! and first words; a patch is the files it touched; any other call is the
+//! fields named in `KEPT_FIELDS`. Bodies (a command's script, an edit's old
+//! and new text, a file written, a prompt, a query) are never kept, so they
+//! are never indexed, cached, embedded or printed, whatever they hold.
+
+use serde_json::Value;
+
+use super::entry::cut_bytes;
+use super::shell_view;
+
+/// What a call was given: its JSON fields, or the raw text of a custom tool.
+pub(super) enum CallInput<'a> {
+    Fields(&'a Value),
+    Text(&'a str),
+}
+
+/// The fields that say which file, which pattern or which step: in this order.
+const KEPT_FIELDS: &[&str] = &[
+    "description",
+    "file_path",
+    "notebook_path",
+    "path",
+    "pattern",
+    "glob",
+    "url",
+    "subagent_type",
+    "skill",
+];
+const FIELD_BYTES: usize = 200;
+const SHELL_TOOLS: &[&str] = &[
+    "Bash",
+    "shell",
+    "shell_command",
+    "exec_command",
+    "container.exec",
+    "local_shell",
+];
+const PATCH_TOOL: &str = "apply_patch";
+const PATCH_INPUT: &str = "input";
+/// The lines of a patch that name a file, and the field each is shown as.
+const PATCH_FILES: &[(&str, &str)] = &[
+    ("*** Add File: ", "added"),
+    ("*** Update File: ", "updated"),
+    ("*** Delete File: ", "deleted"),
+    ("*** Move to: ", "moved_to"),
+];
+
+/// The `name: value` lines recall keeps of a call; empty when it keeps nothing.
+pub(super) fn kept(tool: &str, input: CallInput) -> String {
+    match input {
+        CallInput::Text(body) if tool == PATCH_TOOL => patch_files(body),
+        CallInput::Text(_) => String::new(),
+        CallInput::Fields(fields) if SHELL_TOOLS.contains(&tool) => shell(fields),
+        CallInput::Fields(fields) if tool == PATCH_TOOL => fields[PATCH_INPUT]
+            .as_str()
+            .map(patch_files)
+            .unwrap_or_default(),
+        CallInput::Fields(fields) => named_fields(fields),
+    }
+}
+
+fn shell(fields: &Value) -> String {
+    match fields["description"].as_str().map(str::trim) {
+        Some(description) if !description.is_empty() => line("description", description),
+        _ => match shell_view::short(&shell_view::command(fields)) {
+            short if short.is_empty() => String::new(),
+            short => line("command", &short),
+        },
+    }
+}
+
+fn named_fields(fields: &Value) -> String {
+    KEPT_FIELDS
+        .iter()
+        .filter_map(|&name| {
+            let value = fields.get(name)?.as_str()?.trim();
+            (!value.is_empty()).then(|| line(name, value))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn patch_files(body: &str) -> String {
+    body.lines()
+        .filter_map(|text| {
+            PATCH_FILES.iter().find_map(|&(head, name)| {
+                let path = text.strip_prefix(head)?.trim();
+                (!path.is_empty()).then(|| line(name, path))
+            })
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn line(name: &str, value: &str) -> String {
+    format!("{name}: {}", cut_bytes(value, FIELD_BYTES))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::CallInput::{Fields, Text};
+    use super::*;
+
+    #[test]
+    fn a_shell_call_is_its_description_or_its_short_command() {
+        let described =
+            json!({ "description": "Run the tests", "command": "cargo test body_word" });
+        assert_eq!(
+            kept("Bash", Fields(&described)),
+            "description: Run the tests"
+        );
+        let bare = json!({ "description": "  ", "command": "cargo test --all one two" });
+        assert_eq!(kept("Bash", Fields(&bare)), "command: cargo test …");
+        let codex = json!({ "command": ["bash", "-lc", "rg lease src"] });
+        assert_eq!(kept("shell", Fields(&codex)), "command: rg lease src");
+        assert_eq!(kept("exec_command", Fields(&json!({}))), "");
+    }
+
+    #[test]
+    fn other_calls_keep_only_the_fields_that_name_them() {
+        let edit = json!({
+            "file_path": "/Users/someone/app/a.rs",
+            "old_string": "old body",
+            "new_string": "new body",
+            "content": "file body",
+            "prompt": "a brief",
+            "query": "select 1",
+            "pattern": "",
+            "path": 7,
+        });
+        assert_eq!(
+            kept("Edit", Fields(&edit)),
+            "file_path: /Users/someone/app/a.rs"
+        );
+        let task =
+            json!({ "subagent_type": "Explore", "description": "find it", "prompt": "body" });
+        assert_eq!(
+            kept("Task", Fields(&task)),
+            "description: find it\nsubagent_type: Explore"
+        );
+        assert_eq!(kept("TodoWrite", Fields(&json!({ "todos": [] }))), "");
+        let long = json!({ "path": "p".repeat(300) });
+        assert_eq!(
+            kept("Read", Fields(&long)).len(),
+            "path: ".len() + FIELD_BYTES
+        );
+    }
+
+    #[test]
+    fn a_patch_is_the_files_it_touches() {
+        let patch = "*** Begin Patch\n*** Update File: src/a.rs\n@@\n-old body\n+new body\n\
+                     *** Add File: src/b.rs\n+added body\n*** Delete File: src/c.rs\n\
+                     *** Move to: src/d.rs\n*** Add File: \n*** End Patch";
+        let files = "updated: src/a.rs\nadded: src/b.rs\ndeleted: src/c.rs\nmoved_to: src/d.rs";
+        assert_eq!(kept(PATCH_TOOL, Text(patch)), files);
+        assert_eq!(kept(PATCH_TOOL, Fields(&json!({ "input": patch }))), files);
+        assert_eq!(kept(PATCH_TOOL, Fields(&json!({ "input": 1 }))), "");
+        assert_eq!(kept("custom", Text("custom body")), "");
+    }
+}

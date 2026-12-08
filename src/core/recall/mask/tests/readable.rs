@@ -1,6 +1,7 @@
 //! What a secret's name holds that is not a secret, and stays readable.
 
-use crate::core::recall::mask::{mask, names_secret};
+use crate::core::recall::mask::key_value::names_secret;
+use crate::core::recall::mask::mask;
 
 #[test]
 fn keeps_a_shell_reference_and_masks_only_a_default_in_it() {
@@ -63,6 +64,7 @@ fn a_key_named_for_a_field_or_a_table_holds_no_secret() {
         "session_key",
         "auth_token",
         "token_auth",
+        "SECRET_KEY_BASE",
     ] {
         assert!(names_secret(name), "{name}");
     }

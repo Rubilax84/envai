@@ -11,7 +11,6 @@ const COVERAGE_POWER: f32 = 1.0;
 pub const WEIGHT_USER: u16 = 4;
 pub const WEIGHT_ASSISTANT: u16 = 3;
 pub const WEIGHT_TOOL_INPUT: u16 = 2;
-pub const WEIGHT_TOOL_RESULT: u16 = 1;
 
 /// A word as a 32-bit FNV-1a hash.
 pub type Term = u32;
@@ -136,15 +135,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn user_entry_outranks_tool_result_with_same_words() {
+    fn user_entry_outranks_tool_call_with_same_words() {
         let user = Bag::from_weighted(&[("deploy migration timeout", WEIGHT_USER)]);
-        let result = Bag::from_weighted(&[("deploy migration timeout", WEIGHT_TOOL_RESULT)]);
+        let result = Bag::from_weighted(&[("deploy migration timeout", WEIGHT_TOOL_INPUT)]);
         let filler = Bag::from_weighted(&[("unrelated other text", WEIGHT_ASSISTANT)]);
         let q = query_terms("migration");
         let s = scores(&q, &[&result, &user, &filler]);
         assert!(
             s[1] > s[0],
-            "user ({}) must outrank tool result ({})",
+            "user ({}) must outrank a tool call ({})",
             s[1],
             s[0]
         );

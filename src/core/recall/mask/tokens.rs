@@ -1,32 +1,12 @@
 //! Secrets recognised by their own shape, wherever they stand: a provider's
-//! token prefix (`ya29.` for a Google OAuth access token), an AWS access key
-//! id, a JWT, and the value after `Bearer`.
+//! token prefix (`prefixes`), an AWS access key id, a JWT, and the value
+//! after `Bearer` unless it is a shell reference (`Bearer $TOKEN`).
 
+use super::prefixes::PREFIXES;
+use super::reference::stands_for_value;
 use super::{Found, MASKED, MIN_TOKEN_LEN, is_token_char, is_word_boundary, last_char, scan_while};
 
 const BEARER: &str = "bearer ";
-
-/// Order matters: `sk-ant-` must be checked before `sk-`.
-const TOKEN_PREFIXES: &[&str] = &[
-    "sk-ant-",
-    "sk-",
-    "sk_live_",
-    "sk_test_",
-    "rk_live_",
-    "rk_test_",
-    "ghp_",
-    "gho_",
-    "ghu_",
-    "ghs_",
-    "ghr_",
-    "github_pat_",
-    "glpat-",
-    "xoxa-",
-    "xoxb-",
-    "xoxp-",
-    "AIza",
-    "ya29.",
-];
 
 /// Prefixes that also start ordinary identifiers (`hf_hub_download`,
 /// `npm_config_cache`): their tokens are letters and digits only, with at
@@ -53,7 +33,7 @@ pub(super) fn try_bearer(text: &str, i: usize, before: &str) -> Found {
     let val_end = scan_while(text, val_start, |b| {
         !b.is_ascii_whitespace() && b != b'"' && b != b'\'' && b != b'\\'
     });
-    if text[val_start..val_end].contains(MASKED) {
+    if text[val_start..val_end].contains(MASKED) || stands_for_value(text, val_start, val_end) {
         return Some((text[i..val_end].to_owned(), val_end));
     }
     if val_end - val_start < MIN_TOKEN_LEN {
@@ -63,7 +43,10 @@ pub(super) fn try_bearer(text: &str, i: usize, before: &str) -> Found {
 }
 
 pub(super) fn try_prefix_token(text: &str, i: usize, before: &str) -> Found {
-    if !is_word_boundary(before) {
+    // Every prefix starts with a letter: the one byte compared first keeps
+    // the table's scan off every other position.
+    let first = *text.as_bytes().get(i)?;
+    if !first.is_ascii_alphabetic() || !is_word_boundary(before) {
         return None;
     }
     let rest = &text[i..];
@@ -77,10 +60,17 @@ pub(super) fn try_prefix_token(text: &str, i: usize, before: &str) -> Found {
     if let Some(prefix) = PLAIN_PREFIXES.iter().find(|p| rest.starts_with(**p)) {
         return plain_token(text, i + prefix.len());
     }
-    let prefix = TOKEN_PREFIXES.iter().find(|p| rest.starts_with(**p))?;
+    let &(prefix, min, body) = PREFIXES
+        .iter()
+        .find(|(p, ..)| p.as_bytes()[0] == first && rest.starts_with(p))?;
     let body_start = i + prefix.len();
-    let body_end = scan_while(text, body_start, is_token_char);
-    (body_end - body_start >= MIN_TOKEN_LEN).then(|| (MASKED.to_owned(), body_end))
+    let body_end = scan_while(text, body_start, |b| body.holds(b));
+    let ends_clean = !body.ends_clean()
+        || text
+            .as_bytes()
+            .get(body_end)
+            .is_none_or(|&b| !is_token_char(b));
+    (body_end - body_start >= min && ends_clean).then(|| (MASKED.to_owned(), body_end))
 }
 
 fn plain_token(text: &str, body_start: usize) -> Found {

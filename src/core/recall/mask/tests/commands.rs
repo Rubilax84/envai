@@ -37,37 +37,24 @@ fn leaves_long_flags_that_only_start_with_a_secret_word_or_lack_a_value() {
     }
 }
 
+/// A switch that says secret only to one program has no rule of its own:
+/// a random password after it is masked by the backstop, a word is not.
 #[test]
-fn masks_the_password_switch_of_a_login_and_of_mysql() {
+fn a_random_password_after_any_switch_is_masked_by_the_backstop() {
     for (line, shown) in [
         (
-            "docker login -p hunter2xyz registry.example.com",
-            "docker login -p [masked] registry.example.com",
+            "docker login -u x -p S3cr3t!Pa55w0rd registry.example.com",
+            "docker login -u x -p [masked] registry.example.com",
         ),
         (
-            "docker login -u x -p hunter2xyz",
-            "docker login -u x -p [masked]",
+            "mysql -uroot -pS3cr3t!Pa55w0rd app",
+            "mysql -uroot [masked] app",
         ),
         (
-            "sudo podman login -p 'a b'",
-            "sudo podman login -p '[masked]'",
+            "curl -u alice:S3cr3t!Pa55w0rd https://x",
+            "curl -u alice:[masked] https://x",
         ),
-        (
-            "cd x && docker login -p pw",
-            "cd x && docker login -p [masked]",
-        ),
-        (
-            "mysql -uroot -phunter2xyz app",
-            "mysql -uroot -p[masked] app",
-        ),
-        (
-            "/usr/bin/mysqldump -pS3cr3t db",
-            "/usr/bin/mysqldump -p[masked] db",
-        ),
-        (
-            r#"{"command": "mysql -ppw"}"#,
-            r#"{"command": "mysql -p[masked]"}"#,
-        ),
+        ("docker login -p hunter2xyz", "docker login -p hunter2xyz"),
     ] {
         assert_eq!(mask(line), shown, "{line}");
     }

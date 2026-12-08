@@ -69,11 +69,17 @@ fn folder_scope_follows_the_session_cwd_and_everywhere_takes_all() {
     let codex = world.home.join(".codex");
     let inside = write_rollout(&world, ".codex", "aaaa0001", &app, "x");
     let below = write_rollout(&world, ".codex", "aaaa0002", &app.join("src/deep"), "x");
-    let worktree = write_rollout(
+    let wt_dir = world.home.join("work/app-wt1");
+    world.write(
+        "work/app/.git/worktrees/wt1/gitdir",
+        &format!("{}\n", wt_dir.join(".git").display()),
+    );
+    let worktree = write_rollout(&world, ".codex", "aaaa0003", &wt_dir, "x");
+    let sibling = write_rollout(
         &world,
         ".codex",
-        "aaaa0003",
-        &world.home.join("work/app-wt1"),
+        "aaaa0006",
+        &world.home.join("work/app-other"),
         "x",
     );
     let other = write_rollout(
@@ -94,6 +100,7 @@ fn folder_scope_follows_the_session_cwd_and_everywhere_takes_all() {
         (&worktree, 3),
         (&other, 4),
         (&no_meta, 5),
+        (&sibling, 6),
     ] {
         age(path, minutes);
     }
@@ -118,7 +125,7 @@ fn folder_scope_follows_the_session_cwd_and_everywhere_takes_all() {
     let all = rollouts_in_scope(&[codex], &app, true, Path::new(""));
     assert_eq!(
         all.len(),
-        5,
+        6,
         "everywhere reads no session_meta and takes every rollout"
     );
 }

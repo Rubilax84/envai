@@ -1,17 +1,19 @@
 //! The searchable entry every transcript format yields, and the one way to
-//! build it: `EntryLog` masks every text it is given before keeping it, so no
-//! reader can index, cache, embed or print an unmasked line.
+//! build it. `EntryLog` keeps of a tool call only what `call_view` names and
+//! of its output only git's commit bracket, and masks every text before
+//! keeping it, so no reader can index, cache, embed or print a call's body,
+//! a tool's output or an unmasked line.
 
 use std::collections::HashMap;
 
-use serde_json::Value;
-
-use super::bm25::{Bag, WEIGHT_ASSISTANT, WEIGHT_TOOL_INPUT, WEIGHT_TOOL_RESULT, WEIGHT_USER};
-use super::mask::{MASKED, mask, names_secret};
+use super::bm25::{Bag, WEIGHT_ASSISTANT, WEIGHT_TOOL_INPUT, WEIGHT_USER};
+use super::call_view::{self, CallInput};
+use super::git_line::commit_marks;
+use super::mask::mask;
 
 const TEXT_INDEX_BYTES: usize = 16 * 1024;
-pub(super) const TOOL_INPUT_INDEX_BYTES: usize = 1024;
-const TOOL_RESULT_INDEX_BYTES: usize = 2048;
+const TOOL_INPUT_INDEX_BYTES: usize = 1024;
+/// Between a call and the commit brackets kept of its output; never indexed.
 pub(super) const RESULT_MARK: &str = "\n=> ";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,8 +40,6 @@ pub struct Entry {
     pub kind: EntryKind,
     /// Masked verbatim text for `--show` and snippet extraction.
     pub text: String,
-    indexed_input: Option<String>,
-    indexed_result: Option<String>,
 }
 
 impl Entry {
@@ -51,16 +51,10 @@ impl Entry {
             EntryKind::Assistant => {
                 Bag::from_weighted(&[(cut_bytes(&self.text, TEXT_INDEX_BYTES), WEIGHT_ASSISTANT)])
             }
-            EntryKind::Tool(_) => Bag::from_weighted(&[
-                (
-                    self.indexed_input.as_deref().unwrap_or_default(),
-                    WEIGHT_TOOL_INPUT,
-                ),
-                (
-                    self.indexed_result.as_deref().unwrap_or_default(),
-                    WEIGHT_TOOL_RESULT,
-                ),
-            ]),
+            EntryKind::Tool(_) => {
+                let call = self.text.split(RESULT_MARK).next().unwrap_or_default();
+                Bag::from_weighted(&[(cut_bytes(call, TOOL_INPUT_INDEX_BYTES), WEIGHT_TOOL_INPUT)])
+            }
         }
     }
 }
@@ -78,67 +72,47 @@ impl EntryLog {
     pub(super) fn text(&mut self, time: &str, kind: EntryKind, raw: &str) {
         let trimmed = raw.trim();
         if !trimmed.is_empty() {
-            self.push(time, kind, mask(trimmed), None);
+            self.push(time, kind, mask(trimmed));
         }
     }
 
-    /// A tool call: `input` is shown whole, `indexed` is what search weighs.
-    pub(super) fn tool(
-        &mut self,
-        time: &str,
-        name: &str,
-        input: &str,
-        indexed: &str,
-        call_id: Option<&str>,
-    ) {
-        let index = self.push(
-            time,
-            EntryKind::Tool(name.to_owned()),
-            mask(input),
-            Some(mask(indexed)),
-        );
+    /// A tool call, kept as `call_view` reads it; one that keeps nothing is no entry.
+    pub(super) fn tool(&mut self, time: &str, name: &str, input: CallInput, call_id: Option<&str>) {
+        let kept = call_view::kept(name, input);
+        if kept.is_empty() {
+            return;
+        }
+        let index = self.push(time, EntryKind::Tool(name.to_owned()), mask(&kept));
         if let Some(id) = call_id {
             self.calls.insert(id.to_owned(), index);
         }
     }
 
-    /// A tool's output, kept on its call's entry; one without a known call is dropped.
+    /// A tool's output: only git's commit brackets in it are kept, on its
+    /// call's entry; an output without a known call is dropped.
     pub(super) fn result(&mut self, call_id: &str, raw: &str) {
         let Some(&index) = self.calls.get(call_id) else {
             return;
         };
-        let masked_full = mask(raw);
-        let masked_indexed = cut_bytes(&masked_full, TOOL_RESULT_INDEX_BYTES).to_owned();
+        let marks = commit_marks(raw);
+        if marks.is_empty() {
+            return;
+        }
         let entry = &mut self.entries[index];
         entry.text.push_str(RESULT_MARK);
-        entry.text.push_str(&masked_full);
-        match &mut entry.indexed_result {
-            Some(existing) => {
-                existing.push('\n');
-                existing.push_str(&masked_indexed);
-            }
-            None => entry.indexed_result = Some(masked_indexed),
-        }
+        entry.text.push_str(&mask(&marks));
     }
 
     pub(super) fn finish(self) -> Vec<Entry> {
         self.entries
     }
 
-    fn push(
-        &mut self,
-        time: &str,
-        kind: EntryKind,
-        text: String,
-        indexed_input: Option<String>,
-    ) -> usize {
+    fn push(&mut self, time: &str, kind: EntryKind, text: String) -> usize {
         self.entries.push(Entry {
             number: self.entries.len() + 1,
             time: time.to_owned(),
             kind,
             text,
-            indexed_input,
-            indexed_result: None,
         });
         self.entries.len() - 1
     }
@@ -152,66 +126,10 @@ pub(super) fn minute(timestamp: &str) -> String {
         .replacen('T', " ", 1)
 }
 
-/// A tool's input as lines of `name: value`, a string as itself and a list of
-/// strings (a command's words) joined by spaces: JSON quoting would turn
-/// every `"` into `\"`, which hides a quoted value from `mask`. A field
-/// whose name says secret shows `[masked]` whole: unquoted, `api_key: two
-/// words` is the form `mask` reads as code and leaves.
-pub(super) fn input_text(input: &Value) -> String {
-    match input {
-        Value::Object(fields) => fields
-            .iter()
-            .map(|(name, value)| match names_secret(name) {
-                true => format!("{name}: {MASKED}"),
-                false => format!("{name}: {}", value_text(value)),
-            })
-            .collect::<Vec<_>>()
-            .join("\n"),
-        other => value_text(other),
-    }
-}
-
-fn value_text(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Array(items) if items.iter().all(Value::is_string) => items
-            .iter()
-            .filter_map(Value::as_str)
-            .collect::<Vec<_>>()
-            .join(" "),
-        other => other.to_string(),
-    }
-}
-
 pub(super) fn cut_bytes(text: &str, limit: usize) -> &str {
     let mut end = text.len().min(limit);
     while !text.is_char_boundary(end) {
         end -= 1;
     }
     &text[..end]
-}
-
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::input_text;
-
-    #[test]
-    fn shows_fields_named_for_a_tables_key_and_hides_a_secrets() {
-        let input = json!({
-            "sort_key": "created_at",
-            "primaryKey": "id",
-            "cache_key": "users",
-            "foreign_key": "org_id",
-            "partition_key": "tenant",
-            "key_path": "a.b",
-            "api_key": "two words",
-        });
-        assert_eq!(
-            input_text(&input),
-            "api_key: [masked]\ncache_key: users\nforeign_key: org_id\nkey_path: a.b\n\
-             partition_key: tenant\nprimaryKey: id\nsort_key: created_at"
-        );
-    }
 }

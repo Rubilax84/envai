@@ -65,6 +65,13 @@ fn write_transcript(
     path
 }
 
+/// `line` as Claude writes it, with the folder the session ran in.
+fn ran_in(folder: &Path, line: String) -> String {
+    let mut value: serde_json::Value = serde_json::from_str(&line).unwrap();
+    value["cwd"] = folder.to_string_lossy().into();
+    value.to_string()
+}
+
 fn user_line(ts: &str, text: &str) -> String {
     serde_json::json!({
         "type": "user",
@@ -135,7 +142,16 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     write_account(&world, ".claude-work", "bob@corp.example");
 
     let app_slug = talks::slug(&app_dir);
-    let wt_slug = format!("{app_slug}-wt1");
+    let wt_dir = world.home.join("work/app-wt1");
+    let wt_slug = talks::slug(&wt_dir);
+    let wt_meta = app_dir.join(".git/worktrees/wt1");
+    fs::create_dir_all(&wt_meta).unwrap();
+    fs::write(
+        wt_meta.join("gitdir"),
+        format!("{}\n", wt_dir.join(".git").display()),
+    )
+    .unwrap();
+    let sibling_dir = world.home.join("work/app-other");
     let other_slug = talks::slug(&other_dir);
 
     write_transcript(
@@ -155,9 +171,20 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
         &wt_slug,
         "22222222bbbb.jsonl",
         8,
-        &[user_line(
-            "2026-12-03T10:05:00Z",
-            "sharedneedle in extra worktree",
+        &[ran_in(
+            &wt_dir,
+            user_line("2026-12-03T10:05:00Z", "sharedneedle in extra worktree"),
+        )],
+    );
+    write_transcript(
+        &world,
+        ".claude",
+        &talks::slug(&sibling_dir),
+        "55555555eeee.jsonl",
+        5,
+        &[ran_in(
+            &sibling_dir,
+            user_line("2026-12-03T10:12:00Z", "sharedneedle in a sibling"),
         )],
     );
     write_transcript(
@@ -199,6 +226,10 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     assert!(
         !stdout.contains("33333333"),
         "other project leaked without --everywhere: {stdout}"
+    );
+    assert!(
+        !stdout.contains("55555555"),
+        "a sibling folder is not this folder: {stdout}"
     );
     assert!(!stdout.contains("44444444"), "other email leaked: {stdout}");
     assert!(
@@ -312,7 +343,8 @@ fn subagent_hits_asked_line_show_and_bad_addresses() {
     );
     assert!(!stdout.contains("  asked:"), "{stdout}");
 
-    // Heredoc body is not indexed, while description/first line (0.3.7, RESEND_LIMIT) are.
+    // A described Bash call is its description (0.3.7): neither its command
+    // line (RESEND_LIMIT) nor its heredoc body is kept.
     let out = run_envai(&world, &app_dir, &["recall", "ignored_heredoc_word"], &[]);
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("nothing found"));
@@ -321,9 +353,9 @@ fn subagent_hits_asked_line_show_and_bad_addresses() {
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("1a2b3c4d"));
 
-    let out = run_envai(&world, &app_dir, &["recall", "resend"], &[]);
+    let out = run_envai(&world, &app_dir, &["recall", "resend_limit"], &[]);
     assert!(out.status.success());
-    assert!(String::from_utf8_lossy(&out.stdout).contains("1a2b3c4d  #2"));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("nothing found"));
 
     // --show works for both main and subagent addresses.
     let out = run_envai(
@@ -454,7 +486,7 @@ fn budget_line_empty_query_and_no_hit() {
         .load()
         .unwrap_or_else(|_| Registry::default());
     let profiles = scoped_profiles(&registry, &world.paths, &app_dir, None);
-    let transcripts = transcripts_in_scope(&profiles, &app_dir, false);
+    let transcripts = transcripts_in_scope(&profiles, &app_dir, false, Path::new(""));
     assert_eq!(transcripts.len(), 4);
 
     let cache = Cache::new(world.paths.recall_cache_dir());

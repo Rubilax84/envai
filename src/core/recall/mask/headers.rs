@@ -3,9 +3,12 @@
 //! values of `Cookie` (every pair) and `Set-Cookie` (its first pair; the
 //! attributes after it, `Path=/`, stay). Written as a header
 //! (`Cookie: a=b`) or as a JSON key and value (`"Authorization": "Basic
-//! x"`), escaped quotes included.
+//! x"`), escaped quotes included. A credential that is a shell reference
+//! (`Bearer $TOKEN`) is kept.
 
 use super::quote::Quote;
+use super::reference::stands_for_value;
+use super::value::holds_mask;
 use super::{Found, MASKED, is_word_boundary, masked_at, scan_capped, scan_while, skip_blanks};
 
 const AUTHORIZATION: &str = "authorization";
@@ -30,7 +33,8 @@ pub(super) fn try_authorization(text: &str, i: usize, before: &str) -> Found {
     }
     let start = skip_blanks(text.as_bytes(), scheme_end);
     let end = scan_while(text, start, is_credential_char);
-    if start == scheme_end || end == start || masked_at(text, start) {
+    let reference = end > start && stands_for_value(text, start, end);
+    if start == scheme_end || end == start || masked_at(text, start) || reference {
         return None;
     }
     Some((format!("{}{MASKED}", &text[i..start]), end))
@@ -42,8 +46,19 @@ pub(super) fn try_cookie(text: &str, i: usize, before: &str) -> Found {
     let (start, every_pair) = COOKIE_HEADERS
         .iter()
         .find_map(|&(name, every)| Some((header_value(text, i, before, name)?, every)))?;
+    let (pairs, end) = mask_pairs(text, start, every_pair);
+    // A header whose values are masked already is passed over all the
+    // same: declined, what its pairs hold would be read by the other
+    // matchers on a second pass, and masked there.
+    (end > start).then(|| (format!("{}{pairs}", &text[i..start]), end))
+}
+
+/// The `name=value` pairs from `start`, each value masked: the first only,
+/// or every one `;` joins when `every_pair`. Says where they end; at
+/// `start` when none is there.
+fn mask_pairs(text: &str, start: usize, every_pair: bool) -> (String, usize) {
     let bytes = text.as_bytes();
-    let mut out = String::from(&text[i..start]);
+    let mut out = String::new();
     let mut pos = start;
     while let Some(value_end) = mask_pair(text, pos, &mut out) {
         pos = value_end;
@@ -54,10 +69,7 @@ pub(super) fn try_cookie(text: &str, i: usize, before: &str) -> Found {
         out.push_str(&text[pos..next]);
         pos = next;
     }
-    // A header whose values are masked already is passed over all the
-    // same: declined, what its pairs hold would be read by the other
-    // matchers on a second pass, and masked there.
-    (pos > start).then_some((out, pos))
+    (out, pos)
 }
 
 /// Writes the `name=value` pair at `pos` to `out`, its value masked, and
@@ -67,7 +79,10 @@ fn mask_pair(text: &str, pos: usize, out: &mut String) -> Option<usize> {
     let name_end = scan_capped(text, pos, |b| {
         !matches!(b, b'=' | b';') && is_credential_char(b)
     })?;
-    if name_end == pos || text.as_bytes().get(name_end) != Some(&b'=') {
+    // A name that holds a mask was not one before it was masked: longer
+    // than the cap, it was passed over.
+    let name = &text[pos..name_end];
+    if name.is_empty() || holds_mask(name) || text.as_bytes().get(name_end) != Some(&b'=') {
         return None;
     }
     let value_start = name_end + 1;

@@ -1,9 +1,10 @@
 //! Parses a Codex CLI rollout (`sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl`)
 //! into the same masked entries as a Claude transcript. Each line is
 //! `{timestamp, type, payload}`; only `response_item` lines are the
-//! conversation: user and assistant messages, tool calls and their outputs.
-//! Developer messages, injected context, reasoning (encrypted) and every
-//! type not known here are skipped.
+//! conversation: user and assistant messages, and of each tool call what
+//! `call_view` keeps. Tool outputs (but git's commit bracket), developer
+//! messages, injected context, reasoning (encrypted) and every type not
+//! known here are skipped.
 
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -12,11 +13,11 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::entry::{
-    Entry, EntryKind, EntryLog, TOOL_INPUT_INDEX_BYTES, cut_bytes, input_text, minute,
-};
+use super::call_view::CallInput;
+use super::entry::{Entry, EntryKind, EntryLog, minute};
 use super::noise::{is_recall, strip_tags};
 use super::scope::Address;
+use super::shell_view;
 
 const ROLLOUT_PREFIX: &str = "rollout-";
 const SHORT_CHARS: usize = 8;
@@ -30,13 +31,6 @@ const INJECTED_TAGS: &[&str] = &[
 ];
 /// The heading Codex puts before a folder's AGENTS.md in a user turn.
 const AGENTS_HEADING: &str = "# AGENTS.md instructions";
-const SHELL_TOOLS: &[&str] = &[
-    "shell",
-    "shell_command",
-    "exec_command",
-    "container.exec",
-    "local_shell",
-];
 /// The fields of an output older Codex wrapped as JSON text.
 const WRAPPED_KEYS: &[&str] = &["output", "metadata"];
 
@@ -128,19 +122,21 @@ fn item(log: &mut EntryLog, event: &Value) {
         Some("function_call") => {
             let name = payload["name"].as_str().unwrap_or("tool");
             let raw = payload["arguments"].as_str().unwrap_or_default();
-            // A JSON-encoded string: decoded, so `mask` sees `"`, not `\"`.
-            let arguments = serde_json::from_str::<Value>(raw).ok();
-            let shown = arguments
-                .as_ref()
-                .map_or_else(|| raw.to_owned(), input_text);
-            let indexed = function_indexed(name, arguments.as_ref(), &shown);
-            call(log, &time, name, &shown, &indexed, payload);
+            // A JSON-encoded string, decoded; text that is not JSON keeps nothing.
+            let Ok(arguments) = serde_json::from_str::<Value>(raw) else {
+                return;
+            };
+            // Recall's own calls are dropped, so their outputs (paired by id) are too.
+            if is_recall(&shell_view::command(&arguments)) {
+                return;
+            }
+            let input = CallInput::Fields(&arguments);
+            log.tool(&time, name, input, payload["call_id"].as_str());
         }
         Some("custom_tool_call") => {
             let name = payload["name"].as_str().unwrap_or("tool");
-            let input = payload["input"].as_str().unwrap_or_default();
-            let indexed = cut_bytes(input, TOOL_INPUT_INDEX_BYTES);
-            call(log, &time, name, input, indexed, payload);
+            let input = CallInput::Text(payload["input"].as_str().unwrap_or_default());
+            log.tool(&time, name, input, payload["call_id"].as_str());
         }
         Some("function_call_output" | "custom_tool_call_output") => {
             if let Some(id) = payload["call_id"].as_str() {
@@ -171,36 +167,6 @@ fn message(log: &mut EntryLog, time: &str, payload: &Value) {
             log.text(time, kind.clone(), text);
         }
     }
-}
-
-/// Recall's own calls are dropped, so their outputs (paired by id) are too.
-fn call(log: &mut EntryLog, time: &str, name: &str, input: &str, indexed: &str, payload: &Value) {
-    if is_recall(indexed) {
-        return;
-    }
-    log.tool(time, name, input, indexed, payload["call_id"].as_str());
-}
-
-/// A shell call is weighed by its command line; any other by its input's head.
-fn function_indexed(name: &str, arguments: Option<&Value>, shown: &str) -> String {
-    if SHELL_TOOLS.contains(&name)
-        && let Some(args) = arguments
-    {
-        let line = args.get("command").or_else(|| args.get("cmd"));
-        let command = match line {
-            Some(Value::Array(parts)) => parts
-                .iter()
-                .filter_map(Value::as_str)
-                .collect::<Vec<_>>()
-                .join(" "),
-            Some(Value::String(line)) => line.clone(),
-            _ => String::new(),
-        };
-        if let Some(first) = command.lines().next() {
-            return format!("command: {first}");
-        }
-    }
-    cut_bytes(shown, TOOL_INPUT_INDEX_BYTES).to_owned()
 }
 
 fn output_text(output: &Value) -> String {

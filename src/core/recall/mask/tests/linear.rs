@@ -33,6 +33,11 @@ fn masks_a_megabyte_built_to_fail_everywhere_in_linear_time() {
         "password: |\n",
         "password=${a:-",
         "-----BEGIN PGP PRIVATE KEY",
+        "aB3",
+        "aB3/",
+        "a1B2c3D4e5F6/",
+        "ZJr3kQ9xHv2T ",
+        "deadbeef-",
     ] {
         let mut text = String::new();
         if unit.starts_with("-----END") {

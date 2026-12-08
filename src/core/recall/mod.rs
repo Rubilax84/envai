@@ -3,14 +3,18 @@
 pub mod active_model;
 pub mod bm25;
 pub mod cache;
-pub mod codex_cwds;
+mod call_view;
+pub mod claude_scope;
 pub mod codex_rollout;
 pub mod codex_scope;
 pub mod commit;
+pub mod cwd_book;
 pub mod entry;
 pub mod events;
+mod folder;
 pub mod format;
 pub mod fuse;
+mod git_line;
 pub mod handoff;
 pub mod mask;
 pub mod model;
@@ -20,6 +24,7 @@ pub mod scope;
 pub mod search;
 pub mod semantic;
 pub mod session;
+mod shell_view;
 pub mod show;
 pub mod stale;
 pub mod transcript;
@@ -28,12 +33,10 @@ pub mod vectors;
 pub mod words;
 
 pub use cache::Cache;
+pub use claude_scope::transcripts_in_scope;
 pub use codex_scope::{codex_homes_in_scope, rollouts_in_scope};
 pub use format::Format;
-pub use scope::{
-    Address, TranscriptRef, caller_profile_of, claude_profile_homes, scoped_profiles,
-    transcripts_in_scope,
-};
+pub use scope::{Address, TranscriptRef, caller_profile_of, claude_profile_homes, scoped_profiles};
 pub use search::{
     DEFAULT_BUDGET, DEFAULT_LIMIT, Hit, Passage, RECENT_ALWAYS, Reranker, SearchOptions,
     SearchOutcome, Texts, search,
