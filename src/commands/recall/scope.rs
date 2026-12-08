@@ -29,7 +29,8 @@ pub(super) fn homes_in_scope(
     }
 }
 
-/// Claude transcripts and Codex rollouts this call may read, newest first.
+/// Claude transcripts and Codex rollouts this call may read, newest first,
+/// each under an address no other of them has.
 pub(crate) fn in_scope(
     app: &App,
     registry: &Registry,
@@ -50,5 +51,6 @@ pub(crate) fn in_scope(
         &cache_dir,
     ));
     found.sort_by_key(|t| (std::cmp::Reverse(t.modified), t.path.clone()));
+    recall::make_unique(&mut found);
     found
 }

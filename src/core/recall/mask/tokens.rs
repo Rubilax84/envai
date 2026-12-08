@@ -4,7 +4,6 @@
 
 use super::prefixes::PREFIXES;
 use super::reference::stands_for_value;
-use super::shape::turns_at_random;
 use super::{Found, MASKED, MIN_TOKEN_LEN, is_token_char, is_word_boundary, last_char, scan_while};
 
 const BEARER: &str = "bearer ";
@@ -112,4 +111,22 @@ fn jwt_part(text: &str, start: usize) -> Option<usize> {
     let end = scan_while(text, start, is_token_char);
     let long_enough = end - start >= JWT_PART_MIN;
     (long_enough && text.as_bytes().get(end) == Some(&b'.')).then_some(end)
+}
+
+/// A random word turns case about every other letter, a name once a word.
+const TURN_EVERY: usize = 4;
+
+/// A word this long or longer may be judged random.
+const RANDOM_MIN: usize = 16;
+
+/// Case turns between two letters, one in `TURN_EVERY` characters or more.
+fn turns_at_random(bytes: &[u8]) -> bool {
+    let turns = bytes
+        .windows(2)
+        .filter(|pair| {
+            pair.iter().all(u8::is_ascii_alphabetic)
+                && pair[0].is_ascii_uppercase() != pair[1].is_ascii_uppercase()
+        })
+        .count();
+    bytes.len() >= RANDOM_MIN && turns * TURN_EVERY >= bytes.len()
 }

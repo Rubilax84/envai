@@ -21,6 +21,25 @@
 
 ### Fixed
 
+- `envai recall` masks any value after a secret's name, with or without
+  blanks around the `:` or `=`, unless it is plainly not a secret: code (a
+  path of names, or a call, index or generic), a type word, a template, a
+  placeholder, a query parameter, or a grammar word. Length and digits no
+  longer decide. Also masked: a quoted passphrase in Title Case, every line of
+  a quoted value that spans lines, the next line after a key that ends its
+  line (`Password:`), the column under a `password` header in a markdown
+  table, `Passwort:`, `contraseña:`, `senha:`, `pass:` and a full-width colon.
+  Caches built before are rebuilt.
+- Two transcripts no longer share an address: an address grows only as far
+  as it must to part from another. `--show` with an address that names more
+  than one transcript, such as one printed before it grew, fails and lists
+  each with its own address.
+- An envai pre-release is now older than its release, so `0.16.0-rc1` is
+  offered `0.16.0`.
+- A recall cache write left half done by a crash is deleted with the caches
+  of an older mask.
+- The integration tests make their folders under Cargo's target folder, so
+  they pass whatever `TMPDIR` says.
 - `envai recall` masks a secret in a code span after its key
   (``password: `x` ``, ``DB_PASSWORD=`x` ``); a backtick reads as a command
   only when a program's name and a blank follow it. A command without a

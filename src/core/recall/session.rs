@@ -14,10 +14,11 @@ use std::time::SystemTime;
 
 use anyhow::{Result, bail};
 
+use super::address::{SHORT_CHARS, make_unique};
 use super::codex_rollout;
 use super::codex_scope::rollout_files;
 use super::format::Format;
-use super::scope::{self, TranscriptRef};
+use super::scope::TranscriptRef;
 use super::show::ShownEntry;
 use crate::core::talks;
 
@@ -56,8 +57,10 @@ pub enum Lookup {
 pub fn find(claude_profiles: &[PathBuf], codex_homes: &[PathBuf], raw: &str) -> Result<Lookup> {
     let wanted = checked(raw)?;
     let mut found = Found::default();
+    // Sessions cut to the same address are gathered too, to part them.
+    let near = &wanted[..wanted.len().min(SHORT_CHARS)];
     for profile in claude_profiles {
-        found.claude(profile, wanted);
+        found.claude(profile, near);
     }
     for home in codex_homes {
         found.codex(home, wanted);
@@ -94,7 +97,8 @@ fn checked(raw: &str) -> Result<&str> {
     Ok(raw)
 }
 
-/// The sessions whose id starts with the one wanted, gathered file by file.
+/// The sessions whose id starts with the one wanted, or with its address,
+/// gathered file by file.
 #[derive(Default)]
 struct Found {
     sessions: Vec<Session>,
@@ -145,10 +149,7 @@ impl Found {
     }
 
     fn add(&mut self, id: &str, project: &str, profile: &Path, path: &Path, format: Format) {
-        let address = match format {
-            Format::Claude => scope::address_of(path),
-            Format::Codex => codex_rollout::address_of(path),
-        };
+        let address = format.address(path);
         let (Some(address), Ok(modified)) =
             (address, fs::metadata(path).and_then(|m| m.modified()))
         else {
@@ -181,6 +182,9 @@ impl Found {
                 .transcripts
                 .sort_by_key(|t| (t.address.agent.is_some(), t.path.clone()));
         }
+        self.part_addresses();
+        self.sessions
+            .retain(|s| s.id.starts_with(wanted) || s.id.ends_with(wanted));
         if let Some(exact) = self.sessions.iter().position(|s| s.id == wanted) {
             return Lookup::Found(self.sessions.swap_remove(exact));
         }
@@ -192,6 +196,26 @@ impl Found {
                     .sort_by_key(|s| (std::cmp::Reverse(s.modified), s.id.clone()));
                 Lookup::Ambiguous(self.sessions)
             }
+        }
+    }
+}
+
+impl Found {
+    /// Every transcript gathered under an address none of the others has,
+    /// as `recall --show` lists them.
+    fn part_addresses(&mut self) {
+        let mut all: Vec<TranscriptRef> = self
+            .sessions
+            .iter()
+            .flat_map(|session| session.transcripts.iter().cloned())
+            .collect();
+        make_unique(&mut all);
+        let gathered = self
+            .sessions
+            .iter_mut()
+            .flat_map(|s| s.transcripts.iter_mut());
+        for (transcript, parted) in gathered.zip(all) {
+            transcript.address = parted.address;
         }
     }
 }

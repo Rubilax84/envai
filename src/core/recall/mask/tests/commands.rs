@@ -28,7 +28,6 @@ fn leaves_long_flags_that_only_start_with_a_secret_word_or_lack_a_value() {
         "tool --token --verbose",
         "tool --token",
         "tool --token=",
-        "tool --token: x",
         "tool --password [masked] -v",
         "a--token x",
         "tool --key abc",

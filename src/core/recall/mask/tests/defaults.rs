@@ -1,0 +1,188 @@
+//! Under a secret's name a value is masked by default: kept only when it
+//! clearly says where the secret comes from (`source`), never because it
+//! does not look like one.
+
+use crate::core::recall::mask::mask;
+
+#[test]
+fn masks_any_value_after_a_secrets_name_written_with_blanks() {
+    for (line, shown) in [
+        ("password: $ecureP@ss2024", "password: [masked]"),
+        ("password: !QAZ2wsx#EDC", "password: [masked]"),
+        ("Password: @Dmin12345", "Password: [masked]"),
+        ("DB_PASSWORD: #Winter2024", "DB_PASSWORD: [masked]"),
+        ("password: Pass(word)2024", "password: [masked]"),
+        ("password: Winter<2024>x", "password: [masked]"),
+        ("the password is $ecureP@ss2024", "the password is [masked]"),
+        ("admin password is *Secret99*", "admin password is [masked]"),
+        ("DB_PASSWORD: correcthorsebattery", "DB_PASSWORD: [masked]"),
+        ("POSTGRES_PASSWORD: postgres", "POSTGRES_PASSWORD: [masked]"),
+        ("password = hunter", "password = [masked]"),
+        ("password: hunter2", "password: [masked]"),
+        ("api_key: 12345678901234567890", "api_key: [masked]"),
+        (
+            "pin: 4821 and secret: 48213377",
+            "pin: 4821 and secret: [masked]",
+        ),
+        ("X-Api-Key: plainwordsix", "X-Api-Key: [masked]"),
+        ("pass: Summer2024!", "pass: [masked]"),
+        (
+            "password = correcthorsebatterystaple",
+            "password = [masked]",
+        ),
+        (
+            "token: Token | null = null;",
+            "token: [masked] | null = null;",
+        ),
+        ("const token = accessToken;", "const token = [masked];"),
+        ("password: &token", "password: [masked]"),
+        ("password: hunter.2", "password: [masked]"),
+        ("password: process.env.X:", "password: [masked]"),
+        ("password: Winter<Pass>2024", "password: [masked]"),
+        ("password: Winter<2024>", "password: [masked]"),
+        ("password: hunter!", "password: [masked]"),
+        ("password: $1x", "password: [masked]"),
+        ("password: $", "password: [masked]"),
+        ("password: ~/Winter2024!", "password: [masked]"),
+        ("SECRET=~/a+b", "SECRET=[masked]"),
+        ("tool --token: x", "tool --token: [masked]"),
+        ("the password is required", "the password is [masked]"),
+        ("пароль: обязателен", "пароль: [masked]"),
+        ("| password | required |", "| password | [masked] |"),
+    ] {
+        assert_eq!(mask(line), shown, "{line}");
+    }
+}
+
+#[test]
+fn keeps_code_types_templates_placeholders_and_grammar_under_a_secrets_name() {
+    for plain in [
+        "let token = lexer.next();",
+        "const apiKey = process.env.API_KEY;",
+        "token = config.v2.token",
+        "secret = s3cr3t.value",
+        "token: req.query.token as string,",
+        "api_key: settings.API_KEY.",
+        "let api_key = std::env::var(\"API_KEY\")?;",
+        "password = getpass(\"Password: )\")",
+        "api_key = os.environ[\"API_KEY\"]",
+        "access_token = resp.json()[\"access_token\"]",
+        "let token = tokens[0];",
+        "password: z.string().min(8),",
+        "token: vec![1, 2]",
+        "const token = await getToken();",
+        "token = new Token(kind)",
+        "password: &self.password",
+        "password: string;",
+        "pub token: String,",
+        "fn check(token: &str)",
+        "password: &'a str,",
+        "password: &mut String,",
+        "password: Option<String>",
+        "api_key: Option<&str>,",
+        "secret: HashMap<String, Vec<u8>>,",
+        "password: ${{ secrets.DB_PASSWORD }}",
+        "password: {{ vault_password }}",
+        "password: <your-password>",
+        "password: ***",
+        "password: xxx",
+        "api_key: YOUR_API_KEY",
+        "token: your-token-here",
+        "my token is in the env file",
+        "the password is not set",
+        "error(\"Password is too short\")",
+        "UPDATE users SET password = $1 WHERE id = $2",
+        "WHERE password = ? AND token = %s",
+        "self.password = None",
+    ] {
+        assert_eq!(mask(plain), plain);
+    }
+}
+
+#[test]
+fn the_value_of_a_key_that_ends_its_line_is_the_next_line_alone() {
+    for (line, shown) in [
+        ("Password:\nPlainword14", "Password:\n[masked]"),
+        (
+            "Here it is. Password:\nPlainword14",
+            "Here it is. Password:\n[masked]",
+        ),
+        (
+            "  token:\r\n   Plainword14\nnext",
+            "  token:\r\n   [masked]\nnext",
+        ),
+        ("secret: |\n  Plainword23\n", "secret: |\n  [masked]\n"),
+        ("password:\n  process.env.X", "password:\n  process.env.X"),
+    ] {
+        assert_eq!(mask(line), shown, "{line:?}");
+    }
+    for plain in [
+        "if password:\n    return x",
+        "password:\n  user: bob",
+        "password:\n\nPlainword14",
+        "password:\nPlainword14 and more",
+    ] {
+        assert_eq!(mask(plain), plain, "{plain:?}");
+    }
+}
+
+#[test]
+fn reads_a_full_width_colon_and_a_few_words_of_other_languages() {
+    for (line, shown) in [
+        ("password ：Winter2024!", "password ：[masked]"),
+        ("password：Plainword24", "password：[masked]"),
+        ("Passwort: Plainword26", "Passwort: [masked]"),
+        ("contraseña: Plainword25", "contraseña: [masked]"),
+        ("senha: Plainword27", "senha: [masked]"),
+    ] {
+        assert_eq!(mask(line), shown, "{line}");
+    }
+}
+
+#[test]
+fn a_quoted_passphrase_in_title_case_is_no_sentence() {
+    assert_eq!(
+        mask("password: \"Correct Horse Battery Staple\""),
+        "password: \"[masked]\""
+    );
+    let sentence = "password = 'Forgot it'";
+    assert_eq!(mask(sentence), sentence);
+}
+
+#[test]
+fn a_quoted_value_left_open_runs_on_to_the_line_that_closes_it() {
+    for (line, shown) in [
+        ("PASSWORD='multi\nline secret9'", "PASSWORD='[masked]'"),
+        ("password: \"a\nb\",\nnext", "password: \"[masked]\",\nnext"),
+        ("token: 'abc\npassword: 'real secret'", "token: '[masked]'"),
+        ("password: '<a\nsk>'", "password: '[masked]'"),
+    ] {
+        assert_eq!(mask(line), shown, "{line:?}");
+    }
+    let unclosed = "password: 'abc\nthe user's notes";
+    assert_eq!(mask(unclosed), "password: '[masked]\nthe user's notes");
+    let far = format!("password: 'abc\n{}x'", "y".repeat(600));
+    assert!(mask(&far).starts_with("password: '[masked]\n"), "{far}");
+}
+
+#[test]
+fn masks_the_column_under_a_secrets_header() {
+    for (table, shown) in [
+        (
+            "| name | password |\n|---|---|\n| bob | Plainword15 |\n| amy | |",
+            "| name | password |\n|---|---|\n| bob | [masked] |\n| amy | |",
+        ),
+        (
+            "| password | user |\n| :-- | --- |\n| hunter | bob |\nafter | x",
+            "| password | user |\n| :-- | --- |\n| [masked] | bob |\nafter | x",
+        ),
+        (
+            "| key | token |\n|-|-|\n| a | process.env.X |",
+            "| key | token |\n|-|-|\n| a | process.env.X |",
+        ),
+    ] {
+        assert_eq!(mask(table), shown, "{table:?}");
+    }
+    let no_delimiter = "| name | password |\n| bob | Plainword15 |";
+    assert_eq!(mask(no_delimiter), no_delimiter);
+}

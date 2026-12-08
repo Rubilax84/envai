@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use super::address::{self, Address};
 use super::codex_rollout;
 use super::entry::Entry;
 use super::transcript;
@@ -20,6 +21,31 @@ impl Format {
             Format::Claude => transcript::read(path),
             Format::Codex => codex_rollout::read(path),
         }
+    }
+
+    /// The address a transcript at `path` is listed under.
+    pub fn address(self, path: &Path) -> Option<Address> {
+        match self {
+            Format::Claude => address::address_of(path),
+            Format::Codex => codex_rollout::address_of(path),
+        }
+    }
+
+    /// The whole ids the address of a transcript at `path` is cut from.
+    pub fn ids(self, path: &Path) -> Option<Address> {
+        match self {
+            Format::Claude => address::claude_ids(path),
+            Format::Codex => codex_rollout::session_id(path).map(|id| Address {
+                session: id.to_owned(),
+                agent: None,
+            }),
+        }
+    }
+
+    /// Whether an address keeps the tail of an id rather than its head:
+    /// a Codex id's head is a clock (`codex_rollout::address_of`).
+    pub fn keeps_tail(self) -> bool {
+        self == Format::Codex
     }
 
     /// Printed beside a hit's address; Claude, the usual case, says nothing.
