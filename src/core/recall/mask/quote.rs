@@ -6,6 +6,10 @@ use super::{Found, MASKED, reference};
 
 const BACKTICK: u8 = b'`';
 
+/// How far a quoted value left open at its line's end is looked for its
+/// closing quote on later lines: the bound keeps every attempt constant.
+const MAX_SPAN: usize = 512;
+
 #[derive(Clone, Copy)]
 pub(super) struct Quote {
     mark: u8,
@@ -75,20 +79,38 @@ impl Quote {
         self.mark == other.mark && self.escaped == other.escaped
     }
 
-    /// Where the value opened by this quote ends: at its closing quote, a
-    /// line's end, or the text's end. A plain quote skips `\`-escapes.
-    fn value_end(self, bytes: &[u8], mut pos: usize) -> usize {
-        while pos < bytes.len() && bytes[pos] != b'\n' && bytes[pos] != b'\r' {
-            if self.closes_at(bytes, pos) {
+    /// Where the value opened by this quote ends: at its closing quote, or
+    /// at the line's end or the text's when it does not close there. A
+    /// plain quote skips `\`-escapes, and one left open at the line's end
+    /// runs on to a quote that ends a later line within `MAX_SPAN`
+    /// (`PASSWORD='two` / `lines'`).
+    fn value_end(self, bytes: &[u8], start: usize) -> usize {
+        let line_end = self.scan(bytes, start, false, bytes.len());
+        if self.escaped || self.closes_at(bytes, line_end) || line_end >= bytes.len() {
+            return line_end;
+        }
+        let limit = bytes.len().min(start + MAX_SPAN);
+        let far = self.scan(bytes, line_end, true, limit);
+        match far < limit && self.closes_at(bytes, far) {
+            true => far,
+            false => line_end,
+        }
+    }
+
+    /// From `pos` to this quote closing, or to the line's end; `across`
+    /// lines, to this quote closing at the end of a line, before `limit`.
+    fn scan(self, bytes: &[u8], mut pos: usize, across: bool, limit: usize) -> usize {
+        while pos < limit {
+            let b = bytes[pos];
+            if !across && (b == b'\n' || b == b'\r') {
                 break;
             }
-            pos += if !self.escaped && bytes[pos] == b'\\' {
-                2
-            } else {
-                1
-            };
+            if self.closes_at(bytes, pos) && (!across || ends_a_line(bytes, pos + self.len())) {
+                break;
+            }
+            pos += if !self.escaped && b == b'\\' { 2 } else { 1 };
         }
-        pos.min(bytes.len())
+        pos.min(limit)
     }
 
     /// What this quote, opening at `pos`, holds, up to its closing quote or
@@ -135,4 +157,14 @@ fn mask_rest(text: &str, from: usize, quote: Quote, start: usize) -> Found {
         false => ("", end),
     };
     Some((format!("{}{MASKED}{close}", &text[from..start]), next))
+}
+
+/// Whether only blanks and what closes a value or a statement (`,`, `;`,
+/// a bracket) stand from `pos` to the line's end.
+fn ends_a_line(bytes: &[u8], pos: usize) -> bool {
+    let from = pos.min(bytes.len());
+    bytes[from..bytes.len().min(from + MAX_SPAN)]
+        .iter()
+        .find(|b| !matches!(b, b' ' | b'\t' | b',' | b';' | b')' | b'}' | b']'))
+        .is_none_or(|&b| b == b'\n' || b == b'\r')
 }

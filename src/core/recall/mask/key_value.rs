@@ -8,8 +8,9 @@
 //! Written `KEY=value`, the environment's way, any value is masked but one
 //! that is never a secret (`shape::is_kept`). With a blank on either side
 //! of the separator, the way code assigns and types (`let token =
-//! lexer.next();`), an unquoted value is masked only when it looks like a
-//! secret, and a quoted one unless it reads as a sentence or is a
+//! lexer.next();`) and prose tells (`the password is x`), an unquoted
+//! value is masked too unless it only says where the secret comes from
+//! (`source`), and a quoted one unless it reads as a sentence or is a
 //! placeholder (`shape`). A key inside a quoted string (`getpass("Password:
 //! ")`) has no value: the quote after it closes that string.
 //!
@@ -21,9 +22,13 @@
 pub(super) use super::names::names_secret;
 use super::quote::Quote;
 use super::separator::{opens_a_cell, separator_end};
-use super::shape::{is_kept, is_placeholder, looks_like_prose, looks_like_secret};
+use super::shape::{is_kept, is_placeholder, looks_like_prose};
+use super::source::names_a_source;
 use super::value::{holds_mask, plain_end};
 use super::{Found, MASKED, is_token_char, is_word_boundary, last_char, reference, scan_capped};
+
+/// The first byte of every full-width form, its colon `：` among them.
+const FULL_WIDTH_LEAD: u8 = 0xEF;
 
 /// `type` before a name declares a TypeScript type (`type Token = ...`).
 const TYPE_KEYWORD: &[u8] = b"type";
@@ -77,9 +82,12 @@ fn inside_a_word(first: u8, before: &str) -> bool {
 }
 
 /// The end of a key's name from `pos`: token characters and letters of
-/// other alphabets (`пароль`), bounded as every name is.
+/// other alphabets (`пароль`), bounded as every name is. The lead byte of
+/// the full-width forms ends it: `password：x` is a key and its value.
 fn scan_key_name(text: &str, pos: usize) -> Option<usize> {
-    scan_capped(text, pos, |b| is_token_char(b) || !b.is_ascii())
+    scan_capped(text, pos, |b| {
+        is_token_char(b) || (!b.is_ascii() && b != FULL_WIDTH_LEAD)
+    })
 }
 
 /// The quoted value at `pos`: a reference or a command's output, kept as
@@ -94,15 +102,17 @@ fn mask_quoted_value(text: &str, i: usize, pos: usize, value_quote: Quote, space
         return Some((emit, end));
     }
     let content = value_quote.content(text, pos);
-    let readable = is_placeholder(content) || is_kept(content);
-    match readable || (spaced && looks_like_prose(content)) {
+    // What runs on to another line is read whole, never kept unread.
+    let one_line = !content.contains(['\n', '\r']);
+    let readable = one_line && (is_placeholder(content) || is_kept(content));
+    match readable || (one_line && spaced && looks_like_prose(content)) {
         true => value_quote.keep(text, i, pos),
         false => value_quote.mask(text, i, pos),
     }
 }
 
-/// The unquoted value at `pos`: a reference, a mask
-/// already there, or a value masked unless code wrote it.
+/// The unquoted value at `pos`: a reference, a mask already there, or a
+/// value masked unless it is never a secret or, spaced, names its source.
 fn mask_plain_value(text: &str, i: usize, pos: usize, spaced: bool) -> Found {
     if let Some(found) = reference::try_reference(text, i, pos) {
         return Some(found);
@@ -112,7 +122,7 @@ fn mask_plain_value(text: &str, i: usize, pos: usize, spaced: bool) -> Found {
     if holds_mask(value) {
         return Some((text[i..val_end].to_owned(), val_end));
     }
-    if value.is_empty() || is_kept(value) || (spaced && !looks_like_secret(value)) {
+    if value.is_empty() || is_kept(value) || (spaced && names_a_source(text, pos, value)) {
         return None;
     }
     Some((format!("{}{MASKED}", &text[i..pos]), val_end))

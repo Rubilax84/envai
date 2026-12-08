@@ -1,10 +1,11 @@
 //! Masks secrets before text is tokenized, cached, or printed. No regex:
-//! linear-time scanning in three steps. PEM and PGP private key blocks
-//! (`pem`); then the named forms, tried at every position: known token
+//! linear-time scanning in four steps. PEM and PGP private key blocks
+//! (`pem`); a markdown table's column under a secret's header (`table`);
+//! then the named forms, tried at every position: known token
 //! shapes and Bearer values (`tokens`, `prefixes`), credentials a URL
 //! carries (`url`), HTTP credentials and cookies (`headers`), a long flag
 //! that names a secret (`flags`) and a value whose key names one
-//! (`key_value`, `names`, `separator`, `shape`, `value`); last the backstop, any piece
+//! (`key_value`, `names`, `separator`, `shape`, `source`, `value`); last the backstop, any piece
 //! that reads as random (`entropy`, `random`), whatever introduces it.
 //!
 //! Linear time is kept by every matcher: what it scans at a position is
@@ -24,6 +25,8 @@ mod random;
 mod reference;
 mod separator;
 mod shape;
+mod source;
+mod table;
 mod tokens;
 mod url;
 mod value;
@@ -31,7 +34,7 @@ mod value;
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older
 /// version are deleted (`stale`), since they may hold what it let through.
-pub const MASK_VERSION: u32 = 6;
+pub const MASK_VERSION: u32 = 7;
 
 /// A token body shorter than this is left alone: too short to be a secret
 /// and too likely to be an ordinary word.
@@ -88,7 +91,8 @@ pub fn mask(text: &str) -> String {
 
 fn mask_once(text: &str) -> String {
     let without_pem = pem::mask_pem(text);
-    entropy::mask_random(&mask_inline(&without_pem))
+    let columns = table::mask_columns(&without_pem);
+    entropy::mask_random(&mask_inline(&columns))
 }
 
 fn mask_inline(text: &str) -> String {

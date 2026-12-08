@@ -1,7 +1,8 @@
 //! Where an unquoted value ends, read the same way by every matcher that
-//! masks one: at a blank, a quote (an escaped one too) or a closing bracket, with a mask already
-//! written inside it read as one piece. What it holds says whether it was
-//! masked before.
+//! masks one: at a blank, a quote (an escaped one too) or a closing bracket
+//! that closes none the value opened (`Pass(word)2024` is one value), with
+//! a mask already written inside it read as one piece. What it holds says
+//! whether it was masked before.
 //!
 //! A value written `KEY=value` runs on through a `;` or a `,` that a word
 //! follows (`DB_PASSWORD=abc;def123` is one password), unless the word is
@@ -15,6 +16,7 @@ use super::{MASKED, masked_at, scan_name};
 pub(super) fn plain_end(text: &str, start: usize, joined: bool) -> usize {
     let bytes = text.as_bytes();
     let mut pos = start;
+    let mut opened = 0usize;
     while pos < bytes.len() {
         if masked_at(text, pos) {
             pos += MASKED.len();
@@ -25,9 +27,15 @@ pub(super) fn plain_end(text: &str, start: usize, joined: bool) -> usize {
             pos += 1;
             continue;
         }
+        if matches!(b, b')' | b']' | b'}') && opened > 0 {
+            opened -= 1;
+            pos += 1;
+            continue;
+        }
         if !is_unquoted_value_char(b) || escapes_a_quote(bytes, pos) {
             break;
         }
+        opened += usize::from(matches!(b, b'(' | b'[' | b'{'));
         pos += 1;
     }
     pos

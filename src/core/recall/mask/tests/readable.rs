@@ -27,14 +27,16 @@ fn keeps_a_shell_reference_and_masks_only_a_default_in_it() {
 fn masks_what_only_starts_like_a_reference() {
     for (line, shown) in [
         ("PASSWORD=$HOME/x", "PASSWORD=[masked]"),
-        ("PASSWORD=${A}b", "PASSWORD=[masked]}b"),
+        ("PASSWORD=${A}b", "PASSWORD=[masked]"),
         ("PASSWORD=${A", "PASSWORD=[masked]"),
         ("PASSWORD=${A:-x", "PASSWORD=[masked]"),
         ("PASSWORD=${A:-x\n y", "PASSWORD=[masked]\n y"),
         ("PASSWORD=$1abc", "PASSWORD=[masked]"),
         ("PASSWORD=$$x", "PASSWORD=[masked]"),
-        ("PASSWORD=${}", "PASSWORD=[masked]}"),
-        ("PASSWORD=${A~x}", "PASSWORD=[masked]}"),
+        ("PASSWORD=${}", "PASSWORD=[masked]"),
+        ("PASSWORD=${A~x}", "PASSWORD=[masked]"),
+        ("PASSWORD=Pass(word)2024 x", "PASSWORD=[masked] x"),
+        ("f(PASSWORD=abc) x", "f(PASSWORD=[masked]) x"),
     ] {
         assert_eq!(mask(line), shown, "{line}");
     }
@@ -123,10 +125,4 @@ fn masks_a_quoted_password_that_is_not_a_sentence() {
     ] {
         assert_eq!(mask(line), shown, "{line}");
     }
-}
-
-#[test]
-fn leaves_a_passphrase_of_letters_unquoted_by_design() {
-    let line = "password = correcthorsebatterystaple";
-    assert_eq!(mask(line), line);
 }
