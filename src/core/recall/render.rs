@@ -1,7 +1,8 @@
 //! Formats recall search hits, snippets, `asked:` lines, and `--show` output.
 
 use super::bm25::{Term, term};
-use super::search::{SearchOutcome, ShownEntry};
+use super::search::SearchOutcome;
+use super::show::ShownEntry;
 use super::words::words;
 
 const SNIPPET_CHARS: usize = 160;
@@ -17,8 +18,9 @@ pub fn hits(outcome: &SearchOutcome) -> String {
     } else {
         for hit in &outcome.hits {
             lines.push(format!(
-                "{}  #{}  {}  {}  {}",
+                "{}{}  #{}  {}  {}  {}",
                 hit.address,
+                hit.format.tag(),
                 hit.number,
                 hit.time,
                 hit.kind.label(),
@@ -44,8 +46,9 @@ pub fn shown(entries: &[ShownEntry]) -> String {
         .iter()
         .map(|item| {
             format!(
-                "{}  #{}  {}  {}\n{}",
+                "{}{}  #{}  {}  {}\n{}",
                 item.address,
+                item.format.tag(),
                 item.entry.number,
                 item.entry.time,
                 item.entry.kind.label(),

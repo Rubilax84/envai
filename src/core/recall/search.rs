@@ -12,10 +12,11 @@ use anyhow::{Result, bail};
 
 use super::bm25::{self, Bag};
 use super::cache::{Cache, CachedEntry, Stamp};
+use super::entry::{Entry, EntryKind};
+use super::format::Format;
 use super::fuse;
 use super::render;
-use super::scope::{Address, TranscriptRef, parse_show_address};
-use super::transcript::{self, Entry, EntryKind};
+use super::scope::{Address, TranscriptRef};
 
 pub const DEFAULT_LIMIT: usize = 10;
 pub const RECENT_ALWAYS: usize = 10;
@@ -41,6 +42,7 @@ impl Default for SearchOptions {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hit {
     pub address: Address,
+    pub format: Format,
     pub number: usize,
     pub time: String,
     pub kind: EntryKind,
@@ -52,12 +54,6 @@ pub struct Hit {
 pub struct SearchOutcome {
     pub hits: Vec<Hit>,
     pub unread: usize,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ShownEntry {
-    pub address: Address,
-    pub entry: Entry,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -271,31 +267,13 @@ fn build_hit(
     };
     Some(Hit {
         address: item.address.clone(),
+        format: item.format,
         number: entry.number,
         time: entry.time.clone(),
         kind: entry.kind.clone(),
         snippet: render::snippet(&entry.text, q_terms),
         asked,
     })
-}
-
-pub fn show(transcripts: &[TranscriptRef], raw_addresses: &[String]) -> Result<Vec<ShownEntry>> {
-    let mut out = Vec::with_capacity(raw_addresses.len());
-    for raw in raw_addresses {
-        let (address, number) = parse_show_address(raw)?;
-        let Some(target) = transcripts.iter().find(|t| t.address == address) else {
-            bail!("unknown address '{raw}'");
-        };
-        let entries = transcript::read(&target.path)?;
-        let Some(entry) = entries.get(number - 1).cloned() else {
-            bail!(
-                "no entry #{number} in {address}: the transcript has {}",
-                entries.len()
-            );
-        };
-        out.push(ShownEntry { address, entry });
-    }
-    Ok(out)
 }
 
 fn load_sessions(
@@ -358,7 +336,7 @@ fn read_parallel(
                         break;
                     };
                     attempted.fetch_add(1, Ordering::Relaxed);
-                    if let Ok(entries) = transcript::read(&transcripts[idx].path) {
+                    if let Ok(entries) = transcripts[idx].read() {
                         let cached: Vec<CachedEntry> =
                             entries.iter().map(CachedEntry::from_entry).collect();
                         cache.save(&transcripts[idx].path, stamp, &cached);
@@ -411,9 +389,7 @@ fn ensure_entries(
             .map(|part| {
                 scope.spawn(move || {
                     part.iter()
-                        .map(|&slot_idx| {
-                            (slot_idx, transcript::read(&transcripts[slot_idx].path).ok())
-                        })
+                        .map(|&slot_idx| (slot_idx, transcripts[slot_idx].read().ok()))
                         .collect::<Vec<_>>()
                 })
             })
@@ -471,6 +447,7 @@ mod tests {
                 session: name.into(),
                 agent: None,
             },
+            format: Format::Claude,
         }
     }
 

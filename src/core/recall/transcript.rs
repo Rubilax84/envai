@@ -3,19 +3,15 @@
 //! `isSidechain: true`), while compaction summaries, recall self-calls, and
 //! system-reminder-only messages are excluded.
 
-use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use serde_json::Value;
 
-use super::bm25::{Bag, WEIGHT_ASSISTANT, WEIGHT_TOOL_INPUT, WEIGHT_TOOL_RESULT, WEIGHT_USER};
-use super::mask::mask;
-
-const TEXT_INDEX_BYTES: usize = 16 * 1024;
-const TOOL_INPUT_INDEX_BYTES: usize = 1024;
-const TOOL_RESULT_INDEX_BYTES: usize = 2048;
+pub use super::entry::{Entry, EntryKind};
+use super::entry::{EntryLog, TOOL_INPUT_INDEX_BYTES, cut_bytes, minute};
+use super::noise::{is_recall, strip_tags};
 
 const COMPACT_SUMMARY_KEY: &str = "isCompactSummary";
 const INJECTED_TAGS: &[&str] = &[
@@ -28,57 +24,6 @@ const INJECTED_TAGS: &[&str] = &[
     "task-notification",
 ];
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum EntryKind {
-    User,
-    Assistant,
-    Tool(String),
-}
-
-impl EntryKind {
-    pub fn label(&self) -> &str {
-        match self {
-            EntryKind::User => "user",
-            EntryKind::Assistant => "assistant",
-            EntryKind::Tool(name) => name,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Entry {
-    pub number: usize,
-    pub time: String,
-    pub kind: EntryKind,
-    /// Masked verbatim text for `--show` and snippet extraction.
-    pub text: String,
-    indexed_input: Option<String>,
-    indexed_result: Option<String>,
-}
-
-impl Entry {
-    pub fn bag(&self) -> Bag {
-        match &self.kind {
-            EntryKind::User => {
-                Bag::from_weighted(&[(cut_bytes(&self.text, TEXT_INDEX_BYTES), WEIGHT_USER)])
-            }
-            EntryKind::Assistant => {
-                Bag::from_weighted(&[(cut_bytes(&self.text, TEXT_INDEX_BYTES), WEIGHT_ASSISTANT)])
-            }
-            EntryKind::Tool(_) => Bag::from_weighted(&[
-                (
-                    self.indexed_input.as_deref().unwrap_or_default(),
-                    WEIGHT_TOOL_INPUT,
-                ),
-                (
-                    self.indexed_result.as_deref().unwrap_or_default(),
-                    WEIGHT_TOOL_RESULT,
-                ),
-            ]),
-        }
-    }
-}
-
 pub fn entries_from_str(jsonl: &str) -> Vec<Entry> {
     let mut reader = Reader::default();
     for line in jsonl.lines() {
@@ -86,7 +31,7 @@ pub fn entries_from_str(jsonl: &str) -> Vec<Entry> {
             reader.event(&event);
         }
     }
-    reader.entries
+    reader.log.finish()
 }
 
 pub fn read(path: &Path) -> std::io::Result<Vec<Entry>> {
@@ -96,13 +41,12 @@ pub fn read(path: &Path) -> std::io::Result<Vec<Entry>> {
             reader.event(&event);
         }
     }
-    Ok(reader.entries)
+    Ok(reader.log.finish())
 }
 
 #[derive(Default)]
 struct Reader {
-    entries: Vec<Entry>,
-    calls: HashMap<String, usize>,
+    log: EntryLog,
 }
 
 impl Reader {
@@ -139,45 +83,22 @@ impl Reader {
                 self.push_text(time, role.clone(), text);
             }
             Some("tool_use") => {
-                if is_recall(&block["input"]) {
+                if block["input"]["command"].as_str().is_some_and(is_recall) {
                     return;
                 }
                 let raw_input = input_text(&block["input"]);
-                let name = block["name"].as_str().unwrap_or("tool").to_owned();
+                let name = block["name"].as_str().unwrap_or("tool");
                 let indexed_raw = if name == "Bash" {
                     bash_indexed_input(&block["input"])
                 } else {
                     cut_bytes(&raw_input, TOOL_INPUT_INDEX_BYTES).to_owned()
                 };
-                let index = self.push(
-                    time,
-                    EntryKind::Tool(name),
-                    mask(&raw_input),
-                    Some(mask(&indexed_raw)),
-                );
-                if let Some(id) = block["id"].as_str() {
-                    self.calls.insert(id.to_owned(), index);
-                }
+                self.log
+                    .tool(time, name, &raw_input, &indexed_raw, block["id"].as_str());
             }
             Some("tool_result") => {
-                let call = block["tool_use_id"]
-                    .as_str()
-                    .and_then(|id| self.calls.get(id));
-                if let Some(&index) = call {
-                    let raw = result_text(&block["content"]);
-                    let masked_full = mask(&raw);
-                    let masked_indexed =
-                        cut_bytes(&masked_full, TOOL_RESULT_INDEX_BYTES).to_owned();
-                    let entry = &mut self.entries[index];
-                    entry.text.push_str("\n=> ");
-                    entry.text.push_str(&masked_full);
-                    match &mut entry.indexed_result {
-                        Some(existing) => {
-                            existing.push('\n');
-                            existing.push_str(&masked_indexed);
-                        }
-                        None => entry.indexed_result = Some(masked_indexed),
-                    }
+                if let Some(id) = block["tool_use_id"].as_str() {
+                    self.log.result(id, &result_text(&block["content"]));
                 }
             }
             _ => {}
@@ -186,60 +107,12 @@ impl Reader {
 
     fn push_text(&mut self, time: &str, role: EntryKind, raw: &str) {
         let cleaned = if role == EntryKind::User {
-            strip_injected(raw)
+            strip_tags(raw, INJECTED_TAGS)
         } else {
             raw.to_owned()
         };
-        let trimmed = cleaned.trim();
-        if trimmed.is_empty() {
-            return;
-        }
-        self.push(time, role, mask(trimmed), None);
+        self.log.text(time, role, &cleaned);
     }
-
-    fn push(
-        &mut self,
-        time: &str,
-        kind: EntryKind,
-        text: String,
-        indexed_input: Option<String>,
-    ) -> usize {
-        self.entries.push(Entry {
-            number: self.entries.len() + 1,
-            time: time.to_owned(),
-            kind,
-            text,
-            indexed_input,
-            indexed_result: None,
-        });
-        self.entries.len() - 1
-    }
-}
-
-fn is_recall(input: &Value) -> bool {
-    let Some(command) = input["command"].as_str() else {
-        return false;
-    };
-    let Some(first) = command.lines().next() else {
-        return false;
-    };
-    first
-        .split([';', '|'])
-        .flat_map(|segment| segment.split("&&"))
-        .any(|segment| {
-            let mut prev: Option<&str> = None;
-            for token in segment.split_whitespace() {
-                if token == "recall" && prev.is_some_and(is_recall_program) {
-                    return true;
-                }
-                prev = Some(token);
-            }
-            false
-        })
-}
-
-fn is_recall_program(token: &str) -> bool {
-    token.starts_with('$') || matches!(token.rsplit('/').next(), Some("envai" | "codeglance"))
 }
 
 fn bash_indexed_input(input: &Value) -> String {
@@ -287,60 +160,6 @@ fn result_text(content: &Value) -> String {
             .join("\n"),
         _ => String::new(),
     }
-}
-
-fn minute(timestamp: &str) -> String {
-    timestamp
-        .get(..16)
-        .unwrap_or(timestamp)
-        .replacen('T', " ", 1)
-}
-
-fn strip_injected(text: &str) -> String {
-    let mut current = text.to_owned();
-    for tag in INJECTED_TAGS {
-        current = remove_tag_blocks(&current, tag);
-    }
-    current
-}
-
-fn remove_tag_blocks(text: &str, tag: &str) -> String {
-    let open = format!("<{tag}");
-    let close = format!("</{tag}>");
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find(&open) {
-        let after_open = &rest[start + open.len()..];
-        let valid_open = after_open
-            .as_bytes()
-            .first()
-            .is_some_and(|&b| b == b'>' || b.is_ascii_whitespace());
-        if !valid_open {
-            let step = start + open.len();
-            out.push_str(&rest[..step]);
-            rest = &rest[step..];
-            continue;
-        }
-        let Some(gt) = after_open.find('>') else {
-            break;
-        };
-        let body = &after_open[gt + 1..];
-        out.push_str(&rest[..start]);
-        rest = match body.find(&close) {
-            Some(end) => &body[end + close.len()..],
-            None => "",
-        };
-    }
-    out.push_str(rest);
-    out
-}
-
-fn cut_bytes(text: &str, limit: usize) -> &str {
-    let mut end = text.len().min(limit);
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    &text[..end]
 }
 
 #[cfg(test)]

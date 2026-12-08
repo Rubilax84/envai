@@ -24,7 +24,10 @@ pub struct Stamp {
 
 impl Stamp {
     pub fn of(path: &Path) -> Option<Self> {
-        let meta = fs::metadata(path).ok()?;
+        Self::of_meta(&fs::metadata(path).ok()?)
+    }
+
+    pub fn of_meta(meta: &fs::Metadata) -> Option<Self> {
         let written = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
         Some(Self {
             length: meta.len(),
