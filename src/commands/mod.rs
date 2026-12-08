@@ -17,6 +17,7 @@ mod login;
 mod outside;
 mod profile;
 mod recall;
+mod recall_tune;
 mod remote;
 mod remove;
 mod run;
@@ -245,6 +246,15 @@ pub struct RecallArgs {
     /// Download the model that reorders hits by meaning (macOS, 113 MB)
     #[arg(long)]
     pub get_model: bool,
+    /// Fine-tune that model on your own sessions, on this Mac; kept only if it finds more
+    #[arg(long, conflicts_with_all = ["get_model", "untune", "show", "session", "commit", "set"])]
+    pub tune: bool,
+    /// Switch back to the model recall used before the last --tune
+    #[arg(long, conflicts_with_all = ["get_model", "show", "session", "commit", "set"])]
+    pub untune: bool,
+    /// Agree to --tune without being asked
+    #[arg(long, requires = "tune")]
+    pub yes: bool,
     /// Read one Claude Code event on stdin and print any answer on stdout
     #[arg(long, hide = true)]
     pub event: bool,

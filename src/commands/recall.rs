@@ -24,6 +24,12 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     if args.get_model {
         return get_model(app);
     }
+    if args.untune {
+        return super::recall_tune::untune(app);
+    }
+    if args.tune {
+        return super::recall_tune::tune(app, args.yes);
+    }
     if let Some(state) = args.set.as_deref() {
         return set(app, state == "on", args.profile.as_deref());
     }
@@ -135,7 +141,7 @@ fn homes_in_scope(
 }
 
 /// Claude transcripts and Codex rollouts this call may read, newest first.
-fn in_scope(
+pub(super) fn in_scope(
     app: &App,
     registry: &Registry,
     claude_config_dir: Option<&std::path::Path>,

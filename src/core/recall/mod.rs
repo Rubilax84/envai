@@ -1,5 +1,6 @@
 //! Search across the Claude transcripts and Codex rollouts of one account's profiles.
 
+pub mod active_model;
 pub mod bm25;
 pub mod cache;
 pub mod codex_cwds;
@@ -21,6 +22,7 @@ pub mod semantic;
 pub mod session;
 pub mod show;
 pub mod transcript;
+pub mod tune;
 pub mod vectors;
 pub mod words;
 
