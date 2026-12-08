@@ -12,7 +12,9 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::entry::{Entry, EntryKind, EntryLog, TOOL_INPUT_INDEX_BYTES, cut_bytes, minute};
+use super::entry::{
+    Entry, EntryKind, EntryLog, TOOL_INPUT_INDEX_BYTES, cut_bytes, input_text, minute,
+};
 use super::noise::{is_recall, strip_tags};
 use super::scope::Address;
 
@@ -28,7 +30,15 @@ const INJECTED_TAGS: &[&str] = &[
 ];
 /// The heading Codex puts before a folder's AGENTS.md in a user turn.
 const AGENTS_HEADING: &str = "# AGENTS.md instructions";
-const SHELL_TOOLS: &[&str] = &["shell", "container.exec", "local_shell"];
+const SHELL_TOOLS: &[&str] = &[
+    "shell",
+    "shell_command",
+    "exec_command",
+    "container.exec",
+    "local_shell",
+];
+/// The fields of an output older Codex wrapped as JSON text.
+const WRAPPED_KEYS: &[&str] = &["output", "metadata"];
 
 pub fn entries_from_str(jsonl: &str) -> Vec<Entry> {
     let mut log = EntryLog::default();
@@ -117,15 +127,14 @@ fn item(log: &mut EntryLog, event: &Value) {
         Some("message") => message(log, &time, payload),
         Some("function_call") => {
             let name = payload["name"].as_str().unwrap_or("tool");
-            let arguments = payload["arguments"].as_str().unwrap_or_default();
-            call(
-                log,
-                &time,
-                name,
-                arguments,
-                &function_indexed(name, arguments),
-                payload,
-            );
+            let raw = payload["arguments"].as_str().unwrap_or_default();
+            // A JSON-encoded string: decoded, so `mask` sees `"`, not `\"`.
+            let arguments = serde_json::from_str::<Value>(raw).ok();
+            let shown = arguments
+                .as_ref()
+                .map_or_else(|| raw.to_owned(), input_text);
+            let indexed = function_indexed(name, arguments.as_ref(), &shown);
+            call(log, &time, name, &shown, &indexed, payload);
         }
         Some("custom_tool_call") => {
             let name = payload["name"].as_str().unwrap_or("tool");
@@ -172,30 +181,31 @@ fn call(log: &mut EntryLog, time: &str, name: &str, input: &str, indexed: &str, 
     log.tool(time, name, input, indexed, payload["call_id"].as_str());
 }
 
-/// A shell call is weighed by its command line; any other by its arguments' head.
-fn function_indexed(name: &str, arguments: &str) -> String {
+/// A shell call is weighed by its command line; any other by its input's head.
+fn function_indexed(name: &str, arguments: Option<&Value>, shown: &str) -> String {
     if SHELL_TOOLS.contains(&name)
-        && let Ok(args) = serde_json::from_str::<Value>(arguments)
+        && let Some(args) = arguments
     {
-        let command = match &args["command"] {
-            Value::Array(parts) => parts
+        let line = args.get("command").or_else(|| args.get("cmd"));
+        let command = match line {
+            Some(Value::Array(parts)) => parts
                 .iter()
                 .filter_map(Value::as_str)
                 .collect::<Vec<_>>()
                 .join(" "),
-            Value::String(line) => line.clone(),
+            Some(Value::String(line)) => line.clone(),
             _ => String::new(),
         };
         if let Some(first) = command.lines().next() {
             return format!("command: {first}");
         }
     }
-    cut_bytes(arguments, TOOL_INPUT_INDEX_BYTES).to_owned()
+    cut_bytes(shown, TOOL_INPUT_INDEX_BYTES).to_owned()
 }
 
 fn output_text(output: &Value) -> String {
     match output {
-        Value::String(text) => text.clone(),
+        Value::String(text) => wrapped_output(text).unwrap_or_else(|| text.clone()),
         Value::Array(blocks) => blocks
             .iter()
             .filter_map(|block| block["text"].as_str())
@@ -208,4 +218,20 @@ fn output_text(output: &Value) -> String {
             .unwrap_or_else(|| output.to_string()),
         _ => String::new(),
     }
+}
+
+/// Older Codex stored a shell's output as the JSON text
+/// `{"output": "...", "metadata": {...}}`: its output, when it is that.
+fn wrapped_output(text: &str) -> Option<String> {
+    if !text.trim_start().starts_with('{') {
+        return None;
+    }
+    let Value::Object(fields) = serde_json::from_str::<Value>(text).ok()? else {
+        return None;
+    };
+    let only_known = fields
+        .keys()
+        .all(|key| WRAPPED_KEYS.contains(&key.as_str()));
+    let output = fields.get("output")?.as_str()?;
+    only_known.then(|| output.to_owned())
 }

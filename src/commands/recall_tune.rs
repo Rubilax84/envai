@@ -5,12 +5,30 @@
 use anyhow::Result;
 
 use super::app::App;
-#[cfg(target_os = "macos")]
-use crate::core::recall::tune;
-use crate::core::recall::{active_model, model};
+use crate::core::recall::{active_model, model, stale, tune};
+
+/// Every `--tune`, even one refused, first deletes what a killed run left.
+pub fn tune(app: &App, yes: bool) -> Result<()> {
+    clear_left_over(app)?;
+    run(app, yes)
+}
+
+pub fn untune(app: &App) -> Result<()> {
+    clear_left_over(app)?;
+    let id = active_model::revert(&app.paths.models_dir())?;
+    println!("Recall now uses {id}.");
+    Ok(())
+}
+
+/// The scratch folders of a run killed outright, and the vectors of tuned
+/// models no longer kept.
+fn clear_left_over(app: &App) -> Result<()> {
+    tune::clear_left_over(&app.paths.cache_dir.join(tune::TUNE_DIR))?;
+    stale::forget_pruned_models(&app.paths, &app.paths.models_dir())
+}
 
 #[cfg(target_os = "macos")]
-pub fn tune(app: &App, yes: bool) -> Result<()> {
+fn run(app: &App, yes: bool) -> Result<()> {
     use anyhow::{Context, bail};
     use std::io::IsTerminal;
     use std::os::unix::fs::MetadataExt;
@@ -46,12 +64,13 @@ pub fn tune(app: &App, yes: bool) -> Result<()> {
         transcripts: &transcripts,
     };
     let report = tune::run(&job, &|line| println!("{line}"))?;
+    stale::forget_pruned_models(&app.paths, &app.paths.models_dir())?;
     println!("{}", summary(&report));
     Ok(())
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn tune(_app: &App, _yes: bool) -> Result<()> {
+fn run(_app: &App, _yes: bool) -> Result<()> {
     Err(model::unsupported_platform())
 }
 
@@ -70,10 +89,4 @@ fn summary(report: &tune::Report) -> String {
             tune::check::MIN_GAIN
         ),
     }
-}
-
-pub fn untune(app: &App) -> Result<()> {
-    let id = active_model::revert(&app.paths.models_dir())?;
-    println!("Recall now uses {id}.");
-    Ok(())
 }

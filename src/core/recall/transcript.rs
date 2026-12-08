@@ -10,7 +10,7 @@ use std::path::Path;
 use serde_json::Value;
 
 pub use super::entry::{Entry, EntryKind};
-use super::entry::{EntryLog, TOOL_INPUT_INDEX_BYTES, cut_bytes, minute};
+use super::entry::{EntryLog, TOOL_INPUT_INDEX_BYTES, cut_bytes, input_text, minute};
 use super::noise::{is_recall, strip_tags};
 
 const COMPACT_SUMMARY_KEY: &str = "isCompactSummary";
@@ -130,20 +130,6 @@ fn bash_indexed_input(input: &Value) -> String {
         lines.push(format!("command: {first}"));
     }
     lines.join("\n")
-}
-
-fn input_text(input: &Value) -> String {
-    match input {
-        Value::Object(fields) => fields
-            .iter()
-            .map(|(name, value)| match value {
-                Value::String(text) => format!("{name}: {text}"),
-                other => format!("{name}: {other}"),
-            })
-            .collect::<Vec<_>>()
-            .join("\n"),
-        other => other.to_string(),
-    }
 }
 
 fn result_text(content: &Value) -> String {

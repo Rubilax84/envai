@@ -1,5 +1,5 @@
 //! Per-transcript binary cache of entry metadata and weighted term bags.
-//! Keyed by format version + SHA-256 of the transcript path, validated by
+//! Keyed by format and mask version + SHA-256 of the transcript path, validated by
 //! file length and mtime. Stored with 0700 directory and 0600 file modes.
 
 use std::fs;
@@ -9,12 +9,14 @@ use std::time::UNIX_EPOCH;
 use sha2::{Digest, Sha256};
 
 use super::bm25::Bag;
+use super::mask::MASK_VERSION;
 use super::transcript::{Entry, EntryKind};
 use crate::core::fsutil;
 
 const MAGIC: &[u8; 4] = b"ERC1";
 const FORMAT_VERSION: u32 = 2;
 const TERM_BYTES: usize = 6;
+const FILE_ENDING: &str = ".erc";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stamp {
@@ -67,9 +69,11 @@ impl Cache {
         Self { dir }
     }
 
+    /// Named after the mask too: bags an older mask made are never read.
     pub fn file_for(&self, transcript: &Path) -> PathBuf {
         let key = transcript_key(transcript);
-        self.dir.join(format!("v{FORMAT_VERSION}-{key}.erc"))
+        self.dir
+            .join(format!("{}{key}{FILE_ENDING}", current_prefix()))
     }
 
     pub fn load(&self, transcript: &Path, stamp: Stamp) -> Option<Vec<CachedEntry>> {
@@ -93,6 +97,15 @@ impl Cache {
         }
         let _ = fsutil::write_atomic(&self.file_for(transcript), &bytes);
     }
+}
+
+fn current_prefix() -> String {
+    format!("v{FORMAT_VERSION}-m{MASK_VERSION}-")
+}
+
+/// A term cache file of another format or mask version, which nothing reads.
+pub(super) fn is_outdated_file(name: &str) -> bool {
+    name.ends_with(FILE_ENDING) && !name.starts_with(&current_prefix())
 }
 
 /// Stable short hash of a transcript path, shared by the term and vector caches.
@@ -285,6 +298,20 @@ mod tests {
         bytes.pop();
         fs::write(&file, &bytes).unwrap();
         assert_eq!(cache.load(path, stamp), None);
+    }
+
+    #[test]
+    fn a_files_name_carries_the_mask_version_so_an_older_masks_is_never_read() {
+        let cache = Cache::new(PathBuf::from("/c"));
+        let file = cache.file_for(Path::new("/w/s.jsonl"));
+        let name = file.file_name().unwrap().to_str().unwrap();
+        assert!(
+            name.starts_with(&format!("v{FORMAT_VERSION}-m{MASK_VERSION}-")),
+            "{name}"
+        );
+        assert!(!is_outdated_file(name));
+        assert!(is_outdated_file(&format!("v{FORMAT_VERSION}-0123.erc")));
+        assert!(!is_outdated_file("codex-cwds-v1.json"));
     }
 
     #[test]

@@ -20,6 +20,16 @@ impl RunLock {
     /// Takes the lock in `dir` (the run's own 0700 folder) without waiting;
     /// refuses when another run holds it.
     pub fn take(dir: &Path) -> Result<Self> {
+        match Self::try_take(dir)? {
+            Some(lock) => Ok(lock),
+            None => bail!(
+                "another envai recall --tune is running: wait for it to finish, then try again"
+            ),
+        }
+    }
+
+    /// The lock, or `None` when another run holds it.
+    pub fn try_take(dir: &Path) -> Result<Option<Self>> {
         let path = dir.join(LOCK_FILE);
         let file = OpenOptions::new()
             .create(true)
@@ -29,12 +39,8 @@ impl RunLock {
             .open(&path)
             .with_context(|| format!("opening {}", path.display()))?;
         match file.try_lock() {
-            Ok(()) => Ok(Self { _file: file }),
-            Err(TryLockError::WouldBlock) => {
-                bail!(
-                    "another envai recall --tune is running: wait for it to finish, then try again"
-                )
-            }
+            Ok(()) => Ok(Some(Self { _file: file })),
+            Err(TryLockError::WouldBlock) => Ok(None),
             Err(TryLockError::Error(error)) => {
                 Err(error).with_context(|| format!("locking {}", path.display()))
             }

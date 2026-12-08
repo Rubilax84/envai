@@ -234,7 +234,7 @@ pub struct RecallArgs {
     #[arg(long, value_name = "ID", conflicts_with_all = ["show", "everywhere"])]
     pub session: Option<String>,
     /// The session that made a commit and the entries that explain why (its
-    /// hash or 7 to 40 digits of it); no words, no --session
+    /// hash or 7 to 64 digits of it); no words, no --session
     #[arg(long, value_name = "SHA")]
     pub commit: Option<String>,
     /// Turn recall after a compaction on or off for a Claude profile

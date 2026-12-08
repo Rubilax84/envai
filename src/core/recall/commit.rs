@@ -18,9 +18,10 @@ use super::scope::TranscriptRef;
 use super::search::workers;
 use super::show::ShownEntry;
 
-/// The shortest prefix of a hash that is taken, and the longest.
+/// The shortest prefix of a hash that is taken, and the longest: a whole
+/// SHA-256 object name, as `git::commit_of` takes.
 pub const SHA_MIN: usize = 7;
-pub const SHA_MAX: usize = 40;
+pub const SHA_MAX: usize = 64;
 /// How many entries before the one that made the commit say why.
 pub const WHY_ENTRIES: usize = 3;
 const PROBE_BUFFER: usize = 64 * 1024;
@@ -34,17 +35,48 @@ pub fn checked(raw: &str) -> Result<String> {
     Ok(raw.to_ascii_lowercase())
 }
 
-/// A commit by its full hash, or by the prefix given when git was not asked.
-struct Wanted {
+/// A commit by its full hash, or by the prefix given when git did not
+/// resolve it (no repository here, or one that does not hold the commit).
+pub struct Wanted {
     full: String,
+    resolved: bool,
 }
 
 impl Wanted {
-    /// A word of the text that is a prefix of the hash, at least `SHA_MIN` long.
+    /// The full hash git resolved the prefix to.
+    pub fn resolved(full: &str) -> Self {
+        Self {
+            full: full.to_ascii_lowercase(),
+            resolved: true,
+        }
+    }
+
+    /// The prefix as given, git not knowing it.
+    pub fn given(prefix: &str) -> Self {
+        Self {
+            full: prefix.to_ascii_lowercase(),
+            resolved: false,
+        }
+    }
+
+    /// What the answer is about: the full hash, or the prefix given.
+    pub fn hash(&self) -> &str {
+        &self.full
+    }
+
+    /// A word of the text, at least `SHA_MIN` long, that is a prefix of the
+    /// hash; or, when only a prefix is known, a longer hash that starts with it.
     fn names(&self, word: &str) -> bool {
-        word.len() >= SHA_MIN
-            && word.len() <= self.full.len()
-            && self.full.as_bytes()[..word.len()].eq_ignore_ascii_case(word.as_bytes())
+        if word.len() < SHA_MIN {
+            return false;
+        }
+        let (short, long) = match word.len() <= self.full.len() {
+            true => (word, self.full.as_str()),
+            false if !self.resolved && word.len() <= SHA_MAX => (self.full.as_str(), word),
+            false => return false,
+        };
+        let hex = long.bytes().all(|b| b.is_ascii_hexdigit());
+        hex && long.as_bytes()[..short.len()].eq_ignore_ascii_case(short.as_bytes())
     }
 
     fn mentioned_in(&self, text: &str) -> bool {
@@ -117,12 +149,9 @@ struct Scanned {
     mentions: Vec<usize>,
 }
 
-/// The commit `hash` (the full one when git was asked) in `transcripts`.
-pub fn find(transcripts: &[TranscriptRef], hash: &str, limit: usize) -> Found {
-    let wanted = Wanted {
-        full: hash.to_ascii_lowercase(),
-    };
-    let scanned = scan(transcripts, &wanted);
+/// The commit `wanted` in `transcripts`.
+pub fn find(transcripts: &[TranscriptRef], wanted: &Wanted, limit: usize) -> Found {
+    let scanned = scan(transcripts, wanted);
     let shown = |slot: usize, index: usize| {
         let entry = scanned[slot].as_ref().map(|s| s.entries[index].clone());
         entry.map(|entry| ShownEntry {
@@ -248,7 +277,7 @@ mod tests {
     const FULL: &str = "1a2b3c4d5e6f708192a3b4c5d6e7f80910111213";
 
     fn wanted() -> Wanted {
-        Wanted { full: FULL.into() }
+        Wanted::resolved(FULL)
     }
 
     fn tool(input: &str, output: Option<&str>) -> Entry {
@@ -269,6 +298,31 @@ mod tests {
         for word in ["1a2b3c", "1a2b3c5", "1a2b3c4d9", &format!("{FULL}0"), ""] {
             assert!(!w.names(word), "{word}");
         }
+    }
+
+    #[test]
+    fn a_prefix_git_did_not_resolve_also_names_a_longer_hash_that_starts_with_it() {
+        let w = Wanted::given("1A2B3C4");
+        for word in [
+            "1a2b3c4",
+            "1a2b3c4d5e",
+            FULL,
+            &format!("{FULL}{}", "0".repeat(24)),
+        ] {
+            assert!(w.names(word), "{word}");
+        }
+        for word in [
+            "1a2b3c",
+            "1a2b3c5d",
+            "1a2b3c4zz",
+            &format!("{FULL}{}", "0".repeat(25)),
+        ] {
+            assert!(!w.names(word), "{word}");
+        }
+        assert!(
+            !wanted().names(&format!("{FULL}0")),
+            "a resolved hash is never a prefix of a longer word"
+        );
     }
 
     #[test]

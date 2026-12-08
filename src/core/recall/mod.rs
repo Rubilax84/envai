@@ -21,6 +21,7 @@ pub mod search;
 pub mod semantic;
 pub mod session;
 pub mod show;
+pub mod stale;
 pub mod transcript;
 pub mod tune;
 pub mod vectors;
