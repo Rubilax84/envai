@@ -2,10 +2,9 @@
 //! model through the Core ML package recall would load, and a swap only when
 //! the new one wins by a clear margin.
 
-use anyhow::Result;
-
-use super::pairs::Pair;
-use crate::core::recall::semantic::Embed;
+// recall@5 is measured only where a model runs: the Mac, and the tests.
+#[cfg(any(target_os = "macos", test))]
+use {super::pairs::Pair, crate::core::recall::semantic::Embed, anyhow::Result};
 
 pub const RECALL_AT: usize = 5;
 /// About two standard errors of recall@5 on 2,000 held-out pairs near 0.3:
@@ -28,6 +27,7 @@ pub fn verdict(old: f64, new: f64) -> Verdict {
 
 /// The share of questions whose own answer is among the `RECALL_AT` passages
 /// nearest to it, out of every held-out answer.
+#[cfg(any(target_os = "macos", test))]
 pub(crate) fn recall_at(model: &impl Embed, pairs: &[Pair]) -> Result<f64> {
     if pairs.is_empty() {
         return Ok(0.0);
@@ -52,6 +52,7 @@ pub(crate) fn recall_at(model: &impl Embed, pairs: &[Pair]) -> Result<f64> {
     Ok(found as f64 / pairs.len() as f64)
 }
 
+#[cfg(any(target_os = "macos", test))]
 fn dot(a: &[f32], b: &[f32]) -> f32 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }

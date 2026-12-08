@@ -140,6 +140,12 @@ mod tests {
     use super::*;
     use std::os::unix::fs::{PermissionsExt, symlink};
 
+    #[test]
+    fn convert_py_packs_the_model_recall_downloads() {
+        let id = format!("\nID = \"{}\"\n", crate::core::recall::model::MODEL_ID);
+        assert!(CONVERT_PY.contains(&id), "convert.py's ID must be MODEL_ID");
+    }
+
     fn me(dir: &Path) -> u32 {
         fs::metadata(dir).unwrap().uid()
     }

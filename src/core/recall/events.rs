@@ -6,6 +6,8 @@
 //!   reads, takes the kept summary and puts back the closest pre-compaction
 //!   entries from the session's main transcript. The transcript is read only
 //!   while a summary waits, once per compaction; a failed read keeps it waiting.
+//! - `SubagentStart`: gives the subagent the past entries closest to its task
+//!   (`subagent_start`).
 
 use std::collections::HashSet;
 use std::fs;
@@ -17,6 +19,7 @@ use super::bm25::{self, Bag};
 use super::handoff::SummaryHandoff;
 use super::render;
 use super::scope::address_of;
+use super::subagent_start::{self, ScopeOf};
 use super::transcript::{self, Entry};
 use crate::core::hooks::{Event, Hooked, SETTINGS};
 use crate::core::talks;
@@ -24,6 +27,7 @@ use crate::core::talks;
 const SESSION_START: &str = "SessionStart";
 const POST_COMPACT: &str = "PostCompact";
 const USER_PROMPT_SUBMIT: &str = "UserPromptSubmit";
+const SUBAGENT_START: &str = "SubagentStart";
 const SOURCE_COMPACT: &str = "compact";
 const AGENT_ID: &str = "agent_id";
 
@@ -32,10 +36,11 @@ const QUERY_CHARS: usize = 1500;
 const HITS_PER_QUERY: usize = 3;
 const SNIPPET_CHARS: usize = 600;
 
-const EVENTS: [Event; 3] = [
+const EVENTS: [Event; 4] = [
     (SESSION_START, None, Some(10)),
     (POST_COMPACT, None, Some(10)),
     (USER_PROMPT_SUBMIT, None, Some(10)),
+    (SUBAGENT_START, None, Some(10)),
 ];
 
 /// envai's entries in a Claude profile's `settings.json`.
@@ -47,7 +52,13 @@ pub const HOOKED: Hooked = Hooked {
 };
 
 /// Answers one Claude Code event, or returns `None` to leave it untouched.
-pub fn answer(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Option<Value> {
+/// `scope` lists what a recall in a profile reads, asked only at a subagent's start.
+pub fn answer(
+    event: &Value,
+    claude_profiles: &[PathBuf],
+    cache_dir: &Path,
+    scope: ScopeOf<'_>,
+) -> Option<Value> {
     match event["hook_event_name"].as_str()? {
         SESSION_START => {
             let text = after_compact(event, claude_profiles)?;
@@ -60,6 +71,12 @@ pub fn answer(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> O
         USER_PROMPT_SUBMIT => {
             let text = put_back(event, claude_profiles, cache_dir)?;
             Some(context_output(USER_PROMPT_SUBMIT, &text))
+        }
+        SUBAGENT_START => {
+            let path = Path::new(event["transcript_path"].as_str()?);
+            let (parent, profile) = owned(path, claude_profiles)?;
+            let text = subagent_start::recalled(event, &parent, &profile, cache_dir, scope)?;
+            Some(context_output(SUBAGENT_START, &text))
         }
         _ => None,
     }
@@ -151,6 +168,11 @@ fn put_back(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Opt
 }
 
 fn allowed(path: &Path, claude_profiles: &[PathBuf]) -> Option<PathBuf> {
+    owned(path, claude_profiles).map(|(real, _)| real)
+}
+
+/// The real path of a transcript under one of `claude_profiles`, and that profile.
+fn owned(path: &Path, claude_profiles: &[PathBuf]) -> Option<(PathBuf, PathBuf)> {
     if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
         return None;
     }
@@ -158,11 +180,11 @@ fn allowed(path: &Path, claude_profiles: &[PathBuf]) -> Option<PathBuf> {
     if !real.is_file() || real.extension().and_then(|e| e.to_str()) != Some("jsonl") {
         return None;
     }
-    let under_profile = claude_profiles.iter().any(|profile| {
+    let profile = claude_profiles.iter().find(|profile| {
         fs::canonicalize(profile.join(talks::KEPT_IN))
             .is_ok_and(|projects| real.starts_with(&projects))
-    });
-    under_profile.then_some(real)
+    })?;
+    Some((real, profile.clone()))
 }
 
 fn session_key(event: &Value, path: &Path) -> Option<String> {
@@ -259,21 +281,22 @@ mod tests {
                 "transcript_path": path, "compact_summary": "1. Work:\n deploy_port_7419"})
         };
         let prompt = event(USER_PROMPT_SUBMIT);
-        assert!(answer(&event(POST_COMPACT), &profiles, cache.path()).is_none());
+        let none = |_: &Path| Vec::new();
+        assert!(answer(&event(POST_COMPACT), &profiles, cache.path(), &none).is_none());
         let waiting = SummaryHandoff::at(cache.path(), "1a2b3c4d").unwrap();
 
         fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
-        assert!(answer(&prompt, &profiles, cache.path()).is_none());
+        assert!(answer(&prompt, &profiles, cache.path(), &none).is_none());
         assert!(
             waiting.path().exists(),
             "a failed read must keep the summary"
         );
 
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
-        let reply = answer(&prompt, &profiles, cache.path()).unwrap();
+        let reply = answer(&prompt, &profiles, cache.path(), &none).unwrap();
         let context = reply["hookSpecificOutput"]["additionalContext"].as_str();
         assert!(context.unwrap().contains("deploy_port_7419"), "{reply}");
         assert!(!waiting.path().exists(), "a used summary is cleared");
-        assert!(answer(&prompt, &profiles, cache.path()).is_none());
+        assert!(answer(&prompt, &profiles, cache.path(), &none).is_none());
     }
 }

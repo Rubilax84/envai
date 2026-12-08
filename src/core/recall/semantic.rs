@@ -27,6 +27,7 @@ use crate::core::paths::Paths;
 use engine::Engine;
 
 /// Text in, an L2-normalised vector out: the model, or a test's stand-in.
+#[cfg(any(target_os = "macos", test))]
 pub(crate) trait Embed {
     fn query(&self, text: &str) -> anyhow::Result<Vec<f32>>;
     fn passage(&self, text: &str) -> anyhow::Result<Vec<f32>>;

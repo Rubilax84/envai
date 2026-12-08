@@ -74,51 +74,101 @@ impl Bag {
 
 /// One BM25 score per bag, in order; 0 when no query term matches or query is empty.
 pub fn scores(query: &[Term], bags: &[&Bag]) -> Vec<f32> {
+    ranked(query, bags).into_iter().map(|r| r.score).collect()
+}
+
+/// A bag's BM25 score, and the share of the query's weight it holds: the idf
+/// of the query terms it has over the idf of them all, so a match on words
+/// found everywhere weighs little, and a query of words found nowhere is near
+/// nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Ranked {
+    pub score: f32,
+    pub cover: f32,
+}
+
+/// One [`Ranked`] per bag, in order; zeroes for an empty query.
+pub fn ranked(query: &[Term], bags: &[&Bag]) -> Vec<Ranked> {
     if query.is_empty() || bags.is_empty() {
-        return vec![0.0; bags.len()];
+        return vec![Ranked::default(); bags.len()];
     }
-    let counts: Vec<u16> = bags
-        .iter()
-        .flat_map(|bag| query.iter().map(move |&t| bag.count(t)))
-        .collect();
-    let n = bags.len() as f32;
-    let idf: Vec<f32> = (0..query.len())
-        .map(|q| {
-            let df = counts
-                .iter()
-                .skip(q)
-                .step_by(query.len())
-                .filter(|&&c| c > 0)
-                .count() as f32;
-            (1.0 + (n - df + 0.5) / (df + 0.5)).ln()
-        })
-        .collect();
+    let counts = counts(query, bags);
+    let idf = idf(&document_frequency(query.len(), &counts), bags.len());
+    let all_idf: f32 = idf.iter().sum();
     let lengths: Vec<f32> = bags
         .iter()
         .map(|bag| bag.weighted_len as f32 * 0.5)
         .collect();
-    let average = (lengths.iter().sum::<f32>() / n).max(1.0);
+    let average = (lengths.iter().sum::<f32>() / bags.len() as f32).max(1.0);
     let total = query.len() as f32;
     lengths
         .iter()
         .zip(counts.chunks_exact(query.len()))
         .map(|(&length, row)| {
             let norm = K1 * (1.0 - B + B * length / average);
-            let mut score = 0.0_f32;
+            let (mut score, mut held) = (0.0_f32, 0.0_f32);
             let mut matched = 0_usize;
             for (&count, &idf) in row.iter().zip(&idf) {
                 if count > 0 {
                     matched += 1;
+                    held += idf;
                     let tf = f32::from(count) * 0.5;
                     score += idf * tf * (K1 + 1.0) / (tf + norm);
                 }
             }
             if matched == 0 {
-                return 0.0;
+                return Ranked::default();
             }
-            score * (matched as f32 / total).powf(COVERAGE_POWER)
+            Ranked {
+                score: score * (matched as f32 / total).powf(COVERAGE_POWER),
+                cover: held / all_idf,
+            }
         })
         .collect()
+}
+
+/// Each bag's count of each query term, row by row.
+fn counts(query: &[Term], bags: &[&Bag]) -> Vec<u16> {
+    bags.iter()
+        .flat_map(|bag| query.iter().map(move |&t| bag.count(t)))
+        .collect()
+}
+
+/// The idf of each query term held by `df` of `n` bags.
+fn idf(df: &[usize], n: usize) -> Vec<f32> {
+    let n = n as f32;
+    df.iter()
+        .map(|&df| {
+            let df = df as f32;
+            (1.0 + (n - df + 0.5) / (df + 0.5)).ln()
+        })
+        .collect()
+}
+
+/// How many rows of `counts` hold each of `terms` query terms.
+fn document_frequency(terms: usize, counts: &[u16]) -> Vec<usize> {
+    (0..terms)
+        .map(|q| {
+            counts
+                .iter()
+                .skip(q)
+                .step_by(terms)
+                .filter(|&&c| c > 0)
+                .count()
+        })
+        .collect()
+}
+
+/// The `n` terms of `query` that the fewest bags hold, none first: what a
+/// long text is about, rather than its every word.
+pub fn specific(query: &[Term], bags: &[&Bag], n: usize) -> Vec<Term> {
+    let df = document_frequency(query.len(), &counts(query, bags));
+    let mut rarest: Vec<(usize, Term)> = df.into_iter().zip(query.iter().copied()).collect();
+    rarest.sort_unstable();
+    rarest.truncate(n);
+    let mut terms: Vec<Term> = rarest.into_iter().map(|(_, term)| term).collect();
+    terms.sort_unstable();
+    terms
 }
 
 /// Indices of up to `limit` positive-scoring bags, highest score first.
@@ -193,5 +243,19 @@ mod tests {
             expected
         );
         assert_eq!(single[1], 0.0);
+    }
+
+    #[test]
+    fn specific_keeps_the_rarest_terms_and_cover_the_share_held() {
+        let common = Bag::from_weighted(&[("alpha beta", WEIGHT_USER)]);
+        let rare = Bag::from_weighted(&[("alpha gamma", WEIGHT_USER)]);
+        let bags = [&common, &common, &common, &rare];
+        let mut want = query_terms("gamma omega");
+        want.sort_unstable();
+        assert_eq!(specific(&query_terms("alpha gamma omega"), &bags, 2), want);
+        let ranked = ranked(&query_terms("alpha omega"), &bags);
+        let idf = idf(&[4, 0], 4);
+        assert!((ranked[0].cover - idf[0] / (idf[0] + idf[1])).abs() < 1e-6);
+        assert!(ranked[0].cover < 0.5, "{:?}", ranked[0]);
     }
 }

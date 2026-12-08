@@ -39,13 +39,6 @@ fn run(app: &App, yes: bool) -> Result<()> {
         bail!("--tune improves the model recall downloads: run envai recall --get-model first");
     }
     consent::refuse_unless_plugged_in(consent::pmset)?;
-    let tune_dir = app.paths.cache_dir.join(tune::TUNE_DIR);
-    println!("{}\n", consent::plan(&tune_dir, &models_dir));
-    let ask = || super::ask::confirmed("envai recall --tune", "Start?");
-    if !consent::agreed(yes, std::io::stdin().is_terminal(), ask)? {
-        println!("Nothing was done.");
-        return Ok(());
-    }
     let python = crate::core::programs::find(tune::venv::PYTHON, std::env::var_os("PATH"), &[])
         .with_context(|| {
             format!(
@@ -53,6 +46,14 @@ fn run(app: &App, yes: bool) -> Result<()> {
                 tune::venv::PYTHON
             )
         })?;
+    tune::platform::check(&python)?;
+    let tune_dir = app.paths.cache_dir.join(tune::TUNE_DIR);
+    println!("{}\n", consent::plan(&tune_dir, &models_dir));
+    let ask = || super::ask::confirmed("envai recall --tune", "Start?");
+    if !consent::agreed(yes, std::io::stdin().is_terminal(), ask)? {
+        println!("Nothing was done.");
+        return Ok(());
+    }
     let registry = app.store.load()?;
     let claude_config_dir = app.named_by_terminal();
     let transcripts = super::recall::in_scope(app, &registry, claude_config_dir.as_deref(), true);
