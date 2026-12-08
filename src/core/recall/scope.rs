@@ -11,6 +11,8 @@ use std::time::SystemTime;
 
 use anyhow::{Result, bail};
 
+use super::entry::Entry;
+use super::format::Format;
 use crate::core::agent::AgentKind;
 use crate::core::claude;
 use crate::core::fsutil::expand_home;
@@ -42,6 +44,13 @@ pub struct TranscriptRef {
     pub profile: PathBuf,
     pub modified: SystemTime,
     pub address: Address,
+    pub format: Format,
+}
+
+impl TranscriptRef {
+    pub fn read(&self) -> std::io::Result<Vec<Entry>> {
+        self.format.read(&self.path)
+    }
 }
 
 /// Parses `<session8>#<n>` or `<session8>:<agent8>#<n>` (1-based entry number).
@@ -107,6 +116,19 @@ pub fn scoped_profiles(
     matched
 }
 
+/// The Claude profile this call speaks for: the one the terminal names when
+/// it is known, else the folder's.
+pub fn caller_profile_of(
+    registry: &Registry,
+    paths: &Paths,
+    cwd: &Path,
+    claude_config_dir: Option<&Path>,
+) -> PathBuf {
+    let claude_homes = claude_profile_homes(registry, paths);
+    let claude_profiles: Vec<&PathBuf> = claude_homes.iter().collect();
+    caller_profile(&claude_profiles, registry, paths, cwd, claude_config_dir)
+}
+
 fn caller_profile(
     claude_profiles: &[&PathBuf],
     registry: &Registry,
@@ -137,7 +159,6 @@ pub fn transcripts_in_scope(
     everywhere: bool,
 ) -> Vec<TranscriptRef> {
     let base_slug = talks::slug(cwd);
-    let prefix = format!("{base_slug}-");
     let mut found = Vec::new();
     for profile in profiles {
         let Ok(projects) = fs::read_dir(profile.join(talks::KEPT_IN)) else {
@@ -151,7 +172,7 @@ pub fn transcripts_in_scope(
             let Some(name) = name.to_str() else {
                 continue;
             };
-            if !everywhere && name != base_slug && !name.starts_with(&prefix) {
+            if !everywhere && !in_folder(name, &base_slug) {
                 continue;
             }
             for (path, modified) in talks::project_files(&entry.path(), true) {
@@ -161,6 +182,7 @@ pub fn transcripts_in_scope(
                         profile: profile.clone(),
                         modified,
                         address,
+                        format: Format::Claude,
                     });
                 }
             }
@@ -168,6 +190,15 @@ pub fn transcripts_in_scope(
     }
     found.sort_by_key(|t| (Reverse(t.modified), t.path.clone()));
     found
+}
+
+/// "This folder": the folder itself, a folder under it, or a worktree
+/// beside it (`<folder>-<name>`), compared by Claude's project slug.
+pub(super) fn in_folder(folder_slug: &str, base_slug: &str) -> bool {
+    folder_slug == base_slug
+        || folder_slug
+            .strip_prefix(base_slug)
+            .is_some_and(|rest| rest.starts_with('-'))
 }
 
 pub fn address_of(path: &Path) -> Option<Address> {

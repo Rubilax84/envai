@@ -4,10 +4,12 @@ use anyhow::{Context, Result};
 
 use super::RecallArgs;
 use super::app::{App, refuse_unmanaged};
+use crate::core::agent::AgentKind;
 use crate::core::claude;
 use crate::core::fsutil::rewrite;
 use crate::core::profile::Profile;
-use crate::core::recall::{self, Cache, SearchOptions};
+use crate::core::recall::{self, Cache, SearchOptions, TranscriptRef};
+use crate::core::registry::Registry;
 
 pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     if args.event {
@@ -23,22 +25,17 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
 
     let registry = app.store.load()?;
     let claude_config_dir = app.named_by_terminal();
-    let profiles = recall::scoped_profiles(
-        &registry,
-        &app.paths,
-        &app.cwd,
-        claude_config_dir.as_deref(),
-    );
+    let claude_config_dir = claude_config_dir.as_deref();
 
     if !args.show.is_empty() {
-        let transcripts = recall::transcripts_in_scope(&profiles, &app.cwd, true);
+        let transcripts = in_scope(app, &registry, claude_config_dir, true);
         let shown = recall::show(&transcripts, &args.show)?;
         println!("{}", recall::render::shown(&shown));
         return Ok(());
     }
 
     let query = args.query.join(" ");
-    let transcripts = recall::transcripts_in_scope(&profiles, &app.cwd, args.everywhere);
+    let transcripts = in_scope(app, &registry, claude_config_dir, args.everywhere);
     let cache = Cache::new(app.paths.recall_cache_dir());
     let opts = SearchOptions {
         limit: args.limit,
@@ -48,6 +45,32 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     let outcome = recall::search(&transcripts, &cache, &query, opts, reranker.as_deref())?;
     println!("{}", recall::render::hits(&outcome));
     Ok(())
+}
+
+/// Claude transcripts and Codex rollouts this call may read, newest first;
+/// each agent's account boundary is its scope module's.
+fn in_scope(
+    app: &App,
+    registry: &Registry,
+    claude_config_dir: Option<&std::path::Path>,
+    everywhere: bool,
+) -> Vec<TranscriptRef> {
+    let (paths, cwd) = (&app.paths, &app.cwd);
+    let profiles = recall::scoped_profiles(registry, paths, cwd, claude_config_dir);
+    let caller = recall::caller_profile_of(registry, paths, cwd, claude_config_dir);
+    let codex_named = app.named_by(AgentKind::Codex);
+    let codex_homes =
+        recall::codex_homes_in_scope(registry, paths, cwd, &caller, codex_named.as_deref());
+    let mut found = recall::transcripts_in_scope(&profiles, cwd, everywhere);
+    let cache_dir = paths.recall_cache_dir();
+    found.extend(recall::rollouts_in_scope(
+        &codex_homes,
+        cwd,
+        everywhere,
+        &cache_dir,
+    ));
+    found.sort_by_key(|t| (std::cmp::Reverse(t.modified), t.path.clone()));
+    found
 }
 
 #[cfg(target_os = "macos")]
