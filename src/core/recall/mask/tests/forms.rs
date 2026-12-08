@@ -28,33 +28,12 @@ fn masks_a_google_oauth_access_token() {
     assert_eq!(mask("ya29.short"), "ya29.short");
 }
 
+/// A YAML block scalar has no rule of its own: a random line under it is
+/// masked by the backstop, a line of words is not.
 #[test]
-fn masks_the_lines_of_a_yaml_block_scalar_under_a_secrets_name() {
-    for (yaml, shown) in [
-        (
-            "db:\n  password: |\n    line one\n    line two\nnext: x",
-            "db:\n  password: |\n    [masked]\n    [masked]\nnext: x",
-        ),
-        (
-            "private_key: >-\n  abc\n\n  def\nuser: x",
-            "private_key: >-\n  [masked]\n\n  [masked]\nuser: x",
-        ),
-        ("token: |\r\n  abc\r\n", "token: |\r\n  [masked]\r\n"),
-    ] {
-        assert_eq!(mask(yaml), shown, "{yaml:?}");
-    }
-}
-
-#[test]
-fn leaves_a_block_scalar_with_nothing_under_it_or_not_a_secrets() {
-    for plain in [
-        "password: |\nnext: x",
-        "  password: |\n  sibling: x",
-        "password: |",
-        "password: | x\n  y",
-        "notes: |\n  password is here",
-        "password: |+++\n  abc",
-    ] {
-        assert_eq!(mask(plain), plain, "{plain:?}");
-    }
+fn a_random_line_under_a_block_scalar_is_masked_by_the_backstop() {
+    assert_eq!(
+        mask("db:\n  password: |\n    S3cr3t!Pa55w0rd\n    line two\nnext: x"),
+        "db:\n  password: |\n    [masked]\n    line two\nnext: x"
+    );
 }

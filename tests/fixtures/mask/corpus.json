@@ -1,0 +1,1060 @@
+{
+ "secrets": [
+  {
+   "keep": "ghp_",
+   "shape": "l0d0l1l2U0h0h1d1U1l3l4U2h0d2U3l5h2h3U4U5h1l6h3U6U4h0d1U7l7d0l8U8U8U2d0h0",
+   "line": "git remote set-url origin https://{secret}@github.com/acme/app.git"
+  },
+  {
+   "keep": "ghp_",
+   "shape": "l0d0l1l2U0h0h1d1U1l3l4U2h0d2U3l5h2h3U4U5h1l6h3U6U4h0d1U7l7d0l8U8U8U2d0h0",
+   "line": "export GITHUB_TOKEN={secret}"
+  },
+  {
+   "keep": "sk-ant-",
+   "shape": "h0l0l1d0d1-U0l2U1h1l3U2d2l4l0U3l5l6l7U4l8l1l9U5-d3U6d4d5U7U8U9l5U9laU8-Uad6Ublbl0d2lcUald",
+   "line": "ANTHROPIC_API_KEY=\"{secret}\" claude"
+  },
+  {
+   "keep": "sk-",
+   "shape": "l0l1l2l3-d0U0U1h0d1U2h1U3U4U5U6d2d3l4l5U7l6U8U0U9UaUbh1d4h2d5l1UcU7U2h1h3UdU7l7UeU5Ufd3Ugl8Uhl9d2U2l6h4d5",
+   "line": "client = OpenAI(api_key=\"{secret}\")"
+  },
+  {
+   "keep": "AKIA",
+   "shape": "d0U0U1U2d1U3U4U5U6U7U8U8d1U9U1d2",
+   "line": "aws_access_key_id = {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0U1l0d0U1d1U2U3U4l1l2l3l1U4U4h0/l4U5U6h1l5d1U7U8l6l7d2U9U9U0U9l8d3U0l9lalbUad4",
+   "line": "aws_secret_access_key = {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0U1l0d0U1d1U2U3U4l1l2l3l1U4U4h0/l4U5U6h1l5d1U7U8l6l7d2U9U9U0U9l8d3U0l9lalbUad4",
+   "line": "{\"AccessKeyId\": \"ASIAFDKTBDASERDLTACG\", \"SecretAccessKey\": \"{secret}\", \"SessionToken\": \"x\"}"
+  },
+  {
+   "keep": "",
+   "shape": "U0U1l0d0U1d1U2U3U4l1l2l3l1U4U4h0/l4U5U6h1l5d1U7U8l6l7d2U9U9U0U9l8d3U0l9lalbUad4",
+   "line": "aws configure set aws_secret_access_key {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "mysql -h db.internal -u root -p{secret} shop"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "docker exec -it db mysql -uroot -p{secret} shop"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "docker compose exec db mysql -uroot -p{secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "kubectl exec -it mysql-0 -- mysql -uroot -p{secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "psql \"postgresql://app:{secret}@db.internal:5432/app\""
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "DATABASE_URL=postgres://app:{secret}@localhost/app"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "mongosh \"mongodb+srv://admin:{secret}@cluster0.abcde.mongodb.net/test\""
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "redis-cli -h cache -a {secret} ping"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "curl -u admin:{secret} https://ci.example.com/api/json"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "docker login -u bot -p {secret} registry.example.com"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "echo {secret} | docker login --username bot --password-stdin"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "sshpass -p {secret} ssh deploy@10.0.0.5"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "CREATE USER app WITH PASSWORD '{secret}';"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "ALTER USER 'app'@'%' IDENTIFIED BY '{secret}';"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "machine api.example.com login bot password {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "Server=db;Database=app;User Id=sa;Password={secret};"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "Server=db;Database=app;User Id=sa;Pwd={secret};"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "spring.datasource.password={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "DB_PASSWORD: \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "  password: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "PASS={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "\"password\":\"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "{\\\"password\\\": \\\"{secret}\\\"}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "requests.post(url, auth=(\"admin\", \"{secret}\"))"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "openssl pkcs12 -export -out c.p12 -passout pass:{secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "htpasswd -b -c .htpasswd admin {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "git clone https://deploy:{secret}@gitlab.example.com/acme/app.git"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "ftp://user:{secret}@files.example.com/x"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "wget --http-password={secret} https://x"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "--password {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "az login --service-principal -u appid -p {secret} --tenant t"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "PGPASSWORD={secret} psql -h db -U app"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "MYSQL_ROOT_PASSWORD={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "docker run -e POSTGRES_PASSWORD={secret} postgres"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "mysql://root:{secret}@127.0.0.1:3306/app"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "amqp://guest:{secret}@rabbit:5672/"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "ssh-keygen -t ed25519 -N \"{secret}\" -f key"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "<add key=\"ApiPassword\" value=\"{secret}\" />"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "<password>{secret}</password>"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "password => \"{secret}\","
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "$password = '{secret}';"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "set PASSWORD={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "$env:DB_PASSWORD = \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "\"db_password\" = \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "password: \"{secret}\""
+  },
+  {
+   "keep": "eyJ",
+   "shape": "l0h0U0h1l1U1l1U2U3U4l2U3d0U5l1U2d1.h2l3U2l2h3U6U3l1U1l1U3l4U7l5U7d2U5U8U9d3U1Ual6l7U3l8d2.U6l9U0UbU4d4lalb_d5d1d1U5l6lcl8UcUdd1ldh1UeU4lch3U7leUdU4lfU8UfUgUfl3UhUiUal2-U8h3h3",
+   "line": "curl -H \"Authorization: Bearer {secret}\" https://api.example.com"
+  },
+  {
+   "keep": "",
+   "shape": "U0l0U1U2U3d0l1l2_d1d2d2U4l3l4l5U5U6d2l6h0U7U3l4h1U8l7U6U3l8U9UaUbUal9UcUdUela-U9h1h1",
+   "line": "Cookie: session=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.{secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "curl -b \"sessionid={secret}; csrftoken=abc\" https://x"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "curl --cookie \"sessionid={secret}\" https://x"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "Set-Cookie: sid={secret}; Path=/; HttpOnly"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "X-API-Key: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "curl -H \"X-Api-Key: {secret}\" https://x"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "curl -H \"PRIVATE-TOKEN: {secret}\" https://gitlab.example.com/api/v4/projects"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "curl -H \"apikey: {secret}\" https://x"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "https://api.example.com/v1/data?api_key={secret}&q=1"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "https://api.example.com/v1/data?access_token={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "https://acct.blob.core.windows.net/c/f?sv=2022-11-02&ss=b&sig={secret}%3D"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "https://bucket.s3.amazonaws.com/k?X-Amz-Credential=AKIDEXAMPLE&X-Amz-Signature={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "DefaultEndpointsProtocol=https;AccountName=acct;AccountKey={secret}==;EndpointSuffix=core.windows.net"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "Authorization: token {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "U0U1U2l0h0U1d0d1U3l1U4l2h1l2U4d2U5U6U7l3U4U8U6d3U9UaUbl4",
+   "line": "Authorization: Basic {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "\"Authorization\": \"Bearer {secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "headers = {\"Authorization\": f\"Bearer {secret}\"}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "Authorization: Token {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "Authorization: Digest username=\"a\", response=\"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "Proxy-Authorization: Basic {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "x-auth-token: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "SENTRY_DSN=https://{secret}@o12345.ingest.sentry.io/123"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "client_secret={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "\"client_secret\": \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "SECRET_KEY_BASE={secret}{secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "SECRET_KEY = \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "app.config[\"SECRET_KEY\"] = \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "os.environ[\"OPENAI_API_KEY\"] = \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "process.env.STRIPE_SECRET = \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "const apiKey = \"{secret}\";"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "let token = \"{secret}\";"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "api_key: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "apiKey: \"{secret}\","
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "ENCRYPTION_KEY={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "signing_key = \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "HMAC_KEY={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "master_key={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "webhook_secret: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "TF_VAR_db_password={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "npm config set //registry.npmjs.org/:_authToken {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "//registry.npmjs.org/:_authToken={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "vault login hvs.{secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "--token={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "gh auth login --with-token <<< {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "heroku config:set API_TOKEN={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "kubectl create secret generic db --from-literal=password={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "helm install app ./chart --set db.password={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "terraform apply -var \"db_password={secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "docker build --build-arg NPM_TOKEN={secret} ."
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "-e API_KEY={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "secret={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "token: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "Token {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "\"access_token\":\"{secret}\",\"token_type\":\"bearer\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "\"refresh_token\": \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "\"id_token\": \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "\"private_key_id\": \"x\", \"private_key\": \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "auth_token={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "TWILIO_AUTH_TOKEN={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "passphrase: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "X-Vault-Token: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "\"X-Shopify-Access-Token\": \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "credentials: {secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "pat={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "export GITLAB_PAT={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "bot_token={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "https://api.telegram.org/bot123456789:{secret}/sendMessage"
+  },
+  {
+   "keep": "xoxb-",
+   "shape": "d0d1d1d1d2d1d3d4d1d3d3d4-U0d4l0l1U1U1l2h0h1U2U3U4l3U5U6d4l2U7d5l4d2d5l5h0",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "xapp-",
+   "shape": "d0-l0l1l2U0l3U1U2l4l0U3U4d0l5h0d1U5l6d2U6U7U2d3d2U8U4d3d1d4U0l5",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "xoxe.",
+   "shape": "l0l1l0l2-d0-U0l3U1U2h0d1U3U4l4U5h1U4U6l3l4l3U7U8U9l5Uah2l6UbU1U1UaU7UcU4l7d2Uah2l2l8l9h3U4l7",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "glptt-",
+   "shape": "U0U1U2h0U3d0d1h1U1l0U4U0U5U0l1U6l2U1U0U7",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "gldt-",
+   "shape": "U0U1U2d0l0U3U4d1d1d0d2l1d2U5d3d0l2d4U6l3",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "glrt-",
+   "shape": "U0l0l1U1l2h0U2l3U3h0l4U2l5U4l0d0U5l6d1U6",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "sk_live_",
+   "shape": "U0U1l0l1l2d0l3d1U2l4U3d2l5l6d0U4l7U1d3l4l7U5U6U7",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "whsec_",
+   "shape": "l0l1U0l2l3l4h0U1l5h1l1U2U3U4U5h1l6l1U6U7l7U8d0h2l8d1U9l9d2lah0lb",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "SG.",
+   "shape": "l0h0d0U0l1l0U1l2d1U2d2d3U3d1d4l3l4l5U4d3U5U6.U7U8l6h1l0h2U9U8l1U2d0h3l0d4h4Uah1U9l3h1Ubd2l7h3l3d5l8Uch5l9UdUed6d3l0Ufl2h0UgUhlad4l8",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "dop_v1_",
+   "shape": "d0d1d2d0d3d4d4d3d4h0d0d1h1d5d1d2d5d5d3h2d6h0d7h3h2h4d4d3d6h5d3d8h4h1d2d8d5d9d1h3d0d2d9h4d4d6d4d2h0d0d0d1h0d5d1h1h5h5d6d2d4d3h1d0",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "pypi-",
+   "shape": "U0l0U1U2h0U3l1l2h1U4d0l3h0l4h0h1l3l5h2U1l6U5U6l4l7U5U7h1h2l8d1h2l9laU8h0lah3lblbU9lch2U8d2U3d3Ual9Ubd0UcUdd4Uel5UaldUfUgl9leUfUhU6",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "hf_",
+   "shape": "l0h0d0d1U0d2U1U2U3U4U5U6U1l1d3U7U8U1U9d1d0U6h1d0UaUbU6d2U0Uad4U5Ucl2",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "npm_",
+   "shape": "h0h1h2l0U0l1d0l2l3d1U1U2h3U0h1U0U3U4l4U5l5h4U6U7h5U8d2U9d3U3h0UaUbh5U8U8",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "AIza",
+   "shape": "U0l0U1h0d0l0l1U2U3l2l3U4U5U6U7d0l4h0U0d1U8l5U9h1UaUbU5l6h0Ucl7l8l0U5U4",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "ya29.",
+   "shape": "U0l0U1U2l1h0U3h1U4l2U5l3U0l4U5U4l5U6U7l5U8U8U8U9l6d0Ual7l0h2d1U3h3l5U8h4d2Ubd3Ucl2l8l4d4d5d1l4h4Udh2l9UeU7lad5lbl1Ufd2Ug",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "shpat_",
+   "shape": "d0d1h0d2h1h1h2d3d4d3h1h3h2d5d6h4h0h2h5d1h5d3h5h5h2d1d7d3d5d0h0d8",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "lin_api_",
+   "shape": "l0l1d0U0h0l2d1U1U2l3d2h1l3l4h1d3U3l5U4d1l6l7l3U1U5l8l9U6l2U7d4U1d5h2U8U2U4l0d6d5",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "vercel_",
+   "shape": "d0U0U0l0U1h0h1d1U1U2U3U4U5l1U6d2l2U7h1d3d1U0l1l3",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "sk-",
+   "shape": "l0l1-l2d0-h0h1h2d1d1d2d2h3d3d1h0h3d4d5d5d6d7h0d3h4h2h4h1d8d7d3d6d5h2d6h2d3h5d2d7d9h1h3h1d7h3d2h2d0h0d2h5d8d7d6d2d3h3h3h4h1d1d9d8d0h1h0h0d9",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "GOCSPX-",
+   "shape": "h0l0d0d0d0d1U0d2U1U2l1U3l2l3l4l4U0U4l2d3d1U5U6U7d2U8d4U1",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "SK",
+   "shape": "d0d1d2d3d4d1d5d3d6h0d7d7d0d5d8h1d6d4d2d2d5h2d6h3d4h4d4d4d2h0d5d1",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "key-",
+   "shape": "d0d1h0h1d2d3d4h1h2d4h0d5h3h1h2h4d1d0d6d2d1h0d1d6d1d4h5d4d3d6d7h0",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "",
+   "shape": "l0l1l1l2l3://h0l4l3h1l5l6h0.h1l5l7/h2l2l4/l8h3h4l0l5l5l9l3/d0d1d2d3d4d5d6d7d8d9d0d1d2d3d4d5d6d7/U0lad4l5U1U2d5U3h0d7U4lbd6lch0ldh4U4lbU2h0U5h0lalcU6d4U5d3leU7l0h5d6l9lfl7laU8d6U9UaUbh1l1U3U7lgd0lhlfU6l9lih2h5l6h5l8U2d8d3l0Ucd8Udldlg",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "",
+   "shape": "l0l1l1l2l3://l0l4l4l5l3.l3l6h0h1l5.h1l4l7/l3h2l8l9lah1h2l3/U0d0/U1d0/lbU2d0l1d0U3U1h3h4U0U4l7lcU5d1U6l7ldlcU7d2U4h5U8",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "AGE-SECRET-KEY-1",
+   "shape": "d0U0U1U2U3U2d1U4U5U6U7U4U8U9UaU8U2U6UbUaUcUdU4UeUfUgd2d1U3U6d3d4Uhd4UiUdUcUjU0UbUbd1U9Ukd5U7U1UlU0d0U4U2d2d6d7UbUld3",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "dapi",
+   "shape": "d0d1d2d1d3d0h0h1h2d4d5d6h0h2d5d0d7d7d2d2h3d2d2d3h2d5d4d5d5d6d7d3",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "ATATT",
+   "shape": "d0l0U0h0U1U0d1l1h1l2l3l4U1U2l5U3U4l6U3U5h2l6h3U6d2d1l5d3U7d4l0h2d2l7l5l8h4l9U8d1U9l9d5h1l0U1d0laU7U8l3UaUaUbd6h3l6UcU8UdUelblch2l0ldleh2lcl3h2U8UfU3d4lcd1h3d1l1UgUhl0laUelfh1lch2UiU0UjU6h1Ugl6Uil2UbUjleUcUkh0U3lgl2UllhUgl7UblfUgd7h4lfUmUnd2lbUgUgh5d0UaU4l0U3l9l2Ufl2lcd6h3Uod8lgUol8d1h0l2Und2l0U5Ualglih3h4UjleU3U4d4l2h0UnUed5l0UmU1lglelbl7lgU2lgd5h1l6ljU0UpU4Uid7U4l9lflid3",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "secret_",
+   "shape": "d0h0d1U0l0h1U1d2U2l1h2d3U3U4U5d4d3l2U2U6d5l3U4l4U4d5l5d6U0l6U7l7h0l4d0U8l2l1l8l9lalbU9",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "ntn_",
+   "shape": "d0d1l0h0d2U0d3U1U2h0U3d3l1l2l3U4U5U0d4U6U7l4U8U9l4Ual5Ubl3U3l6UcUdUcl7h1h2UeUfU5l5UcU1UeU7d0",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "figd_",
+   "shape": "U0d0l0U1U2l1l2h0l3l4U3l5h1U1U4U5U5U6h2h2U7l3h1d1U8l6U9U8U5h1h3UaU5d2l7Ubd3Ucl3h4",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "gsk_",
+   "shape": "d0h0U0U1U2d1l0l1l2d2U3l3d3U4d4U5l4U6U5U1d5l5h0d6l6U0U7l7l4l8d7U0l9d7d1U8lal7U9d3d4UalbUbl7U0U9lcl8ldh1l1",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "xai-",
+   "shape": "l0l1l2U0d0l3U1l4d1l5l2U2U2l6l7U3U4h0U0d2l8d3d4U5U6U4U7U8d5d1l9l6U9U0d2l1UaUbl8l6l5l8Uclal8lbUdh1U5lcl0UeUad3h0ldd6U4l6leU0d3d4U7d0Ufd1l4Ugh2Uah3lclaldUeU0UhUiUj",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "r8_",
+   "shape": "l0d0h0l1U0l2U1U2h1h2h0h3U3l3l4l5U4l3U5l2U6U7l4U7l1l6l0U1d1U8l7l1h3d2U9l8Ua",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "",
+   "shape": "U0l0l1U1d0 h0l2d1_l3U2l4h1U3l3d2U4U5l5l6U6l7d3h2h3U7d4U8d5l8U9U7UaU2U9d6UbUcU0l9lad5h2h4h3Udh5l6l0l9lah3d7Uel4h2UfU8U4d8l2l3Ugl2UbU9U7UhU7",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "dp.st.",
+   "shape": "U0U1d0U2l0U3l1h0l1U4h1d1U5U6U7U8U9h2l2d2UaUbd3Uch3UbU0Udl0l3l4l5l3U0h4l6l7d4Ubd5",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "tskey-",
+   "shape": "h0l0l1l2-U0d0d1l3U1h1l4U2U3U4U5U4U6d2U7l3l5U8d3d4d5l6h2d6U9h0l7l3d5l8",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "gho_",
+   "shape": "d0U0l0d1l1U0d2l2l0d3l3l4U1l5l3d2d4U2d2U3U4d0U5U6U6d0U7U3h0d4h1U8d5U9l6Ua",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "pul-",
+   "shape": "d0d1h0d2d3d4d5d6d7d7d3h1d4d6d6d5d4d5d2d5d2h1d1d2h0d7d8d1d1d7d5d5d2d0h2d7d4d7d1d0",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "v1.0-",
+   "shape": "h0h0h1d0d1h2d0d2d3h2h0h3d2d1h1d1h1d4h2h3d3d5d6d2-d7h1d1d5d2d3d1h2h3d4h3d7h3h2d0d7d2d5d8h3d7d4d6h3d4h0h2d4h4h4d6h1d1h2d5d2d0h1d7h4d8h5d9d3h2h0d9h5h0d7h5h5d0d8d9h0h5d8d5d0d2d9d9d8h0h2d7d8h0d5d0d4d7d4d5h4d9d9d2d2h1d0d5d4d4d0d5h4h5d3d1h4h1d8d2h5d1d9d0h4d1d8h1h1d8d8d7d4h5h1h0d0d4h1d8h4d7d0h1h3h5d1h1d7h0d1h4h3d4d3d0d5d7d5h2d4h5d5h3d1h2h0h1h5d5d7",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "",
+   "shape": "h0d0h1d1d2d2h0h0d1d3d4h2h2h1d2d0d5d6h0d5h0h3d7d8d9d4d7h4d5d9h1h2",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "sk-ant-",
+   "shape": "h0h1l0l1l2d0d1-U0l3U1U2U3l1U4d1U5l4U6d2l5l6U7l7U8l8U9U8l9U5h0UaUbUal6l4laU3lblcU5UcU9UdUeh2Ufd3ldled4lbd2l7h1h2d0Ugd3lcU6d5l1Uhd1l4UeUih0Ufh0l2d5h3U3l3l8UjlfUiled2l5l9U4Ukl4U6",
+   "line": "echo using {secret} now"
+  },
+  {
+   "keep": "",
+   "shape": "d0d1l0l1d0U0l2h0d2h1h0l3l4U0l3l5d0h2U1U2d3l6l7U3l8l1U4/d4U5l7h3h0l9h0l1U6U7U7la+l9U8U9d5d0lal8lbU3lcd6d7U6d3UaUbU4U1l9Ubh0l2U7",
+   "line": "-----BEGIN OPENSSH PRIVATE KEY-----\ntAZvlMz/Bk4opH1Dr8/h97s+F/vauP7/L7V21jxUdcfQm9+seB1qRmUR8AK3R2Gg\nLLT/ZQISA/pQyOMqlfZZgZMnafy8hWskBf6wmxe1mbVrNHMx1eOc3g/fp1Z5ibXt\n{secret}\n2FWXWD5KaPHI2ufKssJ/Sk+WzDNhY7AGbX6lTiDYHP9zyBylxLUTZtFf/VnV7ktO\ndSJcmeA+BHJ2m5qGeRzxWkdgeV6+iYplGODlYx5uVECweGThdgH9hmsOazM4n8PV\n-----END OPENSSH PRIVATE KEY-----"
+  },
+  {
+   "keep": "",
+   "shape": "d0d1l0l1d0U0l2h0d2h1h0l3l4U0l3l5d0h2U1U2d3l6l7U3l8l1U4/d4U5l7h3h0l9h0l1U6U7U7la+l9U8U9d5d0lal8lbU3lcd6d7U6d3UaUbU4U1l9Ubh0l2U7",
+   "line": "{\"type\": \"service_account\", \"private_key\": \"-----BEGIN PRIVATE KEY-----\\ntAZvlMz/Bk4opH1Dr8/h97s+F/vauP7/L7V21jxUdcfQm9+seB1qRmUR8AK3R2Gg\\nLLT/ZQISA/pQyOMqlfZZgZMnafy8hWskBf6wmxe1mbVrNHMx1eOc3g/fp1Z5ibXt\\n{secret}\\n2FWXWD5KaPHI2ufKssJ/Sk+WzDNhY7AGbX6lTiDYHP9zyBylxLUTZtFf/VnV7ktO\\ndSJcmeA+BHJ2m5qGeRzxWkdgeV6+iYplGODlYx5uVECweGThdgH9hmsOazM4n8PV\\n-----END PRIVATE KEY-----\\n\"}"
+  },
+  {
+   "keep": "",
+   "shape": "d0d1l0l1d0U0l2h0d2h1h0l3l4U0l3l5d0h2U1U2d3l6l7U3l8l1U4/d4U5l7h3h0l9h0l1U6U7U7la+l9U8U9d5d0lal8lbU3lcd6d7U6d3UaUbU4U1l9Ubh0l2U7",
+   "line": "-----BEGIN EC PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n\ntAZvlMz/Bk4opH1Dr8/h97s+F/vauP7/L7V21jxUdcfQm9+seB1qRmUR8AK3R2Gg\nLLT/ZQISA/pQyOMqlfZZgZMnafy8hWskBf6wmxe1mbVrNHMx1eOc3g/fp1Z5ibXt\n{secret}\n2FWXWD5KaPHI2ufKssJ/Sk+WzDNhY7AGbX6lTiDYHP9zyBylxLUTZtFf/VnV7ktO\ndSJcmeA+BHJ2m5qGeRzxWkdgeV6+iYplGODlYx5uVECweGThdgH9hmsOazM4n8PV\n-----END EC PRIVATE KEY-----"
+  },
+  {
+   "keep": "",
+   "shape": "d0d1l0l1d0U0l2h0d2h1h0l3l4U0l3l5d0h2U1U2d3l6l7U3l8l1U4/d4U5l7h3h0l9h0l1U6U7U7la+l9U8U9d5d0lal8lbU3lcd6d7U6d3UaUbU4U1l9Ubh0l2U7",
+   "line": "PuTTY-User-Key-File-3: ssh-ed25519\nPrivate-Lines: 5\ntAZvlMz/Bk4opH1Dr8/h97s+F/vauP7/L7V21jxUdcfQm9+seB1qRmUR8AK3R2Gg\nLLT/ZQISA/pQyOMqlfZZgZMnafy8hWskBf6wmxe1mbVrNHMx1eOc3g/fp1Z5ibXt\n{secret}\n2FWXWD5KaPHI2ufKssJ/Sk+WzDNhY7AGbX6lTiDYHP9zyBylxLUTZtFf/VnV7ktO\ndSJcmeA+BHJ2m5qGeRzxWkdgeV6+iYplGODlYx5uVECweGThdgH9hmsOazM4n8PV"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "password: |\n  {secret}\n"
+  },
+  {
+   "keep": "",
+   "shape": "U0d0h0l0d0l1!U1h1d1d1l2d2l0h2",
+   "line": "<PasswordHash>{secret}</PasswordHash>"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "STRIPE_SECRET_KEY=sk_test_{secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "export AWS_SESSION_TOKEN=\"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "aws_session_token={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "\"sig\": \"{secret}\""
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "?token={secret}"
+  },
+  {
+   "keep": "",
+   "shape": "d0h0d0d1h1h2h1h1d2d3d4d3h0d1h3d1h0d5h0h1d2d4h4d1h0d6h5h3d2h4h2h4",
+   "line": "docker login ghcr.io -u me --password {secret}"
+  }
+ ],
+ "readable": [
+  "let token = lexer.next();",
+  "self.password = None",
+  "const passwordInput = document.getElementById(\"password\");",
+  "if (password.length < 8) return error(\"Password is too short\");",
+  "fn names_secret(name: &str) -> bool {",
+  "token_count = 3",
+  "max_tokens: 4096",
+  "\"max_tokens\": 1024,",
+  "password_field: \"pwd\",",
+  "user.password_hash = bcrypt.hash(password)",
+  "const { token } = await login(user);",
+  "return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: \"1h\" });",
+  "docker run -p 8080:80 nginx",
+  "mkdir -p src/core/recall",
+  "git commit -m \"fix: mask secrets in recall\"",
+  "let api_key = std::env::var(\"API_KEY\")?;",
+  "const apiKey = process.env.API_KEY;",
+  "api_key = os.environ[\"API_KEY\"]",
+  "password = getpass(\"Password: \")",
+  "TOKEN_KEY = \"auth_token\"",
+  "sort_key: \"created_at\"",
+  "type Token = { kind: string; value: string };",
+  "interface Credentials { username: string; password: string }",
+  "@Column() password: string;",
+  "password: string;",
+  "token: Token | null = null;",
+  "export AWS_PROFILE=dev",
+  "PWD=/home/user/project",
+  "echo $PWD",
+  "cd $HOME/project && cargo test",
+  "api_key: ${API_KEY}",
+  "DB_PASSWORD=${DB_PASSWORD}",
+  "password: ${{ secrets.DB_PASSWORD }}",
+  "token: ${{ secrets.GITHUB_TOKEN }}",
+  "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+  "env: { API_KEY: process.env.API_KEY }",
+  "\"forgotPassword\": \"Forgot password?\",",
+  "password: 'Password is required',",
+  "The token budget is 200k; secret management lives in Vault.",
+  "https://github.com/acme/app/blob/main/src/auth/token.rs",
+  "https://docs.example.com/api/authentication#bearer-tokens",
+  "const hash = \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\";",
+  "commit 9a1b2c3d4e5f60718293a4b5c6d7e8f901234567 fixed it",
+  "uuid = \"123e4567-e89b-12d3-a456-426614174000\"",
+  "sk-learn is a library; sklearn.model_selection",
+  "password_reset_token_ttl = 3600",
+  "if token == expected_token { ok() }",
+  "match token { Token::Ident(s) => s, _ => \"\" }",
+  "auth: AuthService,",
+  "private readonly authService = inject(AuthService);",
+  "pass: true",
+  "key: value",
+  "keyboard shortcut cmd+k",
+  "SECRET_WORDS: &[&str] = &[\"password\"]",
+  "password = request.form[\"password\"]",
+  "password = form.cleaned_data.get(\"password\")",
+  "token = request.headers.get(\"Authorization\")",
+  "token = token.strip()",
+  "secret = secrets.token_hex(32)",
+  "api_key = settings.API_KEY",
+  "password=$(cat /run/secrets/db_password)",
+  "PASSWORD=\"$(vault kv get -field=password secret/db)\"",
+  "token=$(gh auth token)",
+  "export GITHUB_TOKEN=$(gh auth token)",
+  "password: process.env.DB_PASSWORD,",
+  "password: config.get('db.password'),",
+  "apiKey: environment.apiKey,",
+  "secret: env(\"APP_SECRET\"),",
+  "\"password\": \"${DB_PASSWORD}\",",
+  "password: <your-password>",
+  "api_key: YOUR_API_KEY",
+  "token = \"<token>\"",
+  "password = \"********\"",
+  "PASSWORD=changeme",
+  "authorization: AuthorizationService",
+  "Authorization: see the docs",
+  "Cookie consent banner text",
+  "set-cookie handling in middleware.ts",
+  "--password-stdin",
+  "npm install --save-dev @types/node",
+  "cargo build --release --target aarch64-apple-darwin",
+  "docker compose -f docker-compose.yml up -d",
+  "curl -u \"$USER:$PASS\" https://x",
+  "mysql -u root -p",
+  "mysql -u root -p mydb",
+  "psql -h localhost -U postgres -d app",
+  "kubectl get secret db -o jsonpath='{.data.password}' | base64 -d",
+  "grep -rn \"password\" src/",
+  "rg 'api_key' --type rust",
+  "SELECT id, password_hash FROM users WHERE email = $1;",
+  "UPDATE users SET password = $1 WHERE id = $2",
+  "expect(mask(\"password=hunter2\")).toBe(\"password=[masked]\")",
+  "private_key_path = \"~/.ssh/id_ed25519\"",
+  "ssh_key: ~/.ssh/id_rsa.pub",
+  "key_path=/etc/ssl/private/server.key",
+  "cert: /etc/ssl/certs/server.crt",
+  "tokenizer = AutoTokenizer.from_pretrained(\"bert-base-uncased\")",
+  "access_token_expires = timedelta(minutes=30)",
+  "refresh_token_url = \"/api/token/refresh\"",
+  "token_endpoint: https://oauth2.googleapis.com/token",
+  "secret_name = \"prod/db/credentials\"",
+  "SecretId=prod/db/credentials",
+  "aws secretsmanager get-secret-value --secret-id prod/db/credentials",
+  "credentials_file = ~/.aws/credentials",
+  "GOOGLE_APPLICATION_CREDENTIALS=/path/to/sa.json",
+  "auth_provider: \"github\"",
+  "auth_type=oauth2",
+  "token_type: \"Bearer\"",
+  "\"token_type\":\"bearer\"",
+  "cache_key = f\"user:{user_id}\"",
+  "primaryKey: \"id\"",
+  "foreignKey: \"userId\"",
+  "publicKey: string",
+  "public_key = load_pem_public_key(data)",
+  "-----BEGIN CERTIFICATE-----",
+  "-----BEGIN PUBLIC KEY-----",
+  "Bearer tokens are sent in the Authorization header.",
+  "password: z.string().min(8),",
+  "token: z.string().optional(),",
+  "apiKey?: string;",
+  "password?: string | null;",
+  "secret: Option<String>,",
+  "pub token: String,",
+  "pub password: SecretString,",
+  "let password: String = prompt()?;",
+  "password: &'a str,",
+  "api_key: Option<&str>,",
+  "Some(token) => token,",
+  "token: req.query.token as string,",
+  "password=hunter2"
+ ],
+ "ordinary": [
+  "commit 4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+  "Merge: 1a2b3c4d5e6f 9f8e7d6c5b4a",
+  "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "docker pull ghcr.io/acme/app@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "request_id=123e4567-e89b-12d3-a456-426614174000 status=200 took=12ms",
+  "2026-12-05T10:00:00.000Z INFO  worker[3]: processed 1532 jobs in 4.2s",
+  "[2026-12-05 10:00:01] ERROR db.pool: connection reset by peer (os error 54)",
+  "at Object.<anonymous> (/Users/someone/app/node_modules/jest-circus/build/utils.js:298:28)",
+  "thread 'main' panicked at src/core/recall/search.rs:120:9: index out of bounds",
+  "error[E0277]: the trait bound `[usize; 128]: Default` is not satisfied",
+  "/Users/someone/Library/Application Support/Code/User/workspaceStorage/5f2b3c9a/state.vscdb",
+  "/var/folders/xy/abc_def/T/rustdoc-1a2b3c/out.html",
+  "~/.cargo/registry/src/index.crates.io-6f17d22bba15001f/serde-1.0.219/src/lib.rs",
+  "target/aarch64-apple-darwin/release/deps/envai-4f2a9c1b7e3d5a60.d",
+  "node_modules/.pnpm/@babel+core@7.24.5_supports-color@8.1.1/node_modules/@babel/core/lib/index.js",
+  "https://github.com/acme/app/pull/4821/files#diff-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+  "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s",
+  "https://docs.rs/serde_json/1.0.120/serde_json/value/enum.Value.html",
+  "https://registry.npmjs.org/@types/node/-/node-20.11.5.tgz",
+  "https://example.com/search?q=rust+linear+time+masking&hl=en",
+  "https://storage.googleapis.com/bucket-name/releases/v1.2.3/app-x86_64-unknown-linux-gnu.tar.gz",
+  "function a(b,c){return b.map(function(d){return d*c})}var e=a([1,2,3],2);console.log(e);",
+  "!function(e,t){\"object\"==typeof exports?module.exports=t():e.lib=t()}(this,function(){return{}});",
+  "const veryLongVariableNameForTheUserAccountSettingsPanel = useState(false);",
+  "fn masks_a_megabyte_built_to_fail_everywhere_in_linear_time() {",
+  "impl<'a> Iterator for TokenStream<'a> { type Item = Token<'a>; }",
+  "SELECT u.id, u.email FROM users u JOIN orders o ON o.user_id = u.id WHERE o.total > 100;",
+  "x86_64-unknown-linux-gnu aarch64-apple-darwin wasm32-unknown-unknown",
+  "python3.12 -m pip install torch==2.3.1+cu121 --index-url https://download.pytorch.org/whl/cu121",
+  "Successfully installed numpy-1.26.4 pandas-2.2.2 scikit-learn-1.5.0",
+  "version = \"0.15.2\"",
+  "\"integrity\": \"sha512-v2kDEe57lecTulaDIuNTPy3Ry4gLGJ6Z1O3vE1krgXZNrsQ+LFTGHVxVjcXPs7Zz1YgQkBMv4bpOGJKt4CeZEtVg==\"",
+  "\"resolved\": \"https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz\"",
+  "utf8mb4_unicode_ci InnoDB ROW_FORMAT=DYNAMIC",
+  "MAC address 3c:22:fb:1a:2b:3c on en0",
+  "IPv6 fe80::1c2a:3b4c:5d6e:7f80%en0",
+  "color: #1a2b3c; background: rgba(12, 34, 56, 0.5);",
+  "<svg viewBox=\"0 0 24 24\"><path d=\"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z\"/></svg>",
+  "data-testid=\"order-list-item-3\" aria-labelledby=\"heading-42\"",
+  "The k8s cluster runs 3 nodes; ec2 instances are m5.xlarge and t3.medium.",
+  "Use base64EncodedString() and SHA256Digest for the checksum.",
+  "ipv4Address isUtf8 toBase64 fromHex2Bytes getElementById",
+  "Fixed in v2.4.1-rc.3 (build 20261205.4)",
+  "IMG_20261205_101500.jpg Screenshot 2026-12-05 at 10.15.00.png",
+  "order #A1B2-C3D4 shipped via DHL 1Z999AA10123456784",
+  "ORD-2026-000123 INV-4821-B",
+  "S3Client.getObject({ Bucket: \"assets-prod\", Key: \"img/logo@2x.png\" })",
+  "crates/envai-core/src/lib.rs:42:5: warning: unused variable `x`",
+  "test core::recall::mask::tests::linear::masks_a_megabyte ... ok",
+  "   Compiling envai v0.15.2 (/Users/someone/work/envai)",
+  "    Finished `release` profile [optimized] target(s) in 41.27s",
+  "git log --oneline -5 && git status --short"
+ ]
+}

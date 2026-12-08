@@ -13,14 +13,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::cache::Stamp;
-use super::codex_cwds::CwdBook;
 use super::codex_rollout::{address_of, session_cwd};
+use super::cwd_book::{CODEX_BOOK, CwdBook};
+use super::folder::ThisFolder;
 use super::format::Format;
-use super::scope::{TranscriptRef, in_folder};
+use super::scope::TranscriptRef;
 use crate::core::agent::AgentKind;
 use crate::core::paths::Paths;
 use crate::core::registry::Registry;
-use crate::core::{claude, codex, talks};
+use crate::core::{claude, codex};
 
 const SESSIONS_DIR: &str = "sessions";
 /// The newest this many rollouts of a home are looked at, by their date
@@ -59,8 +60,8 @@ pub fn rollouts_in_scope(
     everywhere: bool,
     cache_dir: &Path,
 ) -> Vec<TranscriptRef> {
-    let base_slug = talks::slug(cwd);
-    let mut book = (!everywhere).then(|| CwdBook::open(cache_dir));
+    let mut here =
+        (!everywhere).then(|| (ThisFolder::new(cwd), CwdBook::open(cache_dir, CODEX_BOOK)));
     let mut found = Vec::new();
     for home in homes {
         for path in rollout_files(home) {
@@ -73,10 +74,10 @@ pub fn rollouts_in_scope(
             let (Ok(modified), Some(stamp)) = (meta.modified(), Stamp::of_meta(&meta)) else {
                 continue;
             };
-            if let Some(book) = &mut book
+            if let Some((folder, book)) = &mut here
                 && !book
                     .cwd(&path, stamp, session_cwd)
-                    .is_some_and(|dir| in_folder(&talks::slug(&dir), &base_slug))
+                    .is_some_and(|dir| folder.holds(&dir))
             {
                 continue;
             }
@@ -89,7 +90,7 @@ pub fn rollouts_in_scope(
             });
         }
     }
-    if let Some(book) = book {
+    if let Some((_, book)) = here {
         book.save();
     }
     found.sort_by_key(|t| (Reverse(t.modified), t.path.clone()));

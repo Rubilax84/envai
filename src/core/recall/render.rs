@@ -1,4 +1,7 @@
 //! Formats recall search hits, snippets, `asked:` lines, and `--show` output.
+//! What is printed passes `printable_text` last: a transcript holds what
+//! tools printed, and an escape in it (OSC 52 filling the clipboard, a
+//! title, a cleared screen) would reach the terminal.
 
 use super::bm25::{Term, term};
 use super::commit::Found;
@@ -6,6 +9,7 @@ use super::search::SearchOutcome;
 use super::session::Session;
 use super::show::ShownEntry;
 use super::words::words;
+use crate::core::text::printable_text;
 use crate::core::utc;
 
 const SNIPPET_CHARS: usize = 160;
@@ -42,11 +46,11 @@ pub fn hits(outcome: &SearchOutcome) -> String {
             outcome.unread
         ));
     }
-    lines.join("\n")
+    printable_text(&lines.join("\n"))
 }
 
 pub fn shown(entries: &[ShownEntry]) -> String {
-    entries
+    let text = entries
         .iter()
         .map(|item| {
             format!(
@@ -60,7 +64,8 @@ pub fn shown(entries: &[ShownEntry]) -> String {
             )
         })
         .collect::<Vec<_>>()
-        .join("\n\n")
+        .join("\n\n");
+    printable_text(&text)
 }
 
 /// `recall --session`: which session, then its latest entries one line
@@ -76,7 +81,7 @@ pub fn listed(session: &Session, entries: &[ShownEntry], total: usize) -> String
     if !entries.is_empty() {
         lines.push(SHOW_HINT.to_owned());
     }
-    lines.join("\n")
+    printable_text(&lines.join("\n"))
 }
 
 /// `recall --commit`: the entry that made the commit under the entries
@@ -106,7 +111,7 @@ pub fn committed(hash: &str, found: &Found) -> String {
     if found.made.is_some() {
         lines.push(SHOW_HINT.to_owned());
     }
-    lines.join("\n")
+    printable_text(&lines.join("\n"))
 }
 
 /// `<address>  #<n>  <time>  <kind>  <snippet>`, the line `--show` is read from.
@@ -137,7 +142,7 @@ pub fn candidates(prefix: &str, sessions: &[Session]) -> String {
             utc::written(session.modified)
         )
     }));
-    lines.join("\n")
+    printable_text(&lines.join("\n"))
 }
 
 /// Single-line snippet of ~160 chars centered around the first query term in `text`.

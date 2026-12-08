@@ -14,6 +14,7 @@ use anyhow::{Result, bail};
 
 use super::bm25::{self, Term};
 use super::entry::{Entry, EntryKind, RESULT_MARK};
+use super::git_line::commit_mark;
 use super::scope::TranscriptRef;
 use super::search::workers;
 use super::show::ShownEntry;
@@ -92,16 +93,10 @@ impl Wanted {
         let Some((_, output)) = entry.text.split_once(RESULT_MARK) else {
             return false;
         };
-        output.lines().any(|line| {
-            let inside = line
-                .trim_start()
-                .strip_prefix('[')
-                .and_then(|rest| rest.split_once(']'));
-            inside.is_some_and(|(inside, _)| {
-                let mut tokens = inside.split_whitespace().rev();
-                matches!((tokens.next(), tokens.next()), (Some(hash), Some(_)) if self.names(hash))
-            })
-        })
+        output
+            .lines()
+            .filter_map(commit_mark)
+            .any(|(_, hash)| self.names(hash))
     }
 
     fn probe(&self) -> &[u8] {
@@ -282,7 +277,9 @@ mod tests {
 
     fn tool(input: &str, output: Option<&str>) -> Entry {
         let mut log = EntryLog::default();
-        log.tool("2026-12-05 09:00", "Bash", input, input, Some("call"));
+        let fields = serde_json::json!({ "command": input });
+        let call = super::super::call_view::CallInput::Fields(&fields);
+        log.tool("2026-12-05 09:00", "Bash", call, Some("call"));
         if let Some(output) = output {
             log.result("call", output);
         }

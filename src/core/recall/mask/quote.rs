@@ -86,11 +86,26 @@ pub(super) fn mask_quoted(text: &str, from: usize, pos: usize) -> Found {
     mask_rest(text, from, quote, pos + quote.len())
 }
 
+/// The quoted value opening at `pos`, its quotes and what they hold kept
+/// as written, after the text from `from`.
+pub(super) fn keep_quoted(text: &str, from: usize, pos: usize) -> Found {
+    let bytes = text.as_bytes();
+    let quote = Quote::at(bytes, pos)?;
+    let end = quote.value_end(bytes, pos + quote.len());
+    let next = end
+        + if quote.closes_at(bytes, end) {
+            quote.len()
+        } else {
+            0
+        };
+    Some((text[from..next].to_owned(), next))
+}
+
 /// What `quote` holds from `start`, inside it, masked to its closing quote,
 /// written after the text from `from` (which the opening quote is part
 /// of). One already masked comes out the same and is passed over the same
 /// way, so masking twice changes nothing.
-pub(super) fn mask_rest(text: &str, from: usize, quote: Quote, start: usize) -> Found {
+fn mask_rest(text: &str, from: usize, quote: Quote, start: usize) -> Found {
     let bytes = text.as_bytes();
     let end = quote.value_end(bytes, start);
     if end == start {

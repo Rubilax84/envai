@@ -17,15 +17,29 @@ pub fn text_or_nothing<'de, D: Deserializer<'de>>(said: D) -> Result<Option<Stri
 /// A folder's name or an account's company can carry codes that clear the
 /// screen, fill the clipboard or turn the line around. None reach the terminal.
 pub fn printable(text: &str) -> String {
-    text.chars()
-        .map(|c| if commands(c) { REPLACEMENT } else { c })
-        .collect()
+    printable_but(text, &[])
 }
 
 /// The same for several lines.
 pub fn printable_lines(text: &str) -> String {
-    let lines: Vec<String> = text.split('\n').map(printable).collect();
-    lines.join("\n")
+    printable_but(text, &['\n'])
+}
+
+/// The same for what someone else's session wrote, read back whole: its
+/// lines and tabs kept, a Windows line end read as a line end. An escape
+/// in it (a title, the clipboard, a cleared screen) never reaches the
+/// terminal.
+pub fn printable_text(text: &str) -> String {
+    printable_but(&text.replace("\r\n", "\n"), &['\n', '\t'])
+}
+
+fn printable_but(text: &str, kept: &[char]) -> String {
+    text.chars()
+        .map(|c| match commands(c) && !kept.contains(&c) {
+            true => REPLACEMENT,
+            false => c,
+        })
+        .collect()
 }
 
 /// `text` in single quotes, as a POSIX shell reads it back unchanged: a

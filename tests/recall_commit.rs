@@ -65,7 +65,8 @@ fn the_maker_comes_first_with_three_entries_before_it_then_the_other_mentions() 
     assert!(lines[3].starts_with("c0de0001  #5  2026-12-05 09:05  assistant  committing"));
     assert!(
         lines[4].starts_with("c0de0001  #6  2026-12-05 09:06  Bash  ")
-            && lines[4].contains("[main 1a2b3c4] Fix the thing"),
+            && lines[4].contains("[main 1a2b3c4]")
+            && !lines[4].contains("hook ok"),
         "{out}"
     );
     assert_eq!(lines[5], "other mentions, newest first:");
@@ -91,7 +92,11 @@ fn the_maker_comes_first_with_three_entries_before_it_then_the_other_mentions() 
         &app,
         &["recall", "--show", "c0de0001#6"],
     ));
-    assert!(shown.contains("hook ok\n[main 1a2b3c4] Fix the thing"));
+    assert!(shown.contains("\n=> [main 1a2b3c4]"), "{shown}");
+    assert!(
+        !shown.contains("hook ok"),
+        "a tool's output is never shown: {shown}"
+    );
 }
 
 #[test]

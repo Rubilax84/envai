@@ -114,6 +114,12 @@ const FRAGMENTS: &[&str] = &[
     "-----BEGIN ",
     "Password",
     "Forgot it?",
+    "ZJr3kQ9xHv2T",
+    "x9Qz",
+    "aB3/",
+    "7Kp",
+    "!",
+    "deadbeef",
 ];
 
 /// xorshift64*: the same inputs on every run.
@@ -146,6 +152,11 @@ const FOUND: &[&str] = &[
     "-----BEGIN api_key:=hunter2xyzhooks.slack.com/services/\"[-----END PRIVATE KEY-----",
     // A long flag whose value is masked already was declined.
     "--github_pat_aws_secret_access_key Server=x;",
+    // The backstop took `type` with a random word, and a rule then read
+    // `password:` as no longer a type's field.
+    "=ZJr3kQ9xHv2T.type password:-\ttype",
+    // A masked part left its neighbour a random piece of its own.
+    "hooks.slack.com/services/aB3/ZJr3kQ9xHv2TPwd=x",
 ];
 
 #[test]

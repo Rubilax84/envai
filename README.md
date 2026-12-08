@@ -290,14 +290,32 @@ knows nothing of envai.
 transcripts) and Codex sessions for a command, path, number or decision, and `envai recall --show
 <address>#<n>` prints a matched entry whole. It searches only Claude profiles
 that share the calling profile's account email (work sessions never appear in
-personal ones), in this folder and its worktrees or everywhere with
+personal ones), in this folder, the folders under it and the git worktrees
+its repository lists (by the folder each session ran in, so a sibling such as
+`app-other` is not this folder), or everywhere with
 `--everywhere`. Codex sessions come from `~/.codex` only, and only when the
 calling Claude profile and the folder's Codex profile are the usual ones: envai
-reads no Codex login, so it cannot tell another Codex home's account. Secrets are masked before anything is cached or printed (tokens, keys, JWTs,
-passwords in URLs, webhook URLs, Authorization and cookie headers, password
-flags on a command line, values whose name says secret); when the masking learns a
-new form, the first search deletes every cache an older envai built (an older
-envai leaves a newer one's caches alone), and
+reads no Codex login, so it cannot tell another Codex home's account.
+
+Of a session recall keeps the user's and the assistant's messages, and of each
+tool call only what names it: a shell command's description, or without one
+its program and the words after it up to the first flag or assignment (four
+words and 80 bytes at most); the files a patch adds, updates, deletes or
+moves; and of any other call its description and the fields that name a file,
+path, pattern, URL, agent or skill (each cut to 200 bytes).
+Tool output, file contents, edit and patch bodies, scripts, other tool
+arguments and thinking are never indexed, cached or printed; the one exception
+is the `[<branch> <hash>]` git prints for a commit, kept for `--commit`.
+What is kept is masked before it is cached or printed, first by named forms
+(known token prefixes, JWTs, private key blocks, passwords in URLs, webhook
+URLs, Authorization and cookie headers, a value whose name or long flag says
+secret), then by a backstop that masks any word that reads as random: 12 or
+more letters and digits, mixed, turning class often, of varied characters.
+Hashes (4 to 16, 40 or 64 hex digits), UUIDs, paths, versions, numbers and
+identifiers are left alone; so are a weak password whose name does not say
+secret (`mysql -p hunter2`) and a random value of letters only. When the masking
+learns a new form, the first search deletes every cache an older envai built
+(an older envai leaves a newer one's caches alone), and
 term bags are kept in envai's cache with owner-only permissions so repeated
 searches stay fast. On a Mac, `envai recall --get-model` downloads a 113 MB Core
 ML model once so `envai recall` reorders its top hits by meaning on the CPU, finding answers even when you ask in different words. Passage vectors
@@ -339,14 +357,14 @@ the last eight characters recall shows as its address; only the newest 500
 Codex sessions are searched.
 
 `envai recall --commit <sha>` goes from `git blame` to the conversation behind
-a line: it prints the entry whose tool output is git's own `[<branch> <hash>]
-<subject>` line (the session that made the commit) under the three entries
+a line: it prints the entry whose tool call git answered with its own
+`[<branch> <hash>]` (the session that made the commit) under the three entries
 before it in that transcript, which say why, then up to `--limit N` other
 entries that name the commit, newest first, all under the addresses `--show`
 takes. Give 7 to 64 hexadecimal digits; inside a git repository the prefix is
 first resolved to the full hash. An entry names the commit when any prefix of
-its hash of 7 or more digits stands as a whole word in its text, tool output
-included; where git cannot resolve it (no repository, or one without that
+its hash of 7 or more digits stands as a whole word in its text, the kept
+commit bracket included; where git cannot resolve it (no repository, or one without that
 commit), a longer hash that starts with the digits given names it too. It searches the same profiles and folders as a search, all of
 the account's folders with `--everywhere`, and automatically, with a one-line note, when this folder's sessions name nothing, and takes no words, `--session` or
 `--show`. Only transcripts whose bytes hold the first seven digits are opened as

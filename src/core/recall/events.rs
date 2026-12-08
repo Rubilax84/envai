@@ -2,9 +2,10 @@
 //! - `SessionStart` (`source: "compact"`): tells the session how to search its
 //!   pre-compaction transcript.
 //! - `PostCompact`: keeps the masked compaction summary in envai's cache.
-//! - `UserPromptSubmit`: on the first prompt after a compaction, takes the kept
-//!   summary and puts back the closest pre-compaction entries from the session's
-//!   main transcript.
+//! - `UserPromptSubmit`: on the first prompt after a compaction whose transcript
+//!   reads, takes the kept summary and puts back the closest pre-compaction
+//!   entries from the session's main transcript. The transcript is read only
+//!   while a summary waits, once per compaction; a failed read keeps it waiting.
 
 use std::collections::HashSet;
 use std::fs;
@@ -109,8 +110,10 @@ fn put_back(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Opt
         return None;
     }
     let session = session_key(event, &path)?;
-    let summary = SummaryHandoff::at(cache_dir, &session)?.take()?;
+    let handoff = SummaryHandoff::at(cache_dir, &session)?;
+    let summary = handoff.waiting()?;
     let entries = transcript::read(&path).ok()?;
+    handoff.clear();
     let bags: Vec<Bag> = entries.iter().map(Entry::bag).collect();
     let bag_refs: Vec<&Bag> = bags.iter().collect();
 
@@ -231,5 +234,46 @@ mod tests {
         assert_eq!(queries("no headings at all"), ["no headings at all\n"]);
         let long = "a".repeat(QUERY_CHARS + 50);
         assert_eq!(queries(&long)[0].chars().count(), QUERY_CHARS);
+    }
+
+    /// A prompt whose transcript cannot be read leaves the summary waiting; the
+    /// first prompt that reads it puts entries back and clears it.
+    #[cfg(unix)]
+    #[test]
+    fn the_summary_waits_until_the_transcript_reads() {
+        use std::os::unix::fs::PermissionsExt;
+        let profile = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let folder = profile
+            .path()
+            .join(talks::KEPT_IN)
+            .join("-Users-someone-app");
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("1a2b3c4d.jsonl");
+        let line = json!({"type": "user", "timestamp": "2026-12-03T10:00:00Z",
+            "message": {"role": "user", "content": "deploy_port_7419 notes"}});
+        fs::write(&path, format!("{line}\n")).unwrap();
+        let profiles = [profile.path().to_path_buf()];
+        let event = |name: &str| {
+            json!({"hook_event_name": name, "session_id": "1a2b3c4d",
+                "transcript_path": path, "compact_summary": "1. Work:\n deploy_port_7419"})
+        };
+        let prompt = event(USER_PROMPT_SUBMIT);
+        assert!(answer(&event(POST_COMPACT), &profiles, cache.path()).is_none());
+        let waiting = SummaryHandoff::at(cache.path(), "1a2b3c4d").unwrap();
+
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+        assert!(answer(&prompt, &profiles, cache.path()).is_none());
+        assert!(
+            waiting.path().exists(),
+            "a failed read must keep the summary"
+        );
+
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let reply = answer(&prompt, &profiles, cache.path()).unwrap();
+        let context = reply["hookSpecificOutput"]["additionalContext"].as_str();
+        assert!(context.unwrap().contains("deploy_port_7419"), "{reply}");
+        assert!(!waiting.path().exists(), "a used summary is cleared");
+        assert!(answer(&prompt, &profiles, cache.path()).is_none());
     }
 }

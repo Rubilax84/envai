@@ -54,11 +54,20 @@ impl SummaryHandoff {
         }
     }
 
-    /// Returns and removes the waiting summary, or `None` if none is waiting.
-    pub fn take(&self) -> Option<String> {
-        let summary = fs::read_to_string(&self.file).ok();
+    /// The waiting summary, left in place, or `None` if none is waiting (a
+    /// blank one is removed). The caller [`Self::clear`]s it once used, so a
+    /// failed use leaves it for the next prompt.
+    pub fn waiting(&self) -> Option<String> {
+        let summary = fs::read_to_string(&self.file).ok()?;
+        if summary.trim().is_empty() {
+            self.clear();
+            return None;
+        }
+        Some(summary)
+    }
+
+    pub fn clear(&self) {
         let _ = fs::remove_file(&self.file);
-        summary.filter(|s| !s.trim().is_empty())
     }
 }
 
@@ -86,18 +95,20 @@ mod tests {
     }
 
     #[test]
-    fn put_masks_secrets_and_take_consumes_once() {
+    fn put_masks_secrets_and_waits_until_cleared() {
         let (_dir, handoff) = handoff();
-        assert_eq!(handoff.take(), None);
+        assert_eq!(handoff.waiting(), None);
         let secret = "sk-ant-api03-1234567890abcdef1234567890";
         handoff.put(&format!("8. Current Work:\n token {secret}"));
         let raw = fs::read_to_string(handoff.path()).unwrap();
         assert!(!raw.contains(secret));
         assert!(raw.contains("[masked]"));
-        let taken = handoff.take().unwrap();
+        let taken = handoff.waiting().unwrap();
         assert!(!taken.contains(secret));
         assert!(taken.contains("[masked]"));
-        assert_eq!(handoff.take(), None);
+        assert_eq!(handoff.waiting().as_deref(), Some(taken.as_str()));
+        handoff.clear();
+        assert_eq!(handoff.waiting(), None);
         assert!(!handoff.path().exists());
     }
 
@@ -107,11 +118,11 @@ mod tests {
         handoff.put("old");
         handoff.put(" \n");
         assert!(!handoff.path().exists());
-        assert_eq!(handoff.take(), None);
+        assert_eq!(handoff.waiting(), None);
 
         fs::create_dir_all(&handoff.dir).unwrap();
         fs::write(&handoff.file, "  \n").unwrap();
-        assert_eq!(handoff.take(), None);
+        assert_eq!(handoff.waiting(), None);
         assert!(!handoff.file.exists());
     }
 
@@ -144,6 +155,6 @@ mod tests {
         handoff.put("fresh");
         assert_eq!(fs::read_to_string(&target).unwrap(), "mine");
         assert!(!fs::symlink_metadata(handoff.path()).unwrap().is_symlink());
-        assert_eq!(handoff.take().as_deref(), Some("fresh"));
+        assert_eq!(handoff.waiting().as_deref(), Some("fresh"));
     }
 }

@@ -1,71 +1,26 @@
-//! A value whose key names a secret: `DB_PASSWORD=x`, `password = "x"`,
-//! `"api_key": "x"`, `X-Api-Key: x`, `token := x`, and the same inside a
-//! JSON-encoded string, where every quote is written `\"`.
+//! A value whose key names a secret (`names`): `DB_PASSWORD=x`, `password
+//! = "x"`, `"api_key": "x"`, `X-Api-Key: x`, `token := x`, `'password' =>
+//! 'x'`, `os.environ["API_KEY"] = "x"`, and the same inside a JSON-encoded
+//! string, where every quote is written `\"`. A TypeScript `type Token =
+//! ...` declares a type, and `=>` is an arrow unless a quoted value
+//! follows it.
 //!
-//! Not every such name holds a secret: `key` after a word that a key is
-//! named by (`TOKEN_KEY`, `sort_key`, `primaryKey`) is the name of a field,
-//! and a TypeScript `type Token = ...` declares a type.
-//!
-//! The key is judged by its last word. `password`, `secret`, `token` and
-//! the like end a secret's name however it is joined (`dbpassword`,
-//! `authToken`); `key`, `auth`, `pwd` and `pass` only after `_`, `-` or a
-//! capital (`api_key`, `X-Api-Key`, `apiKey`, `DB_PASS`), since alone they
-//! are ordinary (`key: value` in prose, the shell's `PWD`, `bypass`). A
-//! name that only starts with one stays (`password_field`, `token_count =
-//! 3`): it names something about the secret, not the secret.
-//!
-//! Written `KEY=value`, the environment's way, any value is masked. With a
-//! blank on either side of the separator, the way code assigns and types
-//! (`let token = lexer.next();`), a quoted value is, and an unquoted one
-//! only when it looks like a secret (`shape`), and a quoted one unless it
-//! reads as a sentence. A key inside a quoted string (`getpass("Password:
+//! Written `KEY=value`, the environment's way, any value is masked but one
+//! that is never a secret (`shape::is_kept`). With a blank on either side
+//! of the separator, the way code assigns and types (`let token =
+//! lexer.next();`), an unquoted value is masked only when it looks like a
+//! secret, and a quoted one unless it reads as a sentence or is a
+//! placeholder (`shape`). A key inside a quoted string (`getpass("Password:
 //! ")`) has no value: the quote after it closes that string.
 //!
-//! A shell reference (`${DB_PASSWORD:-}`) is kept (`reference`); a YAML
-//! block scalar (`password: |`) masks the lines under it (`block`).
+//! A shell reference (`${DB_PASSWORD:-}`, `"$API_KEY"`) and a command's
+//! output (`$(gh auth token)`) are kept (`reference`).
 
-use super::quote::{Quote, mask_quoted, quoted_content};
-use super::shape::{looks_like_prose, looks_like_secret};
-use super::{
-    Found, MASKED, block, is_word_boundary, keep_masked, reference, scan_name, scan_while,
-    skip_blanks,
-};
-
-/// End a secret's name however they are joined to what comes before.
-const SECRET_WORDS: &[&str] = &[
-    "password",
-    "passwd",
-    "passphrase",
-    "secret",
-    "token",
-    "credential",
-    "credentials",
-    "apikey",
-    "accesskey",
-    "privatekey",
-];
-
-/// End a secret's name only as a word of their own.
-const COMPOUND_WORDS: &[&str] = &["key", "auth", "pwd", "pass"];
-
-const KEY: &str = "key";
-
-/// Before `key`, make it the name of a field: what a value is stored under
-/// (`TOKEN_KEY`, `password_key`) or a key of a table (`sort_key`,
-/// `primaryKey`), not a secret.
-const FIELD_KEY_WORDS: &[&str] = &[
-    "token",
-    "password",
-    "passwd",
-    "passphrase",
-    "credential",
-    "credentials",
-    "sort",
-    "primary",
-    "cache",
-    "foreign",
-    "partition",
-];
+pub(super) use super::names::names_secret;
+use super::quote::{Quote, keep_quoted, mask_quoted, quoted_content};
+use super::shape::{is_kept, is_placeholder, looks_like_prose, looks_like_secret};
+use super::value::{holds_mask, plain_end};
+use super::{Found, MASKED, is_word_boundary, reference, scan_name, skip_blanks};
 
 /// `type` before a name declares a TypeScript type (`type Token = ...`).
 const TYPE_KEYWORD: &[u8] = b"type";
@@ -91,6 +46,10 @@ pub(super) fn try_key_value(text: &str, i: usize, before: &str) -> Found {
             return None;
         }
         pos += q.len();
+        // A subscript: `os.environ["API_KEY"] = ...`.
+        if before.ends_with('[') && bytes.get(pos) == Some(&b']') {
+            pos += 1;
+        }
     }
     let (pos, spaced) = separator_end(bytes, pos)?;
     if declares_type(before) {
@@ -102,29 +61,44 @@ pub(super) fn try_key_value(text: &str, i: usize, before: &str) -> Found {
             // string (`getpass("Password: ")`), it opens no value.
             let closes_a_string = quote.is_none()
                 && Quote::before(before.as_bytes()).is_some_and(|opened| opened.same(value_quote));
-            let prose = spaced && quoted_content(text, pos).is_some_and(looks_like_prose);
-            (!closes_a_string && !prose).then(|| mask_quoted(text, i, pos))?
+            (!closes_a_string).then(|| mask_quoted_value(text, i, pos, spaced))?
         }
-        None => mask_plain_value(text, i, pos, spaced, before),
+        None => mask_plain_value(text, i, pos, spaced),
     }
 }
 
-/// The unquoted value at `pos`: a reference, a block scalar, a mask
+/// The quoted value at `pos`: a reference or a command's output, kept as
+/// `reference` keeps it; a placeholder, a literal, a path or a sentence,
+/// kept whole; anything else masked.
+fn mask_quoted_value(text: &str, i: usize, pos: usize, spaced: bool) -> Found {
+    let bytes = text.as_bytes();
+    let value_quote = Quote::at(bytes, pos)?;
+    let content_start = pos + value_quote.len();
+    if let Some((emit, end)) = reference::try_reference(text, i, content_start)
+        && (value_quote.closes_at(bytes, end) || reference::opens_a_command(&emit))
+    {
+        return Some((emit, end));
+    }
+    let content = quoted_content(text, pos)?;
+    let readable = is_placeholder(content) || is_kept(content);
+    match readable || (spaced && looks_like_prose(content)) {
+        true => keep_quoted(text, i, pos),
+        false => mask_quoted(text, i, pos),
+    }
+}
+
+/// The unquoted value at `pos`: a reference, a mask
 /// already there, or a value masked unless code wrote it.
-fn mask_plain_value(text: &str, i: usize, pos: usize, spaced: bool, before: &str) -> Found {
+fn mask_plain_value(text: &str, i: usize, pos: usize, spaced: bool) -> Found {
     if let Some(found) = reference::try_reference(text, i, pos) {
         return Some(found);
     }
-    if let Some(found) = block::try_block(text, i, pos, before) {
-        return Some(found);
-    }
-    let kept = keep_masked(text, i, pos);
-    if kept.is_some() {
-        return kept;
-    }
-    let val_end = scan_while(text, pos, is_unquoted_value_char);
+    let val_end = plain_end(text, pos, !spaced);
     let value = &text[pos..val_end];
-    if value.is_empty() || (spaced && !looks_like_secret(value)) {
+    if holds_mask(value) {
+        return Some((text[i..val_end].to_owned(), val_end));
+    }
+    if value.is_empty() || is_kept(value) || (spaced && !looks_like_secret(value)) {
         return None;
     }
     Some((format!("{}{MASKED}", &text[i..pos]), val_end))
@@ -146,9 +120,9 @@ fn declares_type(before: &str) -> bool {
     &bytes[word_start..word_end] == TYPE_KEYWORD && is_word_boundary(&before[..word_start])
 }
 
-/// Past `=`, `:` or `:=`, and whether a blank stands on either side of it;
-/// `==`, `=>` and `::` are code, not an assignment, and a line's end leaves
-/// nothing to mask.
+/// Past `=`, `:`, `:=` or `=>`, and whether a blank stands on either side
+/// of it; `==` and `::` are code, not an assignment, `=>` is an arrow
+/// unless a quote follows it, and a line's end leaves nothing to mask.
 fn separator_end(bytes: &[u8], name_end: usize) -> Option<(usize, bool)> {
     let mut pos = skip_blanks(bytes, name_end);
     let blank_before = pos > name_end;
@@ -157,39 +131,21 @@ fn separator_end(bytes: &[u8], name_end: usize) -> Option<(usize, bool)> {
         return None;
     }
     pos += 1;
+    let mut arrow = false;
     match (sep, bytes.get(pos)) {
         (b':', Some(b'=')) => pos += 1,
+        (b'=', Some(b'>')) => {
+            pos += 1;
+            arrow = true;
+        }
         (_, Some(b'=' | b'>' | b':')) => return None,
         _ => {}
     }
     let value_start = skip_blanks(bytes, pos);
     let first = *bytes.get(value_start)?;
     let spaced = blank_before || value_start > pos;
+    if arrow && Quote::at(bytes, value_start).is_none() {
+        return None;
+    }
     (first != b'\n' && first != b'\r').then_some((value_start, spaced))
-}
-
-/// Whether a key's last word says its value is a secret.
-pub(super) fn names_secret(name: &str) -> bool {
-    if name.is_empty() {
-        return false;
-    }
-    let lower = name.to_ascii_lowercase();
-    if SECRET_WORDS.iter().any(|word| lower.ends_with(word)) {
-        return true;
-    }
-    COMPOUND_WORDS.iter().any(|word| {
-        let Some(at) = lower.len().checked_sub(word.len()).filter(|&at| at > 0) else {
-            return false;
-        };
-        let bytes = name.as_bytes();
-        let joined = matches!(bytes[at - 1], b'_' | b'-');
-        let hump = bytes[at].is_ascii_uppercase() && !bytes[at - 1].is_ascii_uppercase();
-        let before = &lower[..if joined { at - 1 } else { at }];
-        let names_a_field = *word == KEY && FIELD_KEY_WORDS.iter().any(|w| before.ends_with(w));
-        lower.ends_with(word) && (joined || hump) && !names_a_field
-    })
-}
-
-pub(super) fn is_unquoted_value_char(b: u8) -> bool {
-    !b.is_ascii_whitespace() && !matches!(b, b',' | b';' | b')' | b'}' | b']' | b'"' | b'\'')
 }

@@ -1,33 +1,36 @@
 //! Masks secrets before text is tokenized, cached, or printed. No regex:
-//! linear-time scanning, one kind of secret per module: PEM private key
-//! blocks (`pem`), known token shapes and Bearer values (`tokens`), what a
-//! URL carries (`url`), credentials and cookies in HTTP headers
-//! (`headers`), a secret passed on a command line (`flags`, `switches`),
-//! the password of a connection string (`connection`), and values whose
-//! key names a secret (`key_value`).
+//! linear-time scanning in three steps. PEM and PGP private key blocks
+//! (`pem`); then the named forms, tried at every position: known token
+//! shapes and Bearer values (`tokens`, `prefixes`), credentials a URL
+//! carries (`url`), HTTP credentials and cookies (`headers`), a long flag
+//! that names a secret (`flags`) and a value whose key names one
+//! (`key_value`, `names`, `shape`, `value`); last the backstop, any piece
+//! that reads as random (`entropy`, `random`), whatever introduces it.
 //!
 //! Linear time is kept by every matcher: what it scans at a position is
 //! either consumed when it matches or bounded by a constant (a name by
 //! `MAX_NAME_LEN`), so text built to fail at every position costs no more
 //! than any other.
 
-mod block;
-mod connection;
+mod entropy;
 mod flags;
 mod headers;
 mod key_value;
+mod names;
 mod pem;
+mod prefixes;
 mod quote;
+mod random;
 mod reference;
 mod shape;
-mod switches;
 mod tokens;
 mod url;
+mod value;
 
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older
 /// version are deleted (`stale`), since they may hold what it let through.
-pub const MASK_VERSION: u32 = 4;
+pub const MASK_VERSION: u32 = 5;
 
 /// A token body shorter than this is left alone: too short to be a secret
 /// and too likely to be an ordinary word.
@@ -53,25 +56,38 @@ const MATCHERS: &[Matcher] = &[
     tokens::try_jwt,
     url::try_userinfo,
     url::try_webhook,
+    url::try_bot_token,
     headers::try_authorization,
     headers::try_cookie,
     flags::try_long_flag,
-    switches::try_switch,
-    connection::try_pwd,
     key_value::try_key_value,
 ];
 
-/// Whether a key or field called `name` holds a secret (`api_key`,
-/// `DB_PASSWORD`), for a reader that renders structured input and can hide
-/// such a value whole.
-pub fn names_secret(name: &str) -> bool {
-    key_value::names_secret(name)
+const MAX_PASSES: usize = 4;
+
+/// Replaces secrets in `text` with `[masked]`. A mask can bring more into a
+/// step's reach (the backstop takes the word a rule's value was glued to, a
+/// rule reads what the backstop left), so the steps run again until nothing
+/// changes. Text the first pass leaves alone is done; every pass that
+/// changes something masks more of it, and `MAX_PASSES` bounds the work on
+/// text built to keep it going.
+pub fn mask(text: &str) -> String {
+    let mut masked = mask_once(text);
+    let mut passes = 1;
+    while passes < MAX_PASSES && masked != text {
+        let again = mask_once(&masked);
+        if again == masked {
+            break;
+        }
+        masked = again;
+        passes += 1;
+    }
+    masked
 }
 
-/// Replaces secrets in `text` with `[masked]`.
-pub fn mask(text: &str) -> String {
+fn mask_once(text: &str) -> String {
     let without_pem = pem::mask_pem(text);
-    mask_inline(&without_pem)
+    entropy::mask_random(&mask_inline(&without_pem))
 }
 
 fn mask_inline(text: &str) -> String {
@@ -120,23 +136,17 @@ fn scan_name(text: &str, pos: usize) -> Option<usize> {
 fn scan_capped(text: &str, pos: usize, pred: impl Fn(u8) -> bool) -> Option<usize> {
     let bytes = text.as_bytes();
     let limit = bytes.len().min(pos + MAX_NAME_LEN + 1);
-    let end = pos + bytes[pos..limit].iter().take_while(|&&b| pred(b)).count();
+    let mut end = pos;
+    while end < limit && pred(bytes[end]) {
+        end += 1;
+    }
     (end - pos <= MAX_NAME_LEN).then_some(end)
 }
 
 /// Whether the text at `pos` is already a mask: what `[masked]` replaced
 /// is not masked again, so masking twice changes nothing.
 fn masked_at(text: &str, pos: usize) -> bool {
-    text[pos..].starts_with(MASKED)
-}
-
-/// The mask at `pos`, kept, after the text from `from`. A matcher whose
-/// value is masked already passes over it as it did when it masked it:
-/// declined, what the first pass consumed would be read by the other
-/// matchers on the second.
-fn keep_masked(text: &str, from: usize, pos: usize) -> Found {
-    let end = pos + MASKED.len();
-    masked_at(text, pos).then(|| (text[from..end].to_owned(), end))
+    text.as_bytes()[pos..].starts_with(MASKED.as_bytes())
 }
 
 /// Past the spaces and tabs at `pos`.

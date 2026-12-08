@@ -1,7 +1,8 @@
 //! How the Codex reader turns a call's JSON-encoded arguments and an older
 //! Codex's JSON-wrapped output into text: decoded before masking, so a
-//! quoted secret is masked whole, and unwrapped, so git's commit line is
-//! seen. All fixtures are synthetic.
+//! quoted secret is masked whole; only the fields that name a call kept;
+//! unwrapped, so git's commit bracket is seen and nothing else of the
+//! output. All fixtures are synthetic.
 
 use envai::core::recall::bm25::{query_terms, term};
 use envai::core::recall::codex_rollout::entries_from_str;
@@ -34,37 +35,26 @@ fn indexes(entry: &Entry, word: &str) -> bool {
 }
 
 #[test]
-fn a_quoted_secret_in_a_shell_call_is_masked_whole() {
+fn a_shell_call_is_its_program_and_words_up_to_a_value_never_the_value() {
     let command = json!({ "command": ["bash", "-lc", "export DB_PASSWORD=\"hunter2 xyzzy\""] });
     let entries = read(&[call("shell", command)]);
-    let text = &entries[0].text;
-    assert!(
-        !text.contains("hunter2") && !text.contains("xyzzy"),
-        "{text}"
-    );
-    assert!(text.contains("export DB_PASSWORD=\"[masked]\""), "{text}");
-    assert!(!text.contains("\\\""), "shown decoded: {text}");
+    assert_eq!(entries[0].text, "command: export …");
     assert!(!indexes(&entries[0], "hunter2"));
 }
 
 #[test]
-fn a_secret_argument_of_any_tool_is_masked_and_shown_as_name_and_value() {
+fn a_tool_s_arguments_are_never_kept_but_the_fields_that_name_it() {
     let arguments = json!({
         "api_key": "plain value one",
-        "password": "hunter2",
         "body": "{\"token\": \"nested value two\"}",
+        "query": "select body_word",
     });
-    let entries = read(&[call("mcp__notes__write", arguments)]);
-    let text = &entries[0].text;
-    for leaked in ["plain", "value one", "hunter2", "nested value two"] {
-        assert!(!text.contains(leaked), "{leaked}: {text}");
-    }
-    assert!(text.contains("api_key: [masked]\n"), "{text}");
-    assert!(text.contains("password: [masked]"), "{text}");
-    assert!(
-        indexes(&entries[0], "body"),
-        "a tool that is no shell is weighed by its shown input"
-    );
+    assert!(read(&[call("mcp__notes__write", arguments.clone())]).is_empty());
+    let mut named = arguments;
+    named["path"] = json!("notes/today.md");
+    let entries = read(&[call("mcp__notes__write", named)]);
+    assert_eq!(entries[0].text, "path: notes/today.md");
+    assert!(!indexes(&entries[0], "body_word"));
 }
 
 #[test]
@@ -72,11 +62,12 @@ fn shell_command_and_exec_command_are_weighed_by_their_command_line() {
     for (name, field) in [("shell_command", "command"), ("exec_command", "cmd")] {
         let entries = read(&[call(
             name,
-            json!({ field: "git log --oneline\nsecond line" }),
+            json!({ field: "git log main --oneline\nsecond line" }),
         )]);
         let entry = &entries[0];
         assert!(entry.bag().count(term("command")) > 0, "{name}");
-        assert!(indexes(entry, "oneline"), "{name}");
+        assert!(indexes(entry, "main"), "{name}");
+        assert!(!indexes(entry, "oneline"), "{name}: not past a flag");
         assert!(
             !indexes(entry, "second"),
             "{name}: only the first line is weighed"
@@ -85,37 +76,33 @@ fn shell_command_and_exec_command_are_weighed_by_their_command_line() {
 }
 
 #[test]
-fn an_older_codexs_json_wrapped_output_is_unwrapped() {
+fn an_older_codexs_json_wrapped_output_is_unwrapped_to_its_commit_bracket() {
     let wrapped = json!({ "output": "[main 1a2b3c4] Fix the parser\n 1 file changed",
         "metadata": { "exit_code": 0, "duration_seconds": 0.2 } });
     let entries = read(&[
         call(
             "shell",
-            json!({ "command": ["git", "commit", "-m", "Fix"] }),
+            json!({ "command": ["git", "commit", "-qm", "Fix"] }),
         ),
         output(Value::String(wrapped.to_string())),
     ]);
-    let text = &entries[0].text;
-    assert!(
-        text.contains("=> [main 1a2b3c4] Fix the parser\n"),
-        "{text}"
-    );
-    assert!(!text.contains("exit_code"), "{text}");
+    assert_eq!(entries[0].text, "command: git commit …\n=> [main 1a2b3c4]");
 }
 
 #[test]
-fn json_text_that_is_not_codexs_wrapper_stays_as_it_is() {
+fn any_other_output_is_dropped_whatever_its_shape() {
     for raw in [
         json!({ "output": "x", "other": 1 }).to_string(),
         json!({ "metadata": {} }).to_string(),
         json!({ "output": 3 }).to_string(),
+        json!({ "output": "plain words" }).to_string(),
         "{ not json".to_owned(),
-        "[main 1a2b3c4] plain".to_owned(),
+        "[main zzzzzzz] plain".to_owned(),
     ] {
         let entries = read(&[
             call("shell", json!({ "command": ["true"] })),
             output(Value::String(raw.clone())),
         ]);
-        assert!(entries[0].text.ends_with(&format!("=> {raw}")), "{raw}");
+        assert_eq!(entries[0].text, "command: true", "{raw}");
     }
 }

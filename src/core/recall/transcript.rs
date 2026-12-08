@@ -1,19 +1,23 @@
-//! Parses a Claude Code transcript (`.jsonl`) into searchable, masked entries.
-//! Unlike the reference, sidechains are kept (subagent transcripts carry
-//! `isSidechain: true`), while compaction summaries, recall self-calls, and
-//! system-reminder-only messages are excluded.
+//! Parses a Claude Code transcript (`.jsonl`) into searchable, masked entries:
+//! user and assistant text, and of each tool call what `call_view` keeps.
+//! Sidechains are kept (subagent transcripts carry `isSidechain: true`);
+//! thinking, compaction summaries, recall self-calls and system-reminder-only
+//! messages are not.
 
 use std::fs::File;
-use std::io::{BufRead, BufReader};
-use std::path::Path;
+use std::io::{BufRead, BufReader, Read};
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use super::call_view::CallInput;
 pub use super::entry::{Entry, EntryKind};
-use super::entry::{EntryLog, TOOL_INPUT_INDEX_BYTES, cut_bytes, input_text, minute};
+use super::entry::{EntryLog, minute};
 use super::noise::{is_recall, strip_tags};
 
 const COMPACT_SUMMARY_KEY: &str = "isCompactSummary";
+const CWD_KEY: &str = "cwd";
+const CWD_SCAN_BYTES: u64 = 64 * 1024;
 const INJECTED_TAGS: &[&str] = &[
     "system-reminder",
     "local-command-caveat",
@@ -42,6 +46,16 @@ pub fn read(path: &Path) -> std::io::Result<Vec<Entry>> {
         }
     }
     Ok(reader.log.finish())
+}
+
+/// The folder the transcript at `path` ran in: the first `cwd` a line within
+/// its first `CWD_SCAN_BYTES` records, so a long first message costs no more.
+pub fn recorded_cwd(path: &Path) -> Option<PathBuf> {
+    let head = BufReader::new(File::open(path).ok()?).take(CWD_SCAN_BYTES);
+    head.split(b'\n')
+        .map_while(Result::ok)
+        .filter_map(|line| serde_json::from_slice::<Value>(&line).ok())
+        .find_map(|event| event[CWD_KEY].as_str().map(PathBuf::from))
 }
 
 #[derive(Default)]
@@ -86,15 +100,9 @@ impl Reader {
                 if block["input"]["command"].as_str().is_some_and(is_recall) {
                     return;
                 }
-                let raw_input = input_text(&block["input"]);
                 let name = block["name"].as_str().unwrap_or("tool");
-                let indexed_raw = if name == "Bash" {
-                    bash_indexed_input(&block["input"])
-                } else {
-                    cut_bytes(&raw_input, TOOL_INPUT_INDEX_BYTES).to_owned()
-                };
-                self.log
-                    .tool(time, name, &raw_input, &indexed_raw, block["id"].as_str());
+                let input = CallInput::Fields(&block["input"]);
+                self.log.tool(time, name, input, block["id"].as_str());
             }
             Some("tool_result") => {
                 if let Some(id) = block["tool_use_id"].as_str() {
@@ -113,23 +121,6 @@ impl Reader {
         };
         self.log.text(time, role, &cleaned);
     }
-}
-
-fn bash_indexed_input(input: &Value) -> String {
-    let mut lines = Vec::new();
-    if let Some(desc) = input["description"]
-        .as_str()
-        .filter(|s| !s.trim().is_empty())
-    {
-        lines.push(format!("description: {desc}"));
-    }
-    if let Some(cmd) = input["command"].as_str()
-        && let Some(first) = cmd.lines().next()
-        && !first.trim().is_empty()
-    {
-        lines.push(format!("command: {first}"));
-    }
-    lines.join("\n")
 }
 
 fn result_text(content: &Value) -> String {
@@ -153,34 +144,89 @@ mod tests {
     use super::*;
     use crate::core::recall::bm25::term;
 
-    #[test]
-    fn bash_heredoc_body_is_not_indexed_but_first_line_and_description_are() {
-        let line = r#"{"type":"assistant","timestamp":"2026-12-03T09:17:00Z","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"description":"deploy script","command":"cat <<'EOF' > out.txt\nheredoc_only_token\nEOF"}}]}}"#;
-        let entries = entries_from_str(line);
-        assert_eq!(entries.len(), 1);
-        let bag = entries[0].bag();
-        assert!(bag.count(term("deploy")) > 0);
-        assert!(bag.count(term("cat")) > 0);
-        assert_eq!(bag.count(term("heredoc_only_token")), 0);
+    fn call_and_result(name: &str, input: serde_json::Value, output: &str) -> Vec<Entry> {
+        let call = serde_json::json!({
+            "type": "assistant", "timestamp": "2026-12-03T09:17:00Z",
+            "message": {"content": [{"type": "tool_use", "id": "t1", "name": name, "input": input}]}
+        });
+        let result = serde_json::json!({
+            "type": "user", "timestamp": "2026-12-03T09:17:01Z",
+            "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": output}]}
+        });
+        entries_from_str(&format!("{call}\n{result}"))
     }
 
     #[test]
-    fn tool_result_is_cut_at_2048_bytes() {
-        let head = format!("early_marker {}", "a".repeat(2040));
-        let tail = "late_marker_past_limit";
-        let result = format!("{head}{tail}");
-        let call = r#"{"type":"assistant","timestamp":"2026-12-03T09:17:00Z","message":{"content":[{"type":"tool_use","id":"t1","name":"Read","input":{"path":"x"}}]}}"#;
-        let res = serde_json::json!({
-            "type": "user",
-            "timestamp": "2026-12-03T09:17:01Z",
-            "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": result}]}
-        })
-        .to_string();
-        let entries = entries_from_str(&format!("{call}\n{res}"));
+    fn the_recorded_cwd_is_the_first_one_within_the_scanned_head() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = |name: &str, body: String| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, body).unwrap();
+            path
+        };
+        let summary = r#"{"type":"summary","summary":"x"}"#;
+        let line = |cwd: &str| format!(r#"{{"type":"user","cwd":"{cwd}"}}"#);
+        let found = file(
+            "a.jsonl",
+            format!(
+                "{summary}\nnot json\n{}\n{}\n",
+                line("/w/app"),
+                line("/w/b")
+            ),
+        );
+        assert_eq!(recorded_cwd(&found), Some(PathBuf::from("/w/app")));
+        let pad = "x".repeat(CWD_SCAN_BYTES as usize);
+        let late = file(
+            "b.jsonl",
+            format!("{{\"pad\":\"{pad}\"}}\n{}\n", line("/w/app")),
+        );
+        assert_eq!(recorded_cwd(&late), None, "past the head is not read");
+        assert_eq!(recorded_cwd(&file("c.jsonl", format!("{summary}\n"))), None);
+        assert_eq!(recorded_cwd(&dir.path().join("missing.jsonl")), None);
+    }
+
+    #[test]
+    fn a_bash_call_is_its_description_and_never_its_script_or_output() {
+        let input = serde_json::json!({
+            "description": "deploy script",
+            "command": "cat <<'EOF' > out.txt\nheredoc_only_token\nEOF",
+        });
+        let entries = call_and_result("Bash", input, "output_only_token");
         assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].text, "description: deploy script");
         let bag = entries[0].bag();
-        assert!(bag.count(term("early_marker")) > 0);
-        assert_eq!(bag.count(term("late_marker_past_limit")), 0);
+        assert!(bag.count(term("deploy")) > 0);
+        assert_eq!(bag.count(term("heredoc_only_token")), 0);
+        assert_eq!(bag.count(term("output_only_token")), 0);
+    }
+
+    #[test]
+    fn a_tool_result_never_reaches_an_entry_but_git_s_commit_bracket_does() {
+        let input = serde_json::json!({"file_path": "/Users/someone/app/notes.md"});
+        let entries = call_and_result("Read", input, "file_body_token\nmore_body_token");
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].text, "file_path: /Users/someone/app/notes.md");
+        let input = serde_json::json!({"command": "git commit -F msg.txt"});
+        let output = "[main 1a2b3c4] body_message_token\n 1 file changed";
+        let entries = call_and_result("Bash", input, output);
+        assert_eq!(entries[0].text, "command: git commit …\n=> [main 1a2b3c4]");
+        let bag = entries[0].bag();
+        assert_eq!(bag.count(term("body_message_token")), 0);
+        assert_eq!(bag.count(term("1a2b3c4")), 0);
+    }
+
+    #[test]
+    fn a_call_that_keeps_nothing_is_no_entry_and_its_result_is_dropped() {
+        let input = serde_json::json!({"todos": [{"content": "todo_body_token"}]});
+        assert!(call_and_result("TodoWrite", input, "[main 1a2b3c4] x").is_empty());
+    }
+
+    #[test]
+    fn thinking_is_not_kept() {
+        let line = r#"{"type":"assistant","timestamp":"2026-12-03T09:17:00Z","message":{"content":[{"type":"thinking","thinking":"private_thought_token"},{"type":"text","text":"shown words"}]}}"#;
+        let entries = entries_from_str(line);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].text, "shown words");
     }
 
     #[test]
@@ -216,10 +262,8 @@ mod tests {
         ];
         let entries = entries_from_str(&lines.join("\n"));
         assert_eq!(entries.len(), 2);
-        assert!(entries[0].text.contains("grep recall notes.txt"));
-        assert!(entries[0].text.contains("notes match"));
-        assert!(entries[1].text.contains("echo \"envai is nice\""));
-        assert!(entries[1].text.contains("envai is nice"));
+        assert_eq!(entries[0].text, "command: grep recall notes.txt");
+        assert_eq!(entries[1].text, "command: echo \"envai is nice\"");
     }
 
     #[test]

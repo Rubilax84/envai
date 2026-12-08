@@ -1,9 +1,9 @@
-//! Resolves which Claude profiles and transcript files a recall may read.
+//! Resolves which Claude profiles a recall may read, and the addresses of
+//! their transcripts (`claude_scope` lists the transcripts themselves).
 //! Account boundary: only Claude profiles whose `.claude.json` email equals
 //! the calling profile's email are ever searched; a profile with an unknown
 //! email is searched only when it is the calling profile itself.
 
-use std::cmp::Reverse;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,7 +19,6 @@ use crate::core::fsutil::expand_home;
 use crate::core::paths::Paths;
 use crate::core::profile::Profiles;
 use crate::core::registry::Registry;
-use crate::core::talks;
 
 const SHORT_CHARS: usize = 8;
 
@@ -150,55 +149,6 @@ fn caller_profile(
         Some(place) => place.profile,
         None => claude::usual_profile(&paths.home),
     }
-}
-
-/// Lists transcripts (including subagents) across `profiles`, newest first.
-pub fn transcripts_in_scope(
-    profiles: &[PathBuf],
-    cwd: &Path,
-    everywhere: bool,
-) -> Vec<TranscriptRef> {
-    let base_slug = talks::slug(cwd);
-    let mut found = Vec::new();
-    for profile in profiles {
-        let Ok(projects) = fs::read_dir(profile.join(talks::KEPT_IN)) else {
-            continue;
-        };
-        for entry in projects.flatten() {
-            if !entry.file_type().is_ok_and(|k| k.is_dir()) {
-                continue;
-            }
-            let name = entry.file_name();
-            let Some(name) = name.to_str() else {
-                continue;
-            };
-            if !everywhere && !in_folder(name, &base_slug) {
-                continue;
-            }
-            for (path, modified) in talks::project_files(&entry.path(), true) {
-                if let Some(address) = address_of(&path) {
-                    found.push(TranscriptRef {
-                        path,
-                        profile: profile.clone(),
-                        modified,
-                        address,
-                        format: Format::Claude,
-                    });
-                }
-            }
-        }
-    }
-    found.sort_by_key(|t| (Reverse(t.modified), t.path.clone()));
-    found
-}
-
-/// "This folder": the folder itself, a folder under it, or a worktree
-/// beside it (`<folder>-<name>`), compared by Claude's project slug.
-pub(super) fn in_folder(folder_slug: &str, base_slug: &str) -> bool {
-    folder_slug == base_slug
-        || folder_slug
-            .strip_prefix(base_slug)
-            .is_some_and(|rest| rest.starts_with('-'))
 }
 
 pub fn address_of(path: &Path) -> Option<Address> {
