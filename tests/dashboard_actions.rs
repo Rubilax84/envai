@@ -99,7 +99,13 @@ expect -ex "quit" {{}} timeout {{ exit 2 }}
         }
         script += "catch { send -- \"q\" }\ncatch { expect eof {} timeout { exit 5 } }\n";
         let file = self.world.write("drive.exp", &script);
-        let ran = Command::new("/usr/bin/expect").arg(&file).output().unwrap();
+        // Nothing of the developer's shell reaches envai: the script sets
+        // all it is given (`ENVAI_NO_UPDATE_CHECK` there would hide offers).
+        let ran = Command::new("/usr/bin/expect")
+            .arg(&file)
+            .env_clear()
+            .output()
+            .unwrap();
         let shown = flat(&fs::read_to_string(&log).unwrap_or_default());
         assert!(
             ran.status.success(),

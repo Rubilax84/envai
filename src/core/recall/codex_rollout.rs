@@ -22,12 +22,14 @@ use super::shell_view;
 const ROLLOUT_PREFIX: &str = "rollout-";
 const SHORT_CHARS: usize = 8;
 const UUID_CHARS: usize = 36;
-/// What Codex wraps around context it adds to a user turn.
+/// What Codex wraps around context it adds to a user turn, and around a
+/// command the person ran in shell mode (`!`) with what it printed.
 const INJECTED_TAGS: &[&str] = &[
     "environment_context",
     "user_instructions",
     "INSTRUCTIONS",
     "turn_aborted",
+    "user_shell_command",
 ];
 /// The heading Codex puts before a folder's AGENTS.md in a user turn.
 const AGENTS_HEADING: &str = "# AGENTS.md instructions";

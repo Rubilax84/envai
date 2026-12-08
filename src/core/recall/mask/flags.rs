@@ -4,7 +4,7 @@
 //! the backstop (`entropy`).
 
 use super::key_value::names_secret;
-use super::quote::{Quote, mask_quoted};
+use super::quote::Quote;
 use super::value::{holds_mask, plain_end};
 use super::{Found, MASKED, last_char, reference, scan_name, skip_blanks};
 
@@ -37,8 +37,8 @@ pub(super) fn try_long_flag(text: &str, i: usize, before: &str) -> Found {
 /// shell reference or a command's output is kept (`reference`).
 fn mask_argument(text: &str, i: usize, value_start: usize) -> Found {
     let bytes = text.as_bytes();
-    if Quote::at(bytes, value_start).is_some() {
-        return mask_quoted(text, i, value_start);
+    if let Some(quote) = Quote::value_at(text, value_start) {
+        return quote.mask(text, i, value_start);
     }
     if let Some(kept) = reference::try_reference(text, i, value_start) {
         return Some(kept);

@@ -115,6 +115,11 @@ fn injected_context_is_not_user_words_but_an_assistant_may_quote_it() {
             "<user_instructions>house rules</user_instructions>\nfix the parser",
         ),
         message(
+            "user",
+            "input_text",
+            "<user_shell_command>\n<command>cat .env</command>\n<result>\nNOTE=shell_only_token\n</result>\n</user_shell_command>",
+        ),
+        message(
             "assistant",
             "output_text",
             "<environment_context> is what codex sends",

@@ -7,6 +7,9 @@
 //! (`password_field`, `token_count = 3`): it names something about the
 //! secret, not the secret.
 //!
+//! A name in another alphabet ends with one of a few words of its own
+//! (`пароль`).
+//!
 //! `key` after a word that a key is named by (`TOKEN_KEY`, `sort_key`,
 //! `primaryKey`) is the name of a field, not a secret.
 
@@ -26,6 +29,9 @@ const SECRET_WORDS: &[&str] = &[
     // makes it the 64 hex digits the backstop takes for a SHA-256.
     "secret_key_base",
 ];
+
+/// End a secret's name in another alphabet, in any case: `пароль:`, `Пароль`.
+const OTHER_ALPHABET_WORDS: &[&str] = &["пароль"];
 
 /// End a secret's name only as a word of their own.
 const COMPOUND_WORDS: &[&str] = &["key", "auth", "pwd", "pass"];
@@ -57,6 +63,12 @@ pub(super) fn names_secret(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     if SECRET_WORDS.iter().any(|word| lower.ends_with(word)) {
         return true;
+    }
+    if !name.is_ascii() {
+        let lower = name.to_lowercase();
+        return OTHER_ALPHABET_WORDS
+            .iter()
+            .any(|word| lower.ends_with(word));
     }
     COMPOUND_WORDS
         .iter()

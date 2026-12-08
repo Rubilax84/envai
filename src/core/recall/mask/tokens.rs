@@ -4,14 +4,18 @@
 
 use super::prefixes::PREFIXES;
 use super::reference::stands_for_value;
+use super::shape::turns_at_random;
 use super::{Found, MASKED, MIN_TOKEN_LEN, is_token_char, is_word_boundary, last_char, scan_while};
 
 const BEARER: &str = "bearer ";
 
 /// Prefixes that also start ordinary identifiers (`hf_hub_download`,
-/// `npm_config_cache`): their tokens are letters and digits only, with at
-/// least one digit, and end there.
+/// `npm_config_cache`): their tokens are letters and digits only, and end
+/// there; they hold a digit, or are letters alone at least
+/// `LETTERS_ONLY_MIN` long whose case turns at random (Hugging Face's are
+/// 34 letters).
 const PLAIN_PREFIXES: &[&str] = &["hf_", "npm_"];
+const LETTERS_ONLY_MIN: usize = 30;
 
 /// AWS access key ids: long-lived (`AKIA`) and temporary (`ASIA`).
 const AWS_PREFIXES: &[&str] = &["AKIA", "ASIA"];
@@ -80,7 +84,9 @@ fn plain_token(text: &str, body_start: usize) -> Found {
         .as_bytes()
         .get(body_end)
         .is_none_or(|&b| !is_token_char(b));
-    let shaped = body.len() >= MIN_TOKEN_LEN && body.iter().any(u8::is_ascii_digit);
+    let letters_only = body.len() >= LETTERS_ONLY_MIN && turns_at_random(body);
+    let shaped =
+        body.len() >= MIN_TOKEN_LEN && (body.iter().any(u8::is_ascii_digit) || letters_only);
     (shaped && ends_clean).then(|| (MASKED.to_owned(), body_end))
 }
 

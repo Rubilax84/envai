@@ -6,7 +6,7 @@
 pub(super) fn strip_tags(text: &str, tags: &[&str]) -> String {
     let mut current = text.to_owned();
     for tag in tags {
-        current = remove_tag_blocks(&current, tag);
+        current = replace_tag_blocks(&current, tag, |_| String::new());
     }
     current
 }
@@ -36,7 +36,9 @@ fn is_recall_program(token: &str) -> bool {
     token.starts_with('$') || matches!(token.rsplit('/').next(), Some("envai" | "codeglance"))
 }
 
-fn remove_tag_blocks(text: &str, tag: &str) -> String {
+/// Every `<tag ...>body</tag>` block of `tag` as `shown(body)`; a block
+/// never closed runs to the end.
+pub(super) fn replace_tag_blocks(text: &str, tag: &str, shown: impl Fn(&str) -> String) -> String {
     let open = format!("<{tag}");
     let close = format!("</{tag}>");
     let mut out = String::with_capacity(text.len());
@@ -58,10 +60,12 @@ fn remove_tag_blocks(text: &str, tag: &str) -> String {
         };
         let body = &after_open[gt + 1..];
         out.push_str(&rest[..start]);
-        rest = match body.find(&close) {
-            Some(end) => &body[end + close.len()..],
-            None => "",
+        let (inside, after) = match body.find(&close) {
+            Some(end) => (&body[..end], &body[end + close.len()..]),
+            None => (body, ""),
         };
+        out.push_str(&shown(inside));
+        rest = after;
     }
     out.push_str(rest);
     out

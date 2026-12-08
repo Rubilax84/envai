@@ -148,3 +148,127 @@ fn masks_a_quoted_value_after_a_key_inside_a_string_of_another_quote() {
         assert_eq!(mask(line), shown, "{line}");
     }
 }
+
+#[test]
+fn masks_a_secret_in_a_code_span_after_its_key() {
+    for (line, shown) in [
+        (
+            "The admin password: `Winter2026!x`",
+            "The admin password: `[masked]`",
+        ),
+        ("DB_PASSWORD=`Pr0dDbPass!`", "DB_PASSWORD=`[masked]`"),
+        ("api_key = `q7w8e9r0t1`", "api_key = `[masked]`"),
+        (
+            "Set the secret: `blue-elephant-42`",
+            "Set the secret: `[masked]`",
+        ),
+        ("password: `Kv9$mPz2!xQ7wLr4`", "password: `[masked]`"),
+        ("password: `Cat food 9`", "password: `[masked]`"),
+        ("password: `S3cret never closed", "password: `[masked]"),
+        ("password: `9 lives left`", "password: `[masked]`"),
+        ("password: ` lead blank9`", "password: `[masked]`"),
+        (
+            "tool --password `S3cretFlag9`",
+            "tool --password `[masked]`",
+        ),
+    ] {
+        assert_eq!(mask(line), shown, "{line}");
+    }
+}
+
+#[test]
+fn a_backtick_that_runs_a_command_is_kept_and_its_command_read_on() {
+    for plain in [
+        "TOKEN=`cat key`",
+        "TOKEN=`gh auth token`",
+        "PASSWORD=`./bin/get pw`",
+        "token: `${TOKEN}`",
+        "password: `Password is required`",
+        "getpass(`Password: `)",
+        "Authorization: Bearer `cat token.txt`",
+        "TOKEN=$(gh auth token)",
+        "Authorization: Bearer $(cat token.txt)",
+    ] {
+        assert_eq!(mask(plain), plain);
+    }
+    assert_eq!(
+        mask("TOKEN=`echo sk-ant-0123456789abcdef`"),
+        "TOKEN=`echo [masked]`"
+    );
+    assert_eq!(
+        mask("Authorization: Bearer `0123456789abcdef`"),
+        "Authorization: Bearer [masked]"
+    );
+}
+
+#[test]
+fn prose_joins_a_key_to_its_value_with_is_or_was() {
+    for (line, shown) in [
+        (
+            "my password is Tr0ub4dor&3xyzQQ ok",
+            "my password is [masked] ok",
+        ),
+        (
+            "the secret was Kv9$mPz2!xQ7wLr4, rotate it",
+            "the secret was [masked], rotate it",
+        ),
+        ("password is: `S3cretInTicks99`", "password is: `[masked]`"),
+        ("the token IS \"abc def\"", "the token IS \"[masked]\""),
+    ] {
+        assert_eq!(mask(line), shown, "{line}");
+    }
+    for plain in [
+        "the password is required",
+        "the token is valid for one hour",
+        "password isn't Tr0ub4dor&3xyzQQ",
+        "password is\nTr0ub4dor&3xyzQQ",
+        "password is",
+        "password island Tr0ub4dor&3xyzQQ",
+        "password was:Tr0ub4dor&3xyzQQ",
+    ] {
+        assert_eq!(mask(plain), plain);
+    }
+}
+
+#[test]
+fn a_table_cell_after_a_secret_s_cell_is_its_value() {
+    assert_eq!(
+        mask("| password | S3cretTable99 |"),
+        "| password | [masked] |"
+    );
+    assert_eq!(
+        mask("| password| S3cretTable99 |"),
+        "| password| [masked] |"
+    );
+    assert_eq!(
+        mask("| bob | api_key | `q7w8e9r0t1` |"),
+        "| bob | api_key | `[masked]` |"
+    );
+    for plain in [
+        "| password | required |",
+        "| Password | Description |",
+        "| password |",
+        "| password |S3cretTable99",
+        "cat password | S3cretTable99",
+    ] {
+        assert_eq!(mask(plain), plain);
+    }
+}
+
+#[test]
+fn a_key_in_another_alphabet_names_a_secret_by_its_word() {
+    for (line, shown) in [
+        ("пароль: СуперСекрет123456", "пароль: [masked]"),
+        ("Пароль: `Kv9$mPz2!xQ7wLr4`", "Пароль: `[masked]`"),
+        ("ПАРОЛЬ=abc", "ПАРОЛЬ=[masked]"),
+        ("db_пароль: Kv9mPz2xQ7wLr4", "db_пароль: [masked]"),
+    ] {
+        assert_eq!(mask(line), shown, "{line}");
+    }
+    for plain in ["пароль: обязателен", "ключ: abc12345", "паролька: abc12345"]
+    {
+        assert_eq!(mask(plain), plain);
+    }
+    let long_word = format!("{}пароль: abc12345", "а".repeat(30));
+    assert_eq!(mask(&long_word), long_word, "a name past the cap is no key");
+}
