@@ -87,6 +87,27 @@ fn only_an_older_format_or_mask_is_outdated_so_a_newer_envais_files_stay() {
 }
 
 #[test]
+fn a_write_left_half_done_is_outdated_and_other_hidden_files_are_not() {
+    let cache = Cache::new(PathBuf::from("/c/recall"));
+    let current = cache.file_for(Path::new("/w/s.jsonl"));
+    let leftover = crate::core::fsutil::temp_sibling(&current);
+    let name = leftover.file_name().unwrap().to_str().unwrap();
+    assert!(is_outdated_file(name), "{name}");
+    assert!(
+        !is_outdated_file(".mask-version.123-456.tmp"),
+        "not a cache"
+    );
+    assert!(
+        !is_outdated_file(".notes.123-456.tmp"),
+        "not of an erc file"
+    );
+    assert!(
+        !is_outdated_file("v7-m7-0123.erc.123-456.tmp"),
+        "not hidden"
+    );
+}
+
+#[test]
 fn from_entry_records_length_and_v1_cache_is_a_miss() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::new(dir.path().join("recall"));

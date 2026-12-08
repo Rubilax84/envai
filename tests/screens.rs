@@ -857,7 +857,7 @@ fn versions_are_newest_first_with_their_users() {
     );
     assert_eq!(
         plain(&listed),
-        "○ 2.1.330-beta  not used\n● 2.1.330       work, lab\n○ 2.1.99        not used"
+        "● 2.1.330       work, lab\n○ 2.1.330-beta  not used\n○ 2.1.99        not used"
     );
     assert!(listing::versions(&Default::default()).contains("envai add"));
 }

@@ -27,12 +27,24 @@ impl Version {
             .map(|part| part.parse().unwrap_or(u64::MAX))
             .collect()
     }
+
+    /// What follows the numbers, `rc1` in `0.16.0-rc1`.
+    fn pre_release(&self) -> Option<&str> {
+        self.0.split_once('-').map(|(_, suffix)| suffix)
+    }
 }
 
-/// 2.1.99 comes before 2.1.100.
+/// 2.1.99 comes before 2.1.100, and 0.16.0-rc1 before 0.16.0.
 impl Ord for Version {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        (self.numbers(), &self.0).cmp(&(other.numbers(), &other.0))
+        let rank = |v: &Self| {
+            (
+                v.numbers(),
+                v.pre_release().is_none(),
+                v.pre_release().map(str::to_owned),
+            )
+        };
+        rank(self).cmp(&rank(other))
     }
 }
 
@@ -244,4 +256,24 @@ pub fn parse_manifest(json: &str, platform: &str) -> Result<Artifact> {
         sha256: sha256.into(),
         size,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pre_release_comes_before_its_release_and_after_the_one_before() {
+        let v = |raw: &str| raw.parse::<Version>().unwrap();
+        for (older, newer) in [
+            ("2.1.99", "2.1.100"),
+            ("0.16.0-rc1", "0.16.0"),
+            ("0.16.0-rc1", "0.16.0-rc2"),
+            ("0.15.2", "0.16.0-rc1"),
+            ("0.16.0", "0.16.1-rc1"),
+        ] {
+            assert!(v(older) < v(newer), "{older} < {newer}");
+        }
+        assert_eq!(v("0.16.0").cmp(&v("0.16.0")), std::cmp::Ordering::Equal);
+    }
 }

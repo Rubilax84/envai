@@ -106,10 +106,18 @@ fn current_prefix() -> String {
 /// A term cache file an older envai wrote: of an older format or mask
 /// version, or named before mask versions were. A newer envai's files stay,
 /// so two installed versions in turn do not delete each other's caches.
+/// A write a crash left half done (`.<file>.erc.<pid>-<nanos>.tmp`) goes too:
+/// it may hold what an older mask let through.
 pub(super) fn is_outdated_file(name: &str) -> bool {
-    name.ends_with(FILE_ENDING)
-        && file_versions(name)
-            .is_none_or(|(format, mask)| format < FORMAT_VERSION || mask < MASK_VERSION)
+    is_leftover_write(name)
+        || name.ends_with(FILE_ENDING)
+            && file_versions(name)
+                .is_none_or(|(format, mask)| format < FORMAT_VERSION || mask < MASK_VERSION)
+}
+
+/// The temporary name `fsutil::temp_sibling` gives a cache file being written.
+fn is_leftover_write(name: &str) -> bool {
+    name.starts_with('.') && name.ends_with(".tmp") && name.contains(&format!("{FILE_ENDING}."))
 }
 
 /// The format and mask versions a `v<format>-m<mask>-<key>` name carries.
