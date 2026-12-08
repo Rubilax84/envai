@@ -2,12 +2,15 @@
 
 use super::bm25::{Term, term};
 use super::search::SearchOutcome;
+use super::session::Session;
 use super::show::ShownEntry;
 use super::words::words;
+use crate::core::utc;
 
 const SNIPPET_CHARS: usize = 160;
 const ASKED_CHARS: usize = 100;
 const LEAD_CHARS: usize = 40;
+const SHOW_HINT: &str = "envai recall --show <address>#<n> prints an entry whole.";
 
 pub fn hits(outcome: &SearchOutcome) -> String {
     let mut lines = Vec::new();
@@ -30,7 +33,7 @@ pub fn hits(outcome: &SearchOutcome) -> String {
                 lines.push(format!("  asked: {asked}"));
             }
         }
-        lines.push("envai recall --show <address>#<n> prints an entry whole.".to_owned());
+        lines.push(SHOW_HINT.to_owned());
     }
     if outcome.unread > 0 {
         lines.push(format!(
@@ -57,6 +60,50 @@ pub fn shown(entries: &[ShownEntry]) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n\n")
+}
+
+/// `recall --session`: which session, then its latest entries one line
+/// each, as hits are shown, with the address `--show` takes.
+pub fn listed(session: &Session, entries: &[ShownEntry], total: usize) -> String {
+    let mut lines = vec![format!(
+        "session {} · {} · the last {} of {total} entries",
+        session.id,
+        session.project,
+        entries.len()
+    )];
+    for item in entries {
+        lines.push(format!(
+            "{}{}  #{}  {}  {}  {}",
+            item.address,
+            item.format.tag(),
+            item.entry.number,
+            item.entry.time,
+            item.entry.kind.label(),
+            snippet(&item.entry.text, &[]),
+        ));
+    }
+    if !entries.is_empty() {
+        lines.push(SHOW_HINT.to_owned());
+    }
+    lines.join("\n")
+}
+
+/// The sessions a prefix names, one line each: its whole id, its project
+/// and when it was last written.
+pub fn candidates(prefix: &str, sessions: &[Session]) -> String {
+    let mut lines = vec![format!(
+        "{prefix} starts {} session ids; give more of the one you mean:",
+        sessions.len()
+    )];
+    lines.extend(sessions.iter().map(|session| {
+        format!(
+            "{}  {}  {}",
+            session.id,
+            session.project,
+            utc::written(session.modified)
+        )
+    }));
+    lines.join("\n")
 }
 
 /// Single-line snippet of ~160 chars centered around the first query term in `text`.

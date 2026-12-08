@@ -63,7 +63,7 @@ pub fn rollouts_in_scope(
     let mut book = (!everywhere).then(|| CwdBook::open(cache_dir));
     let mut found = Vec::new();
     for home in homes {
-        for path in newest_rollouts(&home.join(SESSIONS_DIR), ROLLOUTS_WALKED) {
+        for path in rollout_files(home) {
             let Some(address) = address_of(&path) else {
                 continue;
             };
@@ -94,6 +94,12 @@ pub fn rollouts_in_scope(
     }
     found.sort_by_key(|t| (Reverse(t.modified), t.path.clone()));
     found
+}
+
+/// The newest `ROLLOUTS_WALKED` rollouts of the Codex home `home`, by
+/// their names only: nothing is opened.
+pub(super) fn rollout_files(home: &Path) -> Vec<PathBuf> {
+    newest_rollouts(&home.join(SESSIONS_DIR), ROLLOUTS_WALKED)
 }
 
 /// `sessions/YYYY/MM/DD/rollout-*.jsonl`, walked newest folder first, at most `most`.

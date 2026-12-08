@@ -1,0 +1,272 @@
+//! `recall --session <id>`: one session's latest entries, the session found
+//! by its id among the files of the profiles in scope. Claude names a
+//! transcript `<project>/<session>.jsonl` and its subagents'
+//! `<project>/<session>/subagents/agent-*.jsonl`; Codex names a rollout
+//! `rollout-<time>-<session>.jsonl`. So the id is matched against names
+//! only, and only the files of the one session found are ever opened.
+//! The profiles and homes given are the whole scope: a session anywhere
+//! else is not found, exactly as one that does not exist.
+
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use anyhow::{Result, bail};
+
+use super::codex_rollout;
+use super::codex_scope::rollout_files;
+use super::format::Format;
+use super::scope::{self, TranscriptRef};
+use super::show::ShownEntry;
+use crate::core::talks;
+
+/// The shortest prefix of an id taken: shorter ones name too many.
+pub const PREFIX_MIN: usize = 6;
+/// The longest id taken; Claude's and Codex's are 36 characters.
+const ID_MAX: usize = 64;
+const TRANSCRIPT_ENDING: &str = ".jsonl";
+const SUBAGENTS_DIR: &str = "subagents";
+/// What a Codex session shows for its project: finding its folder would
+/// mean opening its rollout.
+const CODEX_PROJECT: &str = "codex";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Session {
+    pub id: String,
+    /// Claude's project folder name, or `codex`.
+    pub project: String,
+    /// When any of its files was last written.
+    pub modified: SystemTime,
+    /// The session's own transcript first, then its subagents'.
+    pub transcripts: Vec<TranscriptRef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Lookup {
+    Found(Session),
+    /// Several sessions start with the prefix, the latest first.
+    Ambiguous(Vec<Session>),
+    Missing,
+}
+
+/// The session `raw` names, a whole id or a prefix of at least
+/// `PREFIX_MIN` characters, among `claude_profiles` and `codex_homes`.
+pub fn find(claude_profiles: &[PathBuf], codex_homes: &[PathBuf], raw: &str) -> Result<Lookup> {
+    let wanted = checked(raw)?;
+    let mut found = Found::default();
+    for profile in claude_profiles {
+        found.claude(profile, wanted);
+    }
+    for home in codex_homes {
+        found.codex(home, wanted);
+    }
+    Ok(found.lookup(wanted))
+}
+
+/// The newest `limit` entries of `session`, newest last, each under the
+/// address of its own transcript, and how many there are in all.
+pub fn last_entries(session: &Session, limit: usize) -> io::Result<(Vec<ShownEntry>, usize)> {
+    let mut all = Vec::new();
+    for transcript in &session.transcripts {
+        all.extend(transcript.read()?.into_iter().map(|entry| ShownEntry {
+            address: transcript.address.clone(),
+            format: transcript.format,
+            entry,
+        }));
+    }
+    all.sort_by(|a, b| a.entry.time.cmp(&b.entry.time));
+    let total = all.len();
+    Ok((all.split_off(total.saturating_sub(limit)), total))
+}
+
+fn checked(raw: &str) -> Result<&str> {
+    let plain = raw
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    if !plain || raw.len() > ID_MAX {
+        bail!("a session id is at most {ID_MAX} letters, digits, `-` and `_`");
+    }
+    if raw.len() < PREFIX_MIN {
+        bail!("give at least {PREFIX_MIN} characters of the session id");
+    }
+    Ok(raw)
+}
+
+/// The sessions whose id starts with the one wanted, gathered file by file.
+#[derive(Default)]
+struct Found {
+    sessions: Vec<Session>,
+}
+
+impl Found {
+    /// `<projects>/<project>/<id>.jsonl` and `<id>/subagents/agent-*.jsonl`.
+    fn claude(&mut self, profile: &Path, wanted: &str) {
+        let Ok(projects) = fs::read_dir(profile.join(talks::KEPT_IN)) else {
+            return;
+        };
+        for project in projects.flatten() {
+            let (Some(name), Ok(items)) =
+                (plain_name(&project.path()), fs::read_dir(project.path()))
+            else {
+                continue;
+            };
+            for item in items.flatten() {
+                let (path, kind) = (item.path(), item.file_type());
+                let Some(file) = plain_name(&path) else {
+                    continue;
+                };
+                if kind.as_ref().is_ok_and(|kind| kind.is_file())
+                    && let Some(id) = file.strip_suffix(TRANSCRIPT_ENDING)
+                    && id.starts_with(wanted)
+                {
+                    self.add(id, &name, profile, &path, Format::Claude);
+                } else if kind.is_ok_and(|kind| kind.is_dir()) && file.starts_with(wanted) {
+                    for agent in subagents(&path) {
+                        self.add(&file, &name, profile, &agent, Format::Claude);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The newest rollouts of `home` whose id starts with the one wanted.
+    fn codex(&mut self, home: &Path, wanted: &str) {
+        for path in rollout_files(home) {
+            if let Some(id) = codex_rollout::session_id(&path)
+                && id.starts_with(wanted)
+            {
+                let id = id.to_owned();
+                self.add(&id, CODEX_PROJECT, home, &path, Format::Codex);
+            }
+        }
+    }
+
+    fn add(&mut self, id: &str, project: &str, profile: &Path, path: &Path, format: Format) {
+        let address = match format {
+            Format::Claude => scope::address_of(path),
+            Format::Codex => codex_rollout::address_of(path),
+        };
+        let (Some(address), Ok(modified)) =
+            (address, fs::metadata(path).and_then(|m| m.modified()))
+        else {
+            return;
+        };
+        let transcript = TranscriptRef {
+            path: path.to_path_buf(),
+            profile: profile.to_path_buf(),
+            modified,
+            address,
+            format,
+        };
+        match self.sessions.iter_mut().find(|session| session.id == id) {
+            Some(session) => {
+                session.modified = session.modified.max(modified);
+                session.transcripts.push(transcript);
+            }
+            None => self.sessions.push(Session {
+                id: id.to_owned(),
+                project: project.to_owned(),
+                modified,
+                transcripts: vec![transcript],
+            }),
+        }
+    }
+
+    fn lookup(mut self, wanted: &str) -> Lookup {
+        for session in &mut self.sessions {
+            session
+                .transcripts
+                .sort_by_key(|t| (t.address.agent.is_some(), t.path.clone()));
+        }
+        if let Some(exact) = self.sessions.iter().position(|s| s.id == wanted) {
+            return Lookup::Found(self.sessions.swap_remove(exact));
+        }
+        match self.sessions.len() {
+            0 => Lookup::Missing,
+            1 => Lookup::Found(self.sessions.remove(0)),
+            _ => {
+                self.sessions
+                    .sort_by_key(|s| (std::cmp::Reverse(s.modified), s.id.clone()));
+                Lookup::Ambiguous(self.sessions)
+            }
+        }
+    }
+}
+
+/// `<session>/subagents/agent-*.jsonl`, files only: a link is not followed.
+fn subagents(session_dir: &Path) -> Vec<PathBuf> {
+    let Ok(items) = fs::read_dir(session_dir.join(SUBAGENTS_DIR)) else {
+        return Vec::new();
+    };
+    items
+        .flatten()
+        .filter(|item| item.file_type().is_ok_and(|kind| kind.is_file()))
+        .map(|item| item.path())
+        .filter(|path| {
+            plain_name(path)
+                .is_some_and(|name| name.starts_with("agent-") && name.ends_with(TRANSCRIPT_ENDING))
+        })
+        .collect()
+}
+
+fn plain_name(path: &Path) -> Option<String> {
+    path.file_name()?.to_str().map(str::to_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_id_is_plain_at_least_six_and_at_most_sixty_four_characters() {
+        for refused in ["abcde", "", "abc def", "../abcdef", "abcdef/x", "é12345"] {
+            assert!(checked(refused).is_err(), "{refused:?}");
+        }
+        assert!(checked(&"a".repeat(ID_MAX + 1)).is_err());
+        for taken in ["abcdef", "a_b-c9", "0b7d3c1e-5f2a-4c8e-9d61-3a4b5c6d7e8f"] {
+            assert_eq!(checked(taken).unwrap(), taken);
+        }
+        assert!(checked(&"a".repeat(ID_MAX)).is_ok());
+        assert!(
+            checked("abcde")
+                .unwrap_err()
+                .to_string()
+                .contains("at least 6")
+        );
+    }
+
+    #[test]
+    fn a_whole_id_wins_over_a_longer_one_it_starts() {
+        let home = tempfile::tempdir().unwrap();
+        let project = home.path().join(talks::KEPT_IN).join("-w-app");
+        fs::create_dir_all(&project).unwrap();
+        for id in ["abcdefg", "abcdefg0", "abcdefg1", "0abcdefg"] {
+            fs::write(project.join(format!("{id}.jsonl")), "").unwrap();
+        }
+        let inner = project.join("1abcdefg").join(SUBAGENTS_DIR);
+        fs::create_dir_all(&inner).unwrap();
+        fs::write(inner.join("agent-a1.jsonl"), "").unwrap();
+        let profiles = vec![home.path().to_path_buf()];
+        let Ok(Lookup::Found(found)) = find(&profiles, &[], "abcdefg") else {
+            panic!("the whole id is one session");
+        };
+        assert_eq!(
+            (found.id.as_str(), found.project.as_str()),
+            ("abcdefg", "-w-app")
+        );
+        let Ok(Lookup::Ambiguous(many)) = find(&profiles, &[], "abcdef") else {
+            panic!("a prefix of three");
+        };
+        let ids: Vec<&str> = many.iter().map(|s| s.id.as_str()).collect();
+        assert_eq!(ids.len(), 3, "an id that only holds the prefix: {ids:?}");
+        assert!(matches!(
+            find(&profiles, &[], "abcdefg1"),
+            Ok(Lookup::Found(_))
+        ));
+        assert!(matches!(
+            find(&profiles, &[], "abcdeg"),
+            Ok(Lookup::Missing)
+        ));
+    }
+}
