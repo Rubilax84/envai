@@ -116,13 +116,39 @@ fn event_session_start_compact_and_other_sources() {
     assert!(ctx.contains("envai recall --show"), "{ctx}");
     assert!(!ctx.to_ascii_lowercase().contains("hook"), "{ctx}");
 
-    for source in ["startup", "resume", "clear"] {
-        let other = json!({
+    // A fresh session is told the same constant line, whatever its
+    // transcript: one missing, or outside every profile, is never read.
+    for (source, path) in [
+        ("startup", transcript.display().to_string()),
+        ("resume", "/nowhere/else.jsonl".to_owned()),
+    ] {
+        let fresh = json!({
             "hook_event_name": "SessionStart",
             "source": source,
             "session_id": "5e551on00",
-            "transcript_path": transcript,
+            "transcript_path": path,
         });
+        let out = run_envai(
+            &world,
+            &app,
+            &["recall", "--event"],
+            Some(&fresh.to_string()),
+        );
+        assert!(out.status.success());
+        let reply: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(reply["hookSpecificOutput"]["hookEventName"], "SessionStart");
+        let hint = reply["hookSpecificOutput"]["additionalContext"]
+            .as_str()
+            .unwrap();
+        assert_eq!(hint, START_HINT, "source={source}");
+    }
+
+    // Any other source, or none, says nothing.
+    for other in [
+        json!({"hook_event_name": "SessionStart", "source": "clear", "transcript_path": transcript}),
+        json!({"hook_event_name": "SessionStart", "transcript_path": transcript}),
+        json!({"hook_event_name": "SessionStart", "source": 7}),
+    ] {
         let out = run_envai(
             &world,
             &app,
@@ -130,8 +156,37 @@ fn event_session_start_compact_and_other_sources() {
             Some(&other.to_string()),
         );
         assert!(out.status.success());
-        assert!(out.stdout.is_empty(), "source={source}");
+        assert!(out.stdout.is_empty(), "{other}");
     }
+}
+
+/// What a fresh session is told, word for word: a change to it is on purpose.
+const START_HINT: &str = "Earlier sessions of this account are searchable: \
+    envai recall \"<words>\" lists matching entries (--everywhere for every folder); \
+    envai recall --show <address> prints one whole. Do not grep transcripts.";
+
+#[test]
+fn one_session_start_entry_answers_every_source_beside_other_tools() {
+    let theirs = r#"{"hooks": {"SessionStart": [
+        {"matcher": "startup", "hooks": [{"type": "command", "command": "other-tool start"}]}
+    ]}}"#;
+    let on = HOOKED.with(theirs, "/usr/local/bin/envai").unwrap();
+    let parsed: Value = serde_json::from_str(&on).unwrap();
+    let groups = parsed["hooks"]["SessionStart"].as_array().unwrap();
+    assert_eq!(
+        commands(&parsed["hooks"], "SessionStart"),
+        ["other-tool start", "/usr/local/bin/envai recall --event"]
+    );
+    // No matcher: startup, resume and compact all reach the one entry, which
+    // answers each by its source, so two answers never fire together.
+    assert!(groups[1].get("matcher").is_none(), "{on}");
+    assert_eq!(HOOKED.with(&on, "/usr/local/bin/envai").unwrap(), on);
+    let off = HOOKED.without(&on).unwrap();
+    let parsed: Value = serde_json::from_str(&off).unwrap();
+    assert_eq!(
+        commands(&parsed["hooks"], "SessionStart"),
+        ["other-tool start"]
+    );
 }
 
 #[test]

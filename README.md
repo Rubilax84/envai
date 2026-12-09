@@ -451,6 +451,17 @@ gives nothing, and the hook always exits 0. To add it by hand, put this under
 ]
 ```
 
+What an agent is told, then, comes at four moments. A session that starts
+or resumes gets one constant line (about 40 tokens, no model call, nothing
+read): earlier sessions are searchable with `envai recall "<words>"`
+(`--everywhere` for every folder) and `envai recall --show <address>`, and
+transcripts are not to be grepped. After a compaction the same
+`SessionStart` entry instead names the session's own transcript and how to
+look things up in it, so the two never come together. The first prompt
+after a compaction gets the closest earlier entries back, and a subagent
+starts with the entries closest to its task. Any failure says nothing and
+exits 0.
+
 ## The base
 
 A base is a folder with what several projects share:

@@ -4,6 +4,12 @@
 
 ### Added
 
+- `envai recall --set on` now tells a session that starts or resumes that
+  earlier sessions are searchable with `envai recall` and `--show`, in one
+  constant line of about 40 tokens. Before, a fresh session heard of recall
+  only after its first compaction. The `SessionStart` entry it already
+  installed answers by its source, so a compaction still gets its own,
+  richer line and never both; profiles set up before need no change.
 - `envai recall --set on` also adds a `SubagentStart` hook. A subagent starts
   with up to five entries of this folder's past sessions closest to its task,
   each under its `--show` address. The task is read from the parent's waiting
