@@ -78,6 +78,23 @@ fn a_key_named_for_a_field_or_a_table_holds_no_secret() {
 }
 
 #[test]
+fn a_short_name_names_a_secret_and_a_word_it_starts_does_not() {
+    for name in [
+        "pw",
+        "db_pw",
+        "dbPw",
+        "creds",
+        "X-Amz-Signature",
+        "x_amz_signature",
+    ] {
+        assert!(names_secret(name), "{name}");
+    }
+    for name in ["pwm", "npw", "credsx", "passw0rd"] {
+        assert!(!names_secret(name), "{name}");
+    }
+}
+
+#[test]
 fn a_typescript_type_declares_no_secret() {
     for plain in [
         "type Token = 'ident' | 'number';",

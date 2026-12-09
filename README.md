@@ -311,20 +311,45 @@ Tool output, shell mode's output, file contents, edit and patch bodies,
 scripts, other tool arguments and thinking are never indexed, cached or
 printed; the one exception
 is the `[<branch> <hash>]` git prints for a commit, kept for `--commit`.
-What is kept is masked before it is cached or printed, first by named forms
-(known token prefixes, JWTs, private key blocks, passwords in URLs, webhook
-URLs, Authorization and cookie headers, a long flag that says secret, the
-password of `-u user:password`, the column under a secret's table header, and,
-once a secret's name stands on a line, the rest of that line whatever marks,
-quotes or punctuation come between, or the next line when the name ends its
-own; kept is only a rest that is plainly code, such as `process.env.X`, a type
-or a call), then by a backstop that masks any word that reads as random: 12 or
-more letters and digits, mixed, turning class often, of varied characters.
-Hashes (4 to 16, 40 or 64 hex digits), UUIDs, paths, versions, numbers and
-identifiers are left alone; so are a weak password whose name does not say
-secret (`mysql -p hunter2`) and a random value of letters only. When the masking
-learns a new form, the first search deletes every cache an older envai built
-(an older envai leaves a newer one's caches alone), and
+What is kept is masked before it is cached or printed. Characters that show
+nothing (zero-width spaces and joiners, a byte-order mark, a soft hyphen,
+direction marks) are taken out first. Then come named forms (known token
+prefixes, JWTs, private key blocks, passwords in URLs, and in
+`user:password@host` without a scheme when the password holds a digit or a
+symbol, webhook URLs, Authorization and cookie headers, a long
+flag that says secret, the password of `-u user:password`, the password switch
+of `mysql -pX`, `sshpass -p`, `redis-cli -a`, `openssl -k`, `docker login -p`
+or `az login -p` within the same command, the column under a secret's header
+in a markdown table or a CSV, and, once a secret's name stands on a line, the
+rest of that line whatever marks, quotes or punctuation come between, or the
+next line when the name ends its own; kept is only a rest that is plainly
+code, such as `process.env.X`, a type or a call), then a backstop that masks
+any word that reads as random. It weighs each two neighbouring characters: a
+turn between letters and digits, a capital inside a word, a two-letter word
+and a pair of letters that English words and code names seldom join weigh for
+random; pairs words often join and the digits of a number weigh against. A
+password's symbols (`!@#$%^&*?~`) inside a word weigh for it and do not split
+it, and a base64 key is judged whole across its `/` and `+`. The weights add
+up, so the longer a key, the more surely it is masked: in a seeded test of
+1000 keys each, random keys of 20 characters or more (letters and digits,
+base64, base64url, base36, hex, passwords with symbols) are missed at most 7
+times in 1000, 16-character passwords with symbols 21 times. Hashes (4 to 16,
+40 or 64 hex digits), UUIDs, paths, versions, numbers, words and identifiers
+are left alone (5 of 6696 identifiers, paths and hashes in the test are
+masked).
+
+What the masking does not catch, because catching it would mask ordinary
+text as well: a value that is plain words or a weak password under a name
+that does not say secret (`key=correcthorsebatterystaple`, where `key` names a
+map's key in code; `mysql -p hunter2`, where `-p` with a blank asks for the
+password and the next word is the database; `bob:correcthorse@host`, or a
+CSV header such as `db.password` that is not a name alone); a 40- or
+64-digit hex secret whose name does not say secret, which reads as a git or
+SHA-256 hash; a random key shorter than 12 characters; and a CSV cell holding
+a comma.
+
+When the masking learns a new form, the first search deletes every cache an
+older envai built (an older envai leaves a newer one's caches alone), and
 term bags are kept in envai's cache with owner-only permissions so repeated
 searches stay fast. On a Mac, `envai recall --get-model` downloads a 113 MB Core
 ML model once so `envai recall` reorders its top hits by meaning on the CPU, finding answers even when you ask in different words. Passage vectors

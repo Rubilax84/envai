@@ -220,3 +220,61 @@ fn a_line_longer_than_is_read_is_masked_to_its_end() {
         "password: process.env.X   \nnext"
     );
 }
+
+#[test]
+fn more_names_say_secret_in_other_words_and_alphabets() {
+    let hex40 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b";
+    let hex64 = format!("{hex40}2b0b822cd15d6c15b0f00a08");
+    let signing = format!("signing key (hex): {hex40}");
+    let amz = format!("X-Amz-Signature={hex64}");
+    let amz_url = format!("https://b.s3.amazonaws.com/k?X-Amz-Expires=60&X-Amz-Signature={hex64}");
+    masks(&[
+        ("passw0rd: hunter2pony", "passw0rd: [masked]"),
+        ("PASSW0RD = hunter2pony", "PASSW0RD = [masked]"),
+        ("t0k3n=hunter2pony", "t0k3n=[masked]"),
+        ("p4ssword: hunter2pony", "p4ssword: [masked]"),
+        ("pa55word: hunter2pony", "pa55word: [masked]"),
+        ("cr3d3nt1als: hunter2pony", "cr3d3nt1als: [masked]"),
+        ("api_7oken: hunter2pony", "api_7oken: [masked]"),
+        ("creds: bob / hunter2pony", "creds: [masked]"),
+        ("db_pw=hunter2pony", "db_pw=[masked]"),
+        ("pw: hunter2pony", "pw: [masked]"),
+        ("密码：hunter2pony", "密码：[masked]"),
+        ("请输入密码：hunter2pony", "请输入密码：[masked]"),
+        ("口令: Plainword28", "口令: [masked]"),
+        ("パスワード: Plainword29", "パスワード: [masked]"),
+        ("비밀번호: Plainword30", "비밀번호: [masked]"),
+        (&signing, "signing key [masked]"),
+        ("encryption key: Sommer2024haus", "encryption key: [masked]"),
+        ("master key: Sommer2024haus", "master key: [masked]"),
+        (&amz, "X-Amz-Signature=[masked]"),
+        (
+            &amz_url,
+            "https://b.s3.amazonaws.com/k?X-Amz-Expires=60&X-Amz-Signature=[masked]",
+        ),
+        (
+            "recovery words are witch collapse practice",
+            "recovery words are [masked]",
+        ),
+        (
+            "recovery phrase: witch collapse",
+            "recovery phrase: [masked]",
+        ),
+        ("seed words: witch collapse", "seed words: [masked]"),
+        ("backup codes: 1234-5678 8765", "backup codes: [masked]"),
+        ("backup code: 12345678", "backup code: [masked]"),
+    ]);
+    // Digits read as letters only in a key's name: the same spelling in a
+    // password is no name, and the backstop masks it whole.
+    masks(&[("use S3cr3t!Pa55w0rd now", "use [masked] now")]);
+    keeps(&["t0k3n counts", "the master branch", "a seed of words"]);
+}
+
+#[test]
+fn a_random_value_after_a_name_that_does_not_say_secret_is_still_masked() {
+    let twilio = format!("twilio auth {}", "c3b1f9a07e5d42a8b6f0d19e7a3c5b28");
+    masks(&[
+        (&twilio, "twilio auth [masked]"),
+        ("pw is Tr0ub4dor&3xyz", "pw is [masked]"),
+    ]);
+}

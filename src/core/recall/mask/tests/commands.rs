@@ -35,26 +35,60 @@ fn leaves_long_flags_that_only_start_with_a_secret_word_or_lack_a_value() {
     }
 }
 
-/// A switch that says secret only to one program has no rule of its own:
-/// a random password after it is masked by the backstop, a word is not.
 #[test]
-fn a_random_password_after_any_switch_is_masked_by_the_backstop() {
+fn masks_the_password_switch_of_the_program_the_command_runs() {
     for (line, shown) in [
         (
             "docker login -u x -p S3cr3t!Pa55w0rd registry.example.com",
             "docker login -u x -p [masked] registry.example.com",
         ),
+        ("docker login -p hunter2xyz", "docker login -p [masked]"),
+        ("docker login -phunter2", "docker login -p[masked]"),
         (
             "mysql -uroot -pS3cr3t!Pa55w0rd app",
-            "mysql -uroot [masked] app",
+            "mysql -uroot -p[masked] app",
         ),
+        (
+            "run mysql -uroot -phunter2pony in a shell",
+            "run mysql -uroot -p[masked] in a shell",
+        ),
+        ("/usr/bin/mariadb -phunter2", "/usr/bin/mariadb -p[masked]"),
+        ("mysqldump -phunter2 db", "mysqldump -p[masked] db"),
+        (
+            "redis-cli -a hunter2pony ping",
+            "redis-cli -a [masked] ping",
+        ),
+        (
+            "sshpass -p 'hunter two' ssh host",
+            "sshpass -p '[masked]' ssh host",
+        ),
+        ("sshpass -phunter2 ssh host", "sshpass -p[masked] ssh host"),
+        (
+            "openssl enc -aes-256-cbc -k hunter2pony -in f",
+            "openssl enc -aes-256-cbc -k [masked] -in f",
+        ),
+        ("az login -u bob -p hunter2", "az login -u bob -p [masked]"),
+        ("cd x && mysql -phunter2", "cd x && mysql -p[masked]"),
         (
             "curl -u alice:S3cr3t!Pa55w0rd https://x",
             "curl -u alice:[masked] https://x",
         ),
-        ("docker login -p hunter2xyz", "docker login -p hunter2xyz"),
     ] {
         assert_eq!(mask(line), shown, "{line}");
+        assert_eq!(mask(shown), shown, "masking twice: {line}");
+    }
+}
+
+#[test]
+fn the_program_is_looked_for_within_a_few_words_and_bytes() {
+    let near = format!("mysql {}-phunter2", "-v ".repeat(11));
+    let words = format!("mysql {}-phunter2", "-v ".repeat(12));
+    let long = format!("mysql -u{} -phunter2", "x".repeat(110));
+    let longer = format!("mysql -u{} -phunter2", "x".repeat(130));
+    assert!(mask(&near).ends_with("-p[masked]"), "{near}");
+    assert!(mask(&long).ends_with("-p[masked]"), "{long}");
+    for plain in [words, longer] {
+        assert_eq!(mask(&plain), plain);
     }
 }
 
@@ -66,8 +100,23 @@ fn leaves_a_p_that_is_a_port_a_folder_or_a_prompt() {
         "mkdir -p dir",
         "ssh -p2222 host",
         "mysql -p app",
-        "docker login -phunter2",
+        "mysql -p\napp",
+        "mysql -u x; ls -phunter2",
+        "mysql -u x | grep -phunter2",
+        "mysqladmin -phunter2",
+        "mysql-p hunter2",
+        "mysql x-phunter2",
+        "mysql x\nls -phunter2",
+        "mysql x\r ls -phunter2",
+        "mysql x & ls -phunter2",
+        "mysql $(ls -phunter2)",
+        "mysql `ls -phunter2`",
+        "docker logout -p hunter2",
+        "login -p hunter2",
+        "redis-cli -a",
+        "openssl enc -k -n",
         "docker login -p -u x",
+        "docker login -p \"\"",
         "docker -p x",
         "echo x; -p y",
         "-p 8080",

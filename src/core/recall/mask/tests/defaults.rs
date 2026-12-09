@@ -177,3 +177,39 @@ fn masks_the_column_under_a_secrets_header() {
     let no_delimiter = "| name | password |\n| bob | Plainword15 |";
     assert_eq!(mask(no_delimiter), no_delimiter);
 }
+
+#[test]
+fn masks_the_column_under_a_secrets_header_in_a_csv() {
+    for (csv, shown) in [
+        (
+            "user,password\nbob,hunter2pony\namy,Plainword15\n",
+            "user,password\nbob,[masked]\namy,[masked]\n",
+        ),
+        (
+            "\"id\", \"api_key\" ,note\r\n1,abcdef,ok\r\n2,,empty\r\n",
+            "\"id\", \"api_key\" ,note\r\n1,[masked],ok\r\n2,,empty\r\n",
+        ),
+        (
+            "name,token\na,process.env.X\nb,Plainword16\nthe end\nc,Plainword17",
+            "name,token\na,process.env.X\nb,[masked]\nthe end\nc,Plainword17",
+        ),
+        (
+            "user,password\nbob,x,y\namy,Plainword15",
+            "user,password\nbob,x,y\namy,Plainword15",
+        ),
+    ] {
+        assert_eq!(mask(csv), shown, "{csv:?}");
+        assert_eq!(mask(shown), shown, "masking twice: {csv:?}");
+    }
+    for plain in [
+        "user,name\nbob,Plainword15",
+        "'password'\nPlainword15\na,b",
+        "f(user, password)\nbob, Plainword15",
+        "user,,password\nbob,,Plainword15",
+        "user,pass word\nbob,Plainword15",
+        "user,x.password\nbob,Plainword15",
+        "plain words, no header\nbob,Plainword15",
+    ] {
+        assert_eq!(mask(plain), plain, "{plain:?}");
+    }
+}

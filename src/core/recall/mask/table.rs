@@ -28,7 +28,7 @@ pub(super) fn mask_columns(text: &str) -> String {
         if !is_row(line) {
             secret_columns.clear();
         } else if !secret_columns.is_empty() && !is_delimiter(line) {
-            out.push_str(&mask_cells(line, &secret_columns));
+            out.push_str(&mask_cells(line, cells(line), &secret_columns));
             continue;
         } else if lines.get(at + 1).is_some_and(|next| is_delimiter(next)) {
             secret_columns = cells(line)
@@ -74,11 +74,16 @@ fn cells(line: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
 }
 
 /// The row with its cells in `columns` masked, but those that are empty,
-/// masked already or never a secret.
-fn mask_cells(line: &str, columns: &[usize]) -> String {
+/// masked already or never a secret; `cells` are where each cell of the row
+/// holds its text, in order.
+pub(super) fn mask_cells(
+    line: &str,
+    cells: impl Iterator<Item = (usize, usize)>,
+    columns: &[usize],
+) -> String {
     let mut out = String::with_capacity(line.len());
     let mut written = 0;
-    for (column, (start, end)) in cells(line).enumerate() {
+    for (column, (start, end)) in cells.enumerate() {
         let start = skip_blanks(line.as_bytes(), start);
         let value = line[start..end].trim_end();
         let end = start + value.len();
