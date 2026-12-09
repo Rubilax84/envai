@@ -15,6 +15,8 @@ use crate::core::fsutil;
 
 /// Codex rollouts' book.
 pub const CODEX_BOOK: &str = "codex-cwds-v1.json";
+/// The folders Antigravity conversations ran in, read from their databases.
+pub const ANTIGRAVITY_BOOK: &str = "antigravity-cwds-v1.json";
 /// Claude transcripts' book: v2 since a first line over 64 KB no longer
 /// hides the folder, which v1 remembered as none.
 pub const CLAUDE_BOOK: &str = "claude-cwds-v2.json";

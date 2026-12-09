@@ -37,6 +37,7 @@ const SHELL_TOOLS: &[&str] = &[
     "exec_command",
     "container.exec",
     "local_shell",
+    "run_command",
 ];
 const PATCH_TOOL: &str = "apply_patch";
 const PATCH_INPUT: &str = "input";

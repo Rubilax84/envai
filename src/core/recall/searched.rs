@@ -1,6 +1,6 @@
 //! The line that heads a search and a `--show`: which Claude profile the
 //! call spoke for and why, which other profiles of its account and which
-//! Codex homes it read too. An agent reading the output knows whose
+//! Codex and Antigravity homes it read too. An agent reading the output knows whose
 //! sessions it is looking at without knowing how envai chose them.
 
 use std::path::{Path, PathBuf};
@@ -9,12 +9,13 @@ use super::scope::CallerWhy;
 use crate::core::fsutil::tilde;
 
 /// What the call read: the profile it speaks for (`caller`, and `why`),
-/// the Claude profiles in scope and the Codex homes in scope.
+/// the Claude profiles, Codex homes and Antigravity homes in scope.
 pub struct Searched<'a> {
     pub caller: &'a Path,
     pub why: CallerWhy,
     pub claude: &'a [PathBuf],
     pub codex: &'a [PathBuf],
+    pub antigravity: &'a [PathBuf],
 }
 
 impl Searched<'_> {
@@ -37,6 +38,11 @@ impl Searched<'_> {
                 .iter()
                 .map(|p| format!("{} (Codex)", tilde(p, home))),
         );
+        parts.extend(
+            self.antigravity
+                .iter()
+                .map(|p| format!("{} (Antigravity)", tilde(p, home))),
+        );
         format!("searched: {}", parts.join(", "))
     }
 }
@@ -58,6 +64,7 @@ mod tests {
             why: CallerWhy::Folder,
             claude: std::slice::from_ref(&work),
             codex: &[],
+            antigravity: &[],
         };
         assert_eq!(
             alone.line(home),
@@ -65,16 +72,19 @@ mod tests {
         );
         let claude = [extra.clone(), work.clone()];
         let codex = [codex];
+        let antigravity = [PathBuf::from("/h/.gemini/antigravity-cli")];
         let all = Searched {
             caller: &work,
             why: CallerWhy::Terminal,
             claude: &claude,
             codex: &codex,
+            antigravity: &antigravity,
         };
         assert_eq!(
             all.line(home),
             "searched: ~/.claude-work (named by CLAUDE_CONFIG_DIR), \
-             ~/.claude-extra (same account), ~/.codex (Codex)"
+             ~/.claude-extra (same account), ~/.codex (Codex), \
+             ~/.gemini/antigravity-cli (Antigravity)"
         );
         let missing = PathBuf::from("/elsewhere/c");
         let none = Searched {
@@ -82,6 +92,7 @@ mod tests {
             why: CallerWhy::Default,
             claude: &[],
             codex: &[],
+            antigravity: &[],
         };
         assert_eq!(
             none.line(home),

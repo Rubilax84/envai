@@ -1,5 +1,5 @@
 //! Which transcripts and homes one `envai recall` may read: the Claude
-//! profiles and Codex homes in scope, each agent's account boundary being
+//! profiles, Codex homes and Antigravity home in scope, each agent's account boundary being
 //! its own scope module's in `core::recall`.
 
 use std::path::{Path, PathBuf};
@@ -17,6 +17,7 @@ pub(super) struct Homes {
     pub(super) why: CallerWhy,
     pub(super) claude: Vec<PathBuf>,
     pub(super) codex: Vec<PathBuf>,
+    pub(super) antigravity: Vec<PathBuf>,
 }
 
 impl Homes {
@@ -27,6 +28,7 @@ impl Homes {
             why: self.why,
             claude: &self.claude,
             codex: &self.codex,
+            antigravity: &self.antigravity,
         }
         .line(home)
     }
@@ -43,6 +45,7 @@ pub(super) fn homes_in_scope(
     Homes {
         claude: recall::scoped_profiles(registry, paths, cwd, claude_config_dir),
         codex: recall::codex_homes_in_scope(registry, paths, cwd, &caller, codex_named.as_deref()),
+        antigravity: recall::antigravity_homes_in_scope(&paths.home, &caller),
         caller,
         why,
     }
@@ -67,6 +70,12 @@ pub(super) fn transcripts_of(app: &App, homes: &Homes, everywhere: bool) -> Vec<
     let mut found = recall::transcripts_in_scope(&homes.claude, cwd, everywhere, &cache_dir);
     found.extend(recall::rollouts_in_scope(
         &homes.codex,
+        cwd,
+        everywhere,
+        &cache_dir,
+    ));
+    found.extend(recall::conversations_in_scope(
+        &homes.antigravity,
         cwd,
         everywhere,
         &cache_dir,

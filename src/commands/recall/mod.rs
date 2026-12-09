@@ -15,7 +15,7 @@ use super::app::{App, refuse_unmanaged};
 use crate::core::claude;
 use crate::core::fsutil::rewrite;
 use crate::core::profile::Profile;
-use crate::core::recall::{self, Cache, SearchOptions, TranscriptRef};
+use crate::core::recall::{self, Cache, Narrow, SearchOptions, Since, TranscriptRef};
 use crate::core::text::printable_text;
 pub(super) use scope::in_scope;
 
@@ -60,10 +60,25 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
         let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
         return session::run(app, &homes, id, &query, args.limit);
     }
+    let narrow = narrow(&args)?;
     let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
     let transcripts = scope::transcripts_of(app, &homes, args.everywhere);
     println!("{}", homes.searched(app.home()));
-    search(app, &transcripts, &query, args.limit)
+    search(app, &transcripts, &query, args.limit, &narrow)
+}
+
+/// What a search is narrowed to: `--since`, `--agent`, `--per-session`.
+fn narrow(args: &RecallArgs) -> Result<Narrow> {
+    let now = std::time::SystemTime::now();
+    Ok(Narrow {
+        since: args
+            .since
+            .as_deref()
+            .map(|raw| Since::parse(raw, now))
+            .transpose()?,
+        agent: args.agent.map(recall::Format::from),
+        per_session: Some(args.per_session),
+    })
 }
 
 /// The entries `--show` found under the line that says what it searched,
@@ -81,14 +96,27 @@ fn print_shown(app: &App, homes: &scope::Homes, shown: &recall::Shown) -> Result
     Ok(())
 }
 
-fn search(app: &App, transcripts: &[TranscriptRef], query: &str, limit: usize) -> Result<()> {
+fn search(
+    app: &App,
+    transcripts: &[TranscriptRef],
+    query: &str,
+    limit: usize,
+    narrow: &Narrow,
+) -> Result<()> {
     let cache = Cache::new(app.paths.recall_cache_dir());
     let opts = SearchOptions {
         limit,
         ..Default::default()
     };
     let reranker = build_reranker(app);
-    let outcome = recall::search(transcripts, &cache, query, opts, reranker.as_deref())?;
+    let outcome = recall::search_narrowed(
+        transcripts,
+        &cache,
+        query,
+        opts,
+        narrow,
+        reranker.as_deref(),
+    )?;
     println!("{}", recall::render::hits(&outcome));
     Ok(())
 }

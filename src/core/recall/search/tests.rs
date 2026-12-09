@@ -203,6 +203,7 @@ fn reranker_without_misses_reads_only_final_limit_transcripts() {
             limit: 2,
             ..Default::default()
         },
+        &Narrow::default(),
         Some(&no_text_reranker),
     )
     .unwrap();
@@ -276,6 +277,7 @@ fn lazy_texts_reads_only_wanted_slots_and_handles_unreadable_transcript() {
             limit: 1,
             ..Default::default()
         },
+        &Narrow::default(),
         Some(&reranker),
     )
     .unwrap();
@@ -286,4 +288,233 @@ fn lazy_texts_reads_only_wanted_slots_and_handles_unreadable_transcript() {
         .count();
     // Only the 1 readable wanted miss + the 1 final chosen hit were read.
     assert_eq!(loaded_count, 2);
+}
+
+/// A transcript of `session` (a subagent's when `agent` is some) whose
+/// entries are `(time, text)`.
+fn timed_transcript(
+    dir: &Path,
+    session: &str,
+    agent: Option<&str>,
+    entries: &[(&str, &str)],
+) -> TranscriptRef {
+    let path = dir.join(format!("{session}-{}.jsonl", agent.unwrap_or("main")));
+    let body: Vec<String> = entries
+        .iter()
+        .map(|(time, text)| {
+            serde_json::json!({ "type": "user", "timestamp": time,
+                "message": { "content": text } })
+            .to_string()
+        })
+        .collect();
+    fs::write(&path, body.join("\n")).unwrap();
+    TranscriptRef {
+        path,
+        profile: dir.to_path_buf(),
+        modified: SystemTime::now(),
+        address: Address {
+            session: session.into(),
+            agent: agent.map(str::to_owned),
+        },
+        format: Format::Claude,
+    }
+}
+
+fn narrowed(
+    transcripts: &[TranscriptRef],
+    cache: &Cache,
+    limit: usize,
+    narrow: &Narrow,
+) -> Vec<(String, usize, usize)> {
+    let opts = SearchOptions {
+        limit,
+        ..Default::default()
+    };
+    search_narrowed(transcripts, cache, "deploy", opts, narrow, None)
+        .unwrap()
+        .hits
+        .into_iter()
+        .map(|hit| (hit.address.to_string(), hit.number, hit.more))
+        .collect()
+}
+
+fn since(raw: &str) -> Option<Since> {
+    Some(Since::parse(raw, SystemTime::now()).unwrap())
+}
+
+#[test]
+fn since_keeps_entries_from_its_minute_and_skips_transcripts_written_before() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = Cache::new(dir.path().join("cache"));
+    let mixed = timed_transcript(
+        dir.path(),
+        "mixed001",
+        None,
+        &[
+            ("2026-12-01T09:00:00Z", "deploy old"),
+            ("2026-12-08T00:00:00Z", "deploy at the minute"),
+            ("2026-12-08T09:00:00Z", "deploy new"),
+        ],
+    );
+    let mut stale = timed_transcript(
+        dir.path(),
+        "stale001",
+        None,
+        &[("2026-12-08T09:00:00Z", "deploy stale")],
+    );
+    stale.modified = SystemTime::UNIX_EPOCH;
+    let transcripts = [mixed, stale];
+
+    let all = narrowed(&transcripts, &cache, 10, &Narrow::default());
+    assert_eq!(all.len(), 4, "{all:?}");
+    let narrow = Narrow {
+        since: since("2026-12-08"),
+        ..Default::default()
+    };
+    let mut kept = narrowed(&transcripts, &cache, 10, &narrow);
+    kept.sort();
+    assert_eq!(
+        kept,
+        [("mixed001".into(), 2, 0), ("mixed001".into(), 3, 0)],
+        "the old entry and the transcript last written in 1970 are left out"
+    );
+}
+
+#[test]
+fn an_agent_admits_only_its_own_transcripts() {
+    let dir = tempfile::tempdir().unwrap();
+    let claude = timed_transcript(
+        dir.path(),
+        "claude01",
+        None,
+        &[("2026-12-08T09:00:00Z", "deploy")],
+    );
+    let only = |agent| Narrow {
+        agent: Some(agent),
+        ..Default::default()
+    };
+    assert!(only(Format::Claude).admits(&claude));
+    assert!(!only(Format::Codex).admits(&claude));
+    assert!(!only(Format::Antigravity).admits(&claude));
+    assert!(Narrow::default().admits(&claude));
+    let cache = Cache::new(dir.path().join("cache"));
+    assert!(
+        narrowed(
+            std::slice::from_ref(&claude),
+            &cache,
+            10,
+            &only(Format::Codex)
+        )
+        .is_empty()
+    );
+    assert_eq!(
+        narrowed(&[claude], &cache, 10, &only(Format::Claude)).len(),
+        1
+    );
+}
+
+#[test]
+fn a_session_gives_at_most_its_share_together_and_counts_the_rest() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = Cache::new(dir.path().join("cache"));
+    let chatty: Vec<(&str, &str)> = (0..5)
+        .map(|_| ("2026-12-08T09:00:00Z", "deploy deploy deploy"))
+        .collect();
+    let chatty = timed_transcript(dir.path(), "chatty01", None, &chatty);
+    let helper = timed_transcript(
+        dir.path(),
+        "chatty01",
+        Some("helper"),
+        &[("2026-12-08T09:00:00Z", "deploy deploy deploy")],
+    );
+    let quiet = timed_transcript(
+        dir.path(),
+        "quiet001",
+        None,
+        &[
+            (
+                "2026-12-08T09:00:00Z",
+                "deploy once among many other words here",
+            ),
+            (
+                "2026-12-08T09:00:00Z",
+                "deploy twice among many other words here",
+            ),
+        ],
+    );
+    let transcripts = [chatty, helper, quiet];
+
+    let uncapped = narrowed(&transcripts, &cache, 4, &Narrow::default());
+    assert!(
+        uncapped
+            .iter()
+            .all(|(address, _, more)| address.starts_with("chatty01") && *more == 0),
+        "{uncapped:?}"
+    );
+
+    let capped = Narrow {
+        per_session: Some(2),
+        ..Default::default()
+    };
+    let hits = narrowed(&transcripts, &cache, 4, &capped);
+    let sessions: Vec<&str> = hits.iter().map(|(address, _, _)| &address[..8]).collect();
+    assert_eq!(
+        sessions,
+        ["chatty01", "chatty01", "quiet001", "quiet001"],
+        "{hits:?}"
+    );
+    let more: Vec<usize> = hits.iter().map(|(_, _, more)| *more).collect();
+    assert_eq!(
+        more,
+        [0, 4, 0, 0],
+        "a subagent's matches count as its session's"
+    );
+}
+
+#[test]
+fn the_pool_a_reranker_sees_is_capped_per_session_first() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = Cache::new(dir.path().join("cache"));
+    let chatty: Vec<(&str, &str)> = (0..6)
+        .map(|_| ("2026-12-08T09:00:00Z", "deploy deploy"))
+        .collect();
+    let transcripts = [
+        timed_transcript(dir.path(), "chatty02", None, &chatty),
+        timed_transcript(
+            dir.path(),
+            "quiet002",
+            None,
+            &[("2026-12-08T09:00:00Z", "deploy and more words")],
+        ),
+    ];
+    let seen = Cell::new(0);
+    let reranker = FnReranker(|_: &str, passages: &[Passage<'_>], _: &mut dyn Texts| {
+        seen.set(passages.len());
+        Ok((0..passages.len()).map(|i| i as f32).collect())
+    });
+    let narrow = Narrow {
+        per_session: Some(1),
+        ..Default::default()
+    };
+    let opts = SearchOptions {
+        limit: 5,
+        ..Default::default()
+    };
+    let outcome = search_narrowed(
+        &transcripts,
+        &cache,
+        "deploy",
+        opts,
+        &narrow,
+        Some(&reranker),
+    )
+    .unwrap();
+    assert_eq!(seen.get(), 2, "one passage of each session");
+    assert_eq!(outcome.hits.len(), 2);
+    let chatty_hit = outcome
+        .hits
+        .iter()
+        .find(|hit| hit.address.session == "chatty02")
+        .unwrap();
+    assert_eq!(chatty_hit.more, 5);
 }

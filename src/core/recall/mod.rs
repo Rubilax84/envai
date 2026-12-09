@@ -1,7 +1,11 @@
-//! Search across the Claude transcripts and Codex rollouts of one account's profiles.
+//! Search across the Claude transcripts, Codex rollouts and Antigravity
+//! conversations of one account's profiles.
 
 pub mod active_model;
 mod address;
+pub mod antigravity_brain;
+mod antigravity_db;
+pub mod antigravity_scope;
 pub mod bm25;
 pub mod cache;
 mod call_view;
@@ -20,11 +24,13 @@ mod git_line;
 pub mod handoff;
 mod head;
 mod head_cwd;
+mod listed;
 mod load;
 pub mod mask;
 pub mod model;
 pub mod nearest;
 mod noise;
+mod per_session;
 mod pick;
 pub mod render;
 pub mod scope;
@@ -34,6 +40,7 @@ pub mod semantic;
 pub mod session;
 mod shell_view;
 pub mod show;
+pub mod since;
 pub mod stale;
 pub mod subagent_start;
 mod subagent_task;
@@ -44,13 +51,15 @@ mod view;
 pub mod words;
 
 pub use address::make_unique;
+pub use antigravity_scope::{antigravity_homes_in_scope, conversations_in_scope};
 pub use cache::Cache;
 pub use claude_scope::transcripts_in_scope;
 pub use codex_scope::{codex_homes_in_scope, rollouts_in_scope};
 pub use format::Format;
 pub use scope::{Address, CallerWhy, TranscriptRef, caller_of, caller_profile_of, scoped_profiles};
 pub use search::{
-    DEFAULT_BUDGET, DEFAULT_LIMIT, Hit, Passage, RECENT_ALWAYS, Reranker, SearchOptions,
-    SearchOutcome, Texts, search,
+    DEFAULT_BUDGET, DEFAULT_LIMIT, Hit, Narrow, PER_SESSION, Passage, RECENT_ALWAYS, Reranker,
+    SearchOptions, SearchOutcome, Texts, search, search_narrowed,
 };
 pub use show::{Shown, ShownEntry, show};
+pub use since::Since;
