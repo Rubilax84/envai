@@ -113,7 +113,7 @@ fn continues_the_line(bytes: &[u8], pos: usize) -> bool {
 
 /// The script of `<shell> -c <script>` (any flags holding `c`), one pair of
 /// quotes around it taken off; any other command as it is.
-fn unwrapped(command: &str) -> &str {
+pub(super) fn unwrapped(command: &str) -> &str {
     let text = command.trim_start();
     let mut words = text.splitn(3, char::is_whitespace);
     let (Some(program), Some(flags), Some(rest)) = (words.next(), words.next(), words.next())
@@ -138,7 +138,7 @@ fn carries_value(word: &str) -> bool {
 }
 
 /// `NAME=value`, a variable set for the command that follows.
-fn is_assignment(word: &str) -> bool {
+pub(super) fn is_assignment(word: &str) -> bool {
     word.split_once('=').is_some_and(|(name, _)| {
         let mut chars = name.chars();
         chars

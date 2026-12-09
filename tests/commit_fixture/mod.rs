@@ -159,6 +159,8 @@ pub fn fixture() -> (World, PathBuf) {
     (world, app)
 }
 
+const FIXED_DATE: &str = "2026-12-01T09:00:00Z";
+
 pub fn git(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
         .args(["-c", "user.name=T", "-c", "user.email=t@example.com"])
@@ -166,6 +168,10 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        // A fixed date makes the hash the same on every run: one with a
+        // letter, as recall takes git's commit line only with one.
+        .env("GIT_AUTHOR_DATE", FIXED_DATE)
+        .env("GIT_COMMITTER_DATE", FIXED_DATE)
         .output()
         .unwrap();
     assert!(

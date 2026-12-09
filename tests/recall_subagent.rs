@@ -150,6 +150,33 @@ fn a_subagent_gets_its_account_s_closest_entries_but_not_its_parent_s() {
 }
 
 #[test]
+fn a_subagent_never_gets_what_a_past_call_printed() {
+    let world = World::new();
+    account(&world, ".claude", "someone@example.com");
+    world.write(".claude/.keep", "");
+    let call = json!({"type": "assistant", "timestamp": OLD, "message": {"content": [
+        {"type": "tool_use", "id": "b1", "name": "Bash", "input": {
+            "description": "relay daemon deploy_port_7419 gateway beacon users",
+            "command": "python3 users.py"}}]}});
+    let output = json!({"type": "user", "timestamp": OLD, "message": {"content": [
+        {"type": "tool_result", "tool_use_id": "b1",
+         "content": "['bob', 'hunter2', 1764583200]\n[admin hunter2 20261201]"}]}});
+    let slug = talks::slug(&world.root());
+    world.write(
+        &format!(".claude/projects/{slug}/1a2b3c4d.jsonl"),
+        &format!("{call}\n{output}\n"),
+    );
+    let text = context(&event_reply(
+        &world,
+        &start(&parent(&world, ".claude", TASK)),
+    ))
+    .unwrap();
+    assert!(text.contains("relay daemon deploy_port_7419"), "{text}");
+    assert!(!text.contains("hunter2"), "{text}");
+    assert!(!text.contains("1764583200"), "{text}");
+}
+
+#[test]
 fn an_unrelated_task_or_a_transcript_outside_claude_gets_nothing() {
     let world = World::new();
     two_accounts(&world);

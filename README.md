@@ -309,8 +309,12 @@ name a file, path, pattern, URL, agent or skill (each masked, then cut to 200
 bytes). A command run in shell mode (`!`) is kept as a call's command is.
 Tool output, shell mode's output, file contents, edit and patch bodies,
 scripts, other tool arguments and thinking are never indexed, cached or
-printed; the one exception
-is the `[<branch> <hash>]` git prints for a commit, kept for `--commit`.
+printed; the one exception is the `[<branch> <hash>]` git prints for a
+commit, kept for `--commit`, and only of a shell call that runs `git commit`,
+`merge`, `cherry-pick` or `revert`: a line exactly in git's shape (a branch
+name git would take or `detached HEAD`, a hash of lowercase hexadecimal with
+at least one letter, 192 bytes at most), cut to its bracket. Any other
+output, a list or log line that looks like it included, is dropped unread.
 What is kept is masked before it is cached or printed. Characters that show
 nothing (zero-width spaces and joiners, a byte-order mark, a soft hyphen,
 direction marks) are taken out first. Then come named forms (known token

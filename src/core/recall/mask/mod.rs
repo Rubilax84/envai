@@ -44,7 +44,7 @@ mod value;
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older
 /// version are deleted (`stale`), since they may hold what it let through.
-pub const MASK_VERSION: u32 = 9;
+pub const MASK_VERSION: u32 = 10;
 
 /// A token body shorter than this is left alone: too short to be a secret
 /// and too likely to be an ordinary word.

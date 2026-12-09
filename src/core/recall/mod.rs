@@ -15,6 +15,7 @@ pub mod events;
 mod folder;
 pub mod format;
 pub mod fuse;
+mod git_call;
 mod git_line;
 pub mod handoff;
 mod load;
