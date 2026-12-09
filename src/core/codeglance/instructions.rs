@@ -4,14 +4,13 @@
 //! the rest of the file is the person's and stays as written.
 
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-
-use anyhow::Result;
 
 use crate::core::agent::AgentKind;
 use crate::core::antigravity::GLOBAL_RULES;
 use crate::core::fsutil::rewrite;
-use crate::core::marked::{Markers, Unclosed};
+use crate::core::marked::{Markers, Unpaired};
 
 pub const MARKERS: Markers = Markers {
     begin: "<!-- envai:begin agent-instructions -->",
@@ -53,48 +52,88 @@ pub fn file_of(agent: AgentKind, profile_home: &Path, home: &Path) -> PathBuf {
     }
 }
 
-/// What a write or a removal left undone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What a write or a removal did.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Done {
     Done,
-    /// The file has the begin marker but not the end: left as it is.
-    Unclosed,
+    /// Marker lines that make no one block: the file is left as it is.
+    Unpaired,
+    /// A link to a file that is not there: neither the link nor what it
+    /// would point to is touched.
+    Dangling,
+    /// The file could not be read or written, and why: left as it is.
+    Failed(String),
 }
 
-/// Whether the file holds the block, whole.
-pub fn is_written(file: &Path) -> bool {
-    fs::read_to_string(file).is_ok_and(|text| MARKERS.has(&text))
+/// Where envai's lines stand in an instructions file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum State {
+    Written,
+    Missing,
+    Unpaired,
+    Unreadable,
+}
+
+/// Where the block stands in the file; one not there lacks it.
+pub fn state(file: &Path) -> State {
+    match fs::read_to_string(file) {
+        Err(error) if error.kind() == ErrorKind::NotFound => State::Missing,
+        Err(_) => State::Unreadable,
+        Ok(text) => match MARKERS.has(&text) {
+            Ok(true) => State::Written,
+            Ok(false) => State::Missing,
+            Err(Unpaired) => State::Unpaired,
+        },
+    }
 }
 
 /// The block in the file, written only where it changes; through a link,
 /// keeping the file's permissions.
-pub fn write(file: &Path) -> Result<Done> {
+pub fn write(file: &Path) -> Done {
     edit(file, |text| MARKERS.with(text, TEXT))
 }
 
 /// The file without the block; a file left with nothing but blank space,
-/// which only envai's block filled, goes too, unless it is a link.
-pub fn remove(file: &Path) -> Result<Done> {
+/// which only envai's block filled, goes too, unless it is a link or was
+/// written to meanwhile.
+pub fn remove(file: &Path) -> Done {
     let mut emptied = false;
     let done = edit(file, |text| {
         let after = MARKERS.without(text)?;
         emptied = after != text && after.trim().is_empty();
         Ok(after)
-    })?;
-    if emptied && !file.is_symlink() {
-        fs::remove_file(file)?;
+    });
+    let still_blank = || fs::read_to_string(file).is_ok_and(|text| text.trim().is_empty());
+    if done == Done::Done
+        && emptied
+        && !file.is_symlink()
+        && still_blank()
+        && let Err(error) = fs::remove_file(file)
+    {
+        return Done::Failed(error.to_string());
     }
-    Ok(done)
+    done
 }
 
-fn edit(file: &Path, how: impl FnOnce(&str) -> Result<String, Unclosed>) -> Result<Done> {
+fn edit(file: &Path, how: impl FnOnce(&str) -> Result<String, Unpaired>) -> Done {
+    if is_dangling(file) {
+        return Done::Dangling;
+    }
     let mut done = Done::Done;
-    rewrite(file, |before| match how(before) {
+    let written = rewrite(file, |before| match how(before) {
         Ok(after) => Ok(after),
-        Err(Unclosed) => {
-            done = Done::Unclosed;
+        Err(Unpaired) => {
+            done = Done::Unpaired;
             Ok(before.to_owned())
         }
-    })?;
-    Ok(done)
+    });
+    match written {
+        Ok(_) => done,
+        Err(error) => Done::Failed(format!("{error:#}")),
+    }
+}
+
+/// A link whose file is not there: writing would put a file in its place.
+fn is_dangling(file: &Path) -> bool {
+    file.is_symlink() && fs::canonicalize(file).is_err()
 }

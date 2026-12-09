@@ -157,9 +157,7 @@ fn the_list_says_where_it_is_and_which_profiles_have_it() {
     );
     let listed = cli.ok(&[]);
     assert!(
-        listed.contains(
-            "\n  codex-work  on, written by an older envai: envai codeglance on codex-work"
-        ),
+        listed.contains("\n  codex-work  on; instructions missing: envai codeglance on codex-work"),
         "without envai's lines in AGENTS.md: {listed}"
     );
     cli.instructed(".codex-work/AGENTS.md");
@@ -439,11 +437,15 @@ fn a_confined_claude_is_allowed_the_server_while_it_has_it() {
     )
     .unwrap();
     allowed(Some(vec!["github"]));
+    // Instructions that cannot be read keep nothing else from being done.
+    fs::create_dir_all(made.join("CLAUDE.md")).unwrap();
     let on = cli.ok(&["on", "work"]);
     assert!(
         on.contains("and the MCP servers it may take name it"),
         "{on}"
     );
+    assert!(on.contains("CLAUDE.md was left as it is"), "{on}");
+    fs::remove_dir(made.join("CLAUDE.md")).unwrap();
     assert_eq!(names(), Some(vec!["codeglance".into(), "github".into()]));
     let again = cli.ok(&["on", "work"]);
     assert!(!again.contains("may take"), "{again}");
@@ -771,12 +773,22 @@ fn the_agents_instructions_get_envais_lines_while_it_has_codeglance() {
     cli.world.write(".codex-work/AGENTS.md", &half);
     let on = cli.ok(&["on", "codex-work"]);
     assert!(
-        on.contains("~/.codex-work/AGENTS.md has envai's begin marker without its end"),
+        on.contains("~/.codex-work/AGENTS.md has envai's marker lines unpaired"),
         "{on}"
     );
+    cli.world.write(
+        ".codex-work/config.toml",
+        "[mcp_servers.codeglance]\ncommand = \"x\"\n",
+    );
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("; instructions: unpaired markers, left alone\n"),
+        "{listed}"
+    );
+    cli.world.write(".codex-work/config.toml", "");
     let off = cli.ok(&["off", "codex-work"]);
     assert!(
-        off.contains("without its end, so it was left as it is"),
+        off.contains("unpaired (one without the other, or more than one), so it was left as it is"),
         "{off}"
     );
     assert_eq!(
@@ -867,4 +879,58 @@ fn a_shared_instructions_file_keeps_envais_lines_while_one_still_has_codeglance(
         "mine\n",
         "the last one off"
     );
+}
+
+/// What envai cannot read or write is said and left as it is, after
+/// everything else codeglance needs is done.
+#[test]
+fn an_instructions_file_envai_cannot_use_stops_nothing_and_is_left_alone() {
+    let cli = Cli::new();
+    cli.installed();
+    let home = cli.world.home.clone();
+    let agents = home.join(".codex-work/AGENTS.md");
+    let bytes = b"mine \xff\xfe\n".to_vec();
+    fs::write(&agents, &bytes).unwrap();
+    let on = cli.ok(&["on", "codex-work"]);
+    assert!(
+        on.contains("~/.codex-work/AGENTS.md was left as it is: cannot read"),
+        "{on}"
+    );
+    assert_eq!(fs::read(&agents).unwrap(), bytes);
+    assert!(
+        cli.file(".codex-work/hooks.json")
+            .contains("codeglance hook"),
+        "the hook is written all the same"
+    );
+    cli.world.write(
+        ".codex-work/config.toml",
+        "[mcp_servers.codeglance]\ncommand = \"x\"\n",
+    );
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("; instructions unreadable, left alone\n"),
+        "{listed}"
+    );
+    let off = cli.ok(&["off", "codex-work"]);
+    assert!(off.contains("was left as it is: cannot read"), "{off}");
+    assert_eq!(fs::read(&agents).unwrap(), bytes);
+    cli.world.write(".codex-work/config.toml", "");
+
+    fs::remove_file(&agents).unwrap();
+    std::os::unix::fs::symlink(home.join("unmounted/AGENTS.md"), &agents).unwrap();
+    for state in ["on", "off"] {
+        let said = cli.ok(&[state, "codex-work"]);
+        assert!(
+            said.contains("~/.codex-work/AGENTS.md links to a file that is not there"),
+            "{state}: {said}"
+        );
+        assert!(
+            agents.symlink_metadata().unwrap().file_type().is_symlink(),
+            "{state}: the link stays a link"
+        );
+        assert!(
+            !home.join("unmounted").exists(),
+            "{state}: nothing made where it points"
+        );
+    }
 }

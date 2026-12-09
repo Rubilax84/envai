@@ -9,23 +9,26 @@ pub struct Markers {
     pub end: &'static str,
 }
 
-/// A begin marker with no end marker after it: where the block stops is
-/// unknown, so the text is left as it is.
+/// Marker lines that do not make one block: a begin without its end, an
+/// end before its begin, or more than one of either. Where the block lies
+/// is unknown, so the text is left as it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Unclosed;
+pub struct Unpaired;
 
 const LF: &str = "\n";
 const CRLF: &str = "\r\n";
+/// What opens and closes a Markdown code block.
+const FENCES: [&str; 2] = ["```", "~~~"];
 
 impl Markers {
     /// Whether the text holds the whole block.
-    pub fn has(&self, text: &str) -> bool {
-        matches!(self.span(text), Ok(Some(_)))
+    pub fn has(&self, text: &str) -> Result<bool, Unpaired> {
+        Ok(self.span(text)?.is_some())
     }
 
     /// The text with the block holding `body`: in place of the block there,
     /// else after the text and a blank line. Lines end as the text's do.
-    pub fn with(&self, text: &str, body: &str) -> Result<String, Unclosed> {
+    pub fn with(&self, text: &str, body: &str) -> Result<String, Unpaired> {
         let nl = newline(text);
         let block = self.block(body, nl);
         Ok(match self.span(text)? {
@@ -38,14 +41,17 @@ impl Markers {
 
     /// The text without the block, its line, and the blank line `with` put
     /// before it at the end of the text; unchanged where there is none.
-    pub fn without(&self, text: &str) -> Result<String, Unclosed> {
+    pub fn without(&self, text: &str) -> Result<String, Unpaired> {
         let Some((start, end)) = self.span(text)? else {
             return Ok(text.to_owned());
         };
         let nl = newline(text);
         let before = &text[..start];
         let after = &text[end..];
-        let after = after.strip_prefix(nl).unwrap_or(after);
+        let after = after
+            .strip_prefix(CRLF)
+            .or_else(|| after.strip_prefix(LF))
+            .unwrap_or(after);
         let doubled = format!("{nl}{nl}");
         let before = match after.is_empty() && before.ends_with(&doubled) {
             true => &before[..before.len() - nl.len()],
@@ -54,21 +60,49 @@ impl Markers {
         Ok(format!("{before}{after}"))
     }
 
-    /// Where the block lies, from its begin marker to the end of its end
-    /// marker; none where there is no begin marker.
-    fn span(&self, text: &str) -> Result<Option<(usize, usize)>, Unclosed> {
-        let Some(start) = text.find(self.begin) else {
-            return Ok(None);
+    /// Where the block lies, from the start of its begin line to the end of
+    /// its end line, before the line break; none where neither is there. A
+    /// marker counts only as a line of its own outside a code fence: one
+    /// quoted in prose or in an example is text.
+    fn span(&self, text: &str) -> Result<Option<(usize, usize)>, Unpaired> {
+        let lines = unfenced_lines(text);
+        let at = |marker: &str| -> Vec<(usize, usize)> {
+            let found = lines.iter().filter(|(_, _, line)| line.trim() == marker);
+            found.map(|(start, end, _)| (*start, *end)).collect()
         };
-        let from = start + self.begin.len();
-        let end = text[from..].find(self.end).ok_or(Unclosed)?;
-        Ok(Some((start, from + end + self.end.len())))
+        match (at(self.begin).as_slice(), at(self.end).as_slice()) {
+            ([], []) => Ok(None),
+            ([(start, _)], [(end_start, end)]) if start < end_start => Ok(Some((*start, *end))),
+            _ => Err(Unpaired),
+        }
     }
 
     fn block(&self, body: &str, nl: &str) -> String {
         let lines = body.lines().collect::<Vec<_>>().join(nl);
         format!("{}{nl}{lines}{nl}{}", self.begin, self.end)
     }
+}
+
+/// Each line outside a Markdown code fence: its start, its end before the
+/// line break, and its text.
+fn unfenced_lines(text: &str) -> Vec<(usize, usize, &str)> {
+    let mut start = 0;
+    let mut fenced = false;
+    let mut lines = Vec::new();
+    for whole in text.split_inclusive('\n') {
+        let line = whole.strip_suffix('\n').unwrap_or(whole);
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        let fence = FENCES
+            .iter()
+            .any(|fence| line.trim_start().starts_with(fence));
+        if fence {
+            fenced = !fenced;
+        } else if !fenced {
+            lines.push((start, start + line.len(), line));
+        }
+        start += whole.len();
+    }
+    lines
 }
 
 /// The text's own line ending: CRLF where it has one, else LF.
@@ -120,20 +154,74 @@ mod tests {
     fn the_same_block_again_is_the_same_text() {
         let text = format!("mine\n\n{BLOCK}\n");
         assert_eq!(M.with(&text, "one\ntwo").unwrap(), text);
-        assert!(M.has(&text));
+        assert_eq!(M.has(&text), Ok(true));
     }
 
     #[test]
     fn a_begin_without_an_end_is_left_alone() {
         let text = "mine\n<!-- b -->\nhalf of it\n";
-        assert_eq!(M.with(text, "one"), Err(Unclosed));
-        assert_eq!(M.without(text), Err(Unclosed));
-        assert!(!M.has(text));
+        assert_eq!(M.with(text, "one"), Err(Unpaired));
+        assert_eq!(M.without(text), Err(Unpaired));
+        assert_eq!(M.has(text), Err(Unpaired));
         assert_eq!(
             M.with("<!-- e -->\n<!-- b -->\n", "one"),
-            Err(Unclosed),
+            Err(Unpaired),
             "an end before the begin does not close it"
         );
+        assert_eq!(
+            M.with("mine\n<!-- e -->\n", "one"),
+            Err(Unpaired),
+            "an end alone"
+        );
+    }
+
+    #[test]
+    fn a_marker_quoted_in_prose_is_text() {
+        let text = format!("See <!-- b --> in the file.\nmine\n\n{BLOCK}\n");
+        assert_eq!(
+            M.with(&text, "one\ntwo").unwrap(),
+            text,
+            "nothing in between goes"
+        );
+        assert_eq!(
+            M.without(&text).unwrap(),
+            "See <!-- b --> in the file.\nmine\n"
+        );
+        let quoted = "write `<!-- b -->` and `<!-- e -->`\n";
+        assert_eq!(M.has(quoted), Ok(false));
+        assert_eq!(M.without(quoted).unwrap(), quoted);
+    }
+
+    #[test]
+    fn a_marker_line_with_blank_space_around_it_still_counts() {
+        let text = "  <!-- b -->  \r\nold\r\n\t<!-- e -->\r\nrest\r\n";
+        assert_eq!(
+            M.with(text, "one\ntwo").unwrap(),
+            "<!-- b -->\r\none\r\ntwo\r\n<!-- e -->\r\nrest\r\n"
+        );
+    }
+
+    #[test]
+    fn markers_in_a_code_fence_are_an_example() {
+        let fenced = "```md\n<!-- b -->\nexample\n<!-- e -->\n```\n";
+        assert_eq!(M.has(fenced), Ok(false));
+        assert_eq!(M.without(fenced).unwrap(), fenced, "the example stays");
+        let text = format!("{fenced}\n{BLOCK}\n");
+        assert_eq!(M.without(&text).unwrap(), fenced, "the block below goes");
+        assert_eq!(
+            M.with(&text, "x").unwrap(),
+            format!("{fenced}\n<!-- b -->\nx\n<!-- e -->\n")
+        );
+        let tilde = "~~~\n<!-- b -->\n~~~\n";
+        assert_eq!(M.has(tilde), Ok(false));
+    }
+
+    #[test]
+    fn two_blocks_leave_the_file_alone() {
+        let text = format!("{BLOCK}\nmine\n{BLOCK}\n");
+        assert_eq!(M.with(&text, "x"), Err(Unpaired));
+        assert_eq!(M.without(&text), Err(Unpaired));
+        assert_eq!(M.has(&text), Err(Unpaired));
     }
 
     #[test]
@@ -149,7 +237,7 @@ mod tests {
             "blank lines between the person's own text stay"
         );
         assert_eq!(M.without("mine\n").unwrap(), "mine\n", "no block");
-        assert!(!M.has("mine\n"));
+        assert_eq!(M.has("mine\n"), Ok(false));
     }
 
     #[test]

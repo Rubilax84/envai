@@ -266,7 +266,12 @@ few lines in its global instructions, between `envai:begin`/`envai:end`
 markers: Claude's `CLAUDE.md` in its profile, Codex's `AGENTS.md` in its
 `CODEX_HOME`, Antigravity's `~/.gemini/GEMINI.md`. They say what `envai recall`
 and codeglance's board, claims and code tools are for; the rest of the file
-stays as written, and `off` takes them out. Entries an older envai wrote are brought up to
+stays as written, and `off` takes them out. Marker lines count only as lines
+of their own outside a code fence; a file whose markers do not make one
+block, a link to a missing file, or a file envai cannot read is left alone
+and said so. The file may be one other agents share, such as a `CLAUDE.md`
+linked from another profile, or `~/.gemini/GEMINI.md`, which Gemini CLI
+reads too. Entries an older envai wrote are brought up to
 date when the profile's Claude next starts. A `settings.json` envai cannot
 read, or one that changed while envai was writing it, is left as it is; its
 permissions and a link to it stay. `off` takes all of it out and leaves the
