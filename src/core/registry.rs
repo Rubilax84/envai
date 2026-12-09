@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::agent::AgentKind;
 use super::config::NestConfig;
-use super::fsutil::{private_dir, write_atomic};
+use super::fsutil::{lock_file, private_dir, write_atomic};
 use super::install::Installed;
 use super::nest::Nest;
 use super::paths::Paths;
@@ -346,12 +346,7 @@ impl RegistryStore {
 
     fn lock(&self, dir: &Path) -> Result<File> {
         let path = dir.join("nests.lock");
-        let file = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(&path)
-            .with_context(|| format!("cannot open {}", path.display()))?;
+        let file = lock_file(&path).with_context(|| format!("cannot open {}", path.display()))?;
         file.lock()
             .with_context(|| format!("cannot lock {}", path.display()))?;
         Ok(file)
