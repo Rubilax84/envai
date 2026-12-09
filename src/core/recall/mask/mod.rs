@@ -8,7 +8,8 @@
 //! a long flag that names a secret and a user flag's password (`flags`), a
 //! program's password switch (`switches`), and a secret's name in prose or
 //! code, after which the rest of its line is masked unless it is a code
-//! reference (`line`, `names`, `follow`, `source`, `code`, `next_line`);
+//! reference (`line`, `names`, `follow`, `source`, `code`, `next_line`,
+//! `fence`, `yaml`);
 //! last the backstop, any piece that reads as random (`entropy`,
 //! `random`), whatever introduces it.
 //!
@@ -20,6 +21,7 @@
 mod code;
 mod csv;
 mod entropy;
+mod fence;
 mod flags;
 mod follow;
 mod headers;
@@ -40,6 +42,7 @@ mod table;
 mod tokens;
 mod url;
 mod value;
+mod yaml;
 
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older

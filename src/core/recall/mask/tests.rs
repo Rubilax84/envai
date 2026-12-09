@@ -8,6 +8,7 @@ mod idempotent;
 mod key_value;
 mod line;
 mod linear;
+mod next_line;
 mod readable;
 
 const TAIL: &str = "0123456789abcdef";

@@ -3,12 +3,17 @@
 //! colon after it: `Password:`, `secret: |`) or stands alone on its line
 //! (`### Password`, `**API key**`): that line is masked, whatever it holds,
 //! past its indentation and the mark of a list item (`- x`, `1. x`), one
-//! line only. Kept are code (`if password:`), a line that only says where
-//! the secret comes from (`source`) and a YAML key below (`user: bob`).
+//! line only. Passed over on the way are a rule (`---`, a setext
+//! heading's underline); a fenced block's body is the value whole
+//! (`fence`). A trailing `\` or a comment alone after a label leaves its
+//! value to the next line as well (`leaves_value_below`). Kept are code
+//! (`if password:`), a line that only says where the secret comes from
+//! (`source`) and a YAML key below (`user: bob`), but the value YAML gives
+//! a secret's name (`yaml`).
 
-use super::Found;
 use super::line::{line_end, masked_to, near_line_end};
 use super::source::{Rest, judge};
+use super::{Found, fence, masked_at, yaml};
 
 /// How far blank lines are passed over to the next: a constant.
 const MAX_GAP: usize = 64;
@@ -26,6 +31,15 @@ const BLOCKS: &[&str] = &[
     "except",
 ];
 
+/// What alone, after a label, says its value is below: a line that goes
+/// on (`\`), a comment's mark.
+const CONTINUED: &str = "\\";
+const COMMENTS: &[&str] = &["# ", "// "];
+
+/// The marks a rule is drawn with, and how many make one.
+const RULES: &[u8] = b"-=";
+const MIN_RULE: usize = 3;
+
 /// The marks of a list item, or of a quote.
 const ITEMS: &[&[u8]] = &[b"- ", b"* ", b"+ ", b"> "];
 
@@ -39,12 +53,26 @@ pub(super) fn try_next_line(
     colon: bool,
 ) -> Found {
     let start = line_start(before)?;
+    if let Some(found) = yaml::try_item(text, i, end, start, name) {
+        return Some(found);
+    }
     if !(colon || start.bytes().all(|b| MARKUP.contains(&b))) || opens_a_block(start) {
         return None;
     }
-    let value = value_start(text.as_bytes(), end)?;
-    if is_yaml_key(text.as_bytes(), value) {
-        return None;
+    let bytes = text.as_bytes();
+    let mut value = value_start(bytes, end)?;
+    if is_rule(text, value) {
+        value = value_start(bytes, line_end(text, value))?;
+    }
+    if let Some(body) = fence::body_at(text, value) {
+        // A body masked before is passed over: a block left open would
+        // otherwise be masked a bound further on every pass.
+        return (!masked_at(text, body.start)
+            && judge(text, body.start, body.end, name) == Rest::Value)
+            .then(|| masked_to(text, i, body.start, body.end));
+    }
+    if is_yaml_key(bytes, value) {
+        return yaml::try_block(text, i, end, value, start.len(), name);
     }
     let value_end = near_line_end(text, value).unwrap_or_else(|| line_end(text, value));
     (judge(text, value, value_end, name) == Rest::Value)
@@ -108,4 +136,18 @@ fn is_yaml_key(bytes: &[u8], pos: usize) -> bool {
         && bytes
             .get(pos + name + 1)
             .is_none_or(|b| b.is_ascii_whitespace())
+}
+
+/// Whether what follows a label on its line leaves the value to the next:
+/// a trailing `\\`, or a comment alone (`password: # the db one`).
+pub(super) fn leaves_value_below(rest: &str) -> bool {
+    let rest = rest.trim();
+    rest == CONTINUED || COMMENTS.iter().any(|mark| rest.starts_with(mark))
+}
+
+/// Whether the line at `pos` is a rule: one of `RULES`, `MIN_RULE` times
+/// or more, alone.
+fn is_rule(text: &str, pos: usize) -> bool {
+    let line = text[pos..line_end(text, pos)].trim_end().as_bytes();
+    line.len() >= MIN_RULE && RULES.contains(&line[0]) && line.iter().all(|&b| b == line[0])
 }

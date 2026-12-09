@@ -52,6 +52,20 @@ fn masks_a_megabyte_built_to_fail_everywhere_in_linear_time() {
         "password is ",
         "жжжж",
         "пароль",
+        "password:\n```\n",
+        "password:\n```\nx\n",
+        "Password\n---\n",
+        "password: # c\n",
+        "password = \\\n",
+        "- name: DB_PASSWORD\n",
+        "- name: DB_PASSWORD\n  a: b\n",
+        "secret:\n  a: b\n",
+        "secret:\n  value: process.env.X\n",
+        "user;password\nx;y\n",
+        "user\tpassword\n",
+        "| user | password |\n",
+        "ｐａｓｓ",
+        "pаss",
     ] {
         let mut text = String::new();
         if unit.starts_with("-----END") {
