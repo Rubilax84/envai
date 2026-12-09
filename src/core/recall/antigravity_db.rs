@@ -7,7 +7,10 @@
 //! in no folder and found only with `--everywhere`.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::time::Duration;
+
+use crate::core::bounded;
 
 const SQLITE: &str = "/usr/bin/sqlite3";
 const QUERY: &str = "select hex(data) from trajectory_metadata_blob limit 1";
@@ -15,12 +18,25 @@ const FILE_URI: &[u8] = b"file://";
 /// How deep messages are looked into: the URI sits two levels down.
 const MAX_DEPTH: usize = 8;
 
+/// How long `sqlite3` has to answer before it is taken for not answering.
+const SQLITE_WAIT: Duration = Duration::from_secs(2);
+/// Far more than the hex of any metadata blob: a URI and a few fields.
+const ANSWER_BYTES: usize = 1024 * 1024;
+
 /// The folder the conversation whose database is `db` ran in.
 pub(super) fn workspace(db: &Path) -> Option<PathBuf> {
     if !db.is_absolute() || !db.is_file() {
         return None;
     }
-    let out = Command::new(SQLITE)
+    let blob = answer(&mut query(db), SQLITE_WAIT)?;
+    folder_of(&first_file_uri(&blob, 0)?)
+}
+
+/// The system's `sqlite3` asked for the blob, read-only and with no
+/// start-up file.
+fn query(db: &Path) -> Command {
+    let mut sqlite = Command::new(SQLITE);
+    sqlite
         .args([
             "-readonly",
             "-batch",
@@ -30,16 +46,18 @@ pub(super) fn workspace(db: &Path) -> Option<PathBuf> {
             "/dev/null",
         ])
         .arg(db)
-        .arg(QUERY)
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
+        .arg(QUERY);
+    sqlite
+}
+
+/// The bytes whose hex `command` printed, if it ended well within `wait`;
+/// what it prints is kept to `ANSWER_BYTES`.
+fn answer(command: &mut Command, wait: Duration) -> Option<Vec<u8>> {
+    let out = bounded::output(command, wait, ANSWER_BYTES).ok()?;
     if !out.status.success() {
         return None;
     }
-    let blob = from_hex(std::str::from_utf8(&out.stdout).ok()?.trim())?;
-    folder_of(&first_file_uri(&blob, 0)?)
+    from_hex(std::str::from_utf8(&out.stdout).ok()?.trim())
 }
 
 /// The path a `file://` URI names, its `%XX` escapes decoded; none unless
@@ -181,6 +199,34 @@ pub(super) mod tests {
         assert_eq!(from_hex("0"), None);
         assert_eq!(from_hex("zz"), None);
         assert_eq!(from_hex("0aff"), Some(vec![0x0a, 0xff]));
+    }
+
+    fn sh(script: &str) -> Command {
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", script]);
+        command
+    }
+
+    #[test]
+    fn an_answer_is_its_hex_and_a_failure_none() {
+        let wait = Duration::from_secs(5);
+        assert_eq!(
+            answer(&mut sh("printf '6869\\n'"), wait),
+            Some(b"hi".to_vec())
+        );
+        assert_eq!(answer(&mut sh("printf 6869; exit 1"), wait), None);
+        assert_eq!(
+            answer(&mut Command::new("/nonexistent/sqlite3"), wait),
+            None
+        );
+    }
+
+    #[test]
+    fn an_sqlite3_past_its_time_is_killed() {
+        let started = std::time::Instant::now();
+        let late = answer(&mut sh("printf 6869; sleep 5"), Duration::from_millis(100));
+        assert_eq!(late, None);
+        assert!(started.elapsed() < Duration::from_secs(3));
     }
 
     #[test]
