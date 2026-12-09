@@ -1,14 +1,16 @@
 //! Masks secrets before text is tokenized, cached, or printed. No regex:
-//! linear-time scanning in four steps. PEM and PGP private key blocks
-//! (`pem`); a markdown table's column under a secret's header (`table`);
-//! then the named forms, tried at every position: known token shapes and
-//! Bearer values (`tokens`, `prefixes`), credentials a URL carries (`url`),
-//! HTTP credentials and cookies (`headers`), a long flag that names a
-//! secret and a user flag's password (`flags`), and a secret's name in
-//! prose or code, after which the rest of its line is masked unless it is
-//! a code reference (`line`, `names`, `follow`, `source`, `code`,
-//! `next_line`); last the backstop, any piece that reads as random
-//! (`entropy`, `random`), whatever introduces it.
+//! linear-time scanning in four steps, once the characters that show
+//! nothing are taken out (`invisible`). PEM and PGP private key blocks
+//! (`pem`); a markdown table's or a CSV's column under a secret's header
+//! (`table`, `csv`); then the named forms, tried at every position: known
+//! token shapes and Bearer values (`tokens`, `prefixes`), credentials a URL
+//! or an address carries (`url`), HTTP credentials and cookies (`headers`),
+//! a long flag that names a secret and a user flag's password (`flags`), a
+//! program's password switch (`switches`), and a secret's name in prose or
+//! code, after which the rest of its line is masked unless it is a code
+//! reference (`line`, `names`, `follow`, `source`, `code`, `next_line`);
+//! last the backstop, any piece that reads as random (`entropy`,
+//! `random`), whatever introduces it.
 //!
 //! Linear time is kept by every matcher: what it scans at a position is
 //! either consumed when it matches or bounded by a constant (a name by
@@ -16,13 +18,16 @@
 //! than any other.
 
 mod code;
+mod csv;
 mod entropy;
 mod flags;
 mod follow;
 mod headers;
+mod invisible;
 mod line;
 mod names;
 mod next_line;
+mod pairs;
 mod pem;
 mod prefixes;
 mod quote;
@@ -30,6 +35,7 @@ mod random;
 mod reference;
 mod shape;
 mod source;
+mod switches;
 mod table;
 mod tokens;
 mod url;
@@ -38,7 +44,7 @@ mod value;
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older
 /// version are deleted (`stale`), since they may hold what it let through.
-pub const MASK_VERSION: u32 = 8;
+pub const MASK_VERSION: u32 = 9;
 
 /// A token body shorter than this is left alone: too short to be a secret
 /// and too likely to be an ordinary word.
@@ -69,7 +75,10 @@ const MATCHERS: &[Matcher] = &[
     headers::try_cookie,
     flags::try_long_flag,
     flags::try_user_flag,
+    switches::try_program_switch,
     line::try_named,
+    // After a secret's name, which masks all its line holds.
+    url::try_bare_userinfo,
 ];
 
 const MAX_PASSES: usize = 4;
@@ -81,6 +90,8 @@ const MAX_PASSES: usize = 4;
 /// changes something masks more of it, and `MAX_PASSES` bounds the work on
 /// text built to keep it going.
 pub fn mask(text: &str) -> String {
+    let text = invisible::strip(text);
+    let text = text.as_ref();
     let mut masked = mask_once(text);
     let mut passes = 1;
     while passes < MAX_PASSES && masked != text {
@@ -96,7 +107,7 @@ pub fn mask(text: &str) -> String {
 
 fn mask_once(text: &str) -> String {
     let without_pem = pem::mask_pem(text);
-    let columns = table::mask_columns(&without_pem);
+    let columns = csv::mask_columns(&table::mask_columns(&without_pem));
     entropy::mask_random(&mask_inline(&columns))
 }
 

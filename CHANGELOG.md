@@ -80,3 +80,32 @@
   longer escapes its rule. Also masked: `the password is x`, a markdown table
   cell after a secret's cell, a key named `пароль`, and Hugging Face tokens of
   letters only. Caches built before are rebuilt.
+- `envai recall`'s backstop masks random keys no rule names far more
+  surely. It weighs each two neighbouring characters (a turn between letters
+  and digits, a capital inside a word, a two-letter word, a pair of letters
+  words seldom join) and adds the weights up, so a longer key is masked more
+  surely, where before a share of class turns let one key in ten through. A
+  password's symbols (`!@#$%^&*?~`) no longer split a word, and a base64 key
+  is judged whole across its `/` and `+`. In a seeded test of 1000 keys each,
+  random keys of 20 characters or more (letters and digits, base64, base64url,
+  base36, hex, passwords with symbols) are missed at most 7 times; before, up
+  to 124 times, and 461 for a 24-character password. Fewer identifiers and
+  paths are masked than before (5 of 6696, was 6).
+- Also masked: `user:password@host` without a scheme when the password holds
+  a digit or a symbol; the password switch of `mysql`, `mariadb`
+  and `mysqldump` (`-pX`), `sshpass -p`, `redis-cli -a`, `openssl -k`,
+  `docker login -p` and `az login -p` within the same command; the column
+  under a secret's header in a CSV; `creds:`, `pw`, `passw0rd:` and other
+  keys written with digits for letters, `密码：`, `口令`, `パスワード`, `비밀번호`,
+  `signing key`, `encryption key`, `master key`, `recovery words`,
+  `recovery phrase`, `seed words`, `backup codes` and `X-Amz-Signature`; and
+  tokens starting `dckr_pat_`, `dckr_oat_`, `glsa_`, `glc_`, `sntrys_`,
+  `sntryu_`, `PMAK-`, `rubygems_`, `pscale_tkn_`, `pscale_pw_`, `doo_v1_`,
+  `dor_v1_`, `shppa_`, `NRAK-`, `phx_`, `pplx-`, `nvapi-`, `tvly-`, `sbp_`,
+  `sb_secret_`, `glcbt-`, `glft-` and `glagent-`. Characters that show
+  nothing (zero-width spaces and joiners, a byte-order mark, a soft hyphen,
+  direction marks) are taken out before masking, so one inside a token no
+  longer hides it. Caches built before are rebuilt.
+- A Claude profile whose account file has a blank email is no longer taken
+  for the same account as another with a blank email: recall searches it only
+  when it is the calling profile.

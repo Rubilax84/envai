@@ -2,20 +2,22 @@
 //! where such a name stands in text (`name_at`).
 //!
 //! `password`, `secret`, `token` and the like end a secret's name however
-//! it is joined (`dbpassword`, `authToken`); `key`, `auth`, `pwd` and
-//! `pass` only after `_`, `-` or a capital (`api_key`, `X-Api-Key`,
+//! it is joined (`dbpassword`, `authToken`); `key`, `auth`, `pwd`, `pass`
+//! and `pw` only after `_`, `-` or a capital (`api_key`, `X-Api-Key`,
 //! `apiKey`, `DB_PASS`), since inside a word they are ordinary (`monkey`,
-//! `bypass`); `pass`, `pwd` and `auth` are one alone as well (`pass: x`).
+//! `bypass`); `pass`, `pwd`, `auth` and `pw` are one alone as well (`pass:
+//! x`). A key written with digits for letters is read as letters when a
+//! `:` or `=` follows it (`passw0rd: x`).
 //! A name that only starts with one stays (`password_field`, `token_count =
 //! 3`): it names something about the secret, not the secret. A name in
 //! another language ends with one of a few words of its own (`Passwort`,
-//! `senha`, `contraseña`, `пароль`). `key` after a word that a key is named
+//! `senha`, `contraseña`, `пароль`, `密码`). `key` after a word that a key is named
 //! by (`TOKEN_KEY`, `sort_key`, `primaryKey`) is the name of a field.
 //!
 //! In text a name stands as a word of its own (`passport`, `tokenizer`,
 //! `secretary` hold none): emphasis or a number around it (`_Password_`,
 //! `password1`) is no part of it, and two words may name one secret
-//! (`api key`, `private key`, `session id`, `seed phrase`).
+//! (`api key`, `private key`, `session id`, `seed phrase`, `signing key`).
 
 use super::{is_token_char, scan_capped, skip_blanks};
 
@@ -36,6 +38,7 @@ const SECRET_WORDS: &[&str] = &[
     "authorization",
     "cookie",
     "mnemonic",
+    "creds",
     // Rails' secret: its last word is `base`, and `openssl rand -hex 32`
     // makes it the 64 hex digits the backstop takes for a SHA-256.
     "secret_key_base",
@@ -46,17 +49,32 @@ const SECRET_WORDS: &[&str] = &[
 
 /// End a secret's name once `_` and `-` are taken out of it: `session_id`,
 /// `seed-phrase`, `recoveryCodes`.
-const JOINED_WORDS: &[&str] = &["sessionid", "seedphrase", "recoverycode", "recoverycodes"];
+const JOINED_WORDS: &[&str] = &[
+    "sessionid",
+    "seedphrase",
+    "recoverycode",
+    "recoverycodes",
+    // A presigned AWS URL's `X-Amz-Signature`: 64 hex digits, a SHA-256's
+    // length, which the backstop keeps.
+    "amzsignature",
+];
 
 /// End a secret's name in another alphabet, in any case: `пароль:`,
 /// `Пароль`, `contraseña`.
-const OTHER_ALPHABET_WORDS: &[&str] = &["пароль", "contraseña"];
+const OTHER_ALPHABET_WORDS: &[&str] = &[
+    "пароль",
+    "contraseña",
+    "密码",
+    "口令",
+    "パスワード",
+    "비밀번호",
+];
 
 /// End a secret's name only as a word of their own.
-const COMPOUND_WORDS: &[&str] = &["key", "auth", "pwd", "pass"];
+const COMPOUND_WORDS: &[&str] = &["key", "auth", "pwd", "pass", "pw"];
 
 /// Name a secret alone, in any case, as well as at a name's end.
-const WHOLE_NAMES: &[&str] = &["pass", "pwd", "auth"];
+const WHOLE_NAMES: &[&str] = &["pass", "pwd", "auth", "pw"];
 
 /// Ordinary words of prose and code as well (`tests pass`, `the auth
 /// flow`, `cookie consent`): as a name's last word they name a secret only
@@ -73,6 +91,14 @@ const PHRASES: &[(&str, &str)] = &[
     ("seed", "phrase"),
     ("recovery", "code"),
     ("recovery", "codes"),
+    ("recovery", "words"),
+    ("recovery", "phrase"),
+    ("seed", "words"),
+    ("backup", "code"),
+    ("backup", "codes"),
+    ("signing", "key"),
+    ("encryption", "key"),
+    ("master", "key"),
 ];
 
 const KEY: &str = "key";
@@ -117,7 +143,9 @@ pub(super) fn name_at(text: &str, pos: usize) -> Option<Name> {
         return None;
     }
     let word = core(&text[pos..end]);
-    if names_secret(word) {
+    let bytes = text.as_bytes();
+    let key_follows = matches!(bytes.get(skip_blanks(bytes, end)), Some(b':' | b'='));
+    if names_secret(word) || (key_follows && names_secret_in_digits(word)) {
         let label_only = LABEL_ONLY.iter().any(|w| last_word_is(word, w));
         return Some(Name { end, label_only });
     }
@@ -187,6 +215,30 @@ pub(super) fn names_secret(name: &str) -> bool {
     COMPOUND_WORDS
         .iter()
         .any(|word| ends_with_word(name, &lower, word))
+}
+
+/// What a digit stands for when a key is written with digits for letters
+/// (`passw0rd`, `s3cr3t`, `t0k3n`). A name's number at its end is no letter
+/// and is cut off before (`core`).
+const DIGIT_LETTERS: &[(char, char)] = &[
+    ('0', 'o'),
+    ('1', 'i'),
+    ('3', 'e'),
+    ('4', 'a'),
+    ('5', 's'),
+    ('7', 't'),
+];
+
+/// Whether `name` names a secret once its digits are read as letters. Only
+/// a key's name is read so (`passw0rd: x`): a password such as
+/// `S3cr3t!Pa55w0rd` is spelled the same way.
+fn names_secret_in_digits(name: &str) -> bool {
+    let letter = |c: char| DIGIT_LETTERS.iter().find(|(digit, _)| *digit == c);
+    let read: String = name
+        .chars()
+        .map(|c| letter(c).map_or(c, |&(_, letter)| letter))
+        .collect();
+    names_secret(&read)
 }
 
 /// Whether `name` ends with `word` as a word of its own, and not as the key

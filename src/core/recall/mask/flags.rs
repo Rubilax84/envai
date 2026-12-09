@@ -3,8 +3,7 @@
 //! password of a user flag (`curl -u admin:x`, `--user=admin:x`), a user
 //! and group's numbers aside (`docker run -u 1000:1000`). An argument ends
 //! at a blank, whatever it holds (`--password=Winter)2024`). A switch that
-//! says secret only to one program (`docker login -p x`) is left to the
-//! backstop (`entropy`).
+//! says secret only to one program (`docker login -p x`) is `switches`'.
 
 use super::names::names_secret;
 use super::quote::Quote;
@@ -71,7 +70,7 @@ pub(super) fn try_user_flag(text: &str, i: usize, before: &str) -> Found {
 /// The argument at `value_start` masked, quoted or not, after the text from
 /// `i`; none when it is missing, empty, another flag or a redirect; a
 /// shell reference or a command's output is kept (`reference`).
-fn mask_argument(text: &str, i: usize, value_start: usize) -> Found {
+pub(super) fn mask_argument(text: &str, i: usize, value_start: usize) -> Found {
     let bytes = text.as_bytes();
     if let Some(quote) = Quote::value_at(text, value_start) {
         return quote.mask(text, i, value_start);
@@ -106,6 +105,6 @@ fn argument_end(bytes: &[u8], start: usize) -> usize {
 }
 
 /// An argument starts the text or follows a blank or a quote.
-fn starts_argument(before: &str) -> bool {
+pub(super) fn starts_argument(before: &str) -> bool {
     last_char(before).is_none_or(|c| c.is_ascii_whitespace() || matches!(c, '"' | '\''))
 }

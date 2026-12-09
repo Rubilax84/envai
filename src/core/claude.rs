@@ -61,13 +61,15 @@ fn read_account(profile: &Path, home: &Path) -> std::io::Result<Option<OauthAcco
 }
 
 /// The profile's account email from its account file alone, without asking
-/// the Keychain.
+/// the Keychain; none when it is blank, which names no account and so
+/// shares none.
 pub fn account_email(profile: &Path, home: &Path) -> Option<String> {
     read_account(profile, home)
         .ok()
         .flatten()?
         .email_address
         .map(|email| printable(&email))
+        .filter(|email| !email.trim().is_empty())
 }
 
 pub fn identity(profile: &Path, home: &Path, logins: &dyn Logins) -> Identity {

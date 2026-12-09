@@ -4,9 +4,15 @@
 //! the user (`https://<32 hex>@o1.ingest.sentry.io`), the path of a
 //! webhook, which is its secret (`hooks.slack.com/services/T…/B…/…`), and a
 //! Telegram bot's token in its path (`/bot123456:<token>/sendMessage`).
+//! Without a scheme, `user:password@host` has its password masked only
+//! when it holds a digit or a symbol: a label before an address
+//! (`email:bob@example.com`, `mailto:first.last@example.org`) is no
+//! password.
 
 use super::reference::stands_for_value;
-use super::{Found, MASKED, is_token_char, is_word_boundary, last_char, scan_while};
+use super::{
+    Found, MASKED, is_token_char, is_word_boundary, last_char, scan_capped, scan_name, scan_while,
+};
 
 const SCHEME_END: &str = "://";
 
@@ -51,6 +57,42 @@ pub(super) fn try_userinfo(text: &str, i: usize, before: &str) -> Found {
         return Some((text[i..=at].to_owned(), at + 1));
     }
     Some((format!("{SCHEME_END}{user}:{MASKED}@"), at + 1))
+}
+
+/// `user:password@host` without a scheme, the password masked when it
+/// holds a digit or a symbol besides a letter. User and password are
+/// bounded as a name is.
+pub(super) fn try_bare_userinfo(text: &str, i: usize, before: &str) -> Found {
+    let bytes = text.as_bytes();
+    if !bytes[i].is_ascii_alphanumeric() || !is_word_boundary(before) {
+        return None;
+    }
+    let user_end = scan_name(text, i)?;
+    if bytes.get(user_end) != Some(&b':') {
+        return None;
+    }
+    let start = user_end + 1;
+    let end = scan_capped(text, start, |b| {
+        is_authority_char(b) && !matches!(b, b'@' | b':')
+    })?;
+    let host = bytes.get(end + 1).is_some_and(u8::is_ascii_alphanumeric);
+    if bytes.get(end) != Some(&b'@') || !host {
+        return None;
+    }
+    let password = &text[start..end];
+    if !reads_as_password(password) || stands_for_value(text, start, end) {
+        return None;
+    }
+    Some((format!("{}:{MASKED}@", &text[i..user_end]), end + 1))
+}
+
+/// A letter, and a digit or a symbol with it; the marks of a name or an
+/// address (`.`, `-`, `_`) are no symbol.
+fn reads_as_password(password: &str) -> bool {
+    let bytes = password.as_bytes();
+    let symbol = |b: &u8| !b.is_ascii_alphanumeric() && !matches!(b, b'.' | b'-' | b'_');
+    bytes.iter().any(u8::is_ascii_alphabetic)
+        && bytes.iter().any(|b| b.is_ascii_digit() || symbol(b))
 }
 
 /// `hooks.slack.com/services/<path>`, the path masked.
