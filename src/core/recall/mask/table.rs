@@ -1,11 +1,12 @@
 //! A markdown table whose header names a secret: `| user | password |`,
 //! the delimiter row, then rows whose cell under that header is the
 //! secret, masked unless it only says where the secret comes from
-//! (`source`): `| bob | [masked] |`. A row with its key in a cell of its
-//! own (`| password | x |`) is `line`'s; a header row holds names, never a
-//! value (`delimiter_follows`).
+//! (`source`): `| bob | [masked] |`. Without a delimiter row, a row of
+//! names alone heads a row of as many cells below it (`heads`). A row with
+//! its key in a cell of its own (`| password | x |`) is `line`'s; a header
+//! row holds names, never a value (`delimiter_follows`).
 
-use super::names::names_secret;
+use super::names::{is_bare_name, names_secret};
 use super::source::{Rest, judge};
 use super::value::holds_mask;
 use super::{MASKED, skip_blanks};
@@ -30,7 +31,10 @@ pub(super) fn mask_columns(text: &str) -> String {
         } else if !secret_columns.is_empty() && !is_delimiter(line) {
             out.push_str(&mask_cells(line, cells(line), &secret_columns));
             continue;
-        } else if lines.get(at + 1).is_some_and(|next| is_delimiter(next)) {
+        } else if lines
+            .get(at + 1)
+            .is_some_and(|next| is_delimiter(next) || heads(line, next))
+        {
             secret_columns = cells(line)
                 .enumerate()
                 .filter(|(_, (start, end))| names_secret(line[*start..*end].trim()))
@@ -52,6 +56,21 @@ pub(super) fn delimiter_follows(bytes: &[u8], pos: usize) -> bool {
     let next = &window[newline + 1..];
     let end = next.iter().position(|&b| b == b'\n').unwrap_or(next.len());
     std::str::from_utf8(&next[..end]).is_ok_and(is_delimiter)
+}
+
+/// Whether `line` heads `next` with no delimiter row between: names alone
+/// in two cells or more, as many in `next`, and not a secret's name and its
+/// value (`| password | x |`).
+fn heads(line: &str, next: &str) -> bool {
+    let names: Vec<&str> = cells(line)
+        .map(|(start, end)| line[start..end].trim())
+        .collect();
+    let pair = names.len() == 2 && names_secret(names[0]);
+    names.len() >= 2
+        && !pair
+        && !is_delimiter(line)
+        && cells(next).count() == names.len()
+        && names.iter().all(|name| is_bare_name(name))
 }
 
 fn is_row(line: &str) -> bool {

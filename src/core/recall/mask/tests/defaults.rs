@@ -174,8 +174,29 @@ fn masks_the_column_under_a_secrets_header() {
     ] {
         assert_eq!(mask(table), shown, "{table:?}");
     }
-    let no_delimiter = "| name | password |\n| bob | Plainword15 |";
-    assert_eq!(mask(no_delimiter), no_delimiter);
+    for (table, shown) in [
+        (
+            "| name | password |\n| bob | Plainword15 |\n| amy | Plainword16 |",
+            "| name | password |\n| bob | [masked] |\n| amy | [masked] |",
+        ),
+        // A secret's name and its value: `line`'s, the row below kept.
+        (
+            "| password | Plainword15 |\n| user | bob |",
+            "| password | [masked] |\n| user | bob |",
+        ),
+    ] {
+        assert_eq!(mask(table), shown, "{table:?}");
+        assert_eq!(mask(shown), shown, "masking twice: {table:?}");
+    }
+    for plain in [
+        "| name | password |\n| bob | Plainword15 | x |",
+        "| name | password |\nbob | Plainword15 |",
+        "| name | pass word |\n| bob | Plainword15 |",
+        "| 2 | reset password |\n| 3 | Plainword15 |",
+        "| password |\n| Plainword15 |",
+    ] {
+        assert_eq!(mask(plain), plain, "{plain:?}");
+    }
 }
 
 #[test]
@@ -197,6 +218,19 @@ fn masks_the_column_under_a_secrets_header_in_a_csv() {
             "user,password\nbob,x,y\namy,Plainword15",
             "user,password\nbob,x,y\namy,Plainword15",
         ),
+        (
+            "user;password\nbob;hunter2pony\n",
+            "user;password\nbob;[masked]\n",
+        ),
+        (
+            "id\tuser\tpassword\n1\tbob\thunter2pony\n2\tamy\t\n",
+            "id\tuser\tpassword\n1\tbob\t[masked]\n2\tamy\t\n",
+        ),
+        // The header's separator splits the rows: a comma in a cell stays.
+        (
+            "user;password\nbob,x;hunter2pony\n",
+            "user;password\nbob,x;[masked]\n",
+        ),
     ] {
         assert_eq!(mask(csv), shown, "{csv:?}");
         assert_eq!(mask(shown), shown, "masking twice: {csv:?}");
@@ -208,6 +242,8 @@ fn masks_the_column_under_a_secrets_header_in_a_csv() {
         "user,,password\nbob,,Plainword15",
         "user,pass word\nbob,Plainword15",
         "user,x.password\nbob,Plainword15",
+        "user;pass word\nbob;Plainword15",
+        "user\tname\nbob\tPlainword15",
         "plain words, no header\nbob,Plainword15",
     ] {
         assert_eq!(mask(plain), plain, "{plain:?}");

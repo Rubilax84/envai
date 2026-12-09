@@ -193,6 +193,12 @@ fn phrase_end(text: &str, first: &str, end: usize) -> Option<usize> {
     (second_start > end && whole && joined).then_some(second_end)
 }
 
+/// Whether `word` is a name alone, as a header's cell holds: token
+/// characters only.
+pub(super) fn is_bare_name(word: &str) -> bool {
+    !word.is_empty() && word.bytes().all(is_token_char)
+}
+
 /// Whether a key's last word says its value is a secret.
 pub(super) fn names_secret(name: &str) -> bool {
     if name.is_empty() {
