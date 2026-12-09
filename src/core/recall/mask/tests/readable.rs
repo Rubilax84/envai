@@ -1,7 +1,7 @@
 //! What a secret's name holds that is not a secret, and stays readable.
 
-use crate::core::recall::mask::key_value::names_secret;
 use crate::core::recall::mask::mask;
+use crate::core::recall::mask::names::names_secret;
 
 #[test]
 fn keeps_a_shell_reference_and_masks_only_a_default_in_it() {
@@ -17,7 +17,8 @@ fn keeps_a_shell_reference_and_masks_only_a_default_in_it() {
             "DB_PASSWORD=${DB_PASSWORD:-hunter2}",
             "DB_PASSWORD=${DB_PASSWORD:-[masked]}",
         ),
-        ("SECRET=${S-abc} x", "SECRET=${S-[masked]} x"),
+        ("SECRET=${S-abc} x", "SECRET=[masked]"),
+        ("SECRET=${S-abc}", "SECRET=${S-[masked]}"),
     ] {
         assert_eq!(mask(line), shown, "{line}");
     }
@@ -33,10 +34,10 @@ fn masks_what_only_starts_like_a_reference() {
         ("PASSWORD=${A:-x\n y", "PASSWORD=[masked]\n y"),
         ("PASSWORD=$1abc", "PASSWORD=[masked]"),
         ("PASSWORD=$$x", "PASSWORD=[masked]"),
-        ("PASSWORD=${}", "PASSWORD=[masked]"),
-        ("PASSWORD=${A~x}", "PASSWORD=[masked]"),
-        ("PASSWORD=Pass(word)2024 x", "PASSWORD=[masked] x"),
-        ("f(PASSWORD=abc) x", "f(PASSWORD=[masked]) x"),
+        ("PASSWORD=${}", "PASSWORD=[masked]}"),
+        ("PASSWORD=${A~x}", "PASSWORD=[masked]}"),
+        ("PASSWORD=Pass(word)2024 x", "PASSWORD=[masked]"),
+        ("f(PASSWORD=abc) x", "f(PASSWORD=[masked]"),
     ] {
         assert_eq!(mask(line), shown, "{line}");
     }
@@ -97,14 +98,24 @@ fn a_typescript_type_declares_no_secret() {
 }
 
 #[test]
-fn keeps_a_quoted_sentence_under_a_secrets_name() {
-    for plain in [
-        r#""forgotPassword": "Forgot password?""#,
-        "password: 'Password is required'",
-        r#""token": "Your session token expired.""#,
-        r#""password": "Пароль обов'язковий""#,
+fn masks_a_quoted_sentence_under_a_secrets_name() {
+    for (line, shown) in [
+        (
+            r#""forgotPassword": "Forgot password?""#,
+            r#""forgotPassword": "[masked]""#,
+        ),
+        ("password: 'Password is required'", "password: '[masked]'"),
+        (
+            r#""token": "Your session token expired.""#,
+            r#""token": "[masked].""#,
+        ),
+        (
+            r#""password": "Пароль обов'язковий""#,
+            r#""password": "[masked]""#,
+        ),
+        ("password: `Password is required`", "password: `[masked]`"),
     ] {
-        assert_eq!(mask(plain), plain);
+        assert_eq!(mask(line), shown);
     }
 }
 

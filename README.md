@@ -313,9 +313,12 @@ printed; the one exception
 is the `[<branch> <hash>]` git prints for a commit, kept for `--commit`.
 What is kept is masked before it is cached or printed, first by named forms
 (known token prefixes, JWTs, private key blocks, passwords in URLs, webhook
-URLs, Authorization and cookie headers, a value whose name or long flag says
-secret, written after `=` or `:`, after `is` in prose, in the next table cell
-or in a code span), then by a backstop that masks any word that reads as random: 12 or
+URLs, Authorization and cookie headers, a long flag that says secret, the
+password of `-u user:password`, the column under a secret's table header, and,
+once a secret's name stands on a line, the rest of that line whatever marks,
+quotes or punctuation come between, or the next line when the name ends its
+own; kept is only a rest that is plainly code, such as `process.env.X`, a type
+or a call), then by a backstop that masks any word that reads as random: 12 or
 more letters and digits, mixed, turning class often, of varied characters.
 Hashes (4 to 16, 40 or 64 hex digits), UUIDs, paths, versions, numbers and
 identifiers are left alone; so are a weak password whose name does not say

@@ -50,12 +50,6 @@ pub(super) fn try_reference(text: &str, from: usize, pos: usize) -> Found {
     Some((format!("{}{shown}{close}", &text[from..kept_end]), end))
 }
 
-/// Whether what `try_reference` kept opens a command whose output is the
-/// value: the command is read on from there.
-pub(super) fn opens_a_command(kept: &str) -> bool {
-    kept.ends_with(COMMAND) || kept.ends_with(BACKTICK)
-}
-
 /// What opens a command's output at `pos`: `$(`, or a backtick that runs a
 /// command.
 fn substitution_at(text: &str, pos: usize) -> Option<&'static str> {
@@ -89,7 +83,7 @@ fn is_program_char(b: u8) -> bool {
 /// Where a whole reference without a default (`$NAME`, `${NAME}`) that
 /// starts at `pos` ends: a credential that is one is kept
 /// (`Bearer $TOKEN`, `https://oauth2:$GITLAB_TOKEN@host`).
-fn plain_reference_end(text: &str, pos: usize) -> Option<usize> {
+pub(super) fn plain_reference_end(text: &str, pos: usize) -> Option<usize> {
     let (braced, name_end) = name_at(text, pos)?;
     match braced {
         true => (text.as_bytes().get(name_end) == Some(&CLOSE)).then_some(name_end + 1),

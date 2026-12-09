@@ -6,6 +6,7 @@ mod forms;
 mod headers;
 mod idempotent;
 mod key_value;
+mod line;
 mod linear;
 mod readable;
 
@@ -71,7 +72,7 @@ fn masks_hugging_face_and_npm_tokens_but_not_identifiers_they_start() {
 #[test]
 fn masks_jwts_whole_and_leaves_text_that_only_starts_like_one() {
     let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
-    assert_eq!(mask(&format!("token {jwt} sent")), "token [masked] sent");
+    assert_eq!(mask(&format!("token {jwt} sent")), "token [masked]");
     let inside_a_run = format!("x-{jwt}");
     assert_eq!(mask(&inside_a_run), "[masked]", "not a JWT, but random");
     assert_eq!(mask("eyJ.eyJ.x"), "eyJ.eyJ.x");
@@ -95,7 +96,7 @@ fn masks_bearer_tokens_in_any_case_only_when_long_enough() {
         mask(r#"{"auth": "Bearer 0123456789abcdef"}"#),
         r#"{"auth": "Bearer [masked]"}"#
     );
-    assert_eq!(mask("Bearer short"), "Bearer short");
+    assert_eq!(mask("Bearer short"), "Bearer [masked]", "a secret's name");
 }
 
 #[test]

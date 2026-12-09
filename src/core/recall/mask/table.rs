@@ -1,13 +1,12 @@
 //! A markdown table whose header names a secret: `| user | password |`,
 //! the delimiter row, then rows whose cell under that header is the
-//! secret, masked as an unquoted value written with blanks is (`source`):
-//! `| bob | [masked] |`. A row with its key in a cell of its own
-//! (`| password | x |`) is `key_value`'s; a header row holds names, never
-//! a value (`delimiter_follows`).
+//! secret, masked unless it only says where the secret comes from
+//! (`source`): `| bob | [masked] |`. A row with its key in a cell of its
+//! own (`| password | x |`) is `line`'s; a header row holds names, never a
+//! value (`delimiter_follows`).
 
-use super::key_value::names_secret;
-use super::shape::is_kept;
-use super::source::names_a_source;
+use super::names::names_secret;
+use super::source::{Rest, judge};
 use super::value::holds_mask;
 use super::{MASKED, skip_blanks};
 
@@ -82,10 +81,8 @@ fn mask_cells(line: &str, columns: &[usize]) -> String {
     for (column, (start, end)) in cells(line).enumerate() {
         let start = skip_blanks(line.as_bytes(), start);
         let value = line[start..end].trim_end();
-        let readable = value.is_empty()
-            || holds_mask(value)
-            || is_kept(value)
-            || names_a_source(line, start, value);
+        let end = start + value.len();
+        let readable = holds_mask(value) || judge(line, start, end, "") != Rest::Value;
         if columns.contains(&column) && !readable {
             out.push_str(&line[written..start]);
             out.push_str(MASKED);

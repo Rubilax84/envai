@@ -28,13 +28,18 @@ fn masks_the_credentials_after_an_authorization_scheme() {
 }
 
 #[test]
-fn leaves_an_authorization_without_a_known_scheme_and_credentials() {
+fn masks_an_authorization_without_a_known_scheme_and_credentials_to_its_end() {
+    for (line, shown) in [
+        ("Authorization: Basic", "Authorization: [masked]"),
+        ("Authorization:Basicabc", "Authorization:[masked]"),
+        ("Authorization: Basic:abc", "Authorization: [masked]"),
+        ("Authorization: see the docs", "Authorization: [masked]"),
+        ("Authorization: abcdefghijkl", "Authorization: [masked]"),
+    ] {
+        assert_eq!(mask(line), shown);
+    }
     for plain in [
-        "Authorization: see the docs",
-        "Authorization: Basic",
         "Authorization: Basic ",
-        "Authorization:Basicabc",
-        "Authorization: Basic:abc",
         "Authorization: Basic [masked]",
         "authorization_url: https://example.com",
         "Authorization::new(x)",
@@ -67,14 +72,18 @@ fn masks_every_cookie_and_the_first_set_cookie_pair() {
 
 #[test]
 fn leaves_cookie_text_with_no_pair_to_mask() {
+    for (line, shown) in [
+        ("Cookie: none here", "Cookie: [masked]"),
+        ("Cookie: =abc", "Cookie: =[masked]"),
+        ("a cookie: tasty", "a cookie: [masked]"),
+    ] {
+        assert_eq!(mask(line), shown, "a label's rest is masked");
+    }
     for plain in [
-        "Cookie: none here",
-        "Cookie: =abc",
         "Cookie: a=",
         "Cookie: a=[masked]",
         "cookie_jar: a=1",
         "Cookie::from(a=b)",
-        "a cookie: tasty",
     ] {
         assert_eq!(mask(plain), plain);
     }

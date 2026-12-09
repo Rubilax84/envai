@@ -1,29 +1,33 @@
 //! Masks secrets before text is tokenized, cached, or printed. No regex:
 //! linear-time scanning in four steps. PEM and PGP private key blocks
 //! (`pem`); a markdown table's column under a secret's header (`table`);
-//! then the named forms, tried at every position: known token
-//! shapes and Bearer values (`tokens`, `prefixes`), credentials a URL
-//! carries (`url`), HTTP credentials and cookies (`headers`), a long flag
-//! that names a secret (`flags`) and a value whose key names one
-//! (`key_value`, `names`, `separator`, `shape`, `source`, `value`); last the backstop, any piece
-//! that reads as random (`entropy`, `random`), whatever introduces it.
+//! then the named forms, tried at every position: known token shapes and
+//! Bearer values (`tokens`, `prefixes`), credentials a URL carries (`url`),
+//! HTTP credentials and cookies (`headers`), a long flag that names a
+//! secret and a user flag's password (`flags`), and a secret's name in
+//! prose or code, after which the rest of its line is masked unless it is
+//! a code reference (`line`, `names`, `follow`, `source`, `code`,
+//! `next_line`); last the backstop, any piece that reads as random
+//! (`entropy`, `random`), whatever introduces it.
 //!
 //! Linear time is kept by every matcher: what it scans at a position is
 //! either consumed when it matches or bounded by a constant (a name by
 //! `MAX_NAME_LEN`), so text built to fail at every position costs no more
 //! than any other.
 
+mod code;
 mod entropy;
 mod flags;
+mod follow;
 mod headers;
-mod key_value;
+mod line;
 mod names;
+mod next_line;
 mod pem;
 mod prefixes;
 mod quote;
 mod random;
 mod reference;
-mod separator;
 mod shape;
 mod source;
 mod table;
@@ -34,7 +38,7 @@ mod value;
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older
 /// version are deleted (`stale`), since they may hold what it let through.
-pub const MASK_VERSION: u32 = 7;
+pub const MASK_VERSION: u32 = 8;
 
 /// A token body shorter than this is left alone: too short to be a secret
 /// and too likely to be an ordinary word.
@@ -64,7 +68,8 @@ const MATCHERS: &[Matcher] = &[
     headers::try_authorization,
     headers::try_cookie,
     flags::try_long_flag,
-    key_value::try_key_value,
+    flags::try_user_flag,
+    line::try_named,
 ];
 
 const MAX_PASSES: usize = 4;
