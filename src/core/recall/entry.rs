@@ -1,17 +1,17 @@
 //! The searchable entry every transcript format yields, and the one way to
-//! build it. `EntryLog` keeps of a tool call only what `call_view` names and
-//! of its output only git's commit bracket, read only when the call ran git
-//! to make a commit (`git_call`), and masks every text before keeping it, so
-//! no reader can index, cache, embed or print a call's body, a tool's output
-//! or an unmasked line.
+//! build it. `EntryLog` keeps of a tool call and its output what its `View`
+//! keeps: for every index, cache, vector and listing only what `call_view`
+//! names and git's commit bracket of a call that made a commit; for
+//! `--show` alone also a shell call's command and the head of its output.
+//! It masks every text before keeping it, so no reader can index, cache,
+//! embed or print a call's body, a tool's output or an unmasked line.
 
 use std::collections::HashMap;
 
 use super::bm25::{Bag, WEIGHT_ASSISTANT, WEIGHT_TOOL_INPUT, WEIGHT_USER};
-use super::call_view::{self, CallInput};
-use super::git_call::makes_commit;
-use super::git_line::commit_marks;
+use super::call_view::CallInput;
 use super::mask::mask;
+pub(super) use super::view::View;
 
 const TEXT_INDEX_BYTES: usize = 16 * 1024;
 const TOOL_INPUT_INDEX_BYTES: usize = 1024;
@@ -62,14 +62,23 @@ impl Entry {
 }
 
 /// Collects entries in order, numbering them from 1 and pairing the output
-/// of a call that made a commit with that call by id.
+/// of a call its `View` reads with that call by id.
 #[derive(Default)]
 pub(super) struct EntryLog {
+    view: View,
     entries: Vec<Entry>,
-    committing: HashMap<String, usize>,
+    reading: HashMap<String, usize>,
 }
 
 impl EntryLog {
+    /// A log that keeps of each call and its output what `view` keeps.
+    pub(super) fn new(view: View) -> Self {
+        Self {
+            view,
+            ..Self::default()
+        }
+    }
+
     /// A user or assistant text; blank text is no entry.
     pub(super) fn text(&mut self, time: &str, kind: EntryKind, raw: &str) {
         let trimmed = raw.trim();
@@ -78,32 +87,28 @@ impl EntryLog {
         }
     }
 
-    /// A tool call, kept as `call_view` reads it; one that keeps nothing is no entry.
+    /// A tool call, kept as the view reads it; one that keeps nothing is no entry.
     pub(super) fn tool(&mut self, time: &str, name: &str, input: CallInput, call_id: Option<&str>) {
-        let kept = call_view::kept(name, input);
+        let kept = self.view.call(name, input);
         if kept.is_empty() {
             return;
         }
         let index = self.push(time, EntryKind::Tool(name.to_owned()), mask(&kept));
-        let commits = call_view::shell_command(name, input).is_some_and(|c| makes_commit(&c));
-        if let Some(id) = call_id.filter(|_| commits) {
-            self.committing.insert(id.to_owned(), index);
+        let reads = self.view.reads_output(name, input);
+        if let Some(id) = call_id.filter(|_| reads) {
+            self.reading.insert(id.to_owned(), index);
         }
     }
 
-    /// A tool's output: only git's commit brackets in it are kept, on the
-    /// entry of the call that made the commit; any other output is dropped.
+    /// A tool's output: only what the view keeps of it, on the entry of the
+    /// call it read it for; any other output is dropped unread.
     pub(super) fn result(&mut self, call_id: &str, raw: &str) {
-        let Some(&index) = self.committing.get(call_id) else {
+        let Some(&index) = self.reading.get(call_id) else {
             return;
         };
-        let marks = commit_marks(raw);
-        if marks.is_empty() {
-            return;
+        if let Some(kept) = self.view.output(raw) {
+            self.entries[index].text.push_str(&kept);
         }
-        let entry = &mut self.entries[index];
-        entry.text.push_str(RESULT_MARK);
-        entry.text.push_str(&mask(&marks));
     }
 
     pub(super) fn finish(self) -> Vec<Entry> {

@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use super::call_view::CallInput;
 pub use super::entry::{Entry, EntryKind};
-use super::entry::{EntryLog, minute};
+use super::entry::{EntryLog, View, minute};
 use super::noise::{is_recall, replace_tag_blocks, strip_tags};
 use super::shell_view;
 
@@ -44,7 +44,18 @@ pub fn entries_from_str(jsonl: &str) -> Vec<Entry> {
 }
 
 pub fn read(path: &Path) -> std::io::Result<Vec<Entry>> {
-    let mut reader = Reader::default();
+    read_as(path, View::Indexed)
+}
+
+/// `read` as `--show` reads it (`View::Shown`).
+pub fn read_shown(path: &Path) -> std::io::Result<Vec<Entry>> {
+    read_as(path, View::Shown)
+}
+
+fn read_as(path: &Path, view: View) -> std::io::Result<Vec<Entry>> {
+    let mut reader = Reader {
+        log: EntryLog::new(view),
+    };
     for line in BufReader::new(File::open(path)?).split(b'\n') {
         if let Ok(event) = serde_json::from_slice::<Value>(&line?) {
             reader.event(&event);

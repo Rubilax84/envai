@@ -6,13 +6,30 @@ use std::path::{Path, PathBuf};
 
 use crate::commands::app::App;
 use crate::core::agent::AgentKind;
-use crate::core::recall::{self, TranscriptRef};
+use crate::core::recall::searched::Searched;
+use crate::core::recall::{self, CallerWhy, TranscriptRef};
 use crate::core::registry::Registry;
 
-/// The Claude profiles and Codex homes this call may read.
+/// The Claude profiles and Codex homes this call may read, and the
+/// profile it speaks for.
 pub(super) struct Homes {
+    pub(super) caller: PathBuf,
+    pub(super) why: CallerWhy,
     pub(super) claude: Vec<PathBuf>,
     pub(super) codex: Vec<PathBuf>,
+}
+
+impl Homes {
+    /// The line that says what this call searched.
+    pub(super) fn searched(&self, home: &Path) -> String {
+        Searched {
+            caller: &self.caller,
+            why: self.why,
+            claude: &self.claude,
+            codex: &self.codex,
+        }
+        .line(home)
+    }
 }
 
 pub(super) fn homes_in_scope(
@@ -21,11 +38,13 @@ pub(super) fn homes_in_scope(
     claude_config_dir: Option<&Path>,
 ) -> Homes {
     let (paths, cwd) = (&app.paths, &app.cwd);
-    let caller = recall::caller_profile_of(registry, paths, cwd, claude_config_dir);
+    let (caller, why) = recall::caller_of(registry, paths, cwd, claude_config_dir);
     let codex_named = app.named_by(AgentKind::Codex);
     Homes {
         claude: recall::scoped_profiles(registry, paths, cwd, claude_config_dir),
         codex: recall::codex_homes_in_scope(registry, paths, cwd, &caller, codex_named.as_deref()),
+        caller,
+        why,
     }
 }
 
@@ -37,15 +56,17 @@ pub(crate) fn in_scope(
     claude_config_dir: Option<&Path>,
     everywhere: bool,
 ) -> Vec<TranscriptRef> {
+    let homes = homes_in_scope(app, registry, claude_config_dir);
+    transcripts_of(app, &homes, everywhere)
+}
+
+/// The transcripts and rollouts of `homes` (see `in_scope`).
+pub(super) fn transcripts_of(app: &App, homes: &Homes, everywhere: bool) -> Vec<TranscriptRef> {
     let (paths, cwd) = (&app.paths, &app.cwd);
-    let Homes {
-        claude: profiles,
-        codex: codex_homes,
-    } = homes_in_scope(app, registry, claude_config_dir);
     let cache_dir = paths.recall_cache_dir();
-    let mut found = recall::transcripts_in_scope(&profiles, cwd, everywhere, &cache_dir);
+    let mut found = recall::transcripts_in_scope(&homes.claude, cwd, everywhere, &cache_dir);
     found.extend(recall::rollouts_in_scope(
-        &codex_homes,
+        &homes.codex,
         cwd,
         everywhere,
         &cache_dir,

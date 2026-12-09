@@ -1,5 +1,6 @@
 use super::*;
 use crate::core::recall::format::Format;
+use crate::core::recall::pick::Pick;
 
 #[test]
 fn parses_session_and_subagent_show_addresses() {
@@ -10,23 +11,30 @@ fn parses_session_and_subagent_show_addresses() {
                 session: "1a2b3c4d".into(),
                 agent: None,
             },
-            123
+            Pick::One(123)
         )
     );
     assert_eq!(
-        parse_show_address("1a2b3c4d:a0b1c2d3#12").unwrap(),
+        parse_show_address("1a2b3c4d:a0b1c2d3#12-14").unwrap(),
         (
             Address {
                 session: "1a2b3c4d".into(),
                 agent: Some("a0b1c2d3".into()),
             },
-            12
+            Pick::Span(12, 14)
         )
     );
     assert!(parse_show_address("1a2b3c4d").is_err());
     assert!(parse_show_address("1a2b3c4d#0").is_err());
     assert!(parse_show_address("#1").is_err());
     assert!(parse_show_address("a:b:c#1").is_err());
+    assert!(parse_show_address("1a2b3c4d#5-4").is_err());
+    assert!(parse_show_address(":a0b1#1").is_err());
+    assert!(parse_show_address("1a2b3c4d:#1").is_err());
+    assert_eq!(
+        parse_show_address("1a2b3c4d#-10").unwrap().1,
+        Pick::Last(10)
+    );
 }
 
 #[test]

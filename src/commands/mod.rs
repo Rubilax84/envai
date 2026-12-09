@@ -187,6 +187,11 @@ enum Verb {
     #[command(hide = true)]
     Shell { shell: String },
     /// Search earlier Claude sessions of this account by their words
+    ///
+    /// The profile searched is the one CLAUDE_CONFIG_DIR names, else the one
+    /// this folder uses (`envai use`), else the default; the first line of
+    /// the output says which, and why. Other profiles of the same account are
+    /// searched with it, never another account's.
     Recall(RecallArgs),
     /// Print what Tab offers; the shells ask it
     #[command(hide = true)]

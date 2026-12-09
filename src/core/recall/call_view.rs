@@ -72,10 +72,23 @@ pub(super) fn shell_command(tool: &str, input: CallInput) -> Option<String> {
     }
 }
 
+/// The `description:` line of a shell call, when its agent gave one.
+pub(super) fn description(tool: &str, input: CallInput) -> Option<String> {
+    match input {
+        CallInput::Fields(fields) if SHELL_TOOLS.contains(&tool) => described(fields),
+        _ => None,
+    }
+}
+
+fn described(fields: &Value) -> Option<String> {
+    let description = fields["description"].as_str()?.trim();
+    (!description.is_empty()).then(|| line("description", description))
+}
+
 fn shell(fields: &Value) -> String {
-    match fields["description"].as_str().map(str::trim) {
-        Some(description) if !description.is_empty() => line("description", description),
-        _ => match shell_view::short(&shell_view::command(fields)) {
+    match described(fields) {
+        Some(description) => description,
+        None => match shell_view::short(&shell_view::command(fields)) {
             short if short.is_empty() => String::new(),
             short => line("command", &short),
         },
@@ -130,6 +143,15 @@ mod tests {
         let codex = json!({ "command": ["bash", "-lc", "rg lease src"] });
         assert_eq!(kept("shell", Fields(&codex)), "command: rg lease src");
         assert_eq!(kept("exec_command", Fields(&json!({}))), "");
+        let number = json!({ "description": 3 });
+        assert_eq!(
+            description("Bash", Fields(&described)).as_deref(),
+            Some("description: Run the tests")
+        );
+        assert_eq!(description("Bash", Fields(&bare)), None);
+        assert_eq!(description("Bash", Fields(&number)), None);
+        assert_eq!(description("Read", Fields(&described)), None);
+        assert_eq!(description(PATCH_TOOL, Text("Run the tests")), None);
     }
 
     #[test]

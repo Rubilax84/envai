@@ -82,6 +82,8 @@ fn codex_and_claude_hits_rank_together_and_show_resolves_a_codex_address() {
         &["recall", "--show", "cafe0001#1"],
         &[],
     ));
+    let (searched, shown) = shown.split_once('\n').unwrap();
+    assert!(searched.starts_with("searched: ~/.claude "), "{searched}");
     assert!(shown.starts_with("cafe0001 codex  #1"), "{shown}");
     assert!(
         shown.contains("quartzneedle from codex [masked]"),

@@ -4,6 +4,15 @@
 
 ### Added
 
+- `envai recall --show` takes a span (`<address>#480-489`) and the last
+  entries of a transcript (`<address>#-10`). An entry or a transcript it
+  cannot find is a warning on stderr; the entries that exist are printed,
+  and it fails only when nothing is found.
+- `envai recall --show` prints a shell call's command and the first lines of
+  its output (20 lines, 2 KB, marked when cut), both masked. Searches,
+  `--session`, the caches and the index still keep no output.
+- The first line of `envai recall` and `--show` names the profiles searched
+  and why: `CLAUDE_CONFIG_DIR`, the folder's profile or the default.
 - The release key is pinned: `envai upgrade` requires the maintainer's
   signature on the checksum file of every release from 0.17.0 on.
 - `envai upgrade` can believe a release's checksum only with the
@@ -16,6 +25,8 @@
 
 ### Fixed
 
+- `envai recall --show` no longer stops at the first address it cannot
+  find; before, one missing entry left the whole output empty.
 - `envai recall --event` reads only the transcripts of the profile the hook
   runs under (`CLAUDE_CONFIG_DIR`, else `~/.claude`), compared by real path.
   Before, an event could name a transcript of any other known profile.

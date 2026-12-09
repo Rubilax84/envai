@@ -282,3 +282,35 @@ fn the_session_folder_comes_from_the_first_line_only() {
     assert!(session_cwd(&no_cwd).is_none());
     assert!(session_cwd(&dir.path().join("missing.jsonl")).is_none());
 }
+
+/// `--show` reads a rollout as no search does: a shell call keeps its
+/// command and the head of its output, the old wrapped form unwrapped, a
+/// token in either masked; any other call's output is still dropped.
+#[test]
+fn a_shown_rollout_keeps_a_shell_call_s_command_and_output_head() {
+    let token = concat!("ghp_", "Mn1Bv2Cx3Za4Sd5Fg6Hj7Kl8Qw9Er0Ty1Ui2");
+    let lines = [
+        item(
+            json!({ "type": "function_call", "name": "shell", "call_id": "c1",
+            "arguments": json!({ "command": ["bash", "-lc", format!("echo {token}")] }).to_string() }),
+        ),
+        item(json!({ "type": "function_call_output", "call_id": "c1",
+            "output": json!({ "output": format!("{token}\nsyslog"), "metadata": {} }).to_string() })),
+        item(
+            json!({ "type": "custom_tool_call", "name": "apply_patch", "call_id": "c2",
+            "input": "*** Begin Patch\n*** Add File: a.rs\n+x\n*** End Patch" }),
+        ),
+        item(json!({ "type": "custom_tool_call_output", "call_id": "c2", "output": "Done!" })),
+    ];
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("rollout.jsonl");
+    fs::write(&path, lines.join("\n")).unwrap();
+    let shown = codex_rollout::read_shown(&path).unwrap();
+    assert_eq!(
+        shown[0].text,
+        "command: bash -lc echo [masked]\noutput:\n[masked]\nsyslog"
+    );
+    assert_eq!(shown[1].text, "added: a.rs");
+    let indexed = codex_rollout::read(&path).unwrap();
+    assert_eq!(indexed[0].text, "command: echo [masked]");
+}

@@ -288,7 +288,12 @@ knows nothing of envai.
 
 `envai recall <query>` searches earlier Claude sessions (including subagent
 transcripts) and Codex sessions for a command, path, number or decision, and `envai recall --show
-<address>#<n>` prints a matched entry whole. It searches only Claude profiles
+<address>#<n>` prints a matched entry whole. `--show` takes several addresses,
+a span (`<address>#480-489`) and the last entries of a transcript
+(`<address>#-10`). An entry or a transcript it cannot find is a warning on
+stderr beside what it did find (`no entry #490 in e25cff4e: the transcript
+has 489`); it fails only when it finds nothing, or when an address does not
+parse. It searches only Claude profiles
 signed in to the calling profile's account, the same email in the same
 organization (work sessions never appear in personal ones, even under one
 email; a profile whose email or organization is unknown is searched only as
@@ -296,7 +301,15 @@ the calling profile), in this folder, the folders under it and the git worktrees
 its repository lists (by the folder each session recorded it ran in, so a
 sibling such as `app-other` or `app.x` next to `app-x` is not this folder; a
 transcript that records no folder is found only with `--everywhere`), or
-everywhere with `--everywhere`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
+everywhere with `--everywhere`. The calling profile is the one
+`CLAUDE_CONFIG_DIR` names; without it, the profile the folder uses (`envai
+use`, in this folder or one above it), else the default. So an agent that is
+not Claude (Codex, Antigravity) searches a work folder's work account with
+no `CLAUDE_CONFIG_DIR` set, and a profile of another account is never
+searched from there. The first line of a search and of `--show` says what
+was searched and why, for example `searched: ~/.claude-work (this folder's
+profile)`; other profiles of the same account follow as `(same account)`, and
+Codex homes as `(Codex)`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
 is no known profile searches that directory alone, or with the profiles of
 its own account, never the folder's. Codex sessions come from `~/.codex` only, and only when the
 calling Claude profile and the folder's Codex profile are the usual ones: envai
@@ -318,6 +331,12 @@ commit, kept for `--commit`, and only of a shell call that runs `git commit`,
 name git would take or `detached HEAD`, a hash of lowercase hexadecimal with
 at least one letter, 192 bytes at most), cut to its bracket. Any other
 output, a list or log line that looks like it included, is dropped unread.
+`--show` alone, which reads the transcript again and stores nothing, also
+prints a shell call's whole command and the head of its output (20 lines and
+2 KB at most, then `[cut: 20 of 312 lines shown]`), each masked before it is
+cut: a token, a key or a password in a known form is masked there too, but a
+word with no secret's shape (a password typed as a plain word) is not, so
+what a command printed is shown much as it was printed.
 What is kept is masked before it is cached or printed. Characters that show
 nothing (zero-width spaces and joiners, a byte-order mark, a soft hyphen,
 direction marks) are taken out first. Then come named forms (known token

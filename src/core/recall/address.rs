@@ -1,4 +1,5 @@
-//! A transcript's address, `<session>#<n>` or `<session>:<agent>#<n>`: the
+//! A transcript's address, `<session>` or `<session>:<agent>` (before the
+//! `#` of a `--show` address, `pick` reads what follows it): the
 //! first `SHORT_CHARS` of the ids Claude Code names its files after, the
 //! session's `<id>.jsonl` and a subagent's `<id>/subagents/agent-<agent
 //! id>.jsonl` (Codex keeps the tail, `codex_rollout`). Those cut ids are
@@ -15,12 +16,15 @@ use std::path::Path;
 
 use anyhow::{Result, bail};
 
+use super::pick::Pick;
 use super::scope::TranscriptRef;
 
 pub const SHORT_CHARS: usize = 8;
 
 const SUBAGENTS_DIR: &str = "subagents";
 const AGENT_PREFIX: &str = "agent-";
+const EXPECTED: &str = "expected <session>#<n>, <session>#<first>-<last> or <session>#-<count>, \
+                        after <session>:<agent> for a subagent";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Address {
@@ -64,24 +68,23 @@ impl Address {
     }
 }
 
-/// Parses `<session8>#<n>` or `<session8>:<agent8>#<n>` (1-based entry number).
-pub fn parse_show_address(raw: &str) -> Result<(Address, usize)> {
-    let Some((addr_part, num_part)) = raw.rsplit_once('#') else {
-        bail!("invalid address '{raw}': expected <session>#<n> or <session>:<agent>#<n>");
+/// Parses `<session>#<pick>` or `<session>:<agent>#<pick>`, the pick being
+/// one entry, a span or the last few (`Pick::parse`).
+pub fn parse_show_address(raw: &str) -> Result<(Address, Pick)> {
+    let Some((addr_part, pick)) = raw.rsplit_once('#') else {
+        bail!("invalid address '{raw}': {EXPECTED}");
     };
-    let number: usize = num_part
-        .parse()
-        .ok()
-        .filter(|&n| n >= 1)
-        .ok_or_else(|| anyhow::anyhow!("invalid entry number in '{raw}'"))?;
+    let Some(pick) = Pick::parse(pick) else {
+        bail!("invalid entry number in '{raw}': {EXPECTED}");
+    };
     let (session, agent) = match addr_part.split_once(':') {
         Some((s, a)) if !s.is_empty() && !a.is_empty() && !a.contains(':') => {
             (s.to_owned(), Some(a.to_owned()))
         }
         None if !addr_part.is_empty() => (addr_part.to_owned(), None),
-        _ => bail!("invalid address '{raw}': expected <session>#<n> or <session>:<agent>#<n>"),
+        _ => bail!("invalid address '{raw}': {EXPECTED}"),
     };
-    Ok((Address { session, agent }, number))
+    Ok((Address { session, agent }, pick))
 }
 
 /// The address of a Claude transcript: its ids cut to `SHORT_CHARS`.
