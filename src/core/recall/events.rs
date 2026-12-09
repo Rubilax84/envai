@@ -1,6 +1,9 @@
-//! Claude Code compaction events for `envai recall --event`:
+//! Claude Code events for `envai recall --event`:
 //! - `SessionStart` (`source: "compact"`): tells the session how to search its
 //!   pre-compaction transcript.
+//! - `SessionStart` (`source: "startup"` or `"resume"`): tells a session that
+//!   earlier ones are searchable, a constant line: no transcript is read. The
+//!   same entry answers every source, so only one of the two ever fires.
 //! - `PostCompact`: keeps the masked compaction summary in envai's cache.
 //! - `UserPromptSubmit`: on the first prompt after a compaction whose transcript
 //!   reads, takes the kept summary and puts back the closest pre-compaction
@@ -29,6 +32,13 @@ const POST_COMPACT: &str = "PostCompact";
 const USER_PROMPT_SUBMIT: &str = "UserPromptSubmit";
 const SUBAGENT_START: &str = "SubagentStart";
 const SOURCE_COMPACT: &str = "compact";
+/// The sources of a session that starts with nothing of its own yet.
+const SOURCES_FRESH: [&str; 2] = ["startup", "resume"];
+
+/// What a fresh session is told, about 40 tokens.
+const START_HINT: &str = "Earlier sessions of this account are searchable: \
+    envai recall \"<words>\" lists matching entries (--everywhere for every folder); \
+    envai recall --show <address> prints one whole. Do not grep transcripts.";
 const AGENT_ID: &str = "agent_id";
 
 const QUERY_SECTIONS: usize = 2;
@@ -61,7 +71,11 @@ pub fn answer(
 ) -> Option<Value> {
     match event["hook_event_name"].as_str()? {
         SESSION_START => {
-            let text = after_compact(event, claude_profiles)?;
+            let text = match event["source"].as_str()? {
+                SOURCE_COMPACT => after_compact(event, claude_profiles)?,
+                source if SOURCES_FRESH.contains(&source) => START_HINT.to_owned(),
+                _ => return None,
+            };
             Some(context_output(SESSION_START, &text))
         }
         POST_COMPACT => {
@@ -83,9 +97,6 @@ pub fn answer(
 }
 
 fn after_compact(event: &Value, claude_profiles: &[PathBuf]) -> Option<String> {
-    if event["source"] != SOURCE_COMPACT {
-        return None;
-    }
     let path = allowed(
         Path::new(event["transcript_path"].as_str()?),
         claude_profiles,
