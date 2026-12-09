@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{BufRead, BufReader, Seek, SeekFrom};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,9 @@ use crate::core::utc;
 /// The messages remembered to count each once: Claude writes a message
 /// over several lines, one for each of its blocks, each with its usage.
 const REMEMBERED: usize = 32;
+/// The longest line read: far past any message's, and a line longer than
+/// it is skipped rather than held whole in memory.
+const LINE_BYTES: usize = 16 * 1024 * 1024;
 /// Where in a line its own `type` is looked for: Claude writes it first.
 const HEAD: usize = 512;
 const TYPE: &[u8] = b"\"type\":\"";
@@ -51,6 +54,12 @@ impl Scanned {
     /// Reads `path` on from where it stopped; a transcript shorter than
     /// that was written anew, and is read from its start.
     pub fn read_on(&mut self, path: &Path) -> std::io::Result<()> {
+        self.read_on_within(path, LINE_BYTES)
+    }
+
+    /// `read_on` with no line read past `most` bytes: the rest of a longer
+    /// one is skipped, and it is passed over once it is whole.
+    fn read_on_within(&mut self, path: &Path, most: usize) -> std::io::Result<()> {
         let mut file = File::open(path)?;
         if file.metadata()?.len() < self.offset {
             *self = Self::default();
@@ -60,13 +69,22 @@ impl Scanned {
         let mut line = Vec::new();
         loop {
             line.clear();
-            let read = reader.read_until(b'\n', &mut line)?;
-            if read == 0 || line.last() != Some(&b'\n') {
+            let read = (&mut reader)
+                .take(most as u64)
+                .read_until(b'\n', &mut line)?;
+            if line.last() == Some(&b'\n') {
+                self.offset += read as u64;
+                if may_be_a_message(&line) {
+                    self.take(&line);
+                }
+                continue;
+            }
+            if read < most {
                 return Ok(());
             }
-            self.offset += read as u64;
-            if may_be_a_message(&line) {
-                self.take(&line);
+            match skip_line(&mut reader)? {
+                Some(rest) => self.offset += read as u64 + rest,
+                None => return Ok(()),
             }
         }
     }
@@ -110,7 +128,8 @@ impl Scanned {
         };
         let more = tokens.saturating_sub(before);
         if more > 0 {
-            *self.minutes.entry(at - at.rem_euclid(60)).or_default() += more;
+            let minute = self.minutes.entry(at - at.rem_euclid(60)).or_default();
+            *minute = minute.saturating_add(more);
         }
     }
 
@@ -126,6 +145,27 @@ impl Scanned {
             resets,
             reached,
         });
+    }
+}
+
+/// Reads past the rest of a line: how many bytes, its `\n` among them, or
+/// None when the file ends before the line does.
+fn skip_line(reader: &mut impl BufRead) -> std::io::Result<Option<u64>> {
+    let mut skipped = 0u64;
+    loop {
+        let buffer = reader.fill_buf()?;
+        if buffer.is_empty() {
+            return Ok(None);
+        }
+        let (length, ends) = match buffer.iter().position(|&b| b == b'\n') {
+            Some(at) => (at + 1, true),
+            None => (buffer.len(), false),
+        };
+        reader.consume(length);
+        skipped += length as u64;
+        if ends {
+            return Ok(Some(skipped));
+        }
     }
 }
 
@@ -194,12 +234,15 @@ struct Usage {
 
 impl Usage {
     fn counted(&self) -> u64 {
-        self.input_tokens + self.output_tokens + self.cache_creation_input_tokens
+        self.input_tokens
+            .saturating_add(self.output_tokens)
+            .saturating_add(self.cache_creation_input_tokens)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
     use std::io::Write;
 
     use serde_json::{Value, json};
@@ -358,6 +401,58 @@ mod tests {
             may_be_a_message(late.as_bytes()),
             "said late: parsed to be sure"
         );
+    }
+
+    #[test]
+    fn huge_token_counts_saturate() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.jsonl");
+        write(
+            &path,
+            &[
+                message("2026-12-01T10:00:05Z", "m1", u64::MAX, u64::MAX),
+                message("2026-12-01T10:00:06Z", "m2", u64::MAX, 1),
+            ],
+        );
+        let mut scanned = Scanned::default();
+        scanned.read_on(&path).unwrap();
+        let minute = utc_seconds("2026-12-01T10:00:00Z");
+        assert_eq!(scanned.minutes, BTreeMap::from([(minute, u64::MAX)]));
+    }
+
+    #[test]
+    fn a_line_past_the_cap_is_skipped_and_the_next_one_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.jsonl");
+        let most = 512;
+        let long = message("2026-12-01T10:00:05Z", "m1", 7, 0);
+        let mut long = long.to_string();
+        long.insert_str(1, &format!("\"pad\":\"{}\",", "x".repeat(2 * most)));
+        fs::write(&path, format!("{long}\n{{\"type\":\"assistant\",")).unwrap();
+        let mut scanned = Scanned::default();
+        scanned.read_on_within(&path, most).unwrap();
+        assert!(scanned.minutes.is_empty(), "{:?}", scanned.minutes);
+        assert_eq!(
+            scanned.offset as usize,
+            long.len() + 1,
+            "past the long line"
+        );
+
+        let open = dir.path().join("open.jsonl");
+        fs::write(&open, "x".repeat(3 * most)).unwrap();
+        let mut unfinished = Scanned::default();
+        unfinished.read_on_within(&open, most).unwrap();
+        assert_eq!(unfinished.offset, 0, "a long line not yet whole");
+
+        fs::write(&path, format!("{long}\n")).unwrap();
+        write(&path, &[message("2026-12-01T10:01:05Z", "m2", 3, 0)]);
+        let mut next = Scanned::default();
+        next.read_on_within(&path, most).unwrap();
+        let minute = utc_seconds("2026-12-01T10:01:00Z");
+        assert_eq!(next.minutes, BTreeMap::from([(minute, 3 + 10)]));
+        let mut whole = Scanned::default();
+        whole.read_on(&path).unwrap();
+        assert_eq!(whole.minutes.len(), 2, "within the real cap both count");
     }
 
     #[test]
