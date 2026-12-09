@@ -21,6 +21,8 @@ pub const COMMAND: &str = "agy";
 const USUAL_DIR: &str = ".gemini/antigravity-cli";
 /// The MCP servers of every folder, which Antigravity's other tools read too.
 pub const MCP_CONFIG: &str = ".gemini/config/mcp_config.json";
+/// The rules it gives every conversation, whatever the folder.
+pub const GLOBAL_RULES: &str = ".gemini/GEMINI.md";
 /// The file its Google login lies in since 1.5, in its usual profile.
 pub const TOKEN_FILE: &str = "antigravity-oauth-token";
 /// The Keychain entry it lay in before.

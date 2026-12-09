@@ -261,7 +261,12 @@ gets codeglance among them. A Codex profile gets the same entries in its
 `hooks.json`, beside its `config.toml`: the board's news, and word when Codex
 changes a file another agent claimed. Codex runs them only once you trust
 them, with `/hooks` in Codex; until then the dashboard's details and
-`envai codeglance` say that Codex waits for your OK. Entries an older envai wrote are brought up to
+`envai codeglance` say that Codex waits for your OK. Each agent also gets a
+few lines in its global instructions, between `envai:begin`/`envai:end`
+markers: Claude's `CLAUDE.md` in its profile, Codex's `AGENTS.md` in its
+`CODEX_HOME`, Antigravity's `~/.gemini/GEMINI.md`. They say what `envai recall`
+and codeglance's board, claims and code tools are for; the rest of the file
+stays as written, and `off` takes them out. Entries an older envai wrote are brought up to
 date when the profile's Claude next starts. A `settings.json` envai cannot
 read, or one that changed while envai was writing it, is left as it is; its
 permissions and a link to it stay. `off` takes all of it out and leaves the
@@ -279,7 +284,7 @@ copy of it is installed (two drift apart: an upgrade reaches one), Claude
 starts its tools, and its search model is on this Mac (`codeglance model`
 downloads it); each finding says what to do. For your usual Claude it checks codeglance alone, the one thing envai
 keeps there. `envai codeglance` marks a profile whose entry an older envai
-wrote, and `envai codeglance on <profile>` writes it again. It also moves a
+wrote, or whose agent's instructions lack envai's lines, and `envai codeglance on <profile>` writes it again. It also moves a
 server that starts another codeglance, such as one cargo installed before
 Homebrew's, to the one installed now.
 

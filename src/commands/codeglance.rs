@@ -15,9 +15,10 @@ use super::outside;
 use super::run;
 use crate::core::agent::AgentKind;
 use crate::core::codeglance::hooks::{self, CLAUDE, HookFile, SETTINGS};
+use crate::core::codeglance::instructions::{self, Done};
 use crate::core::codeglance::{self, NAME, codex_trust};
 use crate::core::config::Key;
-use crate::core::fsutil::rewrite;
+use crate::core::fsutil::{rewrite, tilde};
 use crate::core::launch;
 use crate::core::named;
 use crate::core::profile::{Kind, Profile};
@@ -50,7 +51,8 @@ fn listed(app: &App) -> Result<String> {
         None => not_installed(),
     }];
     for profile in &app.profiles()?.list {
-        let state = match (is_on(profile, app.home()), is_stale(profile)) {
+        let stale = is_stale(profile) || !instructions::is_written(&instructions_of(app, profile));
+        let state = match (is_on(profile, app.home()), stale) {
             (true, true) => format!(
                 "on, written by an older envai: envai codeglance on {}",
                 profile.name
@@ -116,7 +118,11 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
             ask(app, profile, &agent.remove_server(NAME))?;
         }
         set_hook(profile, None)?;
-        return Ok(format!("codeglance is off for {}{allowed}", profile.name));
+        let left = set_instructions(app, profile, false)?;
+        return Ok(format!(
+            "codeglance is off for {}{allowed}{left}",
+            profile.name
+        ));
     }
     let program = program(app).with_context(not_installed)?;
     let serve = codeglance::serve(&program);
@@ -131,13 +137,14 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
         None => ask(app, profile, &agent.add_server(NAME, &serve))?,
     }
     set_hook(profile, Some(&program))?;
+    let left = set_instructions(app, profile, true)?;
     let allowed = allow_server(app, profile, true)?;
     let trust = match profile.agent {
         AgentKind::Codex => CODEX_TRUST,
         _ => "",
     };
     Ok(format!(
-        "codeglance is on for {}: from its next start{allowed}{trust}",
+        "codeglance is on for {}: from its next start{allowed}{trust}{left}",
         profile.name
     ))
 }
@@ -224,6 +231,28 @@ fn set_hook(profile: &Profile, program: Option<&Path>) -> Result<()> {
         None => Ok(before.to_owned()),
     })?;
     Ok(())
+}
+
+/// The agent's global instructions file of the profile.
+fn instructions_of(app: &App, profile: &Profile) -> PathBuf {
+    instructions::file_of(profile.agent, &profile.home, app.home())
+}
+
+/// envai's lines in the agent's global instructions, or taken out; what was
+/// left undone, said after the rest.
+fn set_instructions(app: &App, profile: &Profile, on: bool) -> Result<String> {
+    let file = instructions_of(app, profile);
+    let done = match on {
+        true => instructions::write(&file)?,
+        false => instructions::remove(&file)?,
+    };
+    Ok(match done {
+        Done::Done => String::new(),
+        Done::Unclosed => format!(
+            ". {} has envai's begin marker without its end, so it was left as it is",
+            tilde(&file, app.home())
+        ),
+    })
 }
 
 /// A confined Claude takes only the servers it names: codeglance joins the
