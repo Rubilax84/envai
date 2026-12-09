@@ -20,8 +20,6 @@
 //! `password1`) is no part of it, and two words may name one secret
 //! (`api key`, `private key`, `session id`, `seed phrase`, `signing key`).
 
-use std::ops::RangeInclusive;
-
 use super::fold::{ascii_of, to_ascii};
 use super::{MAX_NAME_LEN, is_token_char, scan_capped, skip_blanks};
 
@@ -124,9 +122,10 @@ const FIELD_KEY_WORDS: &[&str] = &[
     "partition",
 ];
 
-/// The characters whose UTF-8 starts with the byte every full-width form
-/// starts with, its colon `：` among them.
-const FULL_WIDTH_BLOCK: RangeInclusive<char> = '\u{F000}'..='\u{FFFF}';
+/// The first byte of every full-width form, its colon `：` among them, and
+/// the length of each.
+const FULL_WIDTH_LEAD: u8 = 0xEF;
+const FULL_WIDTH_LEN: usize = 3;
 
 /// The shell's working folders, written as the shell writes them: no
 /// password.
@@ -166,24 +165,31 @@ pub(super) fn name_at(text: &str, pos: usize) -> Option<Name> {
 /// forms only a token character's is one (`ｐａｓｓｗｏｒｄ`): `password：x`
 /// is a key and its value.
 fn scan_key_name(text: &str, pos: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let limit = bytes.len().min(pos + MAX_NAME_LEN + 1);
     let mut end = pos;
-    for c in text[pos..].chars().take_while(|&c| in_key_name(c)) {
-        end += c.len_utf8();
-        if end - pos > MAX_NAME_LEN {
-            return None;
+    // Byte by byte, as this runs at every position; a character is decoded
+    // only where a full-width form may start.
+    while end < limit {
+        let b = bytes[end];
+        if is_token_char(b) || (!b.is_ascii() && b != FULL_WIDTH_LEAD) {
+            end += 1;
+        } else if b == FULL_WIDTH_LEAD && full_width_token_at(text, end) {
+            end += FULL_WIDTH_LEN;
+        } else {
+            break;
         }
     }
-    (end > pos).then_some(end)
+    (end > pos && end - pos <= MAX_NAME_LEN).then_some(end)
 }
 
-fn in_key_name(c: char) -> bool {
-    if c.is_ascii() {
-        is_token_char(c as u8)
-    } else if FULL_WIDTH_BLOCK.contains(&c) {
-        ascii_of(c).is_some_and(|a| is_token_char(a as u8))
-    } else {
-        true
-    }
+/// Whether the full-width form at `pos` is a token character's.
+fn full_width_token_at(text: &str, pos: usize) -> bool {
+    text[pos..]
+        .chars()
+        .next()
+        .and_then(ascii_of)
+        .is_some_and(|a| is_token_char(a as u8))
 }
 
 /// A word without the emphasis, the dashes and the number around it:
