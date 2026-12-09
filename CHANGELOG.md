@@ -21,6 +21,26 @@
 
 ### Fixed
 
+- `envai recall` masks a secret's value it printed in these shapes before:
+  - a label whose value is a fenced block (`The password:` then
+    `` ``` ``, `hunter2`, `` ``` ``): the body is masked to its closing
+    fence, 16 lines or about 1 KB at most; before, the fence line was taken
+    as the value and the secret printed;
+  - a value below a rule or a setext underline (`Password` then `--------`),
+    or after a label that ends in a trailing `\` or a comment alone
+    (`password: # the db one`);
+  - YAML: a Kubernetes `env` entry (`- name: DB_PASSWORD` then
+    `value: x`), and a secret-named key opening a block (`secret:` then
+    `value: x`, or `default: x`);
+  - the column under a secret's header in a CSV split by semicolons or tabs,
+    and in a pipe table with no delimiter row;
+  - a name written in full-width forms (`ｐａｓｓｗｏｒｄ: x`) or with a
+    Cyrillic or Greek look-alike of a Latin letter (`pаssword`).
+
+  The mask version is now 11, so the first search deletes caches built
+  before, including those from before the last mask change and the dropped
+  stderr block.
+
 - `envai recall` no longer keeps a line of a tool's output because it looks
   like git's commit line. Before, any output line such as
   `['bob', 'hunter2', 1764583200]` (a bracket ending in 7 to 64 digits or hex
