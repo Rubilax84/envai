@@ -30,19 +30,6 @@ fn run_envai(world: &World, cwd: &Path, args: &[&str], extra_env: &[(&str, &str)
     cmd.output().unwrap()
 }
 
-fn write_account(world: &World, profile_rel: &str, email: &str) {
-    let json = serde_json::json!({
-        "oauthAccount": { "emailAddress": email }
-    })
-    .to_string();
-    if profile_rel == ".claude" {
-        world.write(".claude/.keep", "");
-        world.write(".claude.json", &json);
-    } else {
-        world.write(&format!("{profile_rel}/.claude.json"), &json);
-    }
-}
-
 fn write_transcript(
     world: &World,
     profile_rel: &str,
@@ -283,6 +270,64 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
 /// A `CLAUDE_CONFIG_DIR` that names no known profile speaks for that
 /// directory alone, or for the profiles of its own account; it never falls
 /// back to the folder's profile, by search, `--show` or `--session`.
+/// One email signs in to a personal organization and to a company's: those
+/// are two accounts, and a profile whose organization is unknown shares
+/// with none but itself.
+#[test]
+fn one_email_is_one_account_only_within_one_organization() {
+    let world = World::new();
+    let app_dir = world.root();
+    let email = "someone@example.com";
+    let profiles = [
+        (".claude", email, Some("personal-org"), "personal_marker"),
+        (
+            ".claude-twin",
+            "Someone@Example.com",
+            Some("personal-org"),
+            "twin_marker",
+        ),
+        (".claude-work", email, Some("company-org"), "work_marker"),
+        (".claude-bare", email, None, "bare_marker"),
+        (".claude-bare2", email, None, "bare2_marker"),
+    ];
+    let slug = talks::slug(&app_dir);
+    for (i, (profile, email, organization, marker)) in profiles.into_iter().enumerate() {
+        write_account_in(&world, profile, email, organization);
+        write_transcript(
+            &world,
+            profile,
+            &slug,
+            &format!("{i}{i}{i}{i}{i}{i}{i}{i}aaaa.jsonl"),
+            5,
+            &[ran_in(
+                &app_dir,
+                user_line("2026-12-03T10:00:00Z", &format!("orgneedle {marker}")),
+            )],
+        );
+    }
+    let found_from = |profile: &str| {
+        let dir = world.home.join(profile);
+        let config_dir = [("CLAUDE_CONFIG_DIR", dir.to_str().unwrap())];
+        let out = run_envai(&world, &app_dir, &["recall", "orgneedle"], &config_dir);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let markers = profiles.iter().map(|(_, _, _, marker)| *marker);
+        markers.filter(|m| stdout.contains(m)).collect::<Vec<_>>()
+    };
+    assert_eq!(found_from(".claude"), ["personal_marker", "twin_marker"]);
+    assert_eq!(
+        found_from(".claude-twin"),
+        ["personal_marker", "twin_marker"]
+    );
+    assert_eq!(found_from(".claude-work"), ["work_marker"]);
+    assert_eq!(found_from(".claude-bare"), ["bare_marker"]);
+    assert_eq!(found_from(".claude-bare2"), ["bare2_marker"]);
+}
+
 #[test]
 fn a_config_dir_that_is_no_known_profile_never_falls_back_to_the_usual_one() {
     let world = World::new();

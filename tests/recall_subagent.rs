@@ -59,14 +59,6 @@ fn line(text: &str) -> String {
     json!({"type": "user", "timestamp": OLD, "message": {"content": text}}).to_string()
 }
 
-fn account(world: &World, profile: &str, email: &str) {
-    let json = json!({"oauthAccount": {"emailAddress": email}}).to_string();
-    match profile {
-        ".claude" => world.write(".claude.json", &json),
-        _ => world.write(&format!("{profile}/.claude.json"), &json),
-    };
-}
-
 /// A past session of `profile` in this folder: common chatter and one entry.
 fn past(world: &World, profile: &str, session: &str, entry: &str) {
     let mut lines: Vec<String> = (0..10)
@@ -98,8 +90,8 @@ fn start(transcript: &Path) -> Value {
 }
 
 fn two_accounts(world: &World) {
-    account(world, ".claude", "someone@example.com");
-    account(world, ".claude-work", "someone@corp.example");
+    write_account(world, ".claude", "someone@example.com");
+    write_account(world, ".claude-work", "someone@corp.example");
     world.write(".claude/.keep", "");
     past(
         world,
@@ -152,7 +144,7 @@ fn a_subagent_gets_its_account_s_closest_entries_but_not_its_parent_s() {
 #[test]
 fn a_subagent_never_gets_what_a_past_call_printed() {
     let world = World::new();
-    account(&world, ".claude", "someone@example.com");
+    write_account(&world, ".claude", "someone@example.com");
     world.write(".claude/.keep", "");
     let call = json!({"type": "assistant", "timestamp": OLD, "message": {"content": [
         {"type": "tool_use", "id": "b1", "name": "Bash", "input": {

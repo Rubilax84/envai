@@ -48,6 +48,7 @@ struct AccountFile {
 #[serde(rename_all = "camelCase", default)]
 struct OauthAccount {
     email_address: Option<String>,
+    organization_uuid: Option<String>,
     organization_name: Option<String>,
     organization_type: Option<String>,
     organization_rate_limit_tier: Option<String>,
@@ -60,16 +61,29 @@ fn read_account(profile: &Path, home: &Path) -> std::io::Result<Option<OauthAcco
         .and_then(|file| file.oauth_account))
 }
 
-/// The profile's account email from its account file alone, without asking
-/// the Keychain; none when it is blank, which names no account and so
-/// shares none.
-pub fn account_email(profile: &Path, home: &Path) -> Option<String> {
-    read_account(profile, home)
-        .ok()
-        .flatten()?
-        .email_address
-        .map(|email| printable(&email))
-        .filter(|email| !email.trim().is_empty())
+/// Which account a profile is signed in to: its email and its organization
+/// together. One email signs in to a personal organization and to a
+/// company's, and those are two accounts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccountKey {
+    /// In lowercase: an email's case names no other account.
+    email: String,
+    organization: String,
+}
+
+/// The profile's account from its account file alone, without asking the
+/// Keychain; none when the email or the organization is missing or blank,
+/// which names no account and so shares none.
+pub fn account_key(profile: &Path, home: &Path) -> Option<AccountKey> {
+    let account = read_account(profile, home).ok().flatten()?;
+    let known = |field: Option<String>| {
+        let text = printable(&field?);
+        (!text.trim().is_empty()).then_some(text)
+    };
+    Some(AccountKey {
+        email: known(account.email_address)?.to_ascii_lowercase(),
+        organization: known(account.organization_uuid)?,
+    })
 }
 
 pub fn identity(profile: &Path, home: &Path, logins: &dyn Logins) -> Identity {

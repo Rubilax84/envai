@@ -1,8 +1,9 @@
 //! Resolves which Claude profiles a recall may read, and the addresses of
 //! their transcripts (`claude_scope` lists the transcripts themselves).
-//! Account boundary: only Claude profiles whose `.claude.json` email equals
-//! the calling profile's email are ever searched; a profile with an unknown
-//! email is searched only when it is the calling profile itself. A terminal
+//! Account boundary: only Claude profiles whose `.claude.json` names the
+//! calling profile's account, the same email in the same organization, are
+//! ever searched; a profile whose email or organization is unknown is
+//! searched only when it is the calling profile itself. A terminal
 //! whose `CLAUDE_CONFIG_DIR` names a directory speaks for that directory,
 //! listed as a profile or not: nothing falls back to the folder's profile.
 
@@ -56,7 +57,7 @@ pub fn scoped_profiles(
     let claude_profiles: Vec<&PathBuf> = claude_homes.iter().collect();
 
     let caller = caller_profile(&claude_profiles, registry, paths, cwd, claude_config_dir);
-    let Some(caller_email) = claude::account_email(&caller, &paths.home) else {
+    let Some(caller_account) = claude::account_key(&caller, &paths.home) else {
         return if caller.is_dir() {
             vec![caller]
         } else {
@@ -66,10 +67,7 @@ pub fn scoped_profiles(
 
     let mut matched: Vec<PathBuf> = claude_profiles
         .into_iter()
-        .filter(|home| {
-            claude::account_email(home, &paths.home)
-                .is_some_and(|email| email.eq_ignore_ascii_case(&caller_email))
-        })
+        .filter(|home| claude::account_key(home, &paths.home).as_ref() == Some(&caller_account))
         .cloned()
         .collect();
     if !matched.contains(&caller) && caller.is_dir() {

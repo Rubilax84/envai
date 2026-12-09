@@ -58,19 +58,6 @@ pub fn stderr_of(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
-pub fn write_account(world: &World, profile_rel: &str, email: &str) {
-    let json = json!({ "oauthAccount": { "emailAddress": email } }).to_string();
-    match profile_rel {
-        ".claude" => {
-            world.write(".claude/.keep", "");
-            world.write(".claude.json", &json);
-        }
-        _ => {
-            world.write(&format!("{profile_rel}/.claude.json"), &json);
-        }
-    }
-}
-
 pub fn stamp(minute: u32) -> String {
     format!("2026-12-05T09:{minute:02}:00Z")
 }

@@ -184,6 +184,34 @@ impl World {
     }
 }
 
+/// The organization test accounts sign in to: profiles of one email are
+/// one account, as when a person has one organization.
+pub const TEST_ORGANIZATION: &str = "0e9a7c1d-0000-4000-8000-00000000f00d";
+
+/// Signs the Claude profile `profile_rel` in to `email` in the test
+/// organization; the usual profile's file lies beside its folder.
+pub fn write_account(world: &World, profile_rel: &str, email: &str) {
+    write_account_in(world, profile_rel, email, Some(TEST_ORGANIZATION));
+}
+
+/// Signs the Claude profile in to `email` in `organization`, or in none.
+pub fn write_account_in(world: &World, profile_rel: &str, email: &str, organization: Option<&str>) {
+    let mut account = serde_json::json!({ "emailAddress": email });
+    if let Some(organization) = organization {
+        account["organizationUuid"] = organization.into();
+    }
+    let json = serde_json::json!({ "oauthAccount": account }).to_string();
+    match profile_rel {
+        ".claude" => {
+            world.write(".claude/.keep", "");
+            world.write(".claude.json", &json);
+        }
+        _ => {
+            world.write(&format!("{profile_rel}/.claude.json"), &json);
+        }
+    }
+}
+
 pub fn version(raw: &str) -> Version {
     raw.parse().unwrap()
 }

@@ -289,8 +289,10 @@ knows nothing of envai.
 `envai recall <query>` searches earlier Claude sessions (including subagent
 transcripts) and Codex sessions for a command, path, number or decision, and `envai recall --show
 <address>#<n>` prints a matched entry whole. It searches only Claude profiles
-that share the calling profile's account email (work sessions never appear in
-personal ones), in this folder, the folders under it and the git worktrees
+signed in to the calling profile's account, the same email in the same
+organization (work sessions never appear in personal ones, even under one
+email; a profile whose email or organization is unknown is searched only as
+the calling profile), in this folder, the folders under it and the git worktrees
 its repository lists (by the folder each session ran in, so a sibling such as
 `app-other` is not this folder), or everywhere with
 `--everywhere`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
