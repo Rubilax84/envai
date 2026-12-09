@@ -820,3 +820,51 @@ fn the_agents_instructions_get_envais_lines_while_it_has_codeglance() {
     cli.ok(&["off", "antigravity"]);
     assert!(!home.join(".gemini/GEMINI.md").exists());
 }
+
+/// Two profiles whose agents read one instructions file share envai's lines:
+/// `off` for one leaves them while the other still has codeglance.
+#[test]
+fn a_shared_instructions_file_keeps_envais_lines_while_one_still_has_codeglance() {
+    let cli = Cli::new();
+    cli.installed();
+    let home = cli.world.home.clone();
+    let on = "[mcp_servers.codeglance]\ncommand = \"x\"\n";
+    let block = instructions::MARKERS.with("", instructions::TEXT).unwrap();
+    let both_on = || {
+        cli.world.write(".codex/config.toml", on);
+        cli.world.write(".codex-work/config.toml", on);
+    };
+
+    both_on();
+    cli.instructed(".codex/AGENTS.md");
+    cli.instructed(".codex-work/AGENTS.md");
+    cli.ok(&["off", "codex-work"]);
+    assert!(
+        !home.join(".codex-work/AGENTS.md").exists(),
+        "a file of its own loses them"
+    );
+    assert_eq!(cli.file(".codex/AGENTS.md"), block, "another's stays");
+
+    let real = cli
+        .world
+        .write("dotfiles/AGENTS.md", &format!("mine\n\n{block}"));
+    for dir in [".codex", ".codex-work"] {
+        let link = home.join(dir).join("AGENTS.md");
+        let _ = fs::remove_file(&link);
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+    }
+    both_on();
+    cli.ok(&["off", "codex-work"]);
+    assert_eq!(
+        fs::read_to_string(&real).unwrap(),
+        format!("mine\n\n{block}"),
+        "the other profile still has codeglance"
+    );
+    cli.world.write(".codex-work/config.toml", "");
+    cli.ok(&["off", "codex"]);
+    assert_eq!(
+        fs::read_to_string(&real).unwrap(),
+        "mine\n",
+        "the last one off"
+    );
+}

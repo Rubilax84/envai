@@ -118,7 +118,10 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
             ask(app, profile, &agent.remove_server(NAME))?;
         }
         set_hook(profile, None)?;
-        let left = set_instructions(app, profile, false)?;
+        let left = match still_read_with_codeglance(app, &profiles.list, profile) {
+            true => String::new(),
+            false => set_instructions(app, profile, false)?,
+        };
         return Ok(format!(
             "codeglance is off for {}{allowed}{left}",
             profile.name
@@ -236,6 +239,24 @@ fn set_hook(profile: &Profile, program: Option<&Path>) -> Result<()> {
 /// The agent's global instructions file of the profile.
 fn instructions_of(app: &App, profile: &Profile) -> PathBuf {
     instructions::file_of(profile.agent, &profile.home, app.home())
+}
+
+/// Whether another profile's agent reads the same instructions file (a
+/// link to one file, or one file for every profile of the agent) and still
+/// has codeglance: its lines stay for it. Asked after this profile's server
+/// is gone, so an agent whose servers are shared too is off for all of them.
+fn still_read_with_codeglance(app: &App, profiles: &[Profile], profile: &Profile) -> bool {
+    let file = same_file(&instructions_of(app, profile));
+    profiles.iter().any(|other| {
+        other.home != profile.home
+            && same_file(&instructions_of(app, other)) == file
+            && is_on(other, app.home())
+    })
+}
+
+/// The file a path names, through links; the path itself where none is there.
+fn same_file(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
 }
 
 /// envai's lines in the agent's global instructions, or taken out; what was
