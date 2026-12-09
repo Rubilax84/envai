@@ -55,6 +55,8 @@
   and `~/.gitconfig`, which the walls open for builds, is "builds need it",
   not "git, editors or Claude start it later". Builds are told from the very
   list the walls open, toolchains and caches.
+- `envai recall --get-model` runs `/usr/bin/curl` and `/usr/bin/unzip`, not
+  the first `curl` and `unzip` on `PATH`.
 
 - `envai recall` masks the rest of a line once a secret's name stands on it,
   whatever stands between: emphasis (`**Password:** x`, `_Password_: x`), a
