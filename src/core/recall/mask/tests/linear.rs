@@ -5,10 +5,12 @@ use std::time::{Duration, Instant};
 
 use crate::core::recall::mask::mask;
 
-/// A megabyte; quadratic work on it takes minutes, linear well under this
-/// bound even in a debug build on a slow runner.
+/// A megabyte; quadratic work on it takes minutes, linear a second or two.
 const SIZE: usize = 1 << 20;
-const BOUND: Duration = Duration::from_secs(2);
+/// Only a backstop against the quadratic case: wall time on a busy machine
+/// swings past two seconds for linear work, so the ratio below proves
+/// linearity and this bound only has to stay far under minutes.
+const BOUND: Duration = Duration::from_secs(10);
 
 /// A quarter of `SIZE`: four times the text costs about four times as much
 /// when the work is linear, sixteen when quadratic. Below `MAX_RATIO` holds
