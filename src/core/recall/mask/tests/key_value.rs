@@ -310,3 +310,39 @@ fn a_quoted_name_s_value_in_a_block_or_past_a_line_break_is_masked() {
         assert_eq!(mask(text), text);
     }
 }
+
+#[test]
+fn a_name_in_full_width_forms_or_look_alike_letters_names_a_secret() {
+    for (line, shown) in [
+        ("ｐａｓｓｗｏｒｄ: hunter2abc", "ｐａｓｓｗｏｒｄ: [masked]"),
+        ("ｐａｓｓｗｏｒｄ：hunter2abc", "ｐａｓｓｗｏｒｄ：[masked]"),
+        (
+            "DB_ＰＡＳＳＷＯＲＤ=hunter2abc",
+            "DB_ＰＡＳＳＷＯＲＤ=[masked]",
+        ),
+        (
+            "ｄｂ＿ｔｏｋｅｎ = hunter2abc",
+            "ｄｂ＿ｔｏｋｅｎ = [masked]",
+        ),
+        // Cyrillic `а`, Greek `ο` and Cyrillic `Р`.
+        ("pаssword: hunter2abc", "pаssword: [masked]"),
+        ("tοken = hunter2abc", "tοken = [masked]"),
+        ("DB_РASSWORD=hunter2abc", "DB_РASSWORD=[masked]"),
+    ] {
+        assert_eq!(mask(line), shown, "{line}");
+        assert_eq!(mask(shown), shown, "masking twice: {line}");
+    }
+    for plain in [
+        "ｐａｓｓｐｏｒｔ: hunter2abc",
+        "Ｈｅｌｌｏ ｗｏｒｌｄ",
+        "раssport: hunter2abc",
+        "сорок орехов",
+        "кеу: abc12345",
+    ] {
+        assert_eq!(mask(plain), plain, "{plain}");
+    }
+    assert_eq!(
+        mask("| user | ｐａｓｓｗｏｒｄ |\n|---|---|\n| bob | Plainword15 |"),
+        "| user | ｐａｓｓｗｏｒｄ |\n|---|---|\n| bob | [masked] |"
+    );
+}

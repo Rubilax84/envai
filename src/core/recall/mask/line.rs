@@ -20,12 +20,13 @@
 //!
 //! A word that is ordinary as well (`pass`, `auth`, `cookie`) names a
 //! secret only as a label. A quoted value left open runs on to the line
-//! that closes it (`quote`). When nothing follows the name, its value may
-//! be on the next line (`next_line`).
+//! that closes it (`quote`). When nothing follows the name, or only a
+//! trailing `\` or a comment, its value may be on the next line
+//! (`next_line`).
 
 use super::follow::{Follow, follow};
 use super::names::{core, name_at};
-use super::next_line::try_next_line;
+use super::next_line::{leaves_value_below, try_next_line};
 use super::quote::Quote;
 use super::source::{CLOSERS, Rest, judge};
 use super::{Found, MASKED, last_char, reference};
@@ -106,6 +107,10 @@ pub(super) fn try_named(text: &str, i: usize, before: &str) -> Found {
         Rest::Source => None,
         Rest::Nothing if follow.inside.is_some() => None,
         Rest::Nothing => try_next_line(text, i, line_end, key, before, follow.colon),
+        Rest::Value if leaves_value_below(&text[follow.value..region_end]) => {
+            try_next_line(text, i, line_end, key, before, follow.labelled)
+                .or_else(|| mask_value(text, i, &follow, region_end))
+        }
         Rest::Value => mask_value(text, i, &follow, region_end),
     }
 }
@@ -180,7 +185,7 @@ fn closes(b: u8) -> bool {
 
 /// A shell reference with a default standing alone after the name, the
 /// default masked (`reference`): `${DB_PASSWORD:-[masked]}`.
-fn kept_reference(text: &str, i: usize, start: usize, line_end: usize) -> Found {
+pub(super) fn kept_reference(text: &str, i: usize, start: usize, line_end: usize) -> Found {
     if !text[start..].starts_with("${") {
         return None;
     }
@@ -208,6 +213,15 @@ pub(super) fn near_line_end(text: &str, pos: usize) -> Option<usize> {
     found
         .map(|at| pos + at)
         .or((near == bytes.len()).then_some(near))
+}
+
+/// Past the line break at `end`: `\r\n`, `\n` or `\r`.
+pub(super) fn next_line_start(text: &str, end: usize) -> usize {
+    end + match &text.as_bytes()[end..] {
+        [b'\r', b'\n', ..] => 2,
+        [b'\n' | b'\r', ..] => 1,
+        _ => 0,
+    }
 }
 
 /// Whether a word that declares a type, a function or an import stands

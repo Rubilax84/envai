@@ -327,12 +327,20 @@ symbol, webhook URLs, Authorization and cookie headers, a long
 flag that says secret, the password of `-u user:password`, the password switch
 of `mysql -pX`, `sshpass -p`, `redis-cli -a`, `openssl -k`, `docker login -p`
 or `az login -p` within the same command, the column under a secret's header
-in a markdown table or a CSV, and, once a secret's name stands on a line, the
+in a markdown table (with or without its delimiter row) or a CSV split by
+commas, semicolons or tabs, and, once a secret's name stands on a line, the
 rest of that line whatever marks, quotes or punctuation come between, or the
-next line when the name ends its own; a quoted name's value in a block
-(`variable "db_password" { default = "x" }`) or after a separator on the next
-line (`{"password"` then `: "x"}`) too; kept is only a rest that is plainly
-code, such as `process.env.X`, a type or a call), then a backstop that masks
+next line when the name ends its own or only a trailing `\` or a comment
+follows it, past a rule or a setext underline, a fenced block's body up to
+its closing fence (16 lines or about 1 KB at most); a quoted name's value in
+a block (`variable "db_password" { default = "x" }`) or after a separator on
+the next line (`{"password"` then `: "x"}`) too, and in YAML the `value:` of a
+list item named by a secret (`- name: DB_PASSWORD`) or the `value:` or
+`default:` of a block a secret's name opens, within six lines; a name is read
+as the letters it shows, so full-width forms (`ｐａｓｓｗｏｒｄ`) and a few
+Cyrillic and Greek look-alikes of Latin letters count too; kept is only a
+rest that is plainly code, such as `process.env.X`, a type or a call), then a
+backstop that masks
 any word that reads as random. It weighs each two neighbouring characters: a
 turn between letters and digits, a capital inside a word, a two-letter word
 and a pair of letters that English words and code names seldom join weigh for

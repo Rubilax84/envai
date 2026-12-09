@@ -12,14 +12,18 @@
 //! 3`): it names something about the secret, not the secret. A name in
 //! another language ends with one of a few words of its own (`Passwort`,
 //! `senha`, `contraseña`, `пароль`, `密码`). `key` after a word that a key is named
-//! by (`TOKEN_KEY`, `sort_key`, `primaryKey`) is the name of a field.
+//! by (`TOKEN_KEY`, `sort_key`, `primaryKey`) is the name of a field. A name
+//! is read as the ASCII it shows (`fold`): `ｐａｓｓｗｏｒｄ`, `pаssword`.
 //!
 //! In text a name stands as a word of its own (`passport`, `tokenizer`,
 //! `secretary` hold none): emphasis or a number around it (`_Password_`,
 //! `password1`) is no part of it, and two words may name one secret
 //! (`api key`, `private key`, `session id`, `seed phrase`, `signing key`).
 
-use super::{is_token_char, scan_capped, skip_blanks};
+use std::ops::RangeInclusive;
+
+use super::fold::{ascii_of, to_ascii};
+use super::{MAX_NAME_LEN, is_token_char, scan_capped, skip_blanks};
 
 /// End a secret's name however they are joined to what comes before.
 const SECRET_WORDS: &[&str] = &[
@@ -120,8 +124,9 @@ const FIELD_KEY_WORDS: &[&str] = &[
     "partition",
 ];
 
-/// The first byte of every full-width form, its colon `：` among them.
-const FULL_WIDTH_LEAD: u8 = 0xEF;
+/// The characters whose UTF-8 starts with the byte every full-width form
+/// starts with, its colon `：` among them.
+const FULL_WIDTH_BLOCK: RangeInclusive<char> = '\u{F000}'..='\u{FFFF}';
 
 /// The shell's working folders, written as the shell writes them: no
 /// password.
@@ -157,13 +162,28 @@ pub(super) fn name_at(text: &str, pos: usize) -> Option<Name> {
 }
 
 /// The end of a key's name from `pos`: token characters and letters of
-/// other alphabets (`пароль`), bounded as every name is. The lead byte of
-/// the full-width forms ends it: `password：x` is a key and its value.
+/// other alphabets (`пароль`), bounded as every name is. Of the full-width
+/// forms only a token character's is one (`ｐａｓｓｗｏｒｄ`): `password：x`
+/// is a key and its value.
 fn scan_key_name(text: &str, pos: usize) -> Option<usize> {
-    let end = scan_capped(text, pos, |b| {
-        is_token_char(b) || (!b.is_ascii() && b != FULL_WIDTH_LEAD)
-    })?;
+    let mut end = pos;
+    for c in text[pos..].chars().take_while(|&c| in_key_name(c)) {
+        end += c.len_utf8();
+        if end - pos > MAX_NAME_LEN {
+            return None;
+        }
+    }
     (end > pos).then_some(end)
+}
+
+fn in_key_name(c: char) -> bool {
+    if c.is_ascii() {
+        is_token_char(c as u8)
+    } else if FULL_WIDTH_BLOCK.contains(&c) {
+        ascii_of(c).is_some_and(|a| is_token_char(a as u8))
+    } else {
+        true
+    }
 }
 
 /// A word without the emphasis, the dashes and the number around it:
@@ -193,10 +213,19 @@ fn phrase_end(text: &str, first: &str, end: usize) -> Option<usize> {
     (second_start > end && whole && joined).then_some(second_end)
 }
 
+/// Whether `word` is a name alone, as a header's cell holds: token
+/// characters only.
+pub(super) fn is_bare_name(word: &str) -> bool {
+    !word.is_empty() && word.bytes().all(is_token_char)
+}
+
 /// Whether a key's last word says its value is a secret.
 pub(super) fn names_secret(name: &str) -> bool {
     if name.is_empty() {
         return false;
+    }
+    if let Some(shown) = to_ascii(name) {
+        return names_secret(&shown);
     }
     let lower = name.to_ascii_lowercase();
     let joined: String = lower.chars().filter(|c| !matches!(c, '_' | '-')).collect();
