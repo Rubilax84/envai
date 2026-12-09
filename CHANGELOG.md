@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 - 2026-12-09
 
 ### Added
 
@@ -58,6 +58,22 @@
   uses. Claude is still started with the arguments as set.
 - The lock files (`nests.lock`, the `--tune` lock) are created 0600, and one
   an older envai left wider is narrowed when it is next opened.
+
+- `envai handoff` runs no program the repository's settings name: its
+  `git status` and `git diff --stat` switch off every `filter.<name>`
+  driver (clean, smudge, process), external diffs, textconv and the pager,
+  and leave submodules out. Before, a filter in `.git/config` named by
+  `.gitattributes` ran during the handoff.
+- A usage limit whose recorded reset lies past what the clock can hold is
+  an unknown reset; before, such a value made `envai handoff` panic.
+- Why a session stopped is masked before it is cut to its 200 characters,
+  so a secret the cut falls inside is masked whole, not left as a prefix.
+- Antigravity's `sqlite3` is given 2 seconds and 1 MB to answer; before, a
+  database it hung on stalled `envai recall`.
+- The limits' token sums and window resets saturate instead of overflowing
+  on huge values, and a transcript line past 16 MB is skipped, not read
+  whole into memory. A recorded reset further off than its window's length
+  no longer panics.
 
 ## 0.16.0 - 2026-12-09
 
