@@ -504,7 +504,10 @@ The `usual` channel follows the `claude` you have without envai. Lists are comma
 separated: `envai config allow-edit ~/work/api,~/work/web`. In the dashboard `f`
 gives folders without typing, `g` makes groups of them, `w` names the sites and
 `m` the MCP servers. `envai config` names the variables and hides their
-values; `envai config env` tells them.
+values; `envai config env` tells them. Arguments are shown with what looks
+like a secret masked (`--password,[masked]`), the same masking `envai recall`
+uses, wherever they are shown, `envai status --json` included; Claude is
+still started with them as set.
 
 `allow-edit` and `allow-read` are for every session of the profile. A group is
 for the sessions in it:

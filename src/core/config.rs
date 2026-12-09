@@ -9,6 +9,7 @@ use super::confine::can_hold;
 use super::fsutil::{expand_home, tilde};
 use super::groups::Groups;
 use super::named::{self, Named};
+use super::recall::mask::mask;
 use super::release::Channel;
 use super::servers;
 use super::sites;
@@ -149,7 +150,7 @@ impl NestConfig {
                     .map(|(name, value)| format!("{name}={value}")),
             ),
             Key::EnvKeep => join(self.env_keep.iter().cloned()),
-            Key::Args => join(self.args.iter().cloned()),
+            Key::Args => join(masked_args(&self.args).into_iter()),
         }
     }
 
@@ -164,11 +165,13 @@ impl NestConfig {
         }
     }
 
-    /// What a script may be given, without the values of the variables.
+    /// What a script may be given, without the values of the variables
+    /// and with the secrets of the arguments masked.
     pub fn without_values(&self) -> Self {
         let hidden = |name: &String| (name.clone(), HIDDEN.to_owned());
         Self {
             env: self.env.keys().map(hidden).collect(),
+            args: masked_args(&self.args),
             ..self.clone()
         }
     }
@@ -201,6 +204,20 @@ impl NestConfig {
             Key::Args => self.args = split(raw).map(str::to_owned).collect(),
         }
         Ok(())
+    }
+}
+
+/// The arguments as they may be shown: what recall's masker takes for a
+/// secret is masked, each argument read after the one before it, so a flag
+/// tells what its value is (`--password`, then the password). The rest stays
+/// as it is, for the setting to be read at all. An argument with a tab in it
+/// would blur where one ends, so then every one is hidden.
+fn masked_args(args: &[String]) -> Vec<String> {
+    let masked = mask(&args.join("\t"));
+    let pieces: Vec<String> = masked.split('\t').map(str::to_owned).collect();
+    match pieces.len() == args.len() {
+        true => pieces,
+        false => vec![HIDDEN.to_owned(); args.len()],
     }
 }
 

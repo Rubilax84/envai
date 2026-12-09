@@ -215,6 +215,33 @@ fn every_setting_reads_back_as_it_was_set() {
 }
 
 #[test]
+fn the_secrets_of_the_arguments_are_never_shown_but_kept() {
+    let home = Path::new("/nowhere");
+    let random = concat!("Q7f", "Kp2Lm9Xw4Rt8Vb3Nc6Hy1Jd5Gs0Za");
+    let mut config = NestConfig::default();
+    let raw = format!("--model,opus,--password,hunter2,--api-key={random},--verbose");
+    config.set(Key::Args, &raw, home).unwrap();
+    let masked = "--model,opus,--password,[masked],--api-key=[masked],--verbose";
+    // Asked by name, in the settings, and to a script: masked, the rest as set.
+    assert_eq!(config.get(Key::Args, home), masked);
+    assert_eq!(config.shown(Key::Args, home), masked);
+    let for_script = config.without_values();
+    assert_eq!(for_script.args.join(","), masked);
+    // What Claude is started with is what was set.
+    assert_eq!(config.args.join(","), raw);
+    assert_eq!(for_script.env, config.env);
+
+    // An argument with a tab in it blurs where one ends: every one is hidden.
+    config.args = vec!["--x".into(), "a\tb".into()];
+    assert_eq!(config.get(Key::Args, home), "hidden,hidden");
+    assert_eq!(config.without_values().args, ["hidden", "hidden"]);
+
+    config.args = Vec::new();
+    assert_eq!(config.get(Key::Args, home), "none");
+    assert!(config.without_values().args.is_empty());
+}
+
+#[test]
 fn a_bad_setting_is_refused() {
     let world = World::new();
     let file = world.write("file", "x");
