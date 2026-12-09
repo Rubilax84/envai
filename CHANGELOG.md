@@ -50,6 +50,11 @@
   (`variable "db_password" { default = "x" }`, also with `default` on the next
   line) and past a line break before its separator (`{"password"` then
   `: "x"}`). A block member other than `default` or `value` stays readable.
+- `envai why` names the rule that decided: a file inside the session's
+  profile (`.credentials.json`) is "a profile is shut", not "builds need it",
+  and `~/.gitconfig`, which the walls open for builds, is "builds need it",
+  not "git, editors or Claude start it later". Builds are told from the very
+  list the walls open, toolchains and caches.
 
 - `envai recall` masks the rest of a line once a secret's name stands on it,
   whatever stands between: emphasis (`**Password:** x`, `_Password_: x`), a

@@ -119,6 +119,12 @@ fn every_kind_of_place_has_its_answer_and_its_reason() {
         ("work/other", NOTHING, [far(), far(), Home, far()]),
         (".ssh/id", NOTHING, [far(), far(), Home, far()]),
         (".cargo/bin", COMMANDS_READ, [far(), far(), Builds, far()]),
+        (".gitconfig", COMMANDS_READ, [far(), far(), Builds, far()]),
+        (
+            ".config/git/ignore",
+            COMMANDS_READ,
+            [far(), far(), Builds, far()],
+        ),
         (
             ".cargo/credentials.toml",
             NOTHING,
@@ -181,6 +187,11 @@ fn every_kind_of_place_has_its_answer_and_its_reason() {
             NOTHING,
             [far(), Profile, Home, Profile],
         ),
+        (
+            ".config/envai/profiles/work/home/.credentials.json",
+            NOTHING,
+            [Profile, far(), Profile, Profile],
+        ),
     ] {
         let answer = session.of(&session.home(path));
         assert_eq!(rights(&answer), may, "{path}");
@@ -214,6 +225,16 @@ fn outside_the_home_commands_read_all_but_the_places_of_other_sessions() {
         assert_eq!(rights(&answer), may, "{path:?}");
         assert_eq!(reasons(answer), why, "{path:?}");
     }
+}
+
+/// A cache builds read is told as theirs, like a toolchain.
+#[test]
+fn a_cache_of_builds_is_told_as_builds() {
+    let session = Session::new();
+    let pip = session.world.paths.places.caches.join("pip/wheels");
+    let answer = session.of(&pip);
+    assert_eq!(rights(&answer), COMMANDS_READ);
+    assert_eq!(answer.commands_read.why, Reason::Builds);
 }
 
 /// The profile of the folder itself lies inside what is open.

@@ -19,9 +19,7 @@ use super::github::Login;
 use super::isolation::{escape, merge};
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
-use toolchains::{TOOLCHAINS, caches_of};
-
-pub(super) use toolchains::CREDENTIALS;
+pub(super) use toolchains::{CREDENTIALS, builds};
 
 /// What others start without the walls: git, editors, the next Claude. It
 /// shuts these to commands itself, but only where the session is.
@@ -89,9 +87,8 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let mut readable: Vec<PathBuf> = own.iter().map(|dir| dir.to_path_buf()).collect();
     readable.extend(config.base.iter().cloned());
     readable.extend(config.allow_read.iter().cloned());
-    readable.extend(in_home(&TOOLCHAINS));
-    let (os, caches) = (paths.places.os, &paths.places.caches);
-    readable.extend(caches_of(os).iter().map(|name| caches.join(name)));
+    readable.extend(builds(paths));
+    let os = paths.places.os;
     readable.push(passing(nest));
     let github = Login::of(nest).map(|login| login.dir().to_path_buf());
     readable.extend(github.clone());
