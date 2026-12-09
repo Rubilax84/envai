@@ -171,7 +171,7 @@ the usual one is the `claude` you install.
 
 | Command | What it does |
 | --- | --- |
-| `ls` | every profile, its account, its folders and who works on it now; `--json` for scripts |
+| `ls` | every profile, its account, its folders, who works on it now and its Claude limits; `--json` for scripts |
 | `current` | what `claude` starts in this folder, and why |
 | `use [profile] [folder]` | this folder uses the profile; without a name it offers a list |
 | `unuse [folder]` | the folder goes back to what starts without it |
@@ -188,6 +188,7 @@ the usual one is the `claude` you install.
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
+| `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the folder's git state, the codeglance board; `--max-bytes` |
 | `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
@@ -511,6 +512,60 @@ starts with the entries closest to its task. Any failure says nothing and
 exits 0. A hook reads only the transcripts of the profile it runs under (the
 one `CLAUDE_CONFIG_DIR` names, else `~/.claude`), compared by their real
 paths: an event naming another profile's transcript gets nothing.
+
+### Handing a session on
+
+`envai handoff` prints one markdown packet for an agent that goes on with
+someone else's session: by default the newest session of this folder, under
+the same profile and account rules as `envai recall`, or the one you name by
+its id or at least six characters of it.
+
+```sh
+envai handoff > handoff.md      # then give the new agent handoff.md
+envai handoff 4a0d0ff0 --max-bytes 30000
+```
+
+It holds what the person asked last (their own prompts, never tool output),
+why the session stopped where its transcript says (a usage limit and when it
+resets, an API error, a compaction, or Esc), what a compaction left waiting
+for the next prompt, the files its edits touched (its subagents' too),
+`git status --short --branch` and `git diff --stat HEAD` of the folder now,
+its last ten commands with their exit status or first line of output, each
+under its `--show` address, and the repository's `codeglance board` where
+codeglance is installed (said to be for orientation only). git and
+codeglance are asked with a five-second limit; whichever is missing, or
+fails, leaves its section out. The whole packet goes through recall's
+masker and is cut at 12 KB (`--max-bytes`), with a line saying so.
+
+### Claude limits
+
+`envai ls`, `envai status` and the dashboard say, for each Claude profile,
+how much of the account's five-hour and weekly windows it used and when each
+resets:
+
+```text
+5 h 2.5M tokens, resets in 3 h 7 min · week reached, resets in 13 h 55 min (tokens counted from its transcripts)
+```
+
+The source is the profile's own transcripts, because it is the one local and
+reliable one. Claude Code's `/usage` asks an undocumented endpoint with the
+login's OAuth token, and envai never reads a token. When Claude answers with
+a limit it writes into the transcript which window was met and when it
+resets: that is the account's own word, and while it holds the window reads
+`reached`. Otherwise the numbers are an estimate. The five hours are the
+block that began with the first message after the last block ended. The week
+is the last seven days, and its reset is known only once Claude named it.
+Tokens are input, output and cache writes of each message, counted once,
+and cache reads are left out. Claude does not publish what a plan holds, so
+there are no percentages.
+
+What was read is kept owner-only in envai's cache (`limits/`): the paths of
+transcripts, how far each was read, tokens per minute and the limits
+recorded, but no text of any message. Only transcripts written in the last
+eight days are read, each from where the last read stopped. The first look
+reads the week once (about two seconds for 1.4 GB of transcripts), after that it takes
+a tenth of a second, and an answer is reused for a minute. The dashboard
+works it out away from the screen. envai never switches accounts for you.
 
 ## The base
 

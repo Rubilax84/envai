@@ -14,6 +14,7 @@ use crate::core::fsutil::tilde;
 use crate::core::identity::Login;
 use crate::core::profile::{Kind, Profile};
 use crate::ui::ending::{Ending, RENEW};
+use crate::ui::limits;
 use crate::ui::listing::{self, Row, running};
 use crate::ui::report;
 
@@ -101,6 +102,10 @@ impl Screen<'_> {
             if ending.is_pressing() {
                 lines.extend(fact("", RENEW.dim()));
             }
+        }
+        if let Some(found) = self.seen.limits.get(&profile.home) {
+            let said = limits::said(found, self.seen.now);
+            lines.extend(fact(limits::LABEL, Span::raw(said)));
         }
         if let Some(company) = profile.identity.company.clone().filter(|_| signed_in) {
             lines.extend(fact("Company", Span::raw(company)));

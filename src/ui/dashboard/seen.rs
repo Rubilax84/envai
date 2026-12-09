@@ -9,6 +9,7 @@ use std::time::SystemTime;
 use super::Glance;
 use crate::core::agent::AgentKind;
 use crate::core::codeglance::week::Week;
+use crate::core::limits::Limits;
 use crate::core::profile::Profile;
 use crate::core::release::Version;
 use crate::core::sessions::{Live, Session};
@@ -33,6 +34,8 @@ pub struct Seen {
     pub weeks: BTreeMap<PathBuf, Week>,
     /// The agents whose own command this Mac lacks.
     pub missing: BTreeSet<AgentKind>,
+    /// Each Claude profile's five hours and week, from its transcripts.
+    pub limits: BTreeMap<PathBuf, Limits>,
 }
 
 impl Seen {
@@ -49,6 +52,7 @@ impl Seen {
             codeglance_newest: None,
             weeks: BTreeMap::new(),
             missing: BTreeSet::new(),
+            limits: BTreeMap::new(),
         }
     }
 
@@ -65,6 +69,14 @@ impl Seen {
         match week {
             Some(week) => self.weeks.insert(home, week),
             None => self.weeks.remove(&home),
+        };
+    }
+
+    /// A profile that keeps no transcripts any more has no windows to say.
+    pub fn measure(&mut self, home: PathBuf, limits: Option<Limits>) {
+        match limits {
+            Some(limits) => self.limits.insert(home, limits),
+            None => self.limits.remove(&home),
         };
     }
 

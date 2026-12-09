@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use envai::core::git::{commit_of, tracks};
+use envai::core::git::{commit_of, now, tracks};
 
 /// A `git` that leaves a mark when it runs, says `said` and ends with `code`.
 fn fake_git(bin: &Path, said: &str, code: i32) {
@@ -123,4 +123,63 @@ fn a_git_that_does_not_answer_in_time_is_none() {
     let started = std::time::Instant::now();
     assert_eq!(commit_of(&folder, "1a2b3c4", env), None);
     assert!(started.elapsed() < std::time::Duration::from_secs(30));
+}
+
+/// A `git` that answers `status` and `diff` as `status` and `diff` say.
+fn answering(
+    dir: &Path,
+    status: &str,
+    diff: &str,
+) -> (std::path::PathBuf, Vec<(OsString, OsString)>) {
+    let body = format!(
+        "for a; do case $a in status) {status}; exit;; diff) {diff}; exit;; esac; done\nexit 9"
+    );
+    scripted_git(dir, &body)
+}
+
+#[test]
+fn the_folder_now_is_its_status_then_its_diff_where_git_says_them() {
+    let dir = tempfile::tempdir().unwrap();
+    let (folder, env) = answering(
+        dir.path(),
+        "echo '## main'; echo ' M a.rs'",
+        "echo ' a.rs | 2 +-'",
+    );
+    assert_eq!(
+        now(&folder, env).as_deref(),
+        Some("## main\n M a.rs\n\n a.rs | 2 +-")
+    );
+    let (folder, env) = answering(dir.path(), "echo '## main'", "true");
+    assert_eq!(
+        now(&folder, env).as_deref(),
+        Some("## main"),
+        "a clean tree"
+    );
+    let (folder, env) = answering(
+        dir.path(),
+        "echo '## main'",
+        "echo 'fatal: bad revision HEAD' >&2; exit 128",
+    );
+    assert_eq!(
+        now(&folder, env).as_deref(),
+        Some("## main"),
+        "no commit yet"
+    );
+    let (folder, env) = answering(dir.path(), "exit 128", "echo x");
+    assert_eq!(now(&folder, env), None, "git cannot tell");
+    let (folder, env) = answering(dir.path(), "true", "echo x");
+    assert_eq!(now(&folder, env), None, "git says nothing");
+}
+
+#[test]
+fn the_folder_now_outside_a_repository_or_without_git_is_none() {
+    let dir = tempfile::tempdir().unwrap();
+    let bin = dir.path().join("bin");
+    fake_git(&bin, "", 0);
+    let outside = dir.path().join("plain");
+    fs::create_dir_all(&outside).unwrap();
+    assert_eq!(now(&outside, path_to(&bin)), None);
+    assert!(!bin.join("ran").exists(), "git is not asked");
+    let (folder, _) = scripted_git(dir.path(), "echo x");
+    assert_eq!(now(&folder, path_to(&dir.path().join("none"))), None);
 }

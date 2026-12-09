@@ -280,6 +280,23 @@ fn a_moved_stamp_is_remembered() {
     assert_eq!(before.sha256, after.sha256);
 }
 
+#[test]
+fn the_status_of_a_folder_says_its_profiles_windows_once_it_has_transcripts() {
+    let cli = Cli::new();
+    assert!(
+        !cli.ok(&["status"]).contains("Limits"),
+        "no transcript, nothing to say"
+    );
+    let transcript = cli.nest.profile().join("projects/-work-app/a.jsonl");
+    fs::create_dir_all(transcript.parent().unwrap()).unwrap();
+    fs::write(&transcript, "").unwrap();
+    let status = cli.ok(&["status"]);
+    assert!(
+        status.contains("Limits    5 h: no message in it · week 0 tokens"),
+        "{status}"
+    );
+}
+
 /// The day is Claude's own word; envai only reads it and says it.
 #[test]
 fn the_status_says_when_the_login_of_the_folder_ends() {

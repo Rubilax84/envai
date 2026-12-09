@@ -7,6 +7,7 @@ use anyhow::{Error, Result};
 use serde_json::json;
 
 use super::app::App;
+use super::limits;
 use super::upgrade;
 use crate::core::account::{self, Account};
 use crate::core::agent::AgentKind;
@@ -17,6 +18,7 @@ use crate::core::profile::{Kind, Profiles};
 use crate::core::registry::Why;
 use crate::core::release::Version;
 use crate::core::shell::{CANNOT_TELL, NONE_HERE};
+use crate::ui::limits as limits_ui;
 use crate::ui::listing::{self, Reason, Starts};
 use crate::ui::report;
 
@@ -54,6 +56,7 @@ pub fn status(app: &App, profile: Option<&str>, json: bool) -> Result<()> {
                 SystemTime::now(),
             )
         );
+        print_limits(app, &nest.profile());
     }
     Ok(())
 }
@@ -73,6 +76,7 @@ fn usual_status(app: &App, json: bool) -> Result<()> {
             "{}",
             report::usual_status(name.unwrap_or_default(), &profile, &account, app.home())
         );
+        print_limits(app, &profile);
     }
     Ok(())
 }
@@ -82,6 +86,17 @@ fn is_forbidden(error: &Error) -> bool {
     let io = error.chain().filter_map(|cause| cause.downcast_ref());
     io.map(io::Error::kind)
         .any(|kind| kind == ErrorKind::PermissionDenied)
+}
+
+/// The windows go under the facts: they are read from the transcripts,
+/// not asked of Claude.
+fn print_limits(app: &App, profile: &Path) {
+    if let Some(found) = limits::of(app, profile) {
+        println!(
+            "{}",
+            report::row(limits_ui::LABEL, limits_ui::said(&found, SystemTime::now()))
+        );
+    }
 }
 
 fn identity(app: &App, profile: &Path) -> Identity {
@@ -98,10 +113,16 @@ pub fn list(app: &App, json: bool) -> Result<()> {
         );
     } else {
         let starts = every_start(app, &profiles)?;
-        println!(
-            "{}",
-            listing::list(&profiles.list, &starts, &live, app.home(), line_width())
+        let limits = limits::every(app, &profiles.list);
+        let list = listing::list(
+            &profiles.list,
+            &starts,
+            &live,
+            &limits,
+            app.home(),
+            line_width(),
         );
+        println!("{list}");
         if let Some(newer) = upgrade::known(app) {
             eprintln!("{}", listing::newer(&newer));
         }

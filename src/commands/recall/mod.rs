@@ -3,6 +3,7 @@
 //! may read have files of their own; `--tune` is `recall_tune`'s.
 
 mod commit;
+mod handoff;
 mod scope;
 mod session;
 
@@ -17,6 +18,7 @@ use crate::core::fsutil::rewrite;
 use crate::core::profile::Profile;
 use crate::core::recall::{self, Cache, Narrow, SearchOptions, Since, TranscriptRef};
 use crate::core::text::printable_text;
+pub(super) use handoff::{HandoffArgs, run as handoff};
 pub(super) use scope::in_scope;
 
 pub fn run(app: &App, args: RecallArgs) -> Result<()> {

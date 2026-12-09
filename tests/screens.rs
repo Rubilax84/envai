@@ -470,6 +470,7 @@ fn details_that_do_not_fit_go_under() {
             &profiles(),
             &[starts("x", Reason::Default)],
             &Live::new(),
+            &Default::default(),
             Path::new(HOME),
             line,
         ))
@@ -728,6 +729,7 @@ fn the_list_says_who_is_where() {
             &profiles(),
             &[starts],
             &Live::new(),
+            &Default::default(),
             Path::new(HOME),
             usize::MAX,
         ))
@@ -769,6 +771,7 @@ fn the_list_says_who_is_where() {
         &profiles()[..1],
         &[starts("x", Reason::Default)],
         &Live::new(),
+        &Default::default(),
         Path::new(HOME),
         usize::MAX,
     );
@@ -1093,7 +1096,8 @@ fn an_unseen_login_is_called_so_everywhere() {
     let cwd = root("shop");
     let home = Path::new(HOME);
     assert!(envai::ui::listing::current(&list, &starts[0], &cwd, home).contains(SAID));
-    let listed = envai::ui::listing::list(&list, &starts, &Live::new(), home, 200);
+    let listed =
+        envai::ui::listing::list(&list, &starts, &Live::new(), &Default::default(), home, 200);
     assert!(
         listed.contains("○ work  ") && listed.contains(SAID),
         "{listed}"
@@ -2347,5 +2351,51 @@ fn a_claude_profiles_week_with_codeglance_is_said_in_its_details() {
     assert!(
         !screen(&other, 120, 40).contains("This week"),
         "another profile's"
+    );
+}
+
+fn measured() -> envai::core::limits::Limits {
+    use envai::core::limits::{Limits, Window};
+    Limits {
+        five_hours: Window::default(),
+        week: Window {
+            used: 12_000,
+            resets: None,
+            reached: false,
+        },
+    }
+}
+
+#[test]
+fn a_claude_profile_with_windows_says_them_in_the_list_and_on_the_board() {
+    let limits = [(home("work"), measured())].into();
+    let text = plain(&listing::list(
+        &profiles(),
+        &[],
+        &Live::new(),
+        &limits,
+        Path::new(HOME),
+        usize::MAX,
+    ));
+    let said = "5 h: no message in it · week 12k tokens, reset not known";
+    let (work, rest) = text.split_once(said).expect(&text);
+    assert!(
+        work.trim_end().ends_with("╰ ~/work/shop") && rest.starts_with(" (tokens counted"),
+        "{text}"
+    );
+    assert_eq!(
+        text.matches(said).count(),
+        1,
+        "only the profile that has them"
+    );
+
+    let mut board = on("work");
+    board.seen.measure(home("work"), Some(measured()));
+    let page = screen(&board, 160, 40);
+    assert!(page.contains("Limits    5 h: no message in it"), "{page}");
+    board.seen.measure(home("work"), None);
+    assert!(
+        !screen(&board, 160, 40).contains("Limits "),
+        "forgotten when it has none"
     );
 }

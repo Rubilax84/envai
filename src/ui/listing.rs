@@ -8,9 +8,11 @@ use console::measure_text_width;
 use serde_json::{Value, json};
 
 use super::ago::since_millis;
+use super::limits::said;
 use super::theme::{accent, bad, badge, banner, dim, good, tinted};
 use crate::core::fsutil::tilde;
 use crate::core::identity::{Login, UNSEEN};
+use crate::core::limits::Limits;
 use crate::core::os::THIS_COMPUTER;
 use crate::core::profile::{Kind, Link, Profile};
 use crate::core::registry::Record;
@@ -161,10 +163,12 @@ struct Room {
 }
 
 /// `line` is how wide the terminal is: what does not fit goes under.
+/// `limits` are the Claude profiles' windows, where they were worked out.
 pub fn list(
     profiles: &[Profile],
     starts: &[Starts],
     live: &Live,
+    limits: &BTreeMap<PathBuf, Limits>,
     home: &Path,
     line: usize,
 ) -> String {
@@ -182,6 +186,9 @@ pub fn list(
     for (index, profile) in profiles.iter().enumerate() {
         lines.push(String::new());
         lines.extend(entry(index, profile, starts, home, &room));
+        if let Some(limits) = limits.get(&profile.home) {
+            lines.push(format!("  {}", dim(said(limits, SystemTime::now()))));
+        }
         for session in live.get(&profile.home).into_iter().flatten() {
             let value = running(session, SystemTime::now(), home);
             lines.push(format!("  {} {}", good("▶"), dim(value)));

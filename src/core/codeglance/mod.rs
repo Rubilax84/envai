@@ -15,10 +15,12 @@ pub use installed::{CARGO, copies, getting, install, program, upgrading};
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
+use crate::core::bounded;
 use crate::core::newest::{Known, version_said};
 use crate::core::paths::Paths;
 use crate::core::release::Version;
@@ -32,6 +34,11 @@ lines they need instead of whole files, and a board the agents working in one fo
 who is there, which files each is changing, and notes for each other.";
 /// The name envai reads the board under.
 pub const READER: &str = "envai";
+/// A board that takes longer is not waited for: the panel and a handoff
+/// go on without it.
+const BOARD_WAIT: Duration = Duration::from_secs(5);
+/// Far more than a day of notes.
+const BOARD_BYTES: usize = 256 * 1024;
 /// Where codeglance is told which search model to use instead of its own.
 pub const MODEL_VAR: &str = "CODEGLANCE_MODEL";
 /// Where it looks for its search model when told nothing, under the home.
@@ -75,11 +82,9 @@ pub fn serve(program: &Path) -> Vec<String> {
 
 /// The board of the repository at `dir`, as `program` shows it to envai.
 pub fn board(program: &Path, dir: &Path) -> Result<String> {
-    let said = Command::new(program)
-        .args(["board", "--as", READER])
-        .current_dir(dir)
-        .stdin(Stdio::null())
-        .output()
+    let mut asking = Command::new(program);
+    asking.args(["board", "--as", READER]).current_dir(dir);
+    let said = bounded::output(&mut asking, BOARD_WAIT, BOARD_BYTES)
         .context("cannot ask codeglance for the board")?;
     if !said.status.success() {
         bail!("{}", board_refusal(&String::from_utf8_lossy(&said.stderr)))

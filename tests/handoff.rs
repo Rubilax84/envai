@@ -1,0 +1,375 @@
+//! `envai handoff`: the packet for an agent that goes on with a session,
+//! end to end over synthetic transcripts: which session it picks, every
+//! section, the mask over all of them, the cap, and what it leaves out
+//! when git or codeglance has nothing to say.
+mod codex_rollouts;
+mod support;
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+use codex_rollouts::{age, write_rollout};
+use envai::core::talks;
+use serde_json::{Value, json};
+use support::*;
+
+const SECRET: &str = concat!("sk-ant-", "api03-1234567890abcdef1234567890");
+const BOARD_TOKEN: &str = concat!("ghp_", "Zy9Xw8Vu7Ts6Rq5Po4Nm3Lk2Ji1Hg0Fe9Dc8");
+const NEWEST: &str = "4a0d0ff0-0000-4000-8000-00000000aaaa";
+const OLDER: &str = "4a0d0ff1-0000-4000-8000-00000000bbbb";
+const ELSEWHERE: &str = "4a0d0ff2-0000-4000-8000-00000000cccc";
+
+fn run(world: &World, cwd: &Path, path: &str, args: &[&str]) -> Output {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_envai"));
+    cmd.arg("handoff")
+        .args(args)
+        .current_dir(cwd)
+        .env_clear()
+        .env("PATH", path)
+        .env("HOME", &world.home)
+        .env("SHELL", "/bin/zsh")
+        .stdin(Stdio::null());
+    cmd.output().unwrap()
+}
+
+fn stdout_of(out: &Output) -> String {
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{err}");
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+fn stderr_of(out: &Output) -> String {
+    assert!(
+        !out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+fn at(minute: u32) -> String {
+    format!("2026-12-09T10:{minute:02}:00Z")
+}
+
+fn user(minute: u32, text: &str) -> Value {
+    json!({"type": "user", "timestamp": at(minute), "message": {"content": text}})
+}
+
+fn call(minute: u32, id: &str, name: &str, input: Value) -> Value {
+    json!({"type": "assistant", "timestamp": at(minute), "message": {"content": [
+        {"type": "tool_use", "id": id, "name": name, "input": input}]}})
+}
+
+fn result(minute: u32, id: &str, text: &str, failed: bool) -> Value {
+    json!({"type": "user", "timestamp": at(minute), "message": {"content": [
+        {"type": "tool_result", "tool_use_id": id, "content": text, "is_error": failed}]}})
+}
+
+fn limit(minute: u32) -> Value {
+    json!({"type": "assistant", "timestamp": at(minute), "isApiErrorMessage": true,
+        "error": "rate_limit",
+        "apiErrorParams": {"plan_limit_line": "You've hit your 5-hour limit · resets 3pm"},
+        "quotaLimits": {"resetsAt": 1_796_767_800_u64, "rateLimitType": "five_hour"},
+        "message": {"content": [{"type": "text", "text": "limit"}]}})
+}
+
+/// A transcript of the usual profile that ran in `folder`, written
+/// `minutes_ago`.
+fn transcript(
+    world: &World,
+    folder: &Path,
+    id: &str,
+    events: &[Value],
+    minutes_ago: u64,
+) -> PathBuf {
+    let lines: Vec<String> = events.iter().map(Value::to_string).collect();
+    let rel = format!(".claude/projects/{}/{id}.jsonl", talks::slug(folder));
+    let path = world.write(&rel, &in_folder(folder, &lines));
+    age(&path, minutes_ago);
+    path
+}
+
+/// A `codeglance` in `bin` that prints a board holding a token.
+fn fake_codeglance(bin: &Path) {
+    let script = format!(
+        "#!/bin/sh\n[ \"$1\" = board ] || exit 1\necho 'You are envai on this board.'\necho 'At the board now: codex 41 · note: key {BOARD_TOKEN}'\n"
+    );
+    let file = bin.join("codeglance");
+    fs::create_dir_all(bin).unwrap();
+    fs::write(&file, script).unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+struct Fixture {
+    world: World,
+    app: PathBuf,
+    path: String,
+}
+
+fn fixture() -> Fixture {
+    let world = World::new();
+    let app = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    let edited = app.join("src/lib.rs").display().to_string();
+    transcript(
+        &world,
+        &app,
+        NEWEST,
+        &[
+            user(1, "first: read the code"),
+            user(2, &format!("second: fix the login, the key is {SECRET}")),
+            call(
+                3,
+                "e1",
+                "Edit",
+                json!({"file_path": edited, "old_string": "a", "new_string": "b"}),
+            ),
+            call(
+                4,
+                "w1",
+                "Write",
+                json!({"file_path": "/elsewhere/notes.md", "content": "x"}),
+            ),
+            call(
+                5,
+                "b1",
+                "Bash",
+                json!({"command": "cargo test --all", "description": "Run the tests"}),
+            ),
+            result(5, "b1", "Exit code 101\ntest login ... FAILED", true),
+            call(6, "b2", "Bash", json!({"command": "git status"})),
+            result(6, "b2", "On branch main", false),
+            user(7, "third: and push it"),
+            limit(8),
+        ],
+        5,
+    );
+    // Its subagent wrote last: the session is still found by its main one.
+    let sub = format!("{NEWEST}/subagents/agent-a1");
+    transcript(
+        &world,
+        &app,
+        &sub,
+        &[
+            user(4, "a subagent's own brief"),
+            call(
+                4,
+                "s1",
+                "Write",
+                json!({"file_path": app.join("src/sub.rs").display().to_string(), "content": "x"}),
+            ),
+        ],
+        3,
+    );
+    transcript(
+        &world,
+        &app,
+        OLDER,
+        &[
+            user(1, "the older session's ask"),
+            json!({"type": "user", "timestamp": at(2),
+            "message": {"content": [{"type": "text", "text": "[Request interrupted by user]"}]}}),
+        ],
+        50,
+    );
+    transcript(
+        &world,
+        Path::new("/elsewhere"),
+        ELSEWHERE,
+        &[user(1, "another folder's ask")],
+        1,
+    );
+    fs::create_dir_all(app.join("src")).unwrap();
+    fs::write(app.join("src/lib.rs"), "a\n").unwrap();
+    git(&app, &["init", "-q", "-b", "main"]);
+    git(
+        &app,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "add",
+            ".",
+        ],
+    );
+    git(
+        &app,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-qm",
+            "first",
+        ],
+    );
+    fs::write(app.join("src/lib.rs"), "b\n").unwrap();
+    let bin = world.home.join("bin");
+    fake_codeglance(&bin);
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    Fixture { world, app, path }
+}
+
+#[test]
+fn the_newest_session_of_the_folder_is_handed_on_whole_and_masked() {
+    let f = fixture();
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[]));
+    assert!(
+        text.starts_with(&format!("# Handoff: session {NEWEST}\n")),
+        "{text}"
+    );
+    assert!(text.contains("the newest session of this folder"), "{text}");
+    assert!(
+        text.contains("> first: read the code\n\n> second: fix the login"),
+        "{text}"
+    );
+    assert!(text.contains("> third: and push it"), "{text}");
+    assert!(
+        text.contains(
+            "## Why it stopped\n\na usage limit: You've hit your 5-hour limit · resets 3pm"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains("- `src/lib.rs`\n- `src/sub.rs`\n- `/elsewhere/notes.md`"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("a subagent's own brief"),
+        "the person's asks only: {text}"
+    );
+    assert!(
+        text.contains("## The folder now\n\n```text\n## main\n M src/lib.rs"),
+        "{text}"
+    );
+    assert!(text.contains("src/lib.rs | 2 +-"), "{text}");
+    assert!(
+        text.contains(&format!(
+            "- `cargo test --all` → exit 101: test login ... FAILED ({}#5)",
+            &NEWEST[..8]
+        )),
+        "{text}"
+    );
+    assert!(text.contains("- `git status` → On branch main"), "{text}");
+    assert!(
+        text.contains("## The board\n\n```text\nAt the board now: codex 41"),
+        "{text}"
+    );
+    assert!(!text.contains("You are envai on this board"), "{text}");
+    for leaked in [SECRET, BOARD_TOKEN, "the older session", "another folder"] {
+        assert!(!text.contains(leaked), "{leaked}: {text}");
+    }
+    assert!(text.contains("[masked]"), "{text}");
+}
+
+#[test]
+fn a_named_session_is_handed_on_and_a_wrong_name_fails() {
+    let f = fixture();
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[&OLDER[..8]]));
+    assert!(
+        text.starts_with(&format!("# Handoff: session {OLDER}\n")),
+        "{text}"
+    );
+    assert!(text.contains("the session asked for"), "{text}");
+    assert!(text.contains("> the older session's ask"), "{text}");
+    assert!(text.contains("the person stopped it (Esc)"), "{text}");
+    assert!(
+        text.contains("none of its calls edited a file") && text.contains("it ran none"),
+        "{text}"
+    );
+
+    let missing = stderr_of(&run(&f.world, &f.app, &f.path, &["0f0f0f0f"]));
+    assert!(missing.contains("no session 0f0f0f0f"), "{missing}");
+    let ambiguous = stderr_of(&run(&f.world, &f.app, &f.path, &["4a0d0f"]));
+    assert!(ambiguous.contains("starts 3 session ids"), "{ambiguous}");
+    let short = stderr_of(&run(&f.world, &f.app, &f.path, &["4a0d"]));
+    assert!(short.contains("at least 6"), "{short}");
+}
+
+#[test]
+fn without_git_or_codeglance_their_sections_are_left_out_and_a_cap_cuts() {
+    let f = fixture();
+    let plain = f.world.home.join("work/plain");
+    fs::create_dir_all(&plain).unwrap();
+    transcript(&f.world, &plain, ELSEWHERE, &[user(1, "plain ask")], 1);
+    // No git and no codeglance on PATH: the world lies inside a checkout.
+    let nothing = f.world.home.join("nothing");
+    fs::create_dir_all(&nothing).unwrap();
+    let text = stdout_of(&run(&f.world, &plain, nothing.to_str().unwrap(), &[]));
+    assert!(text.contains("> plain ask"), "{text}");
+    assert!(
+        !text.contains("## The folder now") && !text.contains("## The board"),
+        "{text}"
+    );
+    assert!(text.contains("the transcript does not say"), "{text}");
+
+    let cut = stdout_of(&run(&f.world, &f.app, &f.path, &["--max-bytes", "300"]));
+    let (kept, marker) = cut.trim_end().rsplit_once("\n\n").unwrap();
+    assert!(kept.len() <= 300, "{cut}");
+    assert!(
+        marker.starts_with("[cut at 300 of ") && marker.contains("--max-bytes raises it"),
+        "{cut}"
+    );
+}
+
+#[test]
+fn a_summary_a_compaction_left_waiting_is_read_and_left_in_place() {
+    let f = fixture();
+    let waiting = f.world.write(
+        &f.world.cache(&format!("recall/handoff/{NEWEST}.txt")),
+        "8. Current Work: the login fix",
+    );
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[]));
+    assert!(
+        text.contains(
+            "## What the compaction left for the next prompt\n\n8. Current Work: the login fix"
+        ),
+        "{text}"
+    );
+    assert!(
+        waiting.exists(),
+        "the session's own next prompt still gets it"
+    );
+}
+
+#[test]
+fn a_folder_without_sessions_says_so() {
+    let f = fixture();
+    let empty = f.world.home.join("work/empty");
+    fs::create_dir_all(&empty).unwrap();
+    let error = stderr_of(&run(&f.world, &empty, &f.path, &[]));
+    assert!(error.contains("no session in this folder"), "{error}");
+}
+
+#[test]
+fn a_codex_rollout_is_handed_on_with_its_own_stop_and_no_claude_summary() {
+    let f = fixture();
+    let rollout = write_rollout(
+        &f.world,
+        ".codex",
+        "cafe0001",
+        &f.app,
+        "codex: tidy the parser",
+    );
+    let aborted = json!({"timestamp": "2026-12-05T10:02:00Z", "type": "event_msg",
+        "payload": {"type": "turn_aborted", "reason": "interrupted"}});
+    let text = fs::read_to_string(&rollout).unwrap();
+    fs::write(&rollout, format!("{text}{aborted}\n")).unwrap();
+    let id = "01a24308-8695-7471-b694-ec0bcafe0001";
+    f.world.write(
+        &f.world.cache(&format!("recall/handoff/{id}.txt")),
+        "a Claude summary",
+    );
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[]));
+    assert!(
+        text.starts_with(&format!("# Handoff: session {id} codex")),
+        "{text}"
+    );
+    assert!(text.contains("> codex: tidy the parser"), "{text}");
+    assert!(text.contains("the person stopped it (Esc)"), "{text}");
+    assert!(!text.contains("a Claude summary"), "{text}");
+}

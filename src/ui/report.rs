@@ -22,7 +22,8 @@ use super::theme::{accent, bad, dim, good};
 
 const LABEL: usize = 10;
 
-fn row(label: &str, value: impl std::fmt::Display) -> String {
+/// One fact under its label, as every page here says it.
+pub fn row(label: &str, value: impl std::fmt::Display) -> String {
     format!("  {}{value}", dim(format!("{label:<LABEL$}")))
 }
 

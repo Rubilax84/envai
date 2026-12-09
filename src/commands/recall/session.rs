@@ -25,7 +25,7 @@ pub(super) fn run(app: &App, homes: &Homes, id: &str, query: &str, limit: usize)
 }
 
 /// Codex keeps its sessions by day, so only the newest are walked.
-fn missing(id: &str) -> String {
+pub(super) fn missing(id: &str) -> String {
     format!(
         "no session {id} in this account's transcripts (of Codex, only the newest {ROLLOUTS_WALKED} sessions are searched)"
     )

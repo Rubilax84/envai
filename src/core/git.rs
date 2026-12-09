@@ -2,13 +2,13 @@
 //! repository's own settings may name programs, and git would run them.
 
 use std::ffi::OsString;
-use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
+
+use super::bounded;
 
 const GIT_DIR: &str = ".git";
 
@@ -46,7 +46,8 @@ pub fn tracks(
 
 /// How long git has to name a commit before it is taken for not answering.
 const COMMIT_WAIT: Duration = Duration::from_secs(5);
-const COMMIT_POLL: Duration = Duration::from_millis(10);
+/// Far more than any answer asked of git here.
+const ANSWER_BYTES: usize = 64 * 1024;
 /// A full object name: 40 hex digits, 64 in a repository on SHA-256.
 const OBJECT_NAMES: std::ops::RangeInclusive<usize> = 40..=64;
 
@@ -62,32 +63,44 @@ pub fn commit_of(
     if !in_repository(folder) {
         return None;
     }
-    let mut child = asking(folder, env)
+    let mut rev_parse = asking(folder, env);
+    rev_parse
         .args(["rev-parse", "--verify", "--quiet", "--end-of-options"])
-        .arg(format!("{rev}^{{commit}}"))
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let deadline = Instant::now() + COMMIT_WAIT;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if Instant::now() < deadline => thread::sleep(COMMIT_POLL),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    };
-    let mut said = String::new();
-    child.stdout.take()?.read_to_string(&mut said).ok()?;
+        .arg(format!("{rev}^{{commit}}"));
+    let said = bounded::output(&mut rev_parse, COMMIT_WAIT, ANSWER_BYTES).ok()?;
+    let status = said.status;
+    let said = String::from_utf8_lossy(&said.stdout);
     let name = said.trim();
     (status.success()
         && OBJECT_NAMES.contains(&name.len())
         && name.bytes().all(|b| b.is_ascii_hexdigit()))
     .then(|| name.to_ascii_lowercase())
+}
+
+/// How long each of git's answers about the folder now may take.
+const NOW_WAIT: Duration = Duration::from_secs(5);
+
+/// The folder as it is now: `git status --short --branch`, then `git diff
+/// --stat HEAD` where it says anything (staged and not). None outside every
+/// repository, or when git cannot tell; a part that fails is left out.
+pub fn now(folder: &Path, env: impl IntoIterator<Item = (OsString, OsString)>) -> Option<String> {
+    if !in_repository(folder) {
+        return None;
+    }
+    let env: Vec<(OsString, OsString)> = env.into_iter().collect();
+    let ask = |args: &[&str]| {
+        let mut git = asking(folder, env.iter().cloned());
+        git.args(args);
+        let said = bounded::output(&mut git, NOW_WAIT, ANSWER_BYTES).ok()?;
+        let text = String::from_utf8_lossy(&said.stdout).trim_end().to_owned();
+        (said.status.success() && !text.is_empty()).then_some(text)
+    };
+    let status = ask(&["status", "--short", "--branch"])?;
+    let diff = ask(&["diff", "--stat", "HEAD", "--"]);
+    Some(match diff {
+        Some(diff) => format!("{status}\n\n{diff}"),
+        None => status,
+    })
 }
 
 fn in_repository(folder: &Path) -> bool {

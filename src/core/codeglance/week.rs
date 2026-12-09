@@ -4,23 +4,21 @@
 //! the screen, and given up on past a limit.
 
 use std::collections::BTreeSet;
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::core::fsutil::when_not_busy;
+use crate::core::bounded;
 use crate::core::profile::Profile;
 
 /// Longer than counting a busy profile takes; a codeglance that hangs is
 /// not waited for.
 pub const LIMIT: Duration = Duration::from_secs(10);
 const DAYS: &str = "7";
-/// How often a count still running is looked at.
-const STEP: Duration = Duration::from_millis(20);
+/// Far more than the counts it prints.
+const ANSWER_BYTES: usize = 64 * 1024;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 pub struct Week {
@@ -48,25 +46,10 @@ pub fn of(program: &Path, config_dir: &Path, limit: Duration) -> Option<Week> {
     count
         .args(["stats", "--config-dir"])
         .arg(config_dir)
-        .args(["--days", DAYS, "--json"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    let mut child = when_not_busy(|| count.spawn()).ok()?;
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) if status.success() => break,
-            Ok(None) if started.elapsed() < limit => thread::sleep(STEP),
-            Ok(Some(_)) => return None,
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
+        .args(["--days", DAYS, "--json"]);
+    let said = bounded::output(&mut count, limit, ANSWER_BYTES).ok()?;
+    if !said.status.success() {
+        return None;
     }
-    let mut said = String::new();
-    child.stdout.take()?.read_to_string(&mut said).ok()?;
-    serde_json::from_str(&said).ok()
+    serde_json::from_slice(&said.stdout).ok()
 }
