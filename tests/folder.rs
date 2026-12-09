@@ -7,8 +7,8 @@ use std::path::Path;
 use envai::core::agent::AgentKind;
 use envai::core::config::{Key, NestConfig};
 use envai::core::doctor::{Examined, Finding, Verdict, examine};
-use envai::core::fsutil::own_dir;
 use envai::core::fsutil::{expand_home, pasteable, tilde};
+use envai::core::fsutil::{own_dir, private_dir};
 use envai::core::nest::{Nest, checked_root};
 use envai::core::os::Os;
 use envai::core::registry::{Record, Registry, RegistryStore};
@@ -599,6 +599,35 @@ fn a_place_of_ones_own_is_a_real_folder_that_only_its_owner_enters() {
     assert!(own_dir(&place, me).is_err(), "open to a group");
     let nowhere = own_dir(&dir.path().join("no/place"), me).unwrap_err();
     assert!(nowhere.to_string().contains("cannot create"), "{nowhere}");
+}
+
+#[test]
+fn a_private_folder_made_wider_before_is_narrowed_and_a_link_is_left() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let mode =
+        |path: &std::path::Path| fs::symlink_metadata(path).unwrap().permissions().mode() & 0o777;
+    let new = dir.path().join("a/b");
+    private_dir(&new).unwrap();
+    assert_eq!(mode(&new), 0o700, "made");
+    for wider in [0o755, 0o770, 0o701] {
+        fs::set_permissions(&new, fs::Permissions::from_mode(wider)).unwrap();
+        private_dir(&new).unwrap();
+        assert_eq!(mode(&new), 0o700, "{wider:o}");
+    }
+    fs::set_permissions(&new, fs::Permissions::from_mode(0o500)).unwrap();
+    private_dir(&new).unwrap();
+    assert_eq!(mode(&new), 0o500, "narrower stays");
+    let shared = dir.path().join("shared");
+    fs::create_dir(&shared).unwrap();
+    fs::set_permissions(&shared, fs::Permissions::from_mode(0o750)).unwrap();
+    let link = dir.path().join("link");
+    std::os::unix::fs::symlink(&shared, &link).unwrap();
+    private_dir(&link).unwrap();
+    assert_eq!(mode(&shared), 0o750, "a link's folder");
+    let file = dir.path().join("file");
+    fs::write(&file, "").unwrap();
+    assert!(private_dir(&file).is_err(), "a file");
 }
 
 /// Inside Claude's sandbox every signature looks broken. The sum still tells
