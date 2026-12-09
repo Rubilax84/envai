@@ -43,6 +43,9 @@
   which `proj.x` and `proj-x` share, so a sibling's sessions appeared in this
   folder's recall. A transcript that records no folder is now in none; it is
   found with `--everywhere`. The remembered folders are read again once.
+- `envai recall` drops a `<local-command-stderr>` block from a user turn, as
+  it drops `<local-command-stdout>`: what a slash command printed to stderr
+  is no longer kept.
 
 - `envai recall` masks the rest of a line once a secret's name stands on it,
   whatever stands between: emphasis (`**Password:** x`, `_Password_: x`), a

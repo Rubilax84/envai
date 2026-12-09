@@ -25,6 +25,7 @@ const INJECTED_TAGS: &[&str] = &[
     "command-message",
     "command-args",
     "local-command-stdout",
+    "local-command-stderr",
     "task-notification",
     "bash-stdout",
     "bash-stderr",
@@ -254,6 +255,26 @@ mod tests {
         let entries = entries_from_str(&lines.join("\n"));
         let texts: Vec<&str> = entries.iter().map(|e| e.text.as_str()).collect();
         assert_eq!(texts, ["cat .env", "mysql …", "before  after", "ls …"]);
+    }
+
+    #[test]
+    fn a_local_command_s_output_is_dropped_from_both_streams() {
+        let user = |text: &str| {
+            serde_json::json!({
+                "type": "user", "timestamp": "2026-12-03T09:21:00Z",
+                "message": {"content": text}
+            })
+            .to_string()
+        };
+        let lines = [
+            user("<local-command-stdout>DB_URL=stdout_only_token</local-command-stdout>"),
+            user("<local-command-stderr>error: hunter2 stderr_only_token</local-command-stderr>"),
+            user("kept <local-command-stderr>stderr_only_token</local-command-stderr> words"),
+            user("<local-command-stderr>stderr_only_token"),
+        ];
+        let entries = entries_from_str(&lines.join("\n"));
+        let texts: Vec<&str> = entries.iter().map(|e| e.text.as_str()).collect();
+        assert_eq!(texts, ["kept  words"]);
     }
 
     #[test]
