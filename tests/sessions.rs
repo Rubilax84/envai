@@ -3,7 +3,7 @@ mod support;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use envai::core::sessions::{Processes, Ps, Session, at_work, live, passing_places};
@@ -185,17 +185,23 @@ fn a_claude_run_in_a_passing_place_is_not_at_work() {
                 session("/w/app"),
                 session("/t/summary"),
                 session("/tmpfiles"),
+                session("/t/home/app"),
             ],
         ),
         (PathBuf::from("/b"), vec![session("/t/check")]),
     ]);
     let passing = [PathBuf::from("/t"), PathBuf::from("/tmp")];
+    let home = Path::new("/t/home");
     let expected = BTreeMap::from([(
         PathBuf::from("/a"),
-        vec![session("/w/app"), session("/tmpfiles")],
+        vec![
+            session("/w/app"),
+            session("/tmpfiles"),
+            session("/t/home/app"),
+        ],
     )]);
-    assert_eq!(at_work(live.clone(), &passing), expected);
-    assert_eq!(at_work(live.clone(), &[]), live);
+    assert_eq!(at_work(live.clone(), &passing, home), expected);
+    assert_eq!(at_work(live.clone(), &[], home), live);
 }
 
 #[test]

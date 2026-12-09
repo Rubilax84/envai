@@ -186,7 +186,7 @@ impl App {
             let homes: Vec<_> = of(kind).map(Path::to_path_buf).collect();
             live.extend(outside_live::live(&homes, &outside.watched(), &system, now));
         }
-        let live = sessions::at_work(live, &sessions::passing_places());
+        let live = sessions::at_work(live, &sessions::passing_places(), &self.paths.home);
         let usual = self.paths.usual_version();
         let profile = |home: &Path| profiles.iter().find(|profile| profile.home == home);
         let next = |home: &Path| profile(home)?.next_version(usual.as_ref());

@@ -136,14 +136,17 @@ pub fn to_restart(mut live: Live, next: impl Fn(&Path) -> Option<Version>) -> Li
     live
 }
 
-/// The sessions nobody is at work in are not counted as work.
-pub fn at_work(mut live: Live, passing: &[PathBuf]) -> Live {
+/// The sessions nobody is at work in are not counted as work. The home
+/// folder is where people work even when it lies in a passing place, as a
+/// test's may.
+pub fn at_work(mut live: Live, passing: &[PathBuf], home: &Path) -> Live {
+    let home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
+    let passes = |folder: &Path| {
+        let in_passing = passing.iter().any(|place| folder.starts_with(place));
+        in_passing && !folder.starts_with(&home)
+    };
     for sessions in live.values_mut() {
-        sessions.retain(|session| {
-            !passing
-                .iter()
-                .any(|place| session.folder.starts_with(place))
-        });
+        sessions.retain(|session| !passes(&session.folder));
     }
     live.retain(|_, sessions| !sessions.is_empty());
     live

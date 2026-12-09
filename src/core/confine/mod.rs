@@ -8,86 +8,20 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+#[cfg(test)]
+mod tests;
+mod toolchains;
+
 use super::claude::shared_temp;
 use super::config::NestConfig;
 use super::folders::folders_in;
 use super::github::Login;
 use super::isolation::{escape, merge};
 use super::nest::{NEST_DIR, Nest};
-use super::os::Os;
 use super::paths::Paths;
+use toolchains::{TOOLCHAINS, caches_of};
 
-/// Toolchains and git settings most builds cannot do without. Of `~/.local`
-/// only the programs and their libraries: beside them lie histories of
-/// what was typed (atuin, fish) and other programs' data.
-const TOOLCHAINS: [&str; 17] = [
-    ".gitconfig",
-    ".config/git",
-    ".local/bin",
-    ".local/lib",
-    ".local/pipx",
-    ".local/share/uv",
-    ".local/share/mise",
-    ".nvm",
-    ".volta",
-    ".bun",
-    ".npm",
-    ".npmrc",
-    ".cargo",
-    ".rustup",
-    ".pyenv",
-    ".rbenv",
-    "go",
-];
-
-/// The caches builds read, one by one: next to them lie the browsers'.
-const MAC_CACHES: [&str; 13] = [
-    "CocoaPods",
-    "Homebrew",
-    "Yarn",
-    "deno",
-    "go-build",
-    "ms-playwright",
-    "node-gyp",
-    "org.swift.swiftpm",
-    "pip",
-    "pnpm",
-    "pypoetry",
-    "typescript",
-    "uv",
-];
-
-/// The same where Linux keeps them: Yarn names its own in small letters
-/// there, and CocoaPods has none.
-const LINUX_CACHES: [&str; 12] = [
-    "Homebrew",
-    "deno",
-    "go-build",
-    "ms-playwright",
-    "node-gyp",
-    "org.swift.swiftpm",
-    "pip",
-    "pnpm",
-    "pypoetry",
-    "typescript",
-    "uv",
-    "yarn",
-];
-
-fn caches_of(os: Os) -> &'static [&'static str] {
-    match os {
-        Os::Mac => &MAC_CACHES,
-        Os::Linux => &LINUX_CACHES,
-    }
-}
-
-/// Logins that lie among the toolchains.
-pub(super) const CREDENTIALS: [&str; 4] = [
-    ".cargo/credentials",
-    ".cargo/credentials.toml",
-    ".config/git/credentials",
-    ".local/share/keyrings",
-];
+pub(super) use toolchains::CREDENTIALS;
 
 /// What others start without the walls: git, editors, the next Claude. It
 /// shuts these to commands itself, but only where the session is.
@@ -171,7 +105,9 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     unwritable.push(nest.profile());
     unwritable.extend(github);
     unwritable.extend(own.iter().flat_map(|dir| started_in(dir)));
-    unwritable.extend(common);
+    let mut kept = own.clone();
+    kept.push(&paths.home);
+    unwritable.extend(common.iter().flat_map(|dir| around(dir, &kept)));
     let mut walls = json!({
         "permissions": {
             "blockReadsOutsideWorkingDirectories": true,
@@ -227,6 +163,18 @@ fn besides(open: &Path, own: &[&Path]) -> Vec<PathBuf> {
     }
     let inside = folders_in(open).into_iter();
     inside.flat_map(|dir| besides(&dir, own)).collect()
+}
+
+/// A place shut for writing that may hold one `kept` open, a folder Claude
+/// works in or the home folder, whose own walls hold inside it (Claude's
+/// temporary folder holds a test's home): by its real name, the folders
+/// beside them stand for it then.
+fn around(shut: &Path, kept: &[&Path]) -> Vec<PathBuf> {
+    let real = shut.canonicalize().unwrap_or_else(|_| shut.to_path_buf());
+    if !kept.iter().any(|dir| dir.starts_with(&real)) {
+        return vec![shut.into()];
+    }
+    besides(&real, kept)
 }
 
 /// Around the home folder there are no walls: everything is inside.
