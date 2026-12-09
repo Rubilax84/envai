@@ -10,13 +10,17 @@ use std::time::{Duration, SystemTime};
 
 use serde_json::Value;
 
+use super::super::entry::cut_bytes;
 use super::super::format::Format;
+use super::super::mask::mask;
 use super::facts::INTERRUPTED;
 use crate::core::talks;
 
 /// Far more than the last few events a stop is told by.
 const TAIL: u64 = 512 * 1024;
 const SAID_CHARS: usize = 200;
+/// How much of what an agent said is masked before it is cut to `SAID_CHARS`.
+const MASK_BYTES: usize = 64 * 1024;
 /// How Codex says it was stopped by a limit.
 const CODEX_LIMIT: &str = "usage limit";
 
@@ -100,7 +104,7 @@ fn claude_error(event: &Value) -> Seen {
     let resets = event["quotaLimits"]["resetsAt"]
         .as_u64()
         .or(params["rate_limit_info"]["resetsAt"].as_u64())
-        .map(|secs| SystemTime::UNIX_EPOCH + Duration::from_secs(secs));
+        .and_then(|secs| SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(secs)));
     Seen::Stop(Stop::UsageLimit {
         said: cut(said.unwrap_or("the limit is reached")),
         resets,
@@ -137,8 +141,12 @@ fn first_text(content: &Value) -> Option<&str> {
     }
 }
 
+/// Masked whole first, then cut: a secret the cut fell inside would
+/// otherwise keep a prefix too short for its rule to know it. What is
+/// masked is bounded to `MASK_BYTES`, far past what is kept.
 fn cut(text: &str) -> String {
-    super::super::render::cut(text.trim(), SAID_CHARS)
+    let masked = mask(cut_bytes(text.trim(), MASK_BYTES));
+    super::super::render::cut(masked.trim(), SAID_CHARS)
 }
 
 #[cfg(test)]
@@ -190,6 +198,31 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[test]
+    fn a_reset_past_what_time_can_hold_is_unknown() {
+        for at in [u64::MAX, i64::MAX as u64 + 1] {
+            let mut huge = limit();
+            huge["quotaLimits"]["resetsAt"] = json!(at);
+            let Some(Stop::UsageLimit { resets, .. }) = claude_stop(&[huge]) else {
+                panic!("still a limit");
+            };
+            assert_eq!(resets, None, "{at}");
+        }
+    }
+
+    #[test]
+    fn a_secret_the_cut_falls_inside_is_masked_whole() {
+        let token = format!("ghp_{}", "Ab1Cd2Ef3G".repeat(4));
+        for lead in [SAID_CHARS - 10, SAID_CHARS - 4, SAID_CHARS - 30] {
+            let text = format!("{} {token} and after", "a".repeat(lead));
+            let said = cut(&text);
+            assert!(!said.contains("ghp_"), "{lead}: {said}");
+            assert!(!said.contains("Ab1C"), "{lead}: {said}");
+            assert!(said.ends_with('…') || said.contains("[masked]"), "{said}");
+        }
+        assert_eq!(cut("  short and plain  "), "short and plain");
     }
 
     #[test]

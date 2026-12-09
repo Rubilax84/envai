@@ -80,14 +80,14 @@ fn five_hours(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
     }
     let mut start: Option<i64> = None;
     for &minute in minutes.range(..=now).map(|(minute, _)| minute) {
-        if start.is_none_or(|start| minute >= start + FIVE_HOURS) {
+        if start.is_none_or(|start| minute >= start.saturating_add(FIVE_HOURS)) {
             start = Some(minute);
         }
     }
-    match start.filter(|start| now < start + FIVE_HOURS) {
+    match start.filter(|start| now < start.saturating_add(FIVE_HOURS)) {
         Some(start) => Window {
             used: used(minutes, start, now),
-            resets: Some(start + FIVE_HOURS),
+            resets: Some(start.saturating_add(FIVE_HOURS)),
             reached: false,
         },
         None => Window::default(),
@@ -97,22 +97,33 @@ fn five_hours(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
 fn week(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
     let Some(hit) = latest(hits, Kind::Week) else {
         return Window {
-            used: used(minutes, now - WEEK, now),
+            used: used(minutes, now.saturating_sub(WEEK), now),
             resets: None,
             reached: false,
         };
     };
-    // A week resets at the same hour every week: the one recorded, carried on.
-    let behind = (now - hit.resets).max(0);
-    let resets = hit.resets + (behind + WEEK - 1) / WEEK * WEEK;
-    let resets = if resets <= now { resets + WEEK } else { resets };
-    known(minutes, hit, resets, now)
+    known(minutes, hit, next_week(hit.resets, now), now)
+}
+
+/// A week resets at the same hour every week: the one recorded, carried on
+/// by whole weeks to the first after `now`. Worked out in `i128`, where no
+/// recorded reset can overflow it; the result lies within a week of `now`.
+fn next_week(recorded: i64, now: i64) -> i64 {
+    let (recorded, now128, week) = (i128::from(recorded), i128::from(now), i128::from(WEEK));
+    let behind = (now128 - recorded).max(0);
+    let carried = recorded + (behind + week - 1) / week * week;
+    let carried = if carried <= now128 {
+        carried + week
+    } else {
+        carried
+    };
+    i64::try_from(carried).unwrap_or(i64::MAX)
 }
 
 /// A window whose reset is known, reached while the hit that said so holds.
 fn known(minutes: &BTreeMap<i64, u64>, hit: &Hit, resets: i64, now: i64) -> Window {
     Window {
-        used: used(minutes, resets - hit.kind.length(), now),
+        used: used(minutes, resets.saturating_sub(hit.kind.length()), now),
         resets: Some(resets),
         reached: hit.reached && hit.resets > now,
     }
@@ -124,8 +135,15 @@ fn latest(hits: &[Hit], kind: Kind) -> Option<&Hit> {
         .max_by_key(|hit| hit.at)
 }
 
+/// The tokens from `from` to `to`, both kept; none when the window has not
+/// begun by `to`, as when a recorded reset lies past a window's length.
 fn used(minutes: &BTreeMap<i64, u64>, from: i64, to: i64) -> u64 {
-    minutes.range(from..=to).map(|(_, tokens)| tokens).sum()
+    if from > to {
+        return 0;
+    }
+    minutes
+        .range(from..=to)
+        .fold(0, |sum, (_, tokens)| sum.saturating_add(*tokens))
 }
 
 #[cfg(test)]
@@ -246,6 +264,39 @@ mod tests {
             limits(&spent, &[now_on_the_hour], NOW).week.resets,
             Some(NOW + WEEK)
         );
+    }
+
+    #[test]
+    fn huge_tokens_and_resets_saturate_instead_of_overflowing() {
+        let spent = minutes(&[(HOUR, u64::MAX), (2 * HOUR, u64::MAX), (3 * HOUR, 1)]);
+        assert_eq!(limits(&spent, &[], NOW).five_hours.used, u64::MAX);
+        assert_eq!(limits(&spent, &[], NOW).week.used, u64::MAX);
+        let edge = BTreeMap::from([(i64::MAX - 60, 1)]);
+        assert_eq!(five_hours(&edge, &[], i64::MAX - 1).resets, Some(i64::MAX));
+        assert_eq!(week(&edge, &[], i64::MIN).used, 0);
+        for (kind, resets) in [
+            (Kind::FiveHours, i64::MAX),
+            (Kind::Week, i64::MAX),
+            (Kind::Week, i64::MIN),
+            (Kind::Week, i64::MIN + 1),
+        ] {
+            let far = Hit {
+                kind,
+                at: NOW - HOUR,
+                resets,
+                reached: true,
+            };
+            let window = match kind {
+                Kind::FiveHours => limits(&spent, &[far], NOW).five_hours,
+                Kind::Week => limits(&spent, &[far], NOW).week,
+            };
+            let at = window.resets.unwrap();
+            match resets > NOW {
+                true => assert_eq!((at, window.used), (resets, 0), "{resets}"),
+                false => assert!(at > NOW && at <= NOW + WEEK, "{resets}: {at}"),
+            }
+        }
+        assert_eq!(next_week(NOW, i64::MAX), i64::MAX);
     }
 
     #[test]

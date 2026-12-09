@@ -83,24 +83,94 @@ const NOW_WAIT: Duration = Duration::from_secs(5);
 /// The folder as it is now: `git status --short --branch`, then `git diff
 /// --stat HEAD` where it says anything (staged and not). None outside every
 /// repository, or when git cannot tell; a part that fails is left out.
+/// Both run with every filter driver the repository names switched off,
+/// so neither its clean, smudge nor process program runs; when the drivers
+/// cannot be listed whole, git is not asked at all.
 pub fn now(folder: &Path, env: impl IntoIterator<Item = (OsString, OsString)>) -> Option<String> {
     if !in_repository(folder) {
         return None;
     }
     let env: Vec<(OsString, OsString)> = env.into_iter().collect();
+    let drivers = filter_drivers(folder, &env)?;
     let ask = |args: &[&str]| {
         let mut git = asking(folder, env.iter().cloned());
+        without_filters(&mut git, &drivers);
         git.args(args);
         let said = bounded::output(&mut git, NOW_WAIT, ANSWER_BYTES).ok()?;
         let text = String::from_utf8_lossy(&said.stdout).trim_end().to_owned();
         (said.status.success() && !text.is_empty()).then_some(text)
     };
-    let status = ask(&["status", "--short", "--branch"])?;
-    let diff = ask(&["diff", "--stat", "HEAD", "--"]);
+    let status = ask(&["status", "--short", "--branch", "--ignore-submodules=all"])?;
+    let diff = ask(&[
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--ignore-submodules=all",
+        "--stat",
+        "HEAD",
+        "--",
+    ]);
     Some(match diff {
         Some(diff) => format!("{status}\n\n{diff}"),
         None => status,
     })
+}
+
+/// What `git config --get-regexp` answers when nothing matches.
+const NOTHING_MATCHES: i32 = 1;
+
+/// The name of every `filter.<name>.*` driver the repository's settings
+/// (all their scopes) define. Reading settings runs no program. None when
+/// git cannot list them or the list may have been cut at the size cap.
+fn filter_drivers(folder: &Path, env: &[(OsString, OsString)]) -> Option<Vec<String>> {
+    let mut git = asking(folder, env.iter().cloned());
+    git.args(["config", "-z", "--name-only", "--get-regexp", r"^filter\."]);
+    let said = bounded::output(&mut git, NOW_WAIT, ANSWER_BYTES).ok()?;
+    if said.stdout.len() >= ANSWER_BYTES {
+        return None;
+    }
+    match said.status.code() {
+        Some(0) => {}
+        Some(NOTHING_MATCHES) if said.stdout.is_empty() => return Some(Vec::new()),
+        _ => return None,
+    }
+    let mut names: Vec<String> = said
+        .stdout
+        .split(|&b| b == 0)
+        .filter_map(|key| driver_of(&String::from_utf8_lossy(key)))
+        .collect();
+    names.sort();
+    names.dedup();
+    Some(names)
+}
+
+/// `filter.<name>.<variable>` to `<name>`; the name may hold dots itself.
+fn driver_of(key: &str) -> Option<String> {
+    let rest = key.strip_prefix("filter.")?;
+    let (name, _variable) = rest.rsplit_once('.')?;
+    Some(name.to_owned())
+}
+
+/// Every command of each driver set empty and none required. Passed as
+/// `GIT_CONFIG_KEY_<n>`/`GIT_CONFIG_VALUE_<n>`, not `-c`, so a name with
+/// an `=` in it cannot split into another setting.
+fn without_filters(git: &mut Command, drivers: &[String]) {
+    let settings: Vec<(String, &str)> = drivers
+        .iter()
+        .flat_map(|name| {
+            [
+                (format!("filter.{name}.clean"), ""),
+                (format!("filter.{name}.smudge"), ""),
+                (format!("filter.{name}.process"), ""),
+                (format!("filter.{name}.required"), "false"),
+            ]
+        })
+        .collect();
+    git.env("GIT_CONFIG_COUNT", settings.len().to_string());
+    for (n, (key, value)) in settings.iter().enumerate() {
+        git.env(format!("GIT_CONFIG_KEY_{n}"), key)
+            .env(format!("GIT_CONFIG_VALUE_{n}"), value);
+    }
 }
 
 fn in_repository(folder: &Path) -> bool {
@@ -114,10 +184,15 @@ fn in_repository(folder: &Path) -> bool {
 fn asking(folder: &Path, env: impl IntoIterator<Item = (OsString, OsString)>) -> Command {
     let mut git = Command::new("git");
     git.args([
+        "--no-pager",
         "-c",
         "core.fsmonitor=false",
         "-c",
         "core.hooksPath=/dev/null",
+        "-c",
+        "core.pager=cat",
+        "-c",
+        "diff.external=",
     ])
     .arg("-C")
     .arg(folder)
@@ -133,4 +208,68 @@ fn asking(folder: &Path, env: impl IntoIterator<Item = (OsString, OsString)>) ->
 /// `GIT_DIR` and its kin would turn the question to another repository.
 fn is_gits(name: &OsString) -> bool {
     name.as_encoded_bytes().starts_with(b"GIT_")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    fn repository() -> (tempfile::TempDir, Vec<(OsString, OsString)>) {
+        let dir = tempfile::tempdir().unwrap();
+        let env: Vec<(OsString, OsString)> = vec![
+            ("PATH".into(), "/usr/bin:/bin".into()),
+            ("HOME".into(), dir.path().into()),
+        ];
+        let init = asking(dir.path(), env.clone())
+            .args(["init", "-q"])
+            .output()
+            .unwrap();
+        assert!(init.status.success());
+        (dir, env)
+    }
+
+    fn config(dir: &Path, text: &str) {
+        let path = dir.join(".git/config");
+        let mut all = fs::read_to_string(&path).unwrap();
+        all.push_str(text);
+        fs::write(path, all).unwrap();
+    }
+
+    #[test]
+    fn a_driver_is_named_by_what_lies_between_filter_and_the_last_dot() {
+        assert_eq!(driver_of("filter.lfs.clean").as_deref(), Some("lfs"));
+        assert_eq!(driver_of("filter.a.b=c.process").as_deref(), Some("a.b=c"));
+        assert_eq!(driver_of("filter.clean"), None);
+        assert_eq!(driver_of("diff.x.textconv"), None);
+    }
+
+    #[test]
+    fn every_driver_is_listed_once_and_none_is_an_empty_list() {
+        let (dir, env) = repository();
+        assert_eq!(filter_drivers(dir.path(), &env), Some(Vec::new()));
+        config(
+            dir.path(),
+            "[filter \"b.x\"]\n\tclean = c\n\tsmudge = s\n[filter \"a\"]\n\tprocess = p\n",
+        );
+        assert_eq!(
+            filter_drivers(dir.path(), &env),
+            Some(vec!["a".to_owned(), "b.x".to_owned()])
+        );
+    }
+
+    #[test]
+    fn settings_git_cannot_read_or_a_list_at_the_cap_ask_nothing() {
+        let (dir, env) = repository();
+        config(dir.path(), "[filter \"a\"\n");
+        assert_eq!(filter_drivers(dir.path(), &env), None, "unreadable");
+        assert_eq!(now(dir.path(), env.clone()), None);
+
+        let (dir, env) = repository();
+        let many: String = (0..ANSWER_BYTES / 16)
+            .map(|n| format!("[filter \"driver{n:08}\"]\n\tclean = c\n"))
+            .collect();
+        config(dir.path(), &many);
+        assert_eq!(filter_drivers(dir.path(), &env), None, "cut at the cap");
+    }
 }

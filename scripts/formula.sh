@@ -1,10 +1,10 @@
 #!/bin/sh
 # Prints the Homebrew formula of a published version:
 #
-#   scripts/formula.sh 0.16.0 <sha256 of its envai-macos> >Formula/envai.rb
+#   scripts/formula.sh 0.17.0 <sha256 of its envai-macos> >Formula/envai.rb
 set -eu
 
-version=${1:?a version such as 0.16.0}
+version=${1:?a version such as 0.17.0}
 sha256=${2:?the SHA-256 of envai-macos}
 case "$version" in *[!0-9.]*) echo "'$version' is not a version" >&2 && exit 1 ;; esac
 case "$sha256" in *[!0-9a-f]*) echo "'$sha256' is not a SHA-256" >&2 && exit 1 ;; esac
