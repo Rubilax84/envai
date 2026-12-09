@@ -4,6 +4,19 @@
 
 ### Added
 
+- `envai handoff [session]` prints one masked markdown packet to go on with
+  a session: by default the newest of this folder (picked as `recall` picks
+  it), or the one named. It holds the person's last asks, why the session
+  stopped (usage limit, error, compaction, Esc) where the transcript says,
+  the files it changed, `git status` and `git diff --stat` now, its last
+  commands with their exit status, and the codeglance board where
+  codeglance is installed. It is cut at 12 KB (`--max-bytes` raises it).
+- `envai ls`, `envai status` and the dashboard show each Claude profile's
+  five-hour and weekly windows: tokens used and when each resets. They are
+  read from the profile's own transcripts: a limit Claude recorded is its
+  own word, the rest is an estimate and labelled one. No token is read.
+  What was read is kept owner-only in the cache and read on incrementally,
+  and an answer is reused for a minute.
 - `envai recall --show` takes a span (`<address>#480-489`) and the last
   entries of a transcript (`<address>#-10`). An entry or a transcript it
   cannot find is a warning on stderr; the entries that exist are printed,

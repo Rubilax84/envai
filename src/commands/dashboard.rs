@@ -12,6 +12,7 @@ use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use super::app::App;
 use super::codeglance_weeks::Weeks;
 use super::deadlines::Deadlines;
+use super::limits;
 use super::{
     InitArgs, codeglance, codeglance_newer, config, doctor, group, ide, init, login, outside,
     profile, remove, run as launch, show, update, upgrade,
@@ -48,6 +49,7 @@ pub fn run(app: &App) -> Result<()> {
     let codeglance_newer = codeglance_newer::watch(app);
     let mut installed = upgrade::this_one();
     let mut deadlines = Deadlines::start();
+    let mut limit_watch = limits::Watch::start();
     let mut terminal = ratatui::init();
     let watch = Watch {
         newer: &newer,
@@ -55,6 +57,7 @@ pub fn run(app: &App) -> Result<()> {
         weeks: &weeks,
         installed: installed.as_mut(),
         deadlines: &mut deadlines,
+        limits: &mut limit_watch,
     };
     let result = session(app, &mut terminal, &mut board, watch);
     ratatui::restore();
@@ -78,6 +81,7 @@ struct Watch<'a> {
     weeks: &'a Weeks,
     installed: Option<&'a mut Installed>,
     deadlines: &'a mut Deadlines,
+    limits: &'a mut limits::Watch,
 }
 
 impl Watch<'_> {
@@ -97,6 +101,12 @@ impl Watch<'_> {
         }
         for (home, week) in self.weeks.done() {
             seen.count(home, week);
+        }
+        if self.limits.is_due() {
+            self.limits.ask(app, profiles);
+        }
+        for (home, found) in self.limits.done() {
+            seen.measure(home, found);
         }
     }
 }

@@ -124,15 +124,33 @@ fn ends(path: &Path) -> Option<Vec<Value>> {
     file.by_ref().take(END).read_to_end(&mut bytes).ok()?;
     if long > END {
         bytes.push(b'\n');
-        file.seek(SeekFrom::Start(long - END)).ok()?;
-        file.take(END).read_to_end(&mut bytes).ok()?;
+        read_last(&mut file, long, END, &mut bytes)?;
     }
+    Some(whole_lines(&bytes))
+}
+
+/// The lines that stand whole in the last `most` bytes of a transcript,
+/// oldest first: a long one is not read from its start.
+pub(crate) fn last_lines(path: &Path, most: u64) -> Option<Vec<Value>> {
+    let mut file = File::open(path).ok()?;
+    let long = file.metadata().ok()?.len();
+    let mut bytes = Vec::new();
+    read_last(&mut file, long, most, &mut bytes)?;
+    Some(whole_lines(&bytes))
+}
+
+fn read_last(file: &mut File, long: u64, most: u64, bytes: &mut Vec<u8>) -> Option<()> {
+    file.seek(SeekFrom::Start(long.saturating_sub(most))).ok()?;
+    file.take(most).read_to_end(bytes).ok()?;
+    Some(())
+}
+
+/// A line cut where the read began is no JSON, so it is left out.
+fn whole_lines(bytes: &[u8]) -> Vec<Value> {
     let lines = bytes.split(|byte| *byte == b'\n');
-    Some(
-        lines
-            .filter_map(|line| serde_json::from_slice(line).ok())
-            .collect(),
-    )
+    lines
+        .filter_map(|line| serde_json::from_slice(line).ok())
+        .collect()
 }
 
 /// What was come upon so far. Of a title the last counts.

@@ -13,6 +13,7 @@ mod group;
 mod ide;
 mod init;
 mod install;
+mod limits;
 mod login;
 mod outside;
 mod profile;
@@ -193,6 +194,19 @@ enum Verb {
     /// the output says which, and why. Other profiles of the same account are
     /// searched with it, never another account's.
     Recall(RecallArgs),
+    /// Print one packet to go on with a session another agent left
+    ///
+    /// The session is the one named, else the newest of this folder, read
+    /// under recall's account boundary. The packet says what the person
+    /// asked last, why the session stopped (a usage limit, an error, a
+    /// compaction or Esc) when its transcript says, the files it changed,
+    /// `git status` and `git diff --stat` of the folder now, its last
+    /// commands and how each ended, and the repository's codeglance board
+    /// where codeglance is installed. All of it is masked, and cut at
+    /// --max-bytes.
+    ///
+    /// Example: envai handoff > handoff.md, then give the new agent that file.
+    Handoff(recall::HandoffArgs),
     /// Print what Tab offers; the shells ask it
     #[command(hide = true)]
     Complete {
@@ -329,6 +343,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::LsRemote { program }) => remote::run(&app, program.as_deref()),
         Some(Verb::Doctor { profile }) => doctor::run(&app, profile.as_deref()),
         Some(Verb::Recall(args)) => recall::run(&app, args),
+        Some(Verb::Handoff(args)) => recall::handoff(&app, &args),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),
         Some(Verb::Shell { shell }) => {
             let shell = Shell::parse(&shell)?;
