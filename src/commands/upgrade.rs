@@ -10,6 +10,7 @@ use super::app::App;
 use crate::core::claude::SANDBOX_VAR;
 use crate::core::installed::Installed;
 use crate::core::newest::is_silenced;
+use crate::core::own_signing::OwnSigning;
 use crate::core::release::Version;
 use crate::core::upgrade::{self as own, GitLab, Place};
 
@@ -38,7 +39,9 @@ fn bring(app: &App) -> Result<Option<(Version, PathBuf)>> {
     let program = std::env::current_exe().and_then(|program| program.canonicalize());
     let program = program.context("cannot tell where this envai is")?;
     println!("Bringing envai {newest}");
-    let program = Place::of(&program, app.home()).replace(&releases, &newest)?;
+    let signing = OwnSigning::envai();
+    let place = Place::of(&program, app.home());
+    let program = place.replace(&releases, signing.as_ref(), &newest)?;
     Ok(Some((newest, program)))
 }
 

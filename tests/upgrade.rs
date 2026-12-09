@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Result, bail};
 use envai::core::newest::Newest;
 use envai::core::os::Os;
+use envai::core::own_signing::OwnSigning;
 use envai::core::release::Version;
 use envai::core::upgrade::{OwnReleases, Place, asset, known as envai_known, sum_in, version_in};
 use sha2::{Digest, Sha256};
@@ -21,7 +22,9 @@ struct Published {
     newest: Option<&'static str>,
     body: &'static str,
     sum: String,
+    signature: Option<String>,
     asked: Cell<u32>,
+    signature_asked: Cell<u32>,
 }
 
 impl Published {
@@ -29,9 +32,18 @@ impl Published {
         Self {
             newest: Some("9.0.0"),
             body,
-            sum: hex::encode(Sha256::digest(body)),
+            sum: format!("{}  envai-macos\n", hex::encode(Sha256::digest(body))),
+            signature: None,
             asked: Cell::new(0),
+            signature_asked: Cell::new(0),
         }
+    }
+
+    /// The same, its checksum file signed by `key`.
+    fn signed_by(body: &'static str, key: &TestKey) -> Self {
+        let mut published = Self::of(body);
+        published.signature = Some(key.sign(&published.sum));
+        published
     }
 }
 
@@ -46,8 +58,13 @@ impl Newest for Published {
 }
 
 impl OwnReleases for Published {
-    fn checksum(&self, _: &Version) -> Result<String> {
+    fn checksums(&self, _: &Version) -> Result<String> {
         Ok(self.sum.clone())
+    }
+
+    fn signature(&self, _: &Version) -> Result<Option<String>> {
+        self.signature_asked.set(self.signature_asked.get() + 1);
+        Ok(self.signature.clone())
     }
 
     fn open(&self, _: &Version) -> Result<Box<dyn Read>> {
@@ -60,7 +77,74 @@ fn old(world: &World) -> PathBuf {
 }
 
 fn replaced(world: &World, published: &Published) -> Result<PathBuf> {
-    Place::File(old(world)).replace(published, &version("9.0.0"))
+    Place::File(old(world)).replace(published, None, &version("9.0.0"))
+}
+
+/// Signed from `first` on by the test key.
+fn signing(first: &str) -> OwnSigning {
+    OwnSigning {
+        key: test_key().pinned(),
+        first: version(first),
+    }
+}
+
+fn replaced_signed(world: &World, published: &Published, first: &str) -> Result<PathBuf> {
+    let signing = signing(first);
+    Place::File(old(world)).replace(published, Some(&signing), &version("9.0.0"))
+}
+
+#[test]
+fn a_signed_release_is_believed_only_with_the_maintainer_s_signature() {
+    // Signed by the pinned key: it takes the old one's place.
+    let world = World::new();
+    let file = replaced_signed(&world, &Published::signed_by(NEXT, test_key()), "9.0.0").unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap(), NEXT);
+
+    // Unsigned, signed by another key, or signed over another checksum file:
+    // nothing is installed and nothing is left behind.
+    let mut swapped = Published::signed_by(NEXT, test_key());
+    swapped.sum = format!("{}  envai-macos\n", "0".repeat(64));
+    for (published, why) in [
+        (Published::of(NEXT), "has no signature"),
+        (
+            Published::signed_by(NEXT, stranger_key()),
+            "not signed by its maintainer",
+        ),
+        (swapped, "not signed by its maintainer"),
+    ] {
+        let world = World::new();
+        let error = format!(
+            "{:#}",
+            replaced_signed(&world, &published, "9.0.0").unwrap_err()
+        );
+        assert!(error.contains(why), "{error}");
+        let kept = fs::read_to_string(world.home.join("bin/envai")).unwrap();
+        assert_eq!(kept, "the old one");
+        assert!(leftovers(&world.home.join("bin")).is_empty());
+    }
+}
+
+#[test]
+fn a_release_made_before_signing_began_is_left_to_its_checksum() {
+    let world = World::new();
+    let published = Published::of(NEXT);
+    let file = replaced_signed(&world, &published, "9.0.1").unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap(), NEXT);
+    assert_eq!(
+        published.signature_asked.get(),
+        0,
+        "no signature is fetched"
+    );
+
+    // Its checksum still has to match.
+    let mut altered = Published::of(NEXT);
+    altered.sum = "0".repeat(64);
+    let world = World::new();
+    let error = format!(
+        "{:#}",
+        replaced_signed(&world, &altered, "9.0.1").unwrap_err()
+    );
+    assert!(error.contains("checksum"), "{error}");
 }
 
 #[test]
@@ -101,7 +185,7 @@ fn a_folder_that_may_not_be_written_is_said_by_name() {
     let dir = world.home.join("bin");
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o500)).unwrap();
     let place = Place::File(dir.join("envai"));
-    let replaced = place.replace(&Published::of(NEXT), &version("9.0.0"));
+    let replaced = place.replace(&Published::of(NEXT), None, &version("9.0.0"));
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o700)).unwrap();
     let error = format!("{:#}", replaced.unwrap_err());
     assert!(error.contains(dir.to_str().unwrap()), "{error}");
@@ -124,7 +208,7 @@ fn who_put_it_here_is_told_by_where_it_is() {
     ] {
         assert_eq!(place(file), Place::File(file.into()));
     }
-    let error = Place::Cargo.replace(&Published::of(NEXT), &version("9.0.0"));
+    let error = Place::Cargo.replace(&Published::of(NEXT), None, &version("9.0.0"));
     let error = error.unwrap_err().to_string();
     assert!(
         error.contains("cargo install --locked envai@9.0.0"),
@@ -148,11 +232,11 @@ fn homebrew_brings_what_it_put_here() {
     let world = World::new();
     let brew = "#!/bin/sh\necho \"$* $HOMEBREW_NO_AUTOREMOVE\" >> \"$0.asked\"\n";
     let place = brewed(&world, brew, NEXT);
-    let program = place.replace(&Published::of(""), &version("9.0.0"));
+    let program = place.replace(&Published::of(""), None, &version("9.0.0"));
     assert_eq!(program.unwrap(), world.home.join("brew/bin/envai"));
     let asked = fs::read_to_string(world.home.join("brew/bin/brew.asked")).unwrap();
     assert_eq!(asked, "update --quiet 1\nupgrade rubilax84/tap/envai 1\n");
-    let error = place.replace(&Published::of(""), &version("9.1.0"));
+    let error = place.replace(&Published::of(""), None, &version("9.1.0"));
     let error = error.unwrap_err().to_string();
     assert!(error.contains("does not have envai 9.1.0 yet"), "{error}");
     for (brew, why) in [
@@ -160,7 +244,7 @@ fn homebrew_brings_what_it_put_here() {
         ("#!/bin/sh\n[ $1 = update ]\n", "brew upgrade rubilax84"),
     ] {
         let place = brewed(&world, brew, NEXT);
-        let error = place.replace(&Published::of(""), &version("9.0.0"));
+        let error = place.replace(&Published::of(""), None, &version("9.0.0"));
         let error = error.unwrap_err().to_string();
         assert!(error.contains(why), "{error}");
     }

@@ -74,7 +74,8 @@ Tags `v*` are protected: only a maintainer can push one. CI then runs
 `upload` (refuses a tag that differs from `Cargo.toml`'s version, checks
 the SHA-256) and `publish`, which makes the GitLab release with
 `envai-macos`, `envai-linux-x64` and `envai-linux-arm64`, each with its
-`.sha256`. Wait until the pipeline is green.
+`.sha256`, and a link to each `.sha256.asc` that `scripts/sign-release.sh`
+uploads later. Wait until the pipeline is green.
 
 The macOS binary links Core ML and Metal from the macOS SDK, which GitLab's
 Linux runner does not have, so it is built on a Mac from the tagged commit
@@ -85,6 +86,50 @@ release's envai-macos link points:
 scripts/build-release.sh
 scripts/publish-macos.sh vX.Y.Z
 ```
+
+Then, at once, the signatures. `envai upgrade` refuses a release it expects
+signed until they are there (see "The signing key" below):
+
+```bash
+ENVAI_SIGNING_KEY=<fingerprint> scripts/sign-release.sh vX.Y.Z
+```
+
+It downloads each published program and its `.sha256`, checks one against
+the other (and the Mac one against `target/dist`), signs each `.sha256`
+with the release key and uploads the signature beside it as `.sha256.asc`,
+where the release's links already point.
+
+## The signing key
+
+`envai upgrade` believes a downloaded program by its checksum, and the
+checksum by the maintainer's signature over its file: a checksum fetched
+from the same place as the program says only that the download is whole.
+The public key is kept in envai itself, pinned by its fingerprint, as
+Anthropic's is for Claude Code. Until a key is pinned,
+`OwnSigning::envai()` in `src/core/own_signing.rs` is `None` and a release
+is checked by its checksum alone. Releases older than the first signed one
+are always left to their checksum.
+
+Making the key, once, on the maintainer's Mac (the secret key never goes
+into the repository, CI or a project variable):
+
+1. `brew install gnupg`.
+2. `gpg --quick-generate-key "envai release signing" ed25519 sign never`,
+   with a passphrase. The primary key itself signs (no signing subkey):
+   envai checks the signature against the primary key.
+3. Keep a copy of the secret key off this Mac, in a password manager or on
+   an offline drive: `gpg --armor --export-secret-keys <fingerprint>`.
+   Without it no later release can be signed, and every envai that pins
+   the key refuses releases signed by any other.
+4. `gpg --armor --export <fingerprint> >keys/envai-release.asc`.
+5. In `src/core/own_signing.rs`, `envai()` returns
+   `Some(Self { key: ReleaseKey::pinned(include_str!("../../keys/envai-release.asc").into(), "<FINGERPRINT>".into()), first: "X.Y.Z".parse().expect("a version") })`,
+   where `X.Y.Z` is the release that first ships the key: it and every
+   later one are signed. Commit both with that release.
+
+From then on every release runs `scripts/sign-release.sh` (step 4). A lost
+or exposed key is replaced only by a release, signed by the old key while
+it is still trusted, that pins the new one.
 
 ## 5. crates.io
 
@@ -121,6 +166,8 @@ Commit as `chore: the Homebrew formula of X.Y.Z` and push.
 - `cargo search envai` shows the new version.
 - `envai upgrade` on a Mac with the previous version moves to it, and so
   does `brew upgrade envai`.
+- Each `envai-*.sha256.asc` is on the release page, and
+  `gpg --verify envai-macos.sha256.asc envai-macos.sha256` holds.
 
 ## Traps
 

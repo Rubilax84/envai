@@ -31,6 +31,7 @@ pub mod newest;
 pub mod npm;
 pub mod os;
 pub mod outside_live;
+pub mod own_signing;
 pub mod paths;
 pub mod platform;
 pub mod profile;

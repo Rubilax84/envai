@@ -13,6 +13,7 @@ use super::install::sha256_of;
 use super::net;
 use super::newest::{Known, Newest, version_said};
 use super::os::Os;
+use super::own_signing::OwnSigning;
 use super::paths::Paths;
 use super::release::Version;
 
@@ -23,7 +24,11 @@ const MOST: u64 = 200 * 1024 * 1024;
 
 /// Where envai comes from.
 pub trait OwnReleases: Newest {
-    fn checksum(&self, version: &Version) -> Result<String>;
+    /// The checksum file of this computer's build, as published.
+    fn checksums(&self, version: &Version) -> Result<String>;
+    /// The maintainer's armored, detached signature over that file, if the
+    /// release has one.
+    fn signature(&self, version: &Version) -> Result<Option<String>>;
     fn open(&self, version: &Version) -> Result<Box<dyn Read>>;
 }
 
@@ -56,10 +61,18 @@ impl Newest for GitLab {
 }
 
 impl OwnReleases for GitLab {
-    fn checksum(&self, version: &Version) -> Result<String> {
+    fn checksums(&self, version: &Version) -> Result<String> {
         let file = own_asset()?;
-        let address = format!("{RELEASES}/v{version}/downloads/{file}.sha256");
-        sum_in(&net::text(&self.agent, &address)?)
+        net::text(
+            &self.agent,
+            &format!("{RELEASES}/v{version}/downloads/{file}.sha256"),
+        )
+    }
+
+    fn signature(&self, version: &Version) -> Result<Option<String>> {
+        let file = own_asset()?;
+        let address = format!("{RELEASES}/v{version}/downloads/{file}.sha256.asc");
+        net::text_if_there(&self.agent, &address)
     }
 
     fn open(&self, version: &Version) -> Result<Box<dyn Read>> {
@@ -127,11 +140,18 @@ impl Place {
         }
     }
 
-    /// Puts the newer one in, and says what to start from now on.
-    pub fn replace(&self, releases: &dyn OwnReleases, version: &Version) -> Result<PathBuf> {
+    /// Puts the newer one in, and says what to start from now on. A file is
+    /// believed only by its checksum and, where `signing` covers the version,
+    /// the signature over it; Homebrew checks its own.
+    pub fn replace(
+        &self,
+        releases: &dyn OwnReleases,
+        signing: Option<&OwnSigning>,
+        version: &Version,
+    ) -> Result<PathBuf> {
         match self {
             Self::File(file) => {
-                replace_file(file, releases, version)?;
+                replace_file(file, releases, signing, version)?;
                 Ok(file.clone())
             }
             Self::Brew { prefix } => {
@@ -163,8 +183,13 @@ fn brew_upgrade(brew: &Path) -> Result<()> {
 }
 
 /// The rename takes one step, even while the program is running.
-fn replace_file(file: &Path, releases: &dyn OwnReleases, version: &Version) -> Result<()> {
-    let sum = releases.checksum(version)?;
+fn replace_file(
+    file: &Path,
+    releases: &dyn OwnReleases,
+    signing: Option<&OwnSigning>,
+    version: &Version,
+) -> Result<()> {
+    let sum = vouched_sum(releases, signing, version)?;
     let next = temp_sibling(file);
     let placed = fetch(&next, releases, version)
         .and_then(|()| check(&next, &sum, version))
@@ -175,6 +200,19 @@ fn replace_file(file: &Path, releases: &dyn OwnReleases, version: &Version) -> R
         let _ = fs::remove_file(&next);
     }
     placed
+}
+
+/// The checksum of `version`'s build, once its file is believed.
+fn vouched_sum(
+    releases: &dyn OwnReleases,
+    signing: Option<&OwnSigning>,
+    version: &Version,
+) -> Result<String> {
+    let checksums = releases.checksums(version)?;
+    if let Some(signing) = signing {
+        signing.vouch(version, &checksums, || releases.signature(version))?;
+    }
+    sum_in(&checksums)
 }
 
 fn fetch(to: &Path, releases: &dyn OwnReleases, version: &Version) -> Result<()> {

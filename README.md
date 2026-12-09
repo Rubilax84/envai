@@ -567,7 +567,7 @@ profile gets no files.
   envai is made. `ENVAI_NO_UPDATE_CHECK=1` keeps it from asking either.
   Typing `claude` never asks. One upgraded while the dashboard runs, in another terminal or by
   Homebrew, is named in its header, and `e` restarts the dashboard as it. `envai upgrade` puts a file in only if it matches the published
-  checksum and starts; Homebrew's own is left to `brew upgrade`. A list that a
+  checksum (and, from the first signed release on, the maintainer's signature over it) and starts; Homebrew's own is left to `brew upgrade`. A list that a
   newer envai wrote is refused, never read in part.
 - **A repository cannot plant one.** The list is kept outside the folders. A
   cloned project that ships its own `.envai` is not in it, so none of it runs.
