@@ -52,6 +52,21 @@ pub fn own_dir(path: &Path, user: u32) -> Result<()> {
     }
 }
 
+/// A lock file, opened to be locked: only its owner may open it. One made
+/// wider by an older envai is narrowed, not only a new one made narrow.
+pub fn lock_file(path: &Path) -> io::Result<fs::File> {
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .mode(PRIVATE_FILE)
+        .open(path)?;
+    if file.metadata()?.mode() & 0o077 != 0 {
+        file.set_permissions(fs::Permissions::from_mode(PRIVATE_FILE))?;
+    }
+    Ok(file)
+}
+
 /// Writes through a temporary file, so a reader never sees half of it.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     write_with_mode(path, bytes, PRIVATE_FILE)

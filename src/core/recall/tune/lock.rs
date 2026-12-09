@@ -2,14 +2,14 @@
 //! scratch folders and race it for the model it installs. The lock is the
 //! kernel's (`flock`), so a run that dies, however it dies, releases it.
 
-use std::fs::{File, OpenOptions, TryLockError};
-use std::os::unix::fs::OpenOptionsExt;
+use std::fs::{File, TryLockError};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 
+use crate::core::fsutil::lock_file;
+
 const LOCK_FILE: &str = "lock";
-const OWNER_ONLY: u32 = 0o600;
 
 /// Held for as long as the value lives.
 pub struct RunLock {
@@ -31,13 +31,7 @@ impl RunLock {
     /// The lock, or `None` when another run holds it.
     pub fn try_take(dir: &Path) -> Result<Option<Self>> {
         let path = dir.join(LOCK_FILE);
-        let file = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .mode(OWNER_ONLY)
-            .open(&path)
-            .with_context(|| format!("opening {}", path.display()))?;
+        let file = lock_file(&path).with_context(|| format!("opening {}", path.display()))?;
         match file.try_lock() {
             Ok(()) => Ok(Some(Self { _file: file })),
             Err(TryLockError::WouldBlock) => Ok(None),
@@ -98,6 +92,18 @@ mod tests {
             .unwrap()
             .permissions()
             .mode();
-        assert_eq!(mode & 0o777, OWNER_ONLY);
+        assert_eq!(mode & 0o777, crate::core::fsutil::PRIVATE_FILE);
+    }
+
+    #[test]
+    fn a_lock_file_made_wider_before_is_narrowed() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(LOCK_FILE);
+        std::fs::write(&path, "").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let _lock = RunLock::take(dir.path()).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, crate::core::fsutil::PRIVATE_FILE);
     }
 }

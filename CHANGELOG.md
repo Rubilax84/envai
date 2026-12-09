@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `envai upgrade` can believe a release's checksum only with the
+  maintainer's signature over it: each `.sha256` may carry a detached
+  OpenPGP signature (`.sha256.asc`) by a release key pinned in envai, checked
+  the way Claude Code's manifests are. From the first signed release on, a
+  missing or wrong signature installs nothing; older releases stay checked
+  by their checksum. No key is pinned yet: `RELEASING.md` says how to make
+  and keep one, and `scripts/sign-release.sh` signs a release.
+
+### Fixed
+
+- `envai recall --event` reads only the transcripts of the profile the hook
+  runs under (`CLAUDE_CONFIG_DIR`, else `~/.claude`), compared by real path.
+  Before, an event could name a transcript of any other known profile.
+- `envai config args`, the settings listing and `--json` output mask what
+  looks like a secret in the arguments, with the masking `envai recall`
+  uses. Claude is still started with the arguments as set.
+- The lock files (`nests.lock`, the `--tune` lock) are created 0600, and one
+  an older envai left wider is narrowed when it is next opened.
+
 ## 0.16.0 - 2026-12-09
 
 ### Added

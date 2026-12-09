@@ -460,7 +460,9 @@ transcripts are not to be grepped. After a compaction the same
 look things up in it, so the two never come together. The first prompt
 after a compaction gets the closest earlier entries back, and a subagent
 starts with the entries closest to its task. Any failure says nothing and
-exits 0.
+exits 0. A hook reads only the transcripts of the profile it runs under (the
+one `CLAUDE_CONFIG_DIR` names, else `~/.claude`), compared by their real
+paths: an event naming another profile's transcript gets nothing.
 
 ## The base
 
@@ -502,7 +504,10 @@ The `usual` channel follows the `claude` you have without envai. Lists are comma
 separated: `envai config allow-edit ~/work/api,~/work/web`. In the dashboard `f`
 gives folders without typing, `g` makes groups of them, `w` names the sites and
 `m` the MCP servers. `envai config` names the variables and hides their
-values; `envai config env` tells them.
+values; `envai config env` tells them. Arguments are shown with what looks
+like a secret masked (`--password,[masked]`), the same masking `envai recall`
+uses, wherever they are shown, `envai status --json` included; Claude is
+still started with them as set.
 
 `allow-edit` and `allow-read` are for every session of the profile. A group is
 for the sessions in it:
@@ -565,7 +570,7 @@ profile gets no files.
   envai is made. `ENVAI_NO_UPDATE_CHECK=1` keeps it from asking either.
   Typing `claude` never asks. One upgraded while the dashboard runs, in another terminal or by
   Homebrew, is named in its header, and `e` restarts the dashboard as it. `envai upgrade` puts a file in only if it matches the published
-  checksum and starts; Homebrew's own is left to `brew upgrade`. A list that a
+  checksum (and, from the first signed release on, the maintainer's signature over it) and starts; Homebrew's own is left to `brew upgrade`. A list that a
   newer envai wrote is refused, never read in part.
 - **A repository cannot plant one.** The list is kept outside the folders. A
   cloned project that ships its own `.envai` is not in it, so none of it runs.

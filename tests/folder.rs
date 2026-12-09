@@ -8,7 +8,7 @@ use envai::core::agent::AgentKind;
 use envai::core::config::{Key, NestConfig};
 use envai::core::doctor::{Examined, Finding, Verdict, examine};
 use envai::core::fsutil::{expand_home, pasteable, tilde};
-use envai::core::fsutil::{own_dir, private_dir};
+use envai::core::fsutil::{lock_file, own_dir, private_dir};
 use envai::core::nest::{Nest, checked_root};
 use envai::core::os::Os;
 use envai::core::registry::{Record, Registry, RegistryStore};
@@ -212,6 +212,66 @@ fn every_setting_reads_back_as_it_was_set() {
         config.set(key, raw, &world.home).unwrap();
         assert_eq!(config.get(key, &world.home), shown);
     }
+}
+
+#[test]
+fn the_secrets_of_the_arguments_are_never_shown_but_kept() {
+    let home = Path::new("/nowhere");
+    let random = concat!("Q7f", "Kp2Lm9Xw4Rt8Vb3Nc6Hy1Jd5Gs0Za");
+    let mut config = NestConfig::default();
+    let raw = format!("--model,opus,--password,hunter2,--api-key={random},--verbose");
+    config.set(Key::Args, &raw, home).unwrap();
+    let masked = "--model,opus,--password,[masked],--api-key=[masked],--verbose";
+    // Asked by name, in the settings, and to a script: masked, the rest as set.
+    assert_eq!(config.get(Key::Args, home), masked);
+    assert_eq!(config.shown(Key::Args, home), masked);
+    let for_script = config.without_values();
+    assert_eq!(for_script.args.join(","), masked);
+    // What Claude is started with is what was set.
+    assert_eq!(config.args.join(","), raw);
+    assert_eq!(for_script.env, config.env);
+
+    // An argument with a tab in it blurs where one ends: every one is hidden.
+    config.args = vec!["--x".into(), "a\tb".into()];
+    assert_eq!(config.get(Key::Args, home), "hidden,hidden");
+    assert_eq!(config.without_values().args, ["hidden", "hidden"]);
+
+    config.args = Vec::new();
+    assert_eq!(config.get(Key::Args, home), "none");
+    assert!(config.without_values().args.is_empty());
+}
+
+#[test]
+fn the_lock_of_the_list_is_the_owner_s_alone_even_one_made_wider_before() {
+    let world = World::new();
+    let store = RegistryStore::new(world.paths.registry_file());
+    let lock = world.paths.registry_file().with_file_name("nests.lock");
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+
+    store.update(|_| Ok(())).unwrap();
+    assert_eq!(mode(&lock), 0o600, "a new one");
+
+    fs::set_permissions(&lock, fs::Permissions::from_mode(0o644)).unwrap();
+    store.update(|_| Ok(())).unwrap();
+    assert_eq!(mode(&lock), 0o600, "one an older envai made");
+}
+
+#[test]
+fn a_lock_file_is_made_private_and_keeps_what_it_holds() {
+    let world = World::new();
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    let new = world.home.join("new.lock");
+    drop(lock_file(&new).unwrap());
+    assert_eq!(mode(&new), 0o600);
+
+    for before in [0o644, 0o640, 0o600] {
+        let old = world.write("old.lock", "kept");
+        fs::set_permissions(&old, fs::Permissions::from_mode(before)).unwrap();
+        drop(lock_file(&old).unwrap());
+        assert_eq!(mode(&old), 0o600, "{before:o}");
+        assert_eq!(fs::read_to_string(&old).unwrap(), "kept");
+    }
+    assert!(lock_file(&world.home.join("gone/x.lock")).is_err());
 }
 
 #[test]

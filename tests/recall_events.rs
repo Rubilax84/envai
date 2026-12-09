@@ -417,6 +417,70 @@ fn event_rejects_outside_transcript_bad_json_and_unknown_event() {
 }
 
 #[test]
+fn event_reads_only_the_transcripts_of_the_profile_the_hook_runs_under() {
+    let world = World::new();
+    let app = world.root();
+    let slug = talks::slug(&app);
+    let entries = [user_entry("2026-12-03T10:00:00Z", "hello")];
+    let usual = write_transcript(&world, ".claude", &slug, "0a0a0a0a.jsonl", &entries);
+    let other = write_transcript(&world, ".claude-other", &slug, "0b0b0b0b.jsonl", &entries);
+    // A link under the usual profile to the other's transcript is the other's.
+    #[cfg(unix)]
+    let linked = {
+        let linked = world
+            .home
+            .join(format!(".claude/projects/{slug}/0c0c0c0c.jsonl"));
+        std::os::unix::fs::symlink(&other, &linked).unwrap();
+        linked
+    };
+    let compact = |path: &Path| {
+        json!({"hook_event_name": "SessionStart", "source": "compact",
+            "session_id": "s", "transcript_path": path})
+        .to_string()
+    };
+    let under = |config_dir: Option<&str>, path: &Path| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_envai"));
+        cmd.args(["recall", "--event"])
+            .current_dir(&app)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .envs([
+                ("SHELL", "/bin/zsh"),
+                ("HOME", world.home.to_str().unwrap()),
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        if let Some(dir) = config_dir {
+            cmd.env("CLAUDE_CONFIG_DIR", world.home.join(dir));
+        }
+        let mut child = cmd.spawn().unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(compact(path).as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success());
+        !out.stdout.is_empty()
+    };
+
+    assert!(under(None, &usual));
+    assert!(!under(None, &other), "another profile's transcript");
+    assert!(under(Some(".claude-other"), &other));
+    assert!(
+        !under(Some(".claude-other"), &usual),
+        "the usual profile's transcript"
+    );
+    #[cfg(unix)]
+    assert!(
+        !under(None, &linked),
+        "a link to another profile's transcript"
+    );
+}
+
+#[test]
 fn recall_help_hides_event_and_never_mentions_hook() {
     let world = World::new();
     let out = run_envai(&world, &world.root(), &["recall", "--help"], None);

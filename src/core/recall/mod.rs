@@ -44,7 +44,7 @@ pub use cache::Cache;
 pub use claude_scope::transcripts_in_scope;
 pub use codex_scope::{codex_homes_in_scope, rollouts_in_scope};
 pub use format::Format;
-pub use scope::{Address, TranscriptRef, caller_profile_of, claude_profile_homes, scoped_profiles};
+pub use scope::{Address, TranscriptRef, caller_profile_of, scoped_profiles};
 pub use search::{
     DEFAULT_BUDGET, DEFAULT_LIMIT, Hit, Passage, RECENT_ALWAYS, Reranker, SearchOptions,
     SearchOutcome, Texts, search,

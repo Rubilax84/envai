@@ -79,7 +79,9 @@ publish:
   image: registry.gitlab.com/gitlab-org/cli:v1.124.0
   needs: [upload]
   # envai-macos is built and uploaded from a Mac (scripts/publish-macos.sh),
-  # since it links Core ML; the link below points at that upload.
+  # since it links Core ML; the link below points at that upload. The
+  # signatures (.sha256.asc) are made and uploaded from the same Mac
+  # (scripts/sign-release.sh), where the release key is.
   # The note goes through a file: GitLab puts what is under `release:` into a
   # shell line as it stands, and would run whatever the note has in backticks.
   script:
@@ -98,6 +100,10 @@ publish:
           url: $PACKAGE/envai-macos.sha256
           filepath: /envai-macos.sha256
           link_type: package
+        - name: envai-macos.sha256.asc
+          url: $PACKAGE/envai-macos.sha256.asc
+          filepath: /envai-macos.sha256.asc
+          link_type: package
         - name: envai-linux-x64
           url: $PACKAGE/envai-linux-x64
           filepath: /envai-linux-x64
@@ -106,6 +112,10 @@ publish:
           url: $PACKAGE/envai-linux-x64.sha256
           filepath: /envai-linux-x64.sha256
           link_type: package
+        - name: envai-linux-x64.sha256.asc
+          url: $PACKAGE/envai-linux-x64.sha256.asc
+          filepath: /envai-linux-x64.sha256.asc
+          link_type: package
         - name: envai-linux-arm64
           url: $PACKAGE/envai-linux-arm64
           filepath: /envai-linux-arm64
@@ -113,4 +123,8 @@ publish:
         - name: envai-linux-arm64.sha256
           url: $PACKAGE/envai-linux-arm64.sha256
           filepath: /envai-linux-arm64.sha256
+          link_type: package
+        - name: envai-linux-arm64.sha256.asc
+          url: $PACKAGE/envai-linux-arm64.sha256.asc
+          filepath: /envai-linux-arm64.sha256.asc
           link_type: package
