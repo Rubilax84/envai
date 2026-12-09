@@ -21,6 +21,29 @@
 
 ### Fixed
 
+- `envai recall` masks the rest of a line once a secret's name stands on it,
+  whatever stands between: emphasis (`**Password:** x`, `_Password_: x`), a
+  code span, brackets, an XML tag, punctuation or blanks inside the value
+  (`DB_PASSWORD=Winter)2024`, `password: Winter 2024`), plurals and numbered
+  names (`passwords:`, `password1:`), names with a space (`api key:`,
+  `private key:`, `ssh key:`, `seed phrase:`, `recovery codes:`), `mnemonic:`,
+  a bare `bearer x` or `Authorization: x`, and the next line when the name ends
+  its own, past blank lines and a list item's mark. Kept are a code reference
+  after the name (`process.env.X`, a type, a call), a declaration
+  (`type Token = ...`), a name inside a string that closes, and a name inside
+  a longer word (`passport`, `tokenizer`). Also masked: the password of
+  `curl -u user:password` and `--user`, and a long flag's whole argument up to
+  a blank. More prose and code is masked than before; caches built before are
+  rebuilt.
+- A compaction summary left for a session that never took it expires after
+  three days, and the version sweep deletes the folder of summaries.
+- A pre-release ending in `rc10` is newer than one ending in `rc2`.
+- A private folder that already existed with wider permissions is narrowed to
+  its owner; a link in its place is left alone. A symlinked `subagents`
+  folder is not followed when transcripts are listed.
+- A home under a temporary folder (`/tmp`, `/private/var/folders`) keeps its
+  sessions and stays writable for the agents confined there; the test suite
+  passes with `CARGO_TARGET_DIR` under such a folder.
 - `envai recall` masks any value after a secret's name, with or without
   blanks around the `:` or `=`, unless it is plainly not a secret: code (a
   path of names, or a call, index or generic), a type word, a template, a

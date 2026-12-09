@@ -13,12 +13,21 @@ pub const PRIVATE_DIR: u32 = 0o700;
 pub const PRIVATE_FILE: u32 = 0o600;
 
 /// A directory only its owner can enter: it holds sessions and credentials.
+/// One made earlier with a wider mode is narrowed; a symlink is left as it
+/// is, its folder is somebody's own choice.
 pub fn private_dir(path: &Path) -> Result<()> {
     fs::DirBuilder::new()
         .recursive(true)
         .mode(PRIVATE_DIR)
         .create(path)
-        .with_context(|| format!("cannot create {}", path.display()))
+        .with_context(|| format!("cannot create {}", path.display()))?;
+    let found =
+        fs::symlink_metadata(path).with_context(|| format!("cannot read {}", path.display()))?;
+    if found.is_dir() && found.mode() & 0o077 != 0 {
+        fs::set_permissions(path, fs::Permissions::from_mode(PRIVATE_DIR))
+            .with_context(|| format!("cannot make {} private", path.display()))?;
+    }
+    Ok(())
 }
 
 /// The same in a place anyone may write to, where somebody could have made

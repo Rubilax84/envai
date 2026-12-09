@@ -113,13 +113,6 @@ impl Quote {
         pos.min(limit)
     }
 
-    /// What this quote, opening at `pos`, holds, up to its closing quote or
-    /// the line's end.
-    pub(super) fn content(self, text: &str, pos: usize) -> &str {
-        let start = pos + self.len();
-        &text[start..self.value_end(text.as_bytes(), start)]
-    }
-
     /// The value this quote opens at `pos`, its quotes kept and what they
     /// hold masked, written after the text from `from`; none when the value
     /// is empty.
@@ -127,18 +120,11 @@ impl Quote {
         mask_rest(text, from, self, pos + self.len())
     }
 
-    /// The value this quote opens at `pos`, its quotes and what they hold
-    /// kept as written, after the text from `from`.
-    pub(super) fn keep(self, text: &str, from: usize, pos: usize) -> Found {
-        let bytes = text.as_bytes();
-        let end = self.value_end(bytes, pos + self.len());
-        let next = end
-            + if self.closes_at(bytes, end) {
-                self.len()
-            } else {
-                0
-            };
-        Some((text[from..next].to_owned(), next))
+    /// Where this quote closes on the line, from `start`: none when the
+    /// line or `limit` comes first.
+    pub(super) fn line_close(self, bytes: &[u8], start: usize, limit: usize) -> Option<usize> {
+        let end = self.scan(bytes, start, false, limit);
+        (end < limit && self.closes_at(bytes, end)).then_some(end)
     }
 }
 

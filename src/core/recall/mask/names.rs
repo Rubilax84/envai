@@ -1,22 +1,28 @@
-//! Whether a key's name says its value is a secret, judged by its last
-//! word. `password`, `secret`, `token` and the like end a secret's name
-//! however it is joined (`dbpassword`, `authToken`); `key`, `auth`, `pwd`
-//! and `pass` only after `_`, `-` or a capital (`api_key`, `X-Api-Key`,
-//! `apiKey`, `DB_PASS`), since alone they are ordinary (`key: value` in
-//! prose, the shell's `PWD`, `bypass`); `pass` is one alone as well
-//! (`pass: x`). A name that only starts with one stays
-//! (`password_field`, `token_count = 3`): it names something about the
-//! secret, not the secret.
+//! Whether a name says its value is a secret, judged by its last word, and
+//! where such a name stands in text (`name_at`).
 //!
-//! A name in another language ends with one of a few words of its own
-//! (`Passwort`, `senha`, `contraseña`, `пароль`).
+//! `password`, `secret`, `token` and the like end a secret's name however
+//! it is joined (`dbpassword`, `authToken`); `key`, `auth`, `pwd` and
+//! `pass` only after `_`, `-` or a capital (`api_key`, `X-Api-Key`,
+//! `apiKey`, `DB_PASS`), since inside a word they are ordinary (`monkey`,
+//! `bypass`); `pass`, `pwd` and `auth` are one alone as well (`pass: x`).
+//! A name that only starts with one stays (`password_field`, `token_count =
+//! 3`): it names something about the secret, not the secret. A name in
+//! another language ends with one of a few words of its own (`Passwort`,
+//! `senha`, `contraseña`, `пароль`). `key` after a word that a key is named
+//! by (`TOKEN_KEY`, `sort_key`, `primaryKey`) is the name of a field.
 //!
-//! `key` after a word that a key is named by (`TOKEN_KEY`, `sort_key`,
-//! `primaryKey`) is the name of a field, not a secret.
+//! In text a name stands as a word of its own (`passport`, `tokenizer`,
+//! `secretary` hold none): emphasis or a number around it (`_Password_`,
+//! `password1`) is no part of it, and two words may name one secret
+//! (`api key`, `private key`, `session id`, `seed phrase`).
+
+use super::{is_token_char, scan_capped, skip_blanks};
 
 /// End a secret's name however they are joined to what comes before.
 const SECRET_WORDS: &[&str] = &[
     "password",
+    "passwords",
     "passwd",
     "passphrase",
     "secret",
@@ -26,6 +32,10 @@ const SECRET_WORDS: &[&str] = &[
     "apikey",
     "accesskey",
     "privatekey",
+    "bearer",
+    "authorization",
+    "cookie",
+    "mnemonic",
     // Rails' secret: its last word is `base`, and `openssl rand -hex 32`
     // makes it the 64 hex digits the backstop takes for a SHA-256.
     "secret_key_base",
@@ -33,6 +43,10 @@ const SECRET_WORDS: &[&str] = &[
     "passwort",
     "senha",
 ];
+
+/// End a secret's name once `_` and `-` are taken out of it: `session_id`,
+/// `seed-phrase`, `recoveryCodes`.
+const JOINED_WORDS: &[&str] = &["sessionid", "seedphrase", "recoverycode", "recoverycodes"];
 
 /// End a secret's name in another alphabet, in any case: `пароль:`,
 /// `Пароль`, `contraseña`.
@@ -42,7 +56,24 @@ const OTHER_ALPHABET_WORDS: &[&str] = &["пароль", "contraseña"];
 const COMPOUND_WORDS: &[&str] = &["key", "auth", "pwd", "pass"];
 
 /// Name a secret alone, in any case, as well as at a name's end.
-const WHOLE_NAMES: &[&str] = &["pass"];
+const WHOLE_NAMES: &[&str] = &["pass", "pwd", "auth"];
+
+/// Ordinary words of prose and code as well (`tests pass`, `the auth
+/// flow`, `cookie consent`): as a name's last word they name a secret only
+/// as a label, a colon or `=` after them.
+const LABEL_ONLY: &[&str] = &["pass", "pwd", "auth", "cookie"];
+
+/// Two words that name one secret, in any case, blanks between them.
+const PHRASES: &[(&str, &str)] = &[
+    ("api", "key"),
+    ("access", "key"),
+    ("private", "key"),
+    ("ssh", "key"),
+    ("session", "id"),
+    ("seed", "phrase"),
+    ("recovery", "code"),
+    ("recovery", "codes"),
+];
 
 const KEY: &str = "key";
 
@@ -63,13 +94,86 @@ const FIELD_KEY_WORDS: &[&str] = &[
     "partition",
 ];
 
+/// The first byte of every full-width form, its colon `：` among them.
+const FULL_WIDTH_LEAD: u8 = 0xEF;
+
+/// The shell's working folders, written as the shell writes them: no
+/// password.
+const SHELL_FOLDERS: &[&str] = &["PWD", "OLDPWD"];
+
+/// A secret's name found in text.
+pub(super) struct Name {
+    /// Where it ends: past the second word of a phrase.
+    pub(super) end: usize,
+    /// Its last word is one of `LABEL_ONLY`.
+    pub(super) label_only: bool,
+}
+
+/// The secret's name that starts at `pos`; none when the word there names
+/// none or runs past `MAX_NAME_LEN`.
+pub(super) fn name_at(text: &str, pos: usize) -> Option<Name> {
+    let end = scan_key_name(text, pos)?;
+    if SHELL_FOLDERS.contains(&&text[pos..end]) {
+        return None;
+    }
+    let word = core(&text[pos..end]);
+    if names_secret(word) {
+        let label_only = LABEL_ONLY.iter().any(|w| last_word_is(word, w));
+        return Some(Name { end, label_only });
+    }
+    let end = phrase_end(text, word, end)?;
+    Some(Name {
+        end,
+        label_only: false,
+    })
+}
+
+/// The end of a key's name from `pos`: token characters and letters of
+/// other alphabets (`пароль`), bounded as every name is. The lead byte of
+/// the full-width forms ends it: `password：x` is a key and its value.
+fn scan_key_name(text: &str, pos: usize) -> Option<usize> {
+    let end = scan_capped(text, pos, |b| {
+        is_token_char(b) || (!b.is_ascii() && b != FULL_WIDTH_LEAD)
+    })?;
+    (end > pos).then_some(end)
+}
+
+/// A word without the emphasis, the dashes and the number around it:
+/// `_Password_`, `--token`, `password1`, `password_2`.
+pub(super) fn core(word: &str) -> &str {
+    word.trim_start_matches(['_', '-'])
+        .trim_end_matches(|c: char| c.is_ascii_digit() || c == '_' || c == '-')
+}
+
+/// Whether `name`'s last word is `word`, in any case: all of it, or after a
+/// `_`, a `-` or a capital.
+fn last_word_is(name: &str, word: &str) -> bool {
+    name.eq_ignore_ascii_case(word) || ends_with_word(name, &name.to_ascii_lowercase(), word)
+}
+
+/// Past the second word of a phrase whose first word is `first`, which
+/// ends at `end`: blanks, then a word of its own.
+fn phrase_end(text: &str, first: &str, end: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let second_start = skip_blanks(bytes, end);
+    let second_end = scan_capped(text, second_start, |b| b.is_ascii_alphabetic())?;
+    let second = &text[second_start..second_end];
+    let whole = bytes.get(second_end).is_none_or(|&b| !is_token_char(b));
+    let joined = PHRASES
+        .iter()
+        .any(|(one, two)| first.eq_ignore_ascii_case(one) && second.eq_ignore_ascii_case(two));
+    (second_start > end && whole && joined).then_some(second_end)
+}
+
 /// Whether a key's last word says its value is a secret.
 pub(super) fn names_secret(name: &str) -> bool {
     if name.is_empty() {
         return false;
     }
     let lower = name.to_ascii_lowercase();
+    let joined: String = lower.chars().filter(|c| !matches!(c, '_' | '-')).collect();
     if SECRET_WORDS.iter().any(|word| lower.ends_with(word))
+        || JOINED_WORDS.iter().any(|word| joined.ends_with(word))
         || WHOLE_NAMES.contains(&lower.as_str())
     {
         return true;

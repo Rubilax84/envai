@@ -54,9 +54,11 @@ impl Drop for World {
 
 impl World {
     /// The world lies in Cargo's folder for test files, never in the
-    /// system's temporary folder: `/tmp` and `TMPDIR` are places nobody is
-    /// at work in (`sessions::passing_places`), and a `TMPDIR` under
-    /// `/tmp` would hide every session a test starts.
+    /// system's temporary folder itself: `/tmp` and `TMPDIR` are places
+    /// nobody is at work in (`sessions::passing_places`). Cargo's folder
+    /// may lie under `/tmp` all the same, even under Claude's own place
+    /// there: a home in a passing place is still where people work, and
+    /// the walls shut what is beside it, not it.
     pub fn new() -> Self {
         let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
         let home = dir.path().canonicalize().unwrap().join("home");

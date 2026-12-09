@@ -59,7 +59,8 @@ pub(crate) fn project_files(project: &Path, include_subagents: bool) -> Vec<(Pat
             }
         } else if include_subagents && kind.is_dir() {
             let subagents = path.join("subagents");
-            if let Ok(subs) = fs::read_dir(subagents) {
+            let real_dir = fs::symlink_metadata(&subagents).is_ok_and(|found| found.is_dir());
+            if let Some(subs) = real_dir.then(|| fs::read_dir(subagents).ok()).flatten() {
                 for sub in subs.flatten() {
                     if sub.file_type().is_ok_and(|k| k.is_file())
                         && let Some(item) = jsonl_entry(&sub.path(), true)
@@ -200,4 +201,50 @@ fn kept_under(folder: &Path, project: &str) -> bool {
     let name = slug(folder);
     const LONGEST: usize = 200;
     name == project || (name.len() > LONGEST && project.starts_with(&name[..LONGEST]))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::os::unix::fs::symlink;
+
+    use super::*;
+
+    #[test]
+    fn a_symlinked_subagents_folder_is_not_followed() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join("project");
+        let elsewhere = dir.path().join("elsewhere");
+        for folder in [
+            project.join("one/subagents"),
+            project.join("two"),
+            elsewhere.clone(),
+        ] {
+            fs::create_dir_all(folder).unwrap();
+        }
+        for file in [
+            project.join("one.jsonl"),
+            project.join("one/subagents/agent-a.jsonl"),
+            elsewhere.join("agent-b.jsonl"),
+        ] {
+            fs::write(file, "{}\n").unwrap();
+        }
+        symlink(&elsewhere, project.join("two/subagents")).unwrap();
+        let mut found: Vec<_> = project_files(&project, true)
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect();
+        found.sort();
+        assert_eq!(
+            found,
+            [
+                project.join("one/subagents/agent-a.jsonl"),
+                project.join("one.jsonl")
+            ]
+        );
+        let alone: Vec<_> = project_files(&project, false)
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect();
+        assert_eq!(alone, [project.join("one.jsonl")]);
+    }
 }

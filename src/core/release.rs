@@ -32,18 +32,49 @@ impl Version {
     fn pre_release(&self) -> Option<&str> {
         self.0.split_once('-').map(|(_, suffix)| suffix)
     }
+
+    /// The pre-release in runs of digits and of the rest: `rc10` is `rc`
+    /// and 10.
+    fn pre_release_parts(&self) -> Option<Vec<Part<'_>>> {
+        let suffix = self.pre_release()?;
+        let bytes = suffix.as_bytes();
+        let mut parts = Vec::new();
+        let mut start = 0;
+        for end in 1..=bytes.len() {
+            let digit = bytes[start].is_ascii_digit();
+            if bytes.get(end).is_none_or(|b| b.is_ascii_digit() != digit) {
+                parts.push(Part::of(&suffix[start..end], digit));
+                start = end;
+            }
+        }
+        Some(parts)
+    }
 }
 
-/// 2.1.99 comes before 2.1.100, and 0.16.0-rc1 before 0.16.0.
+/// A run of a pre-release: a number compares as one, `rc2` before `rc10`,
+/// and before letters, as SemVer orders them.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Part<'a> {
+    Number(u64),
+    Text(&'a str),
+}
+
+impl<'a> Part<'a> {
+    fn of(run: &'a str, digits: bool) -> Self {
+        let number = digits.then(|| run.parse().ok()).flatten();
+        number.map_or(Self::Text(run), Self::Number)
+    }
+}
+
+/// 2.1.99 comes before 2.1.100, 0.16.0-rc1 before 0.16.0, and
+/// 0.16.0-rc2 before 0.16.0-rc10.
 impl Ord for Version {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        let rank = |v: &Self| {
-            (
-                v.numbers(),
-                v.pre_release().is_none(),
-                v.pre_release().map(str::to_owned),
-            )
-        };
+        fn rank(v: &Version) -> (Vec<u64>, bool, Option<Vec<Part<'_>>>, &str) {
+            let parts = v.pre_release_parts();
+            // The text last, as equality has it: `rc01` is not `rc1`.
+            (v.numbers(), parts.is_none(), parts, v.0.as_str())
+        }
         rank(self).cmp(&rank(other))
     }
 }
@@ -271,9 +302,23 @@ mod tests {
             ("0.16.0-rc1", "0.16.0-rc2"),
             ("0.15.2", "0.16.0-rc1"),
             ("0.16.0", "0.16.1-rc1"),
+            ("0.16.0-rc2", "0.16.0-rc10"),
+            ("0.16.0-rc9", "0.16.0-rc10"),
+            ("0.16.0-rc10", "0.16.0"),
+            ("0.16.0-beta", "0.16.0-rc"),
+            ("0.16.0-beta-2", "0.16.0-beta-10"),
+            ("0.16.0-1", "0.16.0-rc1"),
+            ("0.16.0-rc1", "0.16.0-rc1a"),
+            ("0.16.0-rc99999999999999999999", "0.16.0-rcx"),
+            ("0.16.0-rc01", "0.16.0-rc1"),
         ] {
             assert!(v(older) < v(newer), "{older} < {newer}");
+            assert!(v(newer) > v(older), "{newer} > {older}");
         }
         assert_eq!(v("0.16.0").cmp(&v("0.16.0")), std::cmp::Ordering::Equal);
+        assert_eq!(
+            v("0.16.0-rc10").cmp(&v("0.16.0-rc10")),
+            std::cmp::Ordering::Equal
+        );
     }
 }

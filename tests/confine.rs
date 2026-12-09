@@ -2,6 +2,7 @@ mod support;
 
 use std::fs;
 use std::os::unix::fs::symlink;
+use std::path::Path;
 
 use envai::core::config::NestConfig;
 use envai::core::confine::{keep_notes, passing, tighten, walls};
@@ -138,7 +139,10 @@ fn opened_in(world: &World, read: &[&str], edit: &[&str], place: &str) -> Opened
     let under = |list: &Value| -> Vec<String> {
         let prefix = format!("{}/", world.home.display());
         let all = list.as_array().unwrap().iter();
-        let names = all.map(|item| item.as_str().unwrap().replace(&prefix, ""));
+        let in_home = all
+            .map(|item| item.as_str().unwrap())
+            .filter(|item| item.contains(&prefix));
+        let names = in_home.map(|item| item.replace(&prefix, ""));
         let foreign = ["/**/", ".config", "/.git/", "/.claude/", "/.envai"];
         let ours = names.filter(|name| name.contains(place));
         ours.filter(|name| !foreign.iter().any(|part| name.contains(part)))
@@ -533,13 +537,19 @@ fn what_other_sessions_write_in_passing_is_shut() {
         let walls = walls(&nest, &NestConfig::default(), &world.paths_of(os));
         let files = &walls["sandbox"]["filesystem"];
         let has = |list: &str, path: &str| files[list].as_array().unwrap().contains(&json!(path));
+        let denied = files["denyWrite"].as_array().unwrap();
+        let shuts_home = denied
+            .iter()
+            .any(|item| world.home.starts_with(item.as_str().unwrap()));
+        assert!(!shuts_home, "{os:?}");
         for name in ["claude".to_owned(), format!("claude-{user}")] {
             for dir in named {
                 let place = format!("{dir}/{name}");
-                assert!(
-                    has("denyRead", &place) && has("denyWrite", &place),
-                    "{os:?} {place}"
-                );
+                // A test's home under Claude's own: what is beside it is shut.
+                let real = Path::new(&place).canonicalize();
+                let holds_home = real.is_ok_and(|real| world.home.starts_with(real));
+                assert!(has("denyRead", &place), "{os:?} {place}");
+                assert_eq!(has("denyWrite", &place), !holds_home, "{os:?} {place}");
             }
             for dir in unnamed {
                 let place = format!("{dir}/{name}");

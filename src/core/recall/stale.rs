@@ -1,6 +1,7 @@
-//! Caches recall no longer reads and must not keep. Term bags and passage
-//! vectors built under an older `MASK_VERSION` may hold what that mask let
-//! through, so the first run under a newer one deletes them; a tuned model's
+//! Caches recall no longer reads and must not keep. Term bags, passage
+//! vectors and waiting compaction summaries made under an older
+//! `MASK_VERSION` may hold what that mask let through, so the first run
+//! under a newer one deletes them; a tuned model's
 //! vectors go when the model itself is pruned. Nothing here follows a link:
 //! one found where a cache folder should be is removed, never entered.
 
@@ -12,6 +13,7 @@ use anyhow::{Context, Result};
 
 use super::active_model::TUNED_PREFIX;
 use super::cache::is_outdated_file;
+use super::handoff::DIR_NAME as HANDOFF_DIR;
 use super::mask::MASK_VERSION;
 use super::model;
 use super::vectors::VECTORS_DIR;
@@ -21,8 +23,8 @@ use crate::core::paths::Paths;
 /// In the recall cache folder: the mask version its caches were last swept for.
 const SWEPT: &str = "mask-version";
 
-/// Once per mask version: deletes the term caches and the passage vectors
-/// made under an older one. Later calls read one small file. The mark is
+/// Once per mask version: deletes the term caches, the passage vectors and
+/// the waiting summaries made under an older one. Later calls read one small file. The mark is
 /// written only once everything is gone, so a failed sweep is tried again.
 /// Only older is ever deleted, and a mark is never lowered: an older envai
 /// run after a newer one (a release beside a build of the next) sweeps
@@ -39,6 +41,7 @@ pub fn forget_older_masks(paths: &Paths) -> Result<()> {
             remove(&item.path())?;
         }
     }
+    remove(&cache_dir.join(HANDOFF_DIR))?;
     forget_vectors(paths, |_, mask| mask >= MASK_VERSION)?;
     private_dir(&cache_dir)?;
     write_atomic(&mark, MASK_VERSION.to_string().as_bytes())

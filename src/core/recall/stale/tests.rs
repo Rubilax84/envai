@@ -50,9 +50,13 @@ fn a_new_mask_version_deletes_older_term_bags_and_vectors_once() {
     let old = vector_dir(&place, &format!("{MODEL_ID}-m{}", MASK_VERSION - 1));
     let current = vector_dir(&place, &format!("{MODEL_ID}-m{MASK_VERSION}"));
     let odd = vector_dir(&place, "no-version-here");
+    let summary = cache_dir.join(HANDOFF_DIR).join("s.txt");
+    fs::create_dir_all(summary.parent().unwrap()).unwrap();
+    fs::write(&summary, "a summary with a leak").unwrap();
 
     forget_older_masks(&place.paths).unwrap();
     assert!(!old_bags.exists() && !old.exists() && !odd.exists());
+    assert!(!summary.parent().unwrap().exists(), "waiting summaries");
     assert!(current_bags.exists() && other.exists() && current.exists());
     let mark = fs::read_to_string(cache_dir.join(SWEPT)).unwrap();
     assert_eq!(mark, MASK_VERSION.to_string());

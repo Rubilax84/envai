@@ -9,26 +9,18 @@
 //! secret does, and that starts at the home, the current or the parent
 //! folder, or at the root with an extension on its last part.
 //!
-//! An unquoted value written with blanks around its separator is masked
-//! unless it only says where the secret comes from (`source`).
-//!
-//! A quoted value with blanks around its separator is masked unless it
-//! reads as a sentence (`looks_like_prose`), the text a translation file or
-//! a form holds under a secret's name (`"forgotPassword": "Forgot
-//! password?"`, `password: 'Password is required'`): two words or more,
-//! the first capitalised and one after it not (`"Correct Horse Battery
-//! Staple"` is a passphrase), letters only (an apostrophe or a hyphen
-//! inside a word, punctuation after it), no digit. A single word is not judged a
-//! sentence (`"password": "Password"` is masked): one word is what a
-//! password is, and a label lost costs less than a password shown. A quoted
-//! placeholder is never masked (`is_placeholder`): `"<token>"`,
-//! `"{{ secret }}"`, `"%PASSWORD%"`, `"********"`.
+//! A placeholder stands for a secret and names it (`is_placeholder`):
+//! `<token>`, `<your-password>`, `%PASSWORD%`, `********`; what brackets
+//! hold that names nothing may be the secret itself (`<Winter2024>`).
+
+use super::names::names_secret;
+use super::source::is_placeholder_word;
 
 /// Values that are never a secret, in any case.
 const LITERALS: &[&str] = &["true", "false", "null", "none", "nil", "undefined"];
 
 /// How a placeholder opens, and how it closes.
-const PLACEHOLDERS: &[(&str, &str)] = &[("<", ">"), ("{{", "}}"), ("%", "%")];
+const PLACEHOLDERS: &[(&str, &str)] = &[("<", ">"), ("%", "%")];
 
 /// Where a relative path starts.
 const RELATIVE_STARTS: &[&str] = &["~/", "./", "../"];
@@ -38,15 +30,25 @@ pub(super) fn is_kept(value: &str) -> bool {
     LITERALS.iter().any(|word| value.eq_ignore_ascii_case(word)) || is_file_path(value)
 }
 
-/// A quoted value that only stands for one (see the module's text).
+/// A value that only stands for one (see the module's text).
 pub(super) fn is_placeholder(content: &str) -> bool {
     let stars = !content.is_empty() && content.bytes().all(|b| b == b'*');
     stars
         || PLACEHOLDERS.iter().any(|(open, close)| {
-            content.len() > open.len() + close.len()
-                && content.starts_with(open)
-                && content.ends_with(close)
+            let inside = content
+                .strip_prefix(open)
+                .and_then(|rest| rest.strip_suffix(close))
+                .filter(|inside| !inside.is_empty());
+            inside.is_some_and(names_one)
         })
+}
+
+/// What a placeholder holds: a secret's name, or a sample's words for one.
+fn names_one(inside: &str) -> bool {
+    let inside = inside.trim();
+    names_secret(inside)
+        || is_placeholder_word(inside)
+        || inside.split([' ', '-', '_']).any(names_secret)
 }
 
 /// Plain parts from the home, the current or the parent folder, or from
@@ -71,27 +73,3 @@ fn is_file_path(value: &str) -> bool {
         && extension
             .is_some_and(|ext| !ext.is_empty() && ext.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
-
-/// Whether a quoted value reads as a sentence rather than a password (see
-/// the module's text).
-pub(super) fn looks_like_prose(value: &str) -> bool {
-    let mut words = value.split(' ');
-    let first_capital = words
-        .next()
-        .and_then(|word| word.chars().next())
-        .is_some_and(char::is_uppercase);
-    first_capital
-        && value.split(' ').all(is_prose_word)
-        && words.any(|word| word.chars().next().is_some_and(char::is_lowercase))
-}
-
-/// Letters, an apostrophe or a hyphen inside, punctuation after.
-fn is_prose_word(word: &str) -> bool {
-    let word = word.trim_end_matches(PROSE_PUNCTUATION);
-    word.chars().next().is_some_and(char::is_alphabetic)
-        && word
-            .chars()
-            .all(|c| c.is_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-'))
-}
-
-const PROSE_PUNCTUATION: &[char] = &[',', '.', '?', '!', ':', ';', '\u{2026}'];
