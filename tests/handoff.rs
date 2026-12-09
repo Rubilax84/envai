@@ -373,3 +373,61 @@ fn a_codex_rollout_is_handed_on_with_its_own_stop_and_no_claude_summary() {
     assert!(text.contains("the person stopped it (Esc)"), "{text}");
     assert!(!text.contains("a Claude summary"), "{text}");
 }
+
+/// Commits everything in `app` with a throwaway author.
+fn commit_all(app: &Path, message: &str) {
+    let who = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+    git(app, &[&who[..], &["add", "."]].concat());
+    git(app, &[&who[..], &["commit", "-qm", message]].concat());
+}
+
+#[test]
+fn the_repositorys_filters_diff_and_pager_programs_do_not_run() {
+    let f = fixture();
+    fs::write(f.app.join("notes.md"), "a\n").unwrap();
+    fs::write(f.app.join("t.txt"), "a\n").unwrap();
+    commit_all(&f.app, "more");
+    let marks = f.world.home.join("marks");
+    fs::create_dir_all(&marks).unwrap();
+    let program = f.world.home.join("program");
+    fs::write(
+        &program,
+        format!("#!/bin/sh\ntouch {}/\"$1\"\ncat\n", marks.display()),
+    )
+    .unwrap();
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    let run_as = |kind: &str| format!("{} {kind}", program.display());
+    for (key, kind) in [
+        ("filter.evil.clean", "clean"),
+        ("filter.evil.smudge", "smudge"),
+        ("filter.odd.name.process", "process"),
+        ("diff.tc.textconv", "textconv"),
+        ("diff.external", "external"),
+        ("core.pager", "pager"),
+        ("pager.status", "pager-status"),
+    ] {
+        git(&f.app, &["config", key, &run_as(kind)]);
+    }
+    fs::write(
+        f.app.join(".gitattributes"),
+        "*.rs filter=evil\n*.md filter=odd.name\n*.txt diff=tc\n",
+    )
+    .unwrap();
+    for name in ["src/lib.rs", "notes.md", "t.txt"] {
+        fs::write(f.app.join(name), "c\n").unwrap();
+    }
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[]));
+    let ran: Vec<_> = fs::read_dir(&marks)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert!(ran.is_empty(), "{ran:?}");
+    assert!(
+        text.contains("## The folder now\n\n```text\n## main\n"),
+        "{text}"
+    );
+    for name in ["src/lib.rs", "notes.md", "t.txt"] {
+        assert!(text.contains(&format!(" M {name}")), "{text}");
+    }
+    assert!(text.contains("3 files changed"), "{text}");
+}

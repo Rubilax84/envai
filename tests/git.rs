@@ -125,14 +125,15 @@ fn a_git_that_does_not_answer_in_time_is_none() {
     assert!(started.elapsed() < std::time::Duration::from_secs(30));
 }
 
-/// A `git` that answers `status` and `diff` as `status` and `diff` say.
+/// A `git` that answers `status` and `diff` as `status` and `diff` say,
+/// and lists no filter driver.
 fn answering(
     dir: &Path,
     status: &str,
     diff: &str,
 ) -> (std::path::PathBuf, Vec<(OsString, OsString)>) {
     let body = format!(
-        "for a; do case $a in status) {status}; exit;; diff) {diff}; exit;; esac; done\nexit 9"
+        "for a; do case $a in config) exit 1;; status) {status}; exit;; diff) {diff}; exit;; esac; done\nexit 9"
     );
     scripted_git(dir, &body)
 }
