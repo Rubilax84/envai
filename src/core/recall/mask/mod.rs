@@ -23,6 +23,7 @@ mod headers;
 mod line;
 mod names;
 mod next_line;
+mod pairs;
 mod pem;
 mod prefixes;
 mod quote;
@@ -38,7 +39,7 @@ mod value;
 pub const MASKED: &str = "[masked]";
 /// Bump on any change to what is masked: caches built under an older
 /// version are deleted (`stale`), since they may hold what it let through.
-pub const MASK_VERSION: u32 = 8;
+pub const MASK_VERSION: u32 = 9;
 
 /// A token body shorter than this is left alone: too short to be a secret
 /// and too likely to be an ordinary word.
