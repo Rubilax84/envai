@@ -1,15 +1,21 @@
 //! Compaction summary handed from `PostCompact` to the first
 //! `UserPromptSubmit` after it. Masked before writing and stored owner-only
-//! in envai's recall cache folder.
+//! in envai's recall cache folder. One no prompt took within `MAX_AGE` is
+//! deleted, its session left; a new mask version deletes them all
+//! (`stale`).
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use super::mask::mask;
 use crate::core::fsutil;
 
-const DIR_NAME: &str = "handoff";
+pub(super) const DIR_NAME: &str = "handoff";
+
+/// How long a summary waits for the next prompt of its session.
+const MAX_AGE: Duration = Duration::from_secs(3 * 24 * 60 * 60);
 
 pub struct SummaryHandoff {
     dir: PathBuf,
@@ -41,6 +47,7 @@ impl SummaryHandoff {
     /// planted symlink) is removed first; an empty summary leaves none.
     pub fn put(&self, summary: &str) {
         let _ = fs::remove_file(&self.file);
+        forget_expired(&self.dir, SystemTime::now());
         let masked = mask(summary);
         if masked.trim().is_empty() || fsutil::private_dir(&self.dir).is_err() {
             return;
@@ -58,6 +65,10 @@ impl SummaryHandoff {
     /// blank one is removed). The caller [`Self::clear`]s it once used, so a
     /// failed use leaves it for the next prompt.
     pub fn waiting(&self) -> Option<String> {
+        if expired(&self.file, SystemTime::now()) {
+            self.clear();
+            return None;
+        }
         let summary = fs::read_to_string(&self.file).ok()?;
         if summary.trim().is_empty() {
             self.clear();
@@ -68,6 +79,26 @@ impl SummaryHandoff {
 
     pub fn clear(&self) {
         let _ = fs::remove_file(&self.file);
+    }
+}
+
+/// Whether `path`, not followed if a link, was written longer than
+/// `MAX_AGE` before `now`.
+fn expired(path: &Path, now: SystemTime) -> bool {
+    let written = fs::symlink_metadata(path).and_then(|found| found.modified());
+    written.is_ok_and(|at| now.duration_since(at).is_ok_and(|age| age > MAX_AGE))
+}
+
+/// Deletes the summaries in `dir` that waited longer than `MAX_AGE`; a link
+/// where the folder should be is not entered.
+fn forget_expired(dir: &Path, now: SystemTime) {
+    if !fs::symlink_metadata(dir).is_ok_and(|found| found.is_dir()) {
+        return;
+    }
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        if expired(&entry.path(), now) {
+            let _ = fs::remove_file(entry.path());
+        }
     }
 }
 
@@ -136,6 +167,52 @@ mod tests {
         escaped.put("summary");
         assert!(escaped.path().starts_with(dir.path().join(DIR_NAME)));
         assert!(!dir.path().parent().unwrap().join("out.txt").exists());
+    }
+
+    /// Written `days` ago.
+    fn aged(path: &Path, days: u64) {
+        let file = fs::File::options().write(true).open(path).unwrap();
+        let ago = Duration::from_secs(days * 24 * 60 * 60);
+        file.set_modified(SystemTime::now() - ago).unwrap();
+    }
+
+    #[test]
+    fn a_summary_left_longer_than_its_time_is_not_handed_on_and_is_deleted() {
+        let (dir, handoff) = handoff();
+        handoff.put("summary");
+        aged(handoff.path(), 2);
+        assert_eq!(
+            handoff.waiting().as_deref(),
+            Some("summary"),
+            "within its time"
+        );
+        aged(handoff.path(), 4);
+        assert_eq!(handoff.waiting(), None);
+        assert!(!handoff.path().exists());
+
+        let left = SummaryHandoff::at(dir.path(), "left").unwrap();
+        let recent = SummaryHandoff::at(dir.path(), "recent").unwrap();
+        left.put("left behind");
+        recent.put("recent");
+        aged(left.path(), 4);
+        aged(recent.path(), 1);
+        handoff.put("next");
+        assert!(!left.path().exists(), "another session's, too old");
+        assert!(recent.path().exists() && handoff.path().exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_old_link_in_place_of_the_folder_is_not_entered() {
+        let (dir, handoff) = handoff();
+        let elsewhere = dir.path().join("elsewhere");
+        fs::create_dir(&elsewhere).unwrap();
+        let theirs = elsewhere.join("theirs.txt");
+        fs::write(&theirs, "theirs").unwrap();
+        aged(&theirs, 9);
+        std::os::unix::fs::symlink(&elsewhere, &handoff.dir).unwrap();
+        forget_expired(&handoff.dir, SystemTime::now());
+        assert!(theirs.exists());
     }
 
     #[cfg(unix)]
