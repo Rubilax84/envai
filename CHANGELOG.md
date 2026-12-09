@@ -46,6 +46,10 @@
 - `envai recall` drops a `<local-command-stderr>` block from a user turn, as
   it drops `<local-command-stdout>`: what a slash command printed to stderr
   is no longer kept.
+- `envai recall` masks a quoted name's value in a block
+  (`variable "db_password" { default = "x" }`, also with `default` on the next
+  line) and past a line break before its separator (`{"password"` then
+  `: "x"}`). A block member other than `default` or `value` stays readable.
 
 - `envai recall` masks the rest of a line once a secret's name stands on it,
   whatever stands between: emphasis (`**Password:** x`, `_Password_: x`), a

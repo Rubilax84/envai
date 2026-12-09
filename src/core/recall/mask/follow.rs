@@ -2,7 +2,9 @@
 //! the marks around a label (`**Password:**`, `_Password_:`, `` `password`:
 //! ``, `[password]:`, `<Password>`, `"api_key":`), a separator (`=`, `:`,
 //! `：`, `:=`, `=>`, a table's `|`, a comparison, `||`, `??`) or a word of
-//! prose (`is`, `was`, `are`), and blanks. None of them is needed: what
+//! prose (`is`, `was`, `are`), and blanks; after a quoted name, a line
+//! break before its separator (`{"password"` then `: "x"}`) and a block's
+//! value member (`variable "db_password" { default = "x" }`). None of them is needed: what
 //! comes after the name is the value whatever stands there. The rest is
 //! where the value starts, and whether a label's colon or `=` said so.
 //!
@@ -32,6 +34,10 @@ const SCHEMES: &[&str] = &["basic", "bearer", "token"];
 
 /// Emphasis around a label: `**Password:**`, `_Password_`, `~~x~~`.
 const EMPHASIS: &[u8] = b"*_~";
+
+/// The members of a block that hold a quoted name's value: Terraform's
+/// `variable "db_password" { default = "x" }`.
+const BLOCK_VALUES: &[&str] = &["default", "value"];
 
 /// After a name, glued to it, what reads it further as code.
 const READ_ON: &[&[u8]] = &[b"::", b"?.", b"->"];
@@ -79,6 +85,11 @@ pub(super) fn follow(
         let glued = pos > 0 && !matches!(bytes[pos - 1], b' ' | b'\t');
         if b == b' ' || b == b'\t' {
             pos += 1;
+        } else if let Some(len) = line_break(bytes, pos).filter(|_| quoted && !joined) {
+            // A quoted name's separator may start the next line.
+            pos += len;
+        } else if let Some(len) = block_value(bytes, pos).filter(|_| quoted && !joined) {
+            pos += len;
         } else if let Some(q) = inside.filter(|q| glued && !joined && q.closes_at(bytes, pos)) {
             pos += q.len();
             inside = None;
@@ -142,6 +153,27 @@ fn reads_on(bytes: &[u8], end: usize) -> bool {
         Some(b'/') => next.is_some_and(|b| !b.is_ascii_whitespace()),
         _ => READ_ON.iter().any(|joint| bytes[end..].starts_with(joint)),
     }
+}
+
+/// The length of the line break at `pos`, if one is there.
+fn line_break(bytes: &[u8], pos: usize) -> Option<usize> {
+    match bytes.get(pos..) {
+        Some([b'\n', ..]) => Some(1),
+        Some([b'\r', b'\n', ..]) => Some(2),
+        _ => None,
+    }
+}
+
+/// Past a block's opening brace and the member that holds its value
+/// (`{ default`, `{` then `value` on the next line); its `=` is a label's,
+/// and a longer word (`defaults`) stops the separators there.
+fn block_value(bytes: &[u8], pos: usize) -> Option<usize> {
+    if bytes.get(pos) != Some(&b'{') {
+        return None;
+    }
+    let mut at = skip_blanks(bytes, pos + 1);
+    at = skip_blanks(bytes, at + line_break(bytes, at).unwrap_or(0));
+    word_len(bytes, at, BLOCK_VALUES).map(|len| at + len - pos)
 }
 
 /// Whether the emphasis at `pos` closes a label (`**Password:** x`): a

@@ -329,7 +329,9 @@ of `mysql -pX`, `sshpass -p`, `redis-cli -a`, `openssl -k`, `docker login -p`
 or `az login -p` within the same command, the column under a secret's header
 in a markdown table or a CSV, and, once a secret's name stands on a line, the
 rest of that line whatever marks, quotes or punctuation come between, or the
-next line when the name ends its own; kept is only a rest that is plainly
+next line when the name ends its own; a quoted name's value in a block
+(`variable "db_password" { default = "x" }`) or after a separator on the next
+line (`{"password"` then `: "x"}`) too; kept is only a rest that is plainly
 code, such as `process.env.X`, a type or a call), then a backstop that masks
 any word that reads as random. It weighs each two neighbouring characters: a
 turn between letters and digits, a capital inside a word, a two-letter word

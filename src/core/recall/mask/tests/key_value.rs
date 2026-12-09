@@ -256,3 +256,57 @@ fn a_key_in_another_alphabet_names_a_secret_by_its_word() {
     let long_word = format!("{}пароль: abc12345", "а".repeat(30));
     assert_eq!(mask(&long_word), long_word, "a name past the cap is no key");
 }
+
+#[test]
+fn a_quoted_name_s_value_in_a_block_or_past_a_line_break_is_masked() {
+    let cases = [
+        (
+            r#"variable "db_password" { default = "hunter2" }"#,
+            r#"variable "db_password" { default = "[masked]" }"#,
+        ),
+        (
+            "variable \"db_password\" {\n  default = \"hunter2\"\n}",
+            "variable \"db_password\" {\n  default = \"[masked]\"\n}",
+        ),
+        (
+            r#"output "api_token" { value="hunter2" }"#,
+            r#"output "api_token" { value="[masked]" }"#,
+        ),
+        (
+            "{\"password\"\n: \"hunter2\"}",
+            "{\"password\"\n: \"[masked]\"}",
+        ),
+        (
+            "{\"password\"\r\n  : \"hunter2\"}",
+            "{\"password\"\r\n  : \"[masked]\"}",
+        ),
+        (
+            "variable \"db_password\" { \n  default = \"hunter2\"\n}",
+            "variable \"db_password\" { \n  default = \"[masked]\"\n}",
+        ),
+        // Only a separator crosses the line: its value is the next line's.
+        ("\"password\":\n\n- hunter2", "\"password\":\n\n- [masked]"),
+        // A block after a separator, or after a bare name, is the value.
+        (
+            "\"password\" = { default = x }",
+            "\"password\" = [masked] }",
+        ),
+        ("password { default = x }", "password [masked] }"),
+    ];
+    for (text, masked) in cases {
+        assert_eq!(mask(text), masked, "{text:?}");
+    }
+    let kept = [
+        r#"variable "db_password" { type = string }"#,
+        r#"variable "db_password" { default = var.fallback }"#,
+        r#"variable "db_password" { defaults = "x" }"#,
+        r#"variable "db_password" { description = "x" }"#,
+        r#"settings.get("password", default=fallback)"#,
+        "{\"password\"\n}",
+        "grep \"password\"\nnext line",
+        "[\"password\",\n\"other\"]",
+    ];
+    for text in kept {
+        assert_eq!(mask(text), text);
+    }
+}
