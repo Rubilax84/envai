@@ -6,8 +6,8 @@
 //! `shell_view` shows a call's command, and what it printed is dropped.
 
 use std::fs::File;
-use std::io::{BufRead, BufReader, Read};
-use std::path::{Path, PathBuf};
+use std::io::{BufRead, BufReader};
+use std::path::Path;
 
 use serde_json::Value;
 
@@ -18,8 +18,6 @@ use super::noise::{is_recall, replace_tag_blocks, strip_tags};
 use super::shell_view;
 
 const COMPACT_SUMMARY_KEY: &str = "isCompactSummary";
-const CWD_KEY: &str = "cwd";
-const CWD_SCAN_BYTES: u64 = 64 * 1024;
 const INJECTED_TAGS: &[&str] = &[
     "system-reminder",
     "local-command-caveat",
@@ -27,6 +25,7 @@ const INJECTED_TAGS: &[&str] = &[
     "command-message",
     "command-args",
     "local-command-stdout",
+    "local-command-stderr",
     "task-notification",
     "bash-stdout",
     "bash-stderr",
@@ -52,16 +51,6 @@ pub fn read(path: &Path) -> std::io::Result<Vec<Entry>> {
         }
     }
     Ok(reader.log.finish())
-}
-
-/// The folder the transcript at `path` ran in: the first `cwd` a line within
-/// its first `CWD_SCAN_BYTES` records, so a long first message costs no more.
-pub fn recorded_cwd(path: &Path) -> Option<PathBuf> {
-    let head = BufReader::new(File::open(path).ok()?).take(CWD_SCAN_BYTES);
-    head.split(b'\n')
-        .map_while(Result::ok)
-        .filter_map(|line| serde_json::from_slice::<Value>(&line).ok())
-        .find_map(|event| event[CWD_KEY].as_str().map(PathBuf::from))
 }
 
 #[derive(Default)]
@@ -161,35 +150,6 @@ mod tests {
             "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": output}]}
         });
         entries_from_str(&format!("{call}\n{result}"))
-    }
-
-    #[test]
-    fn the_recorded_cwd_is_the_first_one_within_the_scanned_head() {
-        let dir = tempfile::tempdir().unwrap();
-        let file = |name: &str, body: String| {
-            let path = dir.path().join(name);
-            std::fs::write(&path, body).unwrap();
-            path
-        };
-        let summary = r#"{"type":"summary","summary":"x"}"#;
-        let line = |cwd: &str| format!(r#"{{"type":"user","cwd":"{cwd}"}}"#);
-        let found = file(
-            "a.jsonl",
-            format!(
-                "{summary}\nnot json\n{}\n{}\n",
-                line("/w/app"),
-                line("/w/b")
-            ),
-        );
-        assert_eq!(recorded_cwd(&found), Some(PathBuf::from("/w/app")));
-        let pad = "x".repeat(CWD_SCAN_BYTES as usize);
-        let late = file(
-            "b.jsonl",
-            format!("{{\"pad\":\"{pad}\"}}\n{}\n", line("/w/app")),
-        );
-        assert_eq!(recorded_cwd(&late), None, "past the head is not read");
-        assert_eq!(recorded_cwd(&file("c.jsonl", format!("{summary}\n"))), None);
-        assert_eq!(recorded_cwd(&dir.path().join("missing.jsonl")), None);
     }
 
     #[test]
@@ -295,6 +255,26 @@ mod tests {
         let entries = entries_from_str(&lines.join("\n"));
         let texts: Vec<&str> = entries.iter().map(|e| e.text.as_str()).collect();
         assert_eq!(texts, ["cat .env", "mysql …", "before  after", "ls …"]);
+    }
+
+    #[test]
+    fn a_local_command_s_output_is_dropped_from_both_streams() {
+        let user = |text: &str| {
+            serde_json::json!({
+                "type": "user", "timestamp": "2026-12-03T09:21:00Z",
+                "message": {"content": text}
+            })
+            .to_string()
+        };
+        let lines = [
+            user("<local-command-stdout>DB_URL=stdout_only_token</local-command-stdout>"),
+            user("<local-command-stderr>error: hunter2 stderr_only_token</local-command-stderr>"),
+            user("kept <local-command-stderr>stderr_only_token</local-command-stderr> words"),
+            user("<local-command-stderr>stderr_only_token"),
+        ];
+        let entries = entries_from_str(&lines.join("\n"));
+        let texts: Vec<&str> = entries.iter().map(|e| e.text.as_str()).collect();
+        assert_eq!(texts, ["kept  words"]);
     }
 
     #[test]

@@ -1,13 +1,15 @@
 //! The searchable entry every transcript format yields, and the one way to
 //! build it. `EntryLog` keeps of a tool call only what `call_view` names and
-//! of its output only git's commit bracket, and masks every text before
-//! keeping it, so no reader can index, cache, embed or print a call's body,
-//! a tool's output or an unmasked line.
+//! of its output only git's commit bracket, read only when the call ran git
+//! to make a commit (`git_call`), and masks every text before keeping it, so
+//! no reader can index, cache, embed or print a call's body, a tool's output
+//! or an unmasked line.
 
 use std::collections::HashMap;
 
 use super::bm25::{Bag, WEIGHT_ASSISTANT, WEIGHT_TOOL_INPUT, WEIGHT_USER};
 use super::call_view::{self, CallInput};
+use super::git_call::makes_commit;
 use super::git_line::commit_marks;
 use super::mask::mask;
 
@@ -59,12 +61,12 @@ impl Entry {
     }
 }
 
-/// Collects entries in order, numbering them from 1 and pairing tool results
-/// with their calls by id.
+/// Collects entries in order, numbering them from 1 and pairing the output
+/// of a call that made a commit with that call by id.
 #[derive(Default)]
 pub(super) struct EntryLog {
     entries: Vec<Entry>,
-    calls: HashMap<String, usize>,
+    committing: HashMap<String, usize>,
 }
 
 impl EntryLog {
@@ -83,15 +85,16 @@ impl EntryLog {
             return;
         }
         let index = self.push(time, EntryKind::Tool(name.to_owned()), mask(&kept));
-        if let Some(id) = call_id {
-            self.calls.insert(id.to_owned(), index);
+        let commits = call_view::shell_command(name, input).is_some_and(|c| makes_commit(&c));
+        if let Some(id) = call_id.filter(|_| commits) {
+            self.committing.insert(id.to_owned(), index);
         }
     }
 
-    /// A tool's output: only git's commit brackets in it are kept, on its
-    /// call's entry; an output without a known call is dropped.
+    /// A tool's output: only git's commit brackets in it are kept, on the
+    /// entry of the call that made the commit; any other output is dropped.
     pub(super) fn result(&mut self, call_id: &str, raw: &str) {
-        let Some(&index) = self.calls.get(call_id) else {
+        let Some(&index) = self.committing.get(call_id) else {
             return;
         };
         let marks = commit_marks(raw);

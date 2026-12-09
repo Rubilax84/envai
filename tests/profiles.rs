@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use envai::core::agent::AgentKind;
-use envai::core::claude::{account_email, account_file, identity};
+use envai::core::claude::{account_file, account_key, identity};
 use envai::core::direnv::{self, allowance};
 use envai::core::identity::{Identity, Keychain, Login, Logins};
 use envai::core::nest::Nest;
@@ -812,18 +812,27 @@ fn a_profile_is_named_by_its_home_and_a_stranger_by_nothing() {
 }
 
 #[test]
-fn a_blank_account_email_is_unknown_and_shares_no_account() {
+fn an_account_is_its_email_in_its_organization_and_a_blank_one_is_unknown() {
     let world = World::new();
-    let email = |dir: &str, json: &str| {
+    let key = |dir: &str, json: &str| {
         world.write(&format!("{dir}/.claude.json"), json);
-        account_email(&world.home.join(dir), &world.home)
+        account_key(&world.home.join(dir), &world.home)
     };
-    let blank = |value: &str| format!(r#"{{"oauthAccount":{{"emailAddress":"{value}"}}}}"#);
-    assert_eq!(email(".claude-a", &blank("")), None);
-    assert_eq!(email(".claude-b", &blank(" ")), None);
-    assert_eq!(
-        email(".claude-c", &blank("a@b.c")).as_deref(),
-        Some("a@b.c")
-    );
-    assert_eq!(email(".claude-d", r#"{"oauthAccount":{}}"#), None);
+    let signed = |email: &str, organization: &str| {
+        format!(
+            r#"{{"oauthAccount":{{"emailAddress":"{email}","organizationUuid":"{organization}"}}}}"#
+        )
+    };
+    assert_eq!(key(".claude-a", &signed("", "org-1")), None);
+    assert_eq!(key(".claude-b", &signed(" ", "org-1")), None);
+    assert_eq!(key(".claude-c", &signed("a@b.c", "")), None);
+    assert_eq!(key(".claude-d", &signed("a@b.c", " ")), None);
+    let no_organization = r#"{"oauthAccount":{"emailAddress":"a@b.c"}}"#;
+    assert_eq!(key(".claude-e", no_organization), None);
+    assert_eq!(key(".claude-f", r#"{"oauthAccount":{}}"#), None);
+    let personal = key(".claude-g", &signed("a@b.c", "org-1"));
+    assert!(personal.is_some());
+    assert_eq!(key(".claude-h", &signed("A@B.c", "org-1")), personal);
+    assert_ne!(key(".claude-i", &signed("a@b.c", "org-2")), personal);
+    assert_ne!(key(".claude-j", &signed("x@b.c", "org-1")), personal);
 }

@@ -1,7 +1,8 @@
 //! Where the semantic rerank model lives and how `--get-model` downloads it.
 //!
-//! Uses macOS's own `curl` and `unzip`, and verifies the pinned SHA-256 with
-//! `install::sha256_of` before unpacking anything.
+//! Uses macOS's own `curl` and `unzip`, by their full paths so that no
+//! program of the same name earlier on `PATH` runs instead, and verifies the
+//! pinned SHA-256 with `install::sha256_of` before unpacking anything.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,6 +22,8 @@ const TOKENIZER_FILE: &str = "tokenizer.json";
 const STAGING: &str = ".download";
 const ZIP_FILE: &str = "model.zip";
 const UNPACKED: &str = "unpacked";
+const CURL: &str = "/usr/bin/curl";
+const UNZIP: &str = "/usr/bin/unzip";
 
 #[derive(Debug, Clone)]
 pub struct Package {
@@ -83,7 +86,7 @@ fn fetch_into(package: &Package, models_dir: &Path, staging: &Path) -> Result<()
     fs::create_dir_all(staging).with_context(|| format!("cannot create {}", staging.display()))?;
     let zip = staging.join(ZIP_FILE);
     run(
-        Command::new("curl")
+        Command::new(CURL)
             .args(["--fail", "--location", "--progress-bar", "--output"])
             .arg(&zip)
             .arg(&package.url),
@@ -98,7 +101,7 @@ fn fetch_into(package: &Package, models_dir: &Path, staging: &Path) -> Result<()
     }
     let unpacked = staging.join(UNPACKED);
     run(
-        Command::new("unzip")
+        Command::new(UNZIP)
             .arg("-q")
             .arg(&zip)
             .arg("-d")
@@ -165,6 +168,17 @@ mod tests {
             install(&pkg, &models_dir).unwrap(),
             Outcome::Present(target)
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_download_runs_the_system_s_own_curl_and_unzip() {
+        for tool in [CURL, UNZIP] {
+            assert!(
+                Path::new(tool).is_absolute() && Path::new(tool).is_file(),
+                "{tool}"
+            );
+        }
     }
 
     #[cfg(target_os = "macos")]

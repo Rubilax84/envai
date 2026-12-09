@@ -58,19 +58,6 @@ pub fn stderr_of(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
-pub fn write_account(world: &World, profile_rel: &str, email: &str) {
-    let json = json!({ "oauthAccount": { "emailAddress": email } }).to_string();
-    match profile_rel {
-        ".claude" => {
-            world.write(".claude/.keep", "");
-            world.write(".claude.json", &json);
-        }
-        _ => {
-            world.write(&format!("{profile_rel}/.claude.json"), &json);
-        }
-    }
-}
-
 pub fn stamp(minute: u32) -> String {
     format!("2026-12-05T09:{minute:02}:00Z")
 }
@@ -99,10 +86,18 @@ pub fn ran(minute: u32, id: &str, command: &str, output: &str) -> Vec<String> {
     ]
 }
 
-pub fn write(world: &World, profile_rel: &str, slug: &str, id: &str, lines: &[String]) -> PathBuf {
+/// The transcript `id` of a session of `profile_rel` that ran in `folder`.
+pub fn write(
+    world: &World,
+    profile_rel: &str,
+    folder: &Path,
+    id: &str,
+    lines: &[String],
+) -> PathBuf {
+    let slug = talks::slug(folder);
     let path = world.write(
         &format!("{profile_rel}/projects/{slug}/{id}.jsonl"),
-        &(lines.join("\n") + "\n"),
+        &in_folder(folder, lines),
     );
     age(&path, 30);
     path
@@ -116,7 +111,6 @@ pub fn fixture() -> (World, PathBuf) {
     let app = world.root();
     write_account(&world, ".claude", "alice@example.com");
     write_account(&world, ".claude-work", "bob@corp.example");
-    let slug = talks::slug(&app);
     let mut maker = vec![
         said("user", 1, "step one of the maker"),
         said("user", 2, &format!("why: the cache key {SECRET} leaks")),
@@ -131,18 +125,18 @@ pub fn fixture() -> (World, PathBuf) {
         "hook ok\n[main 1a2b3c4] Fix the thing\n 1 file changed",
     ));
     maker.push(said("assistant", 7, "done after the commit"));
-    write(&world, ".claude", &slug, MAKER, &maker);
+    write(&world, ".claude", &app, MAKER, &maker);
     write(
         &world,
         ".claude",
-        &slug,
+        &app,
         LATER,
         &[said("assistant", 30, MENTIONED)],
     );
     write(
         &world,
         ".claude",
-        &slug,
+        &app,
         LOOKALIKE,
         &[
             said("user", 1, "see 1a2b3c5d9 and x1a2b3c4 and 1a2b3c4_more"),
@@ -152,12 +146,14 @@ pub fn fixture() -> (World, PathBuf) {
     write(
         &world,
         ".claude-work",
-        &slug,
+        &app,
         WORK,
         &[said("user", 1, "work account names 1a2b3c4 too")],
     );
     (world, app)
 }
+
+const FIXED_DATE: &str = "2026-12-01T09:00:00Z";
 
 pub fn git(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
@@ -166,6 +162,10 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        // A fixed date makes the hash the same on every run: one with a
+        // letter, as recall takes git's commit line only with one.
+        .env("GIT_AUTHOR_DATE", FIXED_DATE)
+        .env("GIT_COMMITTER_DATE", FIXED_DATE)
         .output()
         .unwrap();
     assert!(

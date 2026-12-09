@@ -59,14 +59,6 @@ fn line(text: &str) -> String {
     json!({"type": "user", "timestamp": OLD, "message": {"content": text}}).to_string()
 }
 
-fn account(world: &World, profile: &str, email: &str) {
-    let json = json!({"oauthAccount": {"emailAddress": email}}).to_string();
-    match profile {
-        ".claude" => world.write(".claude.json", &json),
-        _ => world.write(&format!("{profile}/.claude.json"), &json),
-    };
-}
-
 /// A past session of `profile` in this folder: common chatter and one entry.
 fn past(world: &World, profile: &str, session: &str, entry: &str) {
     let mut lines: Vec<String> = (0..10)
@@ -76,7 +68,7 @@ fn past(world: &World, profile: &str, session: &str, entry: &str) {
     let slug = talks::slug(&world.root());
     world.write(
         &format!("{profile}/projects/{slug}/{session}.jsonl"),
-        &(lines.join("\n") + "\n"),
+        &in_folder(&world.root(), &lines),
     );
 }
 
@@ -88,7 +80,7 @@ fn parent(world: &World, profile: &str, task: &str) -> PathBuf {
     let slug = talks::slug(&world.root());
     world.write(
         &format!("{profile}/projects/{slug}/9f8e7d6c.jsonl"),
-        &format!("{own}\n{call}\n"),
+        &in_folder(&world.root(), &[own, call.to_string()]),
     )
 }
 
@@ -98,8 +90,8 @@ fn start(transcript: &Path) -> Value {
 }
 
 fn two_accounts(world: &World) {
-    account(world, ".claude", "someone@example.com");
-    account(world, ".claude-work", "someone@corp.example");
+    write_account(world, ".claude", "someone@example.com");
+    write_account(world, ".claude-work", "someone@corp.example");
     world.write(".claude/.keep", "");
     past(
         world,
@@ -113,11 +105,14 @@ fn two_accounts(world: &World) {
         "5e6f7a8b",
         "work_only_marker relay daemon deploy_port_7419 gateway beacon",
     );
-    let elsewhere = talks::slug(&world.home.join("other/proj"));
+    let elsewhere = world.home.join("other/proj");
     let other = line("other_folder_marker relay daemon deploy_port_7419 gateway beacon");
     world.write(
-        &format!(".claude/projects/{elsewhere}/7c7c7c7c.jsonl"),
-        &format!("{other}\n"),
+        &format!(
+            ".claude/projects/{}/7c7c7c7c.jsonl",
+            talks::slug(&elsewhere)
+        ),
+        &in_folder(&elsewhere, &[other]),
     );
 }
 
@@ -147,6 +142,33 @@ fn a_subagent_gets_its_account_s_closest_entries_but_not_its_parent_s() {
     let text = context(&event_reply(&world, &start(&work))).unwrap();
     assert!(text.contains("5e6f7a8b  #11  "), "{text}");
     assert!(!text.contains("1a2b3c4d"), "another account: {text}");
+}
+
+#[test]
+fn a_subagent_never_gets_what_a_past_call_printed() {
+    let world = World::new();
+    write_account(&world, ".claude", "someone@example.com");
+    world.write(".claude/.keep", "");
+    let call = json!({"type": "assistant", "timestamp": OLD, "message": {"content": [
+        {"type": "tool_use", "id": "b1", "name": "Bash", "input": {
+            "description": "relay daemon deploy_port_7419 gateway beacon users",
+            "command": "python3 users.py"}}]}});
+    let output = json!({"type": "user", "timestamp": OLD, "message": {"content": [
+        {"type": "tool_result", "tool_use_id": "b1",
+         "content": "['bob', 'hunter2', 1764583200]\n[admin hunter2 20261201]"}]}});
+    let slug = talks::slug(&world.root());
+    world.write(
+        &format!(".claude/projects/{slug}/1a2b3c4d.jsonl"),
+        &in_folder(&world.root(), &[call.to_string(), output.to_string()]),
+    );
+    let text = context(&event_reply(
+        &world,
+        &start(&parent(&world, ".claude", TASK)),
+    ))
+    .unwrap();
+    assert!(text.contains("relay daemon deploy_port_7419"), "{text}");
+    assert!(!text.contains("hunter2"), "{text}");
+    assert!(!text.contains("1764583200"), "{text}");
 }
 
 #[test]

@@ -30,30 +30,20 @@ fn run_envai(world: &World, cwd: &Path, args: &[&str], extra_env: &[(&str, &str)
     cmd.output().unwrap()
 }
 
-fn write_account(world: &World, profile_rel: &str, email: &str) {
-    let json = serde_json::json!({
-        "oauthAccount": { "emailAddress": email }
-    })
-    .to_string();
-    if profile_rel == ".claude" {
-        world.write(".claude/.keep", "");
-        world.write(".claude.json", &json);
-    } else {
-        world.write(&format!("{profile_rel}/.claude.json"), &json);
-    }
-}
-
+/// A transcript of `profile_rel` in the project folder of `folder`, its
+/// lines recording `folder` unless they name another.
 fn write_transcript(
     world: &World,
     profile_rel: &str,
-    project_slug: &str,
+    folder: &Path,
     rel_file: &str,
     minutes_ago: u64,
     lines: &[String],
 ) -> PathBuf {
+    let project_slug = talks::slug(folder);
     let path = world.write(
         &format!("{profile_rel}/projects/{project_slug}/{rel_file}"),
-        &(lines.join("\n") + "\n"),
+        &in_folder(folder, lines),
     );
     let at = SystemTime::now() - Duration::from_secs(minutes_ago * 60);
     File::options()
@@ -141,9 +131,7 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     write_account(&world, ".claude-extra", "alice@example.com");
     write_account(&world, ".claude-work", "bob@corp.example");
 
-    let app_slug = talks::slug(&app_dir);
     let wt_dir = world.home.join("work/app-wt1");
-    let wt_slug = talks::slug(&wt_dir);
     let wt_meta = app_dir.join(".git/worktrees/wt1");
     fs::create_dir_all(&wt_meta).unwrap();
     fs::write(
@@ -152,12 +140,11 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     )
     .unwrap();
     let sibling_dir = world.home.join("work/app-other");
-    let other_slug = talks::slug(&other_dir);
 
     write_transcript(
         &world,
         ".claude",
-        &app_slug,
+        &app_dir,
         "11111111aaaa.jsonl",
         10,
         &[user_line(
@@ -168,7 +155,7 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     write_transcript(
         &world,
         ".claude-extra",
-        &wt_slug,
+        &wt_dir,
         "22222222bbbb.jsonl",
         8,
         &[ran_in(
@@ -179,7 +166,7 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     write_transcript(
         &world,
         ".claude",
-        &talks::slug(&sibling_dir),
+        &sibling_dir,
         "55555555eeee.jsonl",
         5,
         &[ran_in(
@@ -190,7 +177,7 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     write_transcript(
         &world,
         ".claude",
-        &other_slug,
+        &other_dir,
         "33333333cccc.jsonl",
         6,
         &[user_line(
@@ -201,7 +188,7 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
     write_transcript(
         &world,
         ".claude-work",
-        &app_slug,
+        &app_dir,
         "44444444dddd.jsonl",
         4,
         &[user_line(
@@ -283,16 +270,132 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
 /// A `CLAUDE_CONFIG_DIR` that names no known profile speaks for that
 /// directory alone, or for the profiles of its own account; it never falls
 /// back to the folder's profile, by search, `--show` or `--session`.
+/// A first line far past what a line was read for (a pasted log) keeps the
+/// folder the session ran in, so a recall from the folder above finds it;
+/// a transcript that records no folder is in none, though its slug is the
+/// folder's own (`proj.x` and `proj-x` share one).
+#[test]
+fn a_long_first_line_keeps_its_folder_and_a_colliding_sibling_stays_out() {
+    let world = World::new();
+    write_account(&world, ".claude", "alice@example.com");
+    let parent = world.home.join("work");
+    let dotted = parent.join("proj.x");
+    let dashed = parent.join("proj-x");
+    for dir in [&dotted, &dashed] {
+        fs::create_dir_all(dir).unwrap();
+    }
+    assert_eq!(talks::slug(&dotted), talks::slug(&dashed));
+    let pasted = "pasted log line ".repeat(84 * 1024 / 16);
+    write_transcript(
+        &world,
+        ".claude",
+        &dotted,
+        "11111111aaaa.jsonl",
+        5,
+        &[user_line(
+            "2026-12-03T10:00:00Z",
+            &format!("longneedle dotted_marker {pasted}"),
+        )],
+    );
+    world.write(
+        &format!(
+            ".claude/projects/{}/22222222bbbb.jsonl",
+            talks::slug(&dashed)
+        ),
+        &(user_line("2026-12-03T10:01:00Z", "longneedle unknown_marker") + "\n"),
+    );
+    let found_in = |folder: &Path| {
+        let out = run_envai(&world, folder, &["recall", "longneedle"], &[]);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        let markers = ["dotted_marker", "unknown_marker"];
+        markers
+            .into_iter()
+            .filter(|m| stdout.contains(m))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(found_in(&parent), ["dotted_marker"]);
+    assert_eq!(found_in(&dotted), ["dotted_marker"]);
+    assert!(found_in(&dashed).is_empty());
+    let everywhere = run_envai(
+        &world,
+        &parent,
+        &["recall", "longneedle", "--everywhere"],
+        &[],
+    );
+    assert!(String::from_utf8_lossy(&everywhere.stdout).contains("unknown_marker"));
+}
+
+/// One email signs in to a personal organization and to a company's: those
+/// are two accounts, and a profile whose organization is unknown shares
+/// with none but itself.
+#[test]
+fn one_email_is_one_account_only_within_one_organization() {
+    let world = World::new();
+    let app_dir = world.root();
+    let email = "someone@example.com";
+    let profiles = [
+        (".claude", email, Some("personal-org"), "personal_marker"),
+        (
+            ".claude-twin",
+            "Someone@Example.com",
+            Some("personal-org"),
+            "twin_marker",
+        ),
+        (".claude-work", email, Some("company-org"), "work_marker"),
+        (".claude-bare", email, None, "bare_marker"),
+        (".claude-bare2", email, None, "bare2_marker"),
+    ];
+    for (i, (profile, email, organization, marker)) in profiles.into_iter().enumerate() {
+        write_account_in(&world, profile, email, organization);
+        write_transcript(
+            &world,
+            profile,
+            &app_dir,
+            &format!("{i}{i}{i}{i}{i}{i}{i}{i}aaaa.jsonl"),
+            5,
+            &[ran_in(
+                &app_dir,
+                user_line("2026-12-03T10:00:00Z", &format!("orgneedle {marker}")),
+            )],
+        );
+    }
+    let found_from = |profile: &str| {
+        let dir = world.home.join(profile);
+        let config_dir = [("CLAUDE_CONFIG_DIR", dir.to_str().unwrap())];
+        let out = run_envai(&world, &app_dir, &["recall", "orgneedle"], &config_dir);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let markers = profiles.iter().map(|(_, _, _, marker)| *marker);
+        markers.filter(|m| stdout.contains(m)).collect::<Vec<_>>()
+    };
+    assert_eq!(found_from(".claude"), ["personal_marker", "twin_marker"]);
+    assert_eq!(
+        found_from(".claude-twin"),
+        ["personal_marker", "twin_marker"]
+    );
+    assert_eq!(found_from(".claude-work"), ["work_marker"]);
+    assert_eq!(found_from(".claude-bare"), ["bare_marker"]);
+    assert_eq!(found_from(".claude-bare2"), ["bare2_marker"]);
+}
+
 #[test]
 fn a_config_dir_that_is_no_known_profile_never_falls_back_to_the_usual_one() {
     let world = World::new();
     let app_dir = world.root();
-    let app_slug = talks::slug(&app_dir);
     write_account(&world, ".claude", "alice@example.com");
     write_transcript(
         &world,
         ".claude",
-        &app_slug,
+        &app_dir,
         "11111111aaaa.jsonl",
         10,
         &[user_line(
@@ -321,7 +424,7 @@ fn a_config_dir_that_is_no_known_profile_never_falls_back_to_the_usual_one() {
     write_transcript(
         &world,
         "elsewhere",
-        &app_slug,
+        &app_dir,
         "66666666ffff.jsonl",
         5,
         &[user_line(
@@ -341,7 +444,7 @@ fn a_config_dir_that_is_no_known_profile_never_falls_back_to_the_usual_one() {
     write_transcript(
         &world,
         "aliased",
-        &app_slug,
+        &app_dir,
         "77777777abcd.jsonl",
         4,
         &[user_line("2026-12-03T10:30:00Z", "dirneedle aliased_words")],
@@ -360,7 +463,6 @@ fn subagent_hits_asked_line_show_and_bad_addresses() {
     let world = World::new();
     let app_dir = world.root();
     write_account(&world, ".claude", "alice@example.com");
-    let app_slug = talks::slug(&app_dir);
 
     let [call, res] = bash_lines(
         "2026-12-03T11:01:00Z",
@@ -372,7 +474,7 @@ fn subagent_hits_asked_line_show_and_bad_addresses() {
     write_transcript(
         &world,
         ".claude",
-        &app_slug,
+        &app_dir,
         "1a2b3c4dffff.jsonl",
         5,
         &[
@@ -385,7 +487,7 @@ fn subagent_hits_asked_line_show_and_bad_addresses() {
     write_transcript(
         &world,
         ".claude",
-        &app_slug,
+        &app_dir,
         "1a2b3c4dffff/subagents/agent-a0b1c2d39999.jsonl",
         3,
         &[subagent_user_line(
@@ -462,13 +564,12 @@ fn secrets_never_reach_output_or_cache_and_cache_invalidates_on_change() {
     let world = World::new();
     let app_dir = world.root();
     write_account(&world, ".claude", "alice@example.com");
-    let app_slug = talks::slug(&app_dir);
 
     let secret = "sk-ant-0123456789abcdef9999";
     let path = write_transcript(
         &world,
         ".claude",
-        &app_slug,
+        &app_dir,
         "aaaa1111bbbb.jsonl",
         5,
         &[user_line(
@@ -540,13 +641,12 @@ fn budget_line_empty_query_and_no_hit() {
     let world = World::new();
     let app_dir = world.root();
     write_account(&world, ".claude", "alice@example.com");
-    let app_slug = talks::slug(&app_dir);
 
     for i in 0..4u64 {
         write_transcript(
             &world,
             ".claude",
-            &app_slug,
+            &app_dir,
             &format!("sess{i:04}aaaa.jsonl"),
             i + 1,
             &[user_line(

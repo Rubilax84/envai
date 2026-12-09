@@ -21,6 +21,43 @@
 
 ### Fixed
 
+- `envai recall` no longer keeps a line of a tool's output because it looks
+  like git's commit line. Before, any output line such as
+  `['bob', 'hunter2', 1764583200]` (a bracket ending in 7 to 64 digits or hex
+  letters) was kept and printed by recall, `--session`, `--show` and the
+  `SubagentStart` context. Now only the output of a shell call that runs
+  `git commit`, `merge`, `cherry-pick` or `revert` is read, only a line
+  exactly in git's shape is taken (a branch name git would take or
+  `detached HEAD`, a lowercase hash with at least one letter, 192 bytes at
+  most), and only its bracket is kept. Caches built before are rebuilt.
+- Two Claude profiles signed in with one email are one account for recall
+  only when they are in the same organization (`organizationUuid`). Before,
+  a personal profile and a work profile of one email in a company's
+  organization shared their sessions, in recall and in the `SubagentStart`
+  context. A profile whose organization is unknown shares with none but
+  itself.
+- A session whose first transcript line is longer than 64 KB (a pasted log)
+  keeps the folder it ran in: the `cwd` is read from the first 1024 lines or
+  32 MiB, whatever a line's length, and only as a top-level member. Before,
+  such a session lost its folder and was placed by its projects folder name,
+  which `proj.x` and `proj-x` share, so a sibling's sessions appeared in this
+  folder's recall. A transcript that records no folder is now in none; it is
+  found with `--everywhere`. The remembered folders are read again once.
+- `envai recall` drops a `<local-command-stderr>` block from a user turn, as
+  it drops `<local-command-stdout>`: what a slash command printed to stderr
+  is no longer kept.
+- `envai recall` masks a quoted name's value in a block
+  (`variable "db_password" { default = "x" }`, also with `default` on the next
+  line) and past a line break before its separator (`{"password"` then
+  `: "x"}`). A block member other than `default` or `value` stays readable.
+- `envai why` names the rule that decided: a file inside the session's
+  profile (`.credentials.json`) is "a profile is shut", not "builds need it",
+  and `~/.gitconfig`, which the walls open for builds, is "builds need it",
+  not "git, editors or Claude start it later". Builds are told from the very
+  list the walls open, toolchains and caches.
+- `envai recall --get-model` runs `/usr/bin/curl` and `/usr/bin/unzip`, not
+  the first `curl` and `unzip` on `PATH`.
+
 - `envai recall` masks the rest of a line once a secret's name stands on it,
   whatever stands between: emphasis (`**Password:** x`, `_Password_: x`), a
   code span, brackets, an XML tag, punctuation or blanks inside the value

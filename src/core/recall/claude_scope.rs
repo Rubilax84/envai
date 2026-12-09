@@ -10,8 +10,8 @@ use super::cache::Stamp;
 use super::cwd_book::{CLAUDE_BOOK, CwdBook};
 use super::folder::ThisFolder;
 use super::format::Format;
+use super::head_cwd::recorded_cwd;
 use super::scope::{TranscriptRef, address_of};
-use super::transcript;
 use crate::core::talks;
 
 /// Lists transcripts (including subagents) across `profiles` run in this
@@ -46,7 +46,7 @@ pub fn transcripts_in_scope(
             }
             for (path, modified) in talks::project_files(&entry.path(), true) {
                 if let Some((folder, book)) = &mut here
-                    && !ran_here(folder, book, name, &path)
+                    && !ran_here(folder, book, &path)
                 {
                     continue;
                 }
@@ -69,12 +69,12 @@ pub fn transcripts_in_scope(
     found
 }
 
-/// The transcript at `path`, in the project folder `slug`, ran in `folder`:
-/// by the folder it recorded (remembered in `book`), else by the slug alone.
-fn ran_here(folder: &ThisFolder, book: &mut CwdBook, slug: &str, path: &Path) -> bool {
+/// The transcript at `path` ran in `folder`: by the folder it recorded
+/// (remembered in `book`); one that records none ran in no folder.
+fn ran_here(folder: &ThisFolder, book: &mut CwdBook, path: &Path) -> bool {
     let Some(stamp) = Stamp::of(path) else {
         return false;
     };
-    let ran_in = book.cwd(path, stamp, transcript::recorded_cwd);
-    folder.holds_transcript(slug, ran_in.as_deref())
+    let ran_in = book.cwd(path, stamp, recorded_cwd);
+    folder.holds_transcript(ran_in.as_deref())
 }

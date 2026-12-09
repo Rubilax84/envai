@@ -11,6 +11,7 @@ use super::entry::masked_cut;
 use super::shell_view;
 
 /// What a call was given: its JSON fields, or the raw text of a custom tool.
+#[derive(Clone, Copy)]
 pub(super) enum CallInput<'a> {
     Fields(&'a Value),
     Text(&'a str),
@@ -58,6 +59,16 @@ pub(super) fn kept(tool: &str, input: CallInput) -> String {
             .map(patch_files)
             .unwrap_or_default(),
         CallInput::Fields(fields) => named_fields(fields),
+    }
+}
+
+/// The command a shell call ran; none for any other call.
+pub(super) fn shell_command(tool: &str, input: CallInput) -> Option<String> {
+    match input {
+        CallInput::Fields(fields) if SHELL_TOOLS.contains(&tool) => {
+            Some(shell_view::command(fields))
+        }
+        _ => None,
     }
 }
 

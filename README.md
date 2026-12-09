@@ -289,11 +289,14 @@ knows nothing of envai.
 `envai recall <query>` searches earlier Claude sessions (including subagent
 transcripts) and Codex sessions for a command, path, number or decision, and `envai recall --show
 <address>#<n>` prints a matched entry whole. It searches only Claude profiles
-that share the calling profile's account email (work sessions never appear in
-personal ones), in this folder, the folders under it and the git worktrees
-its repository lists (by the folder each session ran in, so a sibling such as
-`app-other` is not this folder), or everywhere with
-`--everywhere`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
+signed in to the calling profile's account, the same email in the same
+organization (work sessions never appear in personal ones, even under one
+email; a profile whose email or organization is unknown is searched only as
+the calling profile), in this folder, the folders under it and the git worktrees
+its repository lists (by the folder each session recorded it ran in, so a
+sibling such as `app-other` or `app.x` next to `app-x` is not this folder; a
+transcript that records no folder is found only with `--everywhere`), or
+everywhere with `--everywhere`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
 is no known profile searches that directory alone, or with the profiles of
 its own account, never the folder's. Codex sessions come from `~/.codex` only, and only when the
 calling Claude profile and the folder's Codex profile are the usual ones: envai
@@ -309,8 +312,12 @@ name a file, path, pattern, URL, agent or skill (each masked, then cut to 200
 bytes). A command run in shell mode (`!`) is kept as a call's command is.
 Tool output, shell mode's output, file contents, edit and patch bodies,
 scripts, other tool arguments and thinking are never indexed, cached or
-printed; the one exception
-is the `[<branch> <hash>]` git prints for a commit, kept for `--commit`.
+printed; the one exception is the `[<branch> <hash>]` git prints for a
+commit, kept for `--commit`, and only of a shell call that runs `git commit`,
+`merge`, `cherry-pick` or `revert`: a line exactly in git's shape (a branch
+name git would take or `detached HEAD`, a hash of lowercase hexadecimal with
+at least one letter, 192 bytes at most), cut to its bracket. Any other
+output, a list or log line that looks like it included, is dropped unread.
 What is kept is masked before it is cached or printed. Characters that show
 nothing (zero-width spaces and joiners, a byte-order mark, a soft hyphen,
 direction marks) are taken out first. Then come named forms (known token
@@ -322,7 +329,9 @@ of `mysql -pX`, `sshpass -p`, `redis-cli -a`, `openssl -k`, `docker login -p`
 or `az login -p` within the same command, the column under a secret's header
 in a markdown table or a CSV, and, once a secret's name stands on a line, the
 rest of that line whatever marks, quotes or punctuation come between, or the
-next line when the name ends its own; kept is only a rest that is plainly
+next line when the name ends its own; a quoted name's value in a block
+(`variable "db_password" { default = "x" }`) or after a separator on the next
+line (`{"password"` then `: "x"}`) too; kept is only a rest that is plainly
 code, such as `process.env.X`, a type or a call), then a backstop that masks
 any word that reads as random. It weighs each two neighbouring characters: a
 turn between letters and digits, a capital inside a word, a two-letter word

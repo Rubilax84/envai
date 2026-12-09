@@ -13,6 +13,7 @@ use anyhow::{Context, Result};
 
 use super::active_model::TUNED_PREFIX;
 use super::cache::is_outdated_file;
+use super::cwd_book::RETIRED_BOOKS;
 use super::handoff::DIR_NAME as HANDOFF_DIR;
 use super::mask::MASK_VERSION;
 use super::model;
@@ -24,7 +25,7 @@ use crate::core::paths::Paths;
 const SWEPT: &str = "mask-version";
 
 /// Once per mask version: deletes the term caches, the passage vectors and
-/// the waiting summaries made under an older one. Later calls read one small file. The mark is
+/// the waiting summaries made under an older one, and the retired folder books. Later calls read one small file. The mark is
 /// written only once everything is gone, so a failed sweep is tried again.
 /// Only older is ever deleted, and a mark is never lowered: an older envai
 /// run after a newer one (a release beside a build of the next) sweeps
@@ -42,6 +43,9 @@ pub fn forget_older_masks(paths: &Paths) -> Result<()> {
         }
     }
     remove(&cache_dir.join(HANDOFF_DIR))?;
+    for book in RETIRED_BOOKS {
+        remove(&cache_dir.join(book))?;
+    }
     forget_vectors(paths, |_, mask| mask >= MASK_VERSION)?;
     private_dir(&cache_dir)?;
     write_atomic(&mark, MASK_VERSION.to_string().as_bytes())

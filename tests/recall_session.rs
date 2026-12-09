@@ -53,19 +53,6 @@ fn stderr_of(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
-fn write_account(world: &World, profile_rel: &str, email: &str) {
-    let json = json!({ "oauthAccount": { "emailAddress": email } }).to_string();
-    match profile_rel {
-        ".claude" => {
-            world.write(".claude/.keep", "");
-            world.write(".claude.json", &json);
-        }
-        _ => {
-            world.write(&format!("{profile_rel}/.claude.json"), &json);
-        }
-    }
-}
-
 fn said(kind: &str, minute: u32, text: &str) -> String {
     let ts = format!("2026-12-05T09:{minute:02}:00Z");
     match kind {
@@ -76,10 +63,12 @@ fn said(kind: &str, minute: u32, text: &str) -> String {
     .to_string()
 }
 
-fn write(world: &World, profile_rel: &str, slug: &str, rel: &str, lines: &[String]) -> PathBuf {
+/// A transcript at `rel` of a session of `profile_rel` that ran in `folder`.
+fn write(world: &World, profile_rel: &str, folder: &Path, rel: &str, lines: &[String]) -> PathBuf {
+    let slug = talks::slug(folder);
     let path = world.write(
         &format!("{profile_rel}/projects/{slug}/{rel}"),
-        &(lines.join("\n") + "\n"),
+        &in_folder(folder, lines),
     );
     age(&path, 30);
     path
@@ -99,7 +88,6 @@ fn fixture() -> Fixture {
     let app = world.root();
     write_account(&world, ".claude", "alice@example.com");
     write_account(&world, ".claude-work", "bob@corp.example");
-    let slug = talks::slug(&app);
     let mut lines: Vec<String> = (1..=11)
         .map(|n| said("user", n, &format!("step {n:02} of the main session")))
         .collect();
@@ -108,25 +96,25 @@ fn fixture() -> Fixture {
         20,
         &format!("the last word, key {SECRET} DB_PASSWORD=hunter2pass"),
     ));
-    write(&world, ".claude", &slug, &format!("{MAIN}.jsonl"), &lines);
+    write(&world, ".claude", &app, &format!("{MAIN}.jsonl"), &lines);
     write(
         &world,
         ".claude",
-        &slug,
+        &app,
         &format!("{MAIN}/subagents/agent-a0b1c2d39999.jsonl"),
         &[said("user", 15, "the subagent looked at cobalt")],
     );
     let neighbour = write(
         &world,
         ".claude",
-        "-elsewhere",
+        Path::new("/elsewhere"),
         &format!("{NEIGHBOUR}.jsonl"),
         &[said("user", 1, "the neighbour's words")],
     );
     write(
         &world,
         ".claude-work",
-        &slug,
+        &app,
         &format!("{WORK}.jsonl"),
         &[said("user", 1, "work only words")],
     );
@@ -418,18 +406,17 @@ fn addresses_that_collide_grow_apart_and_an_old_one_lists_what_it_names() {
     let world = World::new();
     let app = world.root();
     write_account(&world, ".claude", "alice@example.com");
-    let slug = talks::slug(&app);
     write(
         &world,
         ".claude",
-        &slug,
+        &app,
         &format!("{TWIN_ONE}.jsonl"),
         &[said("user", 1, "zircon main one")],
     );
     write(
         &world,
         ".claude",
-        &slug,
+        &app,
         &format!("{TWIN_TWO}.jsonl"),
         &[said("user", 2, "zircon main two")],
     );
@@ -438,7 +425,7 @@ fn addresses_that_collide_grow_apart_and_an_old_one_lists_what_it_names() {
         write(
             &world,
             ".claude",
-            &slug,
+            &app,
             &rel,
             &[said("user", minute, &format!("compact {word}"))],
         );

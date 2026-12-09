@@ -129,7 +129,8 @@ impl Judge<'_> {
         let place = Path::new(rule);
         let is = |dir: &Path| dir == place;
         let profile = self.nest.profile();
-        let of_profile = || is(&profile) || self.nest.guarded().iter().any(|dir| is(dir));
+        let of_profile =
+            || place.starts_with(&profile) || self.nest.guarded().iter().any(|dir| is(dir));
         if is(&self.paths.home) {
             Reason::Home
         } else if is(&github::dir(self.nest)) {
@@ -146,6 +147,8 @@ impl Judge<'_> {
             Reason::Base
         } else if let Some(opened) = self.opened_to_read(place) {
             opened
+        } else if confine::builds(self.paths).iter().any(|dir| is(dir)) {
+            Reason::Builds
         } else if is_started(place) {
             Reason::Started
         } else if CREDENTIALS
@@ -155,8 +158,6 @@ impl Judge<'_> {
             Reason::Credentials
         } else if is(&confine::passing(self.nest)) {
             Reason::Passing
-        } else if place.starts_with(&self.paths.home) {
-            Reason::Builds
         } else {
             Reason::Shared
         }

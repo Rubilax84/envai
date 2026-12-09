@@ -40,24 +40,11 @@ fn stdout_of(out: &Output) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-fn write_account(world: &World, profile_rel: &str, email: &str) {
-    let json = json!({ "oauthAccount": { "emailAddress": email } }).to_string();
-    match profile_rel {
-        ".claude" => {
-            world.write(".claude/.keep", "");
-            world.write(".claude.json", &json);
-        }
-        _ => {
-            world.write(&format!("{profile_rel}/.claude.json"), &json);
-        }
-    }
-}
-
 fn write_claude(world: &World, cwd: &Path, text: &str) {
     let line = json!({ "type": "user", "timestamp": "2026-12-05T09:00:00Z",
         "message": { "content": text } });
     let rel = format!(".claude/projects/{}/c1a0de00aaaa.jsonl", talks::slug(cwd));
-    let path = world.write(&rel, &format!("{line}\n"));
+    let path = world.write(&rel, &in_folder(cwd, &[line.to_string()]));
     age(&path, 30);
 }
 
