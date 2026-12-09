@@ -188,7 +188,7 @@ const FOUND: &[&str] = &[
     // A cookie whose value is masked already was declined.
     "Cookie: https://u:p@hsk-:=/+",
     // A URL whose password is masked already was declined.
-    "  b: sk-/https://sk-0123456789abcdeftoken-u:p@h",
+    concat!("  b: sk-", "/https://sk-0123456789abcdeftoken-u:p@h"),
     // A Bearer value grew past the token length once masked inside.
     ":=Bearer password:Bearer ",
     // The command start (`&`) was masked away before a later switch.

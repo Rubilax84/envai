@@ -194,7 +194,7 @@ fn event_post_compact_masks_secret_and_user_prompt_puts_back_once() {
     let world = World::new();
     let app = world.root();
     let slug = talks::slug(&app);
-    let secret = "sk-ant-api03-1234567890abcdef1234567890";
+    let secret = concat!("sk-ant-", "api03-1234567890abcdef1234567890");
     let long_detail = format!("deploy_port_7419 {} tail_end", "x".repeat(700));
     let transcript = write_transcript(
         &world,

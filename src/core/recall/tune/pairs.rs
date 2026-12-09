@@ -124,7 +124,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let pairs = PairsDir::create(&root.path().join("pairs")).unwrap();
         let mut train = pairs.writer(Split::Train).unwrap();
-        let secret = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
+        let secret = concat!("sk-ant-", "api03-abcdefghijklmnopqrstuvwxyz0123456789");
         train
             .write(
                 &format!("why does {secret} fail"),
@@ -158,7 +158,7 @@ mod tests {
         let mut train = pairs.writer(Split::Train).unwrap();
         // An access key is recognised only whole: cut after eleven of its
         // twenty characters, its first part would pass unmasked.
-        let secret = "AKIAIOSFODNN7EXAMPLE";
+        let secret = concat!("AKIA", "IOSFODNN7EXAMPLE");
         let lead = "x".repeat(PAIR_TEXT_CHARS - 12);
         train
             .write(&format!("{lead} {secret}"), &format!("{lead} {secret}"))

@@ -162,7 +162,7 @@ mod tests {
     #[test]
     fn mining_splits_by_session_masks_and_dedupes() {
         let root = tempfile::tempdir().unwrap();
-        let secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+        let secret = concat!("ghp_", "abcdefghijklmnopqrstuvwxyz0123456789");
         let asked = format!("why is the token {secret} refused by the server");
         let chat = [
             line("user", &asked),

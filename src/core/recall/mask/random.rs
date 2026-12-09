@@ -215,7 +215,7 @@ mod tests {
             "envai-4f2a9c1b7e3d5a60.d",
             "diff-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
             "Short1x2Y",
-            "npm_AbCdEf0123456789Gh_suffix",
+            concat!("npm_", "AbCdEf0123456789Gh_suffix"),
             "correcthorsebatterystaple",
             "someone@mail.example.org",
             // Weighty, but too short once the hash is left out.

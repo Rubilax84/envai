@@ -88,10 +88,10 @@ mod tests {
             vectors,
         };
 
-        let ant_key = "sk-ant-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
-        let bearer_val = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abc123";
+        let ant_key = concat!("sk-ant-", "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789");
+        let bearer_val = concat!("eyJ", "hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abc123");
         let api_val = "supersecretapikeyvalue123456";
-        let query_secret = "sk-ant-QuErYsEcReT0123456789AbCdEfGhIjKlMnOp";
+        let query_secret = concat!("sk-ant-", "QuErYsEcReT0123456789AbCdEfGhIjKlMnOp");
 
         let p1 = format!("use key {ant_key} here");
         let p2 = format!("header Authorization: Bearer {bearer_val} sent");

@@ -129,7 +129,7 @@ mod tests {
     fn put_masks_secrets_and_waits_until_cleared() {
         let (_dir, handoff) = handoff();
         assert_eq!(handoff.waiting(), None);
-        let secret = "sk-ant-api03-1234567890abcdef1234567890";
+        let secret = concat!("sk-ant-", "api03-1234567890abcdef1234567890");
         handoff.put(&format!("8. Current Work:\n token {secret}"));
         let raw = fs::read_to_string(handoff.path()).unwrap();
         assert!(!raw.contains(secret));

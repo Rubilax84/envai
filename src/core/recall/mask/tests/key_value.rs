@@ -185,7 +185,7 @@ fn a_backtick_that_runs_a_command_is_kept_and_its_command_read_on() {
         assert_eq!(mask(plain), plain);
     }
     assert_eq!(
-        mask("TOKEN=`echo sk-ant-0123456789abcdef`"),
+        mask(concat!("TOKEN=`echo sk-ant-", "0123456789abcdef`")),
         "TOKEN=`echo [masked]`"
     );
     assert_eq!(

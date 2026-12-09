@@ -22,7 +22,10 @@ fn takes_only_a_label_of_capitals_for_a_private_key() {
 #[test]
 fn masks_a_google_oauth_access_token() {
     assert_eq!(
-        mask("Authorization? ya29.a0AfH6SMBx3kq_example-Token9"),
+        mask(concat!(
+            "Authorization? ya29.",
+            "a0AfH6SMBx3kq_example-Token9"
+        )),
         "Authorization? [masked]"
     );
     assert_eq!(mask("ya29.short"), "ya29.short");

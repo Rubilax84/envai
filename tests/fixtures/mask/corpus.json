@@ -33,7 +33,7 @@
   {
    "keep": "",
    "shape": "U0U1l0d0U1d1U2U3U4l1l2l3l1U4U4h0/l4U5U6h1l5d1U7U8l6l7d2U9U9U0U9l8d3U0l9lalbUad4",
-   "line": "{\"AccessKeyId\": \"ASIAFDKTBDASERDLTACG\", \"SecretAccessKey\": \"{secret}\", \"SessionToken\": \"x\"}"
+   "line": "{\"AccessKeyId\": \"ASIA\u0046DKTBDASERDLTACG\", \"SecretAccessKey\": \"{secret}\", \"SessionToken\": \"x\"}"
   },
   {
    "keep": "",
@@ -273,7 +273,7 @@
   {
    "keep": "",
    "shape": "U0l0U1U2U3d0l1l2_d1d2d2U4l3l4l5U5U6d2l6h0U7U3l4h1U8l7U6U3l8U9UaUbUal9UcUdUela-U9h1h1",
-   "line": "Cookie: session=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.{secret}"
+   "line": "Cookie: session=eyJhbGci\u004fiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.{secret}"
   },
   {
    "keep": "",

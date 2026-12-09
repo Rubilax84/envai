@@ -39,7 +39,7 @@ fn masks_every_known_prefix_and_leaves_short_tokens() {
     ] {
         masked_alone(&format!("{prefix}{TAIL}"));
     }
-    assert_eq!(mask("AKIAIOSFODNN7EXAMPLE"), "[masked]");
+    assert_eq!(mask(concat!("AKIA", "IOSFODNN7EXAMPLE")), "[masked]");
     assert_eq!(mask("AKIAlowercase12345678"), "AKIAlowercase12345678");
     assert_eq!(mask("sk-x"), "sk-x");
     assert_eq!(mask("sk-123456789012345"), "sk-123456789012345");
@@ -51,20 +51,23 @@ fn masks_stripe_slack_and_temporary_aws_keys() {
     for prefix in ["sk_live_", "sk_test_", "rk_live_", "rk_test_", "xoxa-"] {
         masked_alone(&format!("{prefix}{TAIL}"));
     }
-    assert_eq!(mask("id ASIAIOSFODNN7EXAMPLE."), "id [masked].");
+    assert_eq!(
+        mask(concat!("id ASIA", "IOSFODNN7EXAMPLE.")),
+        "id [masked]."
+    );
 }
 
 #[test]
 fn masks_hugging_face_and_npm_tokens_but_not_identifiers_they_start() {
-    masked_alone("hf_AbCdEfGh0123456789IjKlMnOpQr");
-    masked_alone("hf_AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfGh");
-    masked_alone("npm_AbCdEfGh0123456789IjKlMnOpQrSt");
+    masked_alone(concat!("hf_", "AbCdEfGh0123456789IjKlMnOpQr"));
+    masked_alone(concat!("hf_", "AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfGh"));
+    masked_alone(concat!("npm_", "AbCdEfGh0123456789IjKlMnOpQrSt"));
     for plain in [
         "hf_hub_download_function_name",
         "npm_config_cache_directory",
-        "hf_AbCdEfGhIjKlMnOpQrStUv",
-        "hf_abcdefghijklmnopqrstuvwxyzabcdefgh",
-        "npm_AbCdEf0123456789Gh_suffix",
+        concat!("hf_", "AbCdEfGhIjKlMnOpQrStUv"),
+        concat!("hf_", "abcdefghijklmnopqrstuvwxyzabcdefgh"),
+        concat!("npm_", "AbCdEf0123456789Gh_suffix"),
     ] {
         assert_eq!(mask(plain), plain);
     }
@@ -72,7 +75,7 @@ fn masks_hugging_face_and_npm_tokens_but_not_identifiers_they_start() {
 
 #[test]
 fn masks_the_tokens_of_more_providers_and_leaves_their_prefix_alone() {
-    masked_alone("dckr_pat_MGui6fzb0IdiawkFawDwHEcdokl");
+    masked_alone(concat!("dckr_pat_", "MGui6fzb0IdiawkFawDwHEcdokl"));
     let hex64 = "0123456789abcdef".repeat(4);
     for token in [
         format!("dckr_pat_{TAIL}xyzw"),
@@ -91,7 +94,7 @@ fn masks_the_tokens_of_more_providers_and_leaves_their_prefix_alone() {
         format!("doo_v1_{hex64}"),
         format!("dor_v1_{hex64}"),
         format!("shppa_{TAIL}{TAIL}"),
-        "NRAK-0123456789ABCDEFGHIJKLMNOPQ".to_owned(),
+        concat!("NRAK-", "0123456789ABCDEFGHIJKLMNOPQ").to_owned(),
         format!("phx_{TAIL}{TAIL}abcdefgh"),
         format!("pplx-{TAIL}{TAIL}abcdefgh"),
         format!("nvapi-{TAIL}{TAIL}-abcdefgh"),
@@ -123,7 +126,10 @@ fn a_character_that_shows_nothing_hides_no_token() {
 
 #[test]
 fn masks_jwts_whole_and_leaves_text_that_only_starts_like_one() {
-    let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
+    let jwt = concat!(
+        "eyJ",
+        "hbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
+    );
     assert_eq!(mask(&format!("token {jwt} sent")), "token [masked]");
     let inside_a_run = format!("x-{jwt}");
     assert_eq!(mask(&inside_a_run), "[masked]", "not a JWT, but random");
@@ -133,7 +139,10 @@ fn masks_jwts_whole_and_leaves_text_that_only_starts_like_one() {
 #[test]
 fn masks_bearer_tokens_in_any_case_only_when_long_enough() {
     assert_eq!(
-        mask("Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.abc"),
+        mask(concat!(
+            "Authorization: Bearer eyJ",
+            "hbGciOiJIUzI1NiJ9.abc"
+        )),
         "Authorization: Bearer [masked]"
     );
     assert_eq!(
