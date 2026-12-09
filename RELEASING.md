@@ -104,13 +104,15 @@ where the release's links already point.
 `envai upgrade` believes a downloaded program by its checksum, and the
 checksum by the maintainer's signature over its file: a checksum fetched
 from the same place as the program says only that the download is whole.
-The public key is kept in envai itself, pinned by its fingerprint, as
-Anthropic's is for Claude Code. Until a key is pinned,
-`OwnSigning::envai()` in `src/core/own_signing.rs` is `None` and a release
-is checked by its checksum alone. Releases older than the first signed one
-are always left to their checksum.
+The public key is kept in envai itself (`keys/envai-release.asc`), pinned by
+its fingerprint `4ACE37AD7E65A92DEF66A2EA8D88C0463A57C9A9` in
+`src/core/release_key.rs`, as Anthropic's is for Claude Code. Every release
+from 0.17.0 on must be signed (`FIRST_SIGNED` in `src/core/own_signing.rs`);
+older ones are left to their checksum. `tests/fixtures/own-signing` holds a
+file `gpg` signed with the key, so the tests prove a `gpg` signature passes
+envai's check.
 
-Making the key, once, on the maintainer's Mac (the secret key never goes
+How the key was made, once, on the maintainer's Mac (the secret key never goes
 into the repository, CI or a project variable):
 
 1. `brew install gnupg`.

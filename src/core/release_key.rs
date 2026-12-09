@@ -12,6 +12,10 @@ use pgp::types::KeyDetails;
 const ANTHROPIC_KEY: &str = include_str!("../../keys/claude-code.asc");
 /// "Anthropic Claude Code Release Signing", as Anthropic publishes it.
 pub const ANTHROPIC_FINGERPRINT: &str = "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE";
+/// The key envai's own releases are signed with (RELEASING.md, "The signing key").
+const ENVAI_KEY: &str = include_str!("../../keys/envai-release.asc");
+/// "envai release signing", made by envai's maintainer.
+pub const ENVAI_FINGERPRINT: &str = "4ACE37AD7E65A92DEF66A2EA8D88C0463A57C9A9";
 
 /// A public key, believed only with the fingerprint it was pinned to. It is
 /// read when a signature is checked, not before: most of what envai does
@@ -28,6 +32,14 @@ impl ReleaseKey {
         Self {
             armored: Cow::Borrowed(ANTHROPIC_KEY),
             fingerprint: Cow::Borrowed(ANTHROPIC_FINGERPRINT),
+        }
+    }
+
+    /// envai's maintainer's: the only key envai upgrades itself with.
+    pub const fn envai() -> Self {
+        Self {
+            armored: Cow::Borrowed(ENVAI_KEY),
+            fingerprint: Cow::Borrowed(ENVAI_FINGERPRINT),
         }
     }
 

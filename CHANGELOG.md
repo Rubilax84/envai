@@ -4,6 +4,8 @@
 
 ### Added
 
+- The release key is pinned: `envai upgrade` requires the maintainer's
+  signature on the checksum file of every release from 0.17.0 on.
 - `envai upgrade` can believe a release's checksum only with the
   maintainer's signature over it: each `.sha256` may carry a detached
   OpenPGP signature (`.sha256.asc`) by a release key pinned in envai, checked
