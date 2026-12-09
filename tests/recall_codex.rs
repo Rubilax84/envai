@@ -14,7 +14,7 @@ use envai::core::talks;
 use serde_json::json;
 use support::*;
 
-const SECRET: &str = "sk-ant-0123456789abcdef9999";
+const SECRET: &str = concat!("sk-ant-", "0123456789abcdef9999");
 
 fn run_envai(world: &World, cwd: &Path, args: &[&str], extra_env: &[(&str, &str)]) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_envai"));

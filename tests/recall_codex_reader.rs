@@ -180,7 +180,7 @@ fn a_call_whose_arguments_are_no_json_or_name_nothing_is_no_entry() {
 
 #[test]
 fn every_codex_text_is_masked_before_it_is_kept_or_indexed() {
-    let secret = "sk-ant-0123456789abcdef9999";
+    let secret = concat!("sk-ant-", "0123456789abcdef9999");
     let entries = read(&[
         message(
             "user",

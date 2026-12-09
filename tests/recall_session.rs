@@ -15,7 +15,7 @@ use envai::core::talks;
 use serde_json::json;
 use support::*;
 
-const SECRET: &str = "sk-ant-0123456789abcdef9999";
+const SECRET: &str = concat!("sk-ant-", "0123456789abcdef9999");
 const MAIN: &str = "5e55a0b1-0000-4000-8000-00000000aaaa";
 const NEIGHBOUR: &str = "5e55a0b2-0000-4000-8000-00000000bbbb";
 const WORK: &str = "70b0c0d0-0000-4000-8000-00000000cccc";

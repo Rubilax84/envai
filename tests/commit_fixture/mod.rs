@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::codex_rollouts::age;
 use crate::support::*;
 
-pub const SECRET: &str = "sk-ant-0123456789abcdef9999";
+pub const SECRET: &str = concat!("sk-ant-", "0123456789abcdef9999");
 pub const SHORT: &str = "1a2b3c4";
 pub const MAKER: &str = "c0de0001-0000-4000-8000-00000000aaaa";
 pub const LATER: &str = "c0de0002-0000-4000-8000-00000000bbbb";

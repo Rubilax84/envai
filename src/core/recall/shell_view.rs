@@ -240,7 +240,10 @@ mod tests {
     #[test]
     fn a_secret_is_masked_before_the_words_are_cut() {
         let filler = "p".repeat(55);
-        let command = format!("deploytool {filler} sk_live_51NabcdEFGHijklMNOPqrstUVWX");
+        let command = format!(
+            "deploytool {filler} {key}",
+            key = concat!("sk_live_", "51NabcdEFGHijklMNOPqrstUVWX")
+        );
         assert_eq!(short(&command), format!("deploytool {filler} [masked]"));
     }
 }

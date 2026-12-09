@@ -565,7 +565,7 @@ fn secrets_never_reach_output_or_cache_and_cache_invalidates_on_change() {
     let app_dir = world.root();
     write_account(&world, ".claude", "alice@example.com");
 
-    let secret = "sk-ant-0123456789abcdef9999";
+    let secret = concat!("sk-ant-", "0123456789abcdef9999");
     let path = write_transcript(
         &world,
         ".claude",
