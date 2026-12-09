@@ -83,6 +83,7 @@ fn the_maker_comes_first_with_three_entries_before_it_then_the_other_mentions() 
     );
     for address in ["c0de0001#6", "c0de0002#1"] {
         let shown = stdout_of(&run_envai(&world, &app, &["recall", "--show", address]));
+        let (_, shown) = shown.split_once('\n').unwrap();
         assert!(shown.starts_with(&address[..8]), "{shown}");
     }
     let shown = stdout_of(&run_envai(
@@ -90,10 +91,13 @@ fn the_maker_comes_first_with_three_entries_before_it_then_the_other_mentions() 
         &app,
         &["recall", "--show", "c0de0001#6"],
     ));
-    assert!(shown.contains("\n=> [main 1a2b3c4]"), "{shown}");
     assert!(
-        !shown.contains("hook ok"),
-        "a tool's output is never shown: {shown}"
+        shown.contains("command: git commit -m 'Fix the thing'\noutput:\nhook ok\n[main 1a2b3c4]"),
+        "--show prints a shell call's command and the head of its output: {shown}"
+    );
+    assert!(
+        !out.contains("hook ok"),
+        "the listing never holds a tool's output: {out}"
     );
 }
 

@@ -6,6 +6,10 @@
 //! searched only when it is the calling profile itself. A terminal
 //! whose `CLAUDE_CONFIG_DIR` names a directory speaks for that directory,
 //! listed as a profile or not: nothing falls back to the folder's profile.
+//! Without one, a call speaks for the profile the folder uses (`envai
+//! use`, or a Claude of the folder's own), else the default: an agent that
+//! is not Claude needs no `CLAUDE_CONFIG_DIR` to search the folder's
+//! account, and never reaches another.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,7 +23,7 @@ use crate::core::claude;
 use crate::core::fsutil::expand_home;
 use crate::core::paths::Paths;
 use crate::core::profile::Profiles;
-use crate::core::registry::Registry;
+use crate::core::registry::{Registry, Why};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TranscriptRef {
@@ -33,6 +37,11 @@ pub struct TranscriptRef {
 impl TranscriptRef {
     pub fn read(&self) -> std::io::Result<Vec<Entry>> {
         self.format.read(&self.path)
+    }
+
+    /// The entries `--show` prints (`Format::read_shown`).
+    pub fn read_shown(&self) -> std::io::Result<Vec<Entry>> {
+        self.format.read_shown(&self.path)
     }
 }
 
@@ -56,7 +65,7 @@ pub fn scoped_profiles(
     let claude_homes = claude_profile_homes(registry, paths);
     let claude_profiles: Vec<&PathBuf> = claude_homes.iter().collect();
 
-    let caller = caller_profile(&claude_profiles, registry, paths, cwd, claude_config_dir);
+    let caller = caller(&claude_profiles, registry, paths, cwd, claude_config_dir).0;
     let Some(caller_account) = claude::account_key(&caller, &paths.home) else {
         return if caller.is_dir() {
             vec![caller]
@@ -84,24 +93,58 @@ pub fn caller_profile_of(
     cwd: &Path,
     claude_config_dir: Option<&Path>,
 ) -> PathBuf {
-    let claude_homes = claude_profile_homes(registry, paths);
-    let claude_profiles: Vec<&PathBuf> = claude_homes.iter().collect();
-    caller_profile(&claude_profiles, registry, paths, cwd, claude_config_dir)
+    caller_of(registry, paths, cwd, claude_config_dir).0
 }
 
-fn caller_profile(
+/// Why a call speaks for the Claude profile it speaks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallerWhy {
+    /// `CLAUDE_CONFIG_DIR` names it.
+    Terminal,
+    /// This folder, or one above it, was told to use it or holds it.
+    Folder,
+    /// Nothing names one here: the person's default, or the usual one.
+    Default,
+}
+
+impl CallerWhy {
+    pub fn said(self) -> &'static str {
+        match self {
+            CallerWhy::Terminal => "named by CLAUDE_CONFIG_DIR",
+            CallerWhy::Folder => "this folder's profile",
+            CallerWhy::Default => "the default profile",
+        }
+    }
+}
+
+/// `caller_profile_of`, and why: `CLAUDE_CONFIG_DIR` first, then the
+/// profile the folder uses, then the default.
+pub fn caller_of(
+    registry: &Registry,
+    paths: &Paths,
+    cwd: &Path,
+    claude_config_dir: Option<&Path>,
+) -> (PathBuf, CallerWhy) {
+    let claude_homes = claude_profile_homes(registry, paths);
+    let claude_profiles: Vec<&PathBuf> = claude_homes.iter().collect();
+    caller(&claude_profiles, registry, paths, cwd, claude_config_dir)
+}
+
+fn caller(
     claude_profiles: &[&PathBuf],
     registry: &Registry,
     paths: &Paths,
     cwd: &Path,
     claude_config_dir: Option<&Path>,
-) -> PathBuf {
+) -> (PathBuf, CallerWhy) {
     if let Some(dir) = claude_config_dir {
-        return config_dir_profile(claude_profiles, dir, &paths.home);
+        let profile = config_dir_profile(claude_profiles, dir, &paths.home);
+        return (profile, CallerWhy::Terminal);
     }
     match registry.place(AgentKind::Claude, cwd, paths) {
-        Some(place) => place.profile,
-        None => claude::usual_profile(&paths.home),
+        Some(place) if place.why == Why::Default => (place.profile, CallerWhy::Default),
+        Some(place) => (place.profile, CallerWhy::Folder),
+        None => (claude::usual_profile(&paths.home), CallerWhy::Default),
     }
 }
 

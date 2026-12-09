@@ -1,12 +1,17 @@
-//! `recall --show <session>#<n>`: one entry whole, from any transcript format.
-//! An address names the transcript listed under it, else every one whose
+//! `recall --show <session>#<pick>`: entries whole, from any transcript
+//! format; the pick is one entry, a span or the last few (`pick`). An
+//! address names the transcript listed under it, else every one whose
 //! address it starts (one printed before a collision lengthened it); more
-//! than one is an error that lists them, never a guess.
+//! than one is a warning that lists them, never a guess. What one address
+//! cannot find (a transcript, entries past its end) is a warning beside
+//! what the others found, never the end of the whole output; an address
+//! that does not parse fails it before anything is read.
 
 use anyhow::{Result, bail};
 
 use super::entry::Entry;
 use super::format::Format;
+use super::pick::{Pick, Picked};
 use super::render;
 use super::scope::{Address, TranscriptRef, parse_show_address};
 
@@ -17,25 +22,55 @@ pub struct ShownEntry {
     pub entry: Entry,
 }
 
-pub fn show(transcripts: &[TranscriptRef], raw_addresses: &[String]) -> Result<Vec<ShownEntry>> {
-    let mut out = Vec::with_capacity(raw_addresses.len());
-    for raw in raw_addresses {
-        let (address, number) = parse_show_address(raw)?;
-        let target = named(transcripts, &address, raw)?;
-        let entries = target.read()?;
-        let Some(entry) = entries.get(number - 1).cloned() else {
-            bail!(
-                "no entry #{number} in {address}: the transcript has {}",
-                entries.len()
-            );
-        };
-        out.push(ShownEntry {
-            address,
-            format: target.format,
-            entry,
-        });
+/// What `--show` found, in the order asked, and a warning for each part of
+/// an address it could not find.
+#[derive(Debug, Default)]
+pub struct Shown {
+    pub entries: Vec<ShownEntry>,
+    pub warnings: Vec<String>,
+}
+
+pub fn show(transcripts: &[TranscriptRef], raw_addresses: &[String]) -> Result<Shown> {
+    let asked = raw_addresses
+        .iter()
+        .map(|raw| Ok((raw, parse_show_address(raw)?)))
+        .collect::<Result<Vec<_>>>()?;
+    let mut shown = Shown::default();
+    for (raw, (address, pick)) in asked {
+        match picked(transcripts, &address, pick, raw) {
+            Ok((entries, missing)) => {
+                shown.entries.extend(entries);
+                shown.warnings.extend(missing);
+            }
+            Err(error) => shown.warnings.push(format!("{error:#}")),
+        }
     }
-    Ok(out)
+    Ok(shown)
+}
+
+/// The entries `pick` finds in the transcript `address` names, and a
+/// warning for those it asks for past the end.
+fn picked(
+    transcripts: &[TranscriptRef],
+    address: &Address,
+    pick: Pick,
+    raw: &str,
+) -> Result<(Vec<ShownEntry>, Option<String>)> {
+    let target = named(transcripts, address, raw)?;
+    let entries = target.read_shown()?;
+    let Picked { found, missing } = pick.among(entries.len());
+    let missing = missing.map(|missing| {
+        format!(
+            "no entry {missing} in {address}: the transcript has {}",
+            entries.len()
+        )
+    });
+    let found = found.map(|number| ShownEntry {
+        address: address.clone(),
+        format: target.format,
+        entry: entries[number - 1].clone(),
+    });
+    Ok((found.collect(), missing))
 }
 
 /// The one transcript `address` names (see the module's text).

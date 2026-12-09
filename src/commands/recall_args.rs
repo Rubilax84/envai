@@ -12,7 +12,10 @@ pub struct RecallArgs {
     /// Search every project folder of this account, not only this folder
     #[arg(long)]
     pub everywhere: bool,
-    /// Print one or more entries whole (`<session>#<n>` or `<session>:<agent>#<n>`)
+    /// Print entries whole: `<session>#<n>`, a span `#<first>-<last>`, the
+    /// last few `#-<count>`, after `<session>:<agent>` for a subagent. A shell
+    /// call shows its command and the head of its output, masked; what is not
+    /// found is a warning on stderr
     #[arg(long, value_name = "ADDRESS", num_args = 1..)]
     pub show: Vec<String>,
     /// One session's latest entries (its id, or the first 6 or more characters

@@ -8,7 +8,7 @@ mod session;
 
 use std::io::Read;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use super::RecallArgs;
 use super::app::{App, refuse_unmanaged};
@@ -16,6 +16,7 @@ use crate::core::claude;
 use crate::core::fsutil::rewrite;
 use crate::core::profile::Profile;
 use crate::core::recall::{self, Cache, SearchOptions, TranscriptRef};
+use crate::core::text::printable_text;
 pub(super) use scope::in_scope;
 
 pub fn run(app: &App, args: RecallArgs) -> Result<()> {
@@ -45,10 +46,10 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     let claude_config_dir = claude_config_dir.as_deref();
 
     if !args.show.is_empty() {
-        let transcripts = in_scope(app, &registry, claude_config_dir, true);
+        let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
+        let transcripts = scope::transcripts_of(app, &homes, true);
         let shown = recall::show(&transcripts, &args.show)?;
-        println!("{}", recall::render::shown(&shown));
-        return Ok(());
+        return print_shown(app, &homes, &shown);
     }
 
     let query = args.query.join(" ");
@@ -59,8 +60,25 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
         let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
         return session::run(app, &homes, id, &query, args.limit);
     }
-    let transcripts = in_scope(app, &registry, claude_config_dir, args.everywhere);
+    let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
+    let transcripts = scope::transcripts_of(app, &homes, args.everywhere);
+    println!("{}", homes.searched(app.home()));
     search(app, &transcripts, &query, args.limit)
+}
+
+/// The entries `--show` found under the line that says what it searched,
+/// and on stderr a warning for each part of an address it did not find;
+/// an error when it found nothing at all.
+fn print_shown(app: &App, homes: &scope::Homes, shown: &recall::Shown) -> Result<()> {
+    for warning in &shown.warnings {
+        eprintln!("envai: {}", printable_text(warning));
+    }
+    if shown.entries.is_empty() {
+        bail!("nothing to show; {}", homes.searched(app.home()));
+    }
+    println!("{}", homes.searched(app.home()));
+    println!("{}", recall::render::shown(&shown.entries));
+    Ok(())
 }
 
 fn search(app: &App, transcripts: &[TranscriptRef], query: &str, limit: usize) -> Result<()> {

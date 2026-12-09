@@ -175,6 +175,7 @@ fn a_whole_id_lists_the_latest_entries_newest_last_with_its_subagent_masked() {
 
     for address in ["5e55a0b1#12", "5e55a0b1:a0b1c2d3#1"] {
         let shown = stdout_of(&run_envai(&f.world, &f.app, &["recall", "--show", address]));
+        let (_, shown) = shown.split_once('\n').unwrap();
         assert!(
             shown.starts_with(address.split('#').next().unwrap()),
             "{shown}"

@@ -23,6 +23,15 @@ impl Format {
         }
     }
 
+    /// `read` for `--show` alone: shell calls keep their command and the
+    /// head of their output too; never cached or indexed.
+    pub fn read_shown(self, path: &Path) -> std::io::Result<Vec<Entry>> {
+        match self {
+            Format::Claude => transcript::read_shown(path),
+            Format::Codex => codex_rollout::read_shown(path),
+        }
+    }
+
     /// The address a transcript at `path` is listed under.
     pub fn address(self, path: &Path) -> Option<Address> {
         match self {
