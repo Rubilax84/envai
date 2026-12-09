@@ -7,12 +7,10 @@ mod codex_rollouts;
 mod commit_fixture;
 mod support;
 
-use std::fs;
+use std::path::Path;
 use std::process::{Command, Stdio};
 
-use codex_rollouts::age;
 use commit_fixture::*;
-use envai::core::talks;
 
 #[test]
 fn a_hash_that_is_not_seven_to_sixty_four_hex_digits_is_refused_in_one_line() {
@@ -102,14 +100,9 @@ fn the_maker_comes_first_with_three_entries_before_it_then_the_other_mentions() 
 #[test]
 fn the_entry_before_the_maker_is_shown_masked_and_only_three_of_them() {
     let (world, app) = fixture();
-    let slug = talks::slug(&app);
     let mut early = vec![said("user", 1, &format!("keep this {SECRET} out"))];
     early.extend(ran(2, "t1", "git commit -m x", "[main 1a2b3c4] x"));
-    let path = world
-        .home
-        .join(format!(".claude/projects/{slug}/{MAKER}.jsonl"));
-    fs::write(&path, early.join("\n") + "\n").unwrap();
-    age(&path, 30);
+    write(&world, ".claude", &app, MAKER, &early);
     let out = stdout_of(&run_envai(&world, &app, &["recall", "--commit", SHORT]));
     assert!(out.contains("c0de0001  #1  2026-12-05 09:01  user  keep this [masked] out"));
     assert!(out.contains("made at c0de0001#2"), "{out}");
@@ -127,20 +120,17 @@ fn the_entry_before_the_maker_is_shown_masked_and_only_three_of_them() {
 #[test]
 fn a_secret_in_a_listed_entry_is_masked() {
     let (world, app) = fixture();
-    let slug = talks::slug(&app);
-    let path = world
-        .home
-        .join(format!(".claude/projects/{slug}/{LATER}.jsonl"));
-    fs::write(
-        &path,
-        said(
+    write(
+        &world,
+        ".claude",
+        &app,
+        LATER,
+        &[said(
             "assistant",
             30,
             &format!("1a2b3c4 key {SECRET} DB_PASSWORD=hunter2pass"),
-        ) + "\n",
-    )
-    .unwrap();
-    age(&path, 30);
+        )],
+    );
     let out = stdout_of(&run_envai(&world, &app, &["recall", "--commit", SHORT]));
     assert!(out.contains("1a2b3c4 key [masked]"), "{out}");
     assert!(
@@ -152,16 +142,17 @@ fn a_secret_in_a_listed_entry_is_masked() {
 #[test]
 fn a_commit_line_in_a_message_is_a_mention_not_the_maker() {
     let (world, app) = fixture();
-    let slug = talks::slug(&app);
-    let path = world
-        .home
-        .join(format!(".claude/projects/{slug}/{MAKER}.jsonl"));
-    fs::write(
-        &path,
-        said("assistant", 6, "it printed [main 1a2b3c4] Fix the thing") + "\n",
-    )
-    .unwrap();
-    age(&path, 30);
+    write(
+        &world,
+        ".claude",
+        &app,
+        MAKER,
+        &[said(
+            "assistant",
+            6,
+            "it printed [main 1a2b3c4] Fix the thing",
+        )],
+    );
     let out = stdout_of(&run_envai(&world, &app, &["recall", "--commit", SHORT]));
     assert!(
         out.starts_with(&format!(
@@ -179,17 +170,12 @@ fn a_commit_line_in_a_message_is_a_mention_not_the_maker() {
 #[test]
 fn a_first_seen_mention_carries_the_three_entries_before_it() {
     let (world, app) = fixture();
-    let slug = talks::slug(&app);
     let mut lines: Vec<String> = (1..=4)
         .map(|n| said("user", n, &format!("lead {n}")))
         .collect();
     lines.extend(ran(5, "t1", "git commit -q -m x", ""));
     lines.push(said("assistant", 6, "committed 1a2b3c4 quietly"));
-    let path = world
-        .home
-        .join(format!(".claude/projects/{slug}/{MAKER}.jsonl"));
-    fs::write(&path, lines.join("\n") + "\n").unwrap();
-    age(&path, 30);
+    write(&world, ".claude", &app, MAKER, &lines);
     let out = stdout_of(&run_envai(&world, &app, &["recall", "--commit", SHORT]));
     let seen: Vec<&str> = out.lines().take(5).collect();
     assert!(
@@ -209,13 +195,12 @@ fn a_first_seen_mention_carries_the_three_entries_before_it() {
 #[test]
 fn the_limit_caps_the_other_mentions_newest_first() {
     let (world, app) = fixture();
-    let slug = talks::slug(&app);
     for (n, id) in ["c0de0005", "c0de0006"].iter().enumerate() {
         let id = format!("{id}-0000-4000-8000-00000000eeee");
         write(
             &world,
             ".claude",
-            &slug,
+            &app,
             &id,
             &[said("user", 40 + n as u32, "again 1a2b3c4 here")],
         );
@@ -269,7 +254,7 @@ fn another_folder_is_read_only_with_everywhere() {
     write(
         &world,
         ".claude",
-        "-elsewhere",
+        Path::new("/elsewhere"),
         "c0de0007-0000-4000-8000-00000000ffff",
         &[said("user", 1, "elsewhere 1a2b3c4")],
     );

@@ -3,7 +3,9 @@
 //! (`<folder>/.git/worktrees/*/gitdir`), compared by path components, so a
 //! sibling `<folder>-other` is never in it. A Claude project folder's slug
 //! loses the difference between `/`, `-` and `.`, so a slug only says which
-//! transcripts may be in the folder; the folder each one ran in decides.
+//! transcripts may be in the folder; the folder each one ran in decides, and
+//! one whose folder is unknown is in none (`--everywhere` still finds it):
+//! `proj.x` and `proj-x` share a slug, so no slug can stand for the folder.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -45,13 +47,9 @@ impl ThisFolder {
         })
     }
 
-    /// A transcript in the project folder `slug` that ran in `ran_in`: by
-    /// that folder when it is known, else only when the slug is exactly ours.
-    pub fn holds_transcript(&self, slug: &str, ran_in: Option<&Path>) -> bool {
-        match ran_in {
-            Some(dir) => self.holds(dir),
-            None => self.slugs.iter().any(|own| own == slug),
-        }
+    /// A transcript that ran in `ran_in`: by that folder, never when unknown.
+    pub fn holds_transcript(&self, ran_in: Option<&Path>) -> bool {
+        ran_in.is_some_and(|dir| self.holds(dir))
     }
 }
 
@@ -144,10 +142,22 @@ mod tests {
         assert!(!here.may_hold("-elsewhere"));
 
         let other = app.parent().unwrap().join("app-other");
-        assert!(!here.holds_transcript(&sibling, Some(&other)));
-        assert!(here.holds_transcript(&sibling, Some(&app.join("other"))));
-        assert!(!here.holds_transcript(&sibling, None), "unknown, not ours");
-        assert!(here.holds_transcript(&own, None), "unknown, exactly ours");
-        assert!(!here.holds_transcript(&own, Some(&other)));
+        assert!(!here.holds_transcript(Some(&other)));
+        assert!(here.holds_transcript(Some(&app.join("other"))));
+        assert!(here.holds_transcript(Some(&app)));
+        assert!(!here.holds_transcript(None), "unknown is in no folder");
+    }
+
+    #[test]
+    fn a_sibling_whose_slug_collides_is_not_in_the_folder() {
+        let (_dir, app) = world();
+        let dotted = app.parent().unwrap().join("proj.x");
+        let dashed = app.parent().unwrap().join("proj-x");
+        assert_eq!(talks::slug(&dotted), talks::slug(&dashed));
+        let here = ThisFolder::new(&dotted);
+        assert!(here.may_hold(&talks::slug(&dashed)));
+        assert!(!here.holds_transcript(Some(&dashed)));
+        assert!(here.holds_transcript(Some(&dotted)));
+        assert!(!here.holds_transcript(None));
     }
 }

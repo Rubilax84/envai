@@ -36,6 +36,13 @@
   organization shared their sessions, in recall and in the `SubagentStart`
   context. A profile whose organization is unknown shares with none but
   itself.
+- A session whose first transcript line is longer than 64 KB (a pasted log)
+  keeps the folder it ran in: the `cwd` is read from the first 1024 lines or
+  32 MiB, whatever a line's length, and only as a top-level member. Before,
+  such a session lost its folder and was placed by its projects folder name,
+  which `proj.x` and `proj-x` share, so a sibling's sessions appeared in this
+  folder's recall. A transcript that records no folder is now in none; it is
+  found with `--everywhere`. The remembered folders are read again once.
 
 - `envai recall` masks the rest of a line once a secret's name stands on it,
   whatever stands between: emphasis (`**Password:** x`, `_Password_: x`), a

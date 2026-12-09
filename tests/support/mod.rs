@@ -184,6 +184,19 @@ impl World {
     }
 }
 
+/// A Claude transcript's body as Claude writes it: every line that is a
+/// JSON object records the folder the session ran in, unless it names one.
+pub fn in_folder(folder: &Path, lines: &[String]) -> String {
+    let recorded = |line: &String| match serde_json::from_str::<serde_json::Value>(line) {
+        Ok(mut event) if event.is_object() && event.get("cwd").is_none() => {
+            event["cwd"] = folder.to_string_lossy().into();
+            event.to_string()
+        }
+        _ => line.clone(),
+    };
+    lines.iter().map(recorded).collect::<Vec<_>>().join("\n") + "\n"
+}
+
 /// The organization test accounts sign in to: profiles of one email are
 /// one account, as when a person has one organization.
 pub const TEST_ORGANIZATION: &str = "0e9a7c1d-0000-4000-8000-00000000f00d";

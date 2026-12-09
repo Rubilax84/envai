@@ -18,6 +18,7 @@ pub mod fuse;
 mod git_call;
 mod git_line;
 pub mod handoff;
+mod head_cwd;
 mod load;
 pub mod mask;
 pub mod model;

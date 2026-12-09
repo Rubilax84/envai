@@ -68,7 +68,7 @@ fn past(world: &World, profile: &str, session: &str, entry: &str) {
     let slug = talks::slug(&world.root());
     world.write(
         &format!("{profile}/projects/{slug}/{session}.jsonl"),
-        &(lines.join("\n") + "\n"),
+        &in_folder(&world.root(), &lines),
     );
 }
 
@@ -80,7 +80,7 @@ fn parent(world: &World, profile: &str, task: &str) -> PathBuf {
     let slug = talks::slug(&world.root());
     world.write(
         &format!("{profile}/projects/{slug}/9f8e7d6c.jsonl"),
-        &format!("{own}\n{call}\n"),
+        &in_folder(&world.root(), &[own, call.to_string()]),
     )
 }
 
@@ -105,11 +105,14 @@ fn two_accounts(world: &World) {
         "5e6f7a8b",
         "work_only_marker relay daemon deploy_port_7419 gateway beacon",
     );
-    let elsewhere = talks::slug(&world.home.join("other/proj"));
+    let elsewhere = world.home.join("other/proj");
     let other = line("other_folder_marker relay daemon deploy_port_7419 gateway beacon");
     world.write(
-        &format!(".claude/projects/{elsewhere}/7c7c7c7c.jsonl"),
-        &format!("{other}\n"),
+        &format!(
+            ".claude/projects/{}/7c7c7c7c.jsonl",
+            talks::slug(&elsewhere)
+        ),
+        &in_folder(&elsewhere, &[other]),
     );
 }
 
@@ -156,7 +159,7 @@ fn a_subagent_never_gets_what_a_past_call_printed() {
     let slug = talks::slug(&world.root());
     world.write(
         &format!(".claude/projects/{slug}/1a2b3c4d.jsonl"),
-        &format!("{call}\n{output}\n"),
+        &in_folder(&world.root(), &[call.to_string(), output.to_string()]),
     );
     let text = context(&event_reply(
         &world,

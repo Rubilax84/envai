@@ -15,8 +15,11 @@ use crate::core::fsutil;
 
 /// Codex rollouts' book.
 pub const CODEX_BOOK: &str = "codex-cwds-v1.json";
-/// Claude transcripts' book.
-pub const CLAUDE_BOOK: &str = "claude-cwds-v1.json";
+/// Claude transcripts' book: v2 since a first line over 64 KB no longer
+/// hides the folder, which v1 remembered as none.
+pub const CLAUDE_BOOK: &str = "claude-cwds-v2.json";
+/// Books an older envai kept, which the mask sweep deletes.
+pub const RETIRED_BOOKS: &[&str] = &["claude-cwds-v1.json"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Known {

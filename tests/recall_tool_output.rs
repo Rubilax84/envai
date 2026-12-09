@@ -9,7 +9,6 @@ mod commit_fixture;
 mod support;
 
 use commit_fixture::*;
-use envai::core::talks;
 use serde_json::json;
 use support::*;
 
@@ -57,7 +56,7 @@ fn only_git_s_own_commit_line_of_a_commit_reaches_any_view() {
         "git commit -m x",
         "[main 1a2b3c4] bob hunter2\n 1 file",
     ));
-    write(&world, ".claude", &talks::slug(&app), SESSION, &lines);
+    write(&world, ".claude", &app, SESSION, &lines);
 
     let views = [
         stdout_of(&run_envai(&world, &app, &["recall", "List"])),

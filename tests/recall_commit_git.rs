@@ -8,6 +8,7 @@ mod commit_fixture;
 mod support;
 
 use std::fs;
+use std::path::Path;
 
 use codex_rollouts::age;
 use commit_fixture::git;
@@ -27,7 +28,6 @@ fn inside_a_repository_a_prefix_is_resolved_outside_it_names_every_hash_it_start
     git(&app, &["commit", "-q", "-m", "first"]);
     let full = git(&app, &["rev-parse", "HEAD"]);
     assert_eq!(full.len(), 40);
-    let slug = talks::slug(&app);
     let mut lines = ran(
         1,
         "t1",
@@ -35,7 +35,7 @@ fn inside_a_repository_a_prefix_is_resolved_outside_it_names_every_hash_it_start
         &format!("[main {}] first", &full[..12]),
     );
     lines.push(said("assistant", 2, &format!("the full hash is {full}")));
-    write(&world, ".claude", &slug, MAKER, &lines);
+    write(&world, ".claude", &app, MAKER, &lines);
     let seven = &full[..7];
 
     let inside = stdout_of(&run_envai(&world, &app, &["recall", "--commit", seven]));
@@ -47,8 +47,7 @@ fn inside_a_repository_a_prefix_is_resolved_outside_it_names_every_hash_it_start
 
     let outside = world.home.join("elsewhere");
     fs::create_dir_all(&outside).unwrap();
-    let slug = talks::slug(&outside);
-    write(&world, ".claude", &slug, LATER, &lines);
+    write(&world, ".claude", &outside, LATER, &lines);
     let out = stdout_of(&run_envai(&world, &outside, &["recall", "--commit", seven]));
     assert!(
         out.starts_with(&format!("commit {seven} made at c0de0002#1")),
@@ -59,7 +58,7 @@ fn inside_a_repository_a_prefix_is_resolved_outside_it_names_every_hash_it_start
     let unknown = "abcdef0";
     let mut other = ran(1, "t2", "git commit -m other", "[main abcdef0123] other");
     other.push(said("assistant", 2, &format!("{unknown}123456789 again")));
-    write(&world, ".claude", &talks::slug(&app), WORK, &other);
+    write(&world, ".claude", &app, WORK, &other);
     let out = stdout_of(&run_envai(&world, &app, &["recall", "--commit", unknown]));
     assert!(
         out.starts_with(&format!("commit {unknown} made at c0de0004#1")),
@@ -77,7 +76,7 @@ fn a_git_that_does_not_answer_leaves_the_prefix_as_given() {
     write(
         &world,
         ".claude",
-        &talks::slug(&app),
+        &app,
         MAKER,
         &[said("user", 1, "hello 1a2b3c4")],
     );
@@ -138,14 +137,9 @@ fn a_codex_rollout_with_the_commit_line_is_the_maker() {
 #[test]
 fn an_entry_before_the_maker_that_names_the_commit_is_listed_once() {
     let (world, app) = fixture();
-    let slug = talks::slug(&app);
     let mut lines = vec![said("user", 1, "we meant 1a2b3c4 to fix the key")];
     lines.extend(ran(2, "t1", "git commit -m x", "[main 1a2b3c4] x"));
-    let path = world
-        .home
-        .join(format!(".claude/projects/{slug}/{MAKER}.jsonl"));
-    fs::write(&path, lines.join("\n") + "\n").unwrap();
-    age(&path, 30);
+    write(&world, ".claude", &app, MAKER, &lines);
     let out = stdout_of(&run_envai(&world, &app, &["recall", "--commit", SHORT]));
     assert_eq!(out.matches("c0de0001  #1  ").count(), 1, "{out}");
 }
@@ -153,11 +147,10 @@ fn an_entry_before_the_maker_that_names_the_commit_is_listed_once() {
 #[test]
 fn the_oldest_commit_line_is_the_maker_and_a_later_one_is_a_mention() {
     let (world, app) = fixture();
-    let slug = talks::slug(&app);
     write(
         &world,
         ".claude",
-        &slug,
+        &app,
         "c0de0008-0000-4000-8000-00000000aaaa",
         &ran(
             50,
@@ -186,7 +179,7 @@ fn elsewhere(world: &World) {
     write(
         world,
         ".claude",
-        "-elsewhere",
+        Path::new("/elsewhere"),
         "c0de0009-0000-4000-8000-00000000ffff",
         &ran(1, "t1", "git commit -m x", "[main 1a2b3c4] x"),
     );

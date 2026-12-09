@@ -47,6 +47,8 @@ fn a_new_mask_version_deletes_older_term_bags_and_vectors_once() {
     fs::write(&old_bags, "bags with a leak").unwrap();
     let other = cache_dir.join("codex-cwds.json");
     fs::write(&other, "{}").unwrap();
+    let retired_book = cache_dir.join("claude-cwds-v1.json");
+    fs::write(&retired_book, "{}").unwrap();
     let old = vector_dir(&place, &format!("{MODEL_ID}-m{}", MASK_VERSION - 1));
     let current = vector_dir(&place, &format!("{MODEL_ID}-m{MASK_VERSION}"));
     let odd = vector_dir(&place, "no-version-here");
@@ -57,6 +59,7 @@ fn a_new_mask_version_deletes_older_term_bags_and_vectors_once() {
     forget_older_masks(&place.paths).unwrap();
     assert!(!old_bags.exists() && !old.exists() && !odd.exists());
     assert!(!summary.parent().unwrap().exists(), "waiting summaries");
+    assert!(!retired_book.exists(), "a book of folders read before v2");
     assert!(current_bags.exists() && other.exists() && current.exists());
     let mark = fs::read_to_string(cache_dir.join(SWEPT)).unwrap();
     assert_eq!(mark, MASK_VERSION.to_string());

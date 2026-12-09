@@ -293,9 +293,10 @@ signed in to the calling profile's account, the same email in the same
 organization (work sessions never appear in personal ones, even under one
 email; a profile whose email or organization is unknown is searched only as
 the calling profile), in this folder, the folders under it and the git worktrees
-its repository lists (by the folder each session ran in, so a sibling such as
-`app-other` is not this folder), or everywhere with
-`--everywhere`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
+its repository lists (by the folder each session recorded it ran in, so a
+sibling such as `app-other` or `app.x` next to `app-x` is not this folder; a
+transcript that records no folder is found only with `--everywhere`), or
+everywhere with `--everywhere`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
 is no known profile searches that directory alone, or with the profiles of
 its own account, never the folder's. Codex sessions come from `~/.codex` only, and only when the
 calling Claude profile and the folder's Codex profile are the usual ones: envai
