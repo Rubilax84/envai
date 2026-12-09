@@ -106,3 +106,6 @@
   nothing (zero-width spaces and joiners, a byte-order mark, a soft hyphen,
   direction marks) are taken out before masking, so one inside a token no
   longer hides it. Caches built before are rebuilt.
+- A Claude profile whose account file has a blank email is no longer taken
+  for the same account as another with a blank email: recall searches it only
+  when it is the calling profile.

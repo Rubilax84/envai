@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use envai::core::agent::AgentKind;
-use envai::core::claude::{account_file, identity};
+use envai::core::claude::{account_email, account_file, identity};
 use envai::core::direnv::{self, allowance};
 use envai::core::identity::{Identity, Keychain, Login, Logins};
 use envai::core::nest::Nest;
@@ -809,4 +809,21 @@ fn a_profile_is_named_by_its_home_and_a_stranger_by_nothing() {
     let profiles = Profiles::names(&Registry::default(), &world.paths);
     assert_eq!(profiles.name_at(&world.home.join(".claude-work")), "work");
     assert_eq!(profiles.name_at(&world.home.join("elsewhere")), "");
+}
+
+#[test]
+fn a_blank_account_email_is_unknown_and_shares_no_account() {
+    let world = World::new();
+    let email = |dir: &str, json: &str| {
+        world.write(&format!("{dir}/.claude.json"), json);
+        account_email(&world.home.join(dir), &world.home)
+    };
+    let blank = |value: &str| format!(r#"{{"oauthAccount":{{"emailAddress":"{value}"}}}}"#);
+    assert_eq!(email(".claude-a", &blank("")), None);
+    assert_eq!(email(".claude-b", &blank(" ")), None);
+    assert_eq!(
+        email(".claude-c", &blank("a@b.c")).as_deref(),
+        Some("a@b.c")
+    );
+    assert_eq!(email(".claude-d", r#"{"oauthAccount":{}}"#), None);
 }
