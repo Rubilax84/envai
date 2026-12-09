@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.18.0 - 2026-12-09
+
+### Added
+
+- `envai codeglance on` also tells the agent what envai and codeglance are:
+  a few lines between envai's markers in its global instructions
+  (`AGENTS.md` for Codex, `CLAUDE.md` for Claude, `GEMINI.md` for
+  Antigravity), so an agent that sees the tools knows `envai recall` and
+  the board. `off` takes them out; the rest of the file stays as written.
+  A marker counts only as a line of its own outside a code fence; unpaired
+  markers, a dangling link or an unreadable file are left alone with a
+  note. A file shared with another profile that still has codeglance keeps
+  the lines. `envai codeglance` shows whether each profile has them.
+
 ## 0.17.0 - 2026-12-09
 
 ### Added

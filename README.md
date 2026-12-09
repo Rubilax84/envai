@@ -48,7 +48,7 @@ folder or the version:
 
 ```
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.17.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.18.0 sh
 ```
 
 With Homebrew on a Mac, `brew upgrade envai` then updates it:

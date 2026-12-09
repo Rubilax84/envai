@@ -3,7 +3,7 @@ members = ["crates/envai-embed"]
 
 [package]
 name = "envai"
-version = "0.17.0"
+version = "0.18.0"
 edition = "2024"
 rust-version = "1.89"
 description = "Which Claude, Codex or Antigravity works in which folder: every login on a Mac or Linux computer, kept apart and seen at once"
