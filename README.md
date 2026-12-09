@@ -460,7 +460,9 @@ transcripts are not to be grepped. After a compaction the same
 look things up in it, so the two never come together. The first prompt
 after a compaction gets the closest earlier entries back, and a subagent
 starts with the entries closest to its task. Any failure says nothing and
-exits 0.
+exits 0. A hook reads only the transcripts of the profile it runs under (the
+one `CLAUDE_CONFIG_DIR` names, else `~/.claude`), compared by their real
+paths: an event naming another profile's transcript gets nothing.
 
 ## The base
 

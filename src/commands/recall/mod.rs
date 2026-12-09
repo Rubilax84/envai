@@ -116,12 +116,20 @@ fn run_event(app: &App) {
     let Ok(registry) = app.store.load() else {
         return;
     };
-    let profiles = recall::claude_profile_homes(&registry, &app.paths);
+    let profiles = [hook_profile(app)];
     let scope = |profile: &std::path::Path| in_scope(app, &registry, Some(profile), false);
     let cache_dir = app.paths.recall_cache_dir();
     if let Some(reply) = recall::events::answer(&event, &profiles, &cache_dir, &scope) {
         println!("{reply}");
     }
+}
+
+/// The profile a hook runs under: the one `CLAUDE_CONFIG_DIR` names, else
+/// the usual one. An event is answered only from this profile's transcripts,
+/// so a session of one profile never names its way into another's.
+fn hook_profile(app: &App) -> std::path::PathBuf {
+    app.named_by_terminal()
+        .unwrap_or_else(|| claude::usual_profile(app.home()))
 }
 
 fn set(app: &App, on: bool, name: Option<&str>) -> Result<()> {

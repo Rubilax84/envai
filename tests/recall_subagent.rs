@@ -16,13 +16,24 @@ const OLD: &str = "2026-11-02T09:30:00Z";
 const TASK: &str = "Wire the relay daemon to deploy_port_7419 behind the gateway beacon";
 
 fn event_reply(world: &World, event: &Value) -> Output {
+    event_reply_under(world, None, event)
+}
+
+/// The reply of a hook that runs under `config_dir`, the profile
+/// `CLAUDE_CONFIG_DIR` names, or under the usual one.
+fn event_reply_under(world: &World, config_dir: Option<&str>, event: &Value) -> Output {
     let home = world.home.to_str().unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_envai"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_envai"));
+    command
         .args(["recall", "--event"])
         .current_dir(world.root())
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
-        .envs([("SHELL", "/bin/zsh"), ("HOME", home)])
+        .envs([("SHELL", "/bin/zsh"), ("HOME", home)]);
+    if let Some(dir) = config_dir {
+        command.env("CLAUDE_CONFIG_DIR", world.home.join(dir));
+    }
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -139,9 +150,44 @@ fn a_subagent_gets_its_account_s_closest_entries_but_not_its_parent_s() {
     assert!(text.lines().count() <= 25, "{text}");
 
     let work = parent(&world, ".claude-work", TASK);
-    let text = context(&event_reply(&world, &start(&work))).unwrap();
+    let text = context(&event_reply_under(
+        &world,
+        Some(".claude-work"),
+        &start(&work),
+    ))
+    .unwrap();
     assert!(text.contains("5e6f7a8b  #11  "), "{text}");
     assert!(!text.contains("1a2b3c4d"), "another account: {text}");
+}
+
+#[test]
+fn a_hook_answers_only_from_the_profile_it_runs_under() {
+    let world = World::new();
+    two_accounts(&world);
+    let usual = parent(&world, ".claude", TASK);
+    let work = parent(&world, ".claude-work", TASK);
+
+    // The usual profile's hook is never answered from the other profile's
+    // transcript, nor the other way round.
+    assert_eq!(context(&event_reply(&world, &start(&work))), None);
+    assert_eq!(
+        context(&event_reply_under(
+            &world,
+            Some(".claude-work"),
+            &start(&usual)
+        )),
+        None
+    );
+    // Each answers from its own.
+    assert!(context(&event_reply(&world, &start(&usual))).is_some());
+    assert!(
+        context(&event_reply_under(
+            &world,
+            Some(".claude-work"),
+            &start(&work)
+        ))
+        .is_some()
+    );
 }
 
 #[test]
