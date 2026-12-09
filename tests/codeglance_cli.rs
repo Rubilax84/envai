@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use envai::core::codeglance;
+use envai::core::codeglance::instructions;
 use envai::core::nest::Nest;
 use envai::core::registry::RegistryStore;
 use serde_json::Value;
@@ -122,6 +123,12 @@ impl Cli {
         text.lines().map(|line| line.replace(&home, "~")).collect()
     }
 
+    /// envai's lines in the instructions file at `path`, as `on` writes them.
+    fn instructed(&self, path: &str) {
+        let block = instructions::MARKERS.with("", instructions::TEXT).unwrap();
+        self.world.write(path, &block);
+    }
+
     fn file(&self, path: &str) -> String {
         fs::read_to_string(self.world.home.join(path)).unwrap_or_default()
     }
@@ -148,6 +155,12 @@ fn the_list_says_where_it_is_and_which_profiles_have_it() {
         ".codex-work/config.toml",
         "[mcp_servers.codeglance]\ncommand = \"x\"\n",
     );
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("\n  codex-work  on; instructions missing: envai codeglance on codex-work"),
+        "without envai's lines in AGENTS.md: {listed}"
+    );
+    cli.instructed(".codex-work/AGENTS.md");
     let listed = cli.ok(&[]);
     let first = listed.lines().next().unwrap();
     assert_eq!(first, format!("codeglance {}", program.display()));
@@ -424,11 +437,15 @@ fn a_confined_claude_is_allowed_the_server_while_it_has_it() {
     )
     .unwrap();
     allowed(Some(vec!["github"]));
+    // Instructions that cannot be read keep nothing else from being done.
+    fs::create_dir_all(made.join("CLAUDE.md")).unwrap();
     let on = cli.ok(&["on", "work"]);
     assert!(
         on.contains("and the MCP servers it may take name it"),
         "{on}"
     );
+    assert!(on.contains("CLAUDE.md was left as it is"), "{on}");
+    fs::remove_dir(made.join("CLAUDE.md")).unwrap();
     assert_eq!(names(), Some(vec!["codeglance".into(), "github".into()]));
     let again = cli.ok(&["on", "work"]);
     assert!(!again.contains("may take"), "{again}");
@@ -625,6 +642,8 @@ fn the_list_names_a_claude_whose_entry_an_older_envai_wrote() {
             .to_owned()
     };
     let main = |listed: &str| line_of(listed, "main");
+    cli.instructed(".claude/CLAUDE.md");
+    cli.instructed(".codex-work/AGENTS.md");
     assert_eq!(main(&cli.ok(&[])), "  main  on", "a server, no hook yet");
     cli.world.write(".claude/settings.json", OLDER);
     assert_eq!(
@@ -696,5 +715,222 @@ fn the_doctor_cut_down_to_codeglance_is_the_usual_claudes_alone() {
     for name in ["hand", "codex", "codex-work"] {
         let (ok, told) = said(&cli.envai(&["doctor", name]).output().unwrap());
         assert!(!ok && !told.contains("your usual Claude"), "{name}: {told}");
+    }
+}
+
+/// `on` puts envai's lines into the agent's global instructions, beside the
+/// person's own; `off` takes them out again, and a file only they filled.
+#[test]
+fn the_agents_instructions_get_envais_lines_while_it_has_codeglance() {
+    let cli = Cli::new();
+    cli.installed();
+    let home = cli.world.home.clone();
+    let agents = home.join(".codex-work/AGENTS.md");
+    let block = instructions::MARKERS.with("", instructions::TEXT).unwrap();
+    cli.world.write(".codex-work/AGENTS.md", "mine\n");
+    fs::set_permissions(&agents, fs::Permissions::from_mode(0o640)).unwrap();
+    cli.ok(&["on", "codex-work"]);
+    assert_eq!(
+        fs::read_to_string(&agents).unwrap(),
+        format!("mine\n\n{block}")
+    );
+    let mode = fs::metadata(&agents).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o640, "its permissions stay");
+    assert!(
+        instructions::TEXT.contains("envai recall") && instructions::TEXT.contains("board"),
+        "it says what envai and codeglance are for"
+    );
+    for private in ["/Users/", "CLAUDE_CONFIG_DIR", "@"] {
+        assert!(!instructions::TEXT.contains(private), "{private}");
+    }
+    cli.ok(&["on", "codex-work"]);
+    assert_eq!(
+        fs::read_to_string(&agents).unwrap(),
+        format!("mine\n\n{block}"),
+        "once"
+    );
+    cli.ok(&["off", "codex-work"]);
+    assert_eq!(fs::read_to_string(&agents).unwrap(), "mine\n");
+
+    fs::remove_file(&agents).unwrap();
+    cli.ok(&[]);
+    assert!(!agents.exists(), "the list writes nothing");
+    cli.ok(&["on", "codex-work"]);
+    assert_eq!(
+        fs::read_to_string(&agents).unwrap(),
+        block,
+        "a file of its own"
+    );
+    cli.ok(&["off", "codex-work"]);
+    assert!(!agents.exists(), "and it goes with them");
+    cli.ok(&["off", "codex-work"]);
+    assert!(
+        !agents.exists(),
+        "off with nothing to take out creates nothing"
+    );
+
+    let half = format!("mine\n{}\nhalf\n", instructions::MARKERS.begin);
+    cli.world.write(".codex-work/AGENTS.md", &half);
+    let on = cli.ok(&["on", "codex-work"]);
+    assert!(
+        on.contains("~/.codex-work/AGENTS.md has envai's marker lines unpaired"),
+        "{on}"
+    );
+    cli.world.write(
+        ".codex-work/config.toml",
+        "[mcp_servers.codeglance]\ncommand = \"x\"\n",
+    );
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("; instructions: unpaired markers, left alone\n"),
+        "{listed}"
+    );
+    cli.world.write(".codex-work/config.toml", "");
+    let off = cli.ok(&["off", "codex-work"]);
+    assert!(
+        off.contains("unpaired (one without the other, or more than one), so it was left as it is"),
+        "{off}"
+    );
+    assert_eq!(
+        fs::read_to_string(&agents).unwrap(),
+        half,
+        "never cut short"
+    );
+
+    let real = cli.world.write("dotfiles/AGENTS.md", "linked\n");
+    fs::remove_file(&agents).unwrap();
+    std::os::unix::fs::symlink(&real, &agents).unwrap();
+    cli.ok(&["on", "codex-work"]);
+    assert_eq!(
+        fs::read_to_string(&real).unwrap(),
+        format!("linked\n\n{block}")
+    );
+    assert!(agents.symlink_metadata().unwrap().file_type().is_symlink());
+    cli.ok(&["off", "codex-work"]);
+    assert_eq!(fs::read_to_string(&real).unwrap(), "linked\n");
+    fs::write(&real, "").unwrap();
+    cli.ok(&["on", "codex-work"]);
+    cli.ok(&["off", "codex-work"]);
+    assert!(
+        agents.symlink_metadata().unwrap().file_type().is_symlink() && real.exists(),
+        "a link is not taken away, nor what it points to"
+    );
+    assert_eq!(fs::read_to_string(&real).unwrap(), "");
+
+    cli.ok(&["on", "main"]);
+    assert_eq!(
+        cli.file(".claude/CLAUDE.md"),
+        block,
+        "Claude's in its config dir"
+    );
+    cli.ok(&["on", "antigravity"]);
+    assert_eq!(
+        cli.file(".gemini/GEMINI.md"),
+        block,
+        "Antigravity's global rules"
+    );
+    cli.ok(&["off", "antigravity"]);
+    assert!(!home.join(".gemini/GEMINI.md").exists());
+}
+
+/// Two profiles whose agents read one instructions file share envai's lines:
+/// `off` for one leaves them while the other still has codeglance.
+#[test]
+fn a_shared_instructions_file_keeps_envais_lines_while_one_still_has_codeglance() {
+    let cli = Cli::new();
+    cli.installed();
+    let home = cli.world.home.clone();
+    let on = "[mcp_servers.codeglance]\ncommand = \"x\"\n";
+    let block = instructions::MARKERS.with("", instructions::TEXT).unwrap();
+    let both_on = || {
+        cli.world.write(".codex/config.toml", on);
+        cli.world.write(".codex-work/config.toml", on);
+    };
+
+    both_on();
+    cli.instructed(".codex/AGENTS.md");
+    cli.instructed(".codex-work/AGENTS.md");
+    cli.ok(&["off", "codex-work"]);
+    assert!(
+        !home.join(".codex-work/AGENTS.md").exists(),
+        "a file of its own loses them"
+    );
+    assert_eq!(cli.file(".codex/AGENTS.md"), block, "another's stays");
+
+    let real = cli
+        .world
+        .write("dotfiles/AGENTS.md", &format!("mine\n\n{block}"));
+    for dir in [".codex", ".codex-work"] {
+        let link = home.join(dir).join("AGENTS.md");
+        let _ = fs::remove_file(&link);
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+    }
+    both_on();
+    cli.ok(&["off", "codex-work"]);
+    assert_eq!(
+        fs::read_to_string(&real).unwrap(),
+        format!("mine\n\n{block}"),
+        "the other profile still has codeglance"
+    );
+    cli.world.write(".codex-work/config.toml", "");
+    cli.ok(&["off", "codex"]);
+    assert_eq!(
+        fs::read_to_string(&real).unwrap(),
+        "mine\n",
+        "the last one off"
+    );
+}
+
+/// What envai cannot read or write is said and left as it is, after
+/// everything else codeglance needs is done.
+#[test]
+fn an_instructions_file_envai_cannot_use_stops_nothing_and_is_left_alone() {
+    let cli = Cli::new();
+    cli.installed();
+    let home = cli.world.home.clone();
+    let agents = home.join(".codex-work/AGENTS.md");
+    let bytes = b"mine \xff\xfe\n".to_vec();
+    fs::write(&agents, &bytes).unwrap();
+    let on = cli.ok(&["on", "codex-work"]);
+    assert!(
+        on.contains("~/.codex-work/AGENTS.md was left as it is: cannot read"),
+        "{on}"
+    );
+    assert_eq!(fs::read(&agents).unwrap(), bytes);
+    assert!(
+        cli.file(".codex-work/hooks.json")
+            .contains("codeglance hook"),
+        "the hook is written all the same"
+    );
+    cli.world.write(
+        ".codex-work/config.toml",
+        "[mcp_servers.codeglance]\ncommand = \"x\"\n",
+    );
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("; instructions unreadable, left alone\n"),
+        "{listed}"
+    );
+    let off = cli.ok(&["off", "codex-work"]);
+    assert!(off.contains("was left as it is: cannot read"), "{off}");
+    assert_eq!(fs::read(&agents).unwrap(), bytes);
+    cli.world.write(".codex-work/config.toml", "");
+
+    fs::remove_file(&agents).unwrap();
+    std::os::unix::fs::symlink(home.join("unmounted/AGENTS.md"), &agents).unwrap();
+    for state in ["on", "off"] {
+        let said = cli.ok(&[state, "codex-work"]);
+        assert!(
+            said.contains("~/.codex-work/AGENTS.md links to a file that is not there"),
+            "{state}: {said}"
+        );
+        assert!(
+            agents.symlink_metadata().unwrap().file_type().is_symlink(),
+            "{state}: the link stays a link"
+        );
+        assert!(
+            !home.join("unmounted").exists(),
+            "{state}: nothing made where it points"
+        );
     }
 }

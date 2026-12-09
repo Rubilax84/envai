@@ -8,6 +8,7 @@ pub mod codex_trust;
 pub mod crates;
 pub mod hooks;
 mod installed;
+pub mod instructions;
 pub mod week;
 
 pub use installed::{CARGO, copies, getting, install, program, upgrading};

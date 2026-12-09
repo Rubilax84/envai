@@ -15,9 +15,10 @@ use super::outside;
 use super::run;
 use crate::core::agent::AgentKind;
 use crate::core::codeglance::hooks::{self, CLAUDE, HookFile, SETTINGS};
+use crate::core::codeglance::instructions::{self, Done, State};
 use crate::core::codeglance::{self, NAME, codex_trust};
 use crate::core::config::Key;
-use crate::core::fsutil::rewrite;
+use crate::core::fsutil::{rewrite, tilde};
 use crate::core::launch;
 use crate::core::named;
 use crate::core::profile::{Kind, Profile};
@@ -50,7 +51,8 @@ fn listed(app: &App) -> Result<String> {
         None => not_installed(),
     }];
     for profile in &app.profiles()?.list {
-        let state = match (is_on(profile, app.home()), is_stale(profile)) {
+        let on = is_on(profile, app.home());
+        let state = match (on, is_stale(profile)) {
             (true, true) => format!(
                 "on, written by an older envai: envai codeglance on {}",
                 profile.name
@@ -59,7 +61,11 @@ fn listed(app: &App) -> Result<String> {
             (true, false) => "on".into(),
             (false, _) => "off".into(),
         };
-        lines.push(format!("  {}  {state}", profile.name));
+        let told = match on {
+            true => instructions_state(app, profile),
+            false => String::new(),
+        };
+        lines.push(format!("  {}  {state}{told}", profile.name));
     }
     Ok(lines.join("\n"))
 }
@@ -116,7 +122,14 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
             ask(app, profile, &agent.remove_server(NAME))?;
         }
         set_hook(profile, None)?;
-        return Ok(format!("codeglance is off for {}{allowed}", profile.name));
+        let left = match still_read_with_codeglance(app, &profiles.list, profile) {
+            true => String::new(),
+            false => set_instructions(app, profile, false),
+        };
+        return Ok(format!(
+            "codeglance is off for {}{allowed}{left}",
+            profile.name
+        ));
     }
     let program = program(app).with_context(not_installed)?;
     let serve = codeglance::serve(&program);
@@ -132,12 +145,13 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
     }
     set_hook(profile, Some(&program))?;
     let allowed = allow_server(app, profile, true)?;
+    let left = set_instructions(app, profile, true);
     let trust = match profile.agent {
         AgentKind::Codex => CODEX_TRUST,
         _ => "",
     };
     Ok(format!(
-        "codeglance is on for {}: from its next start{allowed}{trust}",
+        "codeglance is on for {}: from its next start{allowed}{trust}{left}",
         profile.name
     ))
 }
@@ -224,6 +238,64 @@ fn set_hook(profile: &Profile, program: Option<&Path>) -> Result<()> {
         None => Ok(before.to_owned()),
     })?;
     Ok(())
+}
+
+/// The agent's global instructions file of the profile.
+fn instructions_of(app: &App, profile: &Profile) -> PathBuf {
+    instructions::file_of(profile.agent, &profile.home, app.home())
+}
+
+/// Whether another profile's agent reads the same instructions file (a
+/// link to one file, or one file for every profile of the agent) and still
+/// has codeglance: its lines stay for it. Asked after this profile's server
+/// is gone, so an agent whose servers are shared too is off for all of them.
+fn still_read_with_codeglance(app: &App, profiles: &[Profile], profile: &Profile) -> bool {
+    let file = same_file(&instructions_of(app, profile));
+    profiles.iter().any(|other| {
+        other.home != profile.home
+            && same_file(&instructions_of(app, other)) == file
+            && is_on(other, app.home())
+    })
+}
+
+/// The file a path names, through links; the path itself where none is there.
+fn same_file(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
+}
+
+/// envai's lines in the agent's global instructions, or taken out, last:
+/// what was left undone is said after the rest, and stops nothing.
+fn set_instructions(app: &App, profile: &Profile, on: bool) -> String {
+    let file = instructions_of(app, profile);
+    let done = match on {
+        true => instructions::write(&file),
+        false => instructions::remove(&file),
+    };
+    let shown = tilde(&file, app.home());
+    match done {
+        Done::Done => String::new(),
+        Done::Unpaired => format!(
+            ". {shown} has envai's marker lines unpaired (one without the other, or more \
+             than one), so it was left as it is"
+        ),
+        Done::Dangling => {
+            format!(". {shown} links to a file that is not there, so it was left as it is")
+        }
+        Done::Failed(why) => format!(". {shown} was left as it is: {why}"),
+    }
+}
+
+/// What the list says of envai's lines in a profile that has codeglance.
+fn instructions_state(app: &App, profile: &Profile) -> String {
+    match instructions::state(&instructions_of(app, profile)) {
+        State::Written => String::new(),
+        State::Missing => format!(
+            "; instructions missing: envai codeglance on {}",
+            profile.name
+        ),
+        State::Unpaired => "; instructions: unpaired markers, left alone".into(),
+        State::Unreadable => "; instructions unreadable, left alone".into(),
+    }
 }
 
 /// A confined Claude takes only the servers it names: codeglance joins the
