@@ -2,6 +2,8 @@
 
 use clap::Args;
 
+use crate::core::agent::AgentKind;
+
 #[derive(Args)]
 pub struct RecallArgs {
     /// Words to search for: a command, a path, a number, a decision
@@ -12,6 +14,23 @@ pub struct RecallArgs {
     /// Search every project folder of this account, not only this folder
     #[arg(long)]
     pub everywhere: bool,
+    /// Only entries written since then: a span back from now (30m, 3h, 2d,
+    /// 1w) or a day (2026-12-08, from midnight UTC)
+    #[arg(long, value_name = "WHEN", conflicts_with_all = ["show", "session", "commit"])]
+    pub since: Option<String>,
+    /// Only one agent's sessions: claude, codex or antigravity (agy)
+    #[arg(long, conflicts_with_all = ["show", "session", "commit"])]
+    pub agent: Option<AgentKind>,
+    /// At most this many hits of one session, shown together; what is left
+    /// out is counted as "+N more in this session"
+    #[arg(
+        long,
+        value_name = "K",
+        default_value_t = crate::core::recall::PER_SESSION,
+        value_parser = at_least_one,
+        conflicts_with_all = ["show", "session", "commit"]
+    )]
+    pub per_session: usize,
     /// Print entries whole: `<session>#<n>`, a span `#<first>-<last>`, the
     /// last few `#-<count>`, after `<session>:<agent>` for a subagent. A shell
     /// call shows its command and the head of its output, masked; what is not
@@ -47,4 +66,12 @@ pub struct RecallArgs {
     /// Read one Claude Code event on stdin and print any answer on stdout
     #[arg(long, hide = true)]
     pub event: bool,
+}
+
+/// A count of one or more.
+fn at_least_one(raw: &str) -> Result<usize, String> {
+    match raw.parse::<usize>() {
+        Ok(count) if count > 0 => Ok(count),
+        _ => Err(format!("{raw:?} is not a count of one or more")),
+    }
 }

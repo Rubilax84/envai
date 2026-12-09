@@ -5,14 +5,28 @@
 use std::path::Path;
 
 use super::address::{self, Address};
+use super::antigravity_brain;
 use super::codex_rollout;
 use super::entry::Entry;
 use super::transcript;
+use crate::core::agent::AgentKind;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Format {
     Claude,
     Codex,
+    Antigravity,
+}
+
+impl From<AgentKind> for Format {
+    /// The transcripts an agent writes.
+    fn from(agent: AgentKind) -> Self {
+        match agent {
+            AgentKind::Claude => Format::Claude,
+            AgentKind::Codex => Format::Codex,
+            AgentKind::Antigravity => Format::Antigravity,
+        }
+    }
 }
 
 impl Format {
@@ -20,6 +34,7 @@ impl Format {
         match self {
             Format::Claude => transcript::read(path),
             Format::Codex => codex_rollout::read(path),
+            Format::Antigravity => antigravity_brain::read(path),
         }
     }
 
@@ -29,6 +44,7 @@ impl Format {
         match self {
             Format::Claude => transcript::read_shown(path),
             Format::Codex => codex_rollout::read_shown(path),
+            Format::Antigravity => antigravity_brain::read_shown(path),
         }
     }
 
@@ -37,6 +53,7 @@ impl Format {
         match self {
             Format::Claude => address::address_of(path),
             Format::Codex => codex_rollout::address_of(path),
+            Format::Antigravity => antigravity_brain::address_of(path),
         }
     }
 
@@ -44,10 +61,8 @@ impl Format {
     pub fn ids(self, path: &Path) -> Option<Address> {
         match self {
             Format::Claude => address::claude_ids(path),
-            Format::Codex => codex_rollout::session_id(path).map(|id| Address {
-                session: id.to_owned(),
-                agent: None,
-            }),
+            Format::Codex => codex_rollout::session_id(path).map(whole),
+            Format::Antigravity => antigravity_brain::session_id(path).map(whole),
         }
     }
 
@@ -62,6 +77,15 @@ impl Format {
         match self {
             Format::Claude => "",
             Format::Codex => " codex",
+            Format::Antigravity => " antigravity",
         }
+    }
+}
+
+/// A whole session id as an address.
+fn whole(id: &str) -> Address {
+    Address {
+        session: id.to_owned(),
+        agent: None,
     }
 }

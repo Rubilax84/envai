@@ -188,7 +188,7 @@ the usual one is the `claude` you install.
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
-| `recall [query]` | search earlier Claude and Codex sessions of this account; `--everywhere`, `--limit`, `--show`, `--session`, `--commit`, `--tune` |
+| `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
@@ -287,7 +287,7 @@ A script that starts Claude by itself does not read the shell's line: give it
 knows nothing of envai.
 
 `envai recall <query>` searches earlier Claude sessions (including subagent
-transcripts) and Codex sessions for a command, path, number or decision, and `envai recall --show
+transcripts), Codex sessions and Antigravity conversations for a command, path, number or decision, and `envai recall --show
 <address>#<n>` prints a matched entry whole. `--show` takes several addresses,
 a span (`<address>#480-489`) and the last entries of a transcript
 (`<address>#-10`). An entry or a transcript it cannot find is a warning on
@@ -309,11 +309,40 @@ no `CLAUDE_CONFIG_DIR` set, and a profile of another account is never
 searched from there. The first line of a search and of `--show` says what
 was searched and why, for example `searched: ~/.claude-work (this folder's
 profile)`; other profiles of the same account follow as `(same account)`, and
-Codex homes as `(Codex)`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
+Codex homes as `(Codex)` and Antigravity's as `(Antigravity)`. A terminal whose `CLAUDE_CONFIG_DIR` names a directory that
 is no known profile searches that directory alone, or with the profiles of
 its own account, never the folder's. Codex sessions come from `~/.codex` only, and only when the
 calling Claude profile and the folder's Codex profile are the usual ones: envai
 reads no Codex login, so it cannot tell another Codex home's account.
+Antigravity conversations come from `~/.gemini/antigravity-cli` the same way,
+only when the calling Claude profile is the usual one: of each conversation
+under `brain/<id>/`, the transcript Antigravity keeps in
+`.system_generated/logs/transcript.jsonl` is read (the request without the
+metadata Antigravity adds to it, the answers, and the calls the way Claude's
+are), and the folder it ran in is the first `file://` URI of
+`conversations/<id>.db`, read with the system's own `sqlite3`, read-only. A
+conversation with no database, or a Mac with no `/usr/bin/sqlite3`, is in no
+folder and found only with `--everywhere`. Only the newest 500 conversations
+are searched, addressed by the first eight characters of their id
+(`0a1b2c3d antigravity #3`).
+
+A search can be narrowed. `--since` keeps only entries written since then: a
+span back from now (`30m`, `3h`, `2d`, `1w`) or a day (`2026-12-08`, from
+midnight UTC). A transcript last written before then is not read at all.
+`--agent claude`, `codex` or `antigravity` (`agy`) keeps one agent's
+sessions. One session gives at most three hits (`--per-session K` for
+another number), so a chatty session cannot fill the whole top. A session's
+hits are printed together, where its best hit ranks, and what the cap left
+out is counted after them:
+
+```
+c1a0de03  #12  2026-12-08 09:00  user  the deploy script…
+c1a0de03  #40  2026-12-08 09:30  assistant  deploy runs…
+  +6 more in this session
+```
+
+`--session` searches its one session uncapped, and none of the three goes
+with `--show`, `--session` or `--commit`.
 
 Of a session recall keeps the user's and the assistant's messages, and of each
 tool call only what names it: a shell command's description, or without one

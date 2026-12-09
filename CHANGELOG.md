@@ -11,6 +11,16 @@
 - `envai recall --show` prints a shell call's command and the first lines of
   its output (20 lines, 2 KB, marked when cut), both masked. Searches,
   `--session`, the caches and the index still keep no output.
+- `envai recall --since 3h` (or `2d`, `1w`, `2026-12-08`) keeps only
+  entries written since then; `--agent claude|codex|antigravity` keeps one
+  agent's sessions.
+- `envai recall` gives at most three hits of one session (`--per-session K`
+  for another number), each session's hits together, and counts the rest as
+  `+N more in this session`.
+- `envai recall` searches Antigravity conversations too
+  (`~/.gemini/antigravity-cli`), under the same account and folder rules as
+  Codex sessions: only from the usual Claude profile, by the folder each
+  conversation's database records, masked like the rest.
 - The first line of `envai recall` and `--show` names the profiles searched
   and why: `CLAUDE_CONFIG_DIR`, the folder's profile or the default.
 - The release key is pinned: `envai upgrade` requires the maintainer's

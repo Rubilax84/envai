@@ -8,15 +8,13 @@
 //! home, and any call from a folder bound to another Claude profile (a work
 //! account, say), searches no Codex rollout at all.
 
-use std::cmp::Reverse;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::cache::Stamp;
-use super::codex_rollout::{address_of, session_cwd};
-use super::cwd_book::{CODEX_BOOK, CwdBook};
-use super::folder::ThisFolder;
+use super::codex_rollout::session_cwd;
+use super::cwd_book::CODEX_BOOK;
 use super::format::Format;
+use super::listed::Sessions;
 use super::scope::TranscriptRef;
 use crate::core::agent::AgentKind;
 use crate::core::paths::Paths;
@@ -60,42 +58,15 @@ pub fn rollouts_in_scope(
     everywhere: bool,
     cache_dir: &Path,
 ) -> Vec<TranscriptRef> {
-    let mut here =
-        (!everywhere).then(|| (ThisFolder::new(cwd), CwdBook::open(cache_dir, CODEX_BOOK)));
-    let mut found = Vec::new();
-    for home in homes {
-        for path in rollout_files(home) {
-            let Some(address) = address_of(&path) else {
-                continue;
-            };
-            let Ok(meta) = fs::metadata(&path) else {
-                continue;
-            };
-            let (Ok(modified), Some(stamp)) = (meta.modified(), Stamp::of_meta(&meta)) else {
-                continue;
-            };
-            if let Some((folder, book)) = &mut here
-                && !book
-                    .cwd(&path, stamp, session_cwd)
-                    .is_some_and(|dir| folder.holds(&dir))
-            {
-                continue;
-            }
-            found.push(TranscriptRef {
-                path,
-                profile: home.clone(),
-                modified,
-                address,
-                format: Format::Codex,
-            });
-        }
-    }
-    if let Some((_, book)) = here {
-        book.save();
-    }
-    found.sort_by_key(|t| (Reverse(t.modified), t.path.clone()));
-    found
+    ROLLOUTS.in_scope(homes, cwd, everywhere, cache_dir)
 }
+
+const ROLLOUTS: Sessions = Sessions {
+    format: Format::Codex,
+    book: CODEX_BOOK,
+    files: rollout_files,
+    cwd_of: session_cwd,
+};
 
 /// The newest `ROLLOUTS_WALKED` rollouts of the Codex home `home`, by
 /// their names only: nothing is opened.
@@ -143,6 +114,6 @@ fn children_newest_first(dir: &Path, folders: bool) -> Vec<PathBuf> {
     found
 }
 
-fn same_dir(a: &Path, b: &Path) -> bool {
+pub(super) fn same_dir(a: &Path, b: &Path) -> bool {
     a == b || matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
 }

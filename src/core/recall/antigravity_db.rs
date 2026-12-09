@@ -1,0 +1,191 @@
+//! The folder an Antigravity conversation ran in. Antigravity records it in
+//! `conversations/<id>.db`, an SQLite file, as the first `file://` URI of the
+//! protobuf in its `trajectory_metadata_blob` table; nothing else it keeps
+//! names the folder of every conversation. The file is read by the system's
+//! own `sqlite3`, read-only and with no start-up file of the person's, so
+//! envai needs no SQLite of its own; where there is none, a conversation is
+//! in no folder and found only with `--everywhere`.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+const SQLITE: &str = "/usr/bin/sqlite3";
+const QUERY: &str = "select hex(data) from trajectory_metadata_blob limit 1";
+const FILE_URI: &[u8] = b"file://";
+/// How deep messages are looked into: the URI sits two levels down.
+const MAX_DEPTH: usize = 8;
+
+/// The folder the conversation whose database is `db` ran in.
+pub(super) fn workspace(db: &Path) -> Option<PathBuf> {
+    if !db.is_absolute() || !db.is_file() {
+        return None;
+    }
+    let out = Command::new(SQLITE)
+        .args([
+            "-readonly",
+            "-batch",
+            "-bail",
+            "-noheader",
+            "-init",
+            "/dev/null",
+        ])
+        .arg(db)
+        .arg(QUERY)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let blob = from_hex(std::str::from_utf8(&out.stdout).ok()?.trim())?;
+    folder_of(&first_file_uri(&blob, 0)?)
+}
+
+/// The path a `file://` URI names, its `%XX` escapes decoded; none unless
+/// it is absolute and plain text.
+fn folder_of(uri: &[u8]) -> Option<PathBuf> {
+    let path = percent_decoded(uri.strip_prefix(FILE_URI)?)?;
+    let path = String::from_utf8(path).ok()?;
+    let plain = !path.chars().any(char::is_control);
+    (path.starts_with('/') && plain).then(|| PathBuf::from(path))
+}
+
+/// The first length-delimited field, depth first in field order, that
+/// starts `file://`; a field that does not parse as a message is a string.
+fn first_file_uri(message: &[u8], depth: usize) -> Option<Vec<u8>> {
+    let mut rest = message;
+    while !rest.is_empty() {
+        let key = varint(&mut rest)?;
+        match key & 7 {
+            0 => {
+                varint(&mut rest)?;
+            }
+            1 => rest = rest.get(8..)?,
+            5 => rest = rest.get(4..)?,
+            2 => {
+                let length = usize::try_from(varint(&mut rest)?).ok()?;
+                let body = rest.get(..length)?;
+                rest = &rest[length..];
+                if body.starts_with(FILE_URI) {
+                    return Some(body.to_vec());
+                }
+                if depth < MAX_DEPTH
+                    && let Some(found) = first_file_uri(body, depth + 1)
+                {
+                    return Some(found);
+                }
+            }
+            _ => return None,
+        }
+    }
+    None
+}
+
+fn varint(rest: &mut &[u8]) -> Option<u64> {
+    let mut value = 0u64;
+    for shift in (0..64).step_by(7) {
+        let (&byte, tail) = rest.split_first()?;
+        *rest = tail;
+        value |= u64::from(byte & 0x7f) << shift;
+        if byte & 0x80 == 0 {
+            return Some(value);
+        }
+    }
+    None
+}
+
+fn from_hex(text: &str) -> Option<Vec<u8>> {
+    if !text.len().is_multiple_of(2) {
+        return None;
+    }
+    (0..text.len())
+        .step_by(2)
+        .map(|at| u8::from_str_radix(text.get(at..at + 2)?, 16).ok())
+        .collect()
+}
+
+fn percent_decoded(raw: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(raw.len());
+    let mut at = 0;
+    while at < raw.len() {
+        match raw[at] {
+            b'%' => {
+                let hex = std::str::from_utf8(raw.get(at + 1..at + 3)?).ok()?;
+                out.push(u8::from_str_radix(hex, 16).ok()?);
+                at += 3;
+            }
+            byte => {
+                out.push(byte);
+                at += 1;
+            }
+        }
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    use super::*;
+
+    /// A length-delimited field `number` holding `body`.
+    pub(crate) fn field(number: u8, body: &[u8]) -> Vec<u8> {
+        let mut out = vec![number << 3 | 2];
+        let mut length = body.len();
+        while length >= 0x80 {
+            out.push((length as u8 & 0x7f) | 0x80);
+            length >>= 7;
+        }
+        out.push(length as u8);
+        out.extend_from_slice(body);
+        out
+    }
+
+    #[test]
+    fn the_first_file_uri_is_found_depth_first_past_other_fields() {
+        let mut inner = vec![0x08, 0x96, 0x01];
+        inner.extend([0x11, 1, 2, 3, 4, 5, 6, 7, 8, 0x1d, 1, 2, 3, 4]);
+        inner.extend(field(2, b"not a uri"));
+        inner.extend(field(3, b"file:///Users/someone/work%20dir/app"));
+        let mut blob = field(1, b"\x0a\x03abc");
+        blob.extend(field(2, &inner));
+        blob.extend(field(3, b"file:///elsewhere"));
+        let uri = first_file_uri(&blob, 0).unwrap();
+        assert_eq!(
+            folder_of(&uri),
+            Some(PathBuf::from("/Users/someone/work dir/app"))
+        );
+    }
+
+    #[test]
+    fn a_long_uri_s_length_takes_two_bytes() {
+        let long = format!("file:///{}", "d/".repeat(100));
+        let blob = field(1, &field(1, long.as_bytes()));
+        assert_eq!(first_file_uri(&blob, 0).unwrap(), long.as_bytes());
+    }
+
+    #[test]
+    fn broken_or_missing_uris_name_no_folder() {
+        assert_eq!(first_file_uri(&[], 0), None);
+        assert_eq!(first_file_uri(&[0x0a, 0x09, b'f'], 0), None);
+        assert_eq!(first_file_uri(&[0x0b], 0), None);
+        assert_eq!(first_file_uri(&[0x08, 0xff], 0), None);
+        assert_eq!(first_file_uri(&field(1, b"https://x"), 0), None);
+        let deep = (0..=MAX_DEPTH).fold(field(1, b"file:///deep"), |inner, _| field(1, &inner));
+        assert_eq!(first_file_uri(&deep, 0), None);
+        assert_eq!(folder_of(b"file://relative"), None);
+        assert_eq!(folder_of(b"file:///a%0Ab"), None);
+        assert_eq!(folder_of(b"file:///a%zz"), None);
+        assert_eq!(folder_of(b"file:///a%2"), None);
+        assert_eq!(folder_of(b"file:///a%FF"), None);
+        assert_eq!(from_hex("0"), None);
+        assert_eq!(from_hex("zz"), None);
+        assert_eq!(from_hex("0aff"), Some(vec![0x0a, 0xff]));
+    }
+
+    #[test]
+    fn a_database_that_is_not_there_or_not_absolute_names_no_folder() {
+        assert_eq!(workspace(Path::new("relative.db")), None);
+        assert_eq!(workspace(Path::new("/nonexistent/x.db")), None);
+    }
+}

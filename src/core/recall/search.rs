@@ -12,12 +12,16 @@ use super::entry::{Entry, EntryKind};
 use super::format::Format;
 use super::fuse;
 use super::load::{Loaded, ensure_entries, load_sessions};
+use super::per_session;
 use super::render;
 use super::scope::{Address, TranscriptRef};
+use super::since::Since;
 
 pub const DEFAULT_LIMIT: usize = 10;
 pub const RECENT_ALWAYS: usize = 10;
 pub const DEFAULT_BUDGET: Duration = Duration::from_secs(3);
+/// At most this many hits of one session, unless asked for another number.
+pub const PER_SESSION: usize = 3;
 
 #[derive(Debug, Clone, Copy)]
 pub struct SearchOptions {
@@ -36,6 +40,27 @@ impl Default for SearchOptions {
     }
 }
 
+/// What a search is narrowed to beyond its words; by default nothing.
+#[derive(Debug, Clone, Default)]
+pub struct Narrow {
+    /// Only entries written from then on.
+    pub since: Option<Since>,
+    /// Only one agent's transcripts.
+    pub agent: Option<Format>,
+    /// At most this many hits of a session, each session's together.
+    pub per_session: Option<usize>,
+}
+
+impl Narrow {
+    fn admits(&self, transcript: &TranscriptRef) -> bool {
+        self.agent.is_none_or(|agent| transcript.format == agent)
+            && self
+                .since
+                .as_ref()
+                .is_none_or(|since| since.may_hold(transcript))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hit {
     pub address: Address,
@@ -45,6 +70,8 @@ pub struct Hit {
     pub kind: EntryKind,
     pub snippet: String,
     pub asked: Option<String>,
+    /// How many more entries of this hit's session matched (`Narrow::per_session`).
+    pub more: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,7 +109,31 @@ pub fn search(
     opts: SearchOptions,
     reranker: Option<&dyn Reranker>,
 ) -> Result<SearchOutcome> {
-    run_search(transcripts, cache, query, opts, reranker).map(|(outcome, _)| outcome)
+    search_narrowed(
+        transcripts,
+        cache,
+        query,
+        opts,
+        &Narrow::default(),
+        reranker,
+    )
+}
+
+/// `search`, narrowed (see `Narrow`).
+pub fn search_narrowed(
+    transcripts: &[TranscriptRef],
+    cache: &Cache,
+    query: &str,
+    opts: SearchOptions,
+    narrow: &Narrow,
+    reranker: Option<&dyn Reranker>,
+) -> Result<SearchOutcome> {
+    let admitted: Vec<TranscriptRef> = transcripts
+        .iter()
+        .filter(|transcript| narrow.admits(transcript))
+        .cloned()
+        .collect();
+    run_search(&admitted, cache, query, opts, narrow, reranker).map(|(outcome, _)| outcome)
 }
 
 fn run_search(
@@ -90,6 +141,7 @@ fn run_search(
     cache: &Cache,
     query: &str,
     opts: SearchOptions,
+    narrow: &Narrow,
     reranker: Option<&dyn Reranker>,
 ) -> Result<(SearchOutcome, Vec<Option<Loaded>>)> {
     let query = query.trim();
@@ -98,24 +150,22 @@ fn run_search(
     }
     let q_terms = bm25::query_terms(query);
     let (mut slots, unread) = load_sessions(transcripts, cache, opts);
-
-    let mut bags: Vec<&Bag> = Vec::new();
-    let mut locations: Vec<(usize, usize)> = Vec::new();
-    for (slot_idx, slot) in slots.iter().enumerate() {
-        if let Some(loaded) = slot {
-            for (entry_idx, entry) in loaded.cached.iter().enumerate() {
-                bags.push(&entry.bag);
-                locations.push((slot_idx, entry_idx));
-            }
-        }
-    }
+    let (bags, locations) = searchable(&slots, narrow.since.as_ref());
 
     let pool = match reranker {
         Some(_) if opts.limit > 0 => opts.limit.max(fuse::RERANK_POOL),
         _ => opts.limit,
     };
-    let order = bm25::top_k(&q_terms, &bags, pool);
-    let picks: Vec<(usize, usize)> = order.into_iter().map(|i| locations[i]).collect();
+    let session = |&(slot_idx, _): &(usize, usize)| {
+        let transcript = &transcripts[slot_idx];
+        (transcript.format, transcript.address.session.as_str())
+    };
+    let matched: Vec<(usize, usize)> = bm25::top_k(&q_terms, &bags, usize::MAX)
+        .into_iter()
+        .map(|i| locations[i])
+        .collect();
+    let per = narrow.per_session.unwrap_or(usize::MAX);
+    let picks = per_session::cap(&matched, session, per, pool);
 
     let chosen = match reranker {
         Some(reranker) if !picks.is_empty() => {
@@ -128,19 +178,48 @@ fn run_search(
 
     ensure_entries(&mut slots, transcripts, &chosen);
 
-    let hits = chosen
-        .into_iter()
-        .filter_map(|(slot_idx, entry_idx)| {
-            build_hit(
-                &slots[slot_idx],
-                &transcripts[slot_idx],
-                entry_idx,
-                &q_terms,
-            )
-        })
-        .collect();
-
+    let chosen: Vec<((usize, usize), usize)> = match narrow.per_session {
+        Some(_) => per_session::grouped(&chosen, &matched, session),
+        None => chosen.into_iter().map(|pick| (pick, 0)).collect(),
+    };
+    let hits = hits_of(&chosen, &slots, transcripts, &q_terms);
     Ok((SearchOutcome { hits, unread }, slots))
+}
+
+/// The bag of every loaded entry written `since` (all without it), and
+/// where each one is: its slot and its place among the slot's entries.
+fn searchable<'a>(
+    slots: &'a [Option<Loaded>],
+    since: Option<&Since>,
+) -> (Vec<&'a Bag>, Vec<(usize, usize)>) {
+    let mut bags = Vec::new();
+    let mut locations = Vec::new();
+    for (slot_idx, slot) in slots.iter().enumerate() {
+        let Some(loaded) = slot else { continue };
+        for (entry_idx, entry) in loaded.cached.iter().enumerate() {
+            if since.is_none_or(|since| since.keeps(&entry.time)) {
+                bags.push(&entry.bag);
+                locations.push((slot_idx, entry_idx));
+            }
+        }
+    }
+    (bags, locations)
+}
+
+/// The hit of each chosen entry, with how many more of its session matched.
+fn hits_of(
+    chosen: &[((usize, usize), usize)],
+    slots: &[Option<Loaded>],
+    transcripts: &[TranscriptRef],
+    q_terms: &[bm25::Term],
+) -> Vec<Hit> {
+    chosen
+        .iter()
+        .filter_map(|&((slot_idx, entry_idx), more)| {
+            let hit = build_hit(&slots[slot_idx], &transcripts[slot_idx], entry_idx, q_terms)?;
+            Some(Hit { more, ..hit })
+        })
+        .collect()
 }
 
 struct PickMeta {
@@ -265,6 +344,7 @@ pub(super) fn build_hit(
         kind: entry.kind.clone(),
         snippet: render::snippet(&entry.text, q_terms),
         asked,
+        more: 0,
     })
 }
 

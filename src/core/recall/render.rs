@@ -38,6 +38,9 @@ pub fn hits(outcome: &SearchOutcome) -> String {
             if let Some(asked) = &hit.asked {
                 lines.push(format!("  asked: {asked}"));
             }
+            if hit.more > 0 {
+                lines.push(format!("  +{} more in this session", hit.more));
+            }
         }
         lines.push(SHOW_HINT.to_owned());
     }

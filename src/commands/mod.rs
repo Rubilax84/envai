@@ -186,7 +186,7 @@ enum Verb {
     /// Print what makes `claude` folder-aware; envai sets it up by itself
     #[command(hide = true)]
     Shell { shell: String },
-    /// Search earlier Claude sessions of this account by their words
+    /// Search earlier Claude, Codex and Antigravity sessions of this account by their words
     ///
     /// The profile searched is the one CLAUDE_CONFIG_DIR names, else the one
     /// this folder uses (`envai use`), else the default; the first line of
