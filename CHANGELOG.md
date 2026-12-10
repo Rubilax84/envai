@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.18.1 - 2026-12-10
+
+### Fixed
+
+- The hooks envai writes for codeglance and for `envai recall` no longer
+  fail while a package manager replaces the program: each command is
+  written behind a guard (`command -v <program> ... || exit 0; exec
+  <program> ...`), so an agent whose hook fires in that moment sees
+  nothing instead of a red exit 127. With the program in place, stdin,
+  stdout and the exit status are the program's own (2 still blocks).
+  Entries an older envai wrote are still recognised and brought to the
+  guarded form.
+
 ## 0.18.0 - 2026-12-09
 
 ### Added
