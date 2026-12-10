@@ -629,3 +629,94 @@ fn strip_line_comments(jsonc: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+
+/// A subagent's compaction keeps nothing: kept, the main session's next
+/// prompt would be handed entries picked for the subagent's task. Told
+/// apart by `agent_id` or by a transcript under `subagents/`.
+#[test]
+fn a_subagents_compaction_hands_the_main_session_nothing() {
+    let world = World::new();
+    let app = world.root();
+    let slug = talks::slug(&app);
+    let transcript = write_transcript(
+        &world,
+        ".claude",
+        &slug,
+        "bbbb11112222.jsonl",
+        &[user_entry("2026-12-03T10:00:00Z", "deploy_port_7419 main")],
+    );
+    let subagent = write_transcript(
+        &world,
+        ".claude",
+        &slug,
+        "bbbb11112222/subagents/agent-sub12345.jsonl",
+        &[user_entry(
+            "2026-12-03T10:02:00Z",
+            "deploy_port_7419 subagent",
+        )],
+    );
+    let kept = world
+        .paths
+        .recall_cache_dir()
+        .join("handoff")
+        .join("bbbb11112222.txt");
+    let summary = "1. Request:\n old\n2. Current Work:\n deploy_port_7419\n3. Next:\n verify";
+    for post in [
+        json!({
+            "hook_event_name": "PostCompact",
+            "session_id": "bbbb11112222",
+            "agent_id": "sub12345",
+            "transcript_path": transcript,
+            "compact_summary": summary,
+        }),
+        json!({
+            "hook_event_name": "PostCompact",
+            "session_id": "bbbb11112222",
+            "transcript_path": subagent,
+            "compact_summary": summary,
+        }),
+    ] {
+        let out = run_envai(
+            &world,
+            &app,
+            &["recall", "--event"],
+            Some(&post.to_string()),
+        );
+        assert!(out.status.success());
+        assert!(!kept.exists(), "{post}");
+    }
+    let prompt = json!({
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "bbbb11112222",
+        "transcript_path": transcript,
+        "prompt": "next",
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&prompt.to_string()),
+    );
+    assert!(out.status.success());
+    assert!(
+        out.stdout.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+
+    // The main session's own compaction is still kept.
+    let main = json!({
+        "hook_event_name": "PostCompact",
+        "session_id": "bbbb11112222",
+        "transcript_path": transcript,
+        "compact_summary": summary,
+    });
+    let out = run_envai(
+        &world,
+        &app,
+        &["recall", "--event"],
+        Some(&main.to_string()),
+    );
+    assert!(out.status.success());
+    assert!(kept.exists());
+}

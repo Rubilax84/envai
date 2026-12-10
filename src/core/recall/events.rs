@@ -111,13 +111,22 @@ fn after_compact(event: &Value, claude_profiles: &[PathBuf]) -> Option<String> {
     ))
 }
 
+/// Keeps a compaction's summary for the next prompt of the main session.
+/// A subagent's compaction is its own: kept, it would hand the main
+/// session entries picked for another task on its next prompt.
 fn keep_summary(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) {
+    if event[AGENT_ID].is_string() {
+        return;
+    }
     let Some(raw) = event["transcript_path"].as_str() else {
         return;
     };
     let Some(path) = allowed(Path::new(raw), claude_profiles) else {
         return;
     };
+    if address_of(&path).is_none_or(|address| address.agent.is_some()) {
+        return;
+    }
     let Some(session) = session_key(event, &path) else {
         return;
     };

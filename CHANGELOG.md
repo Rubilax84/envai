@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A subagent's compaction no longer hands the main session recall entries
+  on its next prompt. Only the main session's own compaction is kept for
+  its next prompt; before, every subagent that compacted added a block of
+  entries picked for its own task to the main session's context.
+
 ## 0.18.2 - 2026-12-10
 
 (0.18.1 was tagged but never released: a test of a case only macOS's sh
