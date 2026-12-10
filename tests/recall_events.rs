@@ -69,6 +69,17 @@ fn assistant_entry(ts: &str, text: &str) -> Value {
     })
 }
 
+/// The line Claude Code writes into a session's own transcript when that
+/// session compacts, stamped now.
+fn own_boundary() -> Value {
+    let now = std::process::Command::new("date")
+        .args(["-u", "+%Y-%m-%dT%H:%M:%SZ"])
+        .output()
+        .unwrap();
+    let now = String::from_utf8(now.stdout).unwrap();
+    json!({"type": "system", "subtype": "compact_boundary", "timestamp": now.trim()})
+}
+
 fn commands(hooks: &Value, event: &str) -> Vec<String> {
     hooks[event]
         .as_array()
@@ -90,7 +101,7 @@ fn event_session_start_compact_and_other_sources() {
         ".claude",
         &slug,
         "5e551on00.jsonl",
-        &[user_entry("2026-12-03T10:00:00Z", "hello")],
+        &[user_entry("2026-12-03T10:00:00Z", "hello"), own_boundary()],
     );
 
     let compact = json!({
@@ -213,6 +224,7 @@ fn event_post_compact_masks_secret_and_user_prompt_puts_back_once() {
                 &format!("token {secret} for deploy_port_7419"),
             ),
             assistant_entry("2026-12-03T10:01:00Z", &long_detail),
+            own_boundary(),
         ],
     );
     let subagent = write_transcript(
@@ -427,7 +439,7 @@ fn event_reads_only_the_transcripts_of_the_profile_the_hook_runs_under() {
     let world = World::new();
     let app = world.root();
     let slug = talks::slug(&app);
-    let entries = [user_entry("2026-12-03T10:00:00Z", "hello")];
+    let entries = [user_entry("2026-12-03T10:00:00Z", "hello"), own_boundary()];
     let usual = write_transcript(&world, ".claude", &slug, "0a0a0a0a.jsonl", &entries);
     let other = write_transcript(&world, ".claude-other", &slug, "0b0b0b0b.jsonl", &entries);
     // A link under the usual profile to the other's transcript is the other's.
@@ -630,93 +642,93 @@ fn strip_line_comments(jsonc: &str) -> String {
         .join("\n")
 }
 
-/// A subagent's compaction keeps nothing: kept, the main session's next
-/// prompt would be handed entries picked for the subagent's task. Told
-/// apart by `agent_id` or by a transcript under `subagents/`.
+/// A subagent's compaction hands the main session nothing: delivered, its
+/// next prompt would get entries picked for the subagent's task, and a
+/// subagent would be told its whole session lies in the main transcript.
+/// Claude Code sends a subagent's events with the main session's id and
+/// transcript; `agent_id` tells them apart when present, and the main
+/// transcript's own `compact_boundary` when not.
 #[test]
 fn a_subagents_compaction_hands_the_main_session_nothing() {
     let world = World::new();
     let app = world.root();
     let slug = talks::slug(&app);
-    let transcript = write_transcript(
-        &world,
-        ".claude",
-        &slug,
-        "bbbb11112222.jsonl",
-        &[user_entry("2026-12-03T10:00:00Z", "deploy_port_7419 main")],
-    );
-    let subagent = write_transcript(
-        &world,
-        ".claude",
-        &slug,
-        "bbbb11112222/subagents/agent-sub12345.jsonl",
-        &[user_entry(
-            "2026-12-03T10:02:00Z",
-            "deploy_port_7419 subagent",
-        )],
-    );
+    let main_lines = [user_entry("2026-12-03T10:00:00Z", "deploy_port_7419 main")];
+    let transcript = write_transcript(&world, ".claude", &slug, "bbbb11112222.jsonl", &main_lines);
     let kept = world
         .paths
         .recall_cache_dir()
         .join("handoff")
         .join("bbbb11112222.txt");
     let summary = "1. Request:\n old\n2. Current Work:\n deploy_port_7419\n3. Next:\n verify";
-    for post in [
-        json!({
-            "hook_event_name": "PostCompact",
-            "session_id": "bbbb11112222",
-            "agent_id": "sub12345",
-            "transcript_path": transcript,
-            "compact_summary": summary,
-        }),
-        json!({
-            "hook_event_name": "PostCompact",
-            "session_id": "bbbb11112222",
-            "transcript_path": subagent,
-            "compact_summary": summary,
-        }),
-    ] {
+    let event = |value: Value| {
         let out = run_envai(
             &world,
             &app,
             &["recall", "--event"],
-            Some(&post.to_string()),
+            Some(&value.to_string()),
         );
         assert!(out.status.success());
-        assert!(!kept.exists(), "{post}");
-    }
-    let prompt = json!({
-        "hook_event_name": "UserPromptSubmit",
-        "session_id": "bbbb11112222",
-        "transcript_path": transcript,
-        "prompt": "next",
-    });
-    let out = run_envai(
-        &world,
-        &app,
-        &["recall", "--event"],
-        Some(&prompt.to_string()),
-    );
-    assert!(out.status.success());
-    assert!(
-        out.stdout.is_empty(),
-        "{}",
-        String::from_utf8_lossy(&out.stdout)
-    );
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let post = |agent: Option<&str>| {
+        let mut value = json!({
+            "hook_event_name": "PostCompact",
+            "session_id": "bbbb11112222",
+            "transcript_path": transcript,
+            "compact_summary": summary,
+        });
+        if let Some(agent) = agent {
+            value["agent_id"] = json!(agent);
+        }
+        event(value)
+    };
+    let prompt = || {
+        event(json!({
+            "hook_event_name": "UserPromptSubmit",
+            "session_id": "bbbb11112222",
+            "transcript_path": transcript,
+            "prompt": "next",
+        }))
+    };
+    let start = |agent: Option<&str>| {
+        let mut value = json!({
+            "hook_event_name": "SessionStart",
+            "source": "compact",
+            "session_id": "bbbb11112222",
+            "transcript_path": transcript,
+        });
+        if let Some(agent) = agent {
+            value["agent_id"] = json!(agent);
+        }
+        event(value)
+    };
 
-    // The main session's own compaction is still kept.
-    let main = json!({
-        "hook_event_name": "PostCompact",
-        "session_id": "bbbb11112222",
-        "transcript_path": transcript,
-        "compact_summary": summary,
-    });
-    let out = run_envai(
-        &world,
-        &app,
-        &["recall", "--event"],
-        Some(&main.to_string()),
+    // Named by agent_id: nothing kept, nothing said.
+    post(Some("sub12345"));
+    assert!(!kept.exists());
+    assert!(start(Some("sub12345")).is_empty());
+
+    // Not named, and the main transcript has no compaction of its own:
+    // whatever was kept is dropped at the next prompt, unsaid.
+    post(None);
+    assert!(prompt().is_empty());
+    assert!(
+        !kept.exists(),
+        "a summary nobody will use is not left behind"
     );
-    assert!(out.status.success());
+    assert!(start(None).is_empty());
+
+    // The main session's own compaction is kept and put back.
+    let mut own = main_lines.to_vec();
+    own.push(own_boundary());
+    write_transcript(&world, ".claude", &slug, "bbbb11112222.jsonl", &own);
+    post(None);
     assert!(kept.exists());
+    assert!(prompt().contains("deploy_port_7419"));
+    assert!(!kept.exists());
+    assert!(!start(None).is_empty());
+    // A subagent that compacts right after the main session is still told
+    // nothing about the main transcript.
+    assert!(start(Some("sub12345")).is_empty());
 }

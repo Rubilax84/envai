@@ -8,6 +8,18 @@
   on its next prompt. Only the main session's own compaction is kept for
   its next prompt; before, every subagent that compacted added a block of
   entries picked for its own task to the main session's context.
+  Claude Code sends a subagent's events with the main session's id and
+  transcript, so a summary is put back only when the main transcript
+  itself recorded a compaction since it was kept, and a subagent is no
+  longer told after its compaction that its session lies in the main
+  transcript.
+
+### Changed
+
+- The block envai writes into the agents' instruction files no longer
+  repeats codeglance's own instructions: one line points to them. Every
+  request carried about 600 characters fewer once the block is rewritten
+  (`envai codeglance on <profile>`).
 
 ## 0.18.2 - 2026-12-10
 

@@ -30,6 +30,7 @@ pub mod mask;
 pub mod model;
 pub mod nearest;
 mod noise;
+mod own_compaction;
 pub mod packet;
 mod per_session;
 mod pick;

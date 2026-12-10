@@ -15,11 +15,13 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
 
 use super::bm25::{self, Bag};
 use super::handoff::SummaryHandoff;
+use super::own_compaction;
 use super::render;
 use super::scope::address_of;
 use super::subagent_start::{self, ScopeOf};
@@ -40,6 +42,11 @@ const START_HINT: &str = "Earlier sessions of this account are searchable: \
     envai recall \"<words>\" lists matching entries (--everywhere for every folder); \
     envai recall --show <address> prints one whole. Do not grep transcripts.";
 const AGENT_ID: &str = "agent_id";
+/// How far a session's own compaction may lie before the moment a hook
+/// asks about it: the boundary line and the hook are written moments apart,
+/// in either order. A subagent's compaction finds the main session's last
+/// one older than this, and says nothing.
+const OWN_COMPACTION_SLACK: Duration = Duration::from_secs(120);
 
 const QUERY_SECTIONS: usize = 2;
 const QUERY_CHARS: usize = 1500;
@@ -98,10 +105,17 @@ pub fn answer(
 }
 
 fn after_compact(event: &Value, claude_profiles: &[PathBuf]) -> Option<String> {
+    if event[AGENT_ID].is_string() {
+        return None;
+    }
     let path = allowed(
         Path::new(event["transcript_path"].as_str()?),
         claude_profiles,
     )?;
+    let recent = SystemTime::now().checked_sub(OWN_COMPACTION_SLACK)?;
+    if !own_compaction::since(&path, recent).unwrap_or(false) {
+        return None;
+    }
     Some(format!(
         "Nothing from before the compaction is lost: the whole session is in {}. \
          Before working out again a command, a path, a number or a decision, look it up: \
@@ -112,8 +126,9 @@ fn after_compact(event: &Value, claude_profiles: &[PathBuf]) -> Option<String> {
 }
 
 /// Keeps a compaction's summary for the next prompt of the main session.
-/// A subagent's compaction is its own: kept, it would hand the main
-/// session entries picked for another task on its next prompt.
+/// A subagent's compaction is its own: delivered, it would hand the main
+/// session entries picked for another task. One that says so by `agent_id`
+/// is not kept; one that does not is told apart in [`put_back`].
 fn keep_summary(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) {
     if event[AGENT_ID].is_string() {
         return;
@@ -124,9 +139,6 @@ fn keep_summary(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) {
     let Some(path) = allowed(Path::new(raw), claude_profiles) else {
         return;
     };
-    if address_of(&path).is_none_or(|address| address.agent.is_some()) {
-        return;
-    }
     let Some(session) = session_key(event, &path) else {
         return;
     };
@@ -150,6 +162,12 @@ fn put_back(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Opt
     let session = session_key(event, &path)?;
     let handoff = SummaryHandoff::at(cache_dir, &session)?;
     let summary = handoff.waiting()?;
+    let kept = handoff.kept_at()?.checked_sub(OWN_COMPACTION_SLACK)?;
+    // An unreadable transcript keeps the summary for the next prompt.
+    if !own_compaction::since(&path, kept)? {
+        handoff.clear();
+        return None;
+    }
     let entries = transcript::read(&path).ok()?;
     handoff.clear();
     let bags: Vec<Bag> = entries.iter().map(Entry::bag).collect();
@@ -295,7 +313,12 @@ mod tests {
         let path = folder.join("1a2b3c4d.jsonl");
         let line = json!({"type": "user", "timestamp": "2026-12-03T10:00:00Z",
             "message": {"role": "user", "content": "deploy_port_7419 notes"}});
-        fs::write(&path, format!("{line}\n")).unwrap();
+        let now = format!(
+            "{}Z",
+            crate::core::utc::written(std::time::SystemTime::now())
+        );
+        let boundary = json!({"type": "system", "subtype": "compact_boundary", "timestamp": now});
+        fs::write(&path, format!("{line}\n{boundary}\n")).unwrap();
         let profiles = [profile.path().to_path_buf()];
         let event = |name: &str| {
             json!({"hook_event_name": name, "session_id": "1a2b3c4d",

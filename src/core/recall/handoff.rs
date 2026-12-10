@@ -77,6 +77,13 @@ impl SummaryHandoff {
         Some(summary)
     }
 
+    /// When the waiting summary was kept.
+    pub fn kept_at(&self) -> Option<SystemTime> {
+        fs::symlink_metadata(&self.file)
+            .and_then(|found| found.modified())
+            .ok()
+    }
+
     pub fn clear(&self) {
         let _ = fs::remove_file(&self.file);
     }
