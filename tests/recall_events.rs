@@ -114,7 +114,9 @@ fn event_session_start_compact_and_other_sources() {
     assert!(ctx.contains(&transcript.display().to_string()), "{ctx}");
     assert!(ctx.contains("envai recall"), "{ctx}");
     assert!(ctx.contains("envai recall --show"), "{ctx}");
-    assert!(!ctx.to_ascii_lowercase().contains("hook"), "{ctx}");
+    // The transcript's path is the folder's, which may say "hook" itself.
+    let words = ctx.replace(&transcript.display().to_string(), "");
+    assert!(!words.to_ascii_lowercase().contains("hook"), "{ctx}");
 
     // A fresh session is told the same constant line, whatever its
     // transcript: one missing, or outside every profile, is never read.
@@ -175,7 +177,11 @@ fn one_session_start_entry_answers_every_source_beside_other_tools() {
     let groups = parsed["hooks"]["SessionStart"].as_array().unwrap();
     assert_eq!(
         commands(&parsed["hooks"], "SessionStart"),
-        ["other-tool start", "/usr/local/bin/envai recall --event"]
+        [
+            "other-tool start",
+            "command -v /usr/local/bin/envai >/dev/null 2>&1 || exit 0; \
+             exec /usr/local/bin/envai recall --event"
+        ]
     );
     // No matcher: startup, resume and compact all reach the one entry, which
     // answers each by its source, so two answers never fire together.

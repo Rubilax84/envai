@@ -51,6 +51,7 @@ pub const CLAUDE: HookFile = HookFile {
         program_name: NAME,
         word: HOOK_WORD,
         events: &CLAUDE_EVENTS,
+        guarded: true,
     },
 };
 
@@ -61,6 +62,7 @@ pub const CODEX: HookFile = HookFile {
         program_name: NAME,
         word: HOOK_WORD,
         events: &CODEX_EVENTS,
+        guarded: true,
     },
 };
 

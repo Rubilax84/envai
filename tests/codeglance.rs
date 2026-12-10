@@ -120,6 +120,11 @@ fn the_server_is_started_by_the_program_itself_and_the_board_loses_envais_line()
 
 const PROGRAM: &str = "/h/.cargo/bin/codeglance";
 
+/// The command a hook of `program` is written as: the guard, then the program.
+fn guarded(program: &str) -> String {
+    format!("command -v {program} >/dev/null 2>&1 || exit 0; exec {program} hook")
+}
+
 fn hooks_in(settings: &str) -> Value {
     let value: Value = serde_json::from_str(settings).unwrap();
     value["hooks"].clone()
@@ -150,7 +155,7 @@ fn its_entries_go_on_every_event_once_beside_everything_else() {
         let again = hooks::CLAUDE.with(&with, PROGRAM).unwrap();
         assert_eq!(again, with, "a second time changes nothing");
         let hooks = hooks_in(&with);
-        let ours = format!("{PROGRAM} hook");
+        let ours = guarded(PROGRAM);
         for event in [
             "PreToolUse",
             "SessionStart",
@@ -205,7 +210,7 @@ fn it_is_known_by_its_name_and_word_wherever_the_program_lives() {
         let moved = hooks::CLAUDE.with(&settings, PROGRAM).unwrap();
         let hooks = hooks_in(&moved);
         assert_eq!(hooks["Stop"], Value::Null, "taken from where it stood");
-        assert_eq!(commands(&hooks, "PostToolUse"), [format!("{PROGRAM} hook")]);
+        assert_eq!(commands(&hooks, "PostToolUse"), [guarded(PROGRAM)]);
     }
     for theirs in [
         "codeglance hook --loud",
@@ -367,7 +372,7 @@ fn a_path_the_shell_would_misread_is_quoted_and_still_known() {
     assert_eq!(hooks::CLAUDE.with(&with, &program).unwrap(), with, "once");
     let command = commands(&hooks_in(&with), "PostCompact").remove(0);
     assert!(
-        command.starts_with('\'') && command.ends_with("' hook"),
+        command.starts_with("command -v '") && command.ends_with("' hook"),
         "{command}"
     );
     let status = std::process::Command::new("/bin/sh")
@@ -381,11 +386,7 @@ fn a_path_the_shell_would_misread_is_quoted_and_still_known() {
     assert_eq!(hooks_in(&without), Value::Null);
     let plain = hooks::CLAUDE.with("{}", PROGRAM).unwrap();
     let command = commands(&hooks_in(&plain), "PostCompact").remove(0);
-    assert_eq!(
-        command,
-        format!("{PROGRAM} hook"),
-        "a plain path stays as it is"
-    );
+    assert_eq!(command, guarded(PROGRAM), "a plain path stays as it is");
     for theirs in [
         "'/a b/codeglance'x hook",
         "/a b/codeglance hook",
@@ -534,7 +535,7 @@ fn an_older_hook_is_brought_to_the_current_one_and_no_hook_is_added() {
     let pre = read["hooks"]["PreToolUse"].as_array().unwrap();
     assert_eq!(pre.len(), 1, "{current}");
     assert_eq!(pre[0]["matcher"], "Read|Bash|mcp__.*codeglance.*");
-    assert_eq!(pre[0]["hooks"][0]["command"], "/new/codeglance hook");
+    assert_eq!(pre[0]["hooks"][0]["command"], guarded("/new/codeglance"));
     assert_eq!(
         hooks::CLAUDE.current(&current, "/new/codeglance").unwrap(),
         current
@@ -567,7 +568,7 @@ fn bringing_ours_up_to_date_keeps_every_other_hook() {
     let read = hooks_in(&current);
     assert_eq!(
         commands(&read, "PreToolUse"),
-        ["audit.sh", "fmt.sh", "/new/codeglance hook"],
+        ["audit.sh", "fmt.sh", guarded("/new/codeglance").as_str()],
         "{current}"
     );
     let pre = read["PreToolUse"].as_array().unwrap();
@@ -744,4 +745,101 @@ fn every_copy_is_found_once_in_the_order_the_program_is() {
         codeglance::copies(path.clone(), home).first(),
         codeglance::program(path, home).as_ref()
     );
+}
+
+fn one_hook(command: &str) -> String {
+    json!({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": command}]}]}}).to_string()
+}
+
+/// What an older envai wrote (the plain command) and what this one writes
+/// (behind the guard) are both its entries: found, listed, taken out.
+#[test]
+fn plain_and_guarded_entries_are_both_ours_and_both_taken_out() {
+    for program in [
+        "/h/bin/codeglance",
+        "/h/my bin/codeglance",
+        "/h/it's/codeglance",
+    ] {
+        let written = hooks::CLAUDE.with("{}", program).unwrap();
+        let command = commands(&hooks_in(&written), "PostCompact").remove(0);
+        assert!(command.starts_with("command -v "), "{command}");
+        let plain = command.split_once("; exec ").unwrap().1.to_owned();
+        for ours in [command, plain] {
+            let settings = one_hook(&ours);
+            assert!(hooks::has(&settings), "{ours}");
+            assert_eq!(hooks::positions(&settings), [("Stop".to_owned(), 0, 0)]);
+            let without = hooks::without(&settings).unwrap();
+            assert_eq!(hooks_in(&without), Value::Null, "{ours}");
+            let current = hooks::CLAUDE.current(&settings, program).unwrap();
+            let now = commands(&hooks_in(&current), "PostCompact");
+            assert_eq!(now.len(), 1, "{ours}");
+            assert!(now[0].starts_with("command -v "), "{ours}");
+            assert_eq!(hooks_in(&current)["Stop"], Value::Null, "moved, not copied");
+        }
+    }
+}
+
+/// A guard counts only when it tests the program it then runs; any other
+/// command that merely looks like one is somebody else's.
+#[test]
+fn a_guard_that_tests_another_program_or_runs_another_word_is_not_ours() {
+    for theirs in [
+        "command -v /x/other >/dev/null 2>&1 || exit 0; exec /x/codeglance hook",
+        "command -v /x/codeglance >/dev/null 2>&1 || exit 0; exec /x/codeglance serve",
+        "command -v /x/codeglance >/dev/null 2>&1 || exit 0; exec /x/other hook",
+        "command -v /x/codeglance; exec /x/codeglance hook",
+        "true; exec /x/codeglance hook",
+    ] {
+        let settings = one_hook(theirs);
+        assert!(!hooks::has(&settings), "{theirs}");
+        let without = hooks::without(&settings).unwrap();
+        assert_eq!(commands(&hooks_in(&without), "Stop"), [theirs], "{theirs}");
+    }
+}
+
+fn shell(command: &str, stdin: &str) -> std::process::Output {
+    use std::io::Write;
+    let mut child = std::process::Command::new("/bin/sh")
+        .args(["-c", command])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(stdin.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+/// The guard in a real shell: no program is no error and no output; a
+/// program there gets the agent's stdin and its stdout and status (2, which
+/// blocks) come back unchanged.
+#[test]
+fn the_guard_is_silent_without_the_program_and_transparent_with_it() {
+    let world = World::new();
+    let dir = world.home.join("a dir");
+    fs::create_dir_all(&dir).unwrap();
+    let program = dir.join("codeglance");
+    let command_of = |program: &Path| {
+        let written = hooks::CLAUDE
+            .with("{}", &program.to_string_lossy())
+            .unwrap();
+        commands(&hooks_in(&written), "PostCompact").remove(0)
+    };
+    let command = command_of(&program);
+    let gone = shell(&command, "{}");
+    assert_eq!(gone.status.code(), Some(0), "missing: no failure");
+    assert!(gone.stdout.is_empty() && gone.stderr.is_empty(), "silent");
+    fs::write(&program, "#!/bin/sh\necho \"got:$(cat) $*\"\nexit 2\n").unwrap();
+    let plain = shell(&command, "in");
+    assert_eq!(plain.status.code(), Some(0), "not yet executable");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    let ran = shell(&command, "in");
+    assert_eq!(ran.status.code(), Some(2), "its own status, blocking kept");
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "got:in hook\n");
+    assert!(ran.stderr.is_empty());
 }

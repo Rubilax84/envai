@@ -59,6 +59,7 @@ pub const HOOKED: Hooked = Hooked {
     program_name: "envai",
     word: "recall --event",
     events: &EVENTS,
+    guarded: true,
 };
 
 /// Answers one Claude Code event, or returns `None` to leave it untouched.

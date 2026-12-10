@@ -506,7 +506,7 @@ gives nothing, and the hook always exits 0. To add it by hand, put this under
 
 ```json
 "SubagentStart": [
-  { "hooks": [{ "type": "command", "command": "envai recall --event", "timeout": 10 }] }
+  { "hooks": [{ "type": "command", "command": "command -v envai >/dev/null 2>&1 || exit 0; exec envai recall --event", "timeout": 10 }] }
 ]
 ```
 

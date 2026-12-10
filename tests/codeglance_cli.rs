@@ -355,7 +355,7 @@ fn claude_gets_its_server_and_its_hook_and_loses_both() {
     let hook = &settings["hooks"]["SessionStart"][0]["hooks"][0]["command"];
     assert_eq!(
         hook.as_str().unwrap(),
-        format!("{} hook", program.display())
+        guarded(&program.display().to_string())
     );
 
     let made = cli.made("work");
@@ -524,10 +524,15 @@ const OLDER: &str = r#"{
   }
 }"#;
 
+/// The command envai writes: the guard, then the program.
+fn guarded(program: &str) -> String {
+    format!("command -v {program} >/dev/null 2>&1 || exit 0; exec {program} hook")
+}
+
 fn brought_up_to_date(settings: &str, program: &Path) {
     let read: Value = serde_json::from_str(settings).unwrap();
     let pre = read["hooks"]["PreToolUse"].as_array().unwrap();
-    let ours = format!("{} hook", program.display());
+    let ours = guarded(&program.display().to_string());
     let commands: Vec<&str> = pre
         .iter()
         .map(|group| group["hooks"][0]["command"].as_str().unwrap())

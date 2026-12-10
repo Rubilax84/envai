@@ -13,6 +13,15 @@ pub const SETTINGS: &str = "settings.json";
 const HOOKS: &str = "hooks";
 /// What a path may hold and still mean nothing to a shell.
 const SAFE: &str = "/._-+@%:,";
+/// The guard in front of a command: a program that is not there (a package
+/// manager is replacing it) is no failure for the agent, which would show
+/// the exit status 127 as a red error; the hook just does nothing. `exec`
+/// keeps stdin, stdout and the exit status (2 blocks) the program's own.
+/// The test is `command -v`, not `[ -x ]`, so a bare name is looked up on
+/// `PATH` as the shell would run it.
+const GUARD_TEST: &str = "command -v ";
+const GUARD_QUIET: &str = " >/dev/null 2>&1 || exit 0";
+const GUARD_EXEC: &str = "; exec ";
 
 /// An event, the tools it looks at before they run, and how long it may
 /// take in seconds (none: the agent's own limit).
@@ -24,13 +33,16 @@ pub struct Hooked {
     pub program_name: &'static str,
     pub word: &'static str,
     pub events: &'static [Event],
+    /// Whether the command is written behind the guard. Entries of either
+    /// form are recognised whatever this says.
+    pub guarded: bool,
 }
 
 impl Hooked {
     /// The file with this program's entries, run as `program`, on every event.
     pub fn with(&self, settings: &str, program: &str) -> Result<String> {
         let mut hooks = self.without_ours(hooks_of(settings)?);
-        let command = format!("{} {}", quoted(program), self.word);
+        let command = self.command(program);
         for (event, matcher, timeout) in self.events {
             let mut hook = json!({"type": "command", "command": command});
             if let Some(seconds) = timeout {
@@ -47,6 +59,18 @@ impl Hooked {
             }
         }
         jsonc::with_value(settings, HOOKS, &Value::Object(hooks))
+    }
+
+    /// What an entry runs: `<program> <word>`, behind the guard where asked.
+    fn command(&self, program: &str) -> String {
+        let program = quoted(program);
+        match self.guarded {
+            true => format!(
+                "{GUARD_TEST}{program}{GUARD_QUIET}{GUARD_EXEC}{program} {}",
+                self.word
+            ),
+            false => format!("{program} {}", self.word),
+        }
     }
 
     /// The file with these entries as this envai writes them, where an older
@@ -134,9 +158,10 @@ impl Hooked {
         hooks
     }
 
-    /// `<program> <word>`, by whatever path the program is run, quoted or not.
+    /// `<program> <word>`, by whatever path the program is run, quoted or
+    /// not, behind this envai's guard or without it.
     fn is_ours(&self, entry: &Value) -> bool {
-        let command = entry["command"].as_str().unwrap_or_default().trim();
+        let command = unguarded(entry["command"].as_str().unwrap_or_default().trim());
         let Some(program) = command.strip_suffix(self.word) else {
             return false;
         };
@@ -153,6 +178,22 @@ impl Hooked {
             None => program,
         };
         program.rsplit('/').next() == Some(self.program_name)
+    }
+}
+
+/// The command the guard runs, or `command` itself where it has no guard.
+/// The guard counts only when it tests the very program it then runs: any
+/// other `; exec` is somebody's own command.
+fn unguarded(command: &str) -> &str {
+    let Some((head, tail)) = command.split_once(GUARD_EXEC) else {
+        return command;
+    };
+    let tested = head
+        .strip_prefix(GUARD_TEST)
+        .and_then(|rest| rest.strip_suffix(GUARD_QUIET));
+    match tested.and_then(|program| tail.strip_prefix(program)) {
+        Some(_) => tail,
+        None => command,
     }
 }
 
