@@ -835,8 +835,9 @@ fn the_guard_is_silent_without_the_program_and_transparent_with_it() {
     assert_eq!(gone.status.code(), Some(0), "missing: no failure");
     assert!(gone.stdout.is_empty() && gone.stderr.is_empty(), "silent");
     fs::write(&program, "#!/bin/sh\necho \"got:$(cat) $*\"\nexit 2\n").unwrap();
-    let plain = shell(&command, "in");
-    assert_eq!(plain.status.code(), Some(0), "not yet executable");
+    // A file there but not executable is left to the shell: macOS's sh
+    // passes over it, dash (Linux) finds it and exec answers 126. A package
+    // manager never leaves one so, it swaps a whole program for another.
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
     let ran = shell(&command, "in");
     assert_eq!(ran.status.code(), Some(2), "its own status, blocking kept");

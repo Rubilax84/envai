@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.18.1 - 2026-12-10
+## 0.18.2 - 2026-12-10
+
+(0.18.1 was tagged but never released: a test of a case only macOS's sh
+answers failed on Linux.)
 
 ### Fixed
 
