@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+pub mod cli;
+
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::fs;

@@ -53,6 +53,7 @@ pub mod sessions;
 pub mod shell;
 pub mod signed;
 pub mod sites;
+pub mod skill;
 pub mod talks;
 pub mod text;
 pub mod trash;

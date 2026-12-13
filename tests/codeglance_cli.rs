@@ -5,139 +5,13 @@ mod support;
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::path::Path;
 
 use envai::core::codeglance;
 use envai::core::codeglance::instructions;
-use envai::core::nest::Nest;
 use envai::core::registry::RegistryStore;
 use serde_json::Value;
-use support::*;
-
-/// What each outside agent and the usual Claude were told, and with which
-/// profile; a file `refuse` makes them fail.
-const FAKE_AGENT: &str = r#"#!/bin/sh
-name="$(basename "$0")"
-echo "$name|${CODEX_HOME-}${CLAUDE_CONFIG_DIR-}|$*" >> "$HOME/calls"
-if [ -f "$HOME/refuse" ]; then echo "no, not now" >&2; exit 3; fi
-"#;
-
-/// The Claude installed into a profile, as envai starts it.
-const INSTALLED_CLAUDE: &str = r#"#!/bin/sh
-shift 2
-echo "installed|$CLAUDE_CONFIG_DIR|$*" >> "$CLAUDE_CONFIG_DIR/../calls"
-case "$*" in
-  *"mcp add "*) echo '{"mcpServers": {"github": {}, "codeglance": {}}}' > "$CLAUDE_CONFIG_DIR/.claude.json" ;;
-  *"mcp remove "*) echo '{"mcpServers": {"github": {}}}' > "$CLAUDE_CONFIG_DIR/.claude.json" ;;
-esac
-"#;
-
-const FAKE_CODEGLANCE: &str = r#"#!/bin/sh
-case "$*" in
-  "board --as envai") if [ -d .git ]; then printf 'You are envai on this board.\nNothing new on the board.\n'; else echo "codeglance: not in a repository" >&2; exit 1; fi ;;
-esac
-"#;
-
-struct Cli {
-    world: World,
-}
-
-impl Cli {
-    fn new() -> Self {
-        let world = World::new();
-        for agent in ["codex", "agy", "claude"] {
-            let file = world.write(&format!("usual/{agent}"), FAKE_AGENT);
-            fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
-        }
-        world.write(".codex-work/config.toml", "");
-        world.write(".gemini/antigravity-cli/settings.json", "{}");
-        world.write(".claude.json", "{}");
-        fs::create_dir_all(world.home.join(".claude")).unwrap();
-        Self { world }
-    }
-
-    /// codeglance where cargo puts it.
-    fn installed(&self) -> PathBuf {
-        let file = self.world.write(".cargo/bin/codeglance", FAKE_CODEGLANCE);
-        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
-        file
-    }
-
-    /// A profile made by `envai add`, with a Claude of its own.
-    fn made(&self, name: &str) -> PathBuf {
-        let home = self.world.paths.profiles_dir().join(name).join("home");
-        fs::create_dir_all(&home).unwrap();
-        let nest = Nest::on_profile(&self.world.home, &home, &self.world.paths);
-        nest.create().unwrap();
-        let mut record = self.world.install(&nest, INSTALLED_CLAUDE);
-        record.config.channel = "2.1.330".parse().unwrap();
-        let store = RegistryStore::new(self.world.paths.registry_file());
-        store
-            .update(|registry| {
-                registry.profiles.insert(home.clone(), record);
-                registry.names.insert(home.clone(), name.into());
-                Ok(())
-            })
-            .unwrap();
-        home
-    }
-
-    fn command(&self, args: &[&str]) -> Command {
-        let mut command = self.envai(&["codeglance"]);
-        command.args(args);
-        command
-    }
-
-    /// envai with `args`, in the folder, as nobody but this home.
-    fn envai(&self, args: &[&str]) -> Command {
-        let home = self.world.home.to_str().unwrap();
-        let mut command = Command::new(env!("CARGO_BIN_EXE_envai"));
-        command
-            .args(args)
-            .current_dir(self.world.root())
-            .env_clear()
-            .env("PATH", format!("{home}/usual:/usr/bin:/bin"))
-            .env("HOME", home)
-            .stdin(Stdio::null());
-        command
-    }
-
-    fn ok(&self, args: &[&str]) -> String {
-        let (good, said) = said(&self.command(args).output().unwrap());
-        assert!(good, "{args:?}: {said}");
-        said
-    }
-
-    fn fails(&self, args: &[&str]) -> String {
-        let (good, said) = said(&self.command(args).output().unwrap());
-        assert!(!good, "{args:?}: {said}");
-        said
-    }
-
-    /// What the agents were told, one line each, the home written as `~`.
-    fn calls(&self, at: &Path) -> Vec<String> {
-        let text = fs::read_to_string(at.join("calls")).unwrap_or_default();
-        let _ = fs::remove_file(at.join("calls"));
-        let home = self.world.home.to_string_lossy().into_owned();
-        text.lines().map(|line| line.replace(&home, "~")).collect()
-    }
-
-    /// envai's lines in the instructions file at `path`, as `on` writes them.
-    fn instructed(&self, path: &str) {
-        let block = instructions::MARKERS.with("", instructions::TEXT).unwrap();
-        self.world.write(path, &block);
-    }
-
-    fn file(&self, path: &str) -> String {
-        fs::read_to_string(self.world.home.join(path)).unwrap_or_default()
-    }
-}
-
-fn said(output: &Output) -> (bool, String) {
-    let said = [&output.stdout[..], &output.stderr].concat();
-    (output.status.success(), String::from_utf8(said).unwrap())
-}
+use support::cli::*;
 
 #[test]
 fn the_list_says_where_it_is_and_which_profiles_have_it() {
@@ -161,6 +35,12 @@ fn the_list_says_where_it_is_and_which_profiles_have_it() {
         "without envai's lines in AGENTS.md: {listed}"
     );
     cli.instructed(".codex-work/AGENTS.md");
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("on; skills older or missing: envai codeglance on codex-work"),
+        "{listed}"
+    );
+    cli.skilled(".codex-work/skills");
     let listed = cli.ok(&[]);
     let first = listed.lines().next().unwrap();
     assert_eq!(first, format!("codeglance {}", program.display()));
@@ -649,6 +529,8 @@ fn the_list_names_a_claude_whose_entry_an_older_envai_wrote() {
     let main = |listed: &str| line_of(listed, "main");
     cli.instructed(".claude/CLAUDE.md");
     cli.instructed(".codex-work/AGENTS.md");
+    cli.skilled(".claude/skills");
+    cli.skilled(".codex-work/skills");
     assert_eq!(main(&cli.ok(&[])), "  main  on", "a server, no hook yet");
     cli.world.write(".claude/settings.json", OLDER);
     assert_eq!(

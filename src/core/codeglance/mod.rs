@@ -25,6 +25,7 @@ use crate::core::bounded;
 use crate::core::newest::{Known, version_said};
 use crate::core::paths::Paths;
 use crate::core::release::Version;
+use crate::core::skill;
 use crate::core::text::printable_lines;
 
 /// The program, and the name its MCP server is listed under.
@@ -40,6 +41,8 @@ pub const READER: &str = "envai";
 const BOARD_WAIT: Duration = Duration::from_secs(5);
 /// Far more than a day of notes.
 const BOARD_BYTES: usize = 256 * 1024;
+/// A program that takes longer to print its skill is not waited for.
+const SKILL_WAIT: Duration = Duration::from_secs(5);
 /// Where codeglance is told which search model to use instead of its own.
 pub const MODEL_VAR: &str = "CODEGLANCE_MODEL";
 /// Where it looks for its search model when told nothing, under the home.
@@ -91,6 +94,19 @@ pub fn board(program: &Path, dir: &Path) -> Result<String> {
         bail!("{}", board_refusal(&String::from_utf8_lossy(&said.stderr)))
     }
     Ok(board_text(&String::from_utf8_lossy(&said.stdout)))
+}
+
+/// The skill the program gives agents (`codeglance skill`), if it gives
+/// one: an older program has no such command, one that is slow or prints
+/// what is no skill gives none. The text is only ever written to a file.
+pub fn skill(program: &Path) -> Option<String> {
+    let mut asking = Command::new(program);
+    asking.arg("skill");
+    let said = bounded::output(&mut asking, SKILL_WAIT, skill::MOST_BYTES + 1).ok()?;
+    said.status
+        .success()
+        .then(|| skill::checked(NAME, &said.stdout))
+        .flatten()
 }
 
 /// Why the program shows no board, for a panel: without the quotes it gives

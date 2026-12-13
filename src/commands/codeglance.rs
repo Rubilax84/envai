@@ -2,6 +2,7 @@
 //! the agent's own command (and, for Claude, its hook into the settings), off
 //! takes both out. Installing it is cargo's, at the terminal.
 
+use std::cell::OnceCell;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,7 @@ use super::app::App;
 use super::config;
 use super::outside;
 use super::run;
+use super::skills;
 use crate::core::agent::AgentKind;
 use crate::core::codeglance::hooks::{self, CLAUDE, HookFile, SETTINGS};
 use crate::core::codeglance::instructions::{self, Done, State};
@@ -50,6 +52,10 @@ fn listed(app: &App) -> Result<String> {
         Some(program) => format!("codeglance {}", program.display()),
         None => not_installed(),
     }];
+    // Asked once, and only if a profile has codeglance to judge it against.
+    let given = OnceCell::new();
+    let today =
+        || given.get_or_init(|| program(app).and_then(|program| codeglance::skill(&program)));
     for profile in &app.profiles()?.list {
         let on = is_on(profile, app.home());
         let state = match (on, is_stale(profile)) {
@@ -62,7 +68,9 @@ fn listed(app: &App) -> Result<String> {
             (false, _) => "off".into(),
         };
         let told = match on {
-            true => instructions_state(app, profile),
+            true => {
+                instructions_state(app, profile) + &skills::listed(app, profile, today().as_deref())
+            }
             false => String::new(),
         };
         lines.push(format!("  {}  {state}{told}", profile.name));
@@ -122,12 +130,16 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
             ask(app, profile, &agent.remove_server(NAME))?;
         }
         set_hook(profile, None)?;
-        let left = match still_read_with_codeglance(app, &profiles.list, profile) {
+        let left = match still_read_with_codeglance(app, &profiles.list, profile, instructions_of) {
             true => String::new(),
             false => set_instructions(app, profile, false),
         };
+        let skills = match still_read_with_codeglance(app, &profiles.list, profile, skills::root) {
+            true => String::new(),
+            false => skills::take_out(app, profile),
+        };
         return Ok(format!(
-            "codeglance is off for {}{allowed}{left}",
+            "codeglance is off for {}{allowed}{left}{skills}",
             profile.name
         ));
     }
@@ -145,7 +157,7 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
     }
     set_hook(profile, Some(&program))?;
     let allowed = allow_server(app, profile, true)?;
-    let left = set_instructions(app, profile, true);
+    let left = set_instructions(app, profile, true) + &skills::put(app, profile, &program);
     let trust = match profile.agent {
         AgentKind::Codex => CODEX_TRUST,
         _ => "",
@@ -176,10 +188,30 @@ pub fn upgrade(app: &App) -> Result<String> {
     let path = std::env::var_os("PATH");
     codeglance::upgrading(program(app).as_deref(), path.clone()).run(path, app.home())?;
     let version = program(app).and_then(|program| codeglance::version(&program));
-    Ok(match version {
+    let said = match version {
         Some(version) => format!("codeglance {version} is installed"),
         None => "codeglance is installed".into(),
-    })
+    };
+    Ok(said + &renew_skills(app))
+}
+
+/// codeglance's skill again, from the program just installed, in every
+/// profile that has codeglance. What goes wrong is said, nothing is fatal.
+fn renew_skills(app: &App) -> String {
+    let Some(text) = program(app).and_then(|program| codeglance::skill(&program)) else {
+        return String::new();
+    };
+    match app.profiles() {
+        Ok(profiles) => {
+            let roots = profiles
+                .list
+                .iter()
+                .filter(|profile| is_on(profile, app.home()))
+                .map(|profile| skills::root(app, profile));
+            skills::renew(app.home(), roots, &text)
+        }
+        Err(error) => format!(". codeglance's skill was not renewed: {error:#}"),
+    }
 }
 
 /// The agent of the profile told `args`, its answer kept off the screen.
@@ -245,15 +277,21 @@ fn instructions_of(app: &App, profile: &Profile) -> PathBuf {
     instructions::file_of(profile.agent, &profile.home, app.home())
 }
 
-/// Whether another profile's agent reads the same instructions file (a
-/// link to one file, or one file for every profile of the agent) and still
-/// has codeglance: its lines stay for it. Asked after this profile's server
-/// is gone, so an agent whose servers are shared too is off for all of them.
-fn still_read_with_codeglance(app: &App, profiles: &[Profile], profile: &Profile) -> bool {
-    let file = same_file(&instructions_of(app, profile));
+/// Whether another profile's agent reads the same file as this one's `path`
+/// (a link to one file, or one for every profile of the agent) and still has
+/// codeglance: what envai put there stays for it. Asked after this profile's
+/// server is gone, so an agent whose servers are shared too is off for all
+/// of them.
+fn still_read_with_codeglance(
+    app: &App,
+    profiles: &[Profile],
+    profile: &Profile,
+    path: impl Fn(&App, &Profile) -> PathBuf,
+) -> bool {
+    let file = same_file(&path(app, profile));
     profiles.iter().any(|other| {
         other.home != profile.home
-            && same_file(&instructions_of(app, other)) == file
+            && same_file(&path(app, other)) == file
             && is_on(other, app.home())
     })
 }

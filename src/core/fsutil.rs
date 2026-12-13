@@ -11,6 +11,8 @@ use super::text::{printable, single_quoted};
 
 pub const PRIVATE_DIR: u32 = 0o700;
 pub const PRIVATE_FILE: u32 = 0o600;
+/// A file anyone on the machine may read: one agents and other tools load.
+pub const READABLE_FILE: u32 = 0o644;
 
 /// A directory only its owner can enter: it holds sessions and credentials.
 /// One made earlier with a wider mode is narrowed; a symlink is left as it
@@ -70,6 +72,12 @@ pub fn lock_file(path: &Path) -> io::Result<fs::File> {
 /// Writes through a temporary file, so a reader never sees half of it.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     write_with_mode(path, bytes, PRIVATE_FILE)
+}
+
+/// The same, for a file that is no secret: its mode is 0644, as an editor
+/// would leave it.
+pub fn write_readable(path: &Path, bytes: &[u8]) -> Result<()> {
+    write_with_mode(path, bytes, READABLE_FILE)
 }
 
 /// A file a person keeps and may edit by hand (an agent's or an editor's
