@@ -142,6 +142,15 @@ Gemini CLI was here before: Google no longer signs in individuals to it and
 sends them to Antigravity. envai lets its profiles go: a list that names them
 is read without them, and their folders stay where they are.
 
+## A skill for the agent
+
+An agent does not know envai is there. [`skills/envai/SKILL.md`](skills/envai/SKILL.md)
+tells it how to search earlier sessions with `envai recall`, how to take over
+a stopped one with `envai handoff`, and which commands (logins, profiles,
+installs) are yours alone. It is one file in the format Claude Code, Codex and
+Antigravity read. Ask the agent to install it, or do it by hand:
+[`skills/README.md`](skills/README.md) says where each agent keeps its skills.
+
 ## Commands
 
 `envai` alone opens the dashboard, where all of this is one key away. It shows
