@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A skill for the agent, `skills/envai/SKILL.md`: `envai recall` and its
+  options, `envai handoff`, the read-only questions about a folder, and the
+  commands that are the person's alone. `skills/README.md` tells an agent
+  where Claude Code, Codex and Antigravity keep skills and how to install it.
+
 ## 0.18.3
 
 ### Fixed
