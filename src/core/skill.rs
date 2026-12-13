@@ -1,9 +1,9 @@
 //! A skill envai puts into an agent's skills folder: `<root>/<name>/SKILL.md`.
 //! Beside it envai keeps a record of what it wrote (the SHA-256 of the file),
 //! which is how it tells its own untouched copy from one a person wrote or
-//! edited. Only the first is ever replaced or removed; a link, anywhere on
-//! the way, is never written through, since skills folders are often links
-//! into a shared base or a repository.
+//! edited. Only the first is ever replaced or removed; a skills folder, a
+//! skill's folder or a file in it that is a link is never written through,
+//! since skills folders are often links into a shared base or a repository.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -72,7 +72,7 @@ enum Seen {
     /// A file and no record.
     Unrecorded(Vec<u8>),
     /// A record that is not this file's hash.
-    Edited,
+    Edited(Vec<u8>),
 }
 
 /// The skills folder of the agent of the profile at `profile_home`; `home`
@@ -98,14 +98,16 @@ pub fn install(root: &Path, name: &str, text: &str) -> Done {
         Seen::Nothing => put(root, name, text, None),
         Seen::Ours(bytes) if bytes == text.as_bytes() => Done::Current,
         Seen::Ours(bytes) => put(root, name, text, Some(&bytes)),
-        Seen::Unrecorded(bytes) if bytes == text.as_bytes() => {
+        // A file that is the text is envai's whatever the record says: an
+        // update cut short between the file and its record leaves just that.
+        Seen::Unrecorded(bytes) | Seen::Edited(bytes) if bytes == text.as_bytes() => {
             match write_readable(&record_of(root, name), recorded(&bytes).as_bytes()) {
                 Ok(()) => Done::Current,
                 Err(error) => failed(error),
             }
         }
         Seen::Unrecorded(_) => Done::Kept(Why::Theirs),
-        Seen::Edited => Done::Kept(Why::Edited),
+        Seen::Edited(_) => Done::Kept(Why::Edited),
     }
 }
 
@@ -127,7 +129,7 @@ pub fn remove(root: &Path, name: &str) -> Done {
         }
         Ok(Seen::Ours(bytes)) => take_out(root, name, &bytes),
         Ok(Seen::Unrecorded(_)) => Done::Kept(Why::Theirs),
-        Ok(Seen::Edited) => Done::Kept(Why::Edited),
+        Ok(Seen::Edited(_)) => Done::Kept(Why::Edited),
     }
 }
 
@@ -156,8 +158,10 @@ pub fn state(root: &Path, name: &str, text: &str) -> State {
         Ok(Seen::Nothing) => State::Missing,
         Ok(Seen::Ours(bytes)) if bytes == text.as_bytes() => State::Current,
         Ok(Seen::Ours(_)) => State::Older,
-        Ok(Seen::Unrecorded(bytes)) if bytes == text.as_bytes() => State::Current,
-        Ok(Seen::Unrecorded(_) | Seen::Edited) | Err(_) => State::Kept,
+        Ok(Seen::Unrecorded(bytes) | Seen::Edited(bytes)) if bytes == text.as_bytes() => {
+            State::Current
+        }
+        Ok(Seen::Unrecorded(_) | Seen::Edited(_)) | Err(_) => State::Kept,
     }
 }
 
@@ -234,7 +238,7 @@ fn look(root: &Path, name: &str) -> Result<Seen, Done> {
             record.display()
         ))),
         Ok(said) if said.trim() == recorded(&bytes).trim() => Ok(Seen::Ours(bytes)),
-        Ok(_) => Ok(Seen::Edited),
+        Ok(_) => Ok(Seen::Edited(bytes)),
     }
 }
 
@@ -542,6 +546,16 @@ mod tests {
         fs::remove_file(file(&root)).unwrap();
         assert_eq!(remove(&root, NAME), Done::Absent);
         assert!(!root.join(NAME).exists());
+    }
+
+    #[test]
+    fn an_update_cut_short_before_its_record_is_taken_up_again() {
+        let (_dir, root) = world();
+        ours(&root, TEXT);
+        fs::write(file(&root), OTHER).unwrap();
+        assert_eq!(state(&root, NAME, OTHER), State::Current);
+        assert_eq!(install(&root, NAME, OTHER), Done::Current);
+        assert_eq!(remove(&root, NAME), Done::Removed);
     }
 
     #[test]
