@@ -24,6 +24,7 @@ mod remote;
 mod remove;
 mod run;
 mod show;
+mod skills;
 mod uninstall;
 mod update;
 mod upgrade;

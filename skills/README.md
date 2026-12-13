@@ -27,7 +27,18 @@ Install into that one only; another login's folder is the person's to decide.
 
 ## 2. Put the file there
 
-From a clone of this repository:
+With envai itself, for a profile that has codeglance on:
+
+```sh
+envai codeglance on <profile>
+```
+
+It installs this skill, and codeglance's own, into that profile's skills
+folder (the table above), and `envai codeglance off <profile>` takes both out
+again. It replaces only a copy it wrote and nobody edited, and it leaves a
+link or a file of yours as it is, saying so.
+
+Or by hand. From a clone of this repository:
 
 ```sh
 mkdir -p "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/envai"

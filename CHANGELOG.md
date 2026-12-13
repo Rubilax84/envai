@@ -8,6 +8,16 @@
   options, `envai handoff`, the read-only questions about a folder, and the
   commands that are the person's alone. `skills/README.md` tells an agent
   where Claude Code, Codex and Antigravity keep skills and how to install it.
+- `envai codeglance on <profile>` installs two skills into the profile's skills
+  folder: envai's own, and codeglance's (the text `codeglance skill` prints; an
+  older codeglance has none and the profile gets envai's alone). `off` takes
+  them out again, unless another profile reading the same folder still has
+  codeglance. envai replaces or removes only a copy it wrote and nobody has
+  edited, which it knows from a record beside each; a skill you wrote or
+  changed, and a skills folder, folder or file that is a link, are left as they
+  are and said. `envai codeglance` names a profile whose skills are older or
+  missing, and bringing codeglance up to date from the dashboard renews its
+  skill in every profile that has it.
 
 ## 0.18.3
 

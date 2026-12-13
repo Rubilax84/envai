@@ -148,7 +148,15 @@ An agent does not know envai is there. [`skills/envai/SKILL.md`](skills/envai/SK
 tells it how to search earlier sessions with `envai recall`, how to take over
 a stopped one with `envai handoff`, and which commands (logins, profiles,
 installs) are yours alone. It is one file in the format Claude Code, Codex and
-Antigravity read. Ask the agent to install it, or do it by hand:
+Antigravity read. `envai codeglance on <profile>` installs it into that
+profile's skills folder, together with codeglance's own skill (the text
+`codeglance skill` prints; an older codeglance has none, and the profile gets
+envai's alone), and `off` takes both out again. envai replaces or removes
+only a copy it wrote itself and nobody has edited since, and it keeps a
+record of what it wrote beside each; a skill you wrote or changed, and a
+skills folder or file that is a link, are left as they are and said so.
+Where two profiles read one skills folder, `off` leaves the skills while the
+other still has codeglance. Or ask the agent to install it, or do it by hand:
 [`skills/README.md`](skills/README.md) says where each agent keeps its skills.
 
 ## Commands
@@ -275,7 +283,9 @@ few lines in its global instructions, between `envai:begin`/`envai:end`
 markers: Claude's `CLAUDE.md` in its profile, Codex's `AGENTS.md` in its
 `CODEX_HOME`, Antigravity's `~/.gemini/GEMINI.md`. They say what `envai recall`
 and codeglance's board, claims and code tools are for; the rest of the file
-stays as written, and `off` takes them out. Marker lines count only as lines
+stays as written, and `off` takes them out. Each agent also gets two skills
+in its skills folder, envai's own and codeglance's, as described under
+[A skill for the agent](#a-skill-for-the-agent). Marker lines count only as lines
 of their own outside a code fence; a file whose markers do not make one
 block, a link to a missing file, or a file envai cannot read is left alone
 and said so. The file may be one other agents share, such as a `CLAUDE.md`
@@ -298,7 +308,7 @@ copy of it is installed (two drift apart: an upgrade reaches one), Claude
 starts its tools, and its search model is on this Mac (`codeglance model`
 downloads it); each finding says what to do. For your usual Claude it checks codeglance alone, the one thing envai
 keeps there. `envai codeglance` marks a profile whose entry an older envai
-wrote, or whose agent's instructions lack envai's lines, and `envai codeglance on <profile>` writes it again. It also moves a
+wrote, or whose agent's instructions lack envai's lines or whose skills are older or missing, and `envai codeglance on <profile>` writes it again. It also moves a
 server that starts another codeglance, such as one cargo installed before
 Homebrew's, to the one installed now.
 
