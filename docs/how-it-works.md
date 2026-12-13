@@ -1,0 +1,122 @@
+# envai: How it works, and what it is not
+
+[Back to the README](../README.md)
+
+## How it works
+
+```
+~/.config/envai/nests.json           which folder uses what, and what it is called
+~/.config/envai/profiles/client/     a profile envai made
+    bin/claude     Claude Code, an APFS clone that takes no extra disk
+    home/          login, history, skills of its own
+    settings/      what each launch is given
+
+~/work/shop/.envai/                  the same, for a folder with its own login
+```
+
+What envai needs for a profile that was there before is under `profiles/` too,
+so nothing is added to yours, unless you give it a base. A folder told to use a
+profile gets no files.
+
+- **The login stays where it is.** Claude runs with `CLAUDE_CONFIG_DIR` set to
+  the profile. macOS Keychain keys the login by that path, so a copied or moved
+  one is signed out; on Linux Claude keeps it in the profile's
+  `.credentials.json`. envai asks the Keychain, or on Linux the Secret Service
+  through `secret-tool`, whether a login exists and never reads it. When the login ends is what the profile's own Claude says to
+  `claude auth status`: `envai status` shows it, and the dashboard marks a
+  profile whose login ends within a week. It asks each signed-in profile in the
+  background when it opens, every hour and after anything it starts.
+- **Nothing leaks in.** Every `ANTHROPIC_*` and `CLAUDE_*` variable of your
+  shell is dropped: a stray API key would outrank the login. `CLAUDE.md` and
+  rules of the parent folders are excluded where a folder was told its profile.
+  `~/.claude`, which Claude otherwise reads in every project under your home,
+  whichever profile it runs on, is excluded everywhere but in main. In the home
+  folder itself it would also count as the project's settings, hooks included,
+  so other profiles read only their own there.
+- **The binary is Anthropic's.** It comes from the address the official
+  installer uses, or from the copy already on this computer, and is installed
+  only if its SHA-256 matches the manifest, and that manifest is the asked
+  version's and signed by Anthropic: the key and its fingerprint are kept in
+  envai. Before 2.1.89 nothing was signed; a Mac then relies on the signature
+  macOS checks on the program, and Linux refuses those versions.
+- **It keeps up with yours.** A profile runs the version your plain `claude` is
+  on. When that moves, the next start brings the profile to it. If that cannot
+  be done, as without a network, the version that is there starts. A `channel`
+  of its own turns this off. A Claude started from a terminal goes on as it
+  started, so `envai list` and the dashboard say when a restart would run
+  another version. One an app started runs the Claude that app carries.
+- **It looks for a newer envai.** The dashboard asks GitLab once a day which
+  release is the newest, sends nothing but that question, and offers it with
+  `e`. Where codeglance is installed it asks crates.io the same way, once a
+  day, which codeglance is the newest, saying only that envai asks and where
+  envai is made. `ENVAI_NO_UPDATE_CHECK=1` keeps it from asking either.
+  Typing `claude` never asks. One upgraded while the dashboard runs, in another terminal or by
+  Homebrew, is named in its header, and `e` restarts the dashboard as it. `envai upgrade` puts a file in only if it matches the published
+  checksum (and, from the first signed release on, the maintainer's signature over it) and starts; Homebrew's own is left to `brew upgrade`. A list that a
+  newer envai wrote is refused, never read in part.
+- **A repository cannot plant one.** The list is kept outside the folders. A
+  cloned project that ships its own `.envai` is not in it, so none of it runs.
+  An `.envrc` is only read, and only one you allowed in direnv and did not
+  change since, as direnv itself would load it. Where it names
+  a profile, `claude` goes past envai, unless the profile is confined. `init`
+  refuses to adopt it too. A binary that was replaced, or a `.envai` that
+  was committed, in capitals or not, stops the launch. git is asked only in a
+  repository, and runs none of its programs; a git that cannot answer there
+  stops the launch too, rather than being taken for a no.
+- **`confine`** adds Claude's own file limits and its sandbox for shell
+  commands: macOS's own, or on Linux bubblewrap with socat for the network
+  (`apt install bubblewrap socat`). Without them a confined folder starts
+  nothing, and `envai doctor` says what is missing. Claude reads and writes the folder, reads the base and the usual
+  toolchains, and nothing else under your home: not the logins that cargo, git
+  and Linux keyrings keep there, and of `~/.local` only `bin`, `lib`, `pipx`,
+  `share/uv` and `share/mise`, not the histories other programs keep beside
+  them. `~/.npmrc` stays readable, for npm does nothing
+  without it: a token in it is readable too. Settings of the base or of your own
+  `--settings` cannot widen these limits, while an `--add-dir` you pass does.
+  The base, the `allow-read` folders and a profile inside the folder are not
+  Claude's to change, by a command or by its editor. The `allow-edit` folders
+  are its own as the session's folder is. The lists are the profile's, one for
+  all its sessions, and the folder a session is in may be on them; a group's
+  count in and under its folders to edit, beside the profile's, and of two
+  rights to a folder the wider holds. A folder to
+  read that holds one to edit, or the session's, opens the folders beside them
+  that were there at the start; one to read inside a folder to edit stays as it
+  is. Commands cannot change what others start in those folders: git's hooks and
+  settings, those of worktrees and submodules too, the editors' and Claude's
+  own, and the profile of any folder. Claude's editor cannot change git's, the
+  profiles, `.mcp.json` and Claude's `settings.json` and `settings.local.json`;
+  the rest it may, after asking, and in `bypassPermissions` without. A
+  repository a command makes anew, or one that lies deeper than one folder down,
+  can be given hooks by moving its `.git`, and a folder in them that is no
+  repository by moving a `.claude` into it. Claude's sandbox shuts some more by
+  itself, `git clone`, `git init` and `git worktree add` among it: do those
+  outside. What Claude writes in passing goes to a place of the folder's own
+  instead of the one all sessions share. With `allow-net`, commands reach the
+  sites it names and no others: `github.com` is that one alone, `*.github.com`
+  what is under it. WebFetch and WebSearch go past the sandbox, so they are off.
+  Sites that the base, the project or your own `--settings` allow do not count,
+  those in the profile's own settings do. With `allow-mcp`, Claude is handed the
+  servers it names, as you added them to the profile, and looks for no others:
+  not those of the project, of plugins or agents, whatever they are called, nor
+  your connectors and Chrome. An `--mcp-config` you pass counts too. Memory and
+  plans of a profile inside the folder are kept in `.envai/memory` and
+  `.claude/plans`.
+
+## What it is not
+
+envai separates accounts and instructions. It is not a wall against you
+or against other programs: anyone who runs as your user can set
+`CLAUDE_CONFIG_DIR` or `CODEX_HOME` by hand and use the login elsewhere. `confine` leans on
+Claude Code's own limits and its sandbox, and is as strong as they are.
+MCP servers run outside it, so do the programs that plugins, or a project you
+trusted, name as hooks: `allow-mcp` chooses the servers, the hooks are chosen by
+whom you trust. Commands can read what lies outside
+your home, such as `/etc` and `/Applications`. Unless `allow-net` names the sites,
+which ones Claude reaches is up to its own questions, and in `bypassPermissions`
+it asks none.
+
+Skills of a parent folder cannot be shut out when the project is not a git
+repository. `envai doctor` says when that is the case.
+
+`git clean -fdx` deletes `.envai` with everything else that is ignored.
+Run `envai update` afterwards and sign in again; the history is gone.

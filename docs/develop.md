@@ -1,0 +1,34 @@
+# envai: Develop
+
+[Back to the README](../README.md)
+
+## Try it without touching your setup
+
+`ENVAI_DIR=/tmp/try envai init ~/some/folder` keeps the list and
+the download cache in `/tmp/try`.
+
+## Develop
+
+```
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+GitLab runs the same on every push. A tag `v<version>` is built there for both
+kinds of Mac and for Linux on x86-64 and ARM64 with `scripts/build-release.sh` and published as a release; the
+tag's text is its note. `scripts/formula.sh` then prints `Formula/envai.rb` for
+Homebrew, with the checksum published beside the program.
+
+`src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
+`src/commands` joins them. What is particular to Claude Code is in
+`src/core/claude.rs`, to Codex in `src/core/codex.rs`, to Antigravity in
+`src/core/antigravity.rs`; the agents envai only starts are told at work by
+`src/core/outside_live.rs`, from what each says of itself in `Outside::watched`; another
+assistant is another such file behind the traits of `src/core/agent.rs`. What
+envai does with one it only starts, it asks of the `Outside` trait, and of
+`SignsIn` where envai may sign its profiles in and out. Where
+Claude comes from, whether a binary is genuine and whether a login exists are
+traits (`ReleaseSource`, `SignatureCheck`, `Logins`, `Processes`), so the tests
+download nothing and ask no Keychain. A new `doctor` check is one function in the list.
+On a Mac, `tests/dashboard_actions.rs` drives the dashboard itself in a terminal
+of its own through `/usr/bin/expect`, with fake installers and agents in a home
+of its own; elsewhere those tests are left out.
