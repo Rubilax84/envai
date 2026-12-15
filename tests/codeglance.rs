@@ -13,6 +13,9 @@ use envai::core::codeglance::{self, board_refusal, board_text, hooks, serve};
 use serde_json::{Value, json};
 use support::*;
 
+const FULL_MATCHER_TEXT: &str = "Read|Bash|Edit|MultiEdit|Write|NotebookEdit|mcp__.*codeglance.*";
+const FULL_MATCHER: &str = FULL_MATCHER_TEXT;
+
 fn program_at(world: &World, path: &str, mode: u32) {
     let file = world.write(path, "#!/bin/sh\n");
     fs::set_permissions(file, fs::Permissions::from_mode(mode)).unwrap();
@@ -159,6 +162,8 @@ fn its_entries_go_on_every_event_once_beside_everything_else() {
         for event in [
             "PreToolUse",
             "SessionStart",
+            "SessionEnd",
+            "SubagentStart",
             "PostCompact",
             "UserPromptSubmit",
             "PostToolUse",
@@ -170,8 +175,12 @@ fn its_entries_go_on_every_event_once_beside_everything_else() {
         let mine = pre
             .iter()
             .find(|g| g["hooks"][0]["command"] == ours.as_str());
-        assert_eq!(mine.unwrap()["matcher"], "Read|Bash|mcp__.*codeglance.*");
+        assert_eq!(mine.unwrap()["matcher"], FULL_MATCHER);
         assert_eq!(mine.unwrap()["hooks"][0].get("timeout"), None);
+        for event in ["SessionEnd", "SubagentStart"] {
+            assert_eq!(hooks[event][0]["hooks"][0]["timeout"], 10, "{event}");
+            assert_eq!(hooks[event][0].get("matcher"), None, "{event}");
+        }
         assert_eq!(hooks["SessionStart"][0]["hooks"][0]["timeout"], 60);
         assert_eq!(hooks["SessionStart"][0].get("matcher"), None);
         if settings == theirs {
@@ -534,7 +543,7 @@ fn an_older_hook_is_brought_to_the_current_one_and_no_hook_is_added() {
     assert_eq!(read["model"], "opus");
     let pre = read["hooks"]["PreToolUse"].as_array().unwrap();
     assert_eq!(pre.len(), 1, "{current}");
-    assert_eq!(pre[0]["matcher"], "Read|Bash|mcp__.*codeglance.*");
+    assert_eq!(pre[0]["matcher"], FULL_MATCHER);
     assert_eq!(pre[0]["hooks"][0]["command"], guarded("/new/codeglance"));
     assert_eq!(
         hooks::CLAUDE.current(&current, "/new/codeglance").unwrap(),
@@ -574,7 +583,7 @@ fn bringing_ours_up_to_date_keeps_every_other_hook() {
     let pre = read["PreToolUse"].as_array().unwrap();
     assert_eq!(pre[0]["matcher"], "Read|Bash", "theirs keeps its matcher");
     assert_eq!(pre[1]["matcher"], "Edit");
-    assert_eq!(pre[2]["matcher"], "Read|Bash|mcp__.*codeglance.*");
+    assert_eq!(pre[2]["matcher"], FULL_MATCHER);
     assert_eq!(commands(&read, "Stop"), ["ding"]);
     assert!(hooks::is_whole(&current));
 }
@@ -583,16 +592,16 @@ fn bringing_ours_up_to_date_keeps_every_other_hook() {
 fn ours_is_whole_only_when_every_entry_of_ours_looks_at_every_tool() {
     let whole = hooks::CLAUDE.with("", PROGRAM).unwrap();
     assert!(hooks::is_whole(&whole));
-    let narrow = whole.replace("Read|Bash|mcp__.*codeglance.*", "Read|Bash");
+    let narrow = whole.replace(FULL_MATCHER_TEXT, "Read|Bash");
     assert!(hooks::has(&narrow) && !hooks::is_whole(&narrow), "{narrow}");
-    let theirs = r#"{"hooks": {"PreToolUse": [{"matcher": "Read|Bash|mcp__.*codeglance.*",
+    let theirs = r#"{"hooks": {"PreToolUse": [{"matcher": "Read|Bash|Edit|MultiEdit|Write|NotebookEdit|mcp__.*codeglance.*",
         "hooks": [{"type": "command", "command": "guard.sh"}]}]}}"#;
     assert!(
         !hooks::is_whole(theirs),
         "someone else's matcher is not ours"
     );
     let twice = r#"{"hooks": {"PreToolUse": [
-        {"matcher": "Read|Bash|mcp__.*codeglance.*", "hooks": [{"type": "command", "command": "codeglance hook"}]},
+        {"matcher": "Read|Bash|Edit|MultiEdit|Write|NotebookEdit|mcp__.*codeglance.*", "hooks": [{"type": "command", "command": "codeglance hook"}]},
         {"matcher": "Read", "hooks": [{"type": "command", "command": "codeglance hook"}]}]}}"#;
     assert!(
         !hooks::is_whole(twice),
@@ -843,4 +852,74 @@ fn the_guard_is_silent_without_the_program_and_transparent_with_it() {
     assert_eq!(ran.status.code(), Some(2), "its own status, blocking kept");
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "got:in hook\n");
     assert!(ran.stderr.is_empty());
+}
+
+/// Claude's list: the old matcher is widened in place, the events an older
+/// envai never wrote are added, and someone else's hook beside ours stays.
+#[test]
+fn an_old_matcher_is_widened_and_the_new_events_are_added_beside_theirs() {
+    let older = r#"{"hooks": {
+      "PreToolUse": [
+        {"matcher": "Read|Bash|mcp__.*codeglance.*", "hooks": [{"type": "command", "command": "/old/codeglance hook"}]},
+        {"matcher": "Edit", "hooks": [{"type": "command", "command": "fmt.sh"}]}],
+      "SessionEnd": [{"hooks": [{"type": "command", "command": "bye.sh"}]}],
+      "SubagentStart": [{"hooks": [{"type": "command", "command": "hi.sh"}]}]}}"#;
+    let gaps = hooks::gaps(older);
+    assert!(gaps.contains(&"PreToolUse"), "{gaps:?}");
+    assert!(gaps.contains(&"SessionEnd") && gaps.contains(&"SubagentStart"));
+    let now = hooks::CLAUDE.current(older, "/new/codeglance").unwrap();
+    assert!(hooks::is_whole(&now), "{now}");
+    assert!(hooks::gaps(&now).is_empty());
+    let read = hooks_in(&now);
+    assert_eq!(
+        commands(&read, "SessionEnd"),
+        ["bye.sh", guarded("/new/codeglance").as_str()]
+    );
+    assert_eq!(
+        commands(&read, "SubagentStart"),
+        ["hi.sh", guarded("/new/codeglance").as_str()]
+    );
+    assert_eq!(
+        commands(&read, "PreToolUse"),
+        ["fmt.sh", guarded("/new/codeglance").as_str()]
+    );
+    assert_eq!(read["PreToolUse"][1]["matcher"], FULL_MATCHER);
+    let off = hooks::without(&now).unwrap();
+    let left = hooks_in(&off);
+    assert_eq!(commands(&left, "SessionEnd"), ["bye.sh"]);
+    assert_eq!(commands(&left, "SubagentStart"), ["hi.sh"]);
+    assert_eq!(commands(&left, "PreToolUse"), ["fmt.sh"]);
+    assert_eq!(left.as_object().unwrap().len(), 3);
+}
+
+/// The gaps name exactly what is missing: an old matcher is PreToolUse, a
+/// hook from before the two events lacks them, a whole one and none at all.
+#[test]
+fn the_gaps_name_what_is_missing_where_ours_is_older() {
+    let whole = hooks::CLAUDE.with("{}", PROGRAM).unwrap();
+    assert!(hooks::gaps(&whole).is_empty());
+    let old_matcher = whole.replace(FULL_MATCHER_TEXT, "Read|Bash|mcp__.*codeglance.*");
+    assert_eq!(hooks::gaps(&old_matcher), ["PreToolUse"]);
+    let mut value: Value = serde_json::from_str(&whole).unwrap();
+    let list = value["hooks"].as_object_mut().unwrap();
+    list.remove("SessionEnd");
+    list.remove("SubagentStart");
+    let gaps = hooks::gaps(&value.to_string());
+    assert_eq!(gaps, ["SessionEnd", "SubagentStart"]);
+    assert!(hooks::has(&value.to_string()) && !hooks::is_whole(&value.to_string()));
+    assert_eq!(hooks::gaps("{}").len(), 7, "none at all: every event");
+}
+
+/// Codex has no such events and its matcher stays the one without the edit
+/// tools: it edits through apply_patch.
+#[test]
+fn codex_keeps_its_list_without_the_edit_tools_and_the_two_events() {
+    let written = hooks::CODEX.with("{}", PROGRAM).unwrap();
+    let read = hooks_in(&written);
+    assert_eq!(
+        read["PreToolUse"][0]["matcher"],
+        "Read|Bash|mcp__.*codeglance.*"
+    );
+    assert_eq!(read.as_object().unwrap().len(), 4, "{written}");
+    assert!(read.get("SessionEnd").is_none() && read.get("SubagentStart").is_none());
 }

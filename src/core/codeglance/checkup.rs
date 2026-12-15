@@ -57,13 +57,14 @@ fn asked(g: &Glanced) -> Finding {
         return Finding::new(
             Verdict::Good,
             TITLE,
-            "before reads, searches and codeglance's own tools",
+            "before reads, searches, edits and codeglance's own tools, and at session end",
         );
     }
     let detail = match hooks::has(g.settings) {
         true => format!(
-            "not before codeglance's own tools, so subagents are not told apart on \
-             the board; {}",
+            "out of date, {} need the current entries, so edits are not claimed on the \
+             board and subagents are not told apart; {}",
+            hooks::gaps(g.settings).join(", "),
             turn_on(g)
         ),
         false => format!("not set up; {}", turn_on(g)),

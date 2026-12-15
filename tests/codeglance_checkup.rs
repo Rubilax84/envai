@@ -161,17 +161,37 @@ fn a_profile_without_codeglances_entries_is_told_to_turn_it_on() {
 #[test]
 fn a_narrow_matcher_is_told_to_be_widened() {
     let mut case = Case::whole();
-    case.settings = case
-        .settings
-        .replace("Read|Bash|mcp__.*codeglance.*", "Read|Bash");
+    case.settings = case.settings.replace(
+        "Read|Bash|Edit|MultiEdit|Write|NotebookEdit|mcp__.*codeglance.*",
+        "Read|Bash",
+    );
     let said = case.said(ASKED);
     assert_eq!(said.verdict, Verdict::Attention);
     assert!(
-        said.detail.starts_with("not before codeglance's own tools")
+        said.detail.starts_with("out of date, PreToolUse")
             && said.detail.ends_with("; run envai codeglance on work"),
         "{said:?}"
     );
     assert!(!said.detail.contains("hook"), "plain words: {said:?}");
+}
+
+/// A hook from before SessionEnd and SubagentStart, its matcher already
+/// whole: the doctor still says what to run, and names no tool of the matcher.
+#[test]
+fn a_hook_without_the_new_events_is_told_to_be_brought_up_to_date() {
+    let mut case = Case::whole();
+    let mut value: serde_json::Value = serde_json::from_str(&case.settings).unwrap();
+    let list = value["hooks"].as_object_mut().unwrap();
+    list.remove("SessionEnd");
+    list.remove("SubagentStart");
+    case.settings = value.to_string();
+    let said = case.said(ASKED);
+    assert_eq!(said.verdict, Verdict::Attention);
+    assert!(
+        said.detail.contains(", SessionEnd, SubagentStart need")
+            && said.detail.ends_with("; run envai codeglance on work"),
+        "{said:?}"
+    );
 }
 
 #[test]

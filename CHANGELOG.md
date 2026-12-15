@@ -4,6 +4,15 @@
 
 ### Added
 
+- `envai codeglance on` writes codeglance's hook for Claude with the edit tools
+  (`Edit`, `MultiEdit`, `Write`, `NotebookEdit`) in the `PreToolUse` matcher and
+  two more events, `SessionEnd` and `SubagentStart` (10 seconds each), so the
+  board claims a file before a session first edits it and releases the claims
+  when it ends (#5). An older matcher is widened and the missing events are
+  added; `off` takes back only envai's entries, and `envai doctor` names the
+  events that are old or missing and says to run `envai codeglance on`. Codex's
+  list is unchanged.
+
 - `envai recall --stats`: for each Claude profile a search would read, how
   many lookups its sessions made over the last 7 days (or `--since`): recall
   searches, `--show`, `--commit` and `envai handoff`, in how many sessions and
