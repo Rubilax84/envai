@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The README opens with what envai is for in the words people search with (several Claude Code accounts, one `CLAUDE_CONFIG_DIR` per folder), and crates.io points to the GitHub repository, with `claude-code` and `ai-agents` among the keywords in place of `gemini` and `macos`.
+
 ### Added
 
 - `envai codeglance on` writes codeglance's hook for Claude with the edit tools

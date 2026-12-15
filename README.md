@@ -3,6 +3,12 @@
 Which Claude, Codex or Antigravity works in which folder. Every login on your Mac or
 Linux computer, kept apart and seen at once, the way nvm does it for node.
 
+Run several Claude Code accounts side by side (a personal Max plan and a work Team
+seat, say) and switch them per folder instead of logging out and in: envai keeps one
+`CLAUDE_CONFIG_DIR` per profile, does the same for Codex and Antigravity, and never
+copies a login: each stays in the Keychain (the Secret Service on Linux). It also
+searches what your earlier agent sessions did (`envai recall`).
+
 ```
 $ envai ls
 
