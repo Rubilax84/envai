@@ -92,8 +92,14 @@ impl SummaryHandoff {
 /// Whether `path`, not followed if a link, was written longer than
 /// `MAX_AGE` before `now`.
 fn expired(path: &Path, now: SystemTime) -> bool {
+    older_than(path, now, MAX_AGE)
+}
+
+/// Whether `path`, not followed if a link, was written longer than `age`
+/// before `now`.
+pub(super) fn older_than(path: &Path, now: SystemTime, age: Duration) -> bool {
     let written = fs::symlink_metadata(path).and_then(|found| found.modified());
-    written.is_ok_and(|at| now.duration_since(at).is_ok_and(|age| age > MAX_AGE))
+    written.is_ok_and(|at| now.duration_since(at).is_ok_and(|was| was > age))
 }
 
 /// Deletes the summaries in `dir` that waited longer than `MAX_AGE`; a link
@@ -109,7 +115,7 @@ fn forget_expired(dir: &Path, now: SystemTime) {
     }
 }
 
-fn sanitize(session: &str) -> String {
+pub(super) fn sanitize(session: &str) -> String {
     session
         .chars()
         .map(|c| {

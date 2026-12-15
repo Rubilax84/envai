@@ -1,5 +1,6 @@
 //! Caches recall no longer reads and must not keep. Term bags, passage
-//! vectors and waiting compaction summaries made under an older
+//! vectors, waiting compaction summaries and the pools kept after a
+//! compaction made under an older
 //! `MASK_VERSION` may hold what that mask let through, so the first run
 //! under a newer one deletes them; a tuned model's
 //! vectors go when the model itself is pruned. Nothing here follows a link:
@@ -12,6 +13,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 
 use super::active_model::TUNED_PREFIX;
+use super::after_compaction::store::DIR_NAME as AFTER_COMPACTION_DIR;
 use super::cache::is_outdated_file;
 use super::cwd_book::RETIRED_BOOKS;
 use super::handoff::DIR_NAME as HANDOFF_DIR;
@@ -43,6 +45,7 @@ pub fn forget_older_masks(paths: &Paths) -> Result<()> {
         }
     }
     remove(&cache_dir.join(HANDOFF_DIR))?;
+    remove(&cache_dir.join(AFTER_COMPACTION_DIR))?;
     for book in RETIRED_BOOKS {
         remove(&cache_dir.join(book))?;
     }

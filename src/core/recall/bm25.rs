@@ -171,6 +171,17 @@ pub fn specific(query: &[Term], bags: &[&Bag], n: usize) -> Vec<Term> {
     terms
 }
 
+/// The terms of `query` at least one of `bags` holds, in order.
+pub fn held(query: &[Term], bags: &[&Bag]) -> Vec<Term> {
+    let df = document_frequency(query.len(), &counts(query, bags));
+    query
+        .iter()
+        .zip(df)
+        .filter(|&(_, df)| df > 0)
+        .map(|(&term, _)| term)
+        .collect()
+}
+
 /// Indices of up to `limit` positive-scoring bags, highest score first.
 pub fn top_k(query: &[Term], bags: &[&Bag], limit: usize) -> Vec<usize> {
     let scores = scores(query, bags);
@@ -257,5 +268,9 @@ mod tests {
         let idf = idf(&[4, 0], 4);
         assert!((ranked[0].cover - idf[0] / (idf[0] + idf[1])).abs() < 1e-6);
         assert!(ranked[0].cover < 0.5, "{:?}", ranked[0]);
+        assert_eq!(
+            held(&query_terms("alpha omega"), &bags),
+            query_terms("alpha")
+        );
     }
 }

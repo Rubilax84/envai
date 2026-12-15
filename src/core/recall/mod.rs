@@ -3,6 +3,7 @@
 
 pub mod active_model;
 mod address;
+pub mod after_compaction;
 pub mod antigravity_brain;
 mod antigravity_db;
 pub mod antigravity_scope;
@@ -46,6 +47,7 @@ pub mod since;
 pub mod stale;
 pub mod subagent_start;
 mod subagent_task;
+mod taint;
 pub mod transcript;
 pub mod tune;
 pub mod usage;

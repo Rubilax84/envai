@@ -55,8 +55,15 @@ fn a_new_mask_version_deletes_older_term_bags_and_vectors_once() {
     let summary = cache_dir.join(HANDOFF_DIR).join("s.txt");
     fs::create_dir_all(summary.parent().unwrap()).unwrap();
     fs::write(&summary, "a summary with a leak").unwrap();
+    let pool = cache_dir
+        .join(AFTER_COMPACTION_DIR)
+        .join("s")
+        .join("texts.jsonl");
+    fs::create_dir_all(pool.parent().unwrap()).unwrap();
+    fs::write(&pool, "a pool with a leak").unwrap();
 
     forget_older_masks(&place.paths).unwrap();
+    assert!(!cache_dir.join(AFTER_COMPACTION_DIR).exists(), "kept pools");
     assert!(!old_bags.exists() && !old.exists() && !odd.exists());
     assert!(!summary.parent().unwrap().exists(), "waiting summaries");
     assert!(!retired_book.exists(), "a book of folders read before v2");

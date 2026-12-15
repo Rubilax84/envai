@@ -111,6 +111,11 @@ impl EntryLog {
         }
     }
 
+    /// How many entries are written so far: the last one's number.
+    pub(super) fn len(&self) -> usize {
+        self.entries.len()
+    }
+
     pub(super) fn finish(self) -> Vec<Entry> {
         self.entries
     }
