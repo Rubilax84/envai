@@ -11,6 +11,21 @@
   folder's with `--everywhere`; a call counts only where a shell command runs
   it, never where text mentions it. Counts only, read from the transcripts
   written in the window.
+- Every prompt after a compaction, not only the first, gets back the
+  entries from before the compaction its words match (#2). The search runs
+  in a pool built once per compaction; what can come back is the person's
+  turns and the assistant text that quotes nothing a web fetch, a remote MCP
+  tool or a fetching shell command brought in, without blockquotes or long
+  fenced blocks. A prompt
+  of fewer than 3 content words or a plain confirmation gets nothing; one
+  that refers to the past outright is searched by the last turn's names. An
+  entry needs half the prompt terms' weight, 70% of the best match's and a
+  term of its own, is put back once per compaction, at most 3 a prompt,
+  labelled with its age and "possibly outdated" when a file it names
+  changed since, in a block of at most 2 KB. A session that never compacted
+  costs one missing file a prompt, and a search over 80 ms gives nothing.
+  Each judged entry's numbers (no words) go to `after-compaction.log` in the
+  recall cache, to tune the floor and the margin later.
 
 ## 0.19.0
 

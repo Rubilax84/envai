@@ -16,6 +16,7 @@ pub use super::entry::{Entry, EntryKind};
 use super::entry::{EntryLog, View, minute};
 use super::noise::{is_recall, replace_tag_blocks, strip_tags};
 use super::shell_view;
+use super::taint::Taint;
 
 const COMPACT_SUMMARY_KEY: &str = "isCompactSummary";
 const INJECTED_TAGS: &[&str] = &[
@@ -52,12 +53,24 @@ pub fn read_shown(path: &Path) -> std::io::Result<Vec<Entry>> {
     read_as(path, View::Shown)
 }
 
+/// `read`, and the numbers of the assistant entries that may quote what
+/// came from outside the session (`taint`).
+pub fn read_with_taint(path: &Path) -> std::io::Result<(Vec<Entry>, Vec<usize>)> {
+    let reader = read_into(path, View::Indexed)?;
+    Ok((reader.log.finish(), reader.taint.finish()))
+}
+
 fn read_as(path: &Path, view: View) -> std::io::Result<Vec<Entry>> {
+    Ok(read_into(path, view)?.log.finish())
+}
+
+fn read_into(path: &Path, view: View) -> std::io::Result<Reader> {
     let mut reader = Reader {
         log: EntryLog::new(view),
+        taint: Taint::default(),
     };
     each_event(path, |_| true, |event| reader.event(event))?;
-    Ok(reader.log.finish())
+    Ok(reader)
 }
 
 /// Each line of the transcript at `path` that `wanted` lets through, read
@@ -91,6 +104,7 @@ pub(super) fn shell_command(block: &Value) -> Option<&str> {
 #[derive(Default)]
 struct Reader {
     log: EntryLog,
+    taint: Taint,
 }
 
 impl Reader {
@@ -132,6 +146,7 @@ impl Reader {
                 }
                 let name = block["name"].as_str().unwrap_or("tool");
                 let input = CallInput::Fields(&block["input"]);
+                self.taint.call(name, input);
                 self.log.tool(time, name, input, block["id"].as_str());
             }
             Some("tool_result") => {
@@ -150,7 +165,14 @@ impl Reader {
         } else {
             raw.to_owned()
         };
+        let before = self.log.len();
+        let person = role == EntryKind::User;
         self.log.text(time, role, &cleaned);
+        match (self.log.len() > before, person) {
+            (true, true) => self.taint.person(),
+            (true, false) => self.taint.assistant(self.log.len()),
+            (false, _) => {}
+        }
     }
 }
 

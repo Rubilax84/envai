@@ -5,27 +5,26 @@
 //!   earlier ones are searchable, a constant line: no transcript is read. The
 //!   same entry answers every source, so only one of the two ever fires.
 //! - `PostCompact`: keeps the masked compaction summary in envai's cache.
-//! - `UserPromptSubmit`: on the first prompt after a compaction whose transcript
-//!   reads, takes the kept summary and puts back the closest pre-compaction
-//!   entries from the session's main transcript. The transcript is read only
-//!   while a summary waits, once per compaction; a failed read keeps it waiting.
+//! - `UserPromptSubmit`: on every prompt after a compaction, puts back the
+//!   pre-compaction entries of the session's main transcript its words match
+//!   (`after_compaction`). The transcript is read whole only on the first
+//!   prompt, while a summary waits, once per compaction; a failed read keeps
+//!   it waiting.
 //! - `SubagentStart`: gives the subagent the past entries closest to its task
 //!   (`subagent_start`).
 
-use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
 
-use super::bm25::{self, Bag};
+use super::after_compaction::{self, Prompt};
 use super::handoff::SummaryHandoff;
 use super::own_compaction;
-use super::render;
 use super::scope::address_of;
 use super::subagent_start::{self, ScopeOf};
-use super::transcript::{self, Entry};
+use super::transcript;
 use crate::core::hooks::{Event, Hooked, SETTINGS};
 use crate::core::talks;
 
@@ -47,11 +46,6 @@ const AGENT_ID: &str = "agent_id";
 /// in either order. A subagent's compaction finds the main session's last
 /// one older than this, and says nothing.
 const OWN_COMPACTION_SLACK: Duration = Duration::from_secs(120);
-
-const QUERY_SECTIONS: usize = 2;
-const QUERY_CHARS: usize = 1500;
-const HITS_PER_QUERY: usize = 3;
-const SNIPPET_CHARS: usize = 600;
 
 const EVENTS: [Event; 4] = [
     (SESSION_START, None, Some(10)),
@@ -147,63 +141,45 @@ fn keep_summary(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) {
     }
 }
 
+/// A prompt of the main session after its compaction: the first one the
+/// transcript confirms builds the pool and takes the kept summary; every
+/// prompt after it is searched in that pool (`after_compaction`). A
+/// summary whose compaction the transcript does not show (a subagent's)
+/// is dropped; one whose transcript cannot be read waits for the next prompt.
 fn put_back(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Option<String> {
     if event[AGENT_ID].is_string() {
         return None;
     }
-    let path = allowed(
-        Path::new(event["transcript_path"].as_str()?),
-        claude_profiles,
-    )?;
+    let raw = Path::new(event["transcript_path"].as_str()?);
+    let session = session_key(event, raw)?;
+    let handoff = SummaryHandoff::at(cache_dir, &session)?;
+    let summary = handoff.waiting();
+    if summary.is_none() && !after_compaction::compacted(cache_dir, &session) {
+        return None;
+    }
+    let path = allowed(raw, claude_profiles)?;
     let address = address_of(&path)?;
     if address.agent.is_some() {
         return None;
     }
-    let session = session_key(event, &path)?;
-    let handoff = SummaryHandoff::at(cache_dir, &session)?;
-    let summary = handoff.waiting()?;
-    let kept = handoff.kept_at()?.checked_sub(OWN_COMPACTION_SLACK)?;
-    // An unreadable transcript keeps the summary for the next prompt.
-    if !own_compaction::since(&path, kept)? {
-        handoff.clear();
-        return None;
-    }
-    let entries = transcript::read(&path).ok()?;
-    handoff.clear();
-    let bags: Vec<Bag> = entries.iter().map(Entry::bag).collect();
-    let bag_refs: Vec<&Bag> = bags.iter().collect();
-
-    let mut seen = HashSet::new();
-    let mut found = Vec::new();
-    for query in queries(&summary) {
-        let q_terms = bm25::query_terms(&query);
-        for idx in bm25::top_k(&q_terms, &bag_refs, HITS_PER_QUERY) {
-            let entry = &entries[idx];
-            if seen.insert(entry.number) {
-                found.push(entry);
-            }
+    let prompt = Prompt {
+        transcript: path.clone(),
+        address: address.to_string(),
+        session,
+        cache_dir: cache_dir.to_path_buf(),
+        text: event["prompt"].as_str().unwrap_or_default().to_owned(),
+        cwd: event["cwd"].as_str().map(PathBuf::from),
+    };
+    if let Some(summary) = summary {
+        let kept = handoff.kept_at()?.checked_sub(OWN_COMPACTION_SLACK)?;
+        if own_compaction::since(&path, kept)? {
+            let (entries, tainted) = transcript::read_with_taint(&path).ok()?;
+            handoff.clear();
+            return after_compaction::first(&prompt, &entries, &tainted, &summary);
         }
+        handoff.clear();
     }
-    if found.is_empty() {
-        return None;
-    }
-    let snippets: Vec<String> = found
-        .iter()
-        .map(|entry| {
-            format!(
-                "{address}#{}  {}  {}\n{}",
-                entry.number,
-                entry.time,
-                entry.kind.label(),
-                render::cut(&entry.text, SNIPPET_CHARS),
-            )
-        })
-        .collect();
-    Some(format!(
-        "The entries from before the compaction closest to the work in flight; \
-         `envai recall --show <address>#<n>` prints one whole.\n\n{}",
-        snippets.join("\n\n")
-    ))
+    after_compaction::later(prompt)
 }
 
 fn allowed(path: &Path, claude_profiles: &[PathBuf]) -> Option<PathBuf> {
@@ -234,31 +210,6 @@ fn session_key(event: &Value, path: &Path) -> Option<String> {
         .or_else(|| path.file_stem()?.to_str().map(str::to_owned))
 }
 
-/// The last sections of the summary, each cut short; without headings, its end.
-/// A heading starts with `#` or `N. ` unindented: an indented `3.` is an item.
-fn queries(summary: &str) -> Vec<String> {
-    let mut sections: Vec<String> = vec![String::new()];
-    for line in summary.lines() {
-        if is_heading(line) {
-            sections.push(String::new());
-        }
-        let section = sections.last_mut().expect("never empty");
-        section.push_str(line);
-        section.push('\n');
-    }
-    sections.retain(|section| !section.trim().is_empty());
-    let last = sections.len().saturating_sub(QUERY_SECTIONS);
-    sections[last..]
-        .iter()
-        .map(|section| section.chars().take(QUERY_CHARS).collect())
-        .collect()
-}
-
-fn is_heading(line: &str) -> bool {
-    let digits = line.chars().take_while(char::is_ascii_digit).count();
-    line.starts_with('#') || (digits > 0 && line[digits..].starts_with(". "))
-}
-
 fn context_output(event: &str, text: &str) -> Value {
     json!({
         "hookSpecificOutput": {
@@ -271,31 +222,6 @@ fn context_output(event: &str, text: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn heading_and_queries_take_last_two_sections() {
-        for h in ["# Work", "## Next", "8. Current Work:", "12. Next step"] {
-            assert!(is_heading(h), "{h}");
-        }
-        for not_h in [
-            "  12. Next",
-            " # indented",
-            "8.5 percent",
-            "1.",
-            "- 1. item",
-            "",
-        ] {
-            assert!(!is_heading(not_h), "{not_h}");
-        }
-        let summary = "intro\n1. Request:\n ask\n2. Work:\n doing\n3. Next:\n then";
-        assert_eq!(
-            queries(summary),
-            ["2. Work:\n doing\n", "3. Next:\n then\n"]
-        );
-        assert_eq!(queries("no headings at all"), ["no headings at all\n"]);
-        let long = "a".repeat(QUERY_CHARS + 50);
-        assert_eq!(queries(&long)[0].chars().count(), QUERY_CHARS);
-    }
 
     /// A prompt whose transcript cannot be read leaves the summary waiting; the
     /// first prompt that reads it puts entries back and clears it.
@@ -342,5 +268,83 @@ mod tests {
         assert!(context.unwrap().contains("deploy_port_7419"), "{reply}");
         assert!(!waiting.path().exists(), "a used summary is cleared");
         assert!(answer(&prompt, &profiles, cache.path(), &none).is_none());
+    }
+
+    /// A session that never compacted is answered nothing and gets no
+    /// folder; after its own compaction every prompt is searched, and a
+    /// summary its transcript does not confirm (a subagent's) is dropped
+    /// while the pool of its own last compaction still answers.
+    #[test]
+    fn later_prompts_are_answered_and_a_subagent_s_summary_falls_through() {
+        let profile = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let folder = profile
+            .path()
+            .join(talks::KEPT_IN)
+            .join("-Users-someone-app");
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("5e5e5e5e.jsonl");
+        let user = |text: &str| {
+            json!({"type": "user", "timestamp": "2026-12-03T10:00:00Z",
+                "message": {"role": "user", "content": text}})
+        };
+        let boundary = |at: SystemTime| {
+            json!({"type": "system", "subtype": "compact_boundary",
+                "timestamp": format!("{}Z", crate::core::utc::written(at))})
+        };
+        let mut lines: Vec<Value> = (0..10).map(|i| user(&format!("filler{i} words"))).collect();
+        lines.push(user(
+            "the rollout_window for deploy_port_7419 is 30 minutes",
+        ));
+        lines.push(user("the canary_share of release_train stays 5 percent"));
+        let write = |lines: &[Value]| {
+            let body: String = lines.iter().map(|l| format!("{l}\n")).collect();
+            fs::write(&path, body).unwrap();
+        };
+        write(&lines);
+        let profiles = [profile.path().to_path_buf()];
+        let none = |_: &Path| Vec::new();
+        let event = |name: &str, prompt: &str| {
+            json!({"hook_event_name": name, "session_id": "5e5e5e5e", "transcript_path": path,
+                "prompt": prompt, "compact_summary": "1. Next:\n nothing_matches_here"})
+        };
+        let ask = |prompt: &str| {
+            answer(
+                &event(USER_PROMPT_SUBMIT, prompt),
+                &profiles,
+                cache.path(),
+                &none,
+            )
+            .map(|reply| reply["hookSpecificOutput"]["additionalContext"].to_string())
+        };
+
+        assert_eq!(ask("widen the rollout_window of deploy_port_7419"), None);
+        assert!(
+            !cache
+                .path()
+                .join(after_compaction::store::DIR_NAME)
+                .exists()
+        );
+
+        lines.push(boundary(SystemTime::now()));
+        write(&lines);
+        answer(&event(POST_COMPACT, ""), &profiles, cache.path(), &none);
+        assert_eq!(ask("ok"), None, "the first prompt builds the pool");
+        let later = ask("widen the rollout_window of deploy_port_7419").unwrap();
+        assert!(later.contains("30 minutes"), "{later}");
+
+        let old = SystemTime::now() - Duration::from_secs(3600);
+        let last = lines.len() - 1;
+        lines[last] = boundary(old);
+        write(&lines);
+        answer(&event(POST_COMPACT, ""), &profiles, cache.path(), &none);
+        let after = ask("raise the canary_share of release_train").unwrap();
+        assert!(after.contains("5 percent"), "{after}");
+        assert!(
+            SummaryHandoff::at(cache.path(), "5e5e5e5e")
+                .unwrap()
+                .waiting()
+                .is_none()
+        );
     }
 }

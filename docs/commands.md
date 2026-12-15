@@ -365,10 +365,54 @@ recall lookups since 2026-12-08 11:19 UTC, every folder:
 
 `envai recall --set on` (or `--set off`, with optional `--profile NAME`) sets up
 a Claude profile so that after a compaction the session is told how to look up
-earlier entries, and the first prompt after the compaction gets back the closest
-pre-compaction entries from that session automatically (masked, and kept
-owner-only while waiting). Only envai's own entries in `settings.json` are
-changed; everything else stays as written.
+earlier entries, and every prompt after the compaction gets back the
+pre-compaction entries of that session its words match (masked, and kept
+owner-only). Only envai's own entries in `settings.json` are changed;
+everything else stays as written.
+
+How a prompt after a compaction is answered (#2):
+
+- The first prompt after a compaction the session's own transcript confirms
+  reads the transcript once and keeps a pool of its entries. Every entry
+  weighs its words in the search, but only the person's turns and assistant
+  text can come back, never a tool call or its output. An assistant text
+  written after a tool brought something from outside in the same turn (a
+  web fetch or search, an MCP tool other than the desktop app's own,
+  codeglance and the widget drawer, a shell command running `curl`, `wget`,
+  `gh`, `glab` and the like) never comes back, until the person writes
+  again; an asked `envai recall` still finds it.
+  Blockquotes and fenced blocks longer than 8 lines are taken out of each
+  text before it is matched or shown. That prompt gets the entries closest
+  to the compaction summary's last sections and to its own words.
+- Every later prompt is searched in that pool, by BM25 only, and gets
+  nothing when it holds fewer than 3 content words (stop words and
+  confirmations such as "ok", "go ahead", "давай" do not count). A prompt
+  that refers to the past outright ("as we decided", "go back to that",
+  "как решили") is searched by the names and files of the last assistant
+  turn beside its own words, however short it is.
+- An entry is put back only when it holds at least half of the prompt
+  terms' weight, at least 70% of the best match's share, and a prompt term
+  the entries above it do not already hold; at most 3 a prompt, and never
+  one already put back since the compaction. Recency orders the matches
+  (an entry from the session's start weighs 0.85 of one from its end) and
+  never cuts one.
+- Each entry is shown under its `--show` address with how many entries
+  before the compaction it was written, and "possibly outdated: <file>
+  changed since" when a file it names (relative to the session's folder)
+  was modified after it. The whole block is at most 2 KB, inside a
+  `<recalled-before-compaction>` wrapper no excerpt can close or reopen; an
+  entry with no room left is its address line alone.
+- A session that never compacted costs one missing file a prompt; a later
+  prompt whose search takes longer than 80 ms gets nothing. The pool and
+  what was put back live in the recall cache's `after-compaction/<session>/`
+  (owner-only, emptied on the next compaction, deleted a week after the
+  session's last use and whenever the mask changes).
+- Each judged entry is one line of `after-compaction.log` in the recall
+  cache (owner-only, turned over to `.log.1` at 256 KB): the time, the
+  entry's address, its cover, its share of the best match's cover, whether
+  it was shown and why not; a prompt not searched is one `skip:` line. No
+  word of a prompt or an entry is written. It is there to find later where
+  the floor and the margin belong.
 
 It also adds a `SubagentStart` hook: a subagent starts with up to five entries
 of this folder's past sessions closest to its task, each under its address for
@@ -396,8 +440,8 @@ read): earlier sessions are searchable with `envai recall "<words>"`
 (`--everywhere` for every folder) and `envai recall --show <address>`, and
 transcripts are not to be grepped. After a compaction the same
 `SessionStart` entry instead names the session's own transcript and how to
-look things up in it, so the two never come together. The first prompt
-after a compaction gets the closest earlier entries back, and a subagent
+look things up in it, so the two never come together. Every prompt
+after a compaction gets the earlier entries its words match back, and a subagent
 starts with the entries closest to its task. Any failure says nothing and
 exits 0. A hook reads only the transcripts of the profile it runs under (the
 one `CLAUDE_CONFIG_DIR` names, else `~/.claude`), compared by their real

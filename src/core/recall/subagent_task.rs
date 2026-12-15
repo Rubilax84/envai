@@ -57,7 +57,7 @@ fn look(parent: &Path, agent_type: &str) -> Lookup {
 }
 
 /// The last `bytes` of the file, from its first whole line on.
-fn tail(path: &Path, bytes: u64) -> Option<String> {
+pub(super) fn tail(path: &Path, bytes: u64) -> Option<String> {
     let mut file = File::open(path).ok()?;
     let length = file.metadata().ok()?.len();
     let start = length.saturating_sub(bytes);

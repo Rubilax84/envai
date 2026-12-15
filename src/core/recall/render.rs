@@ -170,20 +170,25 @@ pub fn named_by(raw: &str, transcripts: &[&TranscriptRef]) -> String {
 
 /// Single-line snippet of ~160 chars centered around the first query term in `text`.
 pub fn snippet(text: &str, query_terms: &[Term]) -> String {
+    snippet_of(text, query_terms, SNIPPET_CHARS)
+}
+
+/// The same, `width` characters wide.
+pub fn snippet_of(text: &str, query_terms: &[Term], width: usize) -> String {
     let flat = collapse_whitespace(text);
     let chars: Vec<(usize, char)> = flat.char_indices().collect();
-    if chars.len() <= SNIPPET_CHARS {
+    if chars.len() <= width {
         return flat;
     }
     let match_char = first_match_char(&flat, query_terms).unwrap_or(0);
-    let start_idx = if match_char <= SNIPPET_CHARS / 2 {
+    let start_idx = if match_char <= width / 2 {
         0
     } else {
         let desired = match_char.saturating_sub(LEAD_CHARS);
-        let max_start = chars.len().saturating_sub(SNIPPET_CHARS);
+        let max_start = chars.len().saturating_sub(width);
         desired.min(max_start)
     };
-    let end_idx = (start_idx + SNIPPET_CHARS).min(chars.len());
+    let end_idx = (start_idx + width).min(chars.len());
     let start_byte = chars[start_idx].0;
     let end_byte = if end_idx < chars.len() {
         chars[end_idx].0
