@@ -56,12 +56,36 @@ fn read_as(path: &Path, view: View) -> std::io::Result<Vec<Entry>> {
     let mut reader = Reader {
         log: EntryLog::new(view),
     };
+    each_event(path, |_| true, |event| reader.event(event))?;
+    Ok(reader.log.finish())
+}
+
+/// Each line of the transcript at `path` that `wanted` lets through, read
+/// as one event; a line that is not JSON (cut short, broken, not UTF-8) is
+/// skipped, so `wanted` spares the parse of lines nobody needs.
+pub(super) fn each_event(
+    path: &Path,
+    wanted: impl Fn(&[u8]) -> bool,
+    mut each: impl FnMut(&Value),
+) -> std::io::Result<()> {
     for line in BufReader::new(File::open(path)?).split(b'\n') {
-        if let Ok(event) = serde_json::from_slice::<Value>(&line?) {
-            reader.event(&event);
+        let line = line?;
+        if !wanted(&line) {
+            continue;
+        }
+        if let Ok(event) = serde_json::from_slice::<Value>(&line) {
+            each(&event);
         }
     }
-    Ok(reader.log.finish())
+    Ok(())
+}
+
+/// The shell command a tool call ran, where it ran one.
+pub(super) fn shell_command(block: &Value) -> Option<&str> {
+    match block["type"].as_str() {
+        Some("tool_use") => block["input"]["command"].as_str(),
+        _ => None,
+    }
 }
 
 #[derive(Default)]
@@ -103,7 +127,7 @@ impl Reader {
                 self.push_text(time, role.clone(), text);
             }
             Some("tool_use") => {
-                if block["input"]["command"].as_str().is_some_and(is_recall) {
+                if shell_command(block).is_some_and(is_recall) {
                     return;
                 }
                 let name = block["name"].as_str().unwrap_or("tool");

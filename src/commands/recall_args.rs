@@ -45,6 +45,16 @@ pub struct RecallArgs {
     /// hash or 7 to 64 digits of it); no words, no --session
     #[arg(long, value_name = "SHA")]
     pub commit: Option<String>,
+    /// How many lookups (searches, --show, --commit, handoff) each Claude
+    /// profile's sessions made: the last 7 days, or --since; this folder's
+    /// sessions, or --everywhere. Counts only
+    #[arg(
+        long,
+        conflicts_with_all = [
+            "query", "show", "session", "commit", "agent", "set", "tune", "untune", "get_model"
+        ]
+    )]
+    pub stats: bool,
     /// Turn recall after a compaction on or off for a Claude profile
     #[arg(long, value_parser = ["on", "off"], value_name = "STATE")]
     pub set: Option<String>,

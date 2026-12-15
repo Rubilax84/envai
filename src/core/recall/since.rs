@@ -41,6 +41,11 @@ impl Since {
         })
     }
 
+    /// The first minute it keeps, `YYYY-MM-DD HH:MM` (universal time).
+    pub fn minute(&self) -> &str {
+        &self.minute
+    }
+
     /// Whether a transcript may hold an entry this late.
     pub fn may_hold(&self, transcript: &TranscriptRef) -> bool {
         transcript.modified >= self.at

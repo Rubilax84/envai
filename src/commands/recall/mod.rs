@@ -6,6 +6,7 @@ mod commit;
 mod handoff;
 mod scope;
 mod session;
+mod stats;
 
 use std::io::Read;
 
@@ -37,6 +38,10 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     }
     if let Some(state) = args.set.as_deref() {
         return set(app, state == "on", args.profile.as_deref());
+    }
+
+    if args.stats {
+        return stats::run(app, &args);
     }
 
     commit::refuse_with_others(&args)?;

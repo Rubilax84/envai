@@ -48,6 +48,7 @@ pub mod subagent_start;
 mod subagent_task;
 pub mod transcript;
 pub mod tune;
+pub mod usage;
 pub mod vectors;
 mod view;
 pub mod words;
