@@ -115,8 +115,11 @@ install rubilax84/tap/codeglance`, a ready binary in seconds; elsewhere
 envai adds it with the agent's own command (`claude mcp add`, `codex mcp add`,
 `agy mcp add`), so it is there from the profile's next session. A Claude
 profile also gets codeglance's entries in its `settings.json`, which bring the
-board's news into the conversation and give each subagent a seat of its own
-at the board, and a confined Claude that takes only the MCP servers it names
+board's news into the conversation, give each subagent a seat of its own
+at the board (`SubagentStart`), claim a file for the session before it first
+edits it (the edit tools in the `PreToolUse` matcher) and release the claims
+when it ends (`SessionEnd`). A profile an older envai set up is brought up to
+date by `envai codeglance on`, and `envai doctor` says when it is not. A confined Claude that takes only the MCP servers it names
 gets codeglance among them. A Codex profile gets the same entries in its
 `hooks.json`, beside its `config.toml`: the board's news, and word when Codex
 changes a file another agent claimed. Codex runs them only once you trust

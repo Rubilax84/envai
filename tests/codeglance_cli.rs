@@ -419,7 +419,10 @@ fn brought_up_to_date(settings: &str, program: &Path) {
         .collect();
     assert_eq!(commands, ["guard.sh", ours.as_str()], "{settings}");
     assert_eq!(pre[0]["matcher"], "Bash");
-    assert_eq!(pre[1]["matcher"], "Read|Bash|mcp__.*codeglance.*");
+    assert_eq!(
+        pre[1]["matcher"],
+        "Read|Bash|Edit|MultiEdit|Write|NotebookEdit|mcp__.*codeglance.*"
+    );
 }
 
 /// The usual Claude, started through envai, finds codeglance's entries as
@@ -473,7 +476,7 @@ fn the_doctor_checks_codeglance_where_the_profile_has_it() {
     let on = doctor();
     for words in [
         "Claude asks codeglance before it reads",
-        "before reads, searches and codeglance's own tools",
+        "before reads, searches, edits and codeglance's own tools, and at session end",
         "codeglance runs",
         "Claude starts codeglance's tools",
         "its MCP server is listed",
@@ -578,7 +581,7 @@ fn the_doctor_of_the_usual_claude_asks_only_about_codeglance() {
         "a codeglance that does not say its version fails it: {older}"
     );
     for words in [
-        "not before codeglance's own tools",
+        "out of date, PreToolUse",
         "run envai codeglance on main",
         "codeglance runs",
     ] {

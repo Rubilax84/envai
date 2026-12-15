@@ -93,19 +93,28 @@ impl Hooked {
         })
     }
 
-    /// Whether this program has entries on `event` and every one of them uses
-    /// `matcher`.
-    pub fn is_matching(&self, settings: &str, event: &str, matcher: &str) -> bool {
+    /// The events of this program's that are not whole in the settings: it
+    /// has no entry on them, or one of its entries there uses another matcher
+    /// than the one it is written with.
+    pub fn gaps(&self, settings: &str) -> Vec<&'static str> {
         let Ok(hooks) = hooks_of(settings) else {
-            return false;
+            return self.events.iter().map(|(event, ..)| *event).collect();
         };
-        let groups = hooks.get(event).and_then(Value::as_array);
-        let mut ours = groups
-            .into_iter()
-            .flatten()
-            .filter(|group| entries(group).any(|entry| self.is_ours(entry)))
-            .peekable();
-        ours.peek().is_some() && ours.all(|group| group["matcher"] == matcher)
+        let whole = |(event, matcher, _): &&Event| {
+            let groups = hooks.get(*event).and_then(Value::as_array);
+            let mut ours = groups
+                .into_iter()
+                .flatten()
+                .filter(|group| entries(group).any(|entry| self.is_ours(entry)))
+                .peekable();
+            ours.peek().is_some() && ours.all(|group| matcher.is_none_or(|m| group["matcher"] == m))
+        };
+        let missing = |entry: &&Event| !whole(entry);
+        self.events
+            .iter()
+            .filter(missing)
+            .map(|(event, ..)| *event)
+            .collect()
     }
 
     /// Where this program's entries stand: each one's event, the place of its

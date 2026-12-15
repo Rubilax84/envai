@@ -15,14 +15,21 @@ pub use crate::core::hooks::SETTINGS;
 const CODEX_HOOKS: &str = "hooks.json";
 /// The event before a tool runs, the one that looks at which tool it is.
 const PRE_TOOL: &str = "PreToolUse";
-/// The reads and greps it guards, and its own tools: before a board call
-/// it tells the server which subagent makes it.
-const PRE_TOOL_MATCHER: &str = "Read|Bash|mcp__.*codeglance.*";
+/// The reads and greps it guards, its own tools (before a board call it
+/// tells the server which subagent makes it) and the edit tools, where it
+/// claims a file before the session first changes it.
+const CLAUDE_PRE_TOOL_MATCHER: &str =
+    "Read|Bash|Edit|MultiEdit|Write|NotebookEdit|mcp__.*codeglance.*";
+/// Codex edits through `apply_patch`, which no matcher here names: the hook
+/// answers it by itself, so the edit tools are not in Codex's matcher.
+const CODEX_PRE_TOOL_MATCHER: &str = "Read|Bash|mcp__.*codeglance.*";
 const HOOK_WORD: &str = "hook";
 
-const CLAUDE_EVENTS: [Event; 5] = [
-    (PRE_TOOL, Some(PRE_TOOL_MATCHER), None),
+const CLAUDE_EVENTS: [Event; 7] = [
+    (PRE_TOOL, Some(CLAUDE_PRE_TOOL_MATCHER), None),
     ("SessionStart", None, Some(60)),
+    ("SessionEnd", None, Some(10)),
+    ("SubagentStart", None, Some(10)),
     ("PostCompact", None, Some(10)),
     ("UserPromptSubmit", None, Some(30)),
     ("PostToolUse", None, Some(30)),
@@ -31,7 +38,7 @@ const CLAUDE_EVENTS: [Event; 5] = [
 /// Codex runs the same command on the events it shares with Claude; after
 /// a compaction it has no summary for codeglance to keep.
 const CODEX_EVENTS: [Event; 4] = [
-    (PRE_TOOL, Some(PRE_TOOL_MATCHER), None),
+    (PRE_TOOL, Some(CODEX_PRE_TOOL_MATCHER), None),
     ("SessionStart", None, Some(60)),
     ("UserPromptSubmit", None, Some(30)),
     ("PostToolUse", None, Some(30)),
@@ -93,12 +100,15 @@ pub fn has(settings: &str) -> bool {
     CLAUDE.hooked.has(settings)
 }
 
-/// Whether codeglance's hook before a tool runs is there and looks at every
-/// tool it guards, as this envai writes it.
+/// The events of Claude's codeglance hook that are missing or look at fewer
+/// tools than this envai writes; none where the hook is whole.
+pub fn gaps(settings: &str) -> Vec<&'static str> {
+    CLAUDE.hooked.gaps(settings)
+}
+
+/// Whether codeglance's hook is whole, every event of it there, as this envai writes it.
 pub fn is_whole(settings: &str) -> bool {
-    CLAUDE
-        .hooked
-        .is_matching(settings, PRE_TOOL, PRE_TOOL_MATCHER)
+    gaps(settings).is_empty()
 }
 
 /// Where codeglance's entries stand: each one's event, the place of its
