@@ -14,22 +14,27 @@ pub(super) fn strip_tags(text: &str, tags: &[&str]) -> String {
 /// Whether the first line of a shell command runs `envai recall` (or
 /// `codeglance recall`, or `$VAR recall`).
 pub(super) fn is_recall(command: &str) -> bool {
-    let Some(first) = command.lines().next() else {
-        return false;
-    };
-    first
-        .split([';', '|'])
-        .flat_map(|segment| segment.split("&&"))
-        .any(|segment| {
-            let mut prev: Option<&str> = None;
-            for token in segment.split_whitespace() {
-                if token == "recall" && prev.is_some_and(is_recall_program) {
-                    return true;
-                }
-                prev = Some(token);
+    first_line_parts(command).any(|segment| {
+        let mut prev: Option<&str> = None;
+        for token in segment.split_whitespace() {
+            if token == "recall" && prev.is_some_and(is_recall_program) {
+                return true;
             }
-            false
-        })
+            prev = Some(token);
+        }
+        false
+    })
+}
+
+/// The parts of a shell command's first line between `;`, `|` and `&&`:
+/// the commands it runs, never a heredoc's body or a script's later lines.
+pub(super) fn first_line_parts(command: &str) -> impl Iterator<Item = &str> {
+    command
+        .lines()
+        .next()
+        .into_iter()
+        .flat_map(|first| first.split([';', '|']))
+        .flat_map(|segment| segment.split("&&"))
 }
 
 fn is_recall_program(token: &str) -> bool {

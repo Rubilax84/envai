@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `envai recall --stats`: for each Claude profile a search would read, how
+  many lookups its sessions made over the last 7 days (or `--since`): recall
+  searches, `--show`, `--commit` and `envai handoff`, in how many sessions and
+  subagent transcripts of how many (#4). This folder's sessions, or every
+  folder's with `--everywhere`; a call counts only where a shell command runs
+  it, never where text mentions it. Counts only, read from the transcripts
+  written in the window.
+
 ## 0.19.0
 
 ### Added

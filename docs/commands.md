@@ -49,7 +49,7 @@ the usual one is the `claude` you install.
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
 | `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the folder's git state, the codeglance board; `--max-bytes` |
-| `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--tune` |
+| `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--stats`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
@@ -344,6 +344,24 @@ commit), a longer hash that starts with the digits given names it too. It search
 the account's folders with `--everywhere`, and automatically, with a one-line note, when this folder's sessions name nothing, and takes no words, `--session` or
 `--show`. Only transcripts whose bytes hold the first seven digits are opened as
 entries. Secrets are masked as everywhere else.
+
+`envai recall --stats` counts how often agents looked something up: for each
+Claude profile a search would read, the `envai recall` searches (with
+`--session`), `--show`, `--commit` and `envai handoff` calls its sessions'
+tool calls made in the last 7 days (or since `--since`), and in how many of
+its sessions and subagent transcripts. It reads this folder's sessions, or
+every folder's with `--everywhere`, under the same account boundary as a
+search. A call counts where a command starts on the first line of a shell
+call (at its head or after `;`, `|`, `&&`, `(`), once per tool call; a
+mention in a prompt, a reply, an `echo`, a `grep` or a heredoc does not, nor
+do `--help` and the settings (`--set`, `--tune`, `--get-model`). Only
+transcripts written in the window are opened, only their lines that name
+envai are parsed, and only numbers are printed:
+
+```
+recall lookups since 2026-12-08 11:19 UTC, every folder:
+  main: 60 in 15 of 139 sessions, 5 of 157 subagents (search 39, show 20, commit 1, handoff 0)
+```
 
 `envai recall --set on` (or `--set off`, with optional `--profile NAME`) sets up
 a Claude profile so that after a compaction the session is told how to look up
