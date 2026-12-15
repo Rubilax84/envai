@@ -26,6 +26,8 @@
   costs one missing file a prompt, and a search over 80 ms gives nothing.
   Each judged entry's numbers (no words) go to `after-compaction.log` in the
   recall cache, to tune the floor and the margin later.
+- A subagent's report (`Agent`, `Task`) taints what follows it like a web
+  page: the subagent may have read a page or a mail and retold it.
 
 ## 0.19.0
 

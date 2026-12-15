@@ -9,8 +9,17 @@
 
 use super::call_view::{self, CallInput};
 
-/// Tools whose output comes from outside the machine by their name.
-const UNTRUSTED_TOOLS: &[&str] = &["WebFetch", "WebSearch", "web_search", "web_fetch"];
+/// Tools whose output comes from outside the machine by their name, and a
+/// subagent's report (`Agent`, `Task`): the subagent may have read a page or
+/// a mail and retold it, so its words are as untrusted as theirs.
+const UNTRUSTED_TOOLS: &[&str] = &[
+    "WebFetch",
+    "WebSearch",
+    "web_search",
+    "web_fetch",
+    "Agent",
+    "Task",
+];
 /// Every MCP tool: a browser, a mailbox, an issue tracker, a chat...
 const MCP_PREFIX: &str = "mcp__";
 /// ...but the servers that only answer from this machine: the desktop app's
@@ -118,6 +127,8 @@ mod tests {
         for tool in [
             "WebFetch",
             "WebSearch",
+            "Agent",
+            "Task",
             "mcp__gmail__get_message",
             "mcp__Claude_Browser__get_page_text",
         ] {
