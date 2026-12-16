@@ -137,7 +137,8 @@ impl Hooked {
         found
     }
 
-    /// The settings without this program's entries; what is left empty goes too.
+    /// The settings without this program's entries; what that leaves empty
+    /// goes too, while what the person left empty stays.
     pub fn without(&self, settings: &str) -> Result<String> {
         let hooks = self.without_ours(hooks_of(settings)?);
         match hooks.is_empty() {
@@ -147,24 +148,26 @@ impl Hooked {
     }
 
     fn without_ours(&self, mut hooks: Map<String, Value>) -> Map<String, Value> {
-        for groups in hooks.values_mut() {
+        hooks.retain(|_, groups| {
             let Some(list) = groups.as_array_mut() else {
-                continue;
+                return true;
             };
-            for group in list.iter_mut() {
-                if let Some(entries) = group.get_mut(HOOKS).and_then(Value::as_array_mut) {
-                    entries.retain(|entry| !self.is_ours(entry));
-                }
-            }
-            list.retain(|group| {
-                group
-                    .get(HOOKS)
-                    .and_then(Value::as_array)
-                    .is_none_or(|e| !e.is_empty())
-            });
-        }
-        hooks.retain(|_, groups| groups.as_array().is_none_or(|list| !list.is_empty()));
+            let had = !list.is_empty();
+            list.retain_mut(|group| !self.emptied(group));
+            !had || !list.is_empty()
+        });
         hooks
+    }
+
+    /// Takes this program's entries out of `group`: whether that left it
+    /// empty. A group that held none of them is not emptied here.
+    fn emptied(&self, group: &mut Value) -> bool {
+        let Some(entries) = group.get_mut(HOOKS).and_then(Value::as_array_mut) else {
+            return false;
+        };
+        let had = entries.len();
+        entries.retain(|entry| !self.is_ours(entry));
+        entries.is_empty() && entries.len() < had
     }
 
     /// `<program> <word>`, by whatever path the program is run, quoted or

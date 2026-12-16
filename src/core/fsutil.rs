@@ -84,7 +84,8 @@ pub fn write_readable(path: &Path, bytes: &[u8]) -> Result<()> {
 /// settings), changed by `how`, through a link to it, keeping its
 /// permissions. One not there yet starts empty. One that cannot be read is
 /// not written over, and neither is one that changed while `how` ran (the
-/// agent itself writes there). Whether it was written.
+/// agent itself writes there), nor a link to a file that is not there:
+/// writing would put a file in the link's place. Whether it was written.
 pub fn rewrite(path: &Path, how: impl FnOnce(&str) -> Result<String>) -> Result<bool> {
     let file = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
     let before = read_or_empty(&file)?;
@@ -92,6 +93,7 @@ pub fn rewrite(path: &Path, how: impl FnOnce(&str) -> Result<String>) -> Result<
     if after == before {
         return Ok(false);
     }
+    refuse_dangling(path)?;
     let mode = fs::metadata(&file).map_or(PRIVATE_FILE, |found| found.mode() & 0o7777);
     if let Some(dir) = file.parent() {
         fs::create_dir_all(dir)?;
@@ -104,6 +106,22 @@ pub fn rewrite(path: &Path, how: impl FnOnce(&str) -> Result<String>) -> Result<
     }
     write_with_mode(&file, after.as_bytes(), mode)?;
     Ok(true)
+}
+
+/// An error where `path` is a link to a file that is not there.
+pub fn refuse_dangling(path: &Path) -> Result<()> {
+    if is_dangling(path) {
+        bail!(
+            "{} links to a file that is not there; envai left it as it is",
+            path.display()
+        );
+    }
+    Ok(())
+}
+
+/// A link whose file is not there.
+pub fn is_dangling(path: &Path) -> bool {
+    path.is_symlink() && fs::canonicalize(path).is_err()
 }
 
 /// A file not there yet says nothing; one that cannot be read is an error,

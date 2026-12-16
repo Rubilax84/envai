@@ -923,3 +923,52 @@ fn codex_keeps_its_list_without_the_edit_tools_and_the_two_events() {
     assert_eq!(read.as_object().unwrap().len(), 4, "{written}");
     assert!(read.get("SessionEnd").is_none() && read.get("SubagentStart").is_none());
 }
+
+#[test]
+fn the_persons_own_empty_groups_and_events_stay_when_ours_go() {
+    let theirs = r#"{"hooks": {
+  "Stop": [],
+  "PreToolUse": [{"matcher": "Bash", "hooks": []}],
+  "Notification": [{"hooks": [{"type": "command", "command": "ding"}]}]
+}}"#;
+    let with = hooks::CLAUDE.with(theirs, PROGRAM).unwrap();
+    let kept = |settings: &str| {
+        let hooks = hooks_in(settings);
+        assert_eq!(hooks["Stop"], json!([]), "{settings}");
+        let empty = json!({"matcher": "Bash", "hooks": []});
+        assert!(
+            hooks["PreToolUse"].as_array().unwrap().contains(&empty),
+            "{settings}"
+        );
+        assert_eq!(commands(&hooks, "Notification"), ["ding"]);
+    };
+    kept(&with);
+    let without = hooks::without(&with).unwrap();
+    kept(&without);
+    assert_eq!(
+        hooks_in(&without),
+        hooks_in(theirs),
+        "only what envai wrote is gone"
+    );
+    let moved = hooks::CLAUDE
+        .current(&with, "/elsewhere/codeglance")
+        .unwrap();
+    kept(&moved);
+}
+
+#[test]
+fn a_group_ours_shares_with_theirs_keeps_theirs_and_one_of_ours_alone_goes() {
+    let shared = json!({"hooks": {"Stop": [{"hooks": [
+        {"type": "command", "command": "codeglance hook"},
+        {"type": "command", "command": "ding"}
+    ]}], "PostCompact": [{"hooks": [{"type": "command", "command": "codeglance hook"}]}]}})
+    .to_string();
+    let without = hooks::without(&shared).unwrap();
+    let hooks = hooks_in(&without);
+    assert_eq!(commands(&hooks, "Stop"), ["ding"]);
+    assert_eq!(
+        hooks["PostCompact"],
+        Value::Null,
+        "emptied by envai, so gone"
+    );
+}

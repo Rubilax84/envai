@@ -99,3 +99,35 @@ fn a_file_changed_meanwhile_or_a_change_that_fails_leaves_it_alone() {
     let left: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
     assert_eq!(left.len(), 1, "no temporary file left");
 }
+
+#[test]
+fn a_link_to_nothing_is_refused_not_replaced_by_a_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let link = dir.path().join("settings.json");
+    let gone = dir.path().join("dotfiles/settings.json");
+    symlink(&gone, &link).unwrap();
+    let error = rewrite(&link, |_| Ok("{\"a\": 1}".into())).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("links to a file that is not there"),
+        "{error}"
+    );
+    assert!(
+        fs::symlink_metadata(&link)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    assert!(!gone.exists());
+    // Nothing to change: nothing to refuse either.
+    assert!(!rewrite(&link, |before| Ok(before.to_owned())).unwrap());
+    assert!(
+        fs::symlink_metadata(&link)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    let left: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
+    assert_eq!(left.len(), 1, "no temporary file left");
+}
