@@ -96,7 +96,12 @@ fn gather(app: &App, homes: &Homes, session: &Session, picked: &str) -> Result<P
         .collect();
     let repo = Repo::locate(&app.cwd);
     let board = board(app).map(|text| {
-        super::super::coordination::annotated(text, &repo, &changed, Some(&session.id))
+        super::super::coordination::annotated(
+            text,
+            &repo,
+            &changed,
+            std::slice::from_ref(&session.id),
+        )
     });
     Ok(Packet {
         heading,

@@ -24,9 +24,6 @@ use crate::ui::report;
 
 const USUAL: &str = "this is your usual Claude. envai leaves it as it is: use claude itself";
 
-/// What every command works with, wired in one place.
-const THIS_SESSION: &str = "CLAUDE_CODE_SESSION_ID";
-
 pub struct App {
     pub paths: Paths,
     pub store: RegistryStore,
@@ -58,10 +55,24 @@ impl App {
         Ok(place.filter(|place| place.is_said() || self.named_by(agent).is_none()))
     }
 
-    /// The session id a Claude gives the programs it starts, when this
-    /// runs inside one.
+    /// The session ids the agents give the programs they start, when this
+    /// runs inside one. An agent started inside another inherits its
+    /// variables, so there can be several; an empty value is no id.
+    pub fn sessions(&self) -> Vec<String> {
+        AgentKind::ALL
+            .into_iter()
+            .filter_map(|kind| kind.adapter().session_var)
+            .filter_map(|var| std::env::var(var).ok())
+            .filter(|id| !id.is_empty())
+            .collect()
+    }
+
+    /// The one session this runs in: the innermost agent's. Agents are
+    /// listed outermost first (Claude, then Codex), because the one run
+    /// from the other's shell is the one whose session is being worked in,
+    /// and the dashboard can mark only one row as current.
     pub fn this_session(&self) -> Option<String> {
-        std::env::var(THIS_SESSION).ok().filter(|id| !id.is_empty())
+        self.sessions().pop()
     }
 
     pub fn named_by_terminal(&self) -> Option<PathBuf> {

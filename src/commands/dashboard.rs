@@ -248,7 +248,7 @@ fn glance(app: &App, profiles: &[Profile]) -> Glance {
 fn read_board(app: &App, dir: &Path) -> Result<String, String> {
     let program = codeglance::program(app).ok_or("codeglance is not installed")?;
     crate::core::codeglance::board(&program, dir)
-        .map(|text| super::coordination::annotated(text, &Repo::locate(dir), &[], None))
+        .map(|text| super::coordination::annotated(text, &Repo::locate(dir), &[], &[]))
         .map_err(|error| format!("No board here: {error:#}"))
 }
 

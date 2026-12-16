@@ -89,7 +89,8 @@ components (`src/a` does not match `src/ab.rs`). A path outside the
 repository matches nothing, and the repository root itself (`.` from the
 top) names every claim, on purpose. Symbol claims count at file level.
 
-A claim of your own session (the one `CLAUDE_CODE_SESSION_ID` names; the
+A claim of your own session (the one `CLAUDE_CODE_SESSION_ID` names for Claude, `CODEX_THREAD_ID` for
+Codex; run from another agent's shell both count; the
 board shows the first eight characters of a session id) is not an overlap:
 it is listed as "Claimed by this session", with no worktree advice. Any
 other claim on a path you asked about is an overlap. `envai handoff` does the
