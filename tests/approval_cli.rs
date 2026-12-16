@@ -180,3 +180,17 @@ fn an_unknown_profile_or_word_is_refused() {
     assert!(fails(&cli, &["ask", "nobody"]).contains("there is no profile 'nobody'"));
     assert!(fails(&cli, &["never", "codex-work"]).contains("never"));
 }
+
+#[test]
+fn usual_never_reports_a_default_when_a_root_policy_remains() {
+    let cli = Cli::new();
+    for text in [
+        "\"approval_policy\" = \"on-request\"\n",
+        "[approval_policy]\ngranular = true\n",
+    ] {
+        cli.world.write(FILE, text);
+        let said = fails(&cli, &["usual", "codex-work"]);
+        assert!(said.contains("approval_policy"), "{said}");
+        assert_eq!(cli.file(FILE), text);
+    }
+}
