@@ -11,9 +11,10 @@ use crate::core::agent::AgentKind;
 use crate::core::aside::Aside;
 use crate::core::limits::{self, FRESH, Limits};
 use crate::core::profile::Profile;
+use crate::core::usage::Usage;
 
-/// The profile's home, and its windows where it keeps transcripts.
-pub type Measured = (PathBuf, Option<Limits>);
+/// One profile's local usage for the dashboard.
+pub type Measured = (PathBuf, Usage);
 
 /// The profiles whose account has these windows.
 fn measured(profiles: &[Profile]) -> impl Iterator<Item = &Profile> {
@@ -43,15 +44,15 @@ pub fn every(app: &App, profiles: &[Profile]) -> BTreeMap<PathBuf, Limits> {
 }
 
 pub struct Watch {
-    aside: Aside<(PathBuf, PathBuf), Measured>,
+    aside: Aside<(AgentKind, PathBuf, PathBuf), Measured>,
     asked: Option<Instant>,
 }
 
 impl Watch {
     pub fn start() -> Self {
         Self {
-            aside: Aside::start(|(home, cache_dir): (PathBuf, PathBuf)| {
-                let limits = limits::of(&home, &cache_dir, SystemTime::now());
+            aside: Aside::start(|(agent, home, cache_dir): (AgentKind, PathBuf, PathBuf)| {
+                let limits = (agent.adapter().usage)(&home, &cache_dir, SystemTime::now());
                 (home, limits)
             }),
             asked: None,
@@ -59,8 +60,12 @@ impl Watch {
     }
 
     pub fn ask(&mut self, app: &App, profiles: &[Profile]) {
-        for profile in measured(profiles) {
-            let job = (profile.home.clone(), app.paths.cache_dir.clone());
+        for profile in profiles {
+            let job = (
+                profile.agent,
+                profile.home.clone(),
+                app.paths.cache_dir.clone(),
+            );
             self.aside.give(job);
         }
         self.asked = Some(Instant::now());

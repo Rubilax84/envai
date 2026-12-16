@@ -37,6 +37,7 @@ pub struct Seen {
     pub missing: BTreeSet<AgentKind>,
     /// Each Claude profile's five hours and week, from its transcripts.
     pub limits: BTreeMap<PathBuf, Limits>,
+    pub usage: BTreeMap<PathBuf, crate::core::usage::Usage>,
     /// Each Claude profile's newest conversations, running or not.
     pub recent: BTreeMap<PathBuf, Vec<Talk>>,
     /// The session this envai was started from, when a Claude started it.
@@ -58,6 +59,7 @@ impl Seen {
             weeks: BTreeMap::new(),
             missing: BTreeSet::new(),
             limits: BTreeMap::new(),
+            usage: BTreeMap::new(),
             recent: BTreeMap::new(),
             this_session: None,
         }

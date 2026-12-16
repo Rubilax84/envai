@@ -12,10 +12,7 @@ use anyhow::{Error, Result, bail};
 
 use serde::{Deserialize, Serialize};
 
-use super::antigravity::Antigravity;
 use super::asking::{Policy, Seen};
-use super::claude::Claude;
-use super::codex::Codex;
 use super::identity::{Identity, Logins};
 use super::outside_live::Watched;
 
@@ -35,38 +32,24 @@ impl AgentKind {
     pub const ALL: [AgentKind; 3] = [AgentKind::Claude, AgentKind::Codex, AgentKind::Antigravity];
 
     pub fn agent(self) -> &'static dyn Agent {
-        match self {
-            Self::Claude => &Claude,
-            Self::Codex => &Codex,
-            Self::Antigravity => &Antigravity,
-        }
+        self.adapter().agent
     }
 
     /// What envai does with an agent it only starts; Claude is managed.
     pub fn outside(self) -> Option<&'static dyn Outside> {
-        match self {
-            Self::Claude => None,
-            Self::Codex => Some(&Codex),
-            Self::Antigravity => Some(&Antigravity),
-        }
+        self.adapter().outside
     }
 
     /// How envai signs in and out an agent it only starts, where it may:
     /// Antigravity keeps one login for the whole Mac, which is its own.
     pub fn signs_in(self) -> Option<&'static dyn SignsIn> {
-        match self {
-            Self::Codex => Some(&Codex),
-            Self::Claude | Self::Antigravity => None,
-        }
+        self.adapter().login
     }
 
     /// How the agent is told when to ask the person before it acts outside
     /// its sandbox, where envai knows.
     pub fn asks(self) -> Option<&'static dyn AskPolicy> {
-        match self {
-            Self::Codex => Some(&Codex),
-            Self::Claude | Self::Antigravity => None,
-        }
+        self.adapter().policy
     }
 
     /// Whether its own command is on `path` (the `PATH` variable), or where

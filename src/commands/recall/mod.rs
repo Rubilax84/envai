@@ -4,6 +4,8 @@
 
 mod commit;
 mod handoff;
+mod memory;
+pub(super) use memory::{MemoryArgs, run as memory};
 mod scope;
 mod session;
 mod stats;

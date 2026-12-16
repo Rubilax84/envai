@@ -40,6 +40,7 @@ impl Screen<'_> {
                 };
                 return list.draw(&around, frame, body);
             }
+            Mode::Usage(first) => return self.draw_usage(*first, frame, body),
             Mode::Board(board) => return self.draw_board(board, frame, body),
             Mode::Groups(listed) => {
                 let around = groups::Around {

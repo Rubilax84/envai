@@ -58,6 +58,7 @@ impl Screen<'_> {
             Mode::Groups(_) => inner(&GROUPING),
             Mode::Talk(_) => inner(&TALKING),
             Mode::Board(_) => inner(&BOARD),
+            Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
             _ => return self.board_keys(width, height),
         };
         lay_out(&rows, width.into())
@@ -83,7 +84,11 @@ impl Screen<'_> {
         let ides = (!self.seen.ides.is_empty()).then_some(("i", ides.as_str()));
         let codeglance = self.seen.codeglance_newer().map(|_| CODEGLANCE_NEWER);
         let envai: Vec<Pair> = newer.into_iter().chain(codeglance).chain(ides).collect();
-        let rest: Vec<Pair> = also.into_iter().chain(envai).collect();
+        let rest: Vec<Pair> = also
+            .into_iter()
+            .chain(envai)
+            .chain([("L", "limits")])
+            .collect();
         if !rest.is_empty() {
             let row = Row {
                 name: ALSO.fg(label()),

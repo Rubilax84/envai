@@ -1,4 +1,5 @@
 pub mod account;
+pub mod adapters;
 pub mod agent;
 pub mod antigravity;
 pub mod approval;
@@ -65,5 +66,6 @@ pub mod toml_lines;
 pub mod trash;
 pub mod typing;
 pub mod upgrade;
+pub mod usage;
 pub mod utc;
 pub mod why;

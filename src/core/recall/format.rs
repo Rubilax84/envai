@@ -21,11 +21,7 @@ pub enum Format {
 impl From<AgentKind> for Format {
     /// The transcripts an agent writes.
     fn from(agent: AgentKind) -> Self {
-        match agent {
-            AgentKind::Claude => Format::Claude,
-            AgentKind::Codex => Format::Codex,
-            AgentKind::Antigravity => Format::Antigravity,
-        }
+        agent.adapter().format
     }
 }
 

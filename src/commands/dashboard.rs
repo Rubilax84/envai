@@ -113,7 +113,12 @@ impl Watch<'_> {
             self.limits.ask(app, profiles);
         }
         for (home, found) in self.limits.done() {
-            seen.measure(home, found);
+            if let crate::core::usage::Usage::Estimated { windows } = &found {
+                seen.measure(home.clone(), Some(*windows));
+            } else {
+                seen.measure(home.clone(), None);
+            }
+            seen.usage.insert(home, found);
         }
         if self.recent.is_due() {
             self.recent.ask(profiles);
@@ -244,6 +249,7 @@ fn glance(app: &App, profiles: &[Profile]) -> Glance {
 fn read_board(app: &App, dir: &Path) -> Result<String, String> {
     let program = codeglance::program(app).ok_or("codeglance is not installed")?;
     crate::core::codeglance::board(&program, dir)
+        .map(|text| super::coordination::annotated(text, &[]))
         .map_err(|error| format!("No board here: {error:#}"))
 }
 
@@ -349,8 +355,11 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             Ok(format!("{new} is ready. Press u to use it in this folder"))
         }
         Action::Own => {
-            init::run(app, InitArgs::default())?;
-            Ok("This folder has a login of its own".into())
+            if init::private(app, InitArgs::default(), true)? {
+                Ok("This folder has a login of its own".into())
+            } else {
+                Ok("Nothing changed".into())
+            }
         }
         Action::Codeglance(home, on) => codeglance::switch(app, home, *on),
         Action::FirstStart(kind) => {

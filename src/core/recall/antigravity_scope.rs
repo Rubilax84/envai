@@ -51,7 +51,7 @@ const CONVERSATIONS: Sessions = Sessions {
 /// The transcripts of the newest `CONVERSATIONS_WALKED` conversations, by
 /// when their folders last changed. A link is never followed: it could
 /// point out of the home.
-fn transcript_files(home: &Path) -> Vec<PathBuf> {
+pub(crate) fn transcript_files(home: &Path) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(home.join(BRAIN_DIR)) else {
         return Vec::new();
     };

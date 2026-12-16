@@ -70,7 +70,7 @@ const ROLLOUTS: Sessions = Sessions {
 
 /// The newest `ROLLOUTS_WALKED` rollouts of the Codex home `home`, by
 /// their names only: nothing is opened.
-pub(super) fn rollout_files(home: &Path) -> Vec<PathBuf> {
+pub(crate) fn rollout_files(home: &Path) -> Vec<PathBuf> {
     newest_rollouts(&home.join(SESSIONS_DIR), ROLLOUTS_WALKED)
 }
 

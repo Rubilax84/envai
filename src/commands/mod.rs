@@ -7,6 +7,7 @@ mod codeglance_newer;
 mod codeglance_weeks;
 mod complete;
 mod config;
+mod coordination;
 mod dashboard;
 mod deadlines;
 mod doctor;
@@ -32,6 +33,7 @@ mod skills;
 mod uninstall;
 mod update;
 mod upgrade;
+mod usage;
 mod why;
 
 use std::ffi::OsString;
@@ -91,7 +93,23 @@ enum Verb {
         #[arg(long, default_value = "claude")]
         agent: AgentKind,
     },
-    /// Install Claude into this folder, with a login nothing else can use
+    /// Compare local usage and known limits for all profiles
+    Limits {
+        #[arg(long)]
+        json: bool,
+        #[arg(long)]
+        agent: Option<AgentKind>,
+    },
+    /// Extract likely decisions, agreements and reasons from masked session messages
+    Memory(recall::MemoryArgs),
+    /// Check active Codeglance claims for overlapping files or planned edits
+    Conflicts {
+        /// Paths relative to the repository root
+        path: Vec<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Set up a folder with a private Claude login or an existing agent profile
     Init(InitArgs),
     /// Run the folder's Claude; everything after -- goes to it
     Run {
@@ -271,6 +289,12 @@ pub struct GroupArgs {
 
 #[derive(Args, Default)]
 pub struct InitArgs {
+    /// Bind an existing profile instead of creating a private Claude login
+    #[arg(long, conflicts_with_all = ["base", "channel", "confine", "no_login"])]
+    pub profile: Option<String>,
+    /// Show the planned setup without changing anything
+    #[arg(long)]
+    pub preview: bool,
     /// The folder, by default the one you are in
     pub folder: Option<PathBuf>,
     /// Folder with shared skills, agents, commands, rules, CLAUDE.md and settings.json
@@ -300,13 +324,16 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         None if std::io::stdout().is_terminal() => dashboard::run(&app),
         None => show::list(&app, false),
         Some(Verb::List { json }) => show::list(&app, json),
+        Some(Verb::Limits { json, agent }) => usage::run(&app, agent, json),
+        Some(Verb::Memory(args)) => recall::memory(&app, args),
+        Some(Verb::Conflicts { path, json }) => coordination::run(&app, &path, json),
         Some(Verb::Current) => show::current(&app),
         Some(Verb::Use { profile, folder }) => profile::choose(&app, profile, folder),
         Some(Verb::Unuse { folder }) => profile::unuse(&app, folder),
         Some(Verb::Add(args)) => profile::add(&app, args),
         Some(Verb::Alias { old, new }) => profile::alias(&app, &old, &new),
         Some(Verb::Default { profile, agent }) => profile::default(&app, profile.as_deref(), agent),
-        Some(Verb::Init(args)) => init::run(&app, args),
+        Some(Verb::Init(args)) => init::guided(&app, args),
         Some(Verb::Run {
             profile,
             agent,
