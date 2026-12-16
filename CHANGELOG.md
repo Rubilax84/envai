@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `envai conflicts` run from Codex knows its own claims (`CODEX_THREAD_ID`),
+  once codeglance records Codex sessions on the board.
+
 ## 0.24.1
 
 ### Fixed

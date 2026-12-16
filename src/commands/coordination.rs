@@ -1,11 +1,13 @@
 //! Codeglance currently exposes its board as text. Interpret only active
 //! claim rows, never history or free-form notes. No command uses board data.
 //!
-//! The asking session is the one `CLAUDE_CODE_SESSION_ID` names, the id a
-//! Claude gives the programs it starts; the board writes the first eight
-//! characters of a session id after `session`, so a claim is the asker's
-//! when the id begins with them. A shell outside any session has no `me`
-//! and every claim is someone else's.
+//! The asking sessions are the ones the agents' variables name
+//! (`CLAUDE_CODE_SESSION_ID`, `CODEX_THREAD_ID`: the id an agent gives the
+//! programs it starts; an agent run from another's shell has both); the
+//! board writes the first eight characters of a session id after
+//! `session`, so a claim is the asker's when any of the ids begins with
+//! them. A shell outside any session has no `me` and every claim is
+//! someone else's.
 use super::coordination_repo::Repo;
 use super::{app::App, codeglance};
 use crate::core::{codeglance as board, recall::mask::mask, text::printable};
@@ -36,7 +38,7 @@ impl Owner {
 type Claims = BTreeMap<String, BTreeSet<Owner>>;
 
 /// What the board says about the paths asked, apart by whose claim it is.
-/// `me` is the session asking (`envai conflicts`: the one running it; a
+/// `me` are the sessions asking (`envai conflicts`: the ones running it; a
 /// handoff: the one handed on), and a claim of its own is no overlap.
 #[derive(Default)]
 struct Found {
@@ -84,7 +86,7 @@ fn claims(text: &str) -> Claims {
 /// The claims under `paths` (repository-relative; a claim is under a path
 /// when it names it or lies inside it, by whole components: `src/a` is not
 /// `src/ab.rs`), or with no path the files claimed by more than one owner.
-fn found(text: &str, paths: &[String], me: Option<&str>) -> Found {
+fn found(text: &str, paths: &[String], me: &[String]) -> Found {
     let mut report = Found::default();
     for (path, owners) in claims(text) {
         if paths.is_empty() {
@@ -98,7 +100,7 @@ fn found(text: &str, paths: &[String], me: Option<&str>) -> Found {
         }
         let others: BTreeSet<_> = owners
             .iter()
-            .filter(|owner| !me.is_some_and(|id| owner.is(id)))
+            .filter(|owner| !me.iter().any(|id| owner.is(id)))
             .cloned()
             .collect();
         match others.is_empty() {
@@ -142,8 +144,8 @@ fn describe(found: &Found, repo: &Repo) -> String {
 }
 
 /// The board with the overlaps of `changed` (paths as the session wrote
-/// them) put above it. A claim of session `me` is not one.
-pub fn annotated(text: String, repo: &Repo, changed: &[String], me: Option<&str>) -> String {
+/// them) put above it. A claim of any session in `me` is not one.
+pub fn annotated(text: String, repo: &Repo, changed: &[String], me: &[String]) -> String {
     let paths = repo_paths(repo, changed.iter().map(Path::new));
     let found = found(&text, &paths, me);
     if found.overlaps.is_empty() {
@@ -200,8 +202,7 @@ pub fn run(app: &App, paths: &[PathBuf], json: bool) -> Result<()> {
     let text = board::board(&program, &app.cwd)?;
     let repo = Repo::locate(&app.cwd);
     let asked = repo_paths(&repo, paths.iter().map(PathBuf::as_path));
-    let me = app.this_session();
-    let found = found(&text, &asked, me.as_deref());
+    let found = found(&text, &asked, &app.sessions());
     let partial = truncated(&text);
     if json {
         let rows = |claims: &Claims| -> Vec<_> {

@@ -17,6 +17,9 @@ pub struct Adapter {
     pub usage: Reader,
     /// What tells that `usage` would read the same as last time.
     pub usage_stamp: Stamper,
+    /// The variable in which it gives the programs it starts its session's
+    /// id, when it gives one.
+    pub session_var: Option<&'static str>,
 }
 
 impl AgentKind {
@@ -30,6 +33,7 @@ impl AgentKind {
                 format: Format::Claude,
                 usage: usage::claude,
                 usage_stamp: unstamped,
+                session_var: Some("CLAUDE_CODE_SESSION_ID"),
             },
             Self::Codex => Adapter {
                 agent: &Codex,
@@ -39,6 +43,7 @@ impl AgentKind {
                 format: Format::Codex,
                 usage: usage::codex,
                 usage_stamp: usage::codex_stamp,
+                session_var: Some("CODEX_THREAD_ID"),
             },
             Self::Antigravity => Adapter {
                 agent: &Antigravity,
@@ -48,6 +53,7 @@ impl AgentKind {
                 format: Format::Antigravity,
                 usage: usage::antigravity,
                 usage_stamp: unstamped,
+                session_var: None,
             },
         }
     }

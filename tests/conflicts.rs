@@ -27,11 +27,21 @@ fn board(rows: &str, tail: &str) -> Cli {
     cli
 }
 
+const CLAUDE_VAR: &str = "CLAUDE_CODE_SESSION_ID";
+const CODEX_VAR: &str = "CODEX_THREAD_ID";
+const CODEX_ME: &str = "dede5678-1111-4000-8000-000000000002";
+
 fn ask(cli: &Cli, cwd: &Path, session: Option<&str>, args: &[&str]) -> Value {
+    let env: Vec<_> = session.map(|id| (CLAUDE_VAR, id)).into_iter().collect();
+    ask_with(cli, cwd, &env, args)
+}
+
+/// Asks with exactly the session variables in `env` set.
+fn ask_with(cli: &Cli, cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> Value {
     let mut command = cli.envai(args);
     command.current_dir(cwd).arg("--json");
-    if let Some(id) = session {
-        command.env("CLAUDE_CODE_SESSION_ID", id);
+    for (var, id) in env {
+        command.env(var, id);
     }
     let out = command.output().unwrap();
     assert!(
@@ -180,4 +190,64 @@ fn a_cut_history_line_hides_no_claim_and_is_no_cut_board() {
     let cut_claim = "- src/b.rs · codex 2 · 5 min left · \"why\" … 3 more";
     let report = conflicts(&board(&format!("{ONE}\n{cut_claim}"), history), None, &[]);
     assert_eq!(report["partial"], true);
+}
+
+const TWO: &str = "- src/a.rs · claude-code 111 · session abc12345 · 5 min left\n- src/a.rs · codex 222 · session dede5678 · 5 min left";
+
+fn with_env(cli: &Cli, env: &[(&str, &str)]) -> Value {
+    ask_with(cli, &cli.world.root(), env, &["conflicts", "src/a.rs"])
+}
+
+#[test]
+fn the_codex_id_alone_hides_its_own_claim() {
+    let cli = board("- src/a.rs · codex 222 · session dede5678 · 5 min left", "");
+    let report = with_env(&cli, &[(CODEX_VAR, CODEX_ME)]);
+    assert!(paths_of(&report, "overlaps").is_empty());
+    assert_eq!(paths_of(&report, "own"), ["src/a.rs"]);
+}
+
+#[test]
+fn both_ids_set_hide_the_claim_of_either() {
+    let both = [(CLAUDE_VAR, ME), (CODEX_VAR, CODEX_ME)];
+    for row in [
+        "- src/a.rs · claude-code 111 · session abc12345 · 5 min left",
+        "- src/a.rs · codex 222 · session dede5678 · 5 min left",
+    ] {
+        let report = with_env(&board(row, ""), &both);
+        assert!(paths_of(&report, "overlaps").is_empty(), "{row}");
+        assert_eq!(paths_of(&report, "own"), ["src/a.rs"], "{row}");
+    }
+    let report = with_env(&board(TWO, ""), &both);
+    assert!(paths_of(&report, "overlaps").is_empty());
+}
+
+#[test]
+fn both_ids_set_still_flag_a_third_session() {
+    let both = [(CLAUDE_VAR, ME), (CODEX_VAR, CODEX_ME)];
+    let cli = board(
+        &format!("{TWO}\n- src/a.rs · codex 333 · session 99990000 · 5 min left"),
+        "",
+    );
+    let report = with_env(&cli, &both);
+    assert_eq!(
+        report["overlaps"],
+        json!([{"path": "src/a.rs", "owners": ["codex 333 · session 99990000"]}])
+    );
+}
+
+#[test]
+fn the_other_agents_id_does_not_hide_a_claim_and_neither_does_none() {
+    let cli = board("- src/a.rs · codex 222 · session dede5678 · 5 min left", "");
+    for env in [&[(CLAUDE_VAR, ME)][..], &[]] {
+        let report = with_env(&cli, env);
+        assert_eq!(paths_of(&report, "overlaps"), ["src/a.rs"]);
+        assert!(paths_of(&report, "own").is_empty());
+    }
+}
+
+#[test]
+fn an_empty_variable_is_no_id() {
+    let cli = board("- src/a.rs · codex 222 · session dede5678 · 5 min left", "");
+    let report = with_env(&cli, &[(CODEX_VAR, ""), (CLAUDE_VAR, "")]);
+    assert_eq!(paths_of(&report, "overlaps"), ["src/a.rs"]);
 }
