@@ -1,6 +1,6 @@
-# Every push is checked. A tag v<version> is built for both kinds of Mac and
-# for Linux on x86-64 and ARM64, and published; the tag's own text becomes the
-# release note.
+# Check merge requests, the default branch and tags. Release tags build
+# binaries for both Mac architectures and for Linux on x86-64 and ARM64.
+# The tag's own text becomes the release note.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -33,10 +33,38 @@ check:
   script:
     - apt-get update -qq && apt-get install -qqy zsh fish >/dev/null
     - rustup component add rustfmt clippy
-    - cargo fmt --check
+    - cargo fmt --all -- --check
+    - rustfmt --edition 2024 --check ci/recall_bench.rs
+    - mkdir -p target
+    - rustc --edition 2024 -O -D warnings ci/recall_bench.rs -o target/recall-bench
+    - target/recall-bench
     - cargo clippy --workspace --locked --all-targets -- -D warnings
     # Not as root, whom a closed folder does not stop.
     - useradd person && chown -R person . && su person -c "PATH=$PATH CARGO_HOME=$CARGO_HOME cargo test --workspace --locked"
+
+minimum-rust:
+  extends: .rust
+  image: rust:1.89.0-bookworm
+  stage: check
+  script:
+    - cargo check --workspace --locked --all-targets
+
+# Set MACOS_RUNNER_TAG on projects with access to a Mac runner.
+macos:
+  stage: check
+  interruptible: true
+  rules:
+    - if: '$MACOS_RUNNER_TAG'
+  tags: [$MACOS_RUNNER_TAG]
+  image: macos-26-xcode-26
+  script:
+    - |
+      if ! command -v rustup >/dev/null; then
+        brew list --versions rustup >/dev/null || brew install rustup
+        export PATH="$(brew --prefix rustup)/bin:$PATH"
+      fi
+    - rustup toolchain install 1.89.0 --profile minimal --no-self-update
+    - rustup run 1.89.0 cargo test --workspace --locked
 
 # Also when what it is built with changes, so that a release never fails here.
 build:
@@ -63,7 +91,12 @@ build:
 upload:
   extends: [.rust, .release]
   interruptible: false
-  needs: [check, build]
+  needs:
+    - check
+    - minimum-rust
+    - job: macos
+      optional: true
+    - build
   script:
     - test "$CI_COMMIT_TAG" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
     - cd target/dist && sha256sum -c envai-linux-x64.sha256 envai-linux-arm64.sha256
