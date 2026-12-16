@@ -147,3 +147,18 @@ fn a_crlf_file_stays_crlf() {
         "a = 1\r\napproval_policy = \"on-request\"\r\n[t]\r\n"
     );
 }
+
+#[test]
+fn a_key_envai_cannot_reach_is_its_failure_not_a_broken_file() {
+    for text in [
+        "\"approval_policy\" = \"never\"\n",
+        "approval_policy.granular = 1\n",
+    ] {
+        let said = set(text, Some(Policy::Ask)).unwrap_err().to_string();
+        assert!(
+            said.contains("envai could not change just that one line"),
+            "{text:?}: {said}"
+        );
+        assert!(!said.contains("not TOML"), "{text:?}: {said}");
+    }
+}

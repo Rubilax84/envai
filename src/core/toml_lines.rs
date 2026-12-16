@@ -25,11 +25,19 @@ fn is_header(line: &str) -> bool {
     line.trim_start().starts_with('[')
 }
 
-/// `text` as TOML; `file` names it where it cannot be read.
+/// `text` as TOML; `file` names it where it cannot be read. The error says
+/// the line, never quotes it: the line may hold a token.
 pub fn parse(text: &str, file: &str) -> Result<Table> {
     match text.parse::<Table>() {
         Ok(table) => Ok(table),
-        Err(error) => bail!("{file} is not TOML envai can read: {error}"),
+        Err(error) => {
+            let line = error
+                .span()
+                .and_then(|span| text.get(..span.start))
+                .map(|before| before.matches('\n').count() + 1);
+            let at = line.map_or(String::new(), |line| format!(", line {line}"));
+            bail!("{file} is not TOML envai can read{at}: {}", error.message())
+        }
     }
 }
 
