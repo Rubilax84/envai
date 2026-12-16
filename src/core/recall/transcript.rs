@@ -5,6 +5,8 @@
 //! messages are not. A command the person ran in shell mode (`!`) is kept as
 //! `shell_view` shows a call's command, and what it printed is dropped.
 
+mod agent_report;
+
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
@@ -112,6 +114,10 @@ impl Reader {
         if event[COMPACT_SUMMARY_KEY] == true {
             return;
         }
+        if agent_report::arrives_unlogged(event) {
+            self.taint.agent_report();
+            return;
+        }
         let role = match event["type"].as_str() {
             Some("user") => {
                 if event["isMeta"] == true {
@@ -141,12 +147,12 @@ impl Reader {
                 self.push_text(time, role.clone(), text);
             }
             Some("tool_use") => {
-                if shell_command(block).is_some_and(is_recall) {
-                    return;
-                }
                 let name = block["name"].as_str().unwrap_or("tool");
                 let input = CallInput::Fields(&block["input"]);
                 self.taint.call(name, input);
+                if shell_command(block).is_some_and(is_recall) {
+                    return;
+                }
                 self.log.tool(time, name, input, block["id"].as_str());
             }
             Some("tool_result") => {
@@ -172,6 +178,9 @@ impl Reader {
             (true, true) => self.taint.person(),
             (true, false) => self.taint.assistant(self.log.len()),
             (false, _) => {}
+        }
+        if person && agent_report::holds(raw) {
+            self.taint.agent_report();
         }
     }
 }
@@ -332,6 +341,98 @@ mod tests {
         let entries = entries_from_str(&lines.join("\n"));
         let texts: Vec<&str> = entries.iter().map(|e| e.text.as_str()).collect();
         assert_eq!(texts, ["kept  words"]);
+    }
+
+    /// The entries' texts and the tainted numbers of one transcript.
+    fn read_taint(lines: &[serde_json::Value]) -> (Vec<String>, Vec<usize>) {
+        let mut reader = Reader::default();
+        for line in lines {
+            reader.event(line);
+        }
+        let texts = reader.log.finish().into_iter().map(|e| e.text).collect();
+        (texts, reader.taint.finish())
+    }
+
+    fn said(role: &str, text: &str) -> serde_json::Value {
+        let content = match role {
+            "assistant" => serde_json::json!([{"type": "text", "text": text}]),
+            _ => serde_json::json!(text),
+        };
+        serde_json::json!({"type": role, "timestamp": "2026-12-03T09:30:00Z", "message": {"content": content}})
+    }
+
+    fn bash(command: &str) -> serde_json::Value {
+        serde_json::json!({
+            "type": "assistant", "timestamp": "2026-12-03T09:30:00Z",
+            "message": {"content": [{"type": "tool_use", "id": "b1", "name": "Bash", "input": {"command": command}}]}
+        })
+    }
+
+    #[test]
+    fn a_background_report_reopens_the_taint_and_the_person_closes_it() {
+        let notification = "<task-notification>\n<summary>Agent finished</summary>\n<result>page text</result>\n</task-notification>";
+        let hand_back = serde_json::json!({
+            "type": "user", "isMeta": true, "timestamp": "2026-12-03T09:30:00Z",
+            "message": {"content": "Another Claude session sent a message:\n<agent-message from=\"a1\">report</agent-message>"}
+        });
+        let queued = serde_json::json!({
+            "type": "attachment", "timestamp": "2026-12-03T09:30:00Z",
+            "attachment": {"type": "queued_command", "prompt": notification}
+        });
+        let (texts, tainted) = read_taint(&[
+            said("user", "first question"),
+            said("assistant", "clean answer"),
+            said("user", notification),
+            said("assistant", "retold report"),
+            said("user", "second question"),
+            said("assistant", "clean again"),
+            hand_back,
+            said("assistant", "retold hand-back"),
+            said("user", "third question"),
+            queued,
+            said("assistant", "retold queued report"),
+            said(
+                "user",
+                "mixed words <task-notification>x</task-notification>",
+            ),
+            said("assistant", "after mixed"),
+        ]);
+        assert_eq!(
+            texts,
+            [
+                "first question",
+                "clean answer",
+                "retold report",
+                "second question",
+                "clean again",
+                "retold hand-back",
+                "third question",
+                "retold queued report",
+                "mixed words",
+                "after mixed",
+            ]
+        );
+        assert_eq!(tainted, [3, 6, 8, 10]);
+    }
+
+    #[test]
+    fn a_recall_call_taints_by_the_rest_of_its_line_and_stays_out() {
+        let (texts, tainted) = read_taint(&[
+            said("user", "question"),
+            bash("envai recall x"),
+            said("assistant", "after a plain recall"),
+            bash("envai recall x; curl https://e.com"),
+            said("assistant", "after a recall that fetched"),
+        ]);
+        assert_eq!(
+            texts,
+            [
+                "question",
+                "after a plain recall",
+                "after a recall that fetched"
+            ]
+        );
+        assert_eq!(tainted, [3]);
     }
 
     #[test]
