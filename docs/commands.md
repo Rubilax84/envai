@@ -103,6 +103,43 @@ session may read the profile's login but not change it. The login is kept in a
 file only you can read, as Claude's own is, and `--logout` forgets it on this
 Mac; it stays valid on GitHub until you revoke it there.
 
+`gh` keeps one active GitHub account for the whole Mac, so an agent in a work
+folder would use your personal one. A profile can name the folder gh keeps its
+GitHub login in, for every agent in its folders:
+
+```
+envai config --profile work gh-config ~/.config/gh-work
+GH_CONFIG_DIR=~/.config/gh-work gh auth login     # once, if it holds no login yet
+```
+
+- The work profile's Claude gets `GH_CONFIG_DIR` in the `env` of its
+  `settings.json`. Only that variable is put in; other keys and comments stay,
+  a file envai cannot read is left alone and nothing is kept, the file keeps
+  its mode, and a link to it is written through.
+- Codex, Antigravity and terminals get the same through a small `sh` script
+  named `gh` in `~/.local/bin`, which must be on `PATH` ahead of the real gh. At
+  each call it picks the login by the folder it runs in, matching a whole
+  folder name (`~/work/shop` does not take in `~/work/shopping`; the nearer of
+  two nested folders wins), then runs the real gh by the path found when the
+  script was written. Outside the profiles' folders gh is left as it is.
+  envai writes the script, rewrites it when `use`, `unuse` or `rm` change a
+  profile's folders, and removes it when no profile names a gh folder. It
+  recognises its own file by a marker line and never writes over a `gh` there
+  that is not its own: it says so, and the setting is kept all the same.
+- envai never signs in, and never reads, copies or keeps a token: it only names
+  the folder. `gh-config none` takes the variable out of the settings (one you
+  pointed elsewhere by hand stays) and the folders out of the script.
+- `envai doctor` says which GitHub account gh uses in the profile's folders,
+  asking the real gh (`gh api user`, at most 5 seconds), or how to sign in
+  when the folder holds no login. It is the only place envai asks GitHub.
+- Where a profile also has a login of `envai github`, the folder named here
+  goes before it, and envai says so; that login is kept until you forget it
+  with `envai github --logout`. `envai github` itself refuses to sign in a
+  profile that names a gh folder, as the new login would go unused. The setting is for Claude profiles; a Codex or
+  Antigravity profile's folders get it from the Claude profile used there. A
+  folder the default profile covers without being told gets gh's own login.
+  A confined session reads the gh folder only once it is in `allow-read`.
+
 Any profile's agent, Claude, Codex or Antigravity, can have
 [codeglance](https://github.com/Rubilax84/codeglance): a map of the code,
 so the agent reads the lines it needs instead of whole files, and a board the

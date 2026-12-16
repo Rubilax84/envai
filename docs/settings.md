@@ -37,6 +37,7 @@ the base disappears, Claude does not start without its requirements.
 | `env` | none | `NAME=value` pairs for Claude |
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |
 | `args` | none | arguments added to every launch |
+| `gh-config` | none | folder of gh's GitHub login in the profile's folders ([how](commands.md)) |
 
 The `usual` channel follows the `claude` you have without envai. Lists are comma
 separated: `envai config allow-edit ~/work/api,~/work/web`. In the dashboard `f`

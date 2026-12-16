@@ -55,14 +55,15 @@ pub fn remove(app: &App, nest: &Nest) -> Result<String> {
         Some(path) => format!("It is in the Trash: {}", tilde(&path, app.home())),
         None => "It was already gone".into(),
     };
-    Ok(match signed_out {
+    let said = match signed_out {
         Ok(()) => place,
         Err(error) => format!(
             "{place}\nIt could not sign out ({error}). Its login may still be in {} under {}",
             store_name(app.paths.places.os),
             agent.keychain_name()
         ),
-    })
+    };
+    Ok(super::gh_config::with_wrapper_news(app, said))
 }
 
 fn confirm_question(home: &Path, nest: &Nest, profile: Option<&Profile>) -> String {

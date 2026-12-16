@@ -8,6 +8,7 @@ mod config;
 mod dashboard;
 mod deadlines;
 mod doctor;
+mod gh_config;
 mod github;
 mod group;
 mod ide;

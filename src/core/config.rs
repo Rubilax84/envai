@@ -34,6 +34,10 @@ pub struct NestConfig {
     pub env: BTreeMap<String, String>,
     pub env_keep: Vec<String>,
     pub args: Vec<String>,
+    /// Where gh keeps the GitHub login for the profile's folders, if not in
+    /// its own place.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gh_config: Option<PathBuf>,
 }
 
 impl Default for NestConfig {
@@ -51,6 +55,7 @@ impl Default for NestConfig {
             env: BTreeMap::new(),
             env_keep: Vec::new(),
             args: Vec::new(),
+            gh_config: None,
         }
     }
 }
@@ -68,10 +73,11 @@ pub enum Key {
     Env,
     EnvKeep,
     Args,
+    GhConfig,
 }
 
 impl Key {
-    pub const ALL: [Key; 11] = [
+    pub const ALL: [Key; 12] = [
         Key::Base,
         Key::Channel,
         Key::Confine,
@@ -83,6 +89,7 @@ impl Key {
         Key::Env,
         Key::EnvKeep,
         Key::Args,
+        Key::GhConfig,
     ];
 
     pub fn name(self) -> &'static str {
@@ -98,6 +105,7 @@ impl Key {
             Key::Env => "env",
             Key::EnvKeep => "env-keep",
             Key::Args => "args",
+            Key::GhConfig => "gh-config",
         }
     }
 
@@ -114,6 +122,7 @@ impl Key {
             Key::Env => "NAME=value pairs for Claude, comma separated",
             Key::EnvKeep => "ANTHROPIC_* and CLAUDE_* variables let through",
             Key::Args => "arguments for every start, comma separated",
+            Key::GhConfig => "folder of gh's GitHub login in the profile's folders, or none",
         }
     }
 
@@ -151,6 +160,10 @@ impl NestConfig {
             ),
             Key::EnvKeep => join(self.env_keep.iter().cloned()),
             Key::Args => join(masked_args(&self.args).into_iter()),
+            Key::GhConfig => self
+                .gh_config
+                .as_ref()
+                .map_or("none".into(), |path| tilde(path, home)),
         }
     }
 
@@ -202,6 +215,8 @@ impl NestConfig {
                     .collect::<Result<_>>()?;
             }
             Key::Args => self.args = split(raw).map(str::to_owned).collect(),
+            Key::GhConfig if matches!(raw, "none" | "") => self.gh_config = None,
+            Key::GhConfig => self.gh_config = Some(gh_dir(raw, home)?),
         }
         Ok(())
     }
@@ -272,6 +287,21 @@ fn checked_name(name: &str) -> Result<&str> {
         bail!("{name} is set by envai: it is what keeps the login in this folder")
     }
     Ok(name)
+}
+
+/// A folder for gh to keep a login in: one gh has not made yet is fine, as
+/// `gh auth login` makes it, but whatever is there must be a folder.
+fn gh_dir(raw: &str, home: &Path) -> Result<PathBuf> {
+    let path = expand_home(raw, home);
+    if !path.is_absolute() {
+        bail!("{raw} is not a full path. Name it from / or ~")
+    }
+    match path.canonicalize() {
+        Ok(real) if real.is_dir() => Ok(real),
+        Ok(_) => bail!("{raw} is not a folder"),
+        Err(_) if path.symlink_metadata().is_ok() => bail!("{raw} links to nothing"),
+        Err(_) => Ok(path),
+    }
 }
 
 pub fn editable_dir(raw: &str, home: &Path) -> Result<PathBuf> {

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::{AddArgs, config, ide, login, outside, update};
+use super::{AddArgs, config, gh_config, ide, login, outside, update};
 use crate::core::agent::AgentKind;
 use crate::core::config::Key;
 use crate::core::fsutil::{private_dir, tilde};
@@ -55,11 +55,12 @@ pub fn set(app: &App, name: &str, root: &Path) -> Result<String> {
         }
         Ok(())
     })?;
-    Ok(format!(
+    let said = format!(
         "{} {} uses {name}",
         theme::good("✓"),
         tilde(root, app.home())
-    ))
+    );
+    Ok(gh_config::with_wrapper_news(app, said))
 }
 
 /// An agent envai does not install is started as the person has it.
@@ -101,7 +102,8 @@ pub fn unset(app: &App, root: &Path) -> Result<String> {
         })
         .collect();
     let names = names.join(" and ");
-    Ok(format!("{} {place} is back on {names}", theme::good("✓")))
+    let said = format!("{} {place} is back on {names}", theme::good("✓"));
+    Ok(gh_config::with_wrapper_news(app, said))
 }
 
 fn usual(profiles: &Profiles, agent: AgentKind) -> Option<&Profile> {

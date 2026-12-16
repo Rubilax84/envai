@@ -11,6 +11,8 @@ use crate::core::codeglance::checkup::{self, Glanced};
 use crate::core::codeglance::hooks::SETTINGS;
 use crate::core::codeglance::{MODEL_VAR, NAME, copies, getting, model};
 use crate::core::doctor::{Examined, Finding, Verdict, examine};
+use crate::core::gh_account::{WAIT, ask, default_dir, finding};
+use crate::core::gh_wrapper::Wrapper;
 use crate::core::nest::Nest;
 use crate::core::profile::{Kind, Profile};
 use crate::ui::report;
@@ -46,7 +48,8 @@ fn usual_meant(app: &App, name: Option<&str>) -> Result<Option<Profile>> {
 }
 
 fn usual(app: &App, profile: &Profile) -> Result<()> {
-    let findings = code_map(app, &profile.home, &profile.name);
+    let mut findings = code_map(app, &profile.home, &profile.name);
+    findings.push(gh_account(app, None));
     println!("{}", report::usual_heading(&profile.name));
     println!("{}", report::findings(&findings));
     verdict(&findings)
@@ -65,6 +68,7 @@ pub fn whole(app: &App, nest: &Nest) -> Result<()> {
         path: std::env::var_os("PATH"),
     });
     findings.extend(code_map(app, &nest.profile(), &name));
+    findings.push(gh_account(app, record.config.gh_config.as_deref()));
     println!("{}", report::heading(&name, nest, app.home()));
     println!("{}", report::findings(&findings));
     verdict(&findings)
@@ -81,6 +85,20 @@ fn verdict(findings: &[Finding]) -> Result<()> {
         1 => bail!("1 check failed"),
         failed => bail!("{failed} checks failed"),
     }
+}
+
+/// The GitHub account gh uses in the profile's folders: the folder it
+/// names, or gh's own. The real gh is asked, never the wrapper, which would
+/// pick by the folder doctor is run in.
+fn gh_account(app: &App, named: Option<&Path>) -> Finding {
+    let home = app.home();
+    let dir = named.map_or_else(
+        || default_dir(home, std::env::var_os("XDG_CONFIG_HOME")),
+        Path::to_path_buf,
+    );
+    let gh = Wrapper::in_home(home).real_gh(std::env::var_os("PATH").as_deref());
+    let account = ask(gh.as_deref(), &dir, WAIT);
+    finding(&account, &dir, named.is_none(), home)
 }
 
 /// codeglance, where the profile's Claude has it.
