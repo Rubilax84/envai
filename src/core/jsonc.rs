@@ -85,6 +85,27 @@ fn indented(quoted: &str, indent: &str) -> String {
     quoted.replace('\n', &format!("\n{spaces}"))
 }
 
+/// The object under `key` changed by `edit`, which is given its text as it is
+/// written and gives it back; the rest of `source` is not touched, not a
+/// byte. `source` as it is where it has no such key.
+pub fn within(
+    source: &str,
+    key: &str,
+    edit: impl FnOnce(&str) -> Result<String>,
+) -> Result<String> {
+    if source.trim().is_empty() {
+        return Ok(source.into());
+    }
+    let object = Object::read(source)?;
+    let Some(member) = object.only(key)? else {
+        return Ok(source.into());
+    };
+    let changed = edit(&source[member.value.clone()])?;
+    let mut whole = source.to_owned();
+    whole.replace_range(member.value.clone(), &changed);
+    Ok(whole)
+}
+
 pub fn without(source: &str, key: &str) -> Result<String> {
     if source.trim().is_empty() {
         return Ok(source.into());

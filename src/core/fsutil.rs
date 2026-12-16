@@ -94,6 +94,16 @@ pub fn write_program(path: &Path, bytes: &[u8]) -> Result<()> {
 /// agent itself writes there), nor a link to a file that is not there:
 /// writing would put a file in the link's place. Whether it was written.
 pub fn rewrite(path: &Path, how: impl FnOnce(&str) -> Result<String>) -> Result<bool> {
+    rewrite_noting(path, how, || {})
+}
+
+/// `rewrite`, with `staged` run once the new text is on the disk beside the
+/// file and the check that it did not change is still to come.
+fn rewrite_noting(
+    path: &Path,
+    how: impl FnOnce(&str) -> Result<String>,
+    staged: impl FnOnce(),
+) -> Result<bool> {
     let file = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
     let before = read_or_empty(&file)?;
     let after = how(&before)?;
@@ -105,13 +115,18 @@ pub fn rewrite(path: &Path, how: impl FnOnce(&str) -> Result<String>) -> Result<
     if let Some(dir) = file.parent() {
         fs::create_dir_all(dir)?;
     }
-    if read_or_empty(&file)? != before {
-        bail!(
-            "{} changed while envai was changing it; nothing was written, try again",
-            file.display()
-        );
-    }
-    write_with_mode(&file, after.as_bytes(), mode)?;
+    // Looked at last, once the new text is on the disk beside it: an agent
+    // that saves in the milliseconds the write takes is not written over.
+    let unchanged = || {
+        if read_or_empty(&file)? != before {
+            bail!(
+                "{} changed while envai was changing it; nothing was written, try again",
+                file.display()
+            );
+        }
+        Ok(())
+    };
+    write_checked(&file, after.as_bytes(), mode, staged, unchanged)?;
     Ok(true)
 }
 
@@ -141,23 +156,42 @@ pub fn read_or_empty(path: &Path) -> Result<String> {
 }
 
 fn write_with_mode(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
+    write_checked(path, bytes, mode, || {}, || Ok(()))
+}
+
+/// `write_with_mode`, with `ready` asked right before the new file takes the
+/// old one's place; an error from it leaves the old file as it is. `staged`
+/// runs once the new file is written, for a test to act in that moment.
+fn write_checked(
+    path: &Path,
+    bytes: &[u8],
+    mode: u32,
+    staged: impl FnOnce(),
+    ready: impl FnOnce() -> Result<()>,
+) -> Result<()> {
     let tmp = temp_sibling(path);
-    let written = (|| -> std::io::Result<()> {
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(PRIVATE_FILE)
-            .open(&tmp)?;
-        // Set, not asked for: the umask would take bits off.
-        file.set_permissions(fs::Permissions::from_mode(mode))?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        fs::rename(&tmp, path)
+    let cannot = || format!("cannot write {}", path.display());
+    let written = (|| -> Result<()> {
+        let staged_io = (|| -> std::io::Result<()> {
+            let mut file = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(PRIVATE_FILE)
+                .open(&tmp)?;
+            // Set, not asked for: the umask would take bits off.
+            file.set_permissions(fs::Permissions::from_mode(mode))?;
+            file.write_all(bytes)?;
+            file.sync_all()
+        })();
+        staged_io.with_context(cannot)?;
+        staged();
+        ready()?;
+        fs::rename(&tmp, path).with_context(cannot)
     })();
     if written.is_err() {
         let _ = fs::remove_file(&tmp);
     }
-    written.with_context(|| format!("cannot write {}", path.display()))
+    written
 }
 
 /// A name beside `path` that no other process is using.
@@ -216,4 +250,33 @@ pub fn when_not_busy<T>(mut start: impl FnMut() -> io::Result<T>) -> io::Result<
         }
     }
     start()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An agent that saves in the milliseconds between envai's write of the
+    /// new text and its replacing the file is not written over.
+    #[test]
+    fn a_save_while_the_new_text_is_being_written_is_not_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("settings.json");
+        fs::write(&file, "{}").unwrap();
+        let saved = || fs::write(&file, "{\"agent\": 1}").unwrap();
+        let error = rewrite_noting(&file, |_| Ok("{\"envai\": 1}".into()), saved).unwrap_err();
+        assert!(error.to_string().contains("changed while"), "{error}");
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{\"agent\": 1}");
+        let left: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
+        assert_eq!(left.len(), 1, "no temporary file left");
+    }
+
+    #[test]
+    fn a_file_left_alone_meanwhile_is_replaced() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("settings.json");
+        fs::write(&file, "{}").unwrap();
+        assert!(rewrite_noting(&file, |_| Ok("{\"envai\": 1}".into()), || {}).unwrap());
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{\"envai\": 1}");
+    }
 }

@@ -67,6 +67,47 @@ fn key_in(lines: &[&str], section: &Section) -> Option<usize> {
     })
 }
 
+/// The line ending the file uses where it has one; a file that mixes them
+/// gets the one it opens with.
+fn ending_of(text: &str) -> &'static str {
+    match text.find('\n') {
+        Some(at) if text[..at].ends_with('\r') => "\r\n",
+        _ => "\n",
+    }
+}
+
+/// How far the value at the start of `rest` goes: a quoted string whole, any
+/// other value up to a blank or a comment.
+fn value_len(rest: &str) -> usize {
+    let mut chars = rest.char_indices();
+    match chars.next() {
+        Some((_, quote @ ('"' | '\''))) => {
+            let mut escaped = false;
+            for (at, c) in chars {
+                match (c, escaped) {
+                    ('\\', false) if quote == '"' => escaped = true,
+                    (c, false) if c == quote => return at + 1,
+                    _ => escaped = false,
+                }
+            }
+            rest.trim_end().len()
+        }
+        _ => rest
+            .find(|c: char| c.is_whitespace() || c == '#')
+            .unwrap_or(rest.len()),
+    }
+}
+
+/// `line`, the key's own, with `new` where its value was: the indent, the
+/// spacing, a comment after it and the line's ending are the person's.
+fn with_value(line: &str, new: &str) -> String {
+    let after_key = line.find('=').map_or(line.len(), |at| at + 1);
+    let spaces = line[after_key..].len() - line[after_key..].trim_start().len();
+    let start = after_key + spaces;
+    let end = start + value_len(&line[start..]);
+    format!("{}{new}{}", &line[..start], &line[end..])
+}
+
 fn table_of(text: &str) -> Result<Table> {
     match text.parse::<Table>() {
         Ok(table) => Ok(table),
@@ -117,10 +158,11 @@ fn approve(text: &str, server: &str) -> Result<String> {
     let Some(section) = section_of(&lines, server) else {
         bail!("{FILE} has no table [{SERVERS}.{server}] to put it in")
     };
-    let line = format!("{KEY} = \"{APPROVE}\"\n");
+    let value = format!("\"{APPROVE}\"");
+    let ending = ending_of(text);
     let mut changed: Vec<String> = lines.iter().map(|line| (*line).to_owned()).collect();
     match key_in(&lines, &section) {
-        Some(at) => changed[at] = line,
+        Some(at) => changed[at] = with_value(lines[at], &value),
         None => {
             // After the table's last line of its own, before blank lines
             // and the next table.
@@ -129,9 +171,9 @@ fn approve(text: &str, server: &str) -> Result<String> {
                 .find(|&at| !lines[at].trim().is_empty())
                 .map_or(section.first, |at| at + 1);
             if last > 0 && !changed[last - 1].ends_with('\n') {
-                changed[last - 1].push('\n');
+                changed[last - 1].push_str(ending);
             }
-            changed.insert(last, line);
+            changed.insert(last, format!("{KEY} = {value}{ending}"));
         }
     }
     checked(text, changed.concat(), server, Some(APPROVE))
@@ -143,6 +185,11 @@ fn unapprove(text: &str, server: &str) -> Result<String> {
     let Some(at) = at else {
         return Ok(text.to_owned());
     };
+    // What a person set to something else is theirs: only the line envai
+    // wrote goes.
+    if mode_of(&table_of(text)?, server).and_then(Value::as_str) != Some(APPROVE) {
+        return Ok(text.to_owned());
+    }
     let changed: String = lines
         .iter()
         .enumerate()

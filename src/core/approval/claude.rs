@@ -18,7 +18,7 @@ impl ToolApproval for Claude {
     }
 
     fn approved(&self, text: &str, server: &str, _: &[String]) -> Result<String> {
-        with_rules(text, &[rule(server)])
+        with_rules(text, &[rule(server)], |_| false)
     }
 
     fn unapproved(&self, text: &str, server: &str) -> Result<String> {
