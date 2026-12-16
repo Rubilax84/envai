@@ -326,3 +326,171 @@ fn the_tool_list_is_believed_only_as_a_list_of_this_servers_plain_names() {
         "too many"
     );
 }
+
+#[test]
+fn codex_changes_only_the_value_of_the_key_and_keeps_its_comment_and_spacing() {
+    for (value, rest) in [
+        ("\"prompt\"", "  # note"),
+        ("'prompt'", " # it's \"mine\""),
+        ("\"pro\\\"mpt\"", ""),
+        ("true", "\t# bare"),
+    ] {
+        let before = format!(
+            "[mcp_servers.codeglance]\n  default_tools_approval_mode  =  {value}{rest}\ncommand = \"c\"\n"
+        );
+        let after = approve(CODEX, &before).unwrap();
+        assert_eq!(
+            after,
+            format!(
+                "[mcp_servers.codeglance]\n  default_tools_approval_mode  =  \"approve\"{rest}\ncommand = \"c\"\n"
+            ),
+            "{value}"
+        );
+        assert!(CODEX.agent().is_approved(&after, SERVER, &[]));
+    }
+    // A line that ends the file without a newline keeps that too.
+    let bare = "[mcp_servers.codeglance]\ndefault_tools_approval_mode = \"prompt\" # n";
+    assert_eq!(
+        approve(CODEX, bare).unwrap(),
+        "[mcp_servers.codeglance]\ndefault_tools_approval_mode = \"approve\" # n"
+    );
+}
+
+#[test]
+fn codex_takes_out_only_the_value_it_wrote_and_leaves_a_persons_own() {
+    for kept in ["\"prompt\"  # mine", "\"auto\"", "true", "'approve'x"] {
+        let theirs = format!("[mcp_servers.codeglance]\ndefault_tools_approval_mode = {kept}\n");
+        if kept.ends_with('x') {
+            // Not TOML at all: nothing is written over it.
+            assert!(unapprove(CODEX, &theirs).is_err());
+            continue;
+        }
+        assert_eq!(unapprove(CODEX, &theirs).unwrap(), theirs, "{kept}");
+    }
+    // Its own value goes with a comment after it, and with the line's ending.
+    let ours = "[mcp_servers.codeglance]\ndefault_tools_approval_mode = \"approve\"  # note\ncommand = \"c\"\n";
+    assert_eq!(
+        unapprove(CODEX, ours).unwrap(),
+        "[mcp_servers.codeglance]\ncommand = \"c\"\n"
+    );
+}
+
+#[test]
+fn codex_writes_the_line_ending_the_file_uses() {
+    let crlf = "[mcp_servers.codeglance]\r\ncommand = \"c\"\r\n";
+    let after = approve(CODEX, crlf).unwrap();
+    assert_eq!(
+        after,
+        format!("{crlf}default_tools_approval_mode = \"approve\"\r\n")
+    );
+    assert_eq!(after.matches('\n').count(), after.matches("\r\n").count());
+    // No newline at the end: the one added is the file's too.
+    let bare = "[mcp_servers.codeglance]\r\ncommand = \"c\"";
+    assert_eq!(
+        approve(CODEX, bare).unwrap(),
+        format!("{bare}\r\ndefault_tools_approval_mode = \"approve\"\r\n")
+    );
+    // A replaced value keeps its line's own ending.
+    let replaced = "[mcp_servers.codeglance]\r\ndefault_tools_approval_mode = \"prompt\"\r\n";
+    assert_eq!(
+        approve(CODEX, replaced).unwrap(),
+        "[mcp_servers.codeglance]\r\ndefault_tools_approval_mode = \"approve\"\r\n"
+    );
+    // A file with no CRLF keeps LF.
+    assert_eq!(
+        approve(CODEX, CODEX_TABLE).unwrap(),
+        format!("{CODEX_TABLE}{LINE}")
+    );
+    assert_eq!(unapprove(CODEX, &after).unwrap(), crlf);
+}
+
+/// A settings file as a person keeps it: their order, indent and comments.
+const HAND_WRITTEN: &str = r#"{
+    "zeta": 1,
+    // what I never allow
+    "permissions": {
+        "deny": ["Bash(rm:*)", "Bash(rm:*)"],
+        "defaultMode":   "plan",
+        "allow": [
+          "Read"
+        ],
+        "ask": ["Edit"]
+    },
+    "alpha": {"b": 2, "a": 1} // last
+}
+"#;
+
+#[test]
+fn json_agents_change_only_the_allow_list_and_leave_every_other_byte_of_the_file() {
+    for kind in [CLAUDE, AGY] {
+        let after = approve(kind, HAND_WRITTEN).unwrap();
+        let mut list = vec!["\"Read\"".to_owned()];
+        list.extend(wanted(kind).iter().map(|rule| format!("\"{rule}\"")));
+        let expected = HAND_WRITTEN.replace(
+            "[\n          \"Read\"\n        ]",
+            &format!("[\n          {}\n        ]", list.join(",\n          ")),
+        );
+        assert_eq!(after, expected, "{kind:?}");
+        // Taking ours out puts the person's list back as it was.
+        assert_eq!(unapprove(kind, &after).unwrap(), HAND_WRITTEN, "{kind:?}");
+    }
+    // No allow list yet: it goes in beside the person's keys, theirs untouched.
+    let without =
+        HAND_WRITTEN.replace("        \"allow\": [\n          \"Read\"\n        ],\n", "");
+    let after = approve(CLAUDE, &without).unwrap();
+    for line in without.lines() {
+        assert!(after.contains(line), "{line:?} kept in {after}");
+    }
+    assert!(after.contains("\"allow\": [\n"), "{after}");
+    assert!(CLAUDE.agent().is_approved(&after, SERVER, &[]));
+    assert_eq!(unapprove(CLAUDE, &after).unwrap(), without);
+}
+
+#[test]
+fn removing_the_last_rule_leaves_the_persons_other_permission_keys_as_written() {
+    let theirs = HAND_WRITTEN.replace("\"Read\"", "\"mcp__codeglance\"");
+    let after = unapprove(CLAUDE, &theirs).unwrap();
+    assert_eq!(
+        after,
+        HAND_WRITTEN.replace("        \"allow\": [\n          \"Read\"\n        ],\n", "")
+    );
+}
+
+#[test]
+fn antigravity_drops_a_tool_codeglance_no_longer_lists_and_keeps_every_other_rule() {
+    let theirs = json!({"permissions": {"allow": [
+        "mcp(codeglance/board)", "mcp(codeglance/gone)", "mcp(codeglance2/gone)",
+        "mcp(other/gone)", "mcp__codeglance", "Read"
+    ]}})
+    .to_string();
+    let after = approve(AGY, &theirs).unwrap();
+    assert_eq!(
+        allowed(&after),
+        [
+            "mcp(codeglance/board)",
+            "mcp(codeglance2/gone)",
+            "mcp(other/gone)",
+            "mcp__codeglance",
+            "Read",
+            "mcp(codeglance/claim)"
+        ]
+    );
+    assert!(AGY.agent().is_approved(&after, SERVER, &tools()));
+    // Nothing stale and nothing missing: the text is not rewritten.
+    assert_eq!(approve(AGY, &after).unwrap(), after);
+    // Only a stale rule to drop, nothing to add: it still goes.
+    let only = json!({"permissions": {"allow": [
+        "mcp(codeglance/board)", "mcp(codeglance/claim)", "mcp(codeglance/gone)", "Read"
+    ]}})
+    .to_string();
+    assert_eq!(
+        allowed(&approve(AGY, &only).unwrap()),
+        ["mcp(codeglance/board)", "mcp(codeglance/claim)", "Read"]
+    );
+    // Claude's one rule is never judged stale by a tool list.
+    let claude = json!({"permissions": {"allow": ["mcp(codeglance/gone)"]}}).to_string();
+    assert_eq!(
+        allowed(&approve(CLAUDE, &claude).unwrap()),
+        ["mcp(codeglance/gone)", "mcp__codeglance"]
+    );
+}

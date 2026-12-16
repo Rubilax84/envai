@@ -6,13 +6,14 @@
 use std::fs;
 use std::path::Path;
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 
 use super::NAME;
 use crate::core::bounded;
-use crate::core::fsutil::rewrite;
+use crate::core::fsutil::{rewrite, write_atomic};
 use crate::core::profile::Profile;
 
 /// `codeglance agy-allow` lists the tools as rules for an agent that names them.
@@ -29,11 +30,63 @@ const WITHDRAWN: &str = ", and its tools ask again";
 const NO_LISTING: &str = ", but this codeglance cannot list its tools, so an agent that names \
 them still asks: upgrade codeglance and run this again";
 
+/// Where the last listing is kept, in envai's own cache folder.
+const LISTED: &str = "codeglance-tools.json";
+
+/// A listing and the program it came from.
+#[derive(Serialize, Deserialize)]
+struct Listed {
+    program: String,
+    tools: Vec<String>,
+}
+
+/// Which build of the program this is: where it stands, how big and when
+/// last written. An upgrade changes at least one of them.
+fn build_of(program: &Path) -> Option<String> {
+    let found = fs::metadata(program).ok()?;
+    let written = found.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    Some(format!(
+        "{}|{}|{}",
+        program.display(),
+        found.len(),
+        written.as_nanos()
+    ))
+}
+
+/// `tool_names`, asked of the program only when it is not the build that was
+/// asked last: a start with the same codeglance runs nothing. A listing that
+/// failed is not kept, so the next start asks again.
+pub fn listed_tools(program: &Path, cache: &Path) -> Option<Vec<String>> {
+    let build = build_of(program)?;
+    let file = cache.join(LISTED);
+    let kept = fs::read(&file)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Listed>(&bytes).ok());
+    if let Some(kept) = kept.filter(|kept| kept.program == build) {
+        let sound = !kept.tools.is_empty() && kept.tools.iter().all(|name| is_name(name));
+        if sound && kept.tools.len() <= MOST_TOOLS {
+            return Some(kept.tools);
+        }
+    }
+    let tools = tool_names(program)?;
+    let said = Listed {
+        program: build,
+        tools: tools.clone(),
+    };
+    // Only a saving: a cache that cannot be written is asked again.
+    if let Ok(bytes) = serde_json::to_vec(&said)
+        && fs::create_dir_all(cache).is_ok()
+    {
+        let _ = write_atomic(&file, &bytes);
+    }
+    Some(tools)
+}
+
 /// The names of the server's tools, as the program lists them; none where
 /// it has no such command or says something else than a list of names. What
 /// it prints is another program's, so a name with anything but letters,
 /// digits, `_` and `-` makes the whole list not believed.
-pub fn tool_names(program: &Path) -> Option<Vec<String>> {
+fn tool_names(program: &Path) -> Option<Vec<String>> {
     let mut asking = Command::new(program);
     asking.args(LISTING);
     let said = bounded::output(&mut asking, LISTING_WAIT, LISTING_BYTES + 1).ok()?;
@@ -65,11 +118,11 @@ fn is_name(name: &str) -> bool {
 /// The tools in the profile's file, approved (`program` lists them, where
 /// the agent needs that) or taken out. Said as a clause of the sentence
 /// about the profile; empty where nothing changed.
-pub fn set(profile: &Profile, program: Option<&Path>, on: bool) -> Result<String> {
+pub fn set(profile: &Profile, program: Option<&Path>, cache: &Path, on: bool) -> Result<String> {
     let agent = profile.agent.agent();
     let file = profile.home.join(agent.approval_file());
     let tools = match (on, agent.needs_tool_names()) {
-        (true, true) => match program.and_then(tool_names) {
+        (true, true) => match program.and_then(|program| listed_tools(program, cache)) {
             Some(tools) => tools,
             None => return Ok(NO_LISTING.into()),
         },

@@ -1008,3 +1008,80 @@ fn a_started_claude_with_codeglance_gets_its_tools_approved() {
         serde_json::json!(["Read", "mcp__codeglance"])
     );
 }
+
+/// The fake codeglance, counting each time it is asked to list its tools.
+fn counting(extra: &str) -> String {
+    FAKE_CODEGLANCE.replace(
+        "  \"agy-allow --board --server codeglance\") ",
+        &format!("  \"agy-allow --board --server codeglance\") echo asked >> \"$HOME/agy-calls\"; {extra}"),
+    )
+}
+
+fn listings(cli: &Cli) -> usize {
+    fs::read_to_string(cli.world.home.join("agy-calls")).map_or(0, |text| text.lines().count())
+}
+
+fn start_antigravity(cli: &Cli) {
+    let started = cli
+        .envai(&["run", "--agent", "antigravity", "--profile", "antigravity"])
+        .output()
+        .unwrap();
+    let (good, told) = said(&started);
+    assert!(good, "{told}");
+}
+
+/// A start with the codeglance that was listed last runs nothing; another
+/// build of it is asked again, and so is one that failed to list.
+#[test]
+fn a_start_with_the_same_codeglance_does_not_ask_it_for_its_tools_again() {
+    let cli = Cli::new();
+    cli.installed_as(&counting(""));
+    cli.world.write(
+        ".gemini/config/mcp_config.json",
+        r#"{"mcpServers": {"codeglance": {"command": "x"}}}"#,
+    );
+    start_antigravity(&cli);
+    assert_eq!(listings(&cli), 1);
+    let rules = |cli: &Cli| -> Value {
+        serde_json::from_str(&cli.file(".gemini/antigravity-cli/settings.json")).unwrap()
+    };
+    assert_eq!(
+        rules(&cli)["permissions"]["allow"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3,
+        "written from the first listing"
+    );
+    // Rules removed by hand come back from the kept list, without a run.
+    cli.world
+        .write(".gemini/antigravity-cli/settings.json", "{}");
+    start_antigravity(&cli);
+    assert_eq!(listings(&cli), 1, "the kept list was used");
+    assert_eq!(
+        rules(&cli)["permissions"]["allow"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+    // An upgraded codeglance (another size) is asked, and its list is kept.
+    cli.installed_as(&counting("").replace("fake", "faker"));
+    start_antigravity(&cli);
+    assert_eq!(listings(&cli), 2);
+    start_antigravity(&cli);
+    assert_eq!(listings(&cli), 2);
+}
+
+#[test]
+fn a_listing_that_failed_is_not_kept_and_is_asked_again() {
+    let cli = Cli::new();
+    cli.installed_as(&counting("exit 1;"));
+    cli.world.write(
+        ".gemini/config/mcp_config.json",
+        r#"{"mcpServers": {"codeglance": {"command": "x"}}}"#,
+    );
+    start_antigravity(&cli);
+    start_antigravity(&cli);
+    assert_eq!(listings(&cli), 2);
+}

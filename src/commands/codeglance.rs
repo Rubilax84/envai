@@ -61,7 +61,9 @@ fn listed(app: &App) -> Result<String> {
     let named = OnceCell::new();
     let tools = || {
         named.get_or_init(|| {
-            program(app).and_then(|program| codeglance::approval::tool_names(&program))
+            program(app).and_then(|program| {
+                codeglance::approval::listed_tools(&program, &app.paths.cache_dir)
+            })
         })
     };
     for profile in &app.profiles()?.list {
@@ -145,7 +147,7 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
     let agent = profile.agent.agent();
     if !on {
         let allowed = allow_server(app, profile, false)?;
-        let asking = approval::switch(profile, None, false);
+        let asking = approval::switch(app, profile, None, false);
         if is_on(profile, app.home()) {
             ask(app, profile, &agent.remove_server(NAME))?;
         }
@@ -180,7 +182,7 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
     }
     set_hook(profile, Some(&program))?;
     let allowed =
-        allow_server(app, profile, true)? + &approval::switch(profile, Some(&program), true);
+        allow_server(app, profile, true)? + &approval::switch(app, profile, Some(&program), true);
     let left = set_instructions(app, profile, true) + &skills::put(app, profile, &program);
     let trust = match profile.agent {
         AgentKind::Codex => CODEX_TRUST,

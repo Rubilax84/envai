@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A settings file an agent saves in the moment envai is writing it is no
+  longer overwritten: the check that it did not change now comes right before
+  the new file takes its place, not before the write.
+- Codex: an existing `default_tools_approval_mode` keeps its comment and
+  spacing when `on` sets it to `approve`; `off` removes the line only if its
+  value is `"approve"`, what envai wrote, and leaves any other value alone.
+  A line added to a CRLF `config.toml` ends in CRLF.
+- Claude and Antigravity: only the `permissions.allow` list is rewritten;
+  the person's other keys, their order, comments and indentation come out as
+  they were.
+- Antigravity: a tool a newer codeglance no longer has is taken out of the
+  rules the next time they are renewed; other servers' rules are never
+  touched.
+- An Antigravity start with the same codeglance as the last one no longer runs
+  `codeglance agy-allow`: the tool list is kept in envai's cache, keyed by the
+  program's path, size and modified time.
+- The dashboard no longer queues a new read of recent conversations while the
+  last one is still running.
+
 ## 0.22.0
 
 ### Added
