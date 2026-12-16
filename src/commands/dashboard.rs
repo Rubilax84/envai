@@ -11,6 +11,7 @@ use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
 use super::app::App;
 use super::codeglance_weeks::Weeks;
+use super::coordination_repo::Repo;
 use super::deadlines::Deadlines;
 use super::limits;
 use super::recent_talks;
@@ -30,8 +31,6 @@ use crate::core::talks::Talk;
 use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Seen};
 use crate::ui::{palette, screen, wizard};
 
-/// The session id a Claude gives the programs it starts.
-const THIS_SESSION: &str = "CLAUDE_CODE_SESSION_ID";
 const TICK: Duration = Duration::from_millis(250);
 /// How old the news of who is at work may be.
 const LOOK: Duration = Duration::from_secs(3);
@@ -43,7 +42,7 @@ pub fn run(app: &App) -> Result<()> {
     let (profiles, here) = look(app)?;
     let mut board = Dashboard::new(profiles.list, here, app.home());
     palette::current();
-    board.seen.this_session = std::env::var(THIS_SESSION).ok().filter(|id| !id.is_empty());
+    board.seen.this_session = app.this_session();
     board.seen.newer = upgrade::known(app);
     board.seen.codeglance_newest = codeglance_newer::known(app);
     let weeks = Weeks::start();
@@ -249,7 +248,7 @@ fn glance(app: &App, profiles: &[Profile]) -> Glance {
 fn read_board(app: &App, dir: &Path) -> Result<String, String> {
     let program = codeglance::program(app).ok_or("codeglance is not installed")?;
     crate::core::codeglance::board(&program, dir)
-        .map(|text| super::coordination::annotated(text, &[]))
+        .map(|text| super::coordination::annotated(text, &Repo::locate(dir), &[], None))
         .map_err(|error| format!("No board here: {error:#}"))
 }
 

@@ -8,6 +8,7 @@ mod codeglance_weeks;
 mod complete;
 mod config;
 mod coordination;
+mod coordination_repo;
 mod dashboard;
 mod deadlines;
 mod doctor;

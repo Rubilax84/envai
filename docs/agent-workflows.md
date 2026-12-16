@@ -23,7 +23,9 @@ Without an interactive terminal, the default remains a private Claude setup.
 ## Compare usage
 
 Press **L** on the dashboard, scroll with the arrow keys or j/k, and press
-Esc to return. The dashboard collects usage in the background once a minute.
+Esc to return. The dashboard collects usage in the background once a minute; a Codex home
+whose newest rollout is unchanged (same file, size and write time) is not
+read again for up to ten minutes.
 For a snapshot or machine-readable data, run the following commands.
 
 ```sh
@@ -80,16 +82,29 @@ envai conflicts src/commands --json
 ```
 
 With Codeglance installed, the first command finds files claimed by multiple
-owners. Supplying repository-relative paths checks your planned edits against
-even a single owner. Symbol claims count at file level. The dashboard board
-(**t**) highlights shared files, and handoff checks claims against changed
-files. A claim can belong to your own session. The board is advisory and its
-text can be truncated. Commas, special characters and changes to Codeglance's
-display format can make matches ambiguous. Unclaimed edits are invisible.
+owners. Supplying paths checks your planned edits against even a single
+owner. Paths are read from the folder you type them in, links are followed,
+and they are matched against claims from the repository root by whole path
+components (`src/a` does not match `src/ab.rs`). A path outside the
+repository matches nothing, and the repository root itself (`.` from the
+top) names every claim, on purpose. Symbol claims count at file level.
 
-For independent work envai suggests a Git worktree. It never creates one
-automatically. A detached worktree starts at HEAD without uncommitted edits.
-Choose a free destination and create a branch there before committing.
+A claim of your own session (the one `CLAUDE_CODE_SESSION_ID` names; the
+board shows the first eight characters of a session id) is not an overlap:
+it is listed as "Claimed by this session", with no worktree advice. Any
+other claim on a path you asked about is an overlap. `envai handoff` does the
+same for the session it hands on, so that session's own claims on the files
+it changed are left out. The dashboard board (**t**) highlights shared files.
+The board is advisory. It is cut by Codeglance when too long, and then
+`conflicts` says it may be missing claims (`"partial": true`); a note that
+merely holds an ellipsis is not a cut. Commas, special characters and changes
+to Codeglance's display format can make matches ambiguous. Unclaimed edits
+are invisible.
+
+For independent work envai suggests a Git worktree beside the repository
+(`../<repository>-parallel`). It never creates one automatically. A detached
+worktree starts at HEAD without uncommitted edits. Choose a free destination
+and create a branch there before committing.
 
 ## Adding an agent adapter
 

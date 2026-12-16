@@ -431,3 +431,40 @@ fn the_repositorys_filters_diff_and_pager_programs_do_not_run() {
     }
     assert!(text.contains("3 files changed"), "{text}");
 }
+
+/// The fixture's board replaced by one claiming `rows`, as codeglance prints them.
+fn claims(f: &Fixture, rows: &str) {
+    let script = format!(
+        "#!/bin/sh\n[ \"$1\" = board ] || exit 1\ncat <<'END'\nYou are envai on this board.\nClaimed:\n{rows}\nEND\n"
+    );
+    let file = f.world.home.join("bin/codeglance");
+    fs::write(&file, script).unwrap();
+}
+
+#[test]
+fn a_claim_of_the_session_handed_on_is_no_overlap_and_another_writers_is() {
+    let f = fixture();
+    let own = "- src/lib.rs · claude-code 111 · session 4a0d0ff0 · 5 min left";
+    let other = "- src/lib.rs · codex 222 · session 99990000 · 5 min left";
+    let sub = "- src/sub.rs · codex 333 · 5 min left";
+
+    claims(&f, own);
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[]));
+    assert!(text.contains("## The board"), "{text}");
+    assert!(!text.contains("Possible overlapping edits"), "{text}");
+    assert!(!text.contains("git worktree add"), "{text}");
+
+    claims(&f, &format!("{own}\n{other}\n{sub}"));
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[]));
+    assert!(text.contains("Possible overlapping edits"), "{text}");
+    assert!(
+        text.contains("  src/lib.rs · codex 222 · session 99990000"),
+        "{text}"
+    );
+    assert!(text.contains("  src/sub.rs · codex 333"), "{text}");
+    assert!(
+        !text.contains("  src/lib.rs · claude-code 111"),
+        "the handed-on session is not listed as an overlap: {text}"
+    );
+    assert!(text.contains("--detach ../app-parallel HEAD"), "{text}");
+}

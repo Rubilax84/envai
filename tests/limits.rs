@@ -267,3 +267,38 @@ fn the_store_keeps_only_the_week_and_the_transcripts_still_there_and_its_own_ver
     let found = limits::of(&p.home, &p.cache, p.now + FRESH).unwrap();
     assert_eq!(found.week.used, 7, "another version's answer is not given");
 }
+
+#[test]
+fn a_codex_homes_stamp_follows_its_newest_rollout_and_only_that() {
+    use envai::core::usage::codex_stamp;
+    let world = World::new();
+    let home = world.home.join(".codex");
+    assert_eq!(codex_stamp(&home), None, "no sessions folder");
+    let older = world.write(".codex/sessions/2026/12/05/rollout-a.jsonl", "{}\n");
+    let newer = world.write(".codex/sessions/2026/12/05/rollout-b.jsonl", "{}\n");
+    written(&older, SystemTime::now() - Duration::from_secs(600));
+    written(&newer, SystemTime::now() - Duration::from_secs(300));
+    let first = codex_stamp(&home).unwrap();
+    assert_eq!(first.path, newer);
+    assert_eq!(codex_stamp(&home).unwrap(), first, "nothing written");
+
+    written(&older, SystemTime::now() - Duration::from_secs(500));
+    assert_eq!(
+        codex_stamp(&home).unwrap(),
+        first,
+        "an older one touched, still older"
+    );
+
+    let mut text = fs::read_to_string(&newer).unwrap();
+    text.push_str("{}\n");
+    fs::write(&newer, text).unwrap();
+    written(&newer, SystemTime::now() - Duration::from_secs(300));
+    assert_ne!(codex_stamp(&home).unwrap(), first, "the newest grew");
+
+    written(&older, SystemTime::now());
+    assert_eq!(
+        codex_stamp(&home).unwrap().path,
+        older,
+        "a resumed one is newest"
+    );
+}
