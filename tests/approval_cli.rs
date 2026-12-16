@@ -13,6 +13,10 @@ fn run(cli: &Cli, args: &[&str]) -> (bool, String) {
     said(&command.output().unwrap())
 }
 
+fn said_of(output: &std::process::Output) -> String {
+    said(output).1
+}
+
 fn ok(cli: &Cli, args: &[&str]) -> String {
     let (good, said) = run(cli, args);
     assert!(good, "{args:?}: {said}");
@@ -139,11 +143,23 @@ fn a_profile_of_an_agent_without_it_is_an_error_naming_the_agent_and_nothing_is_
             .join(".gemini/antigravity-cli/config.toml")
             .exists()
     );
+}
+
+#[test]
+fn without_a_name_it_is_the_codex_profile_of_the_folder_never_claudes() {
+    let cli = Cli::new();
     let said = fails(&cli, &["ask"]);
     assert!(
-        said.contains("nothing starts here: name the profile"),
+        said.contains("no Codex starts here: name the profile"),
         "{said}"
     );
+    let used = cli.envai(&["use", "codex-work"]).output().unwrap();
+    assert!(used.status.success(), "{}", said_of(&used));
+    assert_eq!(
+        ok(&cli, &["ask"]),
+        "codex-work asks before it acts outside its sandbox: from its next start\n"
+    );
+    assert_eq!(cli.file(FILE), LINE);
 }
 
 #[test]

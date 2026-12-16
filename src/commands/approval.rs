@@ -3,7 +3,7 @@
 //! agent's own file, through `core::asking`; there is no state of envai's
 //! own, so the list is what the files say.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
@@ -22,10 +22,7 @@ pub fn run(app: &App, setting: Option<&str>, name: Option<&str>) -> Result<()> {
     let policy = asking::parse(setting)?;
     let home = match name {
         Some(name) => app.profiles()?.named(name)?.home.clone(),
-        None => match app.place()? {
-            Some(place) => place.profile,
-            None => bail!("nothing starts here: name the profile"),
-        },
+        None => started_here(app)?,
     };
     println!("{}", switch(app, &home, policy)?);
     Ok(())
@@ -85,6 +82,20 @@ fn switch(app: &App, home: &Path, policy: Option<Policy>) -> Result<String> {
         (None, true) => format!("{name} is back to its agent's own default: from its next start"),
         (None, false) => format!("{name} already has its agent's own default: nothing changed"),
     })
+}
+
+/// The profile that starts in this folder for an agent that can be told:
+/// Claude's, the one `place` gives, may be one that cannot.
+fn started_here(app: &App) -> Result<PathBuf> {
+    for kind in AgentKind::ALL
+        .into_iter()
+        .filter(|kind| kind.asks().is_some())
+    {
+        if let Some(place) = app.place_of(kind)? {
+            return Ok(place.profile);
+        }
+    }
+    bail!("no {} starts here: name the profile", agents_that(true))
 }
 
 /// The profile's agent as one that can be told, or an error naming it.

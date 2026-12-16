@@ -149,7 +149,10 @@ next start; `usual` takes the line out again. Only that one line changes, wherev
 value of the key already stands, and one set by hand to something else (`never`)
 is shown as it is and replaced only when you say `ask` or `usual`. A key of the
 same name inside a table such as `[profiles.x]` is that table's and is never
-touched. Claude and Antigravity have no such setting in envai yet, and say so.
+touched. A `profile = "x"` at the top of the file makes Codex take that table's
+`approval_policy` instead, so `envai approval` then says what the root holds, not
+what Codex runs with. Without a profile name the command takes the Codex profile
+the folder starts. Claude and Antigravity have no such setting in envai yet, and say so.
 
 Any profile's agent, Claude, Codex or Antigravity, can have
 [codeglance](https://github.com/Rubilax84/codeglance): a map of the code,

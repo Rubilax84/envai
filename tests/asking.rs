@@ -113,11 +113,11 @@ fn what_a_file_says() {
     );
     assert_eq!(
         seen("[approval_policy]\ngranular = true\n"),
-        Seen::Other("a table".into())
+        Seen::Other("table value".into())
     );
     assert_eq!(
         seen("approval_policy = 3\n"),
-        Seen::Other("a integer".into())
+        Seen::Other("integer value".into())
     );
 }
 

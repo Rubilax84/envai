@@ -32,7 +32,7 @@ fn seen_of(value: Option<&Value>) -> Seen {
         Some(Value::String(word)) if word == ON_REQUEST => Seen::Set(Policy::Ask),
         Some(Value::String(word)) => Seen::Other(word.clone()),
         // A table of rules, a number: what Codex reads but envai does not.
-        Some(other) => Seen::Other(format!("a {}", other.type_str())),
+        Some(other) => Seen::Other(format!("{} value", other.type_str())),
     }
 }
 
