@@ -754,3 +754,24 @@ fn the_profiles_github_login_is_read_and_never_written() {
         assert!(!has(&files, "allowWrite"));
     }
 }
+
+/// A confined Claude keeps the rule that approves a server's tools: it
+/// names no path and reaches nowhere, so tightening leaves it.
+#[test]
+fn a_confined_claude_keeps_the_rule_approving_an_mcp_servers_tools() {
+    let mut settings = json!({
+        "permissions": {"allow": ["mcp__codeglance", "WebFetch", "Write(/x)"]},
+    });
+    tighten(&mut settings, &NestConfig::default());
+    assert_eq!(
+        settings["permissions"]["allow"],
+        json!(["mcp__codeglance", "WebFetch"])
+    );
+    let net = NestConfig {
+        allow_net: Some(Vec::new()),
+        ..NestConfig::default()
+    };
+    let mut settings = json!({"permissions": {"allow": ["mcp__codeglance", "WebFetch"]}});
+    tighten(&mut settings, &net);
+    assert_eq!(settings["permissions"]["allow"], json!(["mcp__codeglance"]));
+}

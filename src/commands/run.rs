@@ -70,6 +70,9 @@ fn keep_codeglance_current(app: &App, profile: &Path) {
     if let Err(error) = codeglance::keep_hook_current(app, profile) {
         eprintln!("envai: codeglance's settings were left as they were: {error:#}");
     }
+    if let Err(error) = codeglance::keep_approval_current(app, profile) {
+        eprintln!("envai: codeglance's tools were left as they were: {error:#}");
+    }
 }
 
 /// Claude as it is without envai, whatever the terminal was told.

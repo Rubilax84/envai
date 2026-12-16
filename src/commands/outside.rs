@@ -11,6 +11,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::json;
 
 use super::app::App;
+use super::codeglance;
 use crate::core::agent::{AgentKind, Outside, SignsIn};
 use crate::core::profile::{Kind, NAME_VAR, Profile};
 use crate::ui::{report, theme};
@@ -19,6 +20,9 @@ use crate::ui::{report, theme};
 fn at_work(app: &App, agent: AgentKind, profile: &Path, cwd: &Path) -> Result<Command> {
     let outside = of(agent)?;
     ready(agent, app.home())?;
+    if let Err(error) = codeglance::keep_approval_current(app, profile) {
+        eprintln!("envai: codeglance's tools were left as they were: {error:#}");
+    }
     let mut started = outside.at_work(profile, app.home(), cwd);
     started.env(NAME_VAR, app.profiles()?.name_at(profile));
     Ok(started)

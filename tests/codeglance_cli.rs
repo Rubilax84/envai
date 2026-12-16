@@ -27,7 +27,7 @@ fn the_list_says_where_it_is_and_which_profiles_have_it() {
     let program = cli.installed();
     cli.world.write(
         ".codex-work/config.toml",
-        "[mcp_servers.codeglance]\ncommand = \"x\"\n",
+        "[mcp_servers.codeglance]\ncommand = \"x\"\ndefault_tools_approval_mode = \"approve\"\n",
     );
     let listed = cli.ok(&[]);
     assert!(
@@ -71,7 +71,7 @@ fn the_list_says_where_it_is_and_which_profiles_have_it() {
     .collect();
     cli.world.write(
         ".codex-work/config.toml",
-        &format!("[mcp_servers.codeglance]\ncommand = \"x\"\n{trusted}"),
+        &format!("[mcp_servers.codeglance]\ncommand = \"x\"\ndefault_tools_approval_mode = \"approve\"\n{trusted}"),
     );
     let listed = cli.ok(&[]);
     assert!(
@@ -104,8 +104,10 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
     let on = cli.ok(&["on", "codex-work"]);
     assert_eq!(
         on.trim(),
-        "codeglance is on for codex-work: from its next start. Codex runs its hook once \
-         you trust it: /hooks in Codex"
+        "codeglance is on for codex-work: from its next start. its tools were left as they \
+         were: config.toml has no table [mcp_servers.codeglance] to put it in. Codex runs its \
+         hook once you trust it: /hooks in Codex",
+        "the table is the agent's to write; where it is not there, nothing is invented"
     );
     assert_eq!(
         cli.calls(&home),
@@ -148,8 +150,20 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
         );
     };
     started_by(&installed.to_string_lossy());
-    cli.ok(&["on", "codex-work"]);
+    let on = cli.ok(&["on", "codex-work"]);
+    assert!(on.contains(", and its tools no longer ask"), "{on}");
+    assert!(
+        cli.file(".codex-work/config.toml")
+            .contains("default_tools_approval_mode = \"approve\"\n"),
+        "{}",
+        cli.file(".codex-work/config.toml")
+    );
     assert_eq!(cli.calls(&home), Vec::<String>::new(), "already on");
+    let again = cli.ok(&["on", "codex-work"]);
+    assert!(
+        !again.contains("its tools"),
+        "nothing to say twice: {again}"
+    );
     started_by("/usr/local/old/codeglance");
     cli.ok(&["on", "codex-work"]);
     assert_eq!(
@@ -193,10 +207,27 @@ fn an_outside_agent_is_told_by_its_own_command_and_only_when_needed() {
         !antigravity.join("hooks.json").exists(),
         "Antigravity has no hooks codeglance answers"
     );
+    let settings: Value =
+        serde_json::from_str(&fs::read_to_string(antigravity.join("settings.json")).unwrap())
+            .unwrap();
     assert_eq!(
-        fs::read_to_string(antigravity.join("settings.json")).unwrap(),
-        "{}"
+        settings["permissions"]["allow"],
+        serde_json::json!([
+            "mcp(codeglance/board)",
+            "mcp(codeglance/claim)",
+            "mcp(codeglance/find_symbol)"
+        ]),
+        "every tool codeglance lists, named one by one"
     );
+    assert!(settings.get("hooks").is_none());
+    let off = cli.ok(&["off", "antigravity"]);
+    assert!(off.contains(", and its tools ask again"), "{off}");
+    assert!(
+        !cli.file(".gemini/antigravity-cli/settings.json")
+            .contains("mcp("),
+        "off takes the rules out"
+    );
+    cli.calls(&home);
     cli.world.write(".codex-work/config.toml", "");
     fs::remove_file(home.join("usual/codex")).unwrap();
     let lacking = cli.fails(&["on", "codex-work"]);
@@ -255,6 +286,7 @@ fn claude_gets_its_server_and_its_hook_and_loses_both() {
         "{settings}"
     );
     assert!(settings.contains("\"model\": \"opus\""), "{settings}");
+    assert!(settings.contains("\"mcp__codeglance\""), "{settings}");
 
     fs::write(
         made.join(".claude.json"),
@@ -262,7 +294,10 @@ fn claude_gets_its_server_and_its_hook_and_loses_both() {
     )
     .unwrap();
     let off = cli.ok(&["off", "work"]);
-    assert_eq!(off.trim(), "codeglance is off for work");
+    assert_eq!(
+        off.trim(),
+        "codeglance is off for work, and its tools ask again"
+    );
     let told = cli.calls(made.parent().unwrap());
     assert!(
         told[0].ends_with(" mcp remove --scope user codeglance"),
@@ -439,6 +474,17 @@ const OLDER: &str = r#"{
   }
 }"#;
 
+/// The same, with the tools approved as `on` leaves them.
+const OLDER_APPROVED: &str = r#"{
+  "permissions": {"allow": ["mcp__codeglance"]},
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "Read|Bash", "hooks": [{"type": "command", "command": "/old/codeglance hook"}]},
+      {"matcher": "Bash", "hooks": [{"type": "command", "command": "guard.sh"}]}
+    ]
+  }
+}"#;
+
 /// The command envai writes: the guard, then the program.
 fn guarded(program: &str) -> String {
     format!("command -v {program} >/dev/null 2>&1 || exit 0; exec {program} hook")
@@ -569,15 +615,19 @@ fn the_list_names_a_claude_whose_entry_an_older_envai_wrote() {
     cli.instructed(".codex-work/AGENTS.md");
     cli.skilled(".claude/skills");
     cli.skilled(".codex-work/skills");
+    cli.world.write(
+        ".claude/settings.json",
+        r#"{"permissions": {"allow": ["mcp__codeglance"]}}"#,
+    );
     assert_eq!(main(&cli.ok(&[])), "  main  on", "a server, no hook yet");
-    cli.world.write(".claude/settings.json", OLDER);
+    cli.world.write(".claude/settings.json", OLDER_APPROVED);
     assert_eq!(
         main(&cli.ok(&[])),
         "  main  on, written by an older envai: envai codeglance on main"
     );
     cli.world.write(
         ".codex-work/config.toml",
-        "[mcp_servers.codeglance]\ncommand = \"x\"\n",
+        "[mcp_servers.codeglance]\ncommand = \"x\"\ndefault_tools_approval_mode = \"approve\"\n",
     );
     cli.world.write(".codex-work/settings.json", OLDER);
     assert_eq!(
@@ -858,4 +908,103 @@ fn an_instructions_file_envai_cannot_use_stops_nothing_and_is_left_alone() {
             "{state}: nothing made where it points"
         );
     }
+}
+
+/// A codeglance that cannot list its tools gives an Antigravity profile no
+/// rules, says so, and leaves the rest of the switch as it was.
+#[test]
+fn a_codeglance_without_a_tool_list_leaves_antigravity_asking_and_says_so() {
+    let cli = Cli::new();
+    cli.installed_as("#!/bin/sh\nexit 2\n");
+    let on = cli.ok(&["on", "antigravity"]);
+    assert!(on.starts_with("codeglance is on for antigravity: from its next start"));
+    assert!(on.contains("cannot list its tools"), "{on}");
+    assert_eq!(cli.file(".gemini/antigravity-cli/settings.json"), "{}");
+    cli.world.write(
+        ".gemini/config/mcp_config.json",
+        r#"{"mcpServers": {"codeglance": {"command": "x"}}}"#,
+    );
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains("\n  antigravity  on") && !listed.contains("older envai"),
+        "a program that lists nothing leaves the profile unjudged: {listed}"
+    );
+    cli.installed();
+    let listed = cli.ok(&[]);
+    assert!(
+        listed.contains(
+            "antigravity  on, written by an older envai: envai codeglance on antigravity"
+        ),
+        "rules missing: {listed}"
+    );
+    let on = cli.ok(&["on", "antigravity"]);
+    assert!(on.contains(", and its tools no longer ask"), "{on}");
+    let listed = cli.ok(&[]);
+    assert!(!listed.contains("older envai"), "{listed}");
+}
+
+/// An agent that starts keeps its profile's approvals current: a new tool
+/// of a newer codeglance is added, and what the person wrote stays.
+#[test]
+fn a_started_agent_gets_new_codeglance_tools_approved_and_no_more_than_that() {
+    let cli = Cli::new();
+    let program = cli.installed();
+    cli.world.write(
+        ".gemini/config/mcp_config.json",
+        r#"{"mcpServers": {"codeglance": {"command": "x"}}}"#,
+    );
+    let theirs = r#"{"permissions": {"allow": ["mcp(postgres/query)", "mcp(codeglance/board)"], "deny": ["x"]}}"#;
+    cli.world
+        .write(".gemini/antigravity-cli/settings.json", theirs);
+    let started = cli
+        .envai(&["run", "--agent", "antigravity", "--profile", "antigravity"])
+        .output()
+        .unwrap();
+    let (good, told) = said(&started);
+    assert!(good, "{told}");
+    let settings: Value =
+        serde_json::from_str(&cli.file(".gemini/antigravity-cli/settings.json")).unwrap();
+    assert_eq!(
+        settings["permissions"]["allow"],
+        serde_json::json!([
+            "mcp(postgres/query)",
+            "mcp(codeglance/board)",
+            "mcp(codeglance/claim)",
+            "mcp(codeglance/find_symbol)"
+        ])
+    );
+    assert_eq!(settings["permissions"]["deny"], serde_json::json!(["x"]));
+    // A profile without codeglance is left untouched by a start.
+    cli.world.write(".gemini/config/mcp_config.json", "{}");
+    cli.world
+        .write(".gemini/antigravity-cli/settings.json", theirs);
+    cli.envai(&["run", "--agent", "antigravity", "--profile", "antigravity"])
+        .output()
+        .unwrap();
+    assert_eq!(cli.file(".gemini/antigravity-cli/settings.json"), theirs);
+    drop(program);
+}
+
+/// Claude started through envai gets codeglance's tools approved where the
+/// profile has it, the person's own rules beside, and an unreadable settings
+/// file stops nothing.
+#[test]
+fn a_started_claude_with_codeglance_gets_its_tools_approved() {
+    let cli = Cli::new();
+    cli.installed();
+    cli.world.write(
+        ".claude.json",
+        r#"{"mcpServers":{"codeglance":{"command":"x"}}}"#,
+    );
+    cli.world.write(
+        ".claude/settings.json",
+        r#"{"permissions": {"allow": ["Read"]}}"#,
+    );
+    let ran = cli.envai(&["run", "--profile", "main"]).output().unwrap();
+    assert!(said(&ran).0, "{}", said(&ran).1);
+    let settings: Value = serde_json::from_str(&cli.file(".claude/settings.json")).unwrap();
+    assert_eq!(
+        settings["permissions"]["allow"],
+        serde_json::json!(["Read", "mcp__codeglance"])
+    );
 }

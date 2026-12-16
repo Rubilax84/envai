@@ -11,6 +11,7 @@ use std::process::{Command, Stdio};
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
+use super::codeglance_approval as approval;
 use super::config;
 use super::outside;
 use super::run;
@@ -56,9 +57,17 @@ fn listed(app: &App) -> Result<String> {
     let given = OnceCell::new();
     let today =
         || given.get_or_init(|| program(app).and_then(|program| codeglance::skill(&program)));
+    // The names of its tools are asked once too, for an agent that needs them.
+    let named = OnceCell::new();
+    let tools = || {
+        named.get_or_init(|| {
+            program(app).and_then(|program| codeglance::approval::tool_names(&program))
+        })
+    };
     for profile in &app.profiles()?.list {
         let on = is_on(profile, app.home());
-        let state = match (on, is_stale(profile)) {
+        let stale = is_stale(profile) || on && !approved_tools(profile, || tools().as_deref());
+        let state = match (on, stale) {
             (true, true) => format!(
                 "on, written by an older envai: envai codeglance on {}",
                 profile.name
@@ -83,6 +92,11 @@ fn listed(app: &App) -> Result<String> {
 /// A Codex profile whose codeglance entries were never trusted in Codex.
 pub fn waits(profile: &Profile) -> bool {
     profile.agent == AgentKind::Codex && codex_trust::waiting(&profile.home)
+}
+
+/// Whether the profile's file lets codeglance's tools run without asking.
+fn approved_tools<'a>(profile: &Profile, tools: impl FnOnce() -> Option<&'a [String]>) -> bool {
+    codeglance::approval::is_current(profile, tools)
 }
 
 fn is_stale(profile: &Profile) -> bool {
@@ -119,6 +133,11 @@ pub fn keep_hook_current(app: &App, profile: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Before an agent starts from `profile`: its codeglance tools approved.
+pub fn keep_approval_current(app: &App, profile: &Path) -> Result<()> {
+    approval::keep_current(app, profile)
+}
+
 /// codeglance on or off for the profile at `home`, from its next start.
 pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
     let profiles = app.profiles()?;
@@ -126,6 +145,7 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
     let agent = profile.agent.agent();
     if !on {
         let allowed = allow_server(app, profile, false)?;
+        let asking = approval::switch(profile, None, false);
         if is_on(profile, app.home()) {
             ask(app, profile, &agent.remove_server(NAME))?;
         }
@@ -139,7 +159,7 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
             false => skills::take_out(app, profile),
         };
         return Ok(format!(
-            "codeglance is off for {}{allowed}{left}{skills}",
+            "codeglance is off for {}{allowed}{asking}{left}{skills}",
             profile.name
         ));
     }
@@ -159,7 +179,8 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
         None => ask(app, profile, &agent.add_server(NAME, &serve))?,
     }
     set_hook(profile, Some(&program))?;
-    let allowed = allow_server(app, profile, true)?;
+    let allowed =
+        allow_server(app, profile, true)? + &approval::switch(profile, Some(&program), true);
     let left = set_instructions(app, profile, true) + &skills::put(app, profile, &program);
     let trust = match profile.agent {
         AgentKind::Codex => CODEX_TRUST,
@@ -195,7 +216,7 @@ pub fn upgrade(app: &App) -> Result<String> {
         Some(version) => format!("codeglance {version} is installed"),
         None => "codeglance is installed".into(),
     };
-    Ok(said + &renew_skills(app))
+    Ok(said + &renew_skills(app) + &approval::renew_all(app))
 }
 
 /// codeglance's skill again, from the program just installed, in every
