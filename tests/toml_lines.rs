@@ -145,3 +145,14 @@ fn text_that_is_no_toml_says_which_file() {
     );
     assert!(parse("a = 1\n", "config.toml").is_ok());
 }
+
+#[test]
+fn an_error_names_the_line_and_never_quotes_what_is_on_it() {
+    let text = "a = 1\nenv = { TOKEN = \"sk-SECRETSECRETSECRET\" \n";
+    let said = parse(text, "config.toml").unwrap_err().to_string();
+    assert!(!said.contains("SECRET"), "{said}");
+    assert!(
+        said.starts_with("config.toml is not TOML envai can read, line 2: "),
+        "{said}"
+    );
+}

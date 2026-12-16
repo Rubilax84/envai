@@ -4,7 +4,7 @@
 //! table (`[profiles.x]`) is that table's, never the one read or written
 //! here. The line is edited as text (see `toml_lines`) and read back.
 
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 use toml::{Table, Value};
 
 use super::{Policy, Seen};
@@ -36,11 +36,18 @@ fn seen_of(value: Option<&Value>) -> Seen {
     }
 }
 
+fn left_as_it_is() -> anyhow::Error {
+    anyhow!("{CONFIG_FILE} was left as it is: envai could not change just that one line of it")
+}
+
 /// `changed`, once it is checked to differ from `before` in the root key
 /// alone and to hold `want` there.
 fn checked(before: &str, changed: String, want: Option<Policy>) -> Result<String> {
-    let mut after = table_of(&changed)?;
     let mut was = table_of(before)?;
+    // What envai's own line breaks is its failure, not the person's file.
+    let Ok(mut after) = table_of(&changed) else {
+        return Err(left_as_it_is());
+    };
     let wanted = want.map(Seen::Set);
     let held = seen_of(after.get(KEY));
     if wanted.unwrap_or(Seen::Usual) != held || {
@@ -48,7 +55,7 @@ fn checked(before: &str, changed: String, want: Option<Policy>) -> Result<String
         after.remove(KEY);
         was != after
     } {
-        bail!("{CONFIG_FILE} was left as it is: envai could not change just that one line of it")
+        return Err(left_as_it_is());
     }
     Ok(changed)
 }
