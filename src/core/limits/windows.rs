@@ -57,6 +57,24 @@ pub struct Window {
     pub resets: Option<i64>,
     /// The account met this window's limit and it has not reset yet.
     pub reached: bool,
+    /// Tokens the window had held when the account was last refused in
+    /// it: the one measure of what its plan allows that the transcripts
+    /// give. None where it was never refused in what is kept.
+    #[serde(default)]
+    pub cap: Option<u64>,
+}
+
+impl Window {
+    /// How much of the cap is used, whole percent; 100 once refused. None
+    /// where nothing says what the window holds.
+    pub fn percent(&self) -> Option<u8> {
+        if self.reached {
+            return Some(100);
+        }
+        let cap = self.cap.filter(|cap| *cap > 0)?;
+        let share = u128::from(self.used) * 100 / u128::from(cap);
+        Some(share.min(100) as u8)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,10 +86,28 @@ pub struct Limits {
 /// The windows at `now` from the tokens of each minute (keyed by its first
 /// second) and the hits recorded.
 pub fn limits(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Limits {
+    let capped = |window: Window, kind| Window {
+        cap: cap(minutes, hits, kind),
+        ..window
+    };
     Limits {
-        five_hours: five_hours(minutes, hits, now),
-        week: week(minutes, hits, now),
+        five_hours: capped(five_hours(minutes, hits, now), Kind::FiveHours),
+        week: capped(week(minutes, hits, now), Kind::Week),
     }
+}
+
+/// What the window held at the last time the account was refused in one.
+fn cap(minutes: &BTreeMap<i64, u64>, hits: &[Hit], kind: Kind) -> Option<u64> {
+    let refused = hits
+        .iter()
+        .filter(|hit| hit.kind == kind && hit.reached)
+        .max_by_key(|hit| hit.at)?;
+    let held = used(
+        minutes,
+        refused.resets.saturating_sub(kind.length()),
+        refused.at,
+    );
+    Some(held).filter(|held| *held > 0)
 }
 
 fn five_hours(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
@@ -89,6 +125,7 @@ fn five_hours(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
             used: used(minutes, start, now),
             resets: Some(start.saturating_add(FIVE_HOURS)),
             reached: false,
+            cap: None,
         },
         None => Window::default(),
     }
@@ -100,6 +137,7 @@ fn week(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
             used: used(minutes, now.saturating_sub(WEEK), now),
             resets: None,
             reached: false,
+            cap: None,
         };
     };
     known(minutes, hit, next_week(hit.resets, now), now)
@@ -126,6 +164,7 @@ fn known(minutes: &BTreeMap<i64, u64>, hit: &Hit, resets: i64, now: i64) -> Wind
         used: used(minutes, resets.saturating_sub(hit.kind.length()), now),
         resets: Some(resets),
         reached: hit.reached && hit.resets > now,
+        cap: None,
     }
 }
 
@@ -179,7 +218,8 @@ mod tests {
             Window {
                 used: 10,
                 resets: Some(NOW + 2 * HOUR),
-                reached: false
+                reached: false,
+                ..Default::default()
             }
         );
         let ended = minutes(&[(6 * HOUR, 5)]);
@@ -203,7 +243,8 @@ mod tests {
             Window {
                 used: 20,
                 resets: Some(NOW + 2 * HOUR),
-                reached: true
+                reached: true,
+                cap: Some(20)
             }
         );
         let warned = hit(Kind::FiveHours, 60, 2 * HOUR, false);
@@ -231,7 +272,8 @@ mod tests {
             Window {
                 used: 15,
                 resets: None,
-                reached: false
+                reached: false,
+                ..Default::default()
             }
         );
         let refused = hit(Kind::Week, HOUR, 24 * HOUR, true);
@@ -241,7 +283,8 @@ mod tests {
             Window {
                 used: 15,
                 resets: Some(NOW + 24 * HOUR),
-                reached: true
+                reached: true,
+                cap: Some(15)
             }
         );
         assert_eq!(window.resets.unwrap() - WEEK, NOW - 6 * 24 * HOUR);
@@ -306,5 +349,43 @@ mod tests {
             assert_eq!(Kind::named(week), Some(Kind::Week));
         }
         assert_eq!(Kind::named("overage"), None);
+    }
+
+    #[test]
+    fn the_cap_is_what_the_window_held_when_the_account_was_last_refused() {
+        // Refused 3 h ago with 100 in a five hours that ran 4 h to 1 h back.
+        let spent = minutes(&[
+            (4 * HOUR, 9),
+            (3 * HOUR + 1, 60),
+            (3 * HOUR, 40),
+            (2 * HOUR, 7),
+        ]);
+        let old = hit(Kind::FiveHours, 3 * HOUR, 2 * HOUR - 1, true);
+        let warned = hit(Kind::FiveHours, 60, 4 * HOUR, false);
+        let found = limits(&spent, &[old, warned], NOW);
+        assert_eq!(found.five_hours.cap, Some(100), "a warning is no refusal");
+        assert_eq!(found.week.cap, None, "the week was never refused");
+        assert_eq!(limits(&spent, &[warned], NOW).five_hours.cap, None);
+        let nothing = hit(Kind::FiveHours, HOUR, HOUR, true);
+        assert_eq!(
+            limits(&BTreeMap::new(), &[nothing], NOW).five_hours.cap,
+            None
+        );
+    }
+
+    #[test]
+    fn a_share_is_known_only_with_a_cap_or_a_refusal() {
+        let window = |used, cap, reached| Window {
+            used,
+            cap,
+            reached,
+            resets: None,
+        };
+        assert_eq!(window(62, Some(100), false).percent(), Some(62));
+        assert_eq!(window(150, Some(100), false).percent(), Some(100));
+        assert_eq!(window(5, None, false).percent(), None);
+        assert_eq!(window(5, Some(0), false).percent(), None);
+        assert_eq!(window(5, None, true).percent(), Some(100));
+        assert_eq!(window(u64::MAX, Some(1), false).percent(), Some(100));
     }
 }

@@ -13,6 +13,7 @@ use super::app::App;
 use super::codeglance_weeks::Weeks;
 use super::deadlines::Deadlines;
 use super::limits;
+use super::recent_talks;
 use super::{
     InitArgs, codeglance, codeglance_newer, config, doctor, group, ide, init, login, outside,
     profile, remove, run as launch, show, update, upgrade,
@@ -29,6 +30,8 @@ use crate::core::talks::Talk;
 use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Seen};
 use crate::ui::{palette, screen, wizard};
 
+/// The session id a Claude gives the programs it starts.
+const THIS_SESSION: &str = "CLAUDE_CODE_SESSION_ID";
 const TICK: Duration = Duration::from_millis(250);
 /// How old the news of who is at work may be.
 const LOOK: Duration = Duration::from_secs(3);
@@ -40,6 +43,7 @@ pub fn run(app: &App) -> Result<()> {
     let (profiles, here) = look(app)?;
     let mut board = Dashboard::new(profiles.list, here, app.home());
     palette::current();
+    board.seen.this_session = std::env::var(THIS_SESSION).ok().filter(|id| !id.is_empty());
     board.seen.newer = upgrade::known(app);
     board.seen.codeglance_newest = codeglance_newer::known(app);
     let weeks = Weeks::start();
@@ -50,6 +54,7 @@ pub fn run(app: &App) -> Result<()> {
     let mut installed = upgrade::this_one();
     let mut deadlines = Deadlines::start();
     let mut limit_watch = limits::Watch::start();
+    let mut recent_watch = recent_talks::Watch::start();
     let mut terminal = ratatui::init();
     let watch = Watch {
         newer: &newer,
@@ -58,6 +63,7 @@ pub fn run(app: &App) -> Result<()> {
         installed: installed.as_mut(),
         deadlines: &mut deadlines,
         limits: &mut limit_watch,
+        recent: &mut recent_watch,
     };
     let result = session(app, &mut terminal, &mut board, watch);
     ratatui::restore();
@@ -82,6 +88,7 @@ struct Watch<'a> {
     installed: Option<&'a mut Installed>,
     deadlines: &'a mut Deadlines,
     limits: &'a mut limits::Watch,
+    recent: &'a mut recent_talks::Watch,
 }
 
 impl Watch<'_> {
@@ -107,6 +114,12 @@ impl Watch<'_> {
         }
         for (home, found) in self.limits.done() {
             seen.measure(home, found);
+        }
+        if self.recent.is_due() {
+            self.recent.ask(profiles);
+        }
+        for (home, talks) in self.recent.done() {
+            seen.remember(home, talks);
         }
     }
 }

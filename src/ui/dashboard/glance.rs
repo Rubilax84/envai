@@ -6,7 +6,7 @@ use ratatui::style::Stylize;
 use ratatui::text::Span;
 
 use super::Seen;
-use super::view::{moss, straw};
+use super::view::{label, moss, straw};
 use crate::core::codeglance::codex_trust;
 use crate::core::codeglance::week::Week;
 use crate::core::profile::Profile;
@@ -17,13 +17,13 @@ pub(super) fn code_map(seen: &Seen, profile: &Profile) -> Vec<Span<'static>> {
         seen.codeglance.installed,
         seen.codeglance.on.contains(&profile.home),
     ) {
-        (false, _) => "codeglance is not installed".dim(),
+        (false, _) => "codeglance is not installed".fg(label()),
         (true, true) => "codeglance, on".fg(moss()),
         (true, false) => Span::raw("codeglance, off"),
     };
     let waits = seen.codeglance.waiting.contains(&profile.home);
     let asked = waits.then(|| codex_trust::ASK.fg(straw()));
-    let week = seen.week(profile).map(|week| said(week).dim());
+    let week = seen.week(profile).map(|week| said(week).fg(label()));
     std::iter::once(state).chain(asked).chain(week).collect()
 }
 

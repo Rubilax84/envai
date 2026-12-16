@@ -9,7 +9,7 @@ use ratatui::text::{Line, Span};
 
 use super::panel::{Panel, bar};
 use super::picker::Picker;
-use super::view::{moss, straw, tail};
+use super::view::{label, moss, straw, tail};
 use crate::core::folders::Right;
 use crate::core::fsutil::tilde;
 use crate::core::text::printable;
@@ -42,7 +42,7 @@ fn heading(picker: &Picker, confined: bool) -> Vec<Line<'static>> {
     let below = match (confined, &picker.group) {
         (false, _) => " confine is off: all is open".fg(straw()),
         (true, None) => "".into(),
-        (true, Some(_)) => " A session in an edit folder may use them all".dim(),
+        (true, Some(_)) => " A session in an edit folder may use them all".fg(label()),
     };
     vec![
         Line::from(format!(" {edit} to edit, {read} to read")),
@@ -75,7 +75,7 @@ fn row(picker: &Picker, n: usize, around: &Around, width: usize) -> Line<'static
         true => name.bold(),
         false => name,
     };
-    Line::from(vec![bar, mark, name, note.dim(), here.fg(straw())])
+    Line::from(vec![bar, mark, name, note.fg(label()), here.fg(straw())])
 }
 
 /// What a folder has from one above stands in brackets.
@@ -88,8 +88,8 @@ fn mark(picker: &Picker, folder: &Path) -> Span<'static> {
         return format!("  {}   ", word(right)).fg(moss()).bold();
     }
     match picker.folders.inherited(folder) {
-        Some((right, _)) => format!(" ({})  ", word(right)).dim(),
-        None => "   -     ".dim(),
+        Some((right, _)) => format!(" ({})  ", word(right)).fg(label()),
+        None => "   -     ".fg(label()),
     }
 }
 

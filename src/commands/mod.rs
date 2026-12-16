@@ -21,6 +21,7 @@ mod profile;
 mod recall;
 mod recall_args;
 mod recall_tune;
+mod recent_talks;
 mod remote;
 mod remove;
 mod run;

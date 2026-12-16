@@ -13,6 +13,7 @@ use crate::core::limits::Limits;
 use crate::core::profile::Profile;
 use crate::core::release::Version;
 use crate::core::sessions::{Live, Session};
+use crate::core::talks::Talk;
 use crate::ui::ending::Ending;
 
 pub struct Seen {
@@ -36,6 +37,10 @@ pub struct Seen {
     pub missing: BTreeSet<AgentKind>,
     /// Each Claude profile's five hours and week, from its transcripts.
     pub limits: BTreeMap<PathBuf, Limits>,
+    /// Each Claude profile's newest conversations, running or not.
+    pub recent: BTreeMap<PathBuf, Vec<Talk>>,
+    /// The session this envai was started from, when a Claude started it.
+    pub this_session: Option<String>,
 }
 
 impl Seen {
@@ -53,6 +58,8 @@ impl Seen {
             weeks: BTreeMap::new(),
             missing: BTreeSet::new(),
             limits: BTreeMap::new(),
+            recent: BTreeMap::new(),
+            this_session: None,
         }
     }
 
@@ -77,6 +84,14 @@ impl Seen {
         match limits {
             Some(limits) => self.limits.insert(home, limits),
             None => self.limits.remove(&home),
+        };
+    }
+
+    /// A profile with no conversations kept has none to list.
+    pub fn remember(&mut self, home: PathBuf, talks: Vec<Talk>) {
+        match talks.is_empty() {
+            true => self.recent.remove(&home),
+            false => self.recent.insert(home, talks),
         };
     }
 

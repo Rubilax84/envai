@@ -9,12 +9,12 @@ use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Style, Stylize};
 use ratatui::text::Line;
-use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
+use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::next::Next;
 use super::panel::centred;
 use super::screen::Screen;
-use super::view::{clay, straw};
+use super::view::{clay, label, straw};
 use super::{Dashboard, Mode};
 use crate::core::fsutil::tilde;
 
@@ -69,7 +69,7 @@ impl Dashboard {
 impl Screen<'_> {
     pub(super) fn draw_board(&self, board: &Board, frame: &mut Frame, body: Rect) {
         let lines: Vec<Line<'static>> = match &board.said {
-            None => vec![Line::raw("Reading the board…").dim()],
+            None => vec![Line::raw("Reading the board…").fg(label())],
             Some(Err(why)) => vec![Line::raw(why.clone()).fg(clay())],
             Some(Ok(said)) => said.lines().map(styled).collect(),
         };
@@ -83,7 +83,7 @@ impl Screen<'_> {
         let inside = width.saturating_sub(AROUND);
         let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
         let area = centred(body, width, height.min(body.height));
-        frame.render_widget(Clear, area);
+        super::view::clear(frame, area);
         frame.render_widget(text.block(block), area);
     }
 }
@@ -96,7 +96,7 @@ fn styled(line: &str) -> Line<'static> {
     {
         line.bold()
     } else if line.to_string().starts_with(ORIENTATION) {
-        line.dim()
+        line.fg(label())
     } else {
         line
     }

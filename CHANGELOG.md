@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The main screen is redesigned (#8). A list on the left with a profile on two
+  lines: a dot (`●` when sessions run, `○` when none), its name in its own
+  colour and the share of its 5 h limit used (amber from 60%, red from 85%,
+  `—` where the agent gives no limit data), and its plan under it; the chosen
+  one has a lighter ground and a bar in its colour. On the right: the title
+  (name, plan, account, how long the login lasts), the limits as `━` gauges
+  with tokens and time to reset (`reset unknown` when not known), a table of
+  the profile's sessions (state dot and age, title, folder, app, `← this` on
+  the one envai was started from; sessions of one folder are told apart by
+  their titles), where the profile applies, codeglance this week and the
+  setup. The keys are one line in two groups, the profile's at the left and
+  envai's at the right, with a muted row of the less common ones under it.
+  Colours come from one palette (24-bit where `COLORTERM` says so, the
+  256-colour set otherwise; `NO_COLOR` still turns them off). Under 100
+  columns the details stand under the list.
+- The share of a limit is the tokens used in the window over the tokens the
+  window held when the account was last refused; envai says so on the screen
+  and shows `—` until it has seen a refusal. Limit records keep that figure.
+- A session older than 99 days is told `99+ d`; the dashboard reads the
+  titles of recent conversations on its background worker, never while drawing.
+
 ## 0.21.0
 
 ### Added

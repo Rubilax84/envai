@@ -35,3 +35,42 @@ fn both(big: u64, of_big: &str, small: u64, of_small: &str) -> String {
 fn amount(count: u64, unit: &str) -> String {
     format!("{count}{GLUE}{unit}")
 }
+
+/// One amount for a table: `now`, `5 min`, `4 h`, `2 d`.
+pub fn short(then: SystemTime, now: SystemTime) -> String {
+    let passed = now.duration_since(then).unwrap_or_default().as_secs();
+    match passed {
+        secs if secs < MINUTE => "now".into(),
+        secs if secs < HOUR => amount(secs / MINUTE, "min"),
+        secs if secs < DAY => amount(secs / HOUR, "h"),
+        secs if secs < OLDEST_DAYS * DAY => amount(secs / DAY, "d"),
+        _ => format!("{}+\u{a0}d", OLDEST_DAYS - 1),
+    }
+}
+
+/// A table's column holds two figures of days; past them it says so.
+const OLDEST_DAYS: u64 = 100;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_table_gets_one_amount_in_the_biggest_unit() {
+        let now = SystemTime::UNIX_EPOCH + Duration::from_secs(10 * DAY);
+        let ago = |secs| short(now - Duration::from_secs(secs), now);
+        assert_eq!(ago(0), "now");
+        assert_eq!(ago(59), "now");
+        assert_eq!(ago(60), "1\u{a0}min");
+        assert_eq!(ago(HOUR - 1), "59\u{a0}min");
+        assert_eq!(ago(4 * HOUR + 1800), "4\u{a0}h");
+        assert_eq!(ago(DAY), "1\u{a0}d");
+        assert_eq!(ago(99 * DAY + 5), "99\u{a0}d");
+        assert_eq!(ago(100 * DAY), "99+\u{a0}d", "the column holds two figures");
+        assert_eq!(
+            short(now + Duration::from_secs(5), now),
+            "now",
+            "a clock set back"
+        );
+    }
+}

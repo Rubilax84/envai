@@ -12,7 +12,7 @@ use super::next::{Facts, Next};
 use super::panel::{Panel, bar};
 use super::picker::Picker;
 use super::screen::Screen;
-use super::view::{straw, tail};
+use super::view::{label, straw, tail};
 use super::{Action, Field, Mode, Question};
 use crate::core::fsutil::tilde;
 use crate::core::groups::{self, Groups, checked_name};
@@ -143,7 +143,7 @@ impl Screen<'_> {
             let below = tail(&all.join(", "), width.saturating_sub(4));
             vec![
                 Line::from(vec![bar(), Span::raw("  "), shown]),
-                Line::from(vec![bar(), Span::raw("  "), below.dim()]),
+                Line::from(vec![bar(), Span::raw("  "), below.fg(label())]),
             ]
         });
     }

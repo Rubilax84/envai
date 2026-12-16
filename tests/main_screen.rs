@@ -1,0 +1,582 @@
+//! The main screen, layout A, drawn into a buffer at the widths and heights
+//! a terminal has, with four profiles and sessions that look alike.
+
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+use envai::core::agent::AgentKind;
+use envai::core::codeglance::week::Week;
+use envai::core::identity::{Identity, Login};
+use envai::core::limits::{Limits, Window};
+use envai::core::profile::{Kind, Link, Profile};
+use envai::core::registry::Record;
+use envai::core::sessions::Session;
+use envai::core::talks::Talk;
+use envai::ui::dashboard::colours::{Role, hue, role};
+use envai::ui::dashboard::{Dashboard, Glance, Here};
+use envai::ui::listing::{Reason, Starts};
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
+use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::KeyCode;
+
+const HOME: &str = "/Users/x";
+const NOW: u64 = 1_800_000_000;
+const HOUR: u64 = 3600;
+const SHOP: &str = "/Users/x/work/shop";
+/// Where `ENVAI_SCREEN_DIR` says the renders are kept for a person to read.
+const DUMP: &str = "ENVAI_SCREEN_DIR";
+
+fn now() -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::from_secs(NOW)
+}
+
+fn home(name: &str) -> PathBuf {
+    Path::new(HOME).join(format!(".{name}"))
+}
+
+fn profile(name: &str, agent: AgentKind, plan: Option<&str>, login: Login) -> Profile {
+    Profile {
+        agent,
+        name: name.into(),
+        kind: if name == "main" {
+            Kind::Usual
+        } else {
+            Kind::Found
+        },
+        home: home(name),
+        identity: Identity {
+            login,
+            email: Some(format!("{name}@example.com")),
+            plan: plan.map(str::to_owned),
+            company: None,
+        },
+        record: Some(Record::default()),
+        folders: Default::default(),
+        is_default: name == "main",
+    }
+}
+
+fn window(used: u64, cap: u64, resets_in: Option<u64>) -> Window {
+    Window {
+        used,
+        cap: Some(cap),
+        resets: resets_in.map(|secs| (NOW + secs) as i64),
+        reached: false,
+    }
+}
+
+fn limits(five: u8, week: u8) -> Limits {
+    Limits {
+        five_hours: window(u64::from(five) * 10_000, 1_000_000, Some(2 * HOUR + 600)),
+        week: window(u64::from(week) * 100_000, 10_000_000, None),
+    }
+}
+
+fn session(id: &str, folder: &str, ago: u64, from: Option<&'static str>) -> Session {
+    Session {
+        id: id.into(),
+        folder: PathBuf::from(folder),
+        since: (NOW - ago) * 1000,
+        status: None,
+        from,
+        version: None,
+        restarts_into: None,
+    }
+}
+
+fn talk(id: &str, title: &str, folder: &str, ago: u64) -> Talk {
+    Talk {
+        id: id.into(),
+        folder: PathBuf::from(folder),
+        title: title.into(),
+        when: now() - Duration::from_secs(ago),
+    }
+}
+
+/// Four profiles; `work` starts here, has three sessions in one folder, and
+/// is the one this envai was started from.
+fn board() -> Dashboard {
+    let mut work = profile("claude-work", AgentKind::Claude, Some("Team"), Login::Held);
+    work.name = "work".into();
+    work.folders = [(PathBuf::from(SHOP), Link::Told)].into();
+    let mut main = profile("claude", AgentKind::Claude, Some("Max 5x"), Login::Held);
+    main.name = "main".into();
+    main.kind = Kind::Usual;
+    main.is_default = true;
+    let codex = profile("codex", AgentKind::Codex, None, Login::Held);
+    let antigravity = profile("antigravity", AgentKind::Antigravity, None, Login::Held);
+    let here = Here {
+        dir: PathBuf::from(SHOP),
+        starts: vec![Starts {
+            profile: work.home.clone(),
+            reason: Reason::Told(PathBuf::from(SHOP)),
+        }],
+    };
+    let mut board = Dashboard::new(
+        vec![main.clone(), work.clone(), codex, antigravity],
+        here,
+        Path::new(HOME),
+    );
+    let seen = &mut board.seen;
+    seen.now = now();
+    seen.this_session = Some("w2".into());
+    seen.learn(
+        work.home.clone(),
+        Some(now() + Duration::from_secs(18 * 24 * HOUR + 12 * HOUR)),
+    );
+    seen.measure(main.home.clone(), Some(limits(65, 20)));
+    seen.measure(work.home.clone(), Some(limits(30, 90)));
+    seen.codeglance = Glance {
+        installed: true,
+        on: [work.home.clone(), main.home.clone()].into(),
+        ..Glance::default()
+    };
+    seen.count(
+        work.home.clone(),
+        Some(Week {
+            lookups: 412,
+            whole_file_reads: 9,
+        }),
+    );
+    seen.live.insert(
+        work.home.clone(),
+        vec![
+            session("w1", SHOP, 4 * HOUR, None),
+            session("w2", SHOP, 20 * 60, None),
+            session("w3", SHOP, 90, Some("VS Code")),
+        ],
+    );
+    seen.live.insert(
+        main.home.clone(),
+        vec![session("m1", "/Users/x/work/api", 2 * HOUR, None)],
+    );
+    seen.live.insert(
+        home("codex"),
+        vec![session("", "/Users/x/work/api", 600, None)],
+    );
+    seen.remember(
+        work.home.clone(),
+        vec![
+            talk("w3", "Add the storefront cart badge", SHOP, 20),
+            talk("w2", "Why does the invoice total round twice", SHOP, 300),
+            talk("w1", "Review the order board migration", SHOP, 4 * HOUR),
+            talk(
+                "w0",
+                "Translate the help pages",
+                "/Users/x/work/docs",
+                30 * HOUR,
+            ),
+            talk(
+                "wz",
+                "Plan the March release",
+                "/Users/x/work/a-very-long-folder-name/and/deeper",
+                3 * 24 * HOUR,
+            ),
+        ],
+    );
+    seen.remember(
+        main.home.clone(),
+        vec![talk("m1", "Tune the API cache", "/Users/x/work/api", 60)],
+    );
+    board.rows.selected = 1;
+    board
+}
+
+fn drawn(board: &Dashboard, width: u16, height: u16) -> Buffer {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal.draw(|frame| board.draw(frame)).unwrap();
+    terminal.backend().buffer().clone()
+}
+
+fn text_of(buffer: &Buffer) -> String {
+    let area = buffer.area;
+    (0..area.height)
+        .map(|y| {
+            let row: String = (0..area.width).map(|x| buffer[(x, y)].symbol()).collect();
+            row.trim_end().to_owned() + "\n"
+        })
+        .collect()
+}
+
+fn screen(board: &Dashboard, width: u16, height: u16) -> String {
+    text_of(&drawn(board, width, height))
+}
+
+/// The list's own column: what the first 30 columns say.
+const LIST: usize = 30;
+
+fn list_of(shown: &str) -> Vec<String> {
+    shown
+        .lines()
+        .map(|l| l.chars().take(LIST).collect::<String>())
+        .collect()
+}
+
+fn press(board: &mut Dashboard, code: KeyCode) {
+    board.press(code);
+}
+
+#[test]
+fn every_size_is_drawn_and_kept_for_reading() {
+    let dir = std::env::var_os(DUMP).map(PathBuf::from);
+    for (width, height) in [
+        (160, 40),
+        (120, 40),
+        (100, 40),
+        (80, 40),
+        (60, 40),
+        (160, 24),
+        (120, 24),
+        (100, 24),
+        (80, 24),
+        (60, 24),
+    ] {
+        let shown = screen(&board(), width, height);
+        assert_eq!(shown.lines().count(), usize::from(height));
+        assert!(
+            shown
+                .lines()
+                .all(|line| line.chars().count() <= usize::from(width))
+        );
+        if let Some(dir) = &dir {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join(format!("screen-{width}x{height}.txt")), &shown).unwrap();
+        }
+    }
+}
+
+#[test]
+fn the_header_names_the_folder_and_the_profile_that_starts_in_it() {
+    let shown = screen(&board(), 120, 30);
+    let header = shown.lines().nth(1).unwrap();
+    assert!(header.trim_start().starts_with("envai "), "{header}");
+    assert!(header.ends_with("~/work/shop uses work"), "{header}");
+}
+
+#[test]
+fn a_profile_takes_two_lines_its_name_with_its_limit_and_its_plan() {
+    let shown = screen(&board(), 120, 40);
+    let lines = list_of(&shown);
+    let at = |name: &str| lines.iter().skip(2).position(|l| l.contains(name)).unwrap() + 2;
+    assert!(lines[at("main")].contains("65%"), "{shown}");
+    assert!(lines[at("main") + 1].contains("Claude Max 5x"), "{shown}");
+    assert!(lines[at("work")].contains("30%") && lines[at("work") + 1].contains("Claude Team"));
+    assert!(
+        lines[at("codex")].trim_end().ends_with('—') && lines[at("codex") + 1].contains("Codex")
+    );
+    assert!(
+        lines[at("antigravity")].trim_end().ends_with('—'),
+        "no limit data: {shown}"
+    );
+    assert!(lines[at("antigravity") + 1].contains("Antigravity"));
+    assert!(!shown.contains("▶"), "the counters are gone");
+}
+
+#[test]
+fn a_dot_says_whether_sessions_run() {
+    let shown = screen(&board(), 120, 40);
+    let list = list_of(&shown);
+    let line = |name: &str| list.iter().find(|l| l.contains(name)).unwrap().to_owned();
+    assert!(line(" main").contains("● main"), "{shown}");
+    assert!(line(" codex").contains("● codex"));
+    assert!(
+        line(" antigravity").contains("○ antigravity"),
+        "none running: {shown}"
+    );
+}
+
+#[test]
+fn a_limit_is_amber_from_60_and_red_from_85_and_the_number_says_so_too() {
+    let level = |five: u8| {
+        let mut board = board();
+        let home = home("claude-work");
+        board.seen.measure(home, Some(limits(five, 0)));
+        let buffer = drawn(&board, 120, 40);
+        let shown = text_of(&buffer);
+        let row = list_of(&shown)
+            .into_iter()
+            .skip(2)
+            .find(|l| l.contains("work"))
+            .unwrap();
+        assert!(row.contains(&format!("{five}%")), "{row}");
+        let y = list_of(&shown)
+            .iter()
+            .skip(2)
+            .position(|l| l.contains("work"))
+            .unwrap()
+            + 2;
+        let x = row[..row.find(&format!("{five}%")).unwrap()]
+            .chars()
+            .count() as u16;
+        buffer[(x, y as u16)].fg
+    };
+    let (text, amber, red) = (role(Role::Text), role(Role::Amber), role(Role::Red));
+    assert_eq!(level(0), text);
+    assert_eq!(level(59), text);
+    assert_eq!(level(60), amber);
+    assert_eq!(level(84), amber);
+    assert_eq!(level(85), red);
+    assert_eq!(level(100), red);
+}
+
+#[test]
+fn no_limit_data_is_a_dash_in_the_muted_colour_and_an_empty_gauge() {
+    let mut board = board();
+    board.rows.selected = 3;
+    let buffer = drawn(&board, 120, 40);
+    let shown = text_of(&buffer);
+    assert!(shown.contains("no limit data for this agent"), "{shown}");
+    let list = list_of(&shown);
+    let list_dash = list.iter().find(|l| l.contains("antigravity")).unwrap();
+    assert!(list_dash.trim_end().ends_with('—'));
+    let x = list_dash.chars().position(|c| c == '—').unwrap() as u16;
+    let y = list.iter().position(|l| l.contains("antigravity")).unwrap() as u16;
+    assert_eq!(buffer[(x, y)].fg, role(Role::Label));
+}
+
+#[test]
+fn a_known_limit_without_a_share_says_why_and_a_refused_one_is_full() {
+    let mut board = board();
+    let mut unknown = limits(0, 0);
+    unknown.five_hours.cap = None;
+    unknown.week.cap = None;
+    board.seen.measure(home("claude-work"), Some(unknown));
+    let shown = screen(&board, 120, 40);
+    assert!(
+        shown.contains("no refusal seen yet, so the share is not known"),
+        "{shown}"
+    );
+    let mut refused = limits(0, 0);
+    refused.five_hours.reached = true;
+    refused.five_hours.cap = None;
+    board.seen.measure(home("claude-work"), Some(refused));
+    let shown = screen(&board, 120, 40);
+    assert!(
+        shown.contains("100%") && shown.contains("reached"),
+        "{shown}"
+    );
+}
+
+#[test]
+fn the_details_have_the_gauges_with_their_tokens_and_resets() {
+    let shown = screen(&board(), 120, 40);
+    let line = |part: &str| shown.lines().find(|l| l.contains(part)).unwrap().to_owned();
+    let five = line("5 h ");
+    assert!(
+        five.contains("━")
+            && five.contains("30%")
+            && five.contains("300k tokens")
+            && five.contains("resets in 2"),
+        "{five}"
+    );
+    let week = line("week ");
+    assert!(
+        week.contains("90%") && week.contains("9.0M tokens") && week.contains("reset unknown"),
+        "{week}"
+    );
+    assert!(shown.contains("limits"), "{shown}");
+}
+
+#[test]
+fn the_title_says_the_name_plan_account_and_how_long_the_login_lasts() {
+    let shown = screen(&board(), 140, 40);
+    let title = shown
+        .lines()
+        .find(|l| l.contains("work@example.com"))
+        .unwrap()
+        .to_owned();
+    assert!(
+        title.contains("Claude Team") && title.contains("login for 18"),
+        "{title}"
+    );
+    let mut soon = board();
+    soon.seen.learn(
+        home("claude-work"),
+        Some(now() + Duration::from_secs(3 * 24 * HOUR)),
+    );
+    assert!(screen(&soon, 140, 40).contains("login ends in 3"));
+    soon.seen
+        .learn(home("claude-work"), Some(now() - Duration::from_secs(HOUR)));
+    let shown = screen(&soon, 140, 40);
+    assert!(
+        shown.contains("login ended") && shown.contains("/login in Claude renews it"),
+        "{shown}"
+    );
+}
+
+#[test]
+fn sessions_of_one_folder_differ_by_title_and_the_current_one_is_marked() {
+    let shown = screen(&board(), 140, 40);
+    let rows: Vec<&str> = shown
+        .lines()
+        .filter(|l| l.contains("~/work/shop"))
+        .collect();
+    assert!(rows.len() >= 3, "{shown}");
+    for title in [
+        "Add the storefront cart badge",
+        "Why does the invoice total",
+        "Review the order board",
+    ] {
+        assert_eq!(
+            rows.iter().filter(|r| r.contains(title)).count(),
+            1,
+            "{title}\n{shown}"
+        );
+    }
+    let this: Vec<&&str> = rows.iter().filter(|r| r.contains("← this")).collect();
+    assert_eq!(this.len(), 1, "{shown}");
+    assert!(this[0].contains("Why does the invoice total"));
+    assert!(
+        rows.iter()
+            .any(|r| r.contains("● now") && r.contains("VS Code")),
+        "{shown}"
+    );
+    assert!(
+        rows.iter()
+            .any(|r| r.contains("● 4\u{a0}h") && r.contains("terminal")),
+        "{shown}"
+    );
+    let closed = shown
+        .lines()
+        .find(|l| l.contains("Translate the help pages"))
+        .unwrap();
+    assert!(
+        closed.contains("○ 1\u{a0}d") && closed.contains("~/work/docs"),
+        "{closed}"
+    );
+}
+
+#[test]
+fn a_session_that_is_not_this_one_has_no_mark_and_none_without_a_session_id() {
+    let mut board = board();
+    board.seen.this_session = None;
+    assert!(!screen(&board, 140, 40).contains("← this"));
+}
+
+#[test]
+fn an_agent_without_titles_still_lists_what_runs() {
+    let mut board = board();
+    board.rows.selected = 2;
+    let shown = screen(&board, 140, 40);
+    assert!(
+        shown.contains("untitled") && shown.contains("~/work/api"),
+        "{shown}"
+    );
+    board.rows.selected = 3;
+    assert!(screen(&board, 140, 40).contains("No conversations kept"));
+}
+
+#[test]
+fn the_footer_has_the_profiles_keys_at_the_left_and_the_global_ones_at_the_right() {
+    let shown = screen(&board(), 140, 40);
+    let line = shown.lines().find(|l| l.contains("enter open")).unwrap();
+    for key in [
+        "enter open",
+        "u stop using here",
+        "o own login",
+        "h history",
+        "r rename",
+        "a codeglance",
+    ] {
+        assert!(line.contains(key), "{key}: {line}");
+    }
+    let (left, right) = line.split_at(line.find("a codeglance").unwrap());
+    assert!(
+        right.contains("n new")
+            && right.contains("t board")
+            && right.trim_end().ends_with("q quit"),
+        "{line}"
+    );
+    assert!(!left.contains("q quit"));
+    let also = shown.lines().find(|l| l.contains("also")).unwrap();
+    assert!(
+        also.contains("l sign out") && also.contains("x remove") && also.contains("b base"),
+        "{also}"
+    );
+}
+
+#[test]
+fn a_narrow_footer_puts_the_global_keys_under_the_profiles() {
+    let shown = screen(&board(), 60, 40);
+    let lines: Vec<&str> = shown.lines().collect();
+    let at = lines.iter().position(|l| l.contains("enter open")).unwrap();
+    assert!(!lines[at].contains("q quit"), "{shown}");
+    assert!(
+        lines[at + 1..]
+            .iter()
+            .any(|l| l.contains("n new") && l.trim_end().ends_with("q quit")),
+        "{shown}"
+    );
+}
+
+#[test]
+fn the_selection_has_a_bar_in_the_profiles_colour_and_a_lighter_ground() {
+    let buffer = drawn(&board(), 120, 40);
+    let shown = text_of(&buffer);
+    let y = shown
+        .lines()
+        .position(|l| l.contains("● work") || l.contains("○ work"))
+        .unwrap() as u16;
+    let bar = &buffer[(0, y)];
+    assert_eq!(bar.symbol(), "▌");
+    assert_eq!(bar.fg, hue(1));
+    assert_eq!(buffer[(5, y)].bg, role(Role::Selected));
+    let main_y = shown.lines().position(|l| l.contains(" main")).unwrap() as u16;
+    assert_ne!(buffer[(0, main_y)].symbol(), "▌");
+    assert_ne!(buffer[(5, main_y)].bg, role(Role::Selected));
+    assert_eq!(buffer[(60, 10)].bg, role(Role::Ground));
+}
+
+#[test]
+fn under_100_columns_the_details_stand_under_the_list_and_still_read() {
+    let wide = screen(&board(), 100, 40);
+    let narrow = screen(&board(), 99, 40);
+    let col = |shown: &str, part: &str| {
+        let line = shown.lines().find(|l| l.contains(part)).unwrap();
+        line.chars().take_while(|_| true).position(|_| false);
+        line.find(part).unwrap()
+    };
+    assert!(col(&wide, "limits") > 20, "beside the list: {wide}");
+    assert!(col(&narrow, "limits") < 5, "under the list: {narrow}");
+    for width in [80, 60] {
+        let shown = screen(&board(), width, 40);
+        for part in [
+            "limits",
+            "sessions",
+            "Add the",
+            "← this",
+            "enter open",
+            "q quit",
+        ] {
+            assert!(shown.contains(part), "{part} at {width}\n{shown}");
+        }
+    }
+    let at = |width| screen(&board(), width, 40);
+    assert!(
+        at(90).contains("terminal") && at(90).contains("~/work/docs"),
+        "all columns"
+    );
+    let at_80 = at(80);
+    assert!(
+        !at_80.contains("terminal") && at_80.contains("~/work/docs"),
+        "app first: {at_80}"
+    );
+    assert!(at_80.contains("Add the storefront cart badge"), "{at_80}");
+    assert!(!at(70).contains("~/work/docs"), "then the folder");
+}
+
+#[test]
+fn what_does_not_fit_stays_a_page_key_away() {
+    let mut board = board();
+    let before = screen(&board, 100, 24);
+    assert!(before.contains("pgdn"), "{before}");
+    for _ in 0..4 {
+        press(&mut board, KeyCode::PageDown);
+    }
+    let after = screen(&board, 100, 24);
+    assert!(
+        after.contains("pgup back") && !after.contains("pgdn"),
+        "{after}"
+    );
+}

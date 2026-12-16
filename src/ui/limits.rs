@@ -30,10 +30,7 @@ fn window(
     now: SystemTime,
     unknown: impl Fn(&Window) -> String,
 ) -> String {
-    let resets = window.resets.map(|at| {
-        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(at.max(0).unsigned_abs());
-        format!("resets in {}", ago::since(now, at))
-    });
+    let resets = resets_in(window, now);
     match (window.reached, resets) {
         (true, Some(resets)) => format!("{name} reached, {resets}"),
         (true, None) => format!("{name} reached"),
@@ -42,8 +39,16 @@ fn window(
     }
 }
 
+/// `resets in 2 h`, where the window says when.
+pub fn resets_in(window: &Window, now: SystemTime) -> Option<String> {
+    window.resets.map(|at| {
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(at.max(0).unsigned_abs());
+        format!("resets in {}", ago::since(now, at))
+    })
+}
+
 /// `999`, `12k`, `1.2M` tokens.
-fn tokens(count: u64) -> String {
+pub fn tokens(count: u64) -> String {
     match count {
         0..1_000 => format!("{count} tokens"),
         1_000..1_000_000 => format!("{}k tokens", count / 1_000),
@@ -72,11 +77,13 @@ mod tests {
                 used: 1_250_000,
                 resets: at(2 * 3600 + 600),
                 reached: false,
+                ..Default::default()
             },
             week: Window {
                 used: 8_400_000,
                 resets: None,
                 reached: false,
+                ..Default::default()
             },
         };
         assert_eq!(
@@ -93,6 +100,7 @@ mod tests {
                 used: 5,
                 resets: at(86_400),
                 reached: true,
+                ..Default::default()
             },
         };
         assert_eq!(
@@ -103,6 +111,7 @@ mod tests {
             used: 0,
             resets: None,
             reached: true,
+            ..Default::default()
         };
         assert_eq!(
             window("5 h", &reached, now(), |_| "x".into()),

@@ -5,15 +5,16 @@
 
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
-use ratatui::layout::Rect;
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::layout::{Margin, Rect};
+use ratatui::style::Stylize;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
+use ratatui::widgets::{Paragraph, Wrap};
 
+use super::colours::{Role, role};
 use super::next::{Facts, Next};
 use super::offer::Offer;
 use super::screen::Screen;
-use super::view::straw;
+use super::view::label;
 use super::{Action, Mode};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
@@ -39,46 +40,58 @@ impl Screen<'_> {
 
     pub(super) fn absent_lines(&self, kind: AgentKind, selected: bool) -> Vec<Line<'static>> {
         let bar = match selected {
-            true => "▌".fg(straw()),
+            true => "▌".fg(role(Role::Bright)),
             false => Span::raw(" "),
         };
         let title = kind.agent().title();
         let name = match selected {
-            true => title.bold(),
-            false => title.dim(),
+            true => title.fg(role(Role::Bright)).bold(),
+            false => title.fg(label()),
         };
         let state = match self.seen.is_missing(kind) {
             true => "not installed",
             false => "installed, never started",
         };
         vec![
-            Line::from(vec![bar.clone(), " ○ ".dim(), name]),
-            Line::from(vec![bar, Span::raw("   "), state.dim()]),
+            Line::from(vec![bar.clone(), " ○ ".fg(label()), name]),
+            Line::from(vec![bar, Span::raw("   "), state.fg(label())]),
         ]
     }
 
     pub(super) fn draw_absent(&self, kind: AgentKind, frame: &mut Frame, area: Rect) {
         let agent = kind.agent();
         let title = agent.title();
-        let said = match self.seen.is_missing(kind) {
-            true => format!(
-                "{title} is not installed on {THIS_COMPUTER}. Enter shows the command that \
-                 installs it, and runs it only on your yes."
+        let (state, said) = match self.seen.is_missing(kind) {
+            true => (
+                "not installed",
+                vec![
+                    format!("{title} is not installed on {THIS_COMPUTER}."),
+                    "Enter shows the command that installs it, and runs it only on your yes."
+                        .to_owned(),
+                ],
             ),
-            false => format!(
-                "{title} is installed but was never started, so it has no profile yet. \
-                 Enter starts {} in {}; its profile is listed once it has run.",
-                agent.command(),
-                tilde(&self.rows.here.dir, self.home)
+            false => (
+                "installed, never started",
+                vec![
+                    format!(
+                        "{title} is installed but was never started, so it has no profile yet."
+                    ),
+                    format!(
+                        "Enter starts {} in {}; its profile is listed once it has run.",
+                        agent.command(),
+                        tilde(&self.rows.here.dir, self.home)
+                    ),
+                ],
             ),
         };
-        let block = Block::bordered()
-            .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(Color::Reset).dim())
-            .padding(Padding::horizontal(1))
-            .title(Line::from(format!(" {title} ")).bold());
-        let text = vec![Line::raw(""), Line::raw(said)];
+        let head = Line::from(vec![
+            title.fg(role(Role::Bright)).bold(),
+            Span::raw("  "),
+            state.fg(label()),
+        ]);
+        let mut text = vec![head, Line::raw("")];
+        text.extend(said.into_iter().map(Line::from));
         let text = Paragraph::new(text).wrap(Wrap { trim: false });
-        frame.render_widget(text.block(block), area);
+        frame.render_widget(text, area.inner(Margin::new(2, 1)));
     }
 }
