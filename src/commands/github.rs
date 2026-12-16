@@ -6,7 +6,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
-use crate::core::fsutil::private_dir;
+use crate::core::fsutil::{private_dir, tilde};
 use crate::core::github::{self, CONFIG_DIR_VAR, Login};
 use crate::core::nest::Nest;
 use crate::ui::theme;
@@ -15,6 +15,13 @@ pub fn run(app: &App, nest: &Nest, sign_out: bool) -> Result<()> {
     let name = app.name(nest)?;
     if sign_out {
         return forget(nest, &name);
+    }
+    if let Some(dir) = app.record(nest)?.config.gh_config {
+        bail!(
+            "{name} sends gh to {} in its folders (gh-config). Use one of the two: \
+             envai config --profile {name} gh-config none first",
+            tilde(&dir, app.home())
+        )
     }
     let dir = github::dir(nest);
     private_dir(&dir)?;

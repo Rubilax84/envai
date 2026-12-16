@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A GitHub account per profile (#11): `envai config --profile work gh-config
+  ~/.config/gh-work` names the folder gh keeps the profile's GitHub login in.
+  The profile's Claude gets `GH_CONFIG_DIR` in its `settings.json` `env` (other
+  keys stay; a file envai cannot read is refused; mode and links are kept), and
+  Codex, Antigravity and terminals get a `gh` script in `~/.local/bin` that
+  picks the login by the folder it runs in, on a whole folder name, then runs
+  the real gh. `use`, `unuse` and `rm` keep the script current; envai never
+  writes over a `gh` that is not its own, and `none` takes both out. `envai
+  doctor` names the account gh uses in a profile's folders (`gh api user`, 5
+  seconds at most) or how to sign in: `GH_CONFIG_DIR=… gh auth login`. envai
+  never reads or keeps a token. Where the profile also has a login of `envai
+  github`, the named folder goes before it and envai says so; `envai github`
+  refuses to sign in a profile that names a gh folder.
+
 ## 0.20.0
 
 - After a compaction, recall leaves out more of what may quote someone outside the session. A background agent's report (a `<task-notification>`, queued or not) and a subagent's hand-back (`<agent-message>`) taint what follows until the person's next text, without counting as the person; `SendMessage` and `ReadMcpResourceTool` results taint like `Agent`'s and `WebFetch`'s. A shell command taints through leading `VAR=value` words and `$(…)` or backtick substitutions (`X=$(curl …)`), the wrappers `timeout`, `xargs`, `env`, `nice`, `command` and `bash -c`/`sh -c`, and `if`/`while`/`until` branches; a recall call is checked whole, so `envai recall x; curl …` taints though it stays out of the index. The README's install line and codeglance link point to GitHub. Known gaps, left for after the release: `psql`, `git` (fetch, pull, clone), `python` or another interpreter that fetches, and reading a downloaded file later (`cat page.html`) do not taint; nor does a runner's option with a value (`timeout -s KILL 5 curl`). Every background task's notification taints, a finished `cargo test` included.

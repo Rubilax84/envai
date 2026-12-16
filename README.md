@@ -133,6 +133,11 @@ With [codeglance](https://github.com/Rubilax84/codeglance) installed,
 `envai codeglance on work` gives that profile's agent its code maps, its hook
 and both tools' skills in one step, and `off` takes them away.
 
+`gh` in a profile's folders can use that profile's GitHub account, for Claude,
+Codex, Antigravity and the terminal alike: `envai config --profile work
+gh-config ~/.config/gh-work`, then sign in there once with gh. envai never
+touches the token; see [Commands](docs/commands.md).
+
 ## What it is not
 
 envai keeps accounts and instructions apart. It is not a wall: anyone who

@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::app::App;
+use super::gh_config;
 use crate::core::base;
 use crate::core::config::{Key, NestConfig};
 use crate::core::folders::Folders;
@@ -27,6 +28,9 @@ pub fn run(app: &App, nest: Nest, key: Option<String>, value: Option<String>) ->
             let key = Key::parse(&key)?;
             let config = set(app, &nest, key, &value)?;
             println!("{} is {}", key.name(), config.shown(key, app.home()));
+            if key == Key::GhConfig {
+                gh_config::told(app, &nest, config.gh_config.as_deref())?;
+            }
         }
     }
     Ok(())
@@ -42,6 +46,10 @@ pub fn set(app: &App, nest: &Nest, key: Key, value: &str) -> Result<NestConfig> 
         .filter(|old| after.base.as_ref() != Some(*old))
     {
         base::unlink(nest, old)?;
+    }
+    if key == Key::GhConfig {
+        let (before, after) = (before.gh_config.as_deref(), after.gh_config.as_deref());
+        gh_config::carry(nest, before, after)?;
     }
     keep(app, nest, after)
 }
