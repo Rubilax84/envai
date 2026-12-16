@@ -45,7 +45,7 @@ folders](docs/dashboard.gif)
 ## Install
 
 ```
-curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh | sh
 ```
 
 It puts one program for Apple silicon and Intel Macs, or a static one for Linux
@@ -53,7 +53,7 @@ on x86-64 or ARM64, into `~/.local/bin`, after checking its SHA-256. It needs no
 folder or the version:
 
 ```
-curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
+curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh |
   ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.19.0 sh
 ```
 
@@ -125,7 +125,7 @@ Codex and Antigravity get profiles the same way: `envai add team --agent
 codex`, then `envai use` in a folder, and `codex` there is the team's. See
 [Codex, Antigravity and the skill for agents](docs/agents.md).
 
-With [codeglance](https://gitlab.com/dryaglin.andrei/codeglance) installed,
+With [codeglance](https://github.com/Rubilax84/codeglance) installed,
 `envai codeglance on work` gives that profile's agent its code maps, its hook
 and both tools' skills in one step, and `off` takes them away.
 
