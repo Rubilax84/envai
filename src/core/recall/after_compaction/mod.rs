@@ -15,7 +15,7 @@
 //! wrapper it cannot leave, 2 KB at most (`block`). Each judged entry's
 //! numbers go to a local log (`knee_log`). A session that never compacted
 //! costs one missing file a prompt; a later prompt that takes longer than
-//! [`PROMPT_BUDGET`] gives nothing.
+//! [`PROMPT_BUDGET`] gives nothing, and marks nothing shown.
 
 mod block;
 mod choose;
@@ -66,6 +66,9 @@ pub struct Prompt {
     pub text: String,
     /// The session's folder, for files named relative to it.
     pub cwd: Option<PathBuf>,
+    /// The person's home: a file named outside it and the session's folder
+    /// is not looked at.
+    pub home: Option<PathBuf>,
 }
 
 /// Whether the session's compaction left a pool to search: one file looked for.
@@ -73,15 +76,17 @@ pub fn compacted(cache_dir: &Path, session: &str) -> bool {
     SessionDir::at(cache_dir, session).is_some_and(|dir| Seen::load(&dir).is_some())
 }
 
-/// The first prompt after a confirmed compaction: builds the pool from the
-/// transcript's `entries` (`tainted` the assistant numbers left out) and
-/// puts back what the `summary` and the prompt match.
-pub fn first(
-    prompt: &Prompt,
-    entries: &[Entry],
-    tainted: &[usize],
-    summary: &str,
-) -> Option<String> {
+/// A compaction's pool, written: what the first prompt after it searches.
+pub struct Built {
+    dir: SessionDir,
+    seen: Seen,
+    pool: Pool,
+}
+
+/// The pool of a confirmed compaction from the transcript's `entries`
+/// (`tainted` the assistant numbers left out), written with its state;
+/// none when it could not be written.
+pub fn build(prompt: &Prompt, entries: &[Entry], tainted: &[usize]) -> Option<Built> {
     let dir = SessionDir::at(&prompt.cache_dir, &prompt.session)?;
     if !dir.renew() {
         return None;
@@ -91,7 +96,7 @@ pub fn first(
         .duration_since(UNIX_EPOCH)
         .ok()?
         .as_nanos();
-    let mut seen = Seen::new(entries.len(), built);
+    let seen = Seen::new(entries.len(), built);
     if !Pool::save(&dir, seen.stamp(), &cached, &texts) || !seen.save(&dir) {
         return None;
     }
@@ -99,29 +104,63 @@ pub fn first(
         eligible: texts.iter().map(Option::is_some).collect(),
         entries: cached,
     };
-    let bags: Vec<&Bag> = pool.entries.iter().map(|entry| &entry.bag).collect();
-    let mut picked = summary::closest(summary, &bags, &pool.eligible);
-    let (terms, by_prompt) = search(prompt, &pool, &seen);
-    for index in by_prompt {
-        if !picked.contains(&index) {
-            picked.push(index);
+    Some(Built { dir, seen, pool })
+}
+
+impl Built {
+    /// The first prompt after the compaction: what the `summary` and the
+    /// prompt match.
+    pub fn first(self, prompt: &Prompt, summary: &str) -> Option<String> {
+        let bags: Vec<&Bag> = self.pool.entries.iter().map(|entry| &entry.bag).collect();
+        let mut picked = summary::closest(summary, &bags, &self.pool.eligible);
+        let (terms, by_prompt) = search(prompt, &self.pool, &self.seen);
+        for index in by_prompt {
+            if !picked.contains(&index) {
+                picked.push(index);
+            }
         }
+        let answer = answer(
+            prompt,
+            self.dir,
+            &self.pool.entries,
+            self.seen,
+            &picked,
+            &terms,
+        )?;
+        Some(answer.used())
     }
-    answer(prompt, &dir, &pool.entries, &mut seen, &picked, &terms)
 }
 
 /// Any later prompt, within [`PROMPT_BUDGET`]; nothing when the session
-/// never compacted or the prompt is not worth a search.
+/// never compacted or the prompt is not worth a search. A search given up
+/// on saves nothing: only the answer used marks its entries shown.
 pub fn later(prompt: Prompt) -> Option<String> {
-    within(PROMPT_BUDGET, move || later_now(&prompt)).flatten()
+    let answer = within(PROMPT_BUDGET, move || later_now(&prompt)).flatten()?;
+    Some(answer.used())
 }
 
-fn later_now(prompt: &Prompt) -> Option<String> {
+fn later_now(prompt: &Prompt) -> Option<Answer> {
     let dir = SessionDir::at(&prompt.cache_dir, &prompt.session)?;
-    let mut seen = Seen::load(&dir)?;
+    let seen = Seen::load(&dir)?;
     let pool = Pool::load(&dir, seen.stamp())?;
     let (terms, picked) = search(prompt, &pool, &seen);
-    answer(prompt, &dir, &pool.entries, &mut seen, &picked, &terms)
+    answer(prompt, dir, &pool.entries, seen, &picked, &terms)
+}
+
+/// A block and the state that marks its entries shown, kept apart until
+/// the block is used.
+struct Answer {
+    text: String,
+    seen: Seen,
+    dir: SessionDir,
+}
+
+impl Answer {
+    /// The block, its entries now marked shown.
+    fn used(self) -> String {
+        self.seen.save(&self.dir);
+        self.text
+    }
 }
 
 /// The prompt's terms and the pool indices it puts back, judged and logged.
@@ -165,22 +204,23 @@ fn search(prompt: &Prompt, pool: &Pool, seen: &Seen) -> (Vec<Term>, Vec<usize>) 
     (query, picked)
 }
 
-/// The block of the `picked` pool indices, those kept as shown.
+/// The block of the `picked` pool indices, and the state with those it
+/// holds marked shown; nothing is saved here.
 fn answer(
     prompt: &Prompt,
-    dir: &SessionDir,
+    dir: SessionDir,
     pool: &[CachedEntry],
-    seen: &mut Seen,
+    mut seen: Seen,
     picked: &[usize],
     terms: &[Term],
-) -> Option<String> {
+) -> Option<Answer> {
     if picked.is_empty() {
         return None;
     }
-    let mut outdated = Outdated::new(prompt.cwd.as_deref());
+    let mut outdated = Outdated::new(prompt.cwd.as_deref(), prompt.home.as_deref());
     let (numbers, items): (Vec<usize>, Vec<Item>) = picked
         .iter()
-        .zip(Pool::texts(dir, picked))
+        .zip(Pool::texts(&dir, picked))
         .filter_map(|(&index, text)| {
             let entry = &pool[index];
             let excerpt = snippet_of(&text?, terms, EXCERPT_CHARS);
@@ -197,8 +237,7 @@ fn answer(
         .unzip();
     let (text, held) = block(&items)?;
     seen.add(numbers.into_iter().take(held));
-    seen.save(dir);
-    Some(text)
+    Some(Answer { text, seen, dir })
 }
 
 #[cfg(test)]

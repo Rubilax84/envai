@@ -8,8 +8,8 @@
 //! - `UserPromptSubmit`: on every prompt after a compaction, puts back the
 //!   pre-compaction entries of the session's main transcript its words match
 //!   (`after_compaction`). The transcript is read whole only on the first
-//!   prompt, while a summary waits, once per compaction; a failed read keeps
-//!   it waiting.
+//!   prompt, while a summary waits, once per compaction; a failed read, or
+//!   a pool that could not be written, keeps it waiting.
 //! - `SubagentStart`: gives the subagent the past entries closest to its task
 //!   (`subagent_start`).
 
@@ -145,7 +145,8 @@ fn keep_summary(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) {
 /// transcript confirms builds the pool and takes the kept summary; every
 /// prompt after it is searched in that pool (`after_compaction`). A
 /// summary whose compaction the transcript does not show (a subagent's)
-/// is dropped; one whose transcript cannot be read waits for the next prompt.
+/// is dropped; one whose transcript cannot be read, or whose pool cannot be
+/// written, waits for the next prompt.
 fn put_back(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Option<String> {
     if event[AGENT_ID].is_string() {
         return None;
@@ -169,13 +170,15 @@ fn put_back(event: &Value, claude_profiles: &[PathBuf], cache_dir: &Path) -> Opt
         cache_dir: cache_dir.to_path_buf(),
         text: event["prompt"].as_str().unwrap_or_default().to_owned(),
         cwd: event["cwd"].as_str().map(PathBuf::from),
+        home: std::env::var_os("HOME").map(PathBuf::from),
     };
     if let Some(summary) = summary {
         let kept = handoff.kept_at()?.checked_sub(OWN_COMPACTION_SLACK)?;
         if own_compaction::since(&path, kept)? {
             let (entries, tainted) = transcript::read_with_taint(&path).ok()?;
+            let built = after_compaction::build(&prompt, &entries, &tainted)?;
             handoff.clear();
-            return after_compaction::first(&prompt, &entries, &tainted, &summary);
+            return built.first(&prompt, &summary);
         }
         handoff.clear();
     }
@@ -263,6 +266,52 @@ mod tests {
         );
 
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let reply = answer(&prompt, &profiles, cache.path(), &none).unwrap();
+        let context = reply["hookSpecificOutput"]["additionalContext"].as_str();
+        assert!(context.unwrap().contains("deploy_port_7419"), "{reply}");
+        assert!(!waiting.path().exists(), "a used summary is cleared");
+        assert!(answer(&prompt, &profiles, cache.path(), &none).is_none());
+    }
+
+    /// A pool folder that cannot be made keeps the summary waiting; the
+    /// first prompt that writes the pool takes it.
+    #[test]
+    fn the_summary_waits_until_the_pool_is_written() {
+        let profile = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let folder = profile
+            .path()
+            .join(talks::KEPT_IN)
+            .join("-Users-someone-app");
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("9c9c9c9c.jsonl");
+        let line = json!({"type": "user", "timestamp": "2026-12-03T10:00:00Z",
+            "message": {"role": "user", "content": "deploy_port_7419 notes"}});
+        let now = format!(
+            "{}Z",
+            crate::core::utc::written(std::time::SystemTime::now())
+        );
+        let boundary = json!({"type": "system", "subtype": "compact_boundary", "timestamp": now});
+        fs::write(&path, format!("{line}\n{boundary}\n")).unwrap();
+        let profiles = [profile.path().to_path_buf()];
+        let event = |name: &str| {
+            json!({"hook_event_name": name, "session_id": "9c9c9c9c",
+                "transcript_path": path, "compact_summary": "1. Work:\n deploy_port_7419"})
+        };
+        let none = |_: &Path| Vec::new();
+        answer(&event(POST_COMPACT), &profiles, cache.path(), &none);
+        let waiting = SummaryHandoff::at(cache.path(), "9c9c9c9c").unwrap();
+        let blocked = cache.path().join(after_compaction::store::DIR_NAME);
+        fs::write(&blocked, "a file where the pool folder goes").unwrap();
+
+        let prompt = event(USER_PROMPT_SUBMIT);
+        assert!(answer(&prompt, &profiles, cache.path(), &none).is_none());
+        assert!(
+            waiting.path().exists(),
+            "an unwritten pool keeps the summary"
+        );
+
+        fs::remove_file(&blocked).unwrap();
         let reply = answer(&prompt, &profiles, cache.path(), &none).unwrap();
         let context = reply["hookSpecificOutput"]["additionalContext"].as_str();
         assert!(context.unwrap().contains("deploy_port_7419"), "{reply}");
