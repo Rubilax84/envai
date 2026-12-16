@@ -165,7 +165,26 @@ pub trait Installable: Sync {
     fn getting(&self) -> Getting;
 }
 
-pub trait Agent: Home + Account + McpHost + Installable {}
+/// How an agent is told, in a file of its profile, to run every tool of an
+/// MCP server without asking the person each time. Each takes the file's
+/// text and gives it back changed, so that the rest of it stays as written.
+pub trait ToolApproval: Sync {
+    /// The file, relative to the profile's home.
+    fn approval_file(&self) -> &'static str;
+    /// Whether the agent can only approve tools one by one, by name.
+    fn needs_tool_names(&self) -> bool {
+        false
+    }
+    /// The text with the server's tools approved (`tools` named where
+    /// `needs_tool_names`); unchanged where they already are.
+    fn approved(&self, text: &str, server: &str, tools: &[String]) -> Result<String>;
+    /// The text without what approves the server's tools, and nothing else
+    /// of it; what that leaves empty goes too.
+    fn unapproved(&self, text: &str, server: &str) -> Result<String>;
+    fn is_approved(&self, text: &str, server: &str, tools: &[String]) -> bool;
+}
+
+pub trait Agent: Home + Account + McpHost + Installable + ToolApproval {}
 
 /// An agent envai only starts: signing in and out is the agent's own, and
 /// envai asks it rather than knowing how.
@@ -203,4 +222,4 @@ pub trait SignsIn: Outside {
     fn sign_out(&self, profile: &Path, home: &Path) -> Result<()>;
 }
 
-impl<T: Home + Account + McpHost + Installable> Agent for T {}
+impl<T: Home + Account + McpHost + Installable + ToolApproval> Agent for T {}

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- codeglance's tools no longer ask in any agent: `envai codeglance on` approves
+  them where the agent keeps its rules, and `off` takes only those out. Claude
+  gets the rule `mcp__codeglance` in `permissions.allow`; Antigravity one
+  `mcp(codeglance/<tool>)` rule per tool, named by `codeglance agy-allow
+  --board` (an older codeglance without it leaves Antigravity asking, and
+  envai says so); Codex gets `default_tools_approval_mode = "approve"` in the
+  `[mcp_servers.codeglance]` table of `config.toml`, a single line written
+  as text and read back as TOML before it is saved. Everything else in those
+  files stays as written. The approvals are kept current when a profile's
+  agent starts through envai and after codeglance is upgraded from the dashboard, so a tool a
+  newer codeglance adds is approved too; the list calls a profile whose tools
+  still ask "written by an older envai".
+
 ## 0.21.0
 
 ### Added

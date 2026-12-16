@@ -39,6 +39,7 @@ pub const ENVAI_SKILL: &str = include_str!("../../skills/envai/SKILL.md");
 pub const FAKE_CODEGLANCE: &str = r#"#!/bin/sh
 case "$*" in
   "skill") printf -- '---\nname: codeglance\ndescription: the fake'"'"'s\n---\n# fake\n' ;;
+  "agy-allow --board --server codeglance") printf '["mcp(codeglance/board)","mcp(codeglance/claim)","mcp(codeglance/find_symbol)"]\n' ;;
   "board --as envai") if [ -d .git ]; then printf 'You are envai on this board.\nNothing new on the board.\n'; else echo "codeglance: not in a repository" >&2; exit 1; fi ;;
 esac
 "#;

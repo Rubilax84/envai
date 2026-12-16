@@ -66,7 +66,10 @@ fn a_claude_profile_gets_both_skills_and_loses_them_leaving_its_folder_as_it_was
     cli.installed();
     cli.world.write(".claude/skills/mine/SKILL.md", "mine");
     let on = cli.said(&["on", "main"]);
-    assert_eq!(on, "codeglance is on for main: from its next start");
+    assert_eq!(
+        on,
+        "codeglance is on for main: from its next start, and its tools no longer ask"
+    );
     cli.has_both(".claude/skills");
     assert_eq!(cli.file(".claude/skills/mine/SKILL.md"), "mine");
     let inode = |path: &str| fs::metadata(cli.at(path)).unwrap().ino();
@@ -78,7 +81,7 @@ fn a_claude_profile_gets_both_skills_and_loses_them_leaving_its_folder_as_it_was
         "the same text is not written again"
     );
     let off = cli.said(&["off", "main"]);
-    assert_eq!(off, "codeglance is off for main");
+    assert_eq!(off, "codeglance is off for main, and its tools ask again");
     cli.has_neither(".claude/skills");
     assert_eq!(cli.file(".claude/skills/mine/SKILL.md"), "mine");
     let again = cli.said(&["off", "main"]);

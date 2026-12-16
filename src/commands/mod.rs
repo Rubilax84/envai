@@ -1,6 +1,7 @@
 mod app;
 mod ask;
 mod codeglance;
+mod codeglance_approval;
 mod codeglance_newer;
 mod codeglance_weeks;
 mod complete;

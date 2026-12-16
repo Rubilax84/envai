@@ -3,6 +3,7 @@
 //! the agents working in one folder share. envai finds it, tells a profile's
 //! agent to start it as an MCP server, and for Claude adds its hook too.
 
+pub mod approval;
 pub mod checkup;
 pub mod codex_trust;
 pub mod crates;
