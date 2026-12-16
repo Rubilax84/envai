@@ -138,9 +138,12 @@ and said so. The file may be one other agents share, such as a `CLAUDE.md`
 linked from another profile, or `~/.gemini/GEMINI.md`, which Gemini CLI
 reads too. Entries an older envai wrote are brought up to
 date when the profile's Claude next starts. A `settings.json` envai cannot
-read, or one that changed while envai was writing it, is left as it is; its
-permissions and a link to it stay. `off` takes all of it out and leaves the
-rest as it was. `t` in the dashboard shows the board of the folder
+read, a link to a file that is not there, or one that changed while envai
+was writing it, is left as it is; its permissions and a link to it stay.
+`on` checks that the hook can be written before the agent is told to add
+the server, so a settings file it cannot use leaves codeglance wholly off.
+`off` takes all of it out and leaves the rest as it was, the hook groups and
+events you left empty included. `t` in the dashboard shows the board of the folder
 you are in.
 
 The details of a Claude profile whose agent has codeglance say what it looked
@@ -386,7 +389,9 @@ How a prompt after a compaction is answered (#2):
   again; an asked `envai recall` still finds it.
   Blockquotes and fenced blocks longer than 8 lines are taken out of each
   text before it is matched or shown. That prompt gets the entries closest
-  to the compaction summary's last sections and to its own words.
+  to the compaction summary's last sections and to its own words. The
+  summary is kept until the pool is written: a transcript that cannot be
+  read or a pool folder that cannot be made leaves it for the next prompt.
 - Every later prompt is searched in that pool, by BM25 only, and gets
   nothing when it holds fewer than 3 content words (stop words and
   confirmations such as "ok", "go ahead", "давай" do not count). A prompt
@@ -402,11 +407,14 @@ How a prompt after a compaction is answered (#2):
 - Each entry is shown under its `--show` address with how many entries
   before the compaction it was written, and "possibly outdated: <file>
   changed since" when a file it names (relative to the session's folder)
-  was modified after it. The whole block is at most 2 KB, inside a
+  was modified after it. Only files inside the session's folder or your
+  home, named without `..`, are looked at, so a path on a network or a
+  gone mount never holds the reply up. The whole block is at most 2 KB, inside a
   `<recalled-before-compaction>` wrapper no excerpt can close or reopen; an
   entry with no room left is its address line alone.
 - A session that never compacted costs one missing file a prompt; a later
-  prompt whose search takes longer than 80 ms gets nothing. The pool and
+  prompt whose search takes longer than 80 ms gets nothing, and nothing
+  is marked put back for it. The pool and
   what was put back live in the recall cache's `after-compaction/<session>/`
   (owner-only, emptied on the next compaction, deleted a week after the
   session's last use and whenever the mask changes).
