@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `envai recall --show` no longer panics on a tab-separated table with an
+  empty cell: the blank skip stops at the cell's own end, not the next cell.
+
 ## 0.22.1
 
 ### Fixed

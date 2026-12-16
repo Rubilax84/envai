@@ -103,7 +103,8 @@ pub(super) fn mask_cells(
     let mut out = String::with_capacity(line.len());
     let mut written = 0;
     for (column, (start, end)) in cells.enumerate() {
-        let start = skip_blanks(line.as_bytes(), start);
+        // Bounded by `end`, so blanks skipped never run into the next cell.
+        let start = skip_blanks(&line.as_bytes()[..end], start);
         let value = line[start..end].trim_end();
         let end = start + value.len();
         let readable = holds_mask(value) || judge(line, start, end, "") != Rest::Value;
