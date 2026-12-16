@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.24.0
+
+### Added
+
+- `envai limits [--agent NAME] [--json]`, and **L** on the dashboard: local
+  usage of every profile side by side, Codex and Antigravity included. It
+  reads only Codex's numeric counters, from the end of its newest rollouts.
+- `envai memory [query]`: likely decisions and their reasons from this
+  account's sessions, each with the address `envai recall --show` prints.
+  Masked like recall; nothing is stored.
+- `envai conflicts [paths...]`: Codeglance claims on the given paths, with
+  advice to take a worktree for independent edits. The dashboard's board
+  panel and `envai handoff` show the same.
+- `envai init` guides the setup of a folder; `--preview` shows it without
+  writing anything, `--profile NAME` reuses a profile.
+- [Working with several agents](docs/agent-workflows.md), with how to add an
+  agent adapter.
+
 ## 0.23.0
 
 ### Added
