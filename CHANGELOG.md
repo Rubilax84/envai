@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.24.1
 
 ### Fixed
 
@@ -11,7 +11,8 @@
 - The worktree advice names the repository's own folder
   (`../<repository>-parallel`), not `../envai-parallel`.
 - A claim note holding an ellipsis no longer marks the board as truncated;
-  only Codeglance's own cut lines do.
+  only Codeglance's own cuts of an active claim or of the whole answer do,
+  not a cut line of the board's history.
 - Paths are read from the folder they are typed in, links are followed and
   claims are matched by whole path components, so `b.rs` typed in `sub/`
   finds a claim on `sub/b.rs`.
