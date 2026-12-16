@@ -293,6 +293,41 @@ fn a_linked_settings_file_is_written_where_it_points() {
 }
 
 #[test]
+fn settings_envai_cannot_write_leave_codeglance_wholly_off() {
+    let cli = Cli::new();
+    cli.installed();
+    let settings = cli.world.home.join(".claude/settings.json");
+    for broken in [r#"{"hooks": []}"#, r#"{"hooks": "#] {
+        fs::write(&settings, broken).unwrap();
+        let said = cli.fails(&["on", "main"]);
+        assert!(said.contains("settings.json"), "{said}");
+        assert!(cli.calls(&cli.world.home).is_empty(), "no server added");
+        assert_eq!(fs::read_to_string(&settings).unwrap(), broken);
+    }
+    fs::remove_file(&settings).unwrap();
+    std::os::unix::fs::symlink(cli.world.home.join("gone.json"), &settings).unwrap();
+    let said = cli.fails(&["on", "main"]);
+    assert!(said.contains("links to a file that is not there"), "{said}");
+    assert!(cli.calls(&cli.world.home).is_empty(), "no server added");
+    assert!(
+        settings
+            .symlink_metadata()
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    let off = cli.ok(&["off", "main"]);
+    assert!(off.contains("codeglance is off for main"), "{off}");
+    assert!(
+        settings
+            .symlink_metadata()
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+}
+
+#[test]
 fn a_confined_claude_is_allowed_the_server_while_it_has_it() {
     let cli = Cli::new();
     cli.installed();

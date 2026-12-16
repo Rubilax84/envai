@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use crate::core::agent::AgentKind;
 use crate::core::antigravity::GLOBAL_RULES;
-use crate::core::fsutil::rewrite;
+use crate::core::fsutil::{is_dangling, rewrite};
 use crate::core::marked::{Markers, Unpaired};
 
 pub const MARKERS: Markers = Markers {
@@ -124,9 +124,4 @@ fn edit(file: &Path, how: impl FnOnce(&str) -> Result<String, Unpaired>) -> Done
         Ok(_) => done,
         Err(error) => Done::Failed(format!("{error:#}")),
     }
-}
-
-/// A link whose file is not there: writing would put a file in its place.
-fn is_dangling(file: &Path) -> bool {
-    file.is_symlink() && fs::canonicalize(file).is_err()
 }

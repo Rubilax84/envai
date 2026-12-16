@@ -20,7 +20,7 @@ use crate::core::codeglance::hooks::{self, CLAUDE, HookFile, SETTINGS};
 use crate::core::codeglance::instructions::{self, Done, State};
 use crate::core::codeglance::{self, NAME, codex_trust};
 use crate::core::config::Key;
-use crate::core::fsutil::{rewrite, tilde};
+use crate::core::fsutil::{read_or_empty, refuse_dangling, rewrite, tilde};
 use crate::core::launch;
 use crate::core::named;
 use crate::core::profile::{Kind, Profile};
@@ -144,6 +144,9 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
         ));
     }
     let program = program(app).with_context(not_installed)?;
+    // Both writes are checked before either is made: a hook file envai
+    // cannot write leaves no server behind it.
+    hook_writable(profile, &program)?;
     let serve = codeglance::serve(&program);
     match agent.server_command(&profile.home, app.home(), NAME) {
         Some(command) if command == serve[0] => {}
@@ -269,6 +272,19 @@ fn set_hook(profile: &Profile, program: Option<&Path>) -> Result<()> {
         None if hooks::has(before) => hooks::without(before),
         None => Ok(before.to_owned()),
     })?;
+    Ok(())
+}
+
+/// Whether codeglance's hook could be written into the profile's hook file
+/// as it is now: one envai cannot read, or a link to nothing, is an error.
+fn hook_writable(profile: &Profile, program: &Path) -> Result<()> {
+    let Some(file) = HookFile::of(profile.agent) else {
+        return Ok(());
+    };
+    let path = profile.home.join(file.name);
+    refuse_dangling(&path)?;
+    file.with(&read_or_empty(&path)?, &program.to_string_lossy())
+        .with_context(|| format!("{} was left as it is, and so was the agent", path.display()))?;
     Ok(())
 }
 
