@@ -1491,6 +1491,17 @@ fn only_q_leaves() {
     assert_eq!(board.mode, Mode::Type(Field::NewProfile, "aq".into()));
 }
 
+/// What the details say under their `codeglance` label, the first line.
+fn glance_state(shown: &str) -> String {
+    let details: Vec<String> = shown
+        .lines()
+        .map(|line| line.chars().skip(30).collect::<String>().trim().to_owned())
+        .collect();
+    let at = details.iter().position(|line| line == "codeglance");
+    let at = at.unwrap_or_else(|| panic!("no codeglance label\n{shown}"));
+    details[at + 1].clone()
+}
+
 /// The line a key stands on, as the screen shows it.
 fn line_of<'a>(shown: &'a str, pair: &str) -> &'a str {
     shown
@@ -1916,14 +1927,14 @@ fn every_profile_says_whether_its_agent_has_codeglance() {
         line_of(&shown, "enter open").contains("a codeglance"),
         "on the usual profile's one line: {shown}"
     );
-    assert!(shown.contains("codeglance is not installed"), "{shown}");
+    assert_eq!(glance_state(&shown), "not installed", "{shown}");
     board.seen.codeglance = Glance {
         installed: true,
         on: [home("main")].into(),
         ..Glance::default()
     };
     let shown = screen(&board, 120, 40);
-    assert!(shown.contains("codeglance, on"), "{shown}");
+    assert_eq!(glance_state(&shown), "on", "{shown}");
     assert!(!shown.contains("waits for your OK"), "{shown}");
     board.seen.codeglance.waiting = [home("main")].into();
     let shown = screen(&board, 120, 40);
@@ -1938,7 +1949,7 @@ fn every_profile_says_whether_its_agent_has_codeglance() {
         "only that one: {shown}"
     );
     board.seen.codeglance.waiting.clear();
-    assert!(shown.contains("codeglance, off"), "{shown}");
+    assert_eq!(glance_state(&shown), "off", "{shown}");
     assert!(shown.contains("t board"), "{shown}");
     assert!(
         line_of(&shown, "enter open").contains("a codeglance"),
@@ -2305,8 +2316,7 @@ fn a_claude_profiles_week_with_codeglance_is_said_in_its_details() {
     );
     let week_line = line_of(&shown, "This week");
     assert!(
-        !week_line.contains("codeglance, on")
-            && line_of(&shown, "codeglance, on").contains("codeglance"),
+        week_line.contains("This week") && glance_state(&shown) == "on",
         "under the state, said once: {shown}"
     );
     board.seen.count(home("main"), Some(week(1, 1)));
@@ -2324,7 +2334,7 @@ fn a_claude_profiles_week_with_codeglance_is_said_in_its_details() {
     board.seen.codeglance.on.clear();
     let shown = screen(&board, 120, 40);
     assert!(
-        shown.contains("codeglance, off") && !shown.contains("This week"),
+        glance_state(&shown) == "off" && !shown.contains("This week"),
         "turned off since: {shown}"
     );
     let mut other = glancing(Some("0.2.6"), None);

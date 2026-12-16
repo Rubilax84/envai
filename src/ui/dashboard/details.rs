@@ -20,10 +20,16 @@ use crate::ui::listing;
 
 /// What an empty board says, with the key that mends it.
 const NO_PROFILES: &str = "No profiles yet. Press n to make one.";
+/// Between the parts of the title.
+const GAP: &str = "  ";
 const SESSIONS: &str = "sessions";
 const NO_SESSIONS: &str = "No conversations kept for this profile yet";
-/// Lines of the scrolled part that are always worth keeping.
-const MIN_REST: u16 = 4;
+/// Lines of the scrolled part kept when the sessions have room to spare.
+const MIN_REST: u16 = 2;
+/// Sessions shown before anything else gives way, where there are so many.
+const MIN_ROWS: usize = 3;
+/// Lines the scrolled part and the note need beyond the sessions' own.
+const NOTE_ROOM: u16 = 3;
 /// The details do not touch the list or the edge.
 const MARGIN: Margin = Margin {
     horizontal: 2,
@@ -44,20 +50,32 @@ impl Screen<'_> {
         };
         let mut area = area.inner(MARGIN);
         let colour = self.colour();
-        let title = Paragraph::new(self.title(profile, colour)).wrap(Wrap { trim: false });
+        let title = Paragraph::new(self.title(profile, colour, area.width.into()))
+            .wrap(Wrap { trim: false });
         let title_height = title.line_count(area.width) as u16;
         let limits = self.seen.limits.get(&profile.home);
         let rows = session_rows::of(self.seen, profile, self.home);
+        let restarts = session_rows::restarts(self.seen, profile);
+        let at_least = (rows.len().min(MIN_ROWS) as u16).max(1);
+        // The note under the gauges is the first thing a short screen gives up:
+        // the sessions come before it.
+        let sections = title_height + 1 + limits_view::height(limits, area.width, false) + 2;
+        let needed = sections + at_least + restarts.len() as u16 + 1;
+        let with_note = limits_view::height(limits, area.width, true)
+            != limits_view::height(limits, area.width, false)
+            && area.height >= needed + NOTE_ROOM;
         let head = carve(&mut area, title_height);
         frame.render_widget(title, head);
         carve(&mut area, 1);
-        let wanted = limits_view::height(limits, area.width);
+        let wanted = limits_view::height(limits, area.width, with_note);
         let limits_area = carve(&mut area, wanted);
-        limits_view::draw(frame, limits_area, limits, self.seen.now);
+        limits_view::draw(frame, limits_area, limits, self.seen.now, with_note);
         carve(&mut area, 1);
         frame.render_widget(heading(SESSIONS), carve(&mut area, 1));
-        let spare = area.height.saturating_sub(1 + MIN_REST);
-        let shown = (rows.len() as u16).clamp(1, spare.max(1));
+        let spare = area
+            .height
+            .saturating_sub(restarts.len() as u16 + 1 + MIN_REST);
+        let shown = (rows.len() as u16).min(spare.max(at_least)).max(1);
         let table = carve(&mut area, shown);
         match rows.is_empty() {
             true => frame.render_widget(Paragraph::new(NO_SESSIONS).fg(label()), table),
@@ -66,7 +84,7 @@ impl Screen<'_> {
                 sessions_view::draw(frame, table, shown, colour);
             }
         }
-        for restart in session_rows::restarts(self.seen, profile) {
+        for restart in restarts {
             let line = Paragraph::new(restart).fg(straw());
             frame.render_widget(line, carve(&mut area, 1));
         }
@@ -76,7 +94,7 @@ impl Screen<'_> {
 
     /// Name, plan, account and how long the login lasts, on one line where
     /// there is room.
-    fn title(&self, profile: &Profile, colour: Color) -> Vec<Line<'static>> {
+    fn title(&self, profile: &Profile, colour: Color, width: usize) -> Vec<Line<'static>> {
         let account = listing::account(profile);
         let account = match profile.identity.login {
             Login::Absent => account.fg(clay()),
@@ -96,7 +114,12 @@ impl Screen<'_> {
                 Ending::Soon(left) => (format!("login ends in {left}"), straw()),
                 Ending::Over => ("login ended".to_owned(), clay()),
             };
-            spans.extend([Span::raw("  "), text.fg(tint)]);
+            let ends = text.fg(tint);
+            let fits = Line::from(spans.clone()).width() + GAP.len() + ends.width() <= width;
+            match fits {
+                true => spans.extend([Span::raw(GAP), ends]),
+                false => lines.push(Line::from(ends)),
+            }
             if ending.is_pressing() {
                 lines.push(Line::from(Span::raw(RENEW).fg(label())));
             }

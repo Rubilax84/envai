@@ -21,6 +21,9 @@ const TIGHT: u16 = 2;
 pub(super) const COMPACT: u16 = 1;
 /// Stacked, the list takes at most this part of the body.
 const STACKED_SHARE: u16 = 3;
+/// A blank line between a stacked list and the title under it, so the title
+/// does not read as one more profile.
+const STACKED_GAP: u16 = 1;
 /// A longer message leaves no place for what it is about.
 const MESSAGE_LINES: u16 = 4;
 
@@ -109,7 +112,10 @@ impl Screen<'_> {
                 (Direction::Vertical, Constraint::Length(wanted))
             }
         };
-        let [list, details] = Layout::new(direction, [first, Constraint::Min(6)]).areas(area);
+        let apart = if wide { 0 } else { STACKED_GAP };
+        let [list, details] = Layout::new(direction, [first, Constraint::Min(6)])
+            .spacing(apart)
+            .areas(area);
         self.draw_list(frame, list, each);
         self.draw_details(frame, details);
     }

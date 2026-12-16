@@ -580,3 +580,70 @@ fn what_does_not_fit_stays_a_page_key_away() {
         "{after}"
     );
 }
+
+/// What a gauge row draws between its name and its share, as the screen has it.
+fn gauge_of(shown: &str, name: &str) -> (usize, usize) {
+    let line = shown.lines().find(|l| l.contains(name)).unwrap();
+    (line.matches('━').count(), line.matches('─').count())
+}
+
+#[test]
+fn a_gauge_reads_without_colour_the_filled_part_is_heavy_and_the_empty_part_light() {
+    let shown = screen(&board(), 160, 40);
+    let (filled, empty) = gauge_of(&shown, "5 h ");
+    let width = filled + empty;
+    assert!(width >= 20, "{shown}");
+    let share = filled as f64 / width as f64;
+    assert!(
+        (0.25..=0.35).contains(&share),
+        "30% drew {filled} of {width}"
+    );
+    let (filled, empty) = gauge_of(&shown, "week ");
+    let share = filled as f64 / (filled + empty) as f64;
+    assert!(
+        (0.85..=0.95).contains(&share),
+        "90% drew {filled} of {width}"
+    );
+}
+
+#[test]
+fn stacked_the_limits_and_three_sessions_come_before_the_rest() {
+    let shown = screen(&board(), 80, 24);
+    for part in [
+        "5 h ",
+        "week ",
+        "Add the storefront",
+        "Why does the invoice",
+        "Review the order",
+    ] {
+        assert!(shown.contains(part), "{part} is missing\n{shown}");
+    }
+}
+
+#[test]
+fn stacked_a_blank_line_parts_the_list_from_the_details_title() {
+    let shown = screen(&board(), 80, 24);
+    let lines: Vec<&str> = shown.lines().collect();
+    let title = lines
+        .iter()
+        .position(|l| l.contains("work@example.com"))
+        .unwrap();
+    assert!(lines[title - 1].trim().is_empty(), "{shown}");
+}
+
+#[test]
+fn at_60_columns_no_phrase_is_cut_and_the_login_stays_whole() {
+    let shown = screen(&board(), 60, 40);
+    for line in shown.lines() {
+        for cut in ["rese ", "resets i ", "login fo "] {
+            assert!(!line.contains(cut), "{line}");
+        }
+    }
+    let five = shown.lines().find(|l| l.contains("5 h ")).unwrap();
+    assert!(
+        !five.contains("resets in") || five.contains("min") || five.contains(" h"),
+        "{five}"
+    );
+    let login = shown.lines().find(|l| l.contains("login for")).unwrap();
+    assert!(login.contains("login for 18"), "{login}");
+}

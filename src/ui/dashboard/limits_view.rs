@@ -19,7 +19,10 @@ const NAME: u16 = 5;
 const SHARE: u16 = 5;
 const GAUGE: u16 = 22;
 const GAP: u16 = 2;
-const LINE: &str = "━";
+/// The filled part of a gauge is heavy, the empty part light: the gauge reads
+/// in a terminal with no colour too.
+const FILLED: &str = "━";
+const EMPTY: &str = "─";
 /// What a share of a window is a share of; said where one is.
 const ABOUT_SHARE: &str = "an estimate from the last time the account was refused";
 /// Said where no window was ever refused, so no share is known.
@@ -43,9 +46,9 @@ pub(super) fn about(limits: &Limits) -> Option<&'static str> {
 }
 
 /// Lines the section takes at a width, label and note included.
-pub(super) fn height(limits: Option<&Limits>, width: u16) -> u16 {
+pub(super) fn height(limits: Option<&Limits>, width: u16, with_note: bool) -> u16 {
     let Some(limits) = limits else { return 2 };
-    let note = about(limits).map_or(0, |note| {
+    let note = about(limits).filter(|_| with_note).map_or(0, |note| {
         Paragraph::new(note)
             .wrap(Wrap { trim: true })
             .line_count(width) as u16
@@ -53,7 +56,13 @@ pub(super) fn height(limits: Option<&Limits>, width: u16) -> u16 {
     3 + note
 }
 
-pub(super) fn draw(frame: &mut Frame, area: Rect, limits: Option<&Limits>, now: SystemTime) {
+pub(super) fn draw(
+    frame: &mut Frame,
+    area: Rect,
+    limits: Option<&Limits>,
+    now: SystemTime,
+    with_note: bool,
+) {
     let label = Style::new().fg(role(Role::Label));
     let Some(limits) = limits else {
         let rows = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).split(area);
@@ -61,8 +70,8 @@ pub(super) fn draw(frame: &mut Frame, area: Rect, limits: Option<&Limits>, now: 
         frame.render_widget(Paragraph::new(NO_DATA).style(label), rows[1]);
         return;
     };
-    let note = about(limits).unwrap_or_default();
-    let note_height = height(Some(limits), area.width).saturating_sub(3);
+    let note = about(limits).filter(|_| with_note).unwrap_or_default();
+    let note_height = height(Some(limits), area.width, with_note).saturating_sub(3);
     let parts = [
         Constraint::Length(1),
         Constraint::Length(1),
@@ -112,8 +121,8 @@ fn window_row(
     let label = Style::new().fg(role(Role::Label));
     frame.render_widget(Paragraph::new(name.to_owned()).style(label), name_area);
     let gauge = LineGauge::default()
-        .filled_symbol(LINE)
-        .unfilled_symbol(LINE)
+        .filled_symbol(FILLED)
+        .unfilled_symbol(EMPTY)
         .filled_style(Style::new().fg(level.colour()))
         .unfilled_style(Style::new().fg(role(Role::Track)))
         .label(Line::raw(""))
@@ -121,17 +130,22 @@ fn window_row(
     frame.render_widget(gauge, gauge_area);
     let share = Span::raw(level::said(percent)).fg(level.colour()).bold();
     frame.render_widget(Paragraph::new(share).right_aligned(), share_area);
-    let said = Paragraph::new(rest(window, now, unknown)).style(label);
+    let said = rest(window, now, unknown, rest_area.width.into());
+    let said = Paragraph::new(said).style(label);
     frame.render_widget(said, rest_area);
 }
 
-/// `1.2M tokens · resets in 2 h`.
-fn rest(window: &Window, now: SystemTime, unknown: Unknown) -> String {
+/// `1.2M tokens · resets in 2 h`; where that does not fit, whole parts go
+/// and no word is cut: `1.2M · 2 h`, then `2 h`, then nothing.
+fn rest(window: &Window, now: SystemTime, unknown: Unknown, room: usize) -> String {
     let resets = resets_in(window, now);
-    let used = match (window.used, unknown) {
-        (0, Unknown::NoMessage) if resets.is_none() && !window.reached => return NO_MESSAGE.into(),
-        _ => tokens(window.used),
-    };
+    if window.used == 0
+        && matches!(unknown, Unknown::NoMessage)
+        && resets.is_none()
+        && !window.reached
+    {
+        return fitting([NO_MESSAGE.to_owned()], room);
+    }
     let ends = resets.unwrap_or_else(|| match unknown {
         Unknown::NoMessage => String::new(),
         Unknown::Reset => RESET_UNKNOWN.into(),
@@ -140,10 +154,35 @@ fn rest(window: &Window, now: SystemTime, unknown: Unknown) -> String {
         true => format!("{REACHED} · "),
         false => String::new(),
     };
-    match ends.is_empty() {
+    let used = tokens(window.used);
+    let join = |used: &str, ends: &str| match ends.is_empty() {
         true => format!("{state}{used}"),
         false => format!("{state}{used} · {ends}"),
-    }
+    };
+    let short_used = used.strip_suffix(TOKENS).unwrap_or(&used).to_owned();
+    let short_ends = ends.strip_prefix(RESETS_IN).unwrap_or(&ends).to_owned();
+    fitting(
+        [
+            join(&used, &ends),
+            join(&short_used, &short_ends),
+            format!("{state}{short_ends}")
+                .trim_end_matches(" · ")
+                .to_owned(),
+            state.trim_end_matches([' ', '·']).to_owned(),
+        ],
+        room,
+    )
+}
+
+const TOKENS: &str = " tokens";
+const RESETS_IN: &str = "resets in ";
+
+/// The first that fits, the fullest first; none, nothing.
+fn fitting(options: impl IntoIterator<Item = String>, room: usize) -> String {
+    options
+        .into_iter()
+        .find(|text| text.chars().count() <= room)
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -167,10 +206,38 @@ mod tests {
         }
     }
 
+    const WIDE: usize = 60;
+
+    #[test]
+    fn where_it_does_not_fit_whole_parts_go_and_no_word_is_cut() {
+        let soon = Some(NOW as i64 + 2 * 3600 + 600);
+        let w = window(300_000, soon, None, false);
+        let at = |room| rest(&w, now(), Unknown::Reset, room);
+        assert_eq!(at(34), "300k tokens · resets in 2\u{a0}h 10\u{a0}min");
+        assert_eq!(
+            at(32),
+            "300k · 2\u{a0}h 10\u{a0}min",
+            "words of the labels go first"
+        );
+        assert_eq!(at(17), "300k · 2\u{a0}h 10\u{a0}min");
+        assert_eq!(at(16), "2\u{a0}h 10\u{a0}min", "then the tokens");
+        assert_eq!(at(10), "2\u{a0}h 10\u{a0}min");
+        assert_eq!(at(9), "", "then all of it");
+        let unknown = window(12_000, None, None, false);
+        assert_eq!(rest(&unknown, now(), Unknown::Reset, 13), "reset unknown");
+        assert_eq!(rest(&unknown, now(), Unknown::NoMessage, 5), "12k");
+        let reached = window(5, soon, None, true);
+        assert_eq!(
+            rest(&reached, now(), Unknown::Reset, 12),
+            "reached",
+            "the state outlasts the rest"
+        );
+    }
+
     #[test]
     fn a_window_says_its_tokens_and_its_reset_or_that_it_has_none() {
         let soon = Some(NOW as i64 + 2 * 3600);
-        let text = |w: Window, unknown| rest(&w, now(), unknown);
+        let text = |w: Window, unknown| rest(&w, now(), unknown, WIDE);
         assert_eq!(
             text(window(1_250_000, soon, None, false), Unknown::NoMessage),
             "1.2M tokens · resets in 2\u{a0}h"
@@ -211,8 +278,17 @@ mod tests {
 
     #[test]
     fn the_section_is_two_lines_where_there_is_no_data_and_grows_with_its_note() {
-        assert_eq!(height(None, 60), 2);
-        assert_eq!(height(Some(&Limits::default()), 80), 4);
-        assert_eq!(height(Some(&Limits::default()), 20), 6, "the note wraps");
+        assert_eq!(height(None, 60, true), 2);
+        assert_eq!(height(Some(&Limits::default()), 80, true), 4);
+        assert_eq!(
+            height(Some(&Limits::default()), 20, true),
+            6,
+            "the note wraps"
+        );
+        assert_eq!(
+            height(Some(&Limits::default()), 20, false),
+            3,
+            "or is left out"
+        );
     }
 }

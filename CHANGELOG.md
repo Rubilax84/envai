@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The main screen's gauges draw the empty part with a lighter line, so they read without colour; stacked, the limits and three sessions come before the rest; narrow widths drop whole parts instead of cutting words; the codeglance line says just `on` or `off`.
+
 ### Changed
 
 - The main screen is redesigned (#8). A list on the left with a profile on two

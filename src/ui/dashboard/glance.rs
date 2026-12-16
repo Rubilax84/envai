@@ -17,9 +17,9 @@ pub(super) fn code_map(seen: &Seen, profile: &Profile) -> Vec<Span<'static>> {
         seen.codeglance.installed,
         seen.codeglance.on.contains(&profile.home),
     ) {
-        (false, _) => "codeglance is not installed".fg(label()),
-        (true, true) => "codeglance, on".fg(moss()),
-        (true, false) => Span::raw("codeglance, off"),
+        (false, _) => "not installed".fg(label()),
+        (true, true) => "on".fg(moss()),
+        (true, false) => Span::raw("off"),
     };
     let waits = seen.codeglance.waiting.contains(&profile.home);
     let asked = waits.then(|| codex_trust::ASK.fg(straw()));
