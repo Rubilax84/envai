@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `envai conflicts` and `envai handoff` no longer call a claim an overlap
+  when it is the asking session's own (the one handed on, for a handoff):
+  it is shown as "Claimed by this session", without worktree advice. A path
+  claimed by anyone else is still an overlap.
+- The worktree advice names the repository's own folder
+  (`../<repository>-parallel`), not `../envai-parallel`.
+- A claim note holding an ellipsis no longer marks the board as truncated;
+  only Codeglance's own cut lines do.
+- Paths are read from the folder they are typed in, links are followed and
+  claims are matched by whole path components, so `b.rs` typed in `sub/`
+  finds a claim on `sub/b.rs`.
+- The dashboard no longer re-reads a Codex home's rollouts every minute
+  while its newest rollout is unchanged.
+
 ## 0.24.0
 
 ### Added

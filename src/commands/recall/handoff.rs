@@ -11,6 +11,7 @@ use clap::Args;
 use super::scope::{self, Homes};
 use super::session::missing;
 use crate::commands::app::App;
+use crate::commands::coordination_repo::Repo;
 use crate::core::fsutil::tilde;
 use crate::core::recall::handoff::SummaryHandoff;
 use crate::core::recall::packet::{self, Packet, facts, stop};
@@ -93,7 +94,10 @@ fn gather(app: &App, homes: &Homes, session: &Session, picked: &str) -> Result<P
         .iter()
         .map(|path| shown_path(path, &app.cwd, app.home()))
         .collect();
-    let board = board(app).map(|text| super::super::coordination::annotated(text, &changed));
+    let repo = Repo::locate(&app.cwd);
+    let board = board(app).map(|text| {
+        super::super::coordination::annotated(text, &repo, &changed, Some(&session.id))
+    });
     Ok(Packet {
         heading,
         goal: facts::goal(&entries, packet::PROMPTS),

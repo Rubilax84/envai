@@ -6,12 +6,13 @@ use std::time::SystemTime;
 
 use super::limits::{self, Limits};
 use super::recall::{antigravity_scope, codex_scope};
+use super::usage_memo::Stamp;
 use super::utc;
 use serde::{Deserialize, Serialize};
 
 pub type Reader = fn(&Path, &Path, SystemTime) -> Usage;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(tag = "source", rename_all = "snake_case")]
 pub enum Usage {
     Estimated {
@@ -27,7 +28,7 @@ pub enum Usage {
     Unavailable,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Reported {
     pub name: &'static str,
     pub percent: f64,
@@ -62,10 +63,8 @@ pub fn antigravity(home: &Path, _: &Path, now: SystemTime) -> Usage {
     activity(&antigravity_scope::transcript_files(home), now)
 }
 
-pub fn codex(home: &Path, _: &Path, now: SystemTime) -> Usage {
-    if !real_dir(&home.join("sessions")) {
-        return Usage::Unavailable;
-    }
+/// The rollouts of a Codex home, the most recently written first.
+fn rollouts(home: &Path) -> Vec<PathBuf> {
     let mut files = codex_scope::rollout_files(home);
     files.retain(|file| {
         file.file_name()
@@ -74,6 +73,23 @@ pub fn codex(home: &Path, _: &Path, now: SystemTime) -> Usage {
     files.sort_by_cached_key(|p| {
         std::cmp::Reverse(p.symlink_metadata().and_then(|m| m.modified()).ok())
     });
+    files
+}
+
+/// The newest rollout of a Codex home as the disk tells it: what changes
+/// whenever a rollout is written, resumed ones included.
+pub fn codex_stamp(home: &Path) -> Option<Stamp> {
+    if !real_dir(&home.join("sessions")) {
+        return None;
+    }
+    Stamp::of(rollouts(home).first()?)
+}
+
+pub fn codex(home: &Path, _: &Path, now: SystemTime) -> Usage {
+    if !real_dir(&home.join("sessions")) {
+        return Usage::Unavailable;
+    }
+    let files = rollouts(home);
     files
         .iter()
         .take(16)

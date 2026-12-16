@@ -67,5 +67,6 @@ pub mod trash;
 pub mod typing;
 pub mod upgrade;
 pub mod usage;
+pub mod usage_memo;
 pub mod utc;
 pub mod why;

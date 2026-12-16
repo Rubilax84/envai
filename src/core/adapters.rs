@@ -6,6 +6,7 @@ use super::claude::Claude;
 use super::codex::Codex;
 use super::recall::Format;
 use super::usage::{self, Reader};
+use super::usage_memo::{Stamper, unstamped};
 
 pub struct Adapter {
     pub agent: &'static dyn Agent,
@@ -14,6 +15,8 @@ pub struct Adapter {
     pub policy: Option<&'static dyn AskPolicy>,
     pub format: Format,
     pub usage: Reader,
+    /// What tells that `usage` would read the same as last time.
+    pub usage_stamp: Stamper,
 }
 
 impl AgentKind {
@@ -26,6 +29,7 @@ impl AgentKind {
                 policy: None,
                 format: Format::Claude,
                 usage: usage::claude,
+                usage_stamp: unstamped,
             },
             Self::Codex => Adapter {
                 agent: &Codex,
@@ -34,6 +38,7 @@ impl AgentKind {
                 policy: Some(&Codex),
                 format: Format::Codex,
                 usage: usage::codex,
+                usage_stamp: usage::codex_stamp,
             },
             Self::Antigravity => Adapter {
                 agent: &Antigravity,
@@ -42,6 +47,7 @@ impl AgentKind {
                 policy: None,
                 format: Format::Antigravity,
                 usage: usage::antigravity,
+                usage_stamp: unstamped,
             },
         }
     }

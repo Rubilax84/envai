@@ -25,6 +25,8 @@ use crate::ui::report;
 const USUAL: &str = "this is your usual Claude. envai leaves it as it is: use claude itself";
 
 /// What every command works with, wired in one place.
+const THIS_SESSION: &str = "CLAUDE_CODE_SESSION_ID";
+
 pub struct App {
     pub paths: Paths,
     pub store: RegistryStore,
@@ -54,6 +56,12 @@ impl App {
     pub fn place_of(&self, agent: AgentKind) -> Result<Option<Place>> {
         let place = self.store.load()?.place(agent, &self.cwd, &self.paths);
         Ok(place.filter(|place| place.is_said() || self.named_by(agent).is_none()))
+    }
+
+    /// The session id a Claude gives the programs it starts, when this
+    /// runs inside one.
+    pub fn this_session(&self) -> Option<String> {
+        std::env::var(THIS_SESSION).ok().filter(|id| !id.is_empty())
     }
 
     pub fn named_by_terminal(&self) -> Option<PathBuf> {

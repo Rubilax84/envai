@@ -140,6 +140,8 @@ fn memory_is_scoped_masked_deduplicated_and_points_back_to_the_original() {
 #[test]
 fn only_active_claims_trigger_worktree_advice() {
     let cli = Cli::new();
+    // The world lies inside this checkout: it is a repository of its own.
+    std::fs::create_dir_all(cli.world.root().join(".git")).unwrap();
     cli.installed_as(
         r#"#!/bin/sh
 cat <<'END'
@@ -162,7 +164,8 @@ END
             .unwrap()
             .contains("git worktree add")
     );
-    assert!(run(&cli, &["conflicts", "./src/b.rs"]).contains("alice"));
+    let said = run(&cli, &["conflicts", "./src/b.rs"]);
+    assert!(said.contains("alice"), "{said}");
     assert!(data(&cli, &["conflicts", "src/unclaimed.rs", "--json"])["suggestion"].is_null());
     assert!(!cli.world.home.join("work/envai-parallel").exists());
 }
