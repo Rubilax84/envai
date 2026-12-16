@@ -156,7 +156,7 @@ fn crates_io_is_told_the_program_and_where_it_is_made_and_nothing_else() {
     assert_eq!(
         net::introduction(),
         format!(
-            "envai/{} (https://gitlab.com/dryaglin.andrei/envai)",
+            "envai/{} (https://github.com/Rubilax84/envai)",
             env!("CARGO_PKG_VERSION")
         )
     );

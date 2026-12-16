@@ -45,7 +45,7 @@ folders](docs/dashboard.gif)
 ## Install
 
 ```
-curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh | sh
+curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
 ```
 
 It puts one program for Apple silicon and Intel Macs, or a static one for Linux
@@ -53,7 +53,7 @@ on x86-64 or ARM64, into `~/.local/bin`, after checking its SHA-256. It needs no
 folder or the version:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh |
+curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
   ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.19.0 sh
 ```
 
