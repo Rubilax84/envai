@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.23.0
 
 ### Added
 
@@ -14,6 +14,18 @@
 
 - `envai recall --show` no longer panics on a tab-separated table with an
   empty cell: the blank skip stops at the cell's own end, not the next cell.
+- A `config.toml` envai cannot read is named by file and line in the error,
+  never quoted: the line may hold a token.
+- `envai recall --since` prunes transcripts at the same minute it cuts
+  entries at, so an entry of that minute is no longer lost.
+- `envai recall` refuses profile and settings flags given together with a
+  search.
+
+### Changed
+
+- `envai recall` groups ranked hits through an index of the shown sessions:
+  linear, not quadratic, in the number of hits. CI checks it on Rust 1.89
+  and guards that bound.
 
 ## 0.22.1
 
