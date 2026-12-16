@@ -12,8 +12,8 @@ use crate::core::codeglance::approval;
 use crate::core::profile::Profile;
 
 /// What a switch says of the profile's approvals, as a clause of its sentence.
-pub fn switch(profile: &Profile, program: Option<&Path>, on: bool) -> String {
-    match approval::set(profile, program, on) {
+pub fn switch(app: &App, profile: &Profile, program: Option<&Path>, on: bool) -> String {
+    match approval::set(profile, program, &app.paths.cache_dir, on) {
         Ok(said) => said,
         Err(error) => format!(". its tools were left as they were: {error:#}"),
     }
@@ -22,7 +22,7 @@ pub fn switch(profile: &Profile, program: Option<&Path>, on: bool) -> String {
 /// Before an agent starts from the profile at `home`: the approvals as this
 /// codeglance needs them, where it has codeglance. One read, and a write
 /// only on a change; for an agent that names the tools, one bounded run of
-/// codeglance too.
+/// codeglance too, unless this codeglance was listed on an earlier start.
 pub fn keep_current(app: &App, home: &Path) -> anyhow::Result<()> {
     let profiles = app.profiles()?;
     let Some(profile) = profiles.at(home) else {
@@ -33,7 +33,7 @@ pub fn keep_current(app: &App, home: &Path) -> anyhow::Result<()> {
 
 fn renew(app: &App, profile: &Profile, program: Option<&Path>) -> anyhow::Result<()> {
     if is_on(profile, app.home()) && program.is_some() {
-        approval::set(profile, program, true)?;
+        approval::set(profile, program, &app.paths.cache_dir, true)?;
     }
     Ok(())
 }

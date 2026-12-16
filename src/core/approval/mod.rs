@@ -88,9 +88,7 @@ fn without_rules(settings: &str, ours: impl Fn(&str) -> bool) -> Result<String> 
     permissions.remove(ALLOW);
     match permissions.is_empty() {
         true => jsonc::without(settings, PERMISSIONS),
-        false => jsonc::within(settings, PERMISSIONS, |inner| {
-            jsonc::without(inner, ALLOW)
-        }),
+        false => jsonc::within(settings, PERMISSIONS, |inner| jsonc::without(inner, ALLOW)),
     }
 }
 

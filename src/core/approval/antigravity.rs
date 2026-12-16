@@ -35,7 +35,9 @@ impl ToolApproval for Antigravity {
     fn approved(&self, text: &str, server: &str, tools: &[String]) -> Result<String> {
         let prefix = prefix(server);
         // A tool a newer codeglance dropped is no longer approved.
-        with_rules(text, &rules(server, tools), |kept| kept.starts_with(&prefix))
+        with_rules(text, &rules(server, tools), |kept| {
+            kept.starts_with(&prefix)
+        })
     }
 
     fn unapproved(&self, text: &str, server: &str) -> Result<String> {

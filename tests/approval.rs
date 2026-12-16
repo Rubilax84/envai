@@ -335,11 +335,15 @@ fn codex_changes_only_the_value_of_the_key_and_keeps_its_comment_and_spacing() {
         ("\"pro\\\"mpt\"", ""),
         ("true", "\t# bare"),
     ] {
-        let before = format!("[mcp_servers.codeglance]\n  default_tools_approval_mode  =  {value}{rest}\ncommand = \"c\"\n");
+        let before = format!(
+            "[mcp_servers.codeglance]\n  default_tools_approval_mode  =  {value}{rest}\ncommand = \"c\"\n"
+        );
         let after = approve(CODEX, &before).unwrap();
         assert_eq!(
             after,
-            format!("[mcp_servers.codeglance]\n  default_tools_approval_mode  =  \"approve\"{rest}\ncommand = \"c\"\n"),
+            format!(
+                "[mcp_servers.codeglance]\n  default_tools_approval_mode  =  \"approve\"{rest}\ncommand = \"c\"\n"
+            ),
             "{value}"
         );
         assert!(CODEX.agent().is_approved(&after, SERVER, &[]));
@@ -393,7 +397,10 @@ fn codex_writes_the_line_ending_the_file_uses() {
         "[mcp_servers.codeglance]\r\ndefault_tools_approval_mode = \"approve\"\r\n"
     );
     // A file with no CRLF keeps LF.
-    assert_eq!(approve(CODEX, CODEX_TABLE).unwrap(), format!("{CODEX_TABLE}{LINE}"));
+    assert_eq!(
+        approve(CODEX, CODEX_TABLE).unwrap(),
+        format!("{CODEX_TABLE}{LINE}")
+    );
     assert_eq!(unapprove(CODEX, &after).unwrap(), crlf);
 }
 
@@ -428,7 +435,8 @@ fn json_agents_change_only_the_allow_list_and_leave_every_other_byte_of_the_file
         assert_eq!(unapprove(kind, &after).unwrap(), HAND_WRITTEN, "{kind:?}");
     }
     // No allow list yet: it goes in beside the person's keys, theirs untouched.
-    let without = HAND_WRITTEN.replace("        \"allow\": [\n          \"Read\"\n        ],\n", "");
+    let without =
+        HAND_WRITTEN.replace("        \"allow\": [\n          \"Read\"\n        ],\n", "");
     let after = approve(CLAUDE, &without).unwrap();
     for line in without.lines() {
         assert!(after.contains(line), "{line:?} kept in {after}");

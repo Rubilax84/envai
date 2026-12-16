@@ -1,4 +1,4 @@
-use envai::core::jsonc::{text_of, with_text, with_value, without};
+use envai::core::jsonc::{text_of, with_text, with_value, within, without};
 use serde_json::json;
 
 const KEY: &str = "a.b";
@@ -168,4 +168,29 @@ fn a_value_over_several_lines_is_indented_as_its_key() {
         ),
         "{with}"
     );
+}
+
+#[test]
+fn the_object_under_a_key_is_changed_and_every_other_byte_stays() {
+    let source = "// top\n{\n    \"b\": 1,\n    \"p\": { \"x\":  [1,2], /* c */ \"y\": 2 },\n    \"a\": 3 // end\n}\n";
+    let after = within(source, "p", |inner| {
+        assert_eq!(inner, "{ \"x\":  [1,2], /* c */ \"y\": 2 }");
+        Ok(inner.replace("\"y\": 2", "\"y\": 3"))
+    })
+    .unwrap();
+    assert_eq!(after, source.replace("\"y\": 2", "\"y\": 3"));
+    // No such key, or nothing at all: as it is, and `edit` is not asked.
+    let never = |_: &str| -> anyhow::Result<String> { panic!("asked") };
+    assert_eq!(within(source, "zz", never).unwrap(), source);
+    assert_eq!(within("", "p", never).unwrap(), "");
+    // What cannot be read, or what `edit` refuses, is an error.
+    assert!(within("[1]", "p", |t| Ok(t.into())).is_err());
+    assert!(within(source, "p", |_| anyhow::bail!("no")).is_err());
+    assert!(within("{\"p\": {}, \"p\": {}}", "p", |t| Ok(t.into())).is_err());
+    let nested = within("{\"p\": {}}", "p", |inner| {
+        with_value(inner, "k", &json!([1]))
+    })
+    .unwrap();
+    assert!(nested.starts_with("{\"p\": {"), "{nested}");
+    assert!(text_of(&nested, "p").unwrap().unwrap().contains("\"k\""));
 }
