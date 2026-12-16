@@ -367,7 +367,7 @@ fn what_does_not_fit_is_a_page_key_away() {
         text.contains("(this folder)") && !text.contains("Parents"),
         "{text}"
     );
-    assert!(text.contains("pgdn 7 more lines"), "{text}");
+    assert!(text.contains("pgdn 12 more lines"), "{text}");
     board.press(PageDown);
     board.press(PageDown);
     board.press(PageDown);
@@ -391,14 +391,15 @@ fn what_does_not_fit_is_a_page_key_away() {
     );
     board.press(PageDown);
     board.press(PageDown);
+    board.press(PageDown);
     board.rows.reload(profiles(), here());
     assert!(
         screen(&board, 110, 23).contains("Parents"),
         "the same one stays where it was"
     );
     let text = screen(&on("work"), 110, 24);
-    assert!(text.contains("pgdn 6 more lines"), "{text}");
-    let one = (24..30).any(|height| {
+    assert!(text.contains("pgdn 11 more lines"), "{text}");
+    let one = (24..36).any(|height| {
         let mut board = on("work");
         (0..4).any(|_| {
             board.press(PageDown);
@@ -406,7 +407,7 @@ fn what_does_not_fit_is_a_page_key_away() {
         })
     });
     assert!(one, "the singular is said too");
-    let text = screen(&on("work"), 110, 30);
+    let text = screen(&on("work"), 110, 36);
     assert!(!text.contains("pgdn") && !text.contains("pgup"), "{text}");
 }
 
@@ -1491,15 +1492,23 @@ fn only_q_leaves() {
     assert_eq!(board.mode, Mode::Type(Field::NewProfile, "aq".into()));
 }
 
-/// What the details say under their `codeglance` label, the first line.
+/// What the details say under their `codeglance` heading, the first line
+/// after the empty one that sets the heading apart.
 fn glance_state(shown: &str) -> String {
     let details: Vec<String> = shown
         .lines()
         .map(|line| line.chars().skip(30).collect::<String>().trim().to_owned())
         .collect();
-    let at = details.iter().position(|line| line == "codeglance");
-    let at = at.unwrap_or_else(|| panic!("no codeglance label\n{shown}"));
-    details[at + 1].clone()
+    let at = details
+        .iter()
+        .position(|line| line.starts_with("CODEGLANCE ─"));
+    let at = at.unwrap_or_else(|| panic!("no codeglance heading\n{shown}"));
+    assert_eq!(
+        details[at + 1],
+        "",
+        "an empty line under the heading\n{shown}"
+    );
+    details[at + 2].clone()
 }
 
 /// The line a key stands on, as the screen shows it.
@@ -1676,7 +1685,7 @@ fn a_session_older_than_its_profile_s_claude_is_offered_a_restart() {
     );
     let at = |what: &str| page.find(what).unwrap_or_else(|| panic!("{what}\n{page}"));
     assert!(
-        at("sessions") < at("restart for") && at("restart for") < at("where it applies"),
+        at("SESSIONS") < at("restart for") && at("restart for") < at("WHERE IT APPLIES"),
         "{page}"
     );
 }

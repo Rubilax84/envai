@@ -12,9 +12,11 @@ use ratatui::widgets::{LineGauge, Paragraph, Wrap};
 
 use super::colours::{Role, role};
 use super::level::{self, Level};
+use super::section::{self, heading};
 use crate::core::limits::{Limits, Window};
 use crate::ui::limits::{resets_in, tokens};
 
+const LIMITS: &str = "limits";
 const NAME: u16 = 5;
 const SHARE: u16 = 5;
 const GAUGE: u16 = 22;
@@ -47,13 +49,15 @@ pub(super) fn about(limits: &Limits) -> Option<&'static str> {
 
 /// Lines the section takes at a width, label and note included.
 pub(super) fn height(limits: Option<&Limits>, width: u16, with_note: bool) -> u16 {
-    let Some(limits) = limits else { return 2 };
+    let Some(limits) = limits else {
+        return section::HEIGHT + 1;
+    };
     let note = about(limits).filter(|_| with_note).map_or(0, |note| {
         Paragraph::new(note)
             .wrap(Wrap { trim: true })
             .line_count(width) as u16
     });
-    3 + note
+    section::HEIGHT + 2 + note
 }
 
 pub(super) fn draw(
@@ -65,21 +69,23 @@ pub(super) fn draw(
 ) {
     let label = Style::new().fg(role(Role::Label));
     let Some(limits) = limits else {
-        let rows = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).split(area);
-        frame.render_widget(Paragraph::new("limits").style(label), rows[0]);
+        let parts = [Constraint::Length(section::HEIGHT), Constraint::Length(1)];
+        let rows = Layout::vertical(parts).split(area);
+        frame.render_widget(heading(LIMITS, rows[0].width), rows[0]);
         frame.render_widget(Paragraph::new(NO_DATA).style(label), rows[1]);
         return;
     };
     let note = about(limits).filter(|_| with_note).unwrap_or_default();
-    let note_height = height(Some(limits), area.width, with_note).saturating_sub(3);
+    let note_height =
+        height(Some(limits), area.width, with_note).saturating_sub(section::HEIGHT + 2);
     let parts = [
-        Constraint::Length(1),
+        Constraint::Length(section::HEIGHT),
         Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Length(note_height),
     ];
     let rows = Layout::vertical(parts).split(area);
-    frame.render_widget(Paragraph::new("limits").style(label), rows[0]);
+    frame.render_widget(heading(LIMITS, rows[0].width), rows[0]);
     window_row(
         frame,
         rows[1],
@@ -277,17 +283,17 @@ mod tests {
     }
 
     #[test]
-    fn the_section_is_two_lines_where_there_is_no_data_and_grows_with_its_note() {
-        assert_eq!(height(None, 60, true), 2);
-        assert_eq!(height(Some(&Limits::default()), 80, true), 4);
+    fn the_section_is_its_heading_and_one_line_where_there_is_no_data_and_grows_with_its_note() {
+        assert_eq!(height(None, 60, true), 3);
+        assert_eq!(height(Some(&Limits::default()), 80, true), 5);
         assert_eq!(
             height(Some(&Limits::default()), 20, true),
-            6,
+            7,
             "the note wraps"
         );
         assert_eq!(
             height(Some(&Limits::default()), 20, false),
-            3,
+            4,
             "or is left out"
         );
     }

@@ -22,6 +22,7 @@ mod press;
 mod profile_keys;
 mod rows;
 mod screen;
+mod section;
 mod seen;
 mod session_rows;
 mod sessions_view;

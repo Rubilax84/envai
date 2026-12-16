@@ -91,11 +91,11 @@ fn type_in(board: &mut Dashboard, text: &str) -> Option<Action> {
 }
 
 fn screen(board: &Dashboard) -> String {
-    let mut terminal = Terminal::new(TestBackend::new(110, 30)).unwrap();
+    let mut terminal = Terminal::new(TestBackend::new(110, 40)).unwrap();
     terminal.draw(|frame| board.draw(frame)).unwrap();
     let buffer = terminal.backend().buffer();
     let line = |y| (0..110).map(move |x| buffer[(x, y)].symbol());
-    (0..30)
+    (0..40)
         .map(|y| line(y).collect::<String>() + "\n")
         .collect()
 }
@@ -104,11 +104,10 @@ fn screen(board: &Dashboard) -> String {
 fn chosen(board: &Dashboard) -> String {
     let text = screen(board);
     let row = text.lines().find(|line| line.contains("│▌")).unwrap();
-    row.split('▌')
-        .nth(1)
-        .unwrap()
-        .trim_matches([' ', '│'])
-        .into()
+    // The dialog's own row, up to its right border: what stands beside the
+    // dialog (a heading's rule) is not the choice.
+    let inside = row.split('▌').nth(1).unwrap();
+    inside.split('│').next().unwrap().trim().into()
 }
 
 fn client(world: &World) -> PathBuf {

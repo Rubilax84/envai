@@ -9,8 +9,9 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
 use super::colours::{Role, role};
-use super::facts::{CODEGLANCE, SETUP, WHERE, heading};
+use super::facts::{CODEGLANCE, SETUP, WHERE};
 use super::screen::Screen;
+use super::section::{self, heading};
 use super::view::{clay, label, straw};
 use super::{limits_view, session_rows, sessions_view};
 use crate::core::identity::Login;
@@ -59,7 +60,8 @@ impl Screen<'_> {
         let at_least = (rows.len().min(MIN_ROWS) as u16).max(1);
         // The note under the gauges is the first thing a short screen gives up:
         // the sessions come before it.
-        let sections = title_height + 1 + limits_view::height(limits, area.width, false) + 2;
+        let sections =
+            title_height + 1 + limits_view::height(limits, area.width, false) + 1 + section::HEIGHT;
         let needed = sections + at_least + restarts.len() as u16 + 1;
         let with_note = limits_view::height(limits, area.width, true)
             != limits_view::height(limits, area.width, false)
@@ -71,7 +73,8 @@ impl Screen<'_> {
         let limits_area = carve(&mut area, wanted);
         limits_view::draw(frame, limits_area, limits, self.seen.now, with_note);
         carve(&mut area, 1);
-        frame.render_widget(heading(SESSIONS), carve(&mut area, 1));
+        let line = carve(&mut area, section::HEIGHT);
+        frame.render_widget(heading(SESSIONS, line.width), line);
         let spare = area
             .height
             .saturating_sub(restarts.len() as u16 + 1 + MIN_REST);
@@ -131,11 +134,13 @@ impl Screen<'_> {
     /// Where it applies, codeglance and setup, scrolled when they overflow.
     fn draw_rest(&self, frame: &mut Frame, area: Rect, profile: &Profile, colour: Color) {
         let page = |explained: bool| {
-            let mut lines = vec![heading(WHERE)];
+            let mut lines = section::lines(WHERE, area.width).to_vec();
             lines.extend(self.places(profile, colour));
-            lines.extend([Line::raw(""), heading(CODEGLANCE)]);
+            lines.push(Line::raw(""));
+            lines.extend(section::lines(CODEGLANCE, area.width));
             lines.extend(self.codeglance(profile));
-            lines.extend([Line::raw(""), heading(SETUP)]);
+            lines.push(Line::raw(""));
+            lines.extend(section::lines(SETUP, area.width));
             lines.extend(self.facts(profile, explained, area.width.into()));
             lines
         };

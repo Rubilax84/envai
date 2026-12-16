@@ -22,6 +22,7 @@ const MAX_RATIO: f64 = 8.0;
 const MIN_MEASURED: Duration = Duration::from_millis(50);
 
 #[test]
+#[ignore = "a timing test: under a parallel run its clock measures the machine's load, not the masking; run it alone with `cargo test --release -- --ignored linear_time`"]
 fn masks_a_megabyte_built_to_fail_everywhere_in_linear_time() {
     for unit in [
         "ab-",

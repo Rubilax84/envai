@@ -1,5 +1,5 @@
 //! The lines under the sessions: where the profile applies, what codeglance
-//! did for it, and how it is set up. Each part has a lowercase label.
+//! did for it, and how it is set up. Each part opens with `section::heading`.
 
 use console::measure_text_width;
 use ratatui::style::{Color, Stylize};
@@ -20,11 +20,6 @@ pub(super) const CODEGLANCE: &str = "codeglance";
 pub(super) const SETUP: &str = "setup";
 /// After the folder the person is in.
 const THIS_FOLDER: &str = "(this folder)";
-
-/// A part's name, muted, in lowercase.
-pub(super) fn heading(name: &str) -> Line<'static> {
-    Line::from(Span::raw(name.to_owned()).fg(label()))
-}
 
 impl Screen<'_> {
     pub(super) fn places(&self, profile: &Profile, colour: Color) -> Vec<Line<'static>> {
