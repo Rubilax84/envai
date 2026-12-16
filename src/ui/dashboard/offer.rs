@@ -9,11 +9,11 @@ use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Style, Stylize};
 use ratatui::text::Line;
-use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
+use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::next::Next;
 use super::panel::centred;
-use super::view::straw;
+use super::view::{label, straw};
 use super::{Action, Glance};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance;
@@ -90,9 +90,9 @@ pub(super) fn draw(offer: &Offer, glance: &Glance, frame: &mut Frame, body: Rect
     let text = vec![
         Line::raw(means),
         Line::raw(""),
-        Line::raw(runs).dim(),
+        Line::raw(runs).fg(label()),
         Line::raw(""),
-        Line::from(HINT.dim()),
+        Line::from(HINT.fg(label())),
     ];
     let text = Paragraph::new(text).wrap(Wrap { trim: true });
     let width = WIDTH
@@ -100,6 +100,6 @@ pub(super) fn draw(offer: &Offer, glance: &Glance, frame: &mut Frame, body: Rect
         .min(body.width.saturating_sub(2));
     let lines = text.line_count(width.saturating_sub(AROUND)) as u16;
     let area = centred(body, width, lines.saturating_add(BORDERS).min(body.height));
-    frame.render_widget(Clear, area);
+    super::view::clear(frame, area);
     frame.render_widget(text.block(block), area);
 }

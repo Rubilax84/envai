@@ -1,189 +1,187 @@
-//! The selected profile: its facts and where it is used.
+//! The selected profile: who it is, its limits, its sessions, where it
+//! applies, what codeglance did for it and how it is set up. The top parts
+//! stand still; what does not fit under them is a page key away.
 
-use console::measure_text_width;
 use ratatui::Frame;
-use ratatui::layout::Rect;
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::layout::{Constraint, Layout, Margin, Rect};
+use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Paragraph, Wrap};
+use ratatui::widgets::{Paragraph, Wrap};
 
-use super::glance;
+use super::colours::{Role, role};
+use super::facts::{CODEGLANCE, SETUP, WHERE, heading};
 use super::screen::Screen;
-use super::view::{badge, clay, moss, straw};
-use crate::core::fsutil::tilde;
+use super::view::{clay, label, straw};
+use super::{limits_view, session_rows, sessions_view};
 use crate::core::identity::Login;
-use crate::core::profile::{Kind, Profile};
+use crate::core::profile::Profile;
 use crate::ui::ending::{Ending, RENEW};
-use crate::ui::limits;
-use crate::ui::listing::{self, Row, running};
-use crate::ui::report;
+use crate::ui::listing;
 
-const LABEL: usize = 10;
+/// What an empty board says, with the key that mends it.
+const NO_PROFILES: &str = "No profiles yet. Press n to make one.";
+/// Between the parts of the title.
+const GAP: &str = "  ";
+const SESSIONS: &str = "sessions";
+const NO_SESSIONS: &str = "No conversations kept for this profile yet";
+/// Lines of the scrolled part kept when the sessions have room to spare.
+const MIN_REST: u16 = 2;
+/// Sessions shown before anything else gives way, where there are so many.
+const MIN_ROWS: usize = 3;
+/// Lines the scrolled part and the note need beyond the sessions' own.
+const NOTE_ROOM: u16 = 3;
+/// The details do not touch the list or the edge.
+const MARGIN: Margin = Margin {
+    horizontal: 2,
+    vertical: 0,
+};
 
 impl Screen<'_> {
     pub(super) fn draw_details(&self, frame: &mut Frame, area: Rect) {
         let Some(profile) = self.rows.current() else {
-            if let Some(kind) = self.rows.absent_selected() {
-                self.draw_absent(kind, frame, area);
+            match self.rows.absent_selected() {
+                Some(kind) => self.draw_absent(kind, frame, area),
+                None => {
+                    let said = Paragraph::new(NO_PROFILES).fg(label());
+                    frame.render_widget(said, area.inner(MARGIN));
+                }
             }
             return;
         };
+        let mut area = area.inner(MARGIN);
         let colour = self.colour();
-        let mut title = vec![
-            Span::raw(" "),
-            profile.name.clone().fg(colour).bold(),
-            Span::raw(" "),
-        ];
-        title.extend([badge(&listing::tag(profile), colour), Span::raw(" ")]);
-        let inner = Block::bordered().inner(area);
-        let height = |lines: &[Line]| {
-            let text = Paragraph::new(lines.to_vec()).wrap(Wrap { trim: false });
-            text.line_count(inner.width)
+        let title = Paragraph::new(self.title(profile, colour, area.width.into()))
+            .wrap(Wrap { trim: false });
+        let title_height = title.line_count(area.width) as u16;
+        let limits = self.seen.limits.get(&profile.home);
+        let rows = session_rows::of(self.seen, profile, self.home);
+        let restarts = session_rows::restarts(self.seen, profile);
+        let at_least = (rows.len().min(MIN_ROWS) as u16).max(1);
+        // The note under the gauges is the first thing a short screen gives up:
+        // the sessions come before it.
+        let sections = title_height + 1 + limits_view::height(limits, area.width, false) + 2;
+        let needed = sections + at_least + restarts.len() as u16 + 1;
+        let with_note = limits_view::height(limits, area.width, true)
+            != limits_view::height(limits, area.width, false)
+            && area.height >= needed + NOTE_ROOM;
+        let head = carve(&mut area, title_height);
+        frame.render_widget(title, head);
+        carve(&mut area, 1);
+        let wanted = limits_view::height(limits, area.width, with_note);
+        let limits_area = carve(&mut area, wanted);
+        limits_view::draw(frame, limits_area, limits, self.seen.now, with_note);
+        carve(&mut area, 1);
+        frame.render_widget(heading(SESSIONS), carve(&mut area, 1));
+        let spare = area
+            .height
+            .saturating_sub(restarts.len() as u16 + 1 + MIN_REST);
+        let shown = (rows.len() as u16).min(spare.max(at_least)).max(1);
+        let table = carve(&mut area, shown);
+        match rows.is_empty() {
+            true => frame.render_widget(Paragraph::new(NO_SESSIONS).fg(label()), table),
+            false => {
+                let shown = &rows[..usize::from(shown).min(rows.len())];
+                sessions_view::draw(frame, table, shown, colour);
+            }
+        }
+        for restart in restarts {
+            let line = Paragraph::new(restart).fg(straw());
+            frame.render_widget(line, carve(&mut area, 1));
+        }
+        carve(&mut area, 1);
+        self.draw_rest(frame, area, profile, colour);
+    }
+
+    /// Name, plan, account and how long the login lasts, on one line where
+    /// there is room.
+    fn title(&self, profile: &Profile, colour: Color, width: usize) -> Vec<Line<'static>> {
+        let account = listing::account(profile);
+        let account = match profile.identity.login {
+            Login::Absent => account.fg(clay()),
+            Login::Held | Login::Unseen => account.fg(label()),
         };
+        let mut spans = vec![
+            profile.name.clone().fg(colour).bold(),
+            Span::raw("  "),
+            listing::tag(profile).fg(label()),
+            Span::raw("  "),
+            account,
+        ];
+        let mut lines = Vec::new();
+        if let Some(ending) = self.seen.ending(profile) {
+            let (text, tint) = match &ending {
+                Ending::Later(left) => (format!("login for {left}"), label()),
+                Ending::Soon(left) => (format!("login ends in {left}"), straw()),
+                Ending::Over => ("login ended".to_owned(), clay()),
+            };
+            let ends = text.fg(tint);
+            let fits = Line::from(spans.clone()).width() + GAP.len() + ends.width() <= width;
+            match fits {
+                true => spans.extend([Span::raw(GAP), ends]),
+                false => lines.push(Line::from(ends)),
+            }
+            if ending.is_pressing() {
+                lines.push(Line::from(Span::raw(RENEW).fg(label())));
+            }
+        }
+        lines.insert(0, Line::from(spans));
+        lines
+    }
+
+    /// Where it applies, codeglance and setup, scrolled when they overflow.
+    fn draw_rest(&self, frame: &mut Frame, area: Rect, profile: &Profile, colour: Color) {
         let page = |explained: bool| {
-            let mut lines = self.places(profile, colour);
-            lines.push(Line::raw(""));
-            lines.extend(self.facts(profile, explained, inner.width.into()));
+            let mut lines = vec![heading(WHERE)];
+            lines.extend(self.places(profile, colour));
+            lines.extend([Line::raw(""), heading(CODEGLANCE)]);
+            lines.extend(self.codeglance(profile));
+            lines.extend([Line::raw(""), heading(SETUP)]);
+            lines.extend(self.facts(profile, explained, area.width.into()));
             lines
         };
+        let height = |lines: &[Line]| {
+            let text = Paragraph::new(lines.to_vec()).wrap(Wrap { trim: false });
+            text.line_count(area.width)
+        };
         let mut lines = page(true);
-        if height(&lines) > inner.height.into() {
+        if height(&lines) > area.height.into() {
             lines = page(false);
         }
-        if height(&lines) < inner.height.into() {
-            lines.insert(0, Line::raw(""));
-        }
-        let hidden = height(&lines).saturating_sub(inner.height.into()) as u16;
-        let text = Paragraph::new(lines).wrap(Wrap { trim: false });
+        let hidden = height(&lines).saturating_sub(area.height.into()) as u16;
+        let (text_area, hint_area) = match hidden > 0 && area.height > 0 {
+            true => {
+                let [text, hint] =
+                    Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).areas(area);
+                (text, Some(hint))
+            }
+            false => (area, None),
+        };
+        let hidden = height(&lines).saturating_sub(text_area.height.into()) as u16;
         let scroll = self.rows.scroll.get().min(hidden);
         self.rows.scroll.set(scroll);
-        let mut block = Block::bordered()
-            .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(colour))
-            .title(Line::from(title));
-        if hidden > 0 {
+        let text = Paragraph::new(lines).wrap(Wrap { trim: false });
+        frame.render_widget(text.scroll((scroll, 0)), text_area);
+        if let Some(hint_area) = hint_area {
             let more = match hidden - scroll {
                 0 => " pgup back ".to_owned(),
                 1 => " pgdn 1 more line ".to_owned(),
                 more => format!(" pgdn {more} more lines "),
             };
-            block = block.title_bottom(Line::from(more).fg(Color::Reset).right_aligned());
+            let hint = Paragraph::new(Line::from(more).fg(role(Role::Label)));
+            frame.render_widget(hint.right_aligned(), hint_area);
         }
-        frame.render_widget(text.block(block).scroll((scroll, 0)), area);
-    }
-
-    /// Each setting explains itself where there is room for it.
-    fn facts(&self, profile: &Profile, explained: bool, width: usize) -> Vec<Line<'static>> {
-        let fact = |label, value| fact(label, value, width.saturating_sub(LABEL + 1));
-        let signed_in = profile.identity.signed_in();
-        let account = listing::account(profile);
-        let account = match profile.identity.login {
-            Login::Held => account.fg(moss()),
-            Login::Absent => account.fg(clay()),
-            Login::Unseen => account.dim(),
-        };
-        let mut lines = Vec::new();
-        for (n, session) in self.seen.running(&profile.home).iter().enumerate() {
-            let label = if n == 0 { "Running" } else { "" };
-            let value = running(session, self.seen.now, self.home);
-            lines.extend(fact(label, value.fg(moss())));
-            if let Some(restart) = listing::restart(session) {
-                lines.extend(fact("", restart.fg(straw())));
-            }
-        }
-        lines.extend(fact("Account", account));
-        if let Some(ending) = self.seen.ending(profile) {
-            let text = match ending {
-                Ending::Later(_) => Span::raw(ending.text()),
-                Ending::Soon(_) => ending.text().fg(straw()),
-                Ending::Over => ending.text().fg(clay()),
-            };
-            lines.extend(fact("Login", text));
-            if ending.is_pressing() {
-                lines.extend(fact("", RENEW.dim()));
-            }
-        }
-        if let Some(found) = self.seen.limits.get(&profile.home) {
-            let said = limits::said(found, self.seen.now);
-            lines.extend(fact(limits::LABEL, Span::raw(said)));
-        }
-        if let Some(company) = profile.identity.company.clone().filter(|_| signed_in) {
-            lines.extend(fact("Company", Span::raw(company)));
-        }
-        lines.extend(fact("Home", Span::raw(tilde(&profile.home, self.home))));
-        let code_map = glance::code_map(self.seen, profile).into_iter();
-        for (n, said) in code_map.enumerate() {
-            lines.extend(fact(if n == 0 { "Code map" } else { "" }, said));
-        }
-        let agent = profile.agent.agent();
-        if profile.kind == Kind::Usual {
-            lines.extend(fact("", report::usual(agent.title()).dim()));
-            return lines;
-        }
-        if !agent.is_managed() {
-            lines.extend(fact("", report::plain(agent.title()).dim()));
-            return lines;
-        }
-        let record = profile.record.clone().unwrap_or_default();
-        let mut means = None;
-        for (label, value) in report::settings_facts(&record, self.home) {
-            if !label.is_empty() {
-                lines.extend(means.take().into_iter().flatten());
-            }
-            lines.extend(fact(label, Span::raw(value)));
-            let found = report::meaning(label).filter(|_| explained);
-            means = means.or(found.map(|means| fact("", means.dim())));
-        }
-        lines.extend(means.into_iter().flatten());
-        lines
-    }
-
-    fn places(&self, profile: &Profile, colour: Color) -> Vec<Line<'static>> {
-        let rows = listing::rows(profile, &self.rows.here.starts, self.home);
-        if rows.is_empty() {
-            let hint = "Not used in any folder. Press u to use it in this one.";
-            return vec![Line::from(format!(" {hint}").dim())];
-        }
-        let last = rows.len() - 1;
-        let line = |(n, row): (usize, &Row)| {
-            let branch = if n == last { " ╰ " } else { " ├ " };
-            let mut spans = vec![branch.fg(colour), Span::raw(row.place.clone())];
-            if !row.note.is_empty() {
-                spans.push(format!("  {}", row.note).dim());
-            }
-            if row.here {
-                spans.push("  ◀ you are here".fg(straw()));
-            }
-            Line::from(spans)
-        };
-        rows.iter().enumerate().map(line).collect()
     }
 }
 
-/// What does not fit goes on under the value, not under the label.
-fn fact(label: &'static str, value: Span<'static>, room: usize) -> Vec<Line<'static>> {
-    let line = |(n, text): (usize, String)| {
-        let label = if n == 0 { label } else { "" };
-        let label = format!(" {label:<LABEL$}").dim();
-        Line::from(vec![label, Span::styled(text, value.style)])
+/// The top `height` lines of `area`, or what is left of it; `area` is what
+/// remains below them.
+fn carve(area: &mut Rect, height: u16) -> Rect {
+    let taken = height.min(area.height);
+    let top = Rect {
+        height: taken,
+        ..*area
     };
-    let rows = in_rows(&value.content, room).into_iter().enumerate();
-    rows.map(line).collect()
-}
-
-/// A word wider than the room is a row of its own.
-fn in_rows(text: &str, room: usize) -> Vec<String> {
-    let mut rows = vec![String::new()];
-    for word in text.split(' ') {
-        let row = rows.last_mut().expect("there is always one");
-        if row.is_empty() {
-            row.push_str(word);
-        } else if measure_text_width(row) + 1 + measure_text_width(word) > room {
-            rows.push(word.into());
-        } else {
-            row.push(' ');
-            row.push_str(word);
-        }
-    }
-    rows
+    area.y += taken;
+    area.height -= taken;
+    top
 }

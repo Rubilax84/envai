@@ -2,11 +2,17 @@
 
 mod absent;
 mod board;
+pub mod colours;
 mod details;
 mod dialog;
+mod facts;
+mod footer;
 mod glance;
 mod groups;
 mod keys;
+mod level;
+mod limits_view;
+mod list;
 mod next;
 mod offer;
 mod panel;
@@ -17,6 +23,8 @@ mod profile_keys;
 mod rows;
 mod screen;
 mod seen;
+mod session_rows;
+mod sessions_view;
 mod talks;
 mod view;
 

@@ -114,7 +114,11 @@ fn time_is_told_in_words() {
 fn who_is_at_work_is_on_the_screen() {
     let world = World::new();
     let mut board = board(&world);
-    assert!(!screen(&board, 100, 24).contains("Running"));
+    let idle = screen(&board, 110, 40);
+    assert!(
+        idle.contains("No conversations kept") && !idle.contains("● work"),
+        "{idle}"
+    );
     let sessions = vec![
         session("a", world.root(), 7500),
         Session {
@@ -124,16 +128,37 @@ fn who_is_at_work_is_on_the_screen() {
         },
     ];
     board.seen.live = Live::from([(world.home.join("work"), sessions)]);
-    let of_another = screen(&board, 100, 24);
-    assert!(of_another.contains("work   Claude   ▶ 2"), "{of_another}");
-    assert!(!of_another.contains("Running"));
-    board.rows.selected = 1;
-    let shown = screen(&board, 100, 24);
+    let of_another = screen(&board, 110, 40);
     assert!(
-        shown.contains("Running   ~/work/app, 2\u{a0}h 5\u{a0}min, busy"),
+        of_another.contains("● work"),
+        "a dot says it has sessions\n{of_another}"
+    );
+    assert!(!of_another.contains("desktop app"), "{of_another}");
+    board.rows.selected = 1;
+    let shown = screen(&board, 150, 40);
+    let line = |part: &str| {
+        shown
+            .lines()
+            .find(|line| line.contains(part))
+            .unwrap_or_else(|| panic!("{part}\n{shown}"))
+            .to_owned()
+    };
+    let two_hours = line("● 2\u{a0}h");
+    assert!(
+        two_hours.contains("untitled")
+            && two_hours.contains("~/work/app")
+            && two_hours.contains("terminal"),
         "{shown}"
     );
-    assert!(shown.contains("          ~/work/api, 1\u{a0}min, desktop app"));
+    let a_minute = line("● 1\u{a0}min");
+    assert!(
+        a_minute.contains("~/work/api") && a_minute.contains("desktop app"),
+        "{shown}"
+    );
+    assert!(
+        shown.find("● 1\u{a0}min") < shown.find("● 2\u{a0}h"),
+        "the newest first\n{shown}"
+    );
 }
 
 #[test]
@@ -147,12 +172,16 @@ fn a_narrow_panel_never_wraps_a_number_apart_from_its_unit() {
     );
     board.seen.live = Live::from([(world.home.join("work"), vec![long])]);
     board.rows.selected = 1;
-    for width in 70..=110 {
-        let shown = screen(&board, width, 24);
+    for width in 44..=110 {
+        let shown = screen(&board, width, 40);
         let cut = shown.lines().find(|line| {
-            let line = line.trim_end();
-            line.strip_suffix('│')
-                .is_some_and(|inside| inside.trim_end().ends_with(|c: char| c.is_ascii_digit()))
+            let after_list = line
+                .chars()
+                .skip(if width >= 100 { 30 } else { 0 })
+                .collect::<String>();
+            after_list
+                .trim_end()
+                .ends_with(|c: char| c.is_ascii_digit())
         });
         assert!(
             cut.is_none(),

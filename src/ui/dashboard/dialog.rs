@@ -6,11 +6,11 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Clear, Padding, Paragraph, Wrap};
+use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::panel::centred;
 use super::screen::Screen;
-use super::view::{clay, straw, tail};
+use super::view::{clay, label, straw, tail};
 use super::{Field, Mode, Question, groups, offer, picker_view, talks};
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
@@ -77,11 +77,11 @@ impl Screen<'_> {
             .title(Line::from(title).bold());
         let room = area.width.saturating_sub(AROUND_TEXT - 1);
         let is_long = line.width() > room.into() || hint.chars().count() > room.into();
-        let mut text = vec![line, Line::raw(""), Line::from(hint.dim())];
+        let mut text = vec![line, Line::raw(""), Line::from(hint.fg(label()))];
         if is_long {
             text.remove(1);
         }
-        frame.render_widget(Clear, area);
+        super::view::clear(frame, area);
         frame.render_widget(
             Paragraph::new(text).wrap(Wrap { trim: true }).block(block),
             area,

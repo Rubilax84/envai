@@ -374,8 +374,10 @@ fn a_newer_codeglance_is_offered_and_installed_on_a_yes() {
     for words in [
         "upgrade codeglance",
         "Upgrade codeglance?",
-        format!("codeglance 0.2.6 is out; {THIS_COMPUTER} has 0.2.5.").as_str(),
-        "codeglance 0.2.6 is installed",
+        // Without the name: the dashboard skips cells that did not change, and
+        // a letter of it can sit on the same letter of the screen below.
+        format!("0.2.6 is out; {THIS_COMPUTER} has 0.2.5.").as_str(),
+        "0.2.6 is installed",
     ] {
         assert!(shows(&shown, words), "{words}\n{shown}");
     }

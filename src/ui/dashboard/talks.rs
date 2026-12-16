@@ -11,7 +11,7 @@ use ratatui::text::{Line, Span};
 
 use super::next::{Facts, Next};
 use super::panel::{Panel, bar};
-use super::view::{moss, straw, tail};
+use super::view::{label, moss, straw, tail};
 use super::{Action, Mode};
 use crate::core::fsutil::tilde;
 use crate::core::sessions::Session;
@@ -119,7 +119,7 @@ impl Talks {
         let place = tail(&place, width.saturating_sub(taken));
         vec![
             Line::from(vec![bar(), Span::raw("  "), title]),
-            Line::from(vec![bar(), when.dim(), place.dim(), state]),
+            Line::from(vec![bar(), when.fg(label()), place.fg(label()), state]),
         ]
     }
 }
@@ -153,7 +153,7 @@ pub(super) struct Around<'a> {
 }
 
 /// The beginning of a title says more than its end.
-fn head(text: &str, width: usize) -> String {
+pub(super) fn head(text: &str, width: usize) -> String {
     match text.chars().count() > width {
         true => text
             .chars()

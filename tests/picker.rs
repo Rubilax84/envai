@@ -328,14 +328,14 @@ fn the_screen_says_how_many_and_whether_they_count() {
         .unwrap()
         .config
         .confine = false;
-    assert!(screen(&board, 110, 30).contains(off));
-    assert!(screen(&board, 40, 30).contains(off));
+    assert!(screen(&board, 110, 70).contains(off));
+    assert!(screen(&board, 40, 80).contains(off));
     board.rows.profiles[0].record = None;
-    assert!(screen(&board, 110, 30).contains(off));
+    assert!(screen(&board, 110, 70).contains(off));
     board.press(Esc);
     let text = screen(&board, 110, 30);
     assert!(
-        text.contains("f folders") && text.contains("n new profile"),
+        text.contains("f folders") && text.contains("n new"),
         "{text}"
     );
 }
