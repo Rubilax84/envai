@@ -132,6 +132,10 @@ pub fn run(app: &App, args: MemoryArgs) -> Result<()> {
             unread += 1;
             continue;
         };
+        let agent = AgentKind::ALL
+            .into_iter()
+            .find(|a| a.adapter().format == file.format)
+            .map_or("unknown", |a| a.agent().command());
         for entry in entries {
             if matches!(entry.kind, EntryKind::Tool(_))
                 || since.as_ref().is_some_and(|s| !s.keeps(&entry.time))
@@ -149,18 +153,23 @@ pub fn run(app: &App, args: MemoryArgs) -> Result<()> {
                 }
                 let Some(kind) = category(line) else { continue };
                 let text = printable(&line.chars().take(500).collect::<String>());
-                let tokens: HashSet<_> = words(&text).into_iter().collect();
+                let matches = if terms.is_empty() {
+                    0
+                } else {
+                    let tokens: HashSet<_> = words(&text).into_iter().collect();
+                    terms.intersection(&tokens).count()
+                };
+                if !args.related && !query.trim().is_empty() && matches == 0 {
+                    continue;
+                }
                 notes.push(Note {
                     source: printable(&format!("{}#{}", file.address, entry.number)),
                     time: printable(&entry.time),
-                    agent: AgentKind::ALL
-                        .into_iter()
-                        .find(|a| a.adapter().format == file.format)
-                        .map_or("unknown", |a| a.agent().command()),
+                    agent,
                     speaker: entry.kind.label().to_owned(),
                     kind,
                     text,
-                    matches: terms.intersection(&tokens).count(),
+                    matches,
                 });
             }
         }
@@ -172,9 +181,6 @@ pub fn run(app: &App, args: MemoryArgs) -> Result<()> {
     let ranking = if query.trim().is_empty() {
         "recent"
     } else {
-        if !args.related {
-            notes.retain(|n| n.matches > 0);
-        }
         if rerank(app, &query, &mut notes) {
             if args.related {
                 notes.truncate(recall::fuse::RERANK_POOL);
@@ -226,22 +232,61 @@ fn rerank(app: &App, query: &str, notes: &mut [Note]) -> bool {
     let Ok(q) = model.query(query) else {
         return false;
     };
-    let mut scores = Vec::new();
-    for note in &notes[..size] {
-        let Ok(v) = model.passage(&note.text) else {
-            return false;
-        };
-        scores.push(q.iter().zip(v).map(|(a, b)| a * b).sum::<f32>());
-    }
-    let order = recall::fuse::fuse(&scores, recall::fuse::MEANING_WEIGHT);
-    for (rank, index) in order.into_iter().enumerate() {
-        notes[index].matches = rank;
-    }
-    notes[..size].sort_by_key(|n| n.matches);
-    true
+    rank_by_similarity(&mut notes[..size], |text| {
+        let v = model.passage(text).ok()?;
+        Some(q.iter().zip(v).map(|(a, b)| a * b).sum())
+    })
 }
 
 #[cfg(not(target_os = "macos"))]
 fn rerank(_: &App, _: &str, _: &mut [Note]) -> bool {
     false
+}
+
+/// Finish scoring before touching the order so a failed embedding leaves
+/// the keyword fallback intact.
+#[cfg(any(target_os = "macos", test))]
+fn rank_by_similarity(notes: &mut [Note], score: impl Fn(&str) -> Option<f32>) -> bool {
+    let Some(scores): Option<Vec<_>> = notes
+        .iter()
+        .map(|n| score(&n.text).filter(|v| v.is_finite()))
+        .collect()
+    else {
+        return false;
+    };
+    let order = recall::fuse::fuse(&scores, recall::fuse::MEANING_WEIGHT);
+    let mut ranks = vec![0; order.len()];
+    for (rank, index) in order.into_iter().enumerate() {
+        ranks[index] = rank;
+    }
+    for i in 0..ranks.len() {
+        while ranks[i] != i {
+            let target = ranks[i];
+            notes.swap(i, target);
+            ranks.swap(i, target);
+        }
+    }
+    true
+}
+
+#[test]
+fn similarity_can_promote_a_related_note_and_falls_back_on_failure() {
+    let note = |text: &str| Note {
+        source: String::new(),
+        time: String::new(),
+        agent: "codex",
+        speaker: "user".into(),
+        kind: "decision",
+        text: text.into(),
+        matches: 0,
+    };
+    let mut notes = [note("one"), note("two"), note("three")];
+    assert!(!rank_by_similarity(&mut notes, |s| (s != "three").then_some(0.8)));
+    assert_eq!(notes[0].text, "one");
+    assert!(rank_by_similarity(&mut notes, |s| Some(match s {
+        "one" => 0.5,
+        "two" => 0.1,
+        _ => 0.95,
+    })));
+    assert_eq!(notes.map(|n| n.text), ["three", "one", "two"]);
 }

@@ -7,8 +7,7 @@ use std::time::SystemTime;
 use super::limits::{self, Limits};
 use super::recall::{antigravity_scope, codex_scope};
 use super::utc;
-use serde::Serialize;
-use serde_json::Value;
+use serde::{Deserialize, Serialize};
 
 pub type Reader = fn(&Path, &Path, SystemTime) -> Usage;
 
@@ -99,27 +98,53 @@ fn latest(path: &Path, now: SystemTime) -> Option<(SystemTime, Usage)> {
         .max_by_key(|(at, _)| *at)
 }
 
+// Deserialize only counter fields, skipping conversation and tool payloads.
+#[derive(Deserialize)]
+struct Event {
+    timestamp: String,
+    #[serde(rename = "type")]
+    kind: String,
+    payload: Payload,
+}
+#[derive(Deserialize)]
+struct Payload {
+    #[serde(rename = "type")]
+    kind: String,
+    rate_limits: Rates,
+}
+#[derive(Deserialize)]
+struct Rates {
+    limit_id: Option<String>,
+    primary: Option<Snapshot>,
+    secondary: Option<Snapshot>,
+}
+#[derive(Deserialize)]
+struct Snapshot {
+    used_percent: f64,
+    resets_at: Option<u64>,
+    window_minutes: Option<u64>,
+}
+
 fn report(line: &[u8], now: SystemTime) -> Option<(SystemTime, Usage)> {
-    let event: Value = serde_json::from_slice(line).ok()?;
-    let payload = &event["payload"];
-    if event["type"] != "event_msg" || payload["type"] != "token_count" {
+    let event: Event = serde_json::from_slice(line).ok()?;
+    if event.kind != "event_msg" || event.payload.kind != "token_count" {
         return None;
     }
-    let at = utc::parse(event["timestamp"].as_str()?)?;
+    let at = utc::parse(&event.timestamp)?;
     if now.duration_since(at).ok()?.as_secs() >= 7 * 86400 {
         return None;
     }
-    let rates = &payload["rate_limits"];
-    if rates["limit_id"].as_str().is_some_and(|id| id != "codex") {
+    let rates = event.payload.rate_limits;
+    if rates.limit_id.as_deref().is_some_and(|id| id != "codex") {
         return None;
     }
     let seconds = now.duration_since(SystemTime::UNIX_EPOCH).ok()?.as_secs();
-    let windows: Vec<_> = ["primary", "secondary"]
+    let windows: Vec<_> = [("primary", rates.primary), ("secondary", rates.secondary)]
         .into_iter()
-        .filter_map(|name| {
-            let w = &rates[name];
-            let percent = w["used_percent"].as_f64()?;
-            let resets = w["resets_at"].as_u64();
+        .filter_map(|(name, window)| {
+            let w = window?;
+            let percent = w.used_percent;
+            let resets = w.resets_at;
             if !(0.0..=100.0).contains(&percent) || resets.is_some_and(|t| t <= seconds) {
                 return None;
             }
@@ -127,7 +152,7 @@ fn report(line: &[u8], now: SystemTime) -> Option<(SystemTime, Usage)> {
                 name,
                 percent,
                 resets,
-                minutes: w["window_minutes"].as_u64(),
+                minutes: w.window_minutes,
             })
         })
         .collect();
