@@ -67,6 +67,11 @@ impl AskPolicy for Codex {
             Some(policy) => lines.put(&root, KEY, &format!("\"{}\"", word_of(policy))),
             None => match lines.key_in(&root, KEY) {
                 Some(at) => lines.without(at),
+                None if before.contains_key(KEY) => {
+                    bail!(
+                        "{CONFIG_FILE} still contains {KEY} in a form envai cannot remove. The file was left unchanged."
+                    )
+                }
                 None => return Ok(text.into()),
             },
         };
