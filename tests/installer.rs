@@ -469,6 +469,30 @@ fn the_readme_and_the_script_give_one_address() {
     );
 }
 
+/// One public home: the formula's homepage, the one written and the one
+/// the script prints, is the crate's `repository`, while its download stays
+/// on the releases of GitLab.
+#[test]
+fn the_formula_s_homepage_is_the_crate_s_repository() {
+    let home = format!("homepage \"{}\"", env!("CARGO_PKG_REPOSITORY"));
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/scripts/formula.sh");
+    let output = Command::new("sh")
+        .arg(script)
+        .args(["1.0.0", &"ab".repeat(32)])
+        .output()
+        .unwrap();
+    let printed = String::from_utf8(output.stdout).unwrap();
+    let written =
+        fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Formula/envai.rb")).unwrap();
+    for formula in [&printed, &written] {
+        assert!(formula.contains(&home), "{formula}");
+        assert!(
+            formula.contains("url \"https://gitlab.com/dryaglin.andrei/envai/-/releases/"),
+            "{formula}"
+        );
+    }
+}
+
 /// `brew install` takes what the formula names.
 #[test]
 fn the_formula_names_the_version_and_its_checksum() {

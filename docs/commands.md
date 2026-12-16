@@ -104,7 +104,7 @@ file only you can read, as Claude's own is, and `--logout` forgets it on this
 Mac; it stays valid on GitHub until you revoke it there.
 
 Any profile's agent, Claude, Codex or Antigravity, can have
-[codeglance](https://gitlab.com/dryaglin.andrei/codeglance): a map of the code,
+[codeglance](https://github.com/Rubilax84/codeglance): a map of the code,
 so the agent reads the lines it needs instead of whole files, and a board the
 agents working in one folder share: who is there, which files each is
 changing, and notes for each other. Press `a` on a profile in the dashboard, or

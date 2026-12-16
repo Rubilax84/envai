@@ -44,6 +44,10 @@ folders](docs/dashboard.gif)
 
 ## Install
 
+envai's home is [github.com/Rubilax84/envai](https://github.com/Rubilax84/envai);
+its releases, the downloads of the install script and CI stay on
+[GitLab](https://gitlab.com/dryaglin.andrei/envai).
+
 ```
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
 ```
