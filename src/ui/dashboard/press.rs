@@ -63,6 +63,7 @@ impl Dashboard {
         let rows = &mut self.rows;
         match key {
             KeyCode::Char('q') => return Some(Action::Quit),
+            KeyCode::Char('L') => self.mode = Mode::Usage(0),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
             KeyCode::Char('e') if self.seen.installed.is_some() => return Some(Action::Restart),
@@ -107,6 +108,14 @@ fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
         Mode::Talk(found) => talks::talk(facts, found, key),
         Mode::Groups(listed) => listed.press(facts, key),
         Mode::Board(board) => board.press(key),
+        Mode::Usage(first) => match key {
+            KeyCode::Esc => Next::default(),
+            KeyCode::Up | KeyCode::Char('k') => Next::to(Mode::Usage(first.saturating_sub(1))),
+            KeyCode::Down | KeyCode::Char('j') => Next::to(Mode::Usage(
+                (first + 1).min(facts.rows.profiles.len().saturating_sub(1)),
+            )),
+            _ => Next::to(Mode::Usage(first)),
+        },
         Mode::Offer(offer) => offer.press(key),
     }
 }

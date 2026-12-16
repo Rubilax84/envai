@@ -89,18 +89,20 @@ fn gather(app: &App, homes: &Homes, session: &Session, picked: &str) -> Result<P
         utc::written(session.modified),
         homes.searched(app.home()),
     );
+    let changed: Vec<_> = facts::changed(&entries)
+        .iter()
+        .map(|path| shown_path(path, &app.cwd, app.home()))
+        .collect();
+    let board = board(app).map(|text| super::super::coordination::annotated(text, &changed));
     Ok(Packet {
         heading,
         goal: facts::goal(&entries, packet::PROMPTS),
         stop: main.and_then(|t| stop::of(&t.path, t.format)),
         summary: summary(&app.paths.recall_cache_dir(), &session.id, format),
-        changed: facts::changed(&entries)
-            .iter()
-            .map(|path| shown_path(path, &app.cwd, app.home()))
-            .collect(),
+        changed,
         git: git::now(&app.cwd, std::env::vars_os()),
         commands: facts::commands(&entries, packet::COMMANDS),
-        board: board(app),
+        board,
     })
 }
 

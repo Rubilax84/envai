@@ -6,6 +6,7 @@ use std::time::{Duration, SystemTime};
 
 use super::ago;
 use crate::core::limits::{Limits, Window};
+use crate::core::{usage::Usage, utc};
 
 pub const LABEL: &str = "Limits";
 /// Said once after both windows.
@@ -53,6 +54,39 @@ pub fn tokens(count: u64) -> String {
         0..1_000 => format!("{count} tokens"),
         1_000..1_000_000 => format!("{}k tokens", count / 1_000),
         _ => format!("{:.1}M tokens", count as f64 / 1_000_000.0),
+    }
+}
+
+pub fn describe(usage: &Usage, now: SystemTime) -> String {
+    match usage {
+        Usage::Estimated { windows } => format!("estimate · {}", said(windows, now)),
+        Usage::Unavailable => "no local usage data".into(),
+        Usage::Activity { recent_files } => {
+            format!("quota unavailable · {recent_files} session files active in 7 days")
+        }
+        Usage::Reported { observed, windows } => {
+            let descriptions: Vec<_> = windows
+                .iter()
+                .map(|w| {
+                    let name = match w.minutes {
+                        Some(n) if n > 0 && n % 1440 == 0 => format!("{}d", n / 1440),
+                        Some(n) if n > 0 && n % 60 == 0 => format!("{}h", n / 60),
+                        Some(n) => format!("{n}m"),
+                        None => w.name.into(),
+                    };
+                    let reset = w
+                        .resets
+                        .filter(|n| *n < 253402300800)
+                        .map(|n| utc::written(SystemTime::UNIX_EPOCH + Duration::from_secs(n)));
+                    format!(
+                        "{name} {}% used, reset {}",
+                        w.percent,
+                        reset.as_deref().unwrap_or("unknown")
+                    )
+                })
+                .collect();
+            format!("{} · observed {observed}", descriptions.join(" · "))
+        }
     }
 }
 

@@ -38,7 +38,10 @@ the usual one is the `claude` you install.
 | `add <name>` | a new profile, signed in |
 | `alias <old> <new>` | another name for a profile; folders stay on it |
 | `default [profile]` | what starts everywhere else |
-| `init [folder]` | a login of the folder's own |
+| `init [folder]` | guided setup, `--preview` for a dry run or `--profile NAME` to reuse a profile |
+| `limits` | [usage across profiles](agent-workflows.md#compare-usage), also on **L**, with `--agent` and `--json` |
+| `memory [query]` | [decisions and reasons](agent-workflows.md#find-a-past-decision) from scoped sessions, with source addresses |
+| `conflicts [paths...]` | [overlapping Codeglance claims](agent-workflows.md#check-for-overlapping-work) and worktree advice |
 | `login [profile]` | sign in |
 | `logout [profile]` | sign out |
 | `status [profile]` | one profile closely |

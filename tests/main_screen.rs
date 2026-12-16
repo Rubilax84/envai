@@ -655,3 +655,25 @@ fn at_60_columns_no_phrase_is_cut_and_the_login_stays_whole() {
     let login = shown.lines().find(|l| l.contains("login for")).unwrap();
     assert!(login.contains("login for 18"), "{login}");
 }
+
+#[test]
+fn usage_panel_scrolls_profiles_and_closes_without_changing_selection() {
+    let mut dashboard = board();
+    let selected = dashboard.rows.selected;
+    let home = dashboard.rows.profiles[0].home.clone();
+    dashboard.seen.usage.insert(
+        home,
+        envai::core::usage::Usage::Activity { recent_files: 37 },
+    );
+    press(&mut dashboard, KeyCode::Char('L'));
+    let shown = screen(&dashboard, 120, 38);
+    assert!(
+        shown.contains("Usage and limits") && shown.contains("37 session files"),
+        "{shown}"
+    );
+    press(&mut dashboard, KeyCode::Down);
+    assert!(!screen(&dashboard, 120, 38).contains("37 session files"));
+    press(&mut dashboard, KeyCode::Esc);
+    assert!(!screen(&dashboard, 120, 38).contains("Usage and limits"));
+    assert_eq!(dashboard.rows.selected, selected);
+}

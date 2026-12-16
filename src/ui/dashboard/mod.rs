@@ -27,6 +27,7 @@ mod seen;
 mod session_rows;
 mod sessions_view;
 mod talks;
+mod usage;
 mod view;
 
 use std::collections::BTreeSet;
@@ -85,6 +86,7 @@ pub enum Mode {
     Talk(Talks),
     Groups(Listed),
     Board(Board),
+    Usage(usize),
     Offer(Offer),
 }
 

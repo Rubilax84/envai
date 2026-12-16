@@ -113,6 +113,10 @@ and the conversations of each, one key away. The same from the command line:
 | Command | What it does |
 | --- | --- |
 | `envai ls` | every profile, its account, its folders and its Claude limits |
+| `envai init --preview` | review the folder setup before making changes |
+| `envai limits` | compare local usage across profiles, also available with **L** |
+| `envai memory sqlite` | find likely decisions about SQLite and their sources |
+| `envai conflicts src` | check planned edits against active Codeglance claims |
 | `envai use work` | this folder uses the work login from now on |
 | `envai current` | what `claude` starts here, and why |
 | `envai add client` | a new profile, signed in |
@@ -121,7 +125,7 @@ and the conversations of each, one key away. The same from the command line:
 | `envai doctor` | check that a profile works and nothing else can use its login |
 | `envai upgrade` | the newest envai |
 
-All of them, with their options, are in [Commands](docs/commands.md).
+See [Commands](docs/commands.md) and [Working with several agents](docs/agent-workflows.md).
 
 ## Not only Claude
 
