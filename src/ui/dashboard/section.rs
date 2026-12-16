@@ -8,6 +8,14 @@ use ratatui::text::{Line, Span};
 use super::colours::{Role, role};
 
 const RULE: char = '─';
+/// The heading and the empty line under it, so a part's first line stands
+/// apart from its name.
+pub(super) const HEIGHT: u16 = 2;
+
+/// The heading and the empty line under it.
+pub(super) fn lines(name: &str, width: u16) -> [Line<'static>; 2] {
+    [heading(name, width), Line::raw("")]
+}
 
 /// `name` in capitals, then a rule filling the rest of `width`.
 pub(super) fn heading(name: &str, width: u16) -> Line<'static> {
@@ -24,6 +32,14 @@ pub(super) fn heading(name: &str, width: u16) -> Line<'static> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_heading_is_followed_by_an_empty_line() {
+        let [name, gap] = lines("setup", 10);
+        assert_eq!(name.to_string(), "SETUP ────");
+        assert_eq!(gap.width(), 0);
+        assert_eq!(usize::from(HEIGHT), lines("setup", 10).len());
+    }
 
     #[test]
     fn fills_the_width_with_a_rule_after_the_name() {
