@@ -7,6 +7,7 @@ use clap::{Arg, Command, CommandFactory};
 use super::Cli;
 use super::app::App;
 use super::show;
+use crate::core::asking;
 use crate::core::config::Key;
 use crate::core::fsutil::tilde;
 use crate::core::program::{CLAUDE, NAMES as PROGRAM_NAMES};
@@ -152,6 +153,7 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
         "value" => line.given.first().map_or(Vec::new(), |key| settings(key)),
         "channel" | "to" => several(&CHANNELS),
         "state" => several(&STATES),
+        "setting" => several(&asking::WORDS),
         "group" => groups(app, line.profile),
         "program" => {
             let lines = ["stable", "latest"].map(|line| format!("{CLAUDE}@{line}"));

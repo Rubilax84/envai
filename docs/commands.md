@@ -51,6 +51,7 @@ the usual one is the `claude` you install.
 | `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the folder's git state, the codeglance board; `--max-bytes` |
 | `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--stats`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
+| `approval [ask\|usual] [profile]` | tell the profile's agent to ask you before it acts outside its sandbox (Codex), or go back to its own default; alone, what each profile says |
 | `upgrade` | the newest envai itself, brought the way this one came |
 | `versions` | the versions of Claude on this Mac and who uses them |
 | `install <program>` | `claude@2.1.337`, `claude@stable` or `claude@latest` into envai's store; `codex`, `agy` or `codeglance` by its own installer |
@@ -139,6 +140,19 @@ GH_CONFIG_DIR=~/.config/gh-work gh auth login     # once, if it holds no login y
   Antigravity profile's folders get it from the Claude profile used there. A
   folder the default profile covers without being told gets gh's own login.
   A confined session reads the gh folder only once it is in `allow-read`.
+
+Codex's default profile runs with requests to leave its sandbox switched off,
+so it cannot ask to run, say, a GUI app outside it: it just fails. `envai
+approval ask work` puts `approval_policy = "on-request"` at the top of that
+profile's `config.toml`, and Codex then asks you, command by command, from its
+next start; `usual` takes the line out again. Only that one line changes, wherever a
+value of the key already stands, and one set by hand to something else (`never`)
+is shown as it is and replaced only when you say `ask` or `usual`. A key of the
+same name inside a table such as `[profiles.x]` is that table's and is never
+touched. A `profile = "x"` at the top of the file makes Codex take that table's
+`approval_policy` instead, so `envai approval` then says what the root holds, not
+what Codex runs with. Without a profile name the command takes the Codex profile
+the folder starts. Claude and Antigravity have no such setting in envai yet, and say so.
 
 Any profile's agent, Claude, Codex or Antigravity, can have
 [codeglance](https://github.com/Rubilax84/codeglance): a map of the code,

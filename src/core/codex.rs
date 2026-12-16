@@ -26,7 +26,7 @@ const KEYCHAIN_SERVICE: &str = "Codex Auth";
 /// the first two.
 const MARKS: [&str; 5] = [LOGIN_FILE, CONFIG_FILE, "log", "sessions", "history.jsonl"];
 /// Its settings, the MCP servers among them.
-const CONFIG_FILE: &str = "config.toml";
+pub const CONFIG_FILE: &str = "config.toml";
 const MCP_SERVERS: &str = "mcp_servers";
 /// Codex keys its Keychain entry by this much of the path's digest.
 const KEY_DIGITS: usize = 16;
