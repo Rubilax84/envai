@@ -527,7 +527,12 @@ fn the_selection_has_a_bar_in_the_profiles_colour_and_a_lighter_ground() {
     assert_eq!(buffer[(5, y)].bg, role(Role::Selected));
     let main_y = shown.lines().position(|l| l.contains(" main")).unwrap() as u16;
     assert_ne!(buffer[(0, main_y)].symbol(), "▌");
-    assert_ne!(buffer[(5, main_y)].bg, role(Role::Selected));
+    if envai::ui::palette::wants_colours() {
+        assert_ne!(buffer[(5, main_y)].bg, role(Role::Selected));
+    } else {
+        assert_eq!(buffer[(5, main_y)].bg, ratatui::style::Color::Reset);
+        assert_eq!(buffer[(5, y)].bg, ratatui::style::Color::Reset);
+    }
     assert_eq!(buffer[(60, 10)].bg, role(Role::Ground));
 }
 
