@@ -171,3 +171,13 @@ fn the_repository_root_names_every_claim_on_purpose() {
     let report = conflicts(&cli, None, &["."]);
     assert_eq!(paths_of(&report, "overlaps"), ["src/a.rs", "sub/b.rs"]);
 }
+
+#[test]
+fn a_cut_history_line_hides_no_claim_and_is_no_cut_board() {
+    let history = "New:\n- 86 min ago · codex 1 claimed a.rs, b.rs: \"merge\" … 5 more";
+    let report = conflicts(&board(ONE, history), None, &[]);
+    assert_eq!(report["partial"], false);
+    let cut_claim = "- src/b.rs · codex 2 · 5 min left · \"why\" … 3 more";
+    let report = conflicts(&board(&format!("{ONE}\n{cut_claim}"), history), None, &[]);
+    assert_eq!(report["partial"], true);
+}

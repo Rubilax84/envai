@@ -169,21 +169,30 @@ fn repo_paths<'a>(repo: &Repo, typed: impl Iterator<Item = &'a Path>) -> Vec<Str
 /// Codeglance cuts what it shows: a line past its length ends ` … N more`,
 /// and an answer past its size ends with `… N more lines past B bytes`.
 /// A note that merely holds an ellipsis is not a cut.
+/// Whether the board may hide an active claim: the answer itself was cut
+/// (which can drop the `Claimed:` rows), or one of those rows was. A cut
+/// line of the history (`New:`) hides no claim and does not count.
 fn truncated(text: &str) -> bool {
-    text.lines().any(|line| {
-        let count_then = |tail: &str, end: &str| {
-            tail.strip_suffix(end)
-                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-        };
-        let last_line = line.strip_prefix("… ").is_some_and(|rest| {
+    let count_then = |tail: &str, end: &str| {
+        tail.strip_suffix(end)
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    let answer_cut = text.lines().any(|line| {
+        line.strip_prefix("… ").is_some_and(|rest| {
             rest.split_once(" more lines past ")
                 .is_some_and(|(n, _)| count_then(n, ""))
+        })
+    });
+    let row_cut = text
+        .lines()
+        .skip_while(|line| *line != "Claimed:")
+        .skip(1)
+        .map_while(|line| line.strip_prefix("- "))
+        .any(|row| {
+            row.rsplit_once(" … ")
+                .is_some_and(|(_, tail)| count_then(tail, " more"))
         });
-        let cut_line = line
-            .rsplit_once(" … ")
-            .is_some_and(|(_, tail)| count_then(tail, " more"));
-        last_line || cut_line
-    })
+    answer_cut || row_cut
 }
 
 pub fn run(app: &App, paths: &[PathBuf], json: bool) -> Result<()> {
