@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `envai approval [ask|usual] [profile]`: a Codex profile can be told to ask you
+  before it acts outside its sandbox (`approval_policy = "on-request"` in its
+  `config.toml`), which its default profile cannot do otherwise; `usual` takes
+  the line out, and alone the command lists what each profile says. Tab
+  completes it.
+
 ## 0.22.1
 
 ### Fixed

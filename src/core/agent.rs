@@ -13,6 +13,7 @@ use anyhow::{Error, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::antigravity::Antigravity;
+use super::asking::{Policy, Seen};
 use super::claude::Claude;
 use super::codex::Codex;
 use super::identity::{Identity, Logins};
@@ -53,6 +54,15 @@ impl AgentKind {
     /// How envai signs in and out an agent it only starts, where it may:
     /// Antigravity keeps one login for the whole Mac, which is its own.
     pub fn signs_in(self) -> Option<&'static dyn SignsIn> {
+        match self {
+            Self::Codex => Some(&Codex),
+            Self::Claude | Self::Antigravity => None,
+        }
+    }
+
+    /// How the agent is told when to ask the person before it acts outside
+    /// its sandbox, where envai knows.
+    pub fn asks(self) -> Option<&'static dyn AskPolicy> {
         match self {
             Self::Codex => Some(&Codex),
             Self::Claude | Self::Antigravity => None,
@@ -182,6 +192,19 @@ pub trait ToolApproval: Sync {
     /// of it; what that leaves empty goes too.
     fn unapproved(&self, text: &str, server: &str) -> Result<String>;
     fn is_approved(&self, text: &str, server: &str, tools: &[String]) -> bool;
+}
+
+/// How an agent is told, in a file of its profile, when to ask the person
+/// before it acts outside its sandbox. Text in, text out, as `ToolApproval`;
+/// not part of `Agent`, which an agent without it need not carry.
+pub trait AskPolicy: Sync {
+    /// The file, relative to the profile's home.
+    fn policy_file(&self) -> &'static str;
+    /// The text with `policy` set; none takes envai's line out, so the
+    /// agent's own default applies. Unchanged where it already is so.
+    fn with_policy(&self, text: &str, policy: Option<Policy>) -> Result<String>;
+    /// What the text says; an error where it cannot be read.
+    fn policy_of(&self, text: &str) -> Result<Seen>;
 }
 
 pub trait Agent: Home + Account + McpHost + Installable + ToolApproval {}

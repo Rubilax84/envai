@@ -1,4 +1,5 @@
 mod app;
+mod approval;
 mod ask;
 mod codeglance;
 mod codeglance_approval;
@@ -41,6 +42,7 @@ use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 
 use crate::core::agent::AgentKind;
+use crate::core::asking;
 use crate::core::os::THIS_COMPUTER;
 use crate::core::shell::{CANNOT_TELL, Shell};
 use app::App;
@@ -157,6 +159,15 @@ enum Verb {
         /// on or off; without it, which profiles have it
         #[arg(value_parser = ["on", "off"])]
         state: Option<String>,
+        /// The profile, by default the one that starts here
+        profile: Option<String>,
+    },
+    /// Tell a profile's agent to ask you before it acts outside its sandbox
+    /// (Codex), or show which profiles do
+    Approval {
+        /// ask or usual (the agent's own default); without it, what each says
+        #[arg(value_parser = asking::WORDS)]
+        setting: Option<String>,
         /// The profile, by default the one that starts here
         profile: Option<String>,
     },
@@ -339,6 +350,9 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Ide { undo }) => ide::run(&app, undo),
         Some(Verb::Codeglance { state, profile }) => {
             codeglance::run(&app, state.as_deref(), profile.as_deref())
+        }
+        Some(Verb::Approval { setting, profile }) => {
+            approval::run(&app, setting.as_deref(), profile.as_deref())
         }
         Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),
