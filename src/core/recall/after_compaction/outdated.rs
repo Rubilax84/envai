@@ -3,11 +3,13 @@
 //! line number or a decision about code that moved. A name is a word with a
 //! slash or a file extension; a relative one is read from the session's
 //! folder. Each file is looked at once a request (its modification time,
-//! never its content), and at most [`MAX_FILES`] of them.
+//! never its content), and at most [`MAX_FILES`] of them; only one inside
+//! the session's folder or the person's home, so a name on a network or a
+//! gone mount (`/net/host/x`, `/Volumes/...`) never holds the reply up.
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use crate::core::utc;
@@ -24,14 +26,17 @@ const MAX_PATH_BYTES: usize = 512;
 
 pub(super) struct Outdated<'a> {
     cwd: Option<&'a Path>,
+    home: Option<&'a Path>,
     changed: HashMap<PathBuf, Option<SystemTime>>,
 }
 
 impl<'a> Outdated<'a> {
-    /// `cwd` is the session's folder; a relative one is none.
-    pub(super) fn new(cwd: Option<&'a Path>) -> Self {
+    /// `cwd` is the session's folder and `home` the person's; a relative
+    /// one is none.
+    pub(super) fn new(cwd: Option<&'a Path>, home: Option<&'a Path>) -> Self {
         Self {
             cwd: cwd.filter(|cwd| cwd.is_absolute()),
+            home: home.filter(|home| home.is_absolute()),
             changed: HashMap::new(),
         }
     }
@@ -59,14 +64,19 @@ impl<'a> Outdated<'a> {
         named
     }
 
+    /// The path `word` names, where it is one inside the session's folder
+    /// or the home; a `..` could leave them, so a name with one is none.
     fn resolve(&self, word: &str) -> Option<PathBuf> {
         if !looks_like_file(word) {
             return None;
         }
-        match word.starts_with('/') {
-            true => Some(PathBuf::from(word)),
-            false => Some(self.cwd?.join(word)),
-        }
+        let path = match word.starts_with('/') {
+            true => PathBuf::from(word),
+            false => self.cwd?.join(word),
+        };
+        let inside = |root: Option<&Path>| root.is_some_and(|root| path.starts_with(root));
+        let climbs = path.components().any(|part| part == Component::ParentDir);
+        (!climbs && (inside(self.cwd) || inside(self.home))).then_some(path)
     }
 
     /// The file's modification time, looked at once; none past [`MAX_FILES`].
@@ -134,7 +144,7 @@ mod tests {
         let entry = utc::parse("2026-12-10T10:00:00Z").unwrap();
         set_modified(&changed, entry + Duration::from_secs(3600));
         set_modified(&older, entry - Duration::from_secs(3600));
-        let mut outdated = Outdated::new(Some(folder.path()));
+        let mut outdated = Outdated::new(Some(folder.path()), None);
         let text = format!(
             "see `changed.rs`, older.rs, missing.rs and {}",
             changed.display()
@@ -162,16 +172,48 @@ mod tests {
         for word in ["src/lib.rs", "Cargo.toml", "/etc/hosts", "README.md"] {
             assert!(looks_like_file(word), "{word}");
         }
-        let mut no_cwd = Outdated::new(Some(Path::new("relative")));
+        let mut no_cwd = Outdated::new(Some(Path::new("relative")), None);
         assert!(no_cwd.since("lib.rs", "2026-12-10 10:00").is_empty());
         assert!(no_cwd.since("/etc/hosts", "not a time").is_empty());
+    }
+
+    #[test]
+    fn only_files_inside_the_folder_or_the_home_are_looked_at() {
+        let root = tempfile::tempdir().unwrap();
+        let folder = root.path().join("work");
+        let home = root.path().join("home");
+        let elsewhere = root.path().join("mnt");
+        for dir in [&folder, &home, &elsewhere] {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("a.rs"), "x").unwrap();
+        }
+        let entry = "2000-01-01 00:00";
+        let named = |path: &Path| path.join("a.rs").display().to_string();
+        let mut outdated = Outdated::new(Some(&folder), Some(&home));
+        // A leading `..` is trimmed as punctuation: `../mnt/a.rs` reads `/mnt/a.rs`.
+        let text = format!(
+            "{} {}/../mnt/a.rs {}/../mnt/a.rs ../mnt/a.rs {} {}",
+            named(&elsewhere),
+            home.display(),
+            folder.display(),
+            named(&home),
+            named(&folder),
+        );
+        assert_eq!(outdated.since(&text, entry), [named(&home), named(&folder)]);
+        let looked: Vec<&PathBuf> = outdated.changed.keys().collect();
+        assert_eq!(looked.len(), 2, "{looked:?}");
+        let mut no_home = Outdated::new(Some(&folder), None);
+        assert!(no_home.since(&named(&home), entry).is_empty());
+        assert_eq!(no_home.since("a.rs", entry), ["a.rs"]);
+        let relative = Outdated::new(Some(&folder), Some(Path::new("home")));
+        assert_eq!(relative.home, None, "a relative home is none");
     }
 
     #[test]
     fn no_more_than_max_files_are_looked_at() {
         let folder = tempfile::tempdir().unwrap();
         let text: String = (0..MAX_FILES + 5).map(|i| format!("f{i}.rs ")).collect();
-        let mut outdated = Outdated::new(Some(folder.path()));
+        let mut outdated = Outdated::new(Some(folder.path()), None);
         outdated.since(&text, "2026-12-10 10:00");
         assert_eq!(outdated.changed.len(), MAX_FILES);
     }

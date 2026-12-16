@@ -53,13 +53,15 @@ impl Place {
             cache_dir: self.cache.clone(),
             text: text.to_owned(),
             cwd: Some(self.folder.clone()),
+            home: None,
         }
     }
 
     /// The first prompt after the compaction, with `summary`.
     fn first(&self, text: &str, summary: &str) -> Option<String> {
         let (entries, tainted) = transcript::read_with_taint(&self.transcript).unwrap();
-        first(&self.prompt(text), &entries, &tainted, summary)
+        let prompt = self.prompt(text);
+        build(&prompt, &entries, &tainted)?.first(&prompt, summary)
     }
 
     fn later(&self, text: &str) -> Option<String> {
@@ -283,4 +285,38 @@ fn a_new_compaction_starts_over_what_was_shown() {
     assert!(place.later(again).is_none());
     place.first("", "1. Work:\n nothing");
     assert!(place.later(again).is_some());
+}
+
+#[test]
+fn a_search_marks_nothing_shown_until_its_answer_is_used() {
+    let place = place(&session(&[user(
+        "2026-12-10T10:00:00Z",
+        "pin the tokio_runtime worker_threads 4",
+    )]));
+    place.first("", "1. Work:\n nothing");
+    let dir = SessionDir::at(&place.cache, SESSION).unwrap();
+    let shown = || Seen::load(&dir).unwrap().shown;
+    let prompt = place.prompt("set tokio_runtime worker_threads again");
+    let answer = later_now(&prompt).unwrap();
+    assert!(
+        shown().is_empty(),
+        "a search given up on would save nothing"
+    );
+    assert!(answer.text.contains("worker_threads"), "{}", answer.text);
+    answer.used();
+    assert_eq!(shown().len(), 1, "the answer used marks its entry shown");
+    assert!(later_now(&prompt).is_none(), "and it is not put back again");
+}
+
+#[test]
+fn a_pool_that_cannot_be_written_builds_nothing() {
+    let place = place(&session(&[user(
+        "2026-12-10T10:00:00Z",
+        "pin the tokio_runtime worker_threads 4",
+    )]));
+    fs::create_dir_all(&place.cache).unwrap();
+    fs::write(place.cache.join(store::DIR_NAME), "a file, not a folder").unwrap();
+    let (entries, tainted) = transcript::read_with_taint(&place.transcript).unwrap();
+    assert!(build(&place.prompt(""), &entries, &tainted).is_none());
+    assert!(!compacted(&place.cache, SESSION));
 }
