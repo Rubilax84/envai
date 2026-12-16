@@ -43,6 +43,8 @@
   colour; stacked, the limits and three sessions come before the rest; narrow
   widths drop whole parts instead of cutting words; the codeglance line says
   just `on` or `off`.
+- Each part of the main screen opens with its name in capitals and a rule to
+  the right edge, so the parts read apart, with colour or without.
 
 ## 0.21.0
 

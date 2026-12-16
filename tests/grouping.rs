@@ -104,11 +104,10 @@ fn screen(board: &Dashboard) -> String {
 fn chosen(board: &Dashboard) -> String {
     let text = screen(board);
     let row = text.lines().find(|line| line.contains("│▌")).unwrap();
-    row.split('▌')
-        .nth(1)
-        .unwrap()
-        .trim_matches([' ', '│'])
-        .into()
+    // The dialog's own row, up to its right border: what stands beside the
+    // dialog (a heading's rule) is not the choice.
+    let inside = row.split('▌').nth(1).unwrap();
+    inside.split('│').next().unwrap().trim().into()
 }
 
 fn client(world: &World) -> PathBuf {

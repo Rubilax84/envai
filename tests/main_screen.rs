@@ -375,7 +375,10 @@ fn the_details_have_the_gauges_with_their_tokens_and_resets() {
         week.contains("90%") && week.contains("9.0M tokens") && week.contains("reset unknown"),
         "{week}"
     );
-    assert!(shown.contains("limits"), "{shown}");
+    assert!(
+        shown.contains("LIMITS ──"),
+        "a heading with its rule: {shown}"
+    );
 }
 
 #[test]
@@ -537,13 +540,13 @@ fn under_100_columns_the_details_stand_under_the_list_and_still_read() {
         line.chars().take_while(|_| true).position(|_| false);
         line.find(part).unwrap()
     };
-    assert!(col(&wide, "limits") > 20, "beside the list: {wide}");
-    assert!(col(&narrow, "limits") < 5, "under the list: {narrow}");
+    assert!(col(&wide, "LIMITS") > 20, "beside the list: {wide}");
+    assert!(col(&narrow, "LIMITS") < 5, "under the list: {narrow}");
     for width in [80, 60] {
         let shown = screen(&board(), width, 40);
         for part in [
-            "limits",
-            "sessions",
+            "LIMITS",
+            "SESSIONS",
             "Add the",
             "← this",
             "enter open",

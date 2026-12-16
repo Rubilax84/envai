@@ -1491,14 +1491,16 @@ fn only_q_leaves() {
     assert_eq!(board.mode, Mode::Type(Field::NewProfile, "aq".into()));
 }
 
-/// What the details say under their `codeglance` label, the first line.
+/// What the details say under their `codeglance` heading, the first line.
 fn glance_state(shown: &str) -> String {
     let details: Vec<String> = shown
         .lines()
         .map(|line| line.chars().skip(30).collect::<String>().trim().to_owned())
         .collect();
-    let at = details.iter().position(|line| line == "codeglance");
-    let at = at.unwrap_or_else(|| panic!("no codeglance label\n{shown}"));
+    let at = details
+        .iter()
+        .position(|line| line.starts_with("CODEGLANCE ─"));
+    let at = at.unwrap_or_else(|| panic!("no codeglance heading\n{shown}"));
     details[at + 1].clone()
 }
 
@@ -1676,7 +1678,7 @@ fn a_session_older_than_its_profile_s_claude_is_offered_a_restart() {
     );
     let at = |what: &str| page.find(what).unwrap_or_else(|| panic!("{what}\n{page}"));
     assert!(
-        at("sessions") < at("restart for") && at("restart for") < at("where it applies"),
+        at("SESSIONS") < at("restart for") && at("restart for") < at("WHERE IT APPLIES"),
         "{page}"
     );
 }

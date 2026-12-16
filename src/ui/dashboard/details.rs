@@ -9,8 +9,9 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
 use super::colours::{Role, role};
-use super::facts::{CODEGLANCE, SETUP, WHERE, heading};
+use super::facts::{CODEGLANCE, SETUP, WHERE};
 use super::screen::Screen;
+use super::section::heading;
 use super::view::{clay, label, straw};
 use super::{limits_view, session_rows, sessions_view};
 use crate::core::identity::Login;
@@ -71,7 +72,8 @@ impl Screen<'_> {
         let limits_area = carve(&mut area, wanted);
         limits_view::draw(frame, limits_area, limits, self.seen.now, with_note);
         carve(&mut area, 1);
-        frame.render_widget(heading(SESSIONS), carve(&mut area, 1));
+        let line = carve(&mut area, 1);
+        frame.render_widget(heading(SESSIONS, line.width), line);
         let spare = area
             .height
             .saturating_sub(restarts.len() as u16 + 1 + MIN_REST);
@@ -131,11 +133,11 @@ impl Screen<'_> {
     /// Where it applies, codeglance and setup, scrolled when they overflow.
     fn draw_rest(&self, frame: &mut Frame, area: Rect, profile: &Profile, colour: Color) {
         let page = |explained: bool| {
-            let mut lines = vec![heading(WHERE)];
+            let mut lines = vec![heading(WHERE, area.width)];
             lines.extend(self.places(profile, colour));
-            lines.extend([Line::raw(""), heading(CODEGLANCE)]);
+            lines.extend([Line::raw(""), heading(CODEGLANCE, area.width)]);
             lines.extend(self.codeglance(profile));
-            lines.extend([Line::raw(""), heading(SETUP)]);
+            lines.extend([Line::raw(""), heading(SETUP, area.width)]);
             lines.extend(self.facts(profile, explained, area.width.into()));
             lines
         };

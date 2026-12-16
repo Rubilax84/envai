@@ -12,9 +12,11 @@ use ratatui::widgets::{LineGauge, Paragraph, Wrap};
 
 use super::colours::{Role, role};
 use super::level::{self, Level};
+use super::section::heading;
 use crate::core::limits::{Limits, Window};
 use crate::ui::limits::{resets_in, tokens};
 
+const LIMITS: &str = "limits";
 const NAME: u16 = 5;
 const SHARE: u16 = 5;
 const GAUGE: u16 = 22;
@@ -66,7 +68,7 @@ pub(super) fn draw(
     let label = Style::new().fg(role(Role::Label));
     let Some(limits) = limits else {
         let rows = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).split(area);
-        frame.render_widget(Paragraph::new("limits").style(label), rows[0]);
+        frame.render_widget(heading(LIMITS, rows[0].width), rows[0]);
         frame.render_widget(Paragraph::new(NO_DATA).style(label), rows[1]);
         return;
     };
@@ -79,7 +81,7 @@ pub(super) fn draw(
         Constraint::Length(note_height),
     ];
     let rows = Layout::vertical(parts).split(area);
-    frame.render_widget(Paragraph::new("limits").style(label), rows[0]);
+    frame.render_widget(heading(LIMITS, rows[0].width), rows[0]);
     window_row(
         frame,
         rows[1],
