@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.21.0
 
 ### Added
 
@@ -17,6 +17,19 @@
   never reads or keeps a token. Where the profile also has a login of `envai
   github`, the named folder goes before it and envai says so; `envai github`
   refuses to sign in a profile that names a gh folder.
+
+### Fixed
+
+- `envai codeglance on` and `off` keep a person's own empty hook groups and
+  events, refuse a `settings.json` that is a link to nothing instead of
+  replacing the link, and never leave codeglance half on when the settings
+  cannot be read (#9).
+- The put-back after a compaction saves which entries were shown only from
+  the answer it used, checks no path outside the folder and home, and keeps
+  the compaction's summary until the pool is written, so a failure is retried
+  (#10).
+- One public home: the README, the Homebrew formulae and `envai-embed` name
+  GitHub; releases, the installer's downloads and CI stay on GitLab (#12).
 
 ## 0.20.0
 
