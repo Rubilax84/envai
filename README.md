@@ -125,7 +125,7 @@ Codex and Antigravity get profiles the same way: `envai add team --agent
 codex`, then `envai use` in a folder, and `codex` there is the team's. See
 [Codex, Antigravity and the skill for agents](docs/agents.md).
 
-With [codeglance](https://gitlab.com/dryaglin.andrei/codeglance) installed,
+With [codeglance](https://github.com/Rubilax84/codeglance) installed,
 `envai codeglance on work` gives that profile's agent its code maps, its hook
 and both tools' skills in one step, and `off` takes them away.
 

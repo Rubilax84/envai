@@ -5,20 +5,28 @@
 //! finds a tainted entry when asked; only what is put before an agent
 //! unasked (`after_compaction`) leaves it out. The taint lasts until the
 //! person's next text, not only the one reply right after the output: a
-//! quote can come several steps later in the same turn.
+//! quote can come several steps later in the same turn. An agent's report
+//! that arrives on its own, after the call that started it (a background
+//! task's notification, a subagent's hand-back), opens it again.
+
+mod command;
 
 use super::call_view::{self, CallInput};
 
-/// Tools whose output comes from outside the machine by their name, and a
-/// subagent's report (`Agent`, `Task`): the subagent may have read a page or
-/// a mail and retold it, so its words are as untrusted as theirs.
+/// Tools whose output comes from outside the machine by their name
+/// (`ReadMcpResourceTool` reads an MCP server's resource), and a subagent's
+/// report (`Agent`, `Task`, and `SendMessage`, whose answer can be one): the
+/// subagent may have read a page or a mail and retold it, so its words are
+/// as untrusted as theirs.
 const UNTRUSTED_TOOLS: &[&str] = &[
     "WebFetch",
     "WebSearch",
     "web_search",
     "web_fetch",
+    "ReadMcpResourceTool",
     "Agent",
     "Task",
+    "SendMessage",
 ];
 /// Every MCP tool: a browser, a mailbox, an issue tracker, a chat...
 const MCP_PREFIX: &str = "mcp__";
@@ -28,31 +36,6 @@ const MCP_PREFIX: &str = "mcp__";
 /// would leave out most of a lead session's text (a 27 MB session kept 43 of
 /// its 214 texts before these were trusted).
 const LOCAL_MCP: &[&str] = &["mcp__ccd_", "mcp__codeglance__", "mcp__visualize__"];
-/// Programs a shell call reads the network or a mailbox with.
-const FETCHERS: &[&str] = &[
-    "curl",
-    "wget",
-    "gh",
-    "glab",
-    "http",
-    "https",
-    "xh",
-    "httpie",
-    "lynx",
-    "w3m",
-    "links",
-    "aria2c",
-    "himalaya",
-    "mutt",
-    "neomutt",
-    "mail",
-    "fetchmail",
-    "jira",
-    "linear",
-];
-/// Words before a program that run it rather than name it.
-const RUNNERS: &[&str] = &["env", "sudo", "time", "exec", "command", "nice", "nohup"];
-
 /// The numbers of the tainted assistant entries of one transcript, in order.
 #[derive(Debug, Default)]
 pub(super) struct Taint {
@@ -71,6 +54,12 @@ impl Taint {
     /// The person's own text closes the taint.
     pub(super) fn person(&mut self) {
         self.open = false;
+    }
+
+    /// An agent's report that came on its own, not as a call's result:
+    /// untrusted like the call's, and never the person.
+    pub(super) fn agent_report(&mut self) {
+        self.open = true;
     }
 
     /// An assistant entry numbered `number` was just written.
@@ -92,24 +81,7 @@ pub(super) fn untrusted(tool: &str, input: CallInput) -> bool {
     if UNTRUSTED_TOOLS.contains(&tool) || remote_mcp {
         return true;
     }
-    call_view::shell_command(tool, input).is_some_and(|command| fetches(&command))
-}
-
-/// Whether any command on any line of `command` is a fetcher: a script's
-/// later lines fetch as well as its first, and a heredoc's line that only
-/// reads like a fetcher taints too, which costs an excerpt, never a leak.
-fn fetches(command: &str) -> bool {
-    let parts = command.lines().flat_map(|line| line.split([';', '|', '&']));
-    parts.into_iter().any(|part| {
-        let program = part
-            .split_whitespace()
-            .map(|word| word.trim_start_matches('('))
-            .find(|word| !word.contains('=') && !RUNNERS.contains(word));
-        program.is_some_and(|program| {
-            let name = program.rsplit('/').next().unwrap_or(program);
-            FETCHERS.contains(&name)
-        })
-    })
+    call_view::shell_command(tool, input).is_some_and(|line| command::fetches(&line))
 }
 
 #[cfg(test)]
@@ -129,20 +101,14 @@ mod tests {
             "WebSearch",
             "Agent",
             "Task",
+            "SendMessage",
+            "ReadMcpResourceTool",
             "mcp__gmail__get_message",
             "mcp__Claude_Browser__get_page_text",
         ] {
             assert!(untrusted(tool, CallInput::Fields(&none)), "{tool}");
         }
-        for command in [
-            "curl -s https://example.com",
-            "cd x && gh issue view 2",
-            "FOO=1 glab issue view 2 --comments",
-            "sudo /usr/bin/wget x",
-            "ls | (curl x)",
-            "ls\ncurl x",
-            "make && gh pr view",
-        ] {
+        for command in ["curl -s https://example.com", "X=$(timeout 5 curl x)"] {
             assert!(
                 untrusted("Bash", CallInput::Fields(&shell(command))),
                 "{command}"
@@ -152,6 +118,7 @@ mod tests {
             ("Bash", "cargo test"),
             ("Bash", "echo curl"),
             ("Read", "curl"),
+            ("ListMcpResourcesTool", "x"),
             ("mcp__ccd_turn__update_plan", "x"),
             ("mcp__codeglance__find_symbol", "x"),
         ] {
@@ -173,5 +140,21 @@ mod tests {
         taint.person();
         taint.assistant(7);
         assert_eq!(taint.finish(), [3, 5]);
+    }
+
+    #[test]
+    fn an_agent_s_report_reopens_the_taint_and_the_person_still_closes_it() {
+        let mut taint = Taint::default();
+        taint.assistant(1);
+        taint.agent_report();
+        taint.assistant(2);
+        taint.person();
+        taint.assistant(3);
+        taint.agent_report();
+        taint.agent_report();
+        taint.assistant(4);
+        taint.person();
+        taint.assistant(5);
+        assert_eq!(taint.finish(), [2, 4]);
     }
 }
