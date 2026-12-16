@@ -200,6 +200,45 @@ fn masks_the_column_under_a_secrets_header() {
 }
 
 #[test]
+fn an_empty_cell_between_tabs_stays_in_its_column() {
+    // Only the row under the header is compared: a header whose secret's
+    // name is followed by another name is masked by a rule of its own.
+    for (tsv, row) in [
+        (
+            "name\tpassword\ttoken\na\t\tPlainword15\n",
+            "a\t\t[masked]\n",
+        ),
+        (
+            "name\tpassword\ttoken\na\t  \tPlainword15\n",
+            "a\t  \t[masked]\n",
+        ),
+        (
+            "name\tnote\tpassword\na\t\thunter2pony\n",
+            "a\t\t[masked]\n",
+        ),
+        (
+            "name\tnote\tpassword\na\t  \thunter2pony\n",
+            "a\t  \t[masked]\n",
+        ),
+        ("name\tpassword\ttoken\na\t\t  b\n", "a\t\t  [masked]\n"),
+        // Commas and table bars keep their output from before the fix.
+        ("user,password,token\nbob,,Plainword15\n", "bob,,[masked]\n"),
+        (
+            "| name | password | token |\n|---|---|---|\n| a | | Plainword15 |",
+            "| a | | [masked] |",
+        ),
+    ] {
+        let shown = mask(tsv);
+        assert_eq!(
+            shown.split_inclusive('\n').next_back(),
+            Some(row),
+            "{tsv:?}"
+        );
+        assert_eq!(mask(&shown), shown, "masking twice: {tsv:?}");
+    }
+}
+
+#[test]
 fn masks_the_column_under_a_secrets_header_in_a_csv() {
     for (csv, shown) in [
         (
