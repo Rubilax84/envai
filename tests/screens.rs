@@ -1389,14 +1389,22 @@ fn a_value_is_broken_where_its_place_ends() {
     let mut terminal = Terminal::new(TestBackend::new(100, 70)).unwrap();
     terminal.draw(|frame| board.draw(frame)).unwrap();
     let buffer = terminal.backend().buffer();
-    let muted = |text: &str| {
+    let foreground = |text: &str| {
         let cells = buffer.content();
         let at = |n: usize| cells[n..n + text.len()].iter().map(|c| c.symbol());
         let found = (0..cells.len() - text.len())
             .find(|&n| at(n).eq(text.split("").skip(1).take(text.len())));
-        cells[found.unwrap()].fg == envai::ui::dashboard::colours::role(Role::Label)
+        cells[found.unwrap()].fg
     };
-    assert!(muted("The version it runs") && !muted("abcdefgh"));
+    let label = foreground("The version it runs");
+    let value = foreground("abcdefgh");
+    if palette::wants_colours() {
+        assert_eq!(label, envai::ui::dashboard::colours::role(Role::Label));
+        assert_ne!(value, label);
+    } else {
+        assert_eq!(label, ratatui::style::Color::Reset);
+        assert_eq!(value, ratatui::style::Color::Reset);
+    }
 }
 
 #[test]

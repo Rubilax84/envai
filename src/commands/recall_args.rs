@@ -56,10 +56,15 @@ pub struct RecallArgs {
     )]
     pub stats: bool,
     /// Turn recall after a compaction on or off for a Claude profile
-    #[arg(long, value_parser = ["on", "off"], value_name = "STATE")]
+    #[arg(
+        long,
+        value_parser = ["on", "off"],
+        value_name = "STATE",
+        conflicts_with_all = NON_SETTINGS_ARGS
+    )]
     pub set: Option<String>,
     /// The profile for --set, by default the folder's
-    #[arg(long)]
+    #[arg(long, requires = "set", conflicts_with_all = NON_SETTINGS_ARGS)]
     pub profile: Option<String>,
     /// Download the model that reorders hits by meaning (macOS, 113 MB)
     #[arg(long)]
@@ -77,6 +82,25 @@ pub struct RecallArgs {
     #[arg(long, hide = true)]
     pub event: bool,
 }
+
+// Apply conflicts to both flags. Clap waives a required argument when
+// another supplied argument conflicts with it.
+const NON_SETTINGS_ARGS: &[&str] = &[
+    "query",
+    "show",
+    "session",
+    "commit",
+    "get_model",
+    "event",
+    "agent",
+    "since",
+    "everywhere",
+    "per_session",
+    "limit",
+    "tune",
+    "untune",
+    "stats",
+];
 
 /// A count of one or more.
 fn at_least_one(raw: &str) -> Result<usize, String> {

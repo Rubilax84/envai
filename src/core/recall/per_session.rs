@@ -37,23 +37,24 @@ pub(super) fn grouped<P: Copy, K: Eq + Hash>(
     all: &[P],
     key: impl Fn(&P) -> K,
 ) -> Vec<(P, usize)> {
-    let mut matched: HashMap<K, usize> = HashMap::new();
-    for pick in all {
-        *matched.entry(key(pick)).or_default() += 1;
-    }
-    let mut sessions: Vec<(K, Vec<P>)> = Vec::new();
+    // Index only the sessions we display, in order of their first pick.
+    let mut positions = HashMap::new();
+    let mut sessions: Vec<(Vec<P>, usize)> = Vec::new();
     for pick in picks {
-        let session = key(pick);
-        match sessions.iter_mut().find(|(known, _)| *known == session) {
-            Some((_, group)) => group.push(*pick),
-            None => sessions.push((session, vec![*pick])),
+        let index = *positions.entry(key(pick)).or_insert_with(|| {
+            sessions.push((Vec::new(), 0));
+            sessions.len() - 1
+        });
+        sessions[index].0.push(*pick);
+    }
+    for pick in all {
+        if let Some(&index) = positions.get(&key(pick)) {
+            sessions[index].1 += 1;
         }
     }
     let mut out = Vec::with_capacity(picks.len());
-    for (session, group) in sessions {
-        let more = matched
-            .get(&session)
-            .map_or(0, |&n| n.saturating_sub(group.len()));
+    for (group, matched) in sessions {
+        let more = matched.saturating_sub(group.len());
         let last = group.len() - 1;
         out.extend(
             group

@@ -34,6 +34,13 @@ impl Since {
         let Some(at) = day(raw).or_else(|| back(raw, now)) else {
             bail!("--since {raw:?} is not {EXPECTED}");
         };
+        // Entries only record minutes. Pruning by a more precise file time
+        // would drop matches near the beginning of the cutoff minute.
+        let seconds = at
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(seconds - seconds % 60);
         let written = utc::written(at);
         Ok(Self {
             at,
@@ -154,8 +161,10 @@ mod tests {
             },
             format: super::super::format::Format::Claude,
         };
+        let start = utc::parse("2026-12-09T11:34:00Z").unwrap();
+        assert!(since.keeps("2026-12-09 11:34"));
+        assert!(since.may_hold(&transcript(start)));
+        assert!(!since.may_hold(&transcript(start - Duration::from_nanos(1))));
         assert!(since.may_hold(&transcript(now())));
-        assert!(since.may_hold(&transcript(since.at)));
-        assert!(!since.may_hold(&transcript(since.at - Duration::from_secs(1))));
     }
 }

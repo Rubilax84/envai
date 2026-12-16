@@ -13,9 +13,24 @@ cargo clippy --all-targets
 cargo test
 ```
 
-Judge `cargo test` by its exit status. CI runs on Linux, where `/tmp` is a
-real folder and not a link: a test that leans on macOS paths passes here
-and fails there.
+Linux CI runs the tests and checks all targets with the minimum Rust
+version (1.89.0). To include the macOS suite on that version, set the GitLab
+project variable `MACOS_RUNNER_TAG` to a Mac runner tag, such as
+`saas-macos-medium-m1` on eligible GitLab.com projects. A self-managed
+Mac needs Xcode and rustup or Homebrew. When enabled, the macOS job must
+pass before upload. Without a runner tag, run the Mac tests locally.
+
+Run the recall grouping benchmark from the repository root.
+
+```bash
+mkdir -p target
+rustc --edition 2024 -O -D warnings ci/recall_bench.rs -o target/recall-bench
+target/recall-bench
+```
+
+Compare medians on the same machine. CI checks result order, hidden hit
+counts and a bound on key comparisons so a return to quadratic grouping
+fails even when runner timing varies.
 
 ## 2. The version
 

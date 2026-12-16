@@ -2,7 +2,7 @@ mod support;
 
 use std::fs;
 use std::os::unix::fs::symlink;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use envai::core::agent::AgentKind;
 use envai::core::config::NestConfig;
@@ -39,7 +39,7 @@ fn the_nearest_folder_above_says_unless_the_folder_itself_does() {
     assert_eq!(inherited("/a/b/c/d"), Some(Right::Read));
     assert_eq!(inherited("/ab"), None);
     let (_, above) = folders.inherited("/a/b/c/d".as_ref()).unwrap();
-    assert_eq!(above, "/a/b");
+    assert_eq!(above, Path::new("/a/b"));
 }
 
 #[test]

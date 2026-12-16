@@ -216,3 +216,21 @@ fn one_session_gives_at_most_its_share_and_says_how_many_more_matched() {
     ));
     assert!(zero.contains("not a count of one or more"), "{zero}");
 }
+
+#[test]
+fn profile_is_only_for_settings_and_settings_cannot_replace_a_search() {
+    let (world, app) = world();
+    let missing = stderr_of_failure(&run_envai(&world, &app, &["recall", "--profile", "work"]));
+    assert!(
+        missing.contains("--set") && missing.contains("required"),
+        "{missing}"
+    );
+    for args in [
+        ["recall", "--profile", "work", "plumcandle"],
+        ["recall", "--profile", "work", "--stats"],
+        ["recall", "--set", "on", "plumcandle"],
+    ] {
+        let mixed = stderr_of_failure(&run_envai(&world, &app, &args));
+        assert!(mixed.contains("cannot be used with"), "{mixed}");
+    }
+}
