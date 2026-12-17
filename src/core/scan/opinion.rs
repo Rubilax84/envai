@@ -128,7 +128,7 @@ fn unjudged(files: &[PathBuf], trusted: &Trusted, config_dir: &Path, id: &str) -
     let hashes = Hashes::load(config_dir);
     let read = files
         .iter()
-        .filter_map(|file| Some((file, read::for_judge(file, &hashes)?.0)));
+        .filter_map(|file| Some((file, read::judge_sha256(file, &hashes)?.0)));
     let untrusted = read.filter(|(file, sha256)| !trusted.trusts(file, Some(sha256)));
     let found = untrusted.map(|(file, sha256)| whole(file.clone(), &JUDGE_SELF, id, Some(sha256)));
     found.collect()
@@ -147,22 +147,42 @@ pub fn opinion(
     let deadline = budget.time.map(|time| Instant::now() + time);
     let id = judge.id();
     let mut verdicts = Verdicts::load(config_dir);
-    let (mut found, mut pending) = sorted(files, trusted, &verdicts, &id, config_dir);
+    let hashes = Hashes::load(config_dir);
+    let (mut found, mut unread) = sorted(files, trusted, &verdicts, &id, &hashes);
     let backlog = match budget.new_only {
-        true => only_new(&mut pending, files, config_dir),
+        true => only_new(&mut unread, files, config_dir),
         false => 0,
     };
-    if pending.is_empty() {
+    if unread.is_empty() {
+        let _ = hashes.save(config_dir);
         found.extend(waiting(place, backlog));
         return found;
     }
     let over = budget
         .files
-        .map_or(0, |most| pending.len().saturating_sub(most));
-    if over > 0 {
-        pending.sort_by_key(|sample| !runs(sample));
-        pending.truncate(pending.len() - over);
-    }
+        .map_or(0, |most| unread.len().saturating_sub(most));
+    let pending: Vec<Sample> = {
+        // The text of each is read only once it may be judged, and judged
+        // under the SHA-256 of the very bytes read, placed again by those.
+        let mut load = |file: &Unread| {
+            let (sha256, text) = read::for_judge(&file.file, &hashes)?;
+            let size = text.as_ref().map(drop).map_err(|size| *size);
+            let sha256 = placed(
+                &file.file, sha256, size, trusted, &verdicts, &id, &mut found,
+            )?;
+            Some(Sample {
+                first: 1,
+                file: file.file.clone(),
+                text: text.ok()?,
+                sha256,
+            })
+        };
+        match budget.files {
+            Some(most) if over > 0 => chosen(unread, most, &mut load),
+            _ => unread.iter().filter_map(load).collect(),
+        }
+    };
+    let _ = hashes.save(config_dir);
     let mut later = backlog + over;
     if let Some(why) = memo::failed_lately(config_dir, &id, SystemTime::now()) {
         let why = format!("{id}: {why} (within the hour; tried again after)");
@@ -214,46 +234,94 @@ pub fn opinion(
     found
 }
 
-/// What `id` said before of `files`, and the samples of those it has not
-/// judged in their present bytes; a trusted file is neither.
+/// What `id` said before of `files`, and those it has not judged in their
+/// present bytes, their text not read; a trusted file is neither.
 fn sorted(
     files: &[PathBuf],
     trusted: &Trusted,
     verdicts: &Verdicts,
     id: &str,
-    config_dir: &Path,
-) -> (Vec<Finding>, Vec<Sample>) {
+    hashes: &Hashes,
+) -> (Vec<Finding>, Vec<Unread>) {
     let mut found = Vec::new();
-    let mut pending = Vec::new();
-    let hashes = Hashes::load(config_dir);
+    let mut unread = Vec::new();
     for file in files {
         // One that cannot be read the rules already told of.
-        let Some((sha256, text)) = read::for_judge(file, &hashes) else {
+        let Some((sha256, size)) = read::judge_sha256(file, hashes) else {
             continue;
         };
-        if trusted.trusts(file, Some(&sha256)) {
-            continue;
-        }
-        let text = match text {
-            Ok(text) => text,
-            Err(size) => {
-                let why = format!("{} KB", size / 1024);
-                found.push(whole(file.clone(), &JUDGE_TOO_LARGE, &why, Some(sha256)));
-                continue;
-            }
-        };
-        match verdicts.of(&sha256, id) {
-            Some(verdict) => found.extend(finding(file, &sha256, verdict)),
-            None => pending.push(Sample {
-                first: 1,
+        if let Some(sha256) = placed(file, sha256, size, trusted, verdicts, id, &mut found) {
+            unread.push(Unread {
                 file: file.clone(),
-                text,
                 sha256,
-            }),
+            });
         }
     }
-    let _ = hashes.save(config_dir);
-    (found, pending)
+    (found, unread)
+}
+
+/// A file `id` has not judged in its present bytes, its text not read.
+struct Unread {
+    file: PathBuf,
+    sha256: String,
+}
+
+/// Where `file`, hashed to `sha256`, stands with `id`: what is told of
+/// one too large or judged before is added to `found`; one trusted is left
+/// out; only one to judge gives back its SHA-256.
+fn placed(
+    file: &Path,
+    sha256: String,
+    size: Result<(), u64>,
+    trusted: &Trusted,
+    verdicts: &Verdicts,
+    id: &str,
+    found: &mut Vec<Finding>,
+) -> Option<String> {
+    if trusted.trusts(file, Some(&sha256)) {
+        return None;
+    }
+    if let Err(size) = size {
+        let why = format!("{} KB", size / 1024);
+        found.push(whole(file.into(), &JUDGE_TOO_LARGE, &why, Some(sha256)));
+        return None;
+    }
+    match verdicts.of(&sha256, id) {
+        Some(verdict) => {
+            found.extend(finding(file, &sha256, verdict));
+            None
+        }
+        None => Some(sha256),
+    }
+}
+
+/// The `most` of `unread` judged first, each read by `load`: those that
+/// run before the rest, each in the order found. No more of the rest are
+/// kept than could be chosen, and once `most` that run are read nothing
+/// more is.
+fn chosen(
+    unread: Vec<Unread>,
+    most: usize,
+    load: &mut dyn FnMut(&Unread) -> Option<Sample>,
+) -> Vec<Sample> {
+    let mut running = Vec::new();
+    let mut rest = Vec::new();
+    for file in unread {
+        if running.len() >= most {
+            break;
+        }
+        let Some(sample) = load(&file) else {
+            continue;
+        };
+        if runs(&sample) {
+            running.push(sample);
+        } else if rest.len() < most {
+            rest.push(sample);
+        }
+    }
+    running.extend(rest);
+    running.truncate(most);
+    running
 }
 
 fn runs(sample: &Sample) -> bool {
@@ -475,7 +543,7 @@ fn counted(
     let hashes = Hashes::load(config_dir);
     let mut kept = Kept::default();
     for file in files {
-        let Some((sha256, _)) = read::for_judge(file, &hashes) else {
+        let Some((sha256, _)) = read::judge_sha256(file, &hashes) else {
             continue;
         };
         if trusted.trusts(file, Some(&sha256)) {
@@ -499,7 +567,7 @@ fn counted(
 /// `pending` with only the files new or changed since a start found them
 /// unjudged in the initial backlog; how many were left out. What of `files`
 /// is not pending no longer waits.
-fn only_new(pending: &mut Vec<Sample>, files: &[PathBuf], config_dir: &Path) -> usize {
+fn only_new(pending: &mut Vec<Unread>, files: &[PathBuf], config_dir: &Path) -> usize {
     let mut seen = Seen::load(config_dir);
     for file in files {
         seen.done(file);

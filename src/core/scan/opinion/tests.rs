@@ -728,3 +728,134 @@ fn launch_prioritizes_execution_before_prose() {
         );
     }
 }
+
+/// Each file's hash kept in `config` made `bogus`, its stamp kept: what
+/// the system says of the file no longer tells the bytes.
+fn hashes_kept_as(config: &Path, bogus: &str) {
+    let mut kept: BTreeMap<String, serde_json::Value> = store::load(config, "hashes.json");
+    assert!(!kept.is_empty(), "hashed and kept");
+    for kept in kept.values_mut() {
+        kept["sha256"] = bogus.into();
+    }
+    store::save(config, "hashes.json", &kept).unwrap();
+}
+
+/// Each of `files` hashed and kept, none judged.
+fn hashed_only(here: &Here, files: &[PathBuf]) {
+    let none = Budget {
+        files: Some(0),
+        time: None,
+        at_once: 1,
+        new_only: false,
+    };
+    let found = here.judged(&Fake::default(), files, none);
+    assert_eq!(rules(&found), ["judge-pending"]);
+}
+
+#[test]
+fn a_file_is_judged_under_the_sha256_of_the_very_text_the_judge_read() {
+    let here = Here::new();
+    let file = here.file("a.md", "ODD");
+    let real = read::sha256(b"ODD");
+    let bogus = "f".repeat(64);
+    hashed_only(&here, std::slice::from_ref(&file));
+    hashes_kept_as(&here.config(), &bogus);
+    let judge = Fake::default();
+    let found = here.judged(&judge, std::slice::from_ref(&file), Budget::ALL);
+    assert_eq!(rules(&found), ["judge-suspicious"]);
+    assert_eq!(found[0].sha256.as_deref(), Some(real.as_str()));
+    let verdicts = Verdicts::load(&here.config());
+    assert!(
+        verdicts.of(&real, &judge.id()).is_some(),
+        "kept for the bytes read"
+    );
+    assert!(verdicts.of(&bogus, &judge.id()).is_none());
+}
+
+#[test]
+fn a_file_read_to_be_judged_is_placed_again_by_the_bytes_read() {
+    let here = Here::new();
+    let trusted = here.file("t.md", "EVIL");
+    let judged = here.file("j.md", "ODD");
+    let files = [trusted.clone(), judged.clone()];
+    hashed_only(&here, &files);
+    let real = read::sha256(b"EVIL");
+    Trusted::trust(&here.config(), &trusted, &real).unwrap();
+    let mut verdicts = Verdicts::load(&here.config());
+    let said = Verdict {
+        verdict: Kind::Malicious,
+        reason: "said before".into(),
+        lines: vec![],
+    };
+    verdicts.keep(&read::sha256(b"ODD"), "fake:small", said);
+    verdicts.save(&here.config()).unwrap();
+    hashes_kept_as(&here.config(), &"f".repeat(64));
+    let judge = Fake::default();
+    let found = here.judged(&judge, &files, Budget::ALL);
+    let said: Vec<_> = found.iter().map(|it| (&it.file, it.rule.id)).collect();
+    assert_eq!(said, [(&judged, "judge-malicious")], "trusted left out");
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 0, "nothing asked");
+}
+
+fn unread(name: &str) -> Unread {
+    Unread {
+        file: PathBuf::from(name),
+        sha256: String::new(),
+    }
+}
+
+#[test]
+fn once_enough_files_that_run_are_read_nothing_more_is() {
+    let names = ["x.sh", "settings.json", "a.md", "b.md"];
+    let mut read: Vec<PathBuf> = Vec::new();
+    let mut load = |file: &Unread| {
+        read.push(file.file.clone());
+        Some(Sample {
+            first: 1,
+            file: file.file.clone(),
+            text: "prose".into(),
+            sha256: String::new(),
+        })
+    };
+    let chose = chosen(names.map(unread).into(), 2, &mut load);
+    let chose: Vec<_> = chose.iter().map(|it| it.file.clone()).collect();
+    assert_eq!(chose, [PathBuf::from("x.sh"), "settings.json".into()]);
+    assert_eq!(read, chose, "the files after them never read");
+}
+
+#[test]
+fn the_files_chosen_are_those_sorting_all_of_them_read_would_choose() {
+    let files = [
+        ("a.md", "prose"),
+        ("b.md", "#!/bin/sh\nrun"),
+        ("c.sh", "prose"),
+        ("d.md", "---\nhooks:\n  x: y\n---\n"),
+        ("e.md", "more prose"),
+        ("gone.md", ""),
+        ("f.md", "---\nname: x\n---\n"),
+    ];
+    let sample = |name: &str, text: &str| Sample {
+        first: 1,
+        file: PathBuf::from(name),
+        text: text.into(),
+        sha256: String::new(),
+    };
+    for most in 0..=files.len() {
+        let mut all: Vec<Sample> = files
+            .iter()
+            .filter(|(name, _)| *name != "gone.md")
+            .map(|(name, text)| sample(name, text))
+            .collect();
+        all.sort_by_key(|it| !runs(it));
+        all.truncate(most);
+        let mut load = |file: &Unread| {
+            let (name, text) = files
+                .iter()
+                .find(|(name, _)| file.file == Path::new(name))?;
+            (*name != "gone.md").then(|| sample(name, text))
+        };
+        let chose = chosen(files.map(|(name, _)| unread(name)).into(), most, &mut load);
+        let names = |it: &[Sample]| it.iter().map(|it| it.file.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&chose), names(&all), "{most}");
+    }
+}

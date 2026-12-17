@@ -8,6 +8,18 @@
   the key it carries, before it runs the download, where gpg is installed;
   without gpg it says the signature was not checked.
 
+### Performance
+
+- The scan hands files to its threads one at a time as each finishes, so
+  a few large files no longer leave one thread with most of the work; the
+  findings stay in the order found.
+- Counting which files a judge saw takes only each file's SHA-256, no
+  longer decoding the text of every file a second time.
+- Before an agent starts, only the files a judge will be asked about are
+  read as text; each is judged under the SHA-256 of the very bytes read.
+- The dashboard draws only when a key, a resize or news changes what it
+  shows, not on every tick.
+
 ## 0.26.0
 
 ### Security

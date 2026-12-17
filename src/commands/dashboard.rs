@@ -92,25 +92,38 @@ struct Watch<'a> {
 }
 
 impl Watch<'_> {
-    /// What was found out beside the screen since the last look.
-    fn hand_in(&mut self, app: &App, seen: &mut Seen, profiles: &[Profile]) {
-        if let Ok(version) = self.newer.try_recv() {
-            seen.newer = Some(version);
-        }
-        if let Ok(version) = self.codeglance_newer.try_recv() {
-            seen.codeglance_newest = Some(version);
-        }
+    /// What is due to be asked again beside the screen, asked.
+    fn ask_due(&mut self, app: &App, profiles: &[Profile]) {
         if self.deadlines.is_due() {
             self.deadlines.ask(app, profiles);
         }
+        if self.limits.is_due() {
+            self.limits.ask(app, profiles);
+        }
+        if self.recent.is_due() {
+            self.recent.ask(profiles);
+        }
+    }
+
+    /// What was found out beside the screen since the last look; whether
+    /// anything was, so the screen changed.
+    fn hand_in(&mut self, seen: &mut Seen) -> bool {
+        let mut heard = false;
+        if let Ok(version) = self.newer.try_recv() {
+            seen.newer = Some(version);
+            heard = true;
+        }
+        if let Ok(version) = self.codeglance_newer.try_recv() {
+            seen.codeglance_newest = Some(version);
+            heard = true;
+        }
         for (home, ends) in self.deadlines.done() {
             seen.learn(home, ends);
+            heard = true;
         }
         for (home, week) in self.weeks.done() {
             seen.count(home, week);
-        }
-        if self.limits.is_due() {
-            self.limits.ask(app, profiles);
+            heard = true;
         }
         for (home, found) in self.limits.done() {
             if let crate::core::usage::Usage::Estimated { windows } = &found {
@@ -119,13 +132,13 @@ impl Watch<'_> {
                 seen.measure(home.clone(), None);
             }
             seen.usage.insert(home, found);
-        }
-        if self.recent.is_due() {
-            self.recent.ask(profiles);
+            heard = true;
         }
         for (home, talks) in self.recent.done() {
             seen.remember(home, talks);
+            heard = true;
         }
+        heard
     }
 }
 
@@ -136,12 +149,17 @@ fn session(
     mut watch: Watch,
 ) -> Result<()> {
     let mut looked: Option<Instant> = None;
+    // Drawn only where what it shows may have changed: a key, a resize,
+    // news from beside the screen, a fresh look, or an answer to read.
+    let mut changed = true;
     loop {
-        watch.hand_in(app, &mut board.seen, &board.rows.profiles);
+        watch.ask_due(app, &board.rows.profiles);
+        changed |= watch.hand_in(&mut board.seen);
         let stale = looked.is_none_or(|at| at.elapsed() >= LOOK);
         if let Some(dir) = board.board_due(stale) {
             board.show_board(read_board(app, &dir));
         }
+        changed |= stale;
         if stale {
             board.seen.live = app.live(&board.rows.profiles);
             board.seen.now = SystemTime::now();
@@ -151,12 +169,18 @@ fn session(
                 quarantine::shelf(&app.paths.config_dir, &board.seen.quarantine);
             looked = Some(Instant::now());
         }
-        terminal.draw(|frame| board.draw(frame))?;
+        if changed {
+            terminal.draw(|frame| board.draw(frame))?;
+        }
         // Read after the question is drawn: a first run may take a while.
+        changed = false;
         if let Mode::Quarantine(open) = &mut board.mode {
+            changed = open.due().is_some();
             quarantine::read_due(app, open);
         }
-        let Some(action) = next_action(board)? else {
+        let (heard, action) = next_action(board)?;
+        changed |= heard;
+        let Some(action) = action else {
             continue;
         };
         if action == Action::Quit {
@@ -178,17 +202,19 @@ fn session(
     }
 }
 
-fn next_action(board: &mut Dashboard) -> Result<Option<Action>> {
+/// Whether anything was heard within a tick (a key, a resize), and the
+/// action a key asked for.
+fn next_action(board: &mut Dashboard) -> Result<(bool, Option<Action>)> {
     if !event::poll(TICK)? {
-        return Ok(None);
+        return Ok((false, None));
     }
     let Event::Key(key) = event::read()? else {
-        return Ok(None);
+        return Ok((true, None));
     };
     if key.kind != KeyEventKind::Press {
-        return Ok(None);
+        return Ok((true, None));
     }
-    Ok(board.hear(key))
+    Ok((true, board.hear(key)))
 }
 
 /// Anything that may print, ask or install.
@@ -471,4 +497,42 @@ fn wait_for_enter() -> Result<()> {
         .read_line(&mut String::new())
         .context("cannot read the key")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::sync::mpsc::channel;
+
+    use super::*;
+
+    #[test]
+    fn only_news_from_beside_the_screen_says_it_changed() {
+        let (tell_newer, newer) = channel();
+        let (_tell, codeglance_newer) = channel();
+        let weeks = Weeks::start();
+        let mut deadlines = Deadlines::start();
+        let mut limits = limits::Watch::start();
+        let mut recent = recent_talks::Watch::start();
+        let mut watch = Watch {
+            newer: &newer,
+            codeglance_newer: &codeglance_newer,
+            weeks: &weeks,
+            installed: None,
+            deadlines: &mut deadlines,
+            limits: &mut limits,
+            recent: &mut recent,
+        };
+        let here = Here {
+            dir: PathBuf::new(),
+            starts: Vec::new(),
+        };
+        let mut board = Dashboard::new(Vec::new(), here, Path::new("/nowhere"));
+        assert!(!watch.hand_in(&mut board.seen), "nothing new");
+        let version: Version = "9.9.9".parse().unwrap();
+        tell_newer.send(version.clone()).unwrap();
+        assert!(watch.hand_in(&mut board.seen), "a newer envai");
+        assert_eq!(board.seen.newer, Some(version));
+        assert!(!watch.hand_in(&mut board.seen), "told once");
+    }
 }

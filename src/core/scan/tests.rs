@@ -1447,3 +1447,40 @@ fn a_server_run_from_a_package_with_no_exact_version_is_a_caution_naming_it() {
         )]
     );
 }
+
+#[test]
+fn work_is_taken_item_by_item_and_comes_back_in_the_order_of_the_items() {
+    use std::time::Duration;
+    let items: Vec<usize> = (0..10).collect();
+    let work = |item: &usize| {
+        if *item == 0 {
+            std::thread::sleep(Duration::from_millis(300));
+        }
+        (*item, std::thread::current().id())
+    };
+    let done = in_order(&items, 2, work);
+    let order: Vec<usize> = done.iter().map(|(item, _)| *item).collect();
+    assert_eq!(order, items, "in the order of the items");
+    let slow = done[0].1;
+    assert!(
+        done[1..].iter().all(|(_, thread)| *thread != slow),
+        "the thread on the slow item took no other: {done:?}"
+    );
+    assert_ne!(slow, std::thread::current().id());
+    let many: Vec<usize> = (0..40).collect();
+    let paced = |item: &usize| {
+        std::thread::sleep(Duration::from_millis(2));
+        *item
+    };
+    assert_eq!(in_order(&many, 4, paced), many, "put back in order");
+}
+
+#[test]
+fn work_on_one_thread_or_one_item_is_done_here() {
+    let here = std::thread::current().id();
+    let on = |item: &usize| (*item, std::thread::current().id());
+    assert_eq!(in_order(&[7], 8, on), [(7, here)], "one item");
+    let done = in_order(&[1, 2, 3], 1, on);
+    assert_eq!(done, [(1, here), (2, here), (3, here)], "one thread");
+    assert!(in_order(&[] as &[usize], 8, on).is_empty());
+}

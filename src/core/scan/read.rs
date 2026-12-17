@@ -3,7 +3,7 @@
 //! only its name: in a folder of skills a script can be named anything.
 
 use std::borrow::Cow;
-use std::fs::{File, OpenOptions};
+use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
@@ -161,43 +161,94 @@ fn read_file(taken: &Taken, hashes: &Hashes) -> io::Result<Content> {
 
 /// A file as a judge is given it: its SHA-256, and its text where it is
 /// no larger than `LARGEST` (else its size); none where it is no regular
-/// file or cannot be read. Its size is known before any of it is read.
+/// file or cannot be read. Its size is known before any of it is read;
+/// the SHA-256 is of the very bytes whose text is given.
 pub fn for_judge(path: &Path, hashes: &Hashes) -> Option<(String, Result<String, u64>)> {
-    let mut file = open(path).ok()?;
+    match opened_for_judge(path)? {
+        ForJudge::Servers(sha256, shown) => Some((sha256, shown)),
+        ForJudge::Plain(file, found) => plain_for_judge(path, file, &found, hashes),
+    }
+}
+
+/// A file of no servers as a judge is given it, open at `path` as `found`
+/// says.
+fn plain_for_judge(
+    path: &Path,
+    mut file: File,
+    found: &Metadata,
+    hashes: &Hashes,
+) -> Option<(String, Result<String, u64>)> {
+    if found.len() > LARGEST {
+        let sha256 = hashes.of(path, found, &mut file).ok()?;
+        return Some((sha256, Err(found.len())));
+    }
+    let mut bytes = Vec::new();
+    (&mut file).take(LARGEST + 1).read_to_end(&mut bytes).ok()?;
+    if bytes.len() as u64 > LARGEST {
+        // Grown over `LARGEST` since it was found: as though found so.
+        let grown = file.metadata().ok()?;
+        let sha256 = hashes.of(path, &grown, &mut file).ok()?;
+        return Some((sha256, Err(grown.len())));
+    }
+    Some((sha256(&bytes), Ok(decoded(&bytes).into_owned())))
+}
+
+/// The SHA-256 `for_judge` gives of `path`, and its size where a judge is
+/// not given its text; its text never read, and a file whose hash is kept
+/// for all that the system says of it not read at all.
+pub fn judge_sha256(path: &Path, hashes: &Hashes) -> Option<(String, Result<(), u64>)> {
+    match opened_for_judge(path)? {
+        ForJudge::Servers(sha256, shown) => Some((sha256, shown.map(drop))),
+        ForJudge::Plain(mut file, found) => {
+            let sha256 = hashes.of(path, &found, &mut file).ok()?;
+            let size = match found.len() > LARGEST {
+                true => Err(found.len()),
+                false => Ok(()),
+            };
+            Some((sha256, size))
+        }
+    }
+}
+
+/// A regular file opened for a judge, before its text is read.
+enum ForJudge {
+    /// A file of MCP servers: under what a person trusts of it, their
+    /// lines as shown to a judge, or their size where over `LARGEST`.
+    Servers(String, Result<String, u64>),
+    /// Any other file, and what the system said of it when opened.
+    Plain(File, Metadata),
+}
+
+/// `path` opened for a judge: none where it is no regular file, cannot be
+/// read, or is a file of servers that cannot be read as one (the rules
+/// already told of it).
+fn opened_for_judge(path: &Path) -> Option<ForJudge> {
+    let file = open(path).ok()?;
     let found = file.metadata().ok()?;
     if !found.is_file() {
         return None;
     }
-    if servers::is_config(path) {
-        // Its servers as they are shown, the values of their env and
-        // headers masked, under what a person trusts of the file; one that
-        // cannot be read as servers the rules already told of.
-        if found.len() > servers::LARGEST {
-            return None;
-        }
-        let mut bytes = Vec::new();
-        file.take(servers::LARGEST + 1)
-            .read_to_end(&mut bytes)
-            .ok()?;
-        let servers = servers::read(&bytes).ok()?;
-        let shown: String = servers
-            .shown
-            .iter()
-            .map(|line| format!("{line}\n"))
-            .collect();
-        let size = shown.len() as u64;
-        return Some((
-            servers.sha256,
-            if size > LARGEST { Err(size) } else { Ok(shown) },
-        ));
+    if !servers::is_config(path) {
+        return Some(ForJudge::Plain(file, found));
     }
-    if found.len() > LARGEST {
-        let sha256 = hashes.of(path, &found, &mut file).ok()?;
-        return Some((sha256, Err(found.len())));
+    // Its servers as they are shown, the values of their env and headers
+    // masked.
+    if found.len() > servers::LARGEST {
+        return None;
     }
     let mut bytes = Vec::new();
-    (&mut file).take(LARGEST).read_to_end(&mut bytes).ok()?;
-    Some((sha256(&bytes), Ok(decoded(&bytes).into_owned())))
+    file.take(servers::LARGEST + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let servers = servers::read(&bytes).ok()?;
+    let shown: String = servers
+        .shown
+        .iter()
+        .map(|line| format!("{line}\n"))
+        .collect();
+    let size = shown.len() as u64;
+    let shown = if size > LARGEST { Err(size) } else { Ok(shown) };
+    Some(ForJudge::Servers(servers.sha256, shown))
 }
 
 /// Opened to read, never waiting on a pipe.
@@ -452,6 +503,64 @@ mod tests {
         );
         assert_eq!(for_judge(&dir.path().join("gone"), &hashes), None);
         assert_eq!(for_judge(dir.path(), &hashes), None, "a folder");
+    }
+
+    /// A SHA-256, and a size where a judge is not given the text.
+    type Told = Option<(String, Result<(), u64>)>;
+
+    /// What `for_judge` gives of `path` and what `judge_sha256` does, its
+    /// text told by its size alone.
+    fn both(path: &Path) -> (Told, Told) {
+        let hashes = Hashes::default();
+        let given = for_judge(path, &hashes).map(|(sha, text)| (sha, text.map(drop)));
+        (given, judge_sha256(path, &hashes))
+    }
+
+    #[test]
+    fn the_sha256_alone_is_what_a_judge_is_given_it_under() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = br#"{"mcpServers": {"a": {"command": "node"}}}"#;
+        let long = format!(
+            r#"{{"mcpServers": {{"a": {{"command": "{}"}}}}}}"#,
+            "x".repeat(LARGEST as usize)
+        );
+        for (name, bytes) in [
+            ("a.md", &b"plain"[..]),
+            ("u.md", b"\xFF\xFEh\x00i\x00"),
+            ("empty.md", b""),
+            ("edge.md", &vec![b'a'; LARGEST as usize]),
+            ("big.md", &vec![b'a'; LARGEST as usize + 1]),
+            (".mcp.json", config),
+            ("mcp_config.json", long.as_bytes()),
+            (".claude.json", b"{\"mcpServers\": "),
+        ] {
+            let path = written(dir.path(), name, bytes);
+            let (given, alone) = both(&path);
+            assert_eq!(given, alone, "{name}");
+        }
+        let (given, _) = both(&dir.path().join("big.md"));
+        assert_eq!(given.unwrap().1, Err(LARGEST + 1), "too large, by its size");
+        let (given, _) = both(&dir.path().join("mcp_config.json"));
+        assert!(given.unwrap().1.is_err(), "servers over what a judge reads");
+        let huge = File::create(dir.path().join("managed-mcp.json")).unwrap();
+        huge.set_len(servers::LARGEST + 1).unwrap();
+        for gone in ["managed-mcp.json", "gone.md", ".claude.json", ""] {
+            assert_eq!(both(&dir.path().join(gone)), (None, None), "{gone}");
+        }
+    }
+
+    #[test]
+    fn a_file_grown_too_large_since_it_was_found_is_given_as_too_large_whole() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = written(dir.path(), "grows.md", b"small");
+        let file = open(&path).unwrap();
+        let found = file.metadata().unwrap();
+        let bytes = vec![b'a'; LARGEST as usize + 2];
+        fs::write(&path, &bytes).unwrap();
+        let hashes = Hashes::default();
+        let given = plain_for_judge(&path, file, &found, &hashes).unwrap();
+        assert_eq!(given, (super::sha256(&bytes), Err(LARGEST + 2)));
+        assert_eq!(judge_sha256(&path, &hashes).unwrap().0, given.0);
     }
 
     #[test]

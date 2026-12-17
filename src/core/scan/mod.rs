@@ -42,6 +42,7 @@ mod walk;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub use hashes::Hashes;
 pub use named::Bases;
@@ -288,21 +289,44 @@ fn inspect_all(
     hashes: &Hashes,
 ) -> Vec<Inspected> {
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
-    let size = files.len().div_ceil(cores.clamp(1, THREADS)).max(1);
-    std::thread::scope(|scope| {
-        let each = files.chunks(size).map(|chunk| {
-            scope.spawn(move || {
-                let inspected = chunk
-                    .iter()
-                    .map(|taken| inspect(taken, bases, importing, hashes));
-                inspected.collect::<Vec<_>>()
+    let inspected = |taken: &Taken| inspect(taken, bases, importing, hashes);
+    in_order(files, cores.clamp(1, THREADS), inspected)
+}
+
+/// `work` done on each of `items` on up to `threads` threads, no more than
+/// there are items, each taking the next item none took yet, so that a few
+/// large ones keep no thread waiting on the rest; on this one where one is
+/// enough. What came of each, in the order of `items`.
+fn in_order<T: Sync, R: Send>(
+    items: &[T],
+    threads: usize,
+    work: impl Fn(&T) -> R + Sync,
+) -> Vec<R> {
+    let threads = threads.min(items.len());
+    if threads <= 1 {
+        return items.iter().map(work).collect();
+    }
+    let next = AtomicUsize::new(0);
+    let mut done: Vec<(usize, R)> = std::thread::scope(|scope| {
+        let each = (0..threads).map(|_| {
+            scope.spawn(|| {
+                let mut done = Vec::new();
+                loop {
+                    let at = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(item) = items.get(at) else {
+                        return done;
+                    };
+                    done.push((at, work(item)));
+                }
             })
         });
         let running: Vec<_> = each.collect();
         let done = running.into_iter().map(|thread| thread.join());
-        done.flat_map(|found| found.unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+        done.flat_map(|done| done.unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
             .collect()
-    })
+    });
+    done.sort_unstable_by_key(|(at, _)| *at);
+    done.into_iter().map(|(_, found)| found).collect()
 }
 
 fn inspect(
