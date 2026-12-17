@@ -186,7 +186,8 @@ envai watch on
 ```
 
 `envai watch on` first shows what a first run would move and what it would
-only tell of, and turns the watch on only if you say yes. From then on the system
+only tell of, by the rules alone (the judge looks in the watch's own runs, so
+the question comes at once), and turns the watch on only if you say yes. From then on the system
 starts envai by itself (a LaunchAgent on macOS, user units of systemd on
 Linux) when a place the agents read changes, every hour, and once when it is
 loaded. envai does not need to be running.
