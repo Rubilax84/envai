@@ -127,6 +127,10 @@ older ones are left to their checksum. `tests/fixtures/own-signing` holds a
 file `gpg` signed with the key, so the tests prove a `gpg` signature passes
 envai's check.
 
+`install.sh` carries the same key and fingerprint, and checks the signature
+with gpg where gpg is installed; `tests/installer.rs` fails if the two copies
+of the key differ. A new key goes into both.
+
 How the key was made, once, on the maintainer's Mac (the secret key never goes
 into the repository, CI or a project variable):
 

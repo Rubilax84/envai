@@ -83,8 +83,10 @@ curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
 ```
 
 It puts one program for Apple silicon and Intel Macs, or a static one for Linux
-on x86-64 or ARM64, into `~/.local/bin`, after checking its SHA-256. It needs no sudo. Run it again to update. To choose the
-folder or the version:
+on x86-64 or ARM64, into `~/.local/bin`, after checking its SHA-256 and, where
+gpg is installed, the maintainer's signature over it with the key the script
+carries (without gpg it says the signature was not checked). It needs no sudo.
+Run it again to update. To choose the folder or the version:
 
 ```
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |

@@ -6,6 +6,7 @@ use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use envai::core::release_key::ENVAI_FINGERPRINT;
 use sha2::{Digest, Sha256};
 use support::*;
 
@@ -37,8 +38,28 @@ impl Mac {
         let dir = format!("releases/{release}/downloads");
         self.world.write(&format!("{dir}/{file}"), program);
         let sum = hex::encode(Sha256::digest(program));
+        let sums = format!("{sum}  {file}\n");
+        self.world.write(&format!("{dir}/{file}.sha256"), &sums);
         self.world
-            .write(&format!("{dir}/{file}.sha256"), &format!("{sum}  {file}\n"));
+            .write(&format!("{dir}/{file}.sha256.asc"), &test_key().sign(&sums));
+    }
+
+    /// The gpg of this computer, found first, whatever PATH the script has.
+    fn with_gpg(&self) {
+        let gpg = [
+            "/opt/homebrew/bin/gpg",
+            "/usr/local/bin/gpg",
+            "/usr/bin/gpg",
+        ]
+        .into_iter()
+        .find(|gpg| Path::new(gpg).exists())
+        .expect("these tests need gpg");
+        self.stub("gpg", &format!("#!/bin/sh\nexec {gpg} \"$@\"\n"));
+    }
+
+    /// A gpg that cannot run, found first: as if there were none.
+    fn without_gpg(&self) {
+        self.stub("gpg", "#!/bin/sh\nexit 127\n");
     }
 
     fn asset(&self, name: &str) -> PathBuf {
@@ -73,8 +94,13 @@ impl Mac {
         fs::read_to_string(self.dir().join("envai")).ok()
     }
 
+    /// The script, trusting the tests' key in place of the maintainer's.
     fn run(&self) -> Output {
-        self.run_script(&fs::read(script()).unwrap())
+        let text = fs::read_to_string(script()).unwrap();
+        let text = text
+            .replace(release_key().trim_end(), test_key().armored().trim_end())
+            .replace(ENVAI_FINGERPRINT, &test_key().fingerprint());
+        self.run_script(text.as_bytes())
     }
 
     /// The way `curl | sh` runs it.
@@ -101,6 +127,7 @@ impl Mac {
             .unwrap();
         let left = fs::read_dir(home.join("tmp")).unwrap().count();
         assert_eq!(left, 0, "the working folder stayed behind");
+        assert!(!home.join(".gnupg").exists(), "the user's gpg was touched");
         output
     }
 
@@ -134,6 +161,10 @@ impl Mac {
         };
         assert!(!half(&self.dir()));
     }
+}
+
+fn release_key() -> String {
+    fs::read_to_string(script().with_file_name("keys/envai-release.asc")).unwrap()
 }
 
 fn script() -> PathBuf {
@@ -515,5 +546,131 @@ fn the_formula_names_the_version_and_its_checksum() {
         &["1.20.3", &format!("{}Z", &sha[1..])],
     ] {
         assert_eq!(run(bad), None, "{bad:?}");
+    }
+}
+
+/// The key and fingerprint the script trusts are envai's own, as `envai
+/// upgrade` trusts them; the tests swap in theirs only where they run it.
+#[test]
+fn the_script_trusts_the_maintainer_s_key_alone() {
+    let text = fs::read_to_string(script()).unwrap();
+    assert!(text.contains(release_key().trim_end()));
+    assert!(text.contains(&format!("FINGERPRINT={ENVAI_FINGERPRINT}\n")));
+    assert_eq!(text.matches("BEGIN PGP PUBLIC KEY BLOCK").count(), 1);
+}
+
+#[test]
+fn a_signed_release_is_installed_where_gpg_checks_it() {
+    let mac = Mac::new();
+    mac.with_gpg();
+    let output = mac.run();
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{said}");
+    assert!(!said.contains("gpg is not on"), "{said}");
+    assert_eq!(mac.installed().as_deref(), Some(PROGRAM));
+}
+
+#[test]
+fn a_signature_by_another_key_is_refused() {
+    let mac = Mac::new();
+    mac.with_gpg();
+    let sums = fs::read_to_string(mac.asset("envai-macos.sha256")).unwrap();
+    fs::write(
+        mac.asset("envai-macos.sha256.asc"),
+        stranger_key().sign(&sums),
+    )
+    .unwrap();
+    mac.refuses("not signed by its maintainer");
+}
+
+#[test]
+fn a_release_changed_after_signing_is_refused() {
+    let mac = Mac::new();
+    mac.with_gpg();
+    let signed = fs::read(mac.asset("envai-macos.sha256.asc")).unwrap();
+    mac.publish("permalink/latest", "#!/bin/sh\necho evil 9.9.9\n");
+    fs::write(mac.asset("envai-macos.sha256.asc"), signed).unwrap();
+    mac.refuses("not signed by its maintainer");
+}
+
+#[test]
+fn a_missing_or_broken_signature_is_refused() {
+    let mac = Mac::new();
+    mac.with_gpg();
+    fs::write(mac.asset("envai-macos.sha256.asc"), "not a signature").unwrap();
+    mac.refuses("not signed by its maintainer");
+    fs::remove_file(mac.asset("envai-macos.sha256.asc")).unwrap();
+    mac.refuses("has no signature");
+}
+
+/// gpg says the signature is good, but by a key of another fingerprint.
+#[test]
+fn only_the_pinned_fingerprint_counts() {
+    let mac = Mac::new();
+    mac.with_gpg();
+    let real = fs::read_to_string(mac.world.home.join("stubs/gpg")).unwrap();
+    let real = real.lines().nth(1).unwrap().to_owned();
+    let other = "0".repeat(40);
+    mac.stub(
+        "gpg",
+        &format!(
+            "#!/bin/sh\ncase \"$*\" in *--verify*) echo \"[GNUPG:] VALIDSIG {other} x\"; exit 0;; esac\n{real}\n"
+        ),
+    );
+    mac.refuses("not signed by its maintainer");
+}
+
+#[test]
+fn a_gpg_that_cannot_read_the_key_installs_nothing() {
+    let mac = Mac::new();
+    mac.with_gpg();
+    let real = fs::read_to_string(mac.world.home.join("stubs/gpg")).unwrap();
+    let real = real.lines().nth(1).unwrap().to_owned();
+    mac.stub(
+        "gpg",
+        &format!("#!/bin/sh\ncase \"$*\" in *--dearmor*) exit 2;; esac\n{real}\n"),
+    );
+    mac.refuses("cannot read the release key");
+}
+
+/// Without gpg the checksum still counts, and the user is told what was not
+/// checked; a release of before 0.17.0 was never signed.
+#[test]
+fn without_gpg_or_before_signing_only_the_checksum_counts() {
+    let mac = Mac::new();
+    mac.without_gpg();
+    fs::remove_file(mac.asset("envai-macos.sha256.asc")).unwrap();
+    let output = mac.run();
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{said}");
+    assert!(
+        said.contains("the maintainer's signature was not"),
+        "{said}"
+    );
+    fs::write(mac.asset("envai-macos"), "#!/bin/sh\necho evil\n").unwrap();
+    mac.refuses("checksum");
+
+    for (version, signed) in [
+        ("0.16.9", false),
+        ("0.17.0", true),
+        ("1.0", true),
+        ("0.9", false),
+    ] {
+        let mac = Mac::new().set("ENVAI_VERSION", version);
+        mac.with_gpg();
+        mac.publish(&format!("v{version}"), PROGRAM);
+        fs::remove_file(mac.world.home.join(format!(
+            "releases/v{version}/downloads/envai-macos.sha256.asc"
+        )))
+        .unwrap();
+        match signed {
+            true => mac.refuses("has no signature"),
+            false => {
+                let output = mac.run();
+                let said = String::from_utf8_lossy(&output.stderr);
+                assert!(output.status.success(), "{version}: {said}");
+                assert!(!said.contains("gpg"), "{version}: {said}");
+            }
+        }
     }
 }

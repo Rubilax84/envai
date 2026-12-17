@@ -13,6 +13,9 @@ set -eu
 
 RELEASES="${ENVAI_RELEASES:-https://gitlab.com/dryaglin.andrei/envai/-/releases}"
 NAME=envai
+# The maintainer's release key (keys/envai-release.asc), believed only by
+# this fingerprint: a key fetched beside the release would vouch for nothing.
+FINGERPRINT=4ACE37AD7E65A92DEF66A2EA8D88C0463A57C9A9
 
 fail() {
   printf '✗ %s\n' "$1" >&2
@@ -21,7 +24,7 @@ fail() {
 
 fetch() {
   curl -fsSL --proto "$allowed" --retry 2 -o "$2" "$1" ||
-    fail "cannot download $1"
+    fail "${3:-cannot download $1}"
 }
 
 # A redirect must not lead from https to anything weaker.
@@ -74,6 +77,68 @@ check_sum() {
     fail "the download does not match its checksum; nothing was installed"
 }
 
+# What signs the checksum of every release from 0.17.0 on.
+release_key() {
+  cat <<'KEY'
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEaxlk3BYJKwYBBAHaRw8BAQdA+1xqAUTf3Gqrx0AL8DgpUZ3a26lcwV57YZj+
+hnkyMrW0FWVudmFpIHJlbGVhc2Ugc2lnbmluZ4ivBBMWCgBXFiEESs43rX5lqS3v
+ZqLqjYjARjpXyakFAmsZZNwbFIAAAAAABAAObWFudTIsMi41KzEuMTIsMCwzAhsD
+BQsJCAcCAiICBhUKCQgLAgQWAgMBAh4HAheAAAoJEI2IwEY6V8mpncEA/RQklJbL
+b1GLRxtM6FPhGVfvuSkc//8A8VwhG8oEAYC5AP9bqSwhIXLkakD2q+OesaHhalP3
+kOHw/YBFXte4DrJMDA==
+=kxKO
+-----END PGP PUBLIC KEY BLOCK-----
+KEY
+}
+
+# Releases from 0.17.0 on are signed, and so is the newest.
+expects_signature() {
+  case "$1" in
+    latest) return 0 ;;
+  esac
+  major=${1%%.*}
+  rest=${1#*.}
+  minor=${rest%%.*}
+  [ "$major" -gt 0 ] 2>/dev/null || [ "${minor:-0}" -ge 17 ] 2>/dev/null
+}
+
+# A gpg that cannot even tell its version is no gpg.
+has_gpg() {
+  command -v gpg >/dev/null && gpg --version >/dev/null 2>&1
+}
+
+# The checksum file $1 signed, in $2, by the key of FINGERPRINT and no
+# other. gpg keeps to a folder of its own in $3, so the user's keys are
+# neither read nor changed.
+check_signature() {
+  mkdir -m 700 "$3/gpg" || fail "cannot make a temporary folder"
+  release_key | gpg --homedir "$3/gpg" --batch --quiet --dearmor >"$3/key.gpg" 2>/dev/null ||
+    fail "gpg cannot read the release key; nothing was installed"
+  status=$(gpg --homedir "$3/gpg" --batch --no-default-keyring --keyring "$3/key.gpg" \
+    --trust-model always --status-fd 1 --verify "$2" "$1" 2>/dev/null) || status=
+  case "$status" in
+    *"[GNUPG:] VALIDSIG $FINGERPRINT "*) ;;
+    *) fail "the download is not signed by its maintainer; nothing was installed" ;;
+  esac
+}
+
+# The checksum in $2/sum vouched for by the maintainer's signature fetched
+# from $1.sha256.asc, where a release is signed and gpg is here to check it.
+vouch() {
+  if expects_signature "${ENVAI_VERSION:-latest}"; then
+    if has_gpg; then
+      fetch "$1.sha256.asc" "$2/sum.asc" \
+        "the download has no signature; nothing was installed"
+      check_signature "$2/sum" "$2/sum.asc" "$2"
+    else
+      printf "! gpg is not on %s: the checksum was checked, the maintainer's signature was not.\n" "$(computer)" >&2
+      printf '  With gpg installed this script checks both; envai upgrade always does.\n' >&2
+    fi
+  fi
+}
+
 # The rename replaces the program in one step, even while it is running.
 place() {
   mkdir -p "$2" || fail "cannot create $2"
@@ -123,6 +188,7 @@ main() {
   fetch "$address/$file" "$work/$NAME"
   fetch "$address/$file.sha256" "$work/sum"
   check_sum "$work/$NAME" "$work/sum"
+  vouch "$address/$file" "$work"
   chmod 755 "$work/$NAME"
   version=$("$work/$NAME" --version) || fail "$(computer) cannot run the download; nothing was installed"
   place "$work/$NAME" "$dir"

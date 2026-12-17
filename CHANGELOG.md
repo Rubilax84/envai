@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- install.sh checks the maintainer's signature over the checksum, with
+  the key it carries, before it runs the download, where gpg is installed;
+  without gpg it says the signature was not checked.
+
 ## 0.26.0
 
 ### Security
