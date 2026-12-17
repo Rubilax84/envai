@@ -44,6 +44,12 @@ impl Mac {
             .write(&format!("{dir}/{file}.sha256.asc"), &test_key().sign(&sums));
     }
 
+    /// The checksum file of the newest release, signed again as it is now.
+    fn sums(&self, text: &str) {
+        fs::write(self.asset("envai-macos.sha256"), text).unwrap();
+        fs::write(self.asset("envai-macos.sha256.asc"), test_key().sign(text)).unwrap();
+    }
+
     /// The gpg of this computer, found first, whatever PATH the script has.
     fn with_gpg(&self) {
         let gpg = [
@@ -338,11 +344,7 @@ fn summing(sum: &str) -> String {
 fn sha256sum_counts_where_there_is_one() {
     let mac = Mac::new();
     let sum = "ab".repeat(32);
-    fs::write(
-        mac.asset("envai-macos.sha256"),
-        format!("{sum}  envai-macos\n"),
-    )
-    .unwrap();
+    mac.sums(&format!("{sum}  envai-macos\n"));
     mac.stub("sha256sum", &summing(&sum));
     mac.stub("shasum", "#!/bin/sh\nexit 1\n");
     mac.ok();
