@@ -3,18 +3,23 @@
 //! for what makes an agent run a stranger's program, send a secret away or
 //! keep something from the person. Nothing read is ever run.
 
+mod agent_call;
 mod canary;
 mod checks;
 pub mod choose;
 pub mod cli;
+mod codex_config;
+mod fold;
 mod follow;
 mod frontmatter;
 mod hashes;
 pub mod judge;
 mod local;
 mod memo;
+mod mixed;
 mod named;
 pub mod opinion;
+mod pinned;
 mod places;
 mod prose;
 mod read;
@@ -25,8 +30,10 @@ mod secrets;
 mod seen;
 mod servers;
 pub mod settings;
+mod settings_keys;
 mod shell;
 mod shown;
+mod source;
 pub mod store;
 pub mod told;
 mod trust;
@@ -50,6 +57,7 @@ pub use trust::Trusted;
 use checks::{Hit, Text};
 use follow::{Followed, Lead};
 use read::Content;
+use rules::UNPINNED;
 use walk::{Kind, LIMITS, Limits, Taken};
 
 /// How many times one rule is told of in one file: the file is trusted or
@@ -299,16 +307,19 @@ fn inspect(
     let content = read::read(taken, hashes);
     let path = &taken.path;
     let text = content.is_text().then(|| path.clone());
-    let followed = match &content {
+    let (followed, set) = match &content {
         Content::Text(bytes) => {
+            let text = read::decoded(bytes);
             let imports = follow::imports(path) || importing.contains(path);
-            follow::leads(path, &read::decoded(bytes), imports, bases)
+            let followed = follow::leads(path, &text, imports, bases);
+            (followed, settings_keys::found(path, &text, bases))
         }
-        Content::Servers(servers) => follow::servers(path, &servers.commands, bases),
-        _ => Followed::default(),
+        Content::Servers(servers) => (follow::servers(path, &servers.commands, bases), Vec::new()),
+        _ => (Followed::default(), Vec::new()),
     };
     let not_text = content.runs_unread();
     let (mut findings, sha256) = found_in(taken, content);
+    outweighed(&mut findings, set, path, &sha256);
     let unread = followed.unread.into_iter().take(HITS);
     findings.extend(unread.map(|Hit { line, excerpt }| Finding {
         file: path.clone(),
@@ -384,6 +395,8 @@ fn found_in(taken: &Taken, content: Content) -> (Vec<Finding>, Option<String>) {
             }
             let loaders = servers.loaders.iter().take(HITS);
             found.extend(loaders.map(|set| whole(at(), &LOADER_ENV, set, Some(sha256.clone()))));
+            let loose = pinned::unpinned(&servers.commands).into_iter().take(HITS);
+            found.extend(loose.map(|named| whole(at(), &UNPINNED, &named, Some(sha256.clone()))));
             (found, Some(sha256))
         }
         Content::BrokenServers(bytes, why) => {
@@ -424,14 +437,46 @@ fn checked(taken: &Taken, bytes: &[u8], sha256: impl FnOnce() -> String) -> Vec<
     found.collect()
 }
 
-/// Each rule's lines in `text`, a few of each.
+/// What settings set, read as data, added to `findings`: each says more
+/// than a text rule of its name on its line, which it takes the place of.
+fn outweighed(
+    findings: &mut Vec<Finding>,
+    set: Vec<(&'static Rule, Hit)>,
+    path: &Path,
+    sha256: &Option<String>,
+) {
+    for (rule, Hit { line, excerpt }) in set.into_iter().take(HITS) {
+        findings.retain(|found| found.rule.id != rule.id || found.line != line);
+        findings.push(Finding {
+            file: path.to_path_buf(),
+            line,
+            rule,
+            excerpt: shown(&excerpt),
+            sha256: sha256.clone(),
+        });
+    }
+}
+
+/// Each rule's lines in `text`, a few of each; and those found only once
+/// look-alike letters are folded, told of as disguised.
 fn hits(text: &str, markup: bool) -> Vec<(&'static Rule, checks::Hit)> {
     let raw = text.strip_prefix('\u{FEFF}').unwrap_or(text);
     let clean = joined(visible(raw));
+    let mut found = ruled(raw, &clean, markup);
+    if let Some(folded) = fold::folded(&clean) {
+        let more = ruled(raw, &folded, markup);
+        found.extend(fold::disguised(more, &found));
+    }
+    found
+}
+
+/// Each rule's lines in `clean`, `raw` with what a person does not see
+/// taken out, a few of each.
+fn ruled(raw: &str, clean: &str, markup: bool) -> Vec<(&'static Rule, checks::Hit)> {
     let lower = clean.to_ascii_lowercase();
     let text = Text {
         raw,
-        clean: &clean,
+        clean,
         lower: &lower,
         markup,
     };

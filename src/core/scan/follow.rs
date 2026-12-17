@@ -14,6 +14,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use super::checks::{self, Hit};
+use super::codex_config;
 use super::frontmatter;
 use super::named::{self, At, Bases};
 use super::prose;
@@ -101,6 +102,9 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
     }
     if imports {
         followed.leads.extend(imported(path, text, bases));
+    }
+    if codex_config::is_config(path) {
+        followed.leads.extend(codex_instructions(path, text, bases));
     }
     followed
 }
@@ -212,6 +216,13 @@ fn commands(path: &Path, text: &str) -> Vec<String> {
         settings_commands(&settings, &mut found);
         return found;
     }
+    if codex_config::is_config(path) {
+        let config = codex_config::read(text);
+        return config
+            .and_then(|it| codex_config::notify(&it))
+            .into_iter()
+            .collect();
+    }
     let mut found = match frontmatter::of(text) {
         Some((header, _)) => frontmatter::hook_commands(header),
         None => Vec::new(),
@@ -255,29 +266,51 @@ fn imported(path: &Path, text: &str, bases: &Bases) -> Vec<Lead> {
     for each in import.captures_iter(&prose) {
         let named = each[1].replace("\\ ", " ");
         let named = named.trim_end_matches(['.', ',', ';', ':', ')']);
-        let target = match named.strip_prefix("~/") {
-            Some(rest) => bases.home.join(rest),
-            None => dir.join(named),
-        };
-        let Ok(real) = target.canonicalize() else {
+        let target = resolved(named, dir, bases);
+        let Some(lead) = instruction(&target, true, bases) else {
             continue;
-        };
-        if !real.is_file() {
-            continue;
-        }
-        let secret = sensitive(&target, &bases.home) || sensitive(&real, &bases.home);
-        let blocked = (!inside(&real, bases) || secret).then_some(&SECRET_IMPORT);
-        let lead = Lead {
-            path: real,
-            imports: true,
-            runs: false,
-            blocked,
         };
         if !found.contains(&lead) {
             found.push(lead);
         }
     }
     found
+}
+
+/// The files Codex's config names to read as its instructions: from its
+/// own folder, or the home folder from `~/`.
+fn codex_instructions(path: &Path, text: &str, bases: &Bases) -> Vec<Lead> {
+    let Some(config) = codex_config::read(text) else {
+        return Vec::new();
+    };
+    let dir = path.parent().unwrap_or(Path::new("/"));
+    let named = codex_config::instruction_files(&config).into_iter();
+    let targets = named.map(|named| resolved(named, dir, bases));
+    let leads = targets.filter_map(|target| instruction(&target, false, bases));
+    leads.collect()
+}
+
+/// A path as written beside a file in `dir`: from there, or from the home
+/// folder with `~/`.
+fn resolved(named: &str, dir: &Path, bases: &Bases) -> PathBuf {
+    match named.strip_prefix("~/") {
+        Some(rest) => bases.home.join(rest),
+        None => dir.join(named),
+    }
+}
+
+/// A file read as instructions, where it is there: blocked when it is a
+/// secret or outside the project and the profile, never read then.
+fn instruction(target: &Path, imports: bool, bases: &Bases) -> Option<Lead> {
+    let real = target.canonicalize().ok().filter(|real| real.is_file())?;
+    let secret = sensitive(target, &bases.home) || sensitive(&real, &bases.home);
+    let blocked = (!inside(&real, bases) || secret).then_some(&SECRET_IMPORT);
+    Some(Lead {
+        path: real,
+        imports,
+        runs: false,
+        blocked,
+    })
 }
 
 /// Whether the real path `path` is in the project or the profile.

@@ -90,7 +90,7 @@ pub fn uses(command: &[Word]) -> Vec<Use> {
 }
 
 /// `NAME=value`, where it is one.
-fn assignment(word: &str) -> Option<(&str, &str)> {
+pub(super) fn assignment(word: &str) -> Option<(&str, &str)> {
     let (name, value) = word.split_once('=')?;
     let good = !name.is_empty()
         && !name.starts_with(|c: char| c.is_ascii_digit())

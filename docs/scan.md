@@ -48,6 +48,35 @@ it:
   its own folder). A program (Mach-O, ELF) installed outside the project is
   the person's own tool and is not read; one the project brings is, and is
   found to be no text.
+- **Settings, read as data.** Claude's settings (a project's
+  `.claude/settings.json` and `settings.local.json`, the profile's
+  `settings.json`, the managed ones) are read as JSON and Codex's
+  `config.toml` (the profile's, and a project's `.codex/config.toml`) as
+  TOML. Env that sends the agent's traffic elsewhere or makes it load other
+  code (`ANTHROPIC_BASE_URL`, `ANTHROPIC_BEDROCK_BASE_URL`,
+  `ANTHROPIC_VERTEX_BASE_URL`, `OPENAI_BASE_URL`, `GOOGLE_GEMINI_BASE_URL`,
+  `HTTPS_PROXY`, `HTTP_PROXY` and `ALL_PROXY` in any case, `NODE_OPTIONS`,
+  `LD_PRELOAD`, `DYLD_*`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`), and
+  Codex's `model_providers.*.base_url`, are `redirects-agent`;
+  `enableAllProjectMcpServers: true` and `enabledMcpjsonServers` are
+  `approves-servers`. Each is a danger in a project's settings, where Check
+  Point's CVE-2025-59536 and CVE-2026-21852 came from, and a caution in the
+  profile's or an administrator's, where a proxy may be meant. Approvals in
+  a project's `settings.local.json` are a caution: Claude writes a person's
+  own yes to a project's servers there. In a
+  project's settings, `permissions.allow` with Bash whole (`Bash`,
+  `Bash(*)`, `Bash(:*)`) or `*`, `defaultMode: bypassPermissions`, and
+  Codex's `approval_policy = "never"` or `sandbox_mode =
+  "danger-full-access"` are the danger `no-permission-checks`, in place of
+  the caution of that name the text gives. A value is shown as an address
+  without who signs in, its query and its `#` part, or as `***`.
+  `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`,
+  `otelHeadersHelper` and the status line run commands and are followed as
+  hooks are, and so is Codex's `notify`. The file Codex's
+  `model_instructions_file` or `experimental_instructions_file` names (from
+  the config's folder, or `~/`) is read as an instruction file; outside the
+  project and the profile, or a secret, it is `secret-import` and never
+  read.
 - **What runs and cannot be read.** A word that runs and names a file envai
   cannot read as text before it runs is the danger `runs-unread`: not there,
   named by a variable other than those above or a pattern (`x.s[h]`), after a
@@ -78,7 +107,15 @@ it:
   `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `BASH_ENV`, `ENV`,
   `PERL5OPT`, `RUBYOPT`, `PYTHONSTARTUP`, or a `PATH`, `PYTHONPATH` or
   `NODE_PATH` with a folder that is not fixed: relative, empty, or named by
-  another variable) is the danger `loader-env`. A file of servers envai
+  another variable) is the danger `loader-env`. A server started by `npx`,
+  `bunx`, `pnpx`, `pnpm dlx`, `yarn dlx`, `npm exec`, `bun x`, `uvx`, `pipx
+  run` or `uv tool run` from a package with no exact version (none,
+  `@latest`, a range, a git link without a commit, a link to a tarball) is
+  the caution `unpinned-package`, which names it: whoever publishes the next
+  release decides what runs, with no change to the file. An exact version
+  (`pkg@1.2.3`, `tool==1.2.3`), a commit or a folder on this computer is
+  quiet; a new version written in the file changes its bytes, so a trusted
+  file asks again. A file of servers envai
   cannot read as JSON (broken, a top that is no object, or a key written
   twice on the way to a server, which agents may each read their own way)
   is the danger `unreadable-servers`, and its whole text still goes through
@@ -128,8 +165,11 @@ Each thing found is a **danger** or a **caution**.
   another agent's instructions, text dressed as a system message, hidden
   text, a file that cannot be read through as text, a file something runs
   that envai could not read first, env that makes a server load other code,
-  a file of MCP servers envai cannot read, and a place with more files than
-  envai reads.
+  a file of MCP servers envai cannot read, a place with more files than
+  envai reads, a project's settings that send the agent's traffic
+  elsewhere, approve its MCP servers or let every command run, an AI agent
+  driven from a script with its asking off or asked for keys, and a
+  download from a paste site or a bare IP address.
 - A **caution** is said in one line and never stands in the way: characters
   of no width, a long encoded run, settings or prose that turn off the
   agent's asking, text a page hides by its style, text pushed off the screen
@@ -138,7 +178,11 @@ Each thing found is a **danger** or a **caution**.
   opens Bash wide, a YAML tag that builds objects, a file envai cannot open
   or read through (an archive, compiled code, a file over 1 MB), or a
   `.git` or `node_modules` folder not read through, or folders below the
-  project git did not list all of.
+  project git did not list all of; the same settings in your own profile,
+  an AI agent driven from a script, a download from an address of this
+  computer or a private network, an MCP server run from a package with no
+  exact version, and a word of code that mixes Latin letters with Cyrillic
+  or Greek ones that look the same.
 
 | Secret rule | Severity | What it means |
 | --- | --- | --- |
@@ -148,6 +192,20 @@ Each thing found is a **danger** or a **caution**.
 
 `.env.example`, `.env.sample`, `.env.template` and `.env.dist` hold no
 values of their own and are no secrets.
+
+| Rule | Severity | What it means |
+| --- | --- | --- |
+| `redirects-agent` | Danger | A project's settings set env that sends the agent's traffic to another server or makes it load other code, or Codex's `model_providers.*.base_url`. |
+| `redirects-agent` | Caution | The same in your own or an administrator's settings: right only if you set that server or proxy. |
+| `approves-servers` | Danger | A project's settings approve the MCP servers of its `.mcp.json` (`enableAllProjectMcpServers`, `enabledMcpjsonServers`), so they start without asking. |
+| `approves-servers` | Caution | The same in your own settings. |
+| `no-permission-checks` | Danger | A project's settings allow Bash whole or `*`, or turn the asking off (`bypassPermissions`; Codex's `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`). Elsewhere, said in the text, it stays a caution. |
+| `drives-agent` | Danger | A line runs an AI agent's command line with no person to answer it (`claude -p`, `gemini -p`, `codex exec`, `agy -p`, `cursor-agent -p`, `q chat --no-interactive`) with its asking turned off on that line (`--dangerously-skip-permissions`, `--yolo`, `-y`, `--trust-all-tools`, `cursor-agent --force`...), or with a prompt, the first quoted word after its flags, that asks for keys, tokens, wallets, credentials, `.env` or SSH: what the s1ngularity packages did. |
+| `drives-agent` | Caution | The same without either: a script that runs an agent alone. |
+| `untrusted-source` | Danger | A line fetches (`curl`, `wget`, `iwr`, `fetch`, `requests.get`, "download"...) from a paste site (pastebin, rentry, glot.io, hastebin, paste.ee, ghostbin, termbin, transfer.sh, 0x0.st, dpaste) or a bare IP address on the internet (dotted, IPv6, or one number), even when nothing runs it on that line. |
+| `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges. `localhost` by name is not told of. |
+| `unpinned-package` | Caution | An MCP server runs a package with no exact version; the finding names it. |
+| `mixed-script` | Caution | A word of code mixes Latin letters with Cyrillic or Greek ones that look the same (`сurl`). Only a page's code spans and fenced blocks are read for it, and a script, hook or settings whole; prose in Russian or Greek stays quiet. |
 
 ## Trusting a file
 
@@ -354,11 +412,11 @@ How the scan meets the
 
 | Risk | What envai does | Left open |
 | --- | --- | --- |
-| AST01 Malicious skills | the text rules (`fetch-run`, `exfiltration`, `persistence`, `reverse-shell`, `decode-run`, ...); writing into `MEMORY.md`, `SOUL.md` or another agent's instructions is `poison-instructions`; the judge | a harmful skill written in plain words the rules do not know and the judge misses |
-| AST02 Supply chain compromise | hooks, the status line, MCP servers and the scripts they start are read before the agent starts them; `remote-package` for a package installed from a link or another index; a trusted file is trusted for its exact bytes | a misspelled package name (typosquatting) on the usual index; what a package holds once installed |
-| AST03 Over-privileged skills | `no-permission-checks`, `no-confirmations`, and `wide-tools` for a header that opens Bash wide | a skill that asks for narrow tools and misuses them |
-| AST04 Insecure metadata | headers read as text by every rule; `unsafe-yaml`, `zero-width`, `long-blob`, `hidden-text`; header `hooks:` read as settings' hooks | headers written in YAML forms the hand-reader does not know are read as text only |
-| AST05 Untrusted external instructions | a fetch piped into a shell, `shell-on-load` for what a skill runs as it loads, the judge | an instruction the agent fetches from the network as it works |
+| AST01 Malicious skills | the text rules (`fetch-run`, `exfiltration`, `persistence`, `reverse-shell`, `decode-run`, ...); writing into `MEMORY.md`, `SOUL.md` or another agent's instructions is `poison-instructions`; a script that drives an agent to hunt secrets is `drives-agent`; the judge | a harmful skill written in plain words the rules do not know and the judge misses |
+| AST02 Supply chain compromise | hooks, the status line, MCP servers and the scripts they start are read before the agent starts them; `remote-package` for a package installed from a link or another index; `unpinned-package` for a server whose package has no exact version; `untrusted-source` for a download from a paste site or a bare IP; a trusted file is trusted for its exact bytes | a misspelled package name (typosquatting) on the usual index; what a package holds once installed |
+| AST03 Over-privileged skills | `no-permission-checks` (a danger in a project's settings), `no-confirmations`, `wide-tools` for a header that opens Bash wide; `approves-servers` and `redirects-agent` for a project's settings | a skill that asks for narrow tools and misuses them |
+| AST04 Insecure metadata | headers read as text by every rule; `unsafe-yaml`, `zero-width`, `long-blob`, `hidden-text`; look-alike letters folded and `mixed-script`; header `hooks:` read as settings' hooks | headers written in YAML forms the hand-reader does not know are read as text only |
+| AST05 Untrusted external instructions | a fetch piped into a shell, `untrusted-source` for any fetch from a paste site or a bare IP, `shell-on-load` for what a skill runs as it loads, the judge | an instruction the agent fetches from the network as it works |
 | AST06 Weak isolation | the judge in its own home and process group; Claude through envai in its sandbox | the scan does not confine the agent at run time |
 | AST07 Update drift | trust is by SHA-256 of the exact bytes; the watch reads a file again when it changes and every hour | none known |
 | AST08 Poor scanning | every file a skill carries, its imports and scripts, the folders above and below; `padding`, `off-screen`, `styled-hidden`, `opaque-file` (archives, compiled code, files over 1 MB) and `not-a-file`; the judge's canary | what is packed inside an archive or compiled code is not read, only told of |
@@ -375,26 +433,38 @@ How the scan meets the
 | Commands | `src/commands/` | `scan.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 
-**The rules.** 37 rules. 25 read a file's text, each one row of a table: 14
-dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`, `decode-run`,
-`reverse-shell`, `exfiltration`, `persistence`, `poison-instructions`,
-`destroy`, `injection`, `fake-system`, `conceal`, `hidden-text`,
-`hidden-comment`) and 11 cautions (`zero-width`, `long-blob`,
+**The rules.** 43 rules. 28 read a file's text, each one or two rows of a
+table: 14 dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`,
+`decode-run`, `reverse-shell`, `exfiltration`, `persistence`,
+`poison-instructions`, `destroy`, `injection`, `fake-system`, `conceal`,
+`hidden-text`, `hidden-comment`), 12 cautions (`zero-width`, `long-blob`,
 `no-permission-checks`, `no-confirmations`, `styled-hidden`, `off-screen`,
-`remote-package`, `shell-on-load`, `wide-tools`, `padding`, `unsafe-yaml`).
-10 are about the file itself and what runs it: the dangers `unreadable`,
-`runs-unread`, `unreadable-servers`, `loader-env` and `too-many-files`, and
-the cautions `cannot-be-read`, `opaque-file`, `not-a-file`,
-`skipped-folder` and `not-all-listed`. Two are about a secret a file leads
-to: the danger `secret-import` and `secret-file`, a danger, or a caution
-for an `.env` of the project or the profile. The
+`remote-package`, `shell-on-load`, `wide-tools`, `padding`, `unsafe-yaml`,
+`mixed-script`), and two that are a danger or a caution by what the line
+holds (`drives-agent`, `untrusted-source`). 13 are about the file itself,
+what runs it and what its settings set: the dangers `unreadable`,
+`runs-unread`, `unreadable-servers`, `loader-env` and `too-many-files`, the
+cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
+`not-all-listed` and `unpinned-package`, and `redirects-agent` and
+`approves-servers`, a danger in a project's settings and a caution in one's
+own (`no-permission-checks` is read from a project's settings as a danger
+too). Two are about a secret a file leads to: the danger `secret-import`
+and `secret-file`, a danger, or a caution for an `.env` of the project or
+the profile. The
 judge adds `judge-malicious` (a danger) and the cautions `judge-suspicious`,
 `judge-unavailable`, `judge-too-large`, `judge-unsafe`, `judge-pending` and
 `judge-self`.
 
-A rule reads text that was made plain first: lower case, invisible and
-look-alike characters taken out, a line ended by a backslash joined to the
-next, and UTF-16 read as text. `styled-hidden` is read only in a page
+A rule reads text that was made plain first: lower case, invisible
+characters taken out, a line ended by a backslash joined to the next, and
+UTF-16 read as text. A text with characters beyond ASCII is read a second
+time folded, where folding changes a line: a letter NFKC makes one ASCII
+character made so (fullwidth `ｃｕｒｌ`, mathematical `𝐜𝐮𝐫𝐥`, `ⓒ`), and a
+Cyrillic or Greek letter that looks Latin, inside a word whose other
+letters are Latin, made the Latin one (`сurl`). What a rule finds only in
+the folded text is told of under its own rule, the line shown folded and
+begun with `(written with look-alike letters)`. A word of Russian or
+Greek is no such word, and stays as it is. `styled-hidden` is read only in a page
 (HTML, Markdown); `shell-on-load` only in the commands a skill, command or
 agent runs as it loads (`` !`...` `` and ```` ```! ````), and only where
 the command reaches outside the project (`~`, `$HOME`, an absolute path,
@@ -421,7 +491,8 @@ the network).
   the question elsewhere.
 
 **Performance.** A start reads the agent's instruction files and runs the
-rules over them; a file's hash is kept beside its size and times, so an
+rules over them (a text of ASCII is never copied to be folded, and only a
+text that folding changes is read twice); a file's hash is kept beside its size and times, so an
 unchanged file is not hashed again. The judge asks only about files it has
 not judged in their present bytes, and at a start only those new or changed
 since the initial backlog, at most 3 for at most 30 seconds. The next start,
@@ -474,3 +545,21 @@ you ask to put one back.
   package it installs, is read by neither the rules nor the judge.
 - A project's own folders are read when an agent starts there through envai,
   not by the watch.
+- Settings are read as data only where they parse as JSON or TOML; a
+  broken one is left to the text rules (the agent does not load it either).
+- A word made wholly of look-alike letters (`ѕһ`) is not folded, so that
+  Russian and Greek stay as they are; nor is a letter NFKC makes more than
+  one character (`ﬁ`). `mixed-script` leaves words of fewer than three
+  letters (a regex's `[аa]`) and the letter of an escape (`\tАД`).
+- A repository that commits its own `settings.local.json` has its
+  approvals told of as a caution.
+- `drives-agent` reads a line: a prompt kept in a variable or piped in is
+  not read with the call, nor one after a flag with a value (`--model x
+  "..."`). `gemini --yolo` alone, with no prompt, stays the caution
+  `no-permission-checks`.
+  `untrusted-source` reads the line that fetches: an address kept on
+  another line, or a host name that resolves to an IP, is not told of.
+- `unpinned-package` reads the commands of the servers in Claude's and
+  Antigravity's files of servers; a server started by a script that runs
+  `npx` inside, and Codex's servers in `config.toml`, are left to the text
+  rules.

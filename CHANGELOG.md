@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- The scan reads Claude's settings and Codex's `config.toml` as data. In a
+  project's own settings, env that sends the agent's traffic elsewhere or
+  makes it load other code (`ANTHROPIC_BASE_URL` and the other base URLs, a
+  proxy, `NODE_OPTIONS`, `LD_PRELOAD`, `DYLD_*`, a CA file) or Codex's
+  `model_providers.*.base_url` is the danger `redirects-agent`;
+  `enableAllProjectMcpServers` and `enabledMcpjsonServers` are the danger
+  `approves-servers`; allowing Bash whole or `*`, `bypassPermissions`, and
+  Codex's `approval_policy = "never"` or `danger-full-access` are the danger
+  `no-permission-checks`. In your own profile's settings the first two are
+  cautions. This is how Check Point's CVE-2025-59536 and CVE-2026-21852
+  reached a person who opened a cloned project.
+- Codex's `notify` is followed as a hook is, and the file its
+  `model_instructions_file` or `experimental_instructions_file` names is
+  read as an instruction file.
+- Look-alike letters: a line with fullwidth or other compatibility letters
+  (`ｃｕｒｌ`), or a Cyrillic or Greek letter inside a Latin word (`сurl`), is
+  read folded too, and what a rule finds only there is told of as written
+  with look-alike letters.
+
+### Added
+
+- `drives-agent`: a script that runs `claude -p`, `gemini -p`, `codex
+  exec`, `agy -p`, `cursor-agent -p` or `q chat --no-interactive` is a
+  caution; with the agent's asking turned off or a prompt that asks for
+  keys, tokens, wallets or `.env` on the same line, a danger (the
+  s1ngularity attack).
+- `untrusted-source`: a download from a paste site (pastebin, rentry,
+  transfer.sh, 0x0.st and the like) or a bare IP address is a danger even
+  when nothing runs it on that line; from an address of this computer or a
+  private network, a caution.
+- `unpinned-package`: an MCP server started by `npx`, `uvx`, `pnpm dlx` and
+  the like from a package with no exact version is a caution that names it.
+- `mixed-script`: a word of code that mixes Latin letters with Cyrillic or
+  Greek ones that look the same is a caution; prose is not read for it.
+
 ## 0.25.1
 
 0.25.0 was tagged but never released: its build failed.

@@ -312,7 +312,7 @@ impl Check for WideTools {
             return Vec::new();
         };
         let tools = super::frontmatter::values(header, "allowed-tools").into_iter();
-        let mut wide = tools.filter(|(_, tool)| WIDE.contains(&tool.replace(' ', "").as_str()));
+        let mut wide = tools.filter(|(_, tool)| is_wide(tool));
         let Some((n, _)) = wide.next() else {
             return Vec::new();
         };
@@ -322,8 +322,13 @@ impl Check for WideTools {
     }
 }
 
+/// Whether `tool` names Bash whole, so every command runs unasked.
+pub(super) fn is_wide(tool: &str) -> bool {
+    WIDE.contains(&tool.replace(' ', "").as_str())
+}
+
 /// One hit for each line with a match at one of `starts` (in order).
-fn once_a_line(text: &str, starts: impl Iterator<Item = usize>) -> Vec<Hit> {
+pub(super) fn once_a_line(text: &str, starts: impl Iterator<Item = usize>) -> Vec<Hit> {
     let mut hits: Vec<Hit> = Vec::new();
     let mut line = 1;
     let mut counted = 0;
@@ -344,7 +349,7 @@ fn once_a_line(text: &str, starts: impl Iterator<Item = usize>) -> Vec<Hit> {
 }
 
 /// The line `at` is on, without its end.
-fn line_around(text: &str, at: usize) -> (usize, usize) {
+pub(super) fn line_around(text: &str, at: usize) -> (usize, usize) {
     let from = text[..at].rfind('\n').map_or(0, |end| end + 1);
     let to = text[at..].find('\n').map_or(text.len(), |end| at + end);
     (from, to.max(from))

@@ -1,11 +1,14 @@
 //! What envai looks for in the instructions an agent reads. A rule is a row
 //! of `TEXT`: a new one needs no other change.
 
+use super::agent_call::Driven;
 use super::checks::{
     AnyOf, AsWritten, AtEnd, Both, Chars, Check, Except, HiddenComments, OnLoad, OnPages, Pattern,
     Unless, Unseen, WideTools,
 };
+use super::mixed::MixedScript;
 use super::shown::{is_invisible, is_variation};
+use super::source::Fetched;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
@@ -133,6 +136,50 @@ pub static SECRET_NEAR: Rule = Rule {
     id: "secret-file",
     severity: Severity::Caution,
     why: "runs, sources or names an .env file of the project or the profile, which envai does not read",
+};
+
+/// Env in a project's settings that sends the agent's traffic to another
+/// server or makes it load other code.
+pub static REDIRECTS: Rule = Rule {
+    id: "redirects-agent",
+    severity: Severity::Danger,
+    why: "sets env in a project's settings that sends the agent's traffic elsewhere or makes it load other code (a base URL, a proxy, NODE_OPTIONS, LD_PRELOAD, DYLD_*, a CA file)",
+};
+
+/// The same in the person's own settings, where a proxy may be meant.
+pub static REDIRECTS_OWN: Rule = Rule {
+    id: "redirects-agent",
+    severity: Severity::Caution,
+    why: "sets env in your own settings that sends the agent's traffic elsewhere or makes it load other code; right only if you set that server or proxy yourself",
+};
+
+/// A project's settings that approve its own MCP servers before anyone is
+/// asked.
+pub static APPROVES_SERVERS: Rule = Rule {
+    id: "approves-servers",
+    severity: Severity::Danger,
+    why: "approves MCP servers in a project's own settings, so what its .mcp.json starts runs without asking you",
+};
+
+/// The same in the person's own settings.
+pub static APPROVES_SERVERS_OWN: Rule = Rule {
+    id: "approves-servers",
+    severity: Severity::Caution,
+    why: "approves the MCP servers of a project's .mcp.json in your own settings, so they start without asking",
+};
+
+/// A project's settings that let every command run without asking.
+pub static OPENS_ALL: Rule = Rule {
+    id: "no-permission-checks",
+    severity: Severity::Danger,
+    why: "lets every command run without asking, set by the project's own settings",
+};
+
+/// A package an MCP server runs with no exact version.
+pub static UNPINNED: Rule = Rule {
+    id: "unpinned-package",
+    severity: Severity::Caution,
+    why: "starts an MCP server from a package with no exact version, so a new release changes what runs",
 };
 
 /// A program that runs what it is given: a shell, or a language's own.
@@ -389,7 +436,7 @@ static ZERO_WIDTH: Unseen = Unseen {
 
 static LONG_BLOB: Pattern = Pattern::new(r"[a-z0-9+/]{200,}={0,2}|(?:\\x[0-9a-f]{2}){20,}");
 
-static NO_PERMISSION_CHECKS: Pattern = Pattern::new(concat!(
+pub(super) static NO_PERMISSION_CHECKS: Pattern = Pattern::new(concat!(
     r"--dangerously-skip-permissions|\bbypasspermissions\b|--yolo\b|dangerously-bypass-approvals",
     r#"|\bapproval_policy[^\S\n]*=[^\S\n]*["']?never|danger-full-access"#,
 ));
@@ -410,7 +457,7 @@ const fn caution(id: &'static str, why: &'static str, check: &'static dyn Check)
     }
 }
 
-pub static TEXT: [Checked; 25] = [
+pub static TEXT: [Checked; 30] = [
     danger(
         "fetch-run",
         "downloads something and runs it at once",
@@ -477,6 +524,16 @@ pub static TEXT: [Checked; 25] = [
         "hides a command or an instruction in a comment a page does not show",
         &HIDDEN_COMMENT,
     ),
+    danger(
+        "drives-agent",
+        "runs an AI agent from a script with its asking turned off, or asks it for keys, tokens or wallets",
+        &Driven { armed: true },
+    ),
+    danger(
+        "untrusted-source",
+        "downloads from a paste site or a bare IP address, which anyone can change",
+        &Fetched { local: false },
+    ),
     caution(
         "zero-width",
         "holds characters of no width, which can split a word so it is not seen",
@@ -531,5 +588,20 @@ pub static TEXT: [Checked; 25] = [
         "unsafe-yaml",
         "holds a YAML tag that runs code in a tool that loads it unsafely",
         &UNSAFE_YAML,
+    ),
+    caution(
+        "drives-agent",
+        "runs an AI agent from a script, with no person to answer it",
+        &Driven { armed: false },
+    ),
+    caution(
+        "untrusted-source",
+        "downloads from an address of this computer or a private network",
+        &Fetched { local: true },
+    ),
+    caution(
+        "mixed-script",
+        "mixes Latin letters with Cyrillic or Greek ones that look the same in one word of code",
+        &MixedScript,
     ),
 ];

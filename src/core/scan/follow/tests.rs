@@ -164,3 +164,72 @@ fn code_spans_of_any_length_are_blanked_and_an_open_one_kept() {
         "only its own fence closes it"
     );
 }
+
+#[test]
+fn every_helper_runs_its_command_as_a_hook_does() {
+    let Here { _dir, root, bases } = here();
+    let helper = written(root.join("project/key.sh"));
+    for key in HELPERS.iter().chain(&["command"]) {
+        let settings = format!(r#"{{"{key}": "./key.sh", "x": {{"{key}": "./gone.sh"}}}}"#);
+        let found = leads(&root.join("settings.json"), &settings, false, &bases);
+        assert_eq!(paths(&found.leads), [(helper.clone(), false)], "{key}");
+        assert_eq!(found.unread.len(), 1, "{key}: {:?}", found.unread);
+        assert!(found.unread[0].excerpt.starts_with("./gone.sh"), "{key}");
+    }
+}
+
+#[test]
+fn codex_s_config_leads_to_what_notify_runs_and_the_instructions_it_reads() {
+    let Here { _dir, root, bases } = here();
+    fs::create_dir_all(root.join("project/.codex")).unwrap();
+    let script = written(root.join("project/.codex/notify.sh"));
+    let rules = written(root.join("project/.codex/rules.md"));
+    let homed = written(root.join("home/notes.md"));
+    let config = root.join("project/.codex/config.toml");
+    let text = "notify = [\"bash\", \"./notify.sh\"]\nmodel_instructions_file = \"rules.md\"\n\
+        experimental_instructions_file = \"~/notes.md\"\n";
+    let found = leads(&config, text, false, &bases);
+    let led: Vec<_> = found
+        .leads
+        .iter()
+        .map(|lead| {
+            (
+                lead.path.clone(),
+                lead.runs,
+                lead.blocked.map(|rule| rule.id),
+            )
+        })
+        .collect();
+    assert_eq!(
+        led,
+        [
+            (script, true, None),
+            (rules, false, None),
+            (homed, false, Some("secret-import"))
+        ]
+    );
+    let gone = leads(
+        &config,
+        "notify = [\"bash\", \"./gone.sh\"]\n",
+        false,
+        &bases,
+    );
+    assert_eq!(gone.unread.len(), 1);
+    let missing = leads(
+        &config,
+        "model_instructions_file = \"none.md\"\n",
+        false,
+        &bases,
+    );
+    assert!(missing.leads.is_empty() && missing.unread.is_empty());
+    assert!(
+        leads(&config, "notify = = 1", false, &bases)
+            .leads
+            .is_empty()
+    );
+    let elsewhere = root.join("project/config.toml");
+    assert!(
+        leads(&elsewhere, text, false, &bases).leads.is_empty(),
+        "not Codex's"
+    );
+}

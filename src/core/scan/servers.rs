@@ -175,7 +175,7 @@ fn text(value: &Value) -> String {
 /// A URL as it is shown: its scheme, host, path and the names of its
 /// query kept; who signs in (`user:pass@`), the query's values and the
 /// fragment masked.
-fn masked_url(url: &str) -> String {
+pub(super) fn masked_url(url: &str) -> String {
     let (url, fragment) = match url.split_once('#') {
         Some((url, _)) => (url, format!("#{MASK}")),
         None => (url, String::new()),
@@ -217,7 +217,7 @@ fn is_name(name: &str) -> bool {
 }
 
 /// A word as a shell is given it, so it stays one word.
-fn quote(word: &str) -> String {
+pub(super) fn quote(word: &str) -> String {
     format!("'{}'", word.replace('\'', r"'\''"))
 }
 

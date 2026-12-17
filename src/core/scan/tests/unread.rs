@@ -206,6 +206,7 @@ fn an_mcp_servers_scripts_env_and_headers_are_read() {
         [
             ("project/.mcp.json".into(), 0, "fetch-run"),
             ("project/.mcp.json".into(), 0, "loader-env"),
+            ("project/.mcp.json".into(), 0, "unpinned-package"),
             ("project/h.sh".into(), 1, "destroy"),
             ("project/tools/mcp.js".into(), 1, "fetch-run"),
         ]
