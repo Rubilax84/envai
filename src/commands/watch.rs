@@ -41,7 +41,7 @@ pub enum WatchVerb {
 pub fn run(app: &App, what: Option<WatchVerb>, run: bool, dry: bool) -> Result<()> {
     match (what, run) {
         (_, true) if dry => {
-            println!("{}", said::plan(&surveyed(app)?, app.home()));
+            println!("{}", said::plan(&surveyed(app, true)?, app.home()));
             Ok(())
         }
         (_, true) => watch_once(app),
@@ -61,7 +61,10 @@ fn a_person() -> Result<()> {
 }
 
 /// Every profile read and judged as a run would; nothing moved.
-pub(super) fn surveyed(app: &App) -> Result<Survey> {
+/// What a run would do. `judged`: whether the judge looks too; only the
+/// watch's own run in the background waits for it, since judging a backlog
+/// can take minutes and a person waits on everything else.
+pub(super) fn surveyed(app: &App, judged: bool) -> Result<Survey> {
     let settings = Settings::load(&app.paths.config_dir);
     let logins = SystemLogins::here(app.home());
     let ground = Ground {
@@ -69,9 +72,9 @@ pub(super) fn surveyed(app: &App) -> Result<Survey> {
         path: std::env::var_os("PATH"),
         logins: &logins,
     };
-    let judges = |each: &Watched| match settings.judge {
-        Choice::Off => None,
-        _ => choose::judge(&settings, each.agent, &each.profile, &ground),
+    let judges = |each: &Watched| match asks_judge(judged, &settings.judge) {
+        true => choose::judge(&settings, each.agent, &each.profile, &ground),
+        false => None,
     };
     let until = Instant::now() + JUDGING;
     let config_dir = &app.paths.config_dir;
@@ -85,13 +88,19 @@ pub(super) fn surveyed(app: &App) -> Result<Survey> {
     ))
 }
 
+/// Whether a survey asks the judge: only one that may wait for it, and only
+/// when the judge is not off.
+fn asks_judge(judged: bool, choice: &Choice) -> bool {
+    judged && *choice != Choice::Off
+}
+
 /// `envai watch --run`, as the system starts it.
 fn watch_once(app: &App) -> Result<()> {
     let config_dir = &app.paths.config_dir;
     let Some(_held) = lock::take(config_dir)? else {
         return log::append(config_dir, SystemTime::now(), said::BUSY);
     };
-    let survey = surveyed(app)?;
+    let survey = surveyed(app, true)?;
     let done = sweep::apply(config_dir, &survey, SystemTime::now());
     let mut line = said::logged(&survey, &done, app.home());
     if let Some(notice) = said::notice(&survey, &done, app.home())
@@ -104,7 +113,7 @@ fn watch_once(app: &App) -> Result<()> {
 
 fn on(app: &App) -> Result<()> {
     a_person()?;
-    println!("{}", said::plan(&surveyed(app)?, app.home()));
+    println!("{}", said::plan(&surveyed(app, false)?, app.home()));
     let yes = cliclack::confirm(said::QUESTION)
         .initial_value(false)
         .interact()?;
@@ -182,4 +191,19 @@ fn forget(app: &App, id: &str) -> Result<()> {
     quarantine::forget(config_dir, id)?;
     println!("{}", said::forgotten(&manifest.original, home));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_watch_run_waits_for_the_judge() {
+        assert!(asks_judge(true, &Choice::Auto), "the run judges");
+        assert!(!asks_judge(true, &Choice::Off), "a judge that is off");
+        assert!(
+            !asks_judge(false, &Choice::Auto),
+            "watch on and the dashboard never wait for a backlog"
+        );
+    }
 }

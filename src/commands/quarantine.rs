@@ -61,7 +61,7 @@ pub fn read_due(app: &App, open: &mut Quarantine) {
 
 /// How many a first run would move and tell of.
 fn first_run(app: &App) -> Result<FirstRun, String> {
-    let survey = watch::surveyed(app).map_err(|error| format!("{error:#}"))?;
+    let survey = watch::surveyed(app, false).map_err(|error| format!("{error:#}"))?;
     Ok(FirstRun {
         moves: survey.moves.len(),
         told: survey.told.len(),
