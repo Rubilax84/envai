@@ -40,6 +40,15 @@ envai-embed = { path = "crates/envai-embed", version = "0.1.0" }
 rand = "0.8.6"
 tempfile = "3.27.0"
 
+# Tests keep line numbers in a panic, not full debug information: the
+# 90-odd test programs each carry the whole crate, and full debug
+# information made one test build take tens of ГБ.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 lto = "thin"
 strip = true
