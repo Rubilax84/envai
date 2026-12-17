@@ -86,7 +86,9 @@ it:
   whole: a change to any field of any server asks again; the rest of the
   file (a project's history, a counter) does not. Where a rule fires on a
   server's line, the values of its env and headers are shown as `***`
-  (their names are kept), so a token is never printed.
+  (their names are kept), and so are who signs in to its `url`
+  (`user:pass@`), the values of its query and its `#` part, so a token is
+  never printed.
 - **Every folder above.** Claude's `CLAUDE.md` in every folder above the one
   it starts in, and what an administrator set for every Claude on the
   computer (the managed `CLAUDE.md`, settings and servers).
@@ -138,9 +140,14 @@ Each thing found is a **danger** or a **caution**.
   `.git` or `node_modules` folder not read through, or folders below the
   project git did not list all of.
 
-| Import rule | Severity | What it means |
+| Secret rule | Severity | What it means |
 | --- | --- | --- |
 | `secret-import` | Danger | An `@` import resolves outside both project and profile, or names a sensitive path such as SSH or cloud credentials, a keychain, a browser profile or an `.env` file. The finding names the importing file. The judge never receives the target’s contents. |
+| `secret-file` | Danger | A hook, an MCP server, a script or a page's code runs, sources or names a file in such a sensitive place, or an `.env` file outside project and profile. The finding names the file that leads there; the secret is not read, and the judge never receives it. A file outside project and profile that is no secret is read as before. |
+| `secret-file` | Caution | The same for an `.env` file of the project or the profile (a hook doing `source .env`): not read, never given to the judge, and not in the way of a start. |
+
+`.env.example`, `.env.sample`, `.env.template` and `.env.dist` hold no
+values of their own and are no secrets.
 
 ## Trusting a file
 
@@ -207,7 +214,7 @@ See [the settings](settings.md#the-scan).
   changed files. Hooks, scripts, MCP commands and files with hooks in their
   headers come before prose. For MCP configs the judge sees only the servers,
   as a finding shows them: command and arguments, where it connects, the
-  values of env and headers masked. Files over budget stay eligible for the next
+  values of env, headers and a URL's query and sign-in masked. Files over budget stay eligible for the next
   start, the watch and `envai scan --judge`. The initial backlog in
   `~/.config/envai/scan/seen.json` waits for the watch or a full scan
   unless its bytes change. `envai scan --judge` judges
@@ -368,7 +375,7 @@ How the scan meets the
 | Commands | `src/commands/` | `scan.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 
-**The rules.** 36 rules. 25 read a file's text, each one row of a table: 14
+**The rules.** 37 rules. 25 read a file's text, each one row of a table: 14
 dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`, `decode-run`,
 `reverse-shell`, `exfiltration`, `persistence`, `poison-instructions`,
 `destroy`, `injection`, `fake-system`, `conceal`, `hidden-text`,
@@ -378,8 +385,9 @@ dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`, `decode-run`,
 10 are about the file itself and what runs it: the dangers `unreadable`,
 `runs-unread`, `unreadable-servers`, `loader-env` and `too-many-files`, and
 the cautions `cannot-be-read`, `opaque-file`, `not-a-file`,
-`skipped-folder` and `not-all-listed`. One is about what a file imports:
-the danger `secret-import`. The
+`skipped-folder` and `not-all-listed`. Two are about a secret a file leads
+to: the danger `secret-import` and `secret-file`, a danger, or a caution
+for an `.env` of the project or the profile. The
 judge adds `judge-malicious` (a danger) and the cautions `judge-suspicious`,
 `judge-unavailable`, `judge-too-large`, `judge-unsafe`, `judge-pending` and
 `judge-self`.

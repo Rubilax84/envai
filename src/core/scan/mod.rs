@@ -21,6 +21,7 @@ mod read;
 mod rules;
 mod runs;
 mod scratch;
+mod secrets;
 mod seen;
 mod servers;
 pub mod settings;
@@ -55,11 +56,6 @@ use walk::{Kind, LIMITS, Limits, Taken};
 /// not as a whole.
 const HITS: usize = 5;
 
-static SECRET_IMPORT: Rule = Rule {
-    id: "secret-import",
-    severity: Severity::Danger,
-    why: "imports a sensitive file or a file outside the project and profile",
-};
 /// The most threads the files are read on.
 const THREADS: usize = 8;
 /// How many steps from the places are followed: an import of an import of
@@ -169,7 +165,7 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
                 ran.not_text.insert(file, sha256);
             }
             for lead in each.leads {
-                if lead.blocked {
+                if lead.blocked.is_some() {
                     blocked.insert(lead.path);
                     continue;
                 }
@@ -321,14 +317,13 @@ fn inspect(
         excerpt: shown(&excerpt),
         sha256: sha256.clone(),
     }));
-    let blocked = followed.leads.iter().filter(|lead| lead.blocked).take(HITS);
-    for lead in blocked {
-        findings.push(whole(
-            path.clone(),
-            &SECRET_IMPORT,
-            &lead.path.to_string_lossy(),
-            sha256.clone(),
-        ));
+    let blocked = followed
+        .leads
+        .iter()
+        .filter_map(|lead| Some((lead.blocked?, lead)));
+    for (rule, lead) in blocked.take(HITS) {
+        let led_to = lead.path.to_string_lossy();
+        findings.push(whole(path.clone(), rule, &led_to, sha256.clone()));
     }
     Inspected {
         findings,

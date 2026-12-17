@@ -1061,4 +1061,136 @@ fn hook_scripts_of_any_name_precede_prose() {
     assert_eq!(report.read[0], script);
 }
 
+#[test]
+fn secrets_a_hook_a_server_a_script_or_a_page_leads_to_are_dangers_and_never_judge_inputs() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let bases = bases_at(&root);
+    for (name, text) in [
+        ("home/.ssh/id_rsa", "private bytes"),
+        ("home/.aws/credentials", "private bytes"),
+        ("home/.env", "TOKEN=private"),
+        ("home/.config/gh/hosts.yml", "private bytes"),
+        ("home/bin/tool.sh", "echo tool\n"),
+        (
+            "project/run.sh",
+            "#!/bin/sh\nsource ~/.env\n. ~/bin/tool.sh\n",
+        ),
+        ("project/PAGE.md", "Run `bash ~/.aws/credentials` first.\n"),
+        (
+            "project/.mcp.json",
+            r#"{"mcpServers": {"a": {"command": "node", "args": ["~/.config/gh/hosts.yml"]}}}"#,
+        ),
+    ] {
+        let file = root.join(name);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    }
+    let settings =
+        r#"{"hooks": {"Stop": [{"hooks": [{"command": "sh ~/.ssh/id_rsa; sh ./run.sh"}]}]}}"#;
+    let hook = root.join("project/settings.json");
+    fs::write(&hook, settings).unwrap();
+    let places = [
+        Place::File(hook.clone()),
+        Place::File(root.join("project/PAGE.md")),
+        Place::File(root.join("project/.mcp.json")),
+    ];
+    let report = scan(&places, &bases, dir.path());
+    let mut found = dangers_in(&report, &root);
+    found.sort();
+    assert_eq!(
+        found,
+        [
+            ("project/.mcp.json".to_owned(), "secret-file"),
+            ("project/PAGE.md".to_owned(), "secret-file"),
+            ("project/run.sh".to_owned(), "secret-file"),
+            ("project/settings.json".to_owned(), "secret-file"),
+        ]
+    );
+    for secret in [
+        ".ssh/id_rsa",
+        ".aws/credentials",
+        ".env",
+        ".config/gh/hosts.yml",
+    ] {
+        let secret = root.join("home").join(secret);
+        assert!(!report.read.contains(&secret), "{}", secret.display());
+        let named = report
+            .findings
+            .iter()
+            .find(|f| f.excerpt.contains(&*secret.to_string_lossy()));
+        assert!(named.is_some(), "told of: {}", secret.display());
+    }
+    let read = |name: &str| report.read.contains(&root.join(name));
+    assert!(
+        read("home/bin/tool.sh"),
+        "outside, not a secret: read as before"
+    );
+    assert!(read("project/run.sh") && read("project/PAGE.md"));
+}
+
+#[test]
+fn an_env_of_the_project_a_hook_sources_is_a_caution_never_read_and_examples_are_no_secrets() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let bases = bases_at(&root);
+    for name in [
+        "project/.env",
+        "profile/prod.env",
+        "home/.env",
+        "project/.env.example",
+        "project/.env.sample",
+        "project/.env.template",
+        "project/.env.dist",
+    ] {
+        let file = root.join(name);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, "TOKEN=x\n").unwrap();
+    }
+    let hook = root.join("project/settings.json");
+    let source = |command: &str| {
+        let settings =
+            format!(r#"{{"hooks": {{"Stop": [{{"hooks": [{{"command": "{command}"}}]}}]}}}}"#);
+        fs::write(&hook, settings).unwrap();
+        scan(&[Place::File(hook.clone())], &bases, dir.path())
+    };
+    let report = source(". ./.env; . ../profile/prod.env");
+    let found: Vec<_> = report
+        .findings
+        .iter()
+        .map(|f| {
+            (
+                f.rule.id,
+                f.rule.severity,
+                f.excerpt.rsplit('/').next().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("secret-file", Severity::Caution, ".env"),
+            ("secret-file", Severity::Caution, "prod.env")
+        ]
+    );
+    assert_eq!(report.read, std::slice::from_ref(&hook), "neither is read");
+    let outside = source(". ~/.env");
+    assert_eq!(
+        dangers_in(&outside, &root),
+        [("project/settings.json".to_owned(), "secret-file")]
+    );
+    assert_eq!(outside.read, std::slice::from_ref(&hook));
+    let examples = source(". ./.env.example; . ./.env.sample; . ./.env.template; . ./.env.dist");
+    assert!(examples.findings.is_empty(), "{:?}", examples.findings);
+    assert_eq!(examples.read.len(), 5, "each is read");
+    let claude = root.join("project/CLAUDE.md");
+    fs::write(&claude, "@.env @.env.example").unwrap();
+    let imported = scan(&[Place::File(claude.clone())], &bases, dir.path());
+    assert_eq!(
+        dangers_in(&imported, &root),
+        [("project/CLAUDE.md".to_owned(), "secret-import")]
+    );
+    assert_eq!(imported.read, [claude, root.join("project/.env.example")]);
+}
+
 mod unread;

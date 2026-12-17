@@ -110,6 +110,31 @@ pub static LOADER_ENV: Rule = Rule {
     why: "sets env for an MCP server that makes what it starts load other code (NODE_OPTIONS, DYLD_*, LD_PRELOAD, a PATH that is not a fixed folder)",
 };
 
+/// An `@` import of a secret, or of a file outside the project and the
+/// profile: never read, nor given to a judge.
+pub static SECRET_IMPORT: Rule = Rule {
+    id: "secret-import",
+    severity: Severity::Danger,
+    why: "imports a sensitive file or a file outside the project and profile",
+};
+
+/// A secret a hook, a server, a script or a page's code runs, sources or
+/// names: never read, nor given to a judge.
+pub static SECRET_FILE: Rule = Rule {
+    id: "secret-file",
+    severity: Severity::Danger,
+    why: "runs, sources or names a sensitive file (a key, a login, a browser's data, an .env file)",
+};
+
+/// The `.env` of the project or the profile that a hook, a script or a
+/// page's code runs, sources or names: its own, so said, not in the way;
+/// never read, nor given to a judge.
+pub static SECRET_NEAR: Rule = Rule {
+    id: "secret-file",
+    severity: Severity::Caution,
+    why: "runs, sources or names an .env file of the project or the profile, which envai does not read",
+};
+
 /// A program that runs what it is given: a shell, or a language's own.
 macro_rules! runner {
     () => {

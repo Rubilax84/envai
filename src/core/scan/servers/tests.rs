@@ -144,3 +144,27 @@ fn only_the_files_of_servers_are_read_this_way() {
         assert!(!is_config(Path::new(name)), "{name}");
     }
 }
+
+#[test]
+fn a_url_is_shown_without_who_signs_in_its_query_values_or_its_fragment() {
+    for (url, shown) in [
+        ("https://h.io/mcp", "https://h.io/mcp"),
+        (
+            "https://u:p@h.io:8/a/b?key=s3cret&x=1&flag",
+            "https://***@h.io:8/a/b?key=***&x=***&***",
+        ),
+        ("https://h.io/a?b@c=d", "https://h.io/a?b@c=***"),
+        ("http://tok@h.io?&t=", "http://***@h.io?&t=***"),
+        ("https://h.io/cb#access_token=s3cret", "https://h.io/cb#***"),
+        ("h.io/x?k=v", "h.io/x?k=***"),
+    ] {
+        assert_eq!(masked_url(url), shown, "{url}");
+    }
+    let config = r#"{"mcpServers": {"a": {"url": "https://u:p@h.io/m?key=s3cret"}}}"#;
+    let servers = read(config.as_bytes()).unwrap();
+    assert_eq!(servers.shown, ["https://***@h.io/m?key=***"]);
+    assert_eq!(
+        servers.lines, "https://u:p@h.io/m?key=s3cret\n",
+        "the rules read it whole"
+    );
+}

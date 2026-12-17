@@ -28,7 +28,27 @@
 - A file a page's code gives an interpreter (`` `bash assets/logo.gif` ``)
   is read, and must be text; a missing one stays quiet.
 - A rule firing on an MCP server's line shows its env and header values as
-  `***`.
+  `***`, and of its `url` who signs in (`user:pass@`), the query's values
+  and the `#` part; a judge is given a file of servers only as it is shown.
+- An `@` import of a key, a login, a browser's data or an `.env` file, or of
+  anything outside the project and the profile, is the danger
+  `secret-import`; a hook, an MCP server, a script or a page's code that
+  runs, sources or names such a secret is the danger `secret-file`, and a
+  caution where it is an `.env` of the project or the profile (`source
+  .env`). The secret is never read, nor sent to a judge. `.env.example`,
+  `.env.sample`, `.env.template` and `.env.dist` are no secrets.
+- Turning the judge off, or pointing it at another URL or model, is for a
+  person at the terminal; reading the settings and turning it on are not.
+
+### Fixed
+
+- Files over a start's judging budget stay waiting for the next start, the
+  watch and `envai scan --judge`, and what runs (hooks, scripts, MCP
+  servers, files with hooks in their headers) is judged before prose. A
+  start on `auto` that found nothing says in one line how many new or
+  changed files the judge did not see.
+- A judge that runs out of the time envai itself gave it is no longer left
+  for an hour; the watch still asks it.
 
 ## 0.25.0
 

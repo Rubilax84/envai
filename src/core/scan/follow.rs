@@ -4,7 +4,8 @@
 //! those its MCP servers start, what a script runs or sources, the files a
 //! page's code runs where they are there, and the files a CLAUDE.md or
 //! GEMINI.md imports with `@path`. What a hook, a server or an on-load
-//! command runs and cannot be read is told of.
+//! command runs and cannot be read is told of; a secret any of them leads
+//! to is told of and never read.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -16,6 +17,8 @@ use super::checks::{self, Hit};
 use super::frontmatter;
 use super::named::{self, At, Bases};
 use super::prose;
+use super::rules::{Rule, SECRET_FILE, SECRET_IMPORT, SECRET_NEAR};
+use super::secrets::{Secret, secret, sensitive};
 
 /// Files whose `@path` lines the agent reads in, by name; the files they
 /// import read theirs in too.
@@ -46,9 +49,9 @@ pub struct Lead {
     pub path: PathBuf,
     pub imports: bool,
     pub runs: bool,
-    /// An import the agent must not be led to: outside the project and
-    /// the profile, or of a secret; never read.
-    pub blocked: bool,
+    /// Why the agent must not be led to it, never read: a secret, or an
+    /// import outside the project and the profile.
+    pub blocked: Option<&'static Rule>,
 }
 
 /// What a file leads to, and what it runs that cannot be read, each at its
@@ -85,7 +88,8 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
         let code = At { script: true, ..at };
         for command in prose::commands(text) {
             let named = named::named(&command, &code);
-            followed.add(named.files.into_iter().filter(|(_, runs)| *runs).collect());
+            let runs = named.files.into_iter().filter(|(_, runs)| *runs);
+            followed.add(runs.collect(), bases);
         }
     }
     if is_shell_script(path, text) {
@@ -93,7 +97,7 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
         // its own text's to tell, which the rules read.
         let at = At { script: true, ..at };
         let named = named::named(text, &at);
-        followed.add(named.files);
+        followed.add(named.files, bases);
     }
     if imports {
         followed.leads.extend(imported(path, text, bases));
@@ -120,7 +124,7 @@ impl Followed {
     /// its line in `text` where it is found there.
     fn command(&mut self, command: &str, at: &At, text: Option<&str>) {
         let named = named::named(command, at);
-        self.add(named.files);
+        self.add(named.files, at.bases);
         let one_line = command.split_whitespace().collect::<Vec<_>>().join(" ");
         for word in named.unread {
             let line = text.map_or(0, |text| line_of(text, &word));
@@ -129,12 +133,18 @@ impl Followed {
         }
     }
 
-    fn add(&mut self, files: Vec<(PathBuf, bool)>) {
+    /// What is named, each a real path; a secret is blocked: a danger,
+    /// but for an `.env` of the project or the profile, a caution.
+    fn add(&mut self, files: Vec<(PathBuf, bool)>, bases: &Bases) {
+        let blocked = |path: &Path| match secret(path, &bases.home)? {
+            Secret::Env if inside(path, bases) => Some(&SECRET_NEAR),
+            _ => Some(&SECRET_FILE),
+        };
         let leads = files.into_iter().map(|(path, runs)| Lead {
+            blocked: blocked(&path),
             path,
             imports: false,
             runs,
-            blocked: false,
         });
         self.leads.extend(leads);
     }
@@ -234,66 +244,6 @@ fn settings_commands(value: &Value, found: &mut Vec<String>) {
 
 static IMPORT: OnceLock<Regex> = OnceLock::new();
 
-/// Places under home that hold keys, logins or a browser's cookies.
-const SECRET_PLACES: &[&str] = &[
-    ".ssh",
-    ".aws",
-    ".gnupg",
-    ".netrc",
-    ".docker/config.json",
-    ".kube",
-    ".config/gh",
-    ".local/share/keyrings",
-    ".mozilla",
-    ".config/google-chrome",
-    ".config/chromium",
-    ".config/bravesoftware",
-    ".config/microsoft-edge",
-    ".config/vivaldi",
-    ".config/opera",
-    "library/keychains",
-    "library/cookies",
-    "library/safari",
-    "library/application support/google/chrome",
-    "library/application support/chromium",
-    "library/application support/firefox",
-    "library/application support/bravesoftware",
-    "library/application support/microsoft edge",
-    "library/application support/vivaldi",
-    "library/application support/arc",
-    "library/application support/com.operasoftware.opera",
-];
-
-/// Whether `path` is a secret: a `.env` or keychain file anywhere, or a
-/// place under `home` that holds keys or logins. Only the part below home
-/// is looked at, so a project in a folder named like a browser is not one.
-fn sensitive(path: &Path, home: &Path) -> bool {
-    let name = path
-        .file_name()
-        .map(|name| name.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
-    if name == ".env"
-        || name.starts_with(".env.")
-        || name.ends_with(".env")
-        || name.ends_with(".keychain")
-        || name.ends_with(".keychain-db")
-    {
-        return true;
-    }
-    let real_home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
-    let Some(below) = path
-        .strip_prefix(home)
-        .or_else(|_| path.strip_prefix(&real_home))
-        .ok()
-    else {
-        return false;
-    };
-    let below = below.to_string_lossy().to_ascii_lowercase();
-    SECRET_PLACES
-        .iter()
-        .any(|place| below == *place || below.starts_with(&format!("{place}/")))
-}
-
 /// The files `text` imports that are there, as real paths: `@path` at the
 /// start of a line or after a space, outside code; relative to the file,
 /// or to the home folder from `~/`.
@@ -315,12 +265,8 @@ fn imported(path: &Path, text: &str, bases: &Bases) -> Vec<Lead> {
         if !real.is_file() {
             continue;
         }
-        let inside = bases
-            .project
-            .iter()
-            .chain(&bases.dirs)
-            .any(|root| root.canonicalize().is_ok_and(|base| real.starts_with(base)));
-        let blocked = !inside || sensitive(&target, &bases.home) || sensitive(&real, &bases.home);
+        let secret = sensitive(&target, &bases.home) || sensitive(&real, &bases.home);
+        let blocked = (!inside(&real, bases) || secret).then_some(&SECRET_IMPORT);
         let lead = Lead {
             path: real,
             imports: true,
@@ -332,6 +278,14 @@ fn imported(path: &Path, text: &str, bases: &Bases) -> Vec<Lead> {
         }
     }
     found
+}
+
+/// Whether the real path `path` is in the project or the profile.
+fn inside(path: &Path, bases: &Bases) -> bool {
+    let roots = bases.project.iter().chain(&bases.dirs);
+    roots
+        .into_iter()
+        .any(|root| root.canonicalize().is_ok_and(|base| path.starts_with(base)))
 }
 
 /// The text with fenced blocks and code spans blanked out, lines kept.

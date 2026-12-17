@@ -124,7 +124,8 @@ impl Servers {
         if let Some(url) = server.get("url") {
             let headers = pairs(server.get("headers"));
             let shown = headers.iter().map(|(name, _)| format!("{name}: {MASK}"));
-            let shown: Vec<String> = std::iter::once(text(url)).chain(shown).collect();
+            let at = masked_url(&text(url));
+            let shown: Vec<String> = std::iter::once(at).chain(shown).collect();
             let headers = headers
                 .iter()
                 .map(|(name, value)| format!("{name}: {value}"));
@@ -169,6 +170,41 @@ fn text(value: &Value) -> String {
         Value::String(text) => text.clone(),
         other => other.to_string(),
     }
+}
+
+/// A URL as it is shown: its scheme, host, path and the names of its
+/// query kept; who signs in (`user:pass@`), the query's values and the
+/// fragment masked.
+fn masked_url(url: &str) -> String {
+    let (url, fragment) = match url.split_once('#') {
+        Some((url, _)) => (url, format!("#{MASK}")),
+        None => (url, String::new()),
+    };
+    let (base, query) = match url.split_once('?') {
+        Some((base, query)) => (base, Some(query)),
+        None => (url, None),
+    };
+    let mut shown = match base.split_once("://") {
+        Some((scheme, rest)) => {
+            let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
+            let host = match authority.rsplit_once('@') {
+                Some((_, host)) => format!("{MASK}@{host}"),
+                None => authority.to_owned(),
+            };
+            format!("{scheme}://{host}{path}")
+        }
+        None => base.to_owned(),
+    };
+    if let Some(query) = query {
+        let pairs = query.split('&').map(|pair| match pair.split_once('=') {
+            Some((name, _)) => format!("{name}={MASK}"),
+            None if pair.is_empty() => String::new(),
+            None => MASK.to_owned(),
+        });
+        shown.push('?');
+        shown.push_str(&pairs.collect::<Vec<_>>().join("&"));
+    }
+    shown + &fragment
 }
 
 /// A name a shell sets as a variable.

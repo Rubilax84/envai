@@ -460,13 +460,16 @@ mod tests {
         let hashes = Hashes::default();
         let config = br#"{"secretKey": "state", "mcpServers": {
             "a": {"command": "node", "args": ["s.js"], "env": {"TOKEN": "hunter2"}},
-            "b": {"url": "https://x", "headers": {"Authorization": "Bearer hunter3"}}
+            "b": {"url": "https://me:pw@x/m?key=hunter4", "headers": {"Authorization": "Bearer hunter3"}}
         }}"#;
         let file = written(dir.path(), ".mcp.json", config);
         let (sha, text) = for_judge(&file, &hashes).unwrap();
         assert_eq!(sha, servers::read(config).unwrap().sha256, "as trusted");
         let text = text.unwrap();
-        assert_eq!(text, "TOKEN=*** node s.js\nhttps://x Authorization: ***\n");
+        assert_eq!(
+            text,
+            "TOKEN=*** node s.js\nhttps://***@x/m?key=*** Authorization: ***\n"
+        );
         assert!(matches!(
             read_as(&file, Kind::Code, false),
             Content::Servers(_)
