@@ -17,6 +17,7 @@ mod frontmatter;
 mod hashes;
 pub mod judge;
 mod local;
+mod members;
 mod memo;
 mod mixed;
 mod named;
@@ -35,11 +36,13 @@ pub mod settings;
 mod settings_keys;
 mod shell;
 mod shown;
+mod similar;
 mod source;
 pub mod store;
 pub mod told;
 mod trust;
 mod walk;
+mod zip;
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
@@ -60,7 +63,7 @@ pub use trust::Trusted;
 use checks::{Hit, Text};
 use follow::{Followed, Lead};
 use read::Content;
-use rules::UNPINNED;
+
 use walk::{Kind, LIMITS, Limits, Taken};
 
 /// How many times one rule is told of in one file: the file is trusted or
@@ -136,6 +139,7 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
     let mut ran = Ran::default();
     let mut places = places.to_vec();
     let mut blocked = HashSet::new();
+    let mut server_scripts = HashSet::new();
     let mut scripts = HashSet::new();
     for _ in 0..=HOPS {
         let walked = walk::walk(&places, limits);
@@ -177,6 +181,7 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
                         .map(|lead| (lead.path.clone(), file.path.clone())),
                 );
             }
+            server_scripts.extend(each.server_scripts);
             report.findings.extend(each.findings);
             report.read.extend(each.text);
             if let Some((file, sha256)) = each.not_text {
@@ -206,6 +211,14 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
     }
     report.findings.extend(ran.unread());
     report.read.retain(|path| !blocked.contains(path));
+    for path in report.read.iter().filter(|p| server_scripts.contains(*p)) {
+        if let Ok(bytes) = read::limited(path, read::LARGEST) {
+            let text = read::decoded(&bytes);
+            report
+                .findings
+                .extend(package_findings(path, text.lines(), &read::sha256(&bytes)));
+        }
+    }
     // A hook can run a file of any name, even one already found as prose.
     if !scripts.is_empty() {
         report.read.sort_by_key(|path| !scripts.contains(path));
@@ -274,6 +287,7 @@ fn next_places(
 /// What one file holds: what the rules found, whether it is text a judge
 /// may read, and the files it leads to.
 struct Inspected {
+    server_scripts: Vec<PathBuf>,
     findings: Vec<Finding>,
     text: Option<PathBuf>,
     leads: Vec<Lead>,
@@ -332,19 +346,13 @@ fn in_order<T: Sync, R: Send>(
 }
 
 fn contents(taken: &Taken, hashes: &Hashes) -> Content {
-    let content = read::read(taken, hashes);
     if taken.in_tree && archives::named(&taken.path) {
-        match content {
-            Content::Text(bytes) => return Content::Opaque(read::sha256(&bytes)),
-            Content::Other if taken.path.is_file() => {
-                if let Ok(hash) = sha256_of_file(&taken.path) {
-                    return Content::Opaque(hash);
-                }
-            }
-            _ => {}
-        }
+        return match read::limited(&taken.path, members::TOTAL as u64) {
+            Ok(bytes) => Content::Archive(bytes),
+            Err(_) => Content::UnreadableArchive,
+        };
     }
-    content
+    read::read(taken, hashes)
 }
 
 fn inspect(
@@ -366,8 +374,10 @@ fn inspect(
         Content::Servers(servers) => (follow::servers(path, &servers.commands, bases), Vec::new()),
         _ => (Followed::default(), Vec::new()),
     };
+    let server_scripts = followed.server_scripts;
+    let codex_commands = followed.codex_servers;
     let not_text = content.runs_unread();
-    let (mut findings, sha256) = found_in(taken, content);
+    let (mut findings, sha256) = found_in(taken, content, Some(bases), codex_commands);
     outweighed(&mut findings, set, path, &sha256);
     let unread = followed.unread.into_iter().take(HITS);
     findings.extend(unread.map(|Hit { line, excerpt }| Finding {
@@ -386,6 +396,7 @@ fn inspect(
         findings.push(whole(path.clone(), rule, &led_to, sha256.clone()));
     }
     Inspected {
+        server_scripts,
         findings,
         text,
         leads: followed.leads,
@@ -403,7 +414,7 @@ pub fn scan_one(path: &Path) -> (Vec<Finding>, Option<String>) {
     };
     let content = contents(&taken, &Hashes::default());
     let shows = matches!(content, Content::Other);
-    let (found, sha256) = found_in(&taken, content);
+    let (found, sha256) = found_in(&taken, content, None, None);
     // What only shows is trusted by its bytes too, where something runs it.
     let sha256 = match shows {
         true => sha256_of_file(path).ok(),
@@ -414,7 +425,12 @@ pub fn scan_one(path: &Path) -> (Vec<Finding>, Option<String>) {
 
 /// What the rules find in what a file holds, and its SHA-256 where its
 /// bytes could be read.
-fn found_in(taken: &Taken, content: Content) -> (Vec<Finding>, Option<String>) {
+fn found_in(
+    taken: &Taken,
+    content: Content,
+    bases: Option<&Bases>,
+    codex_commands: Option<Vec<String>>,
+) -> (Vec<Finding>, Option<String>) {
     let at = || taken.path.clone();
     let alone = |rule: &'static Rule, why: &str, sha256: String| {
         (
@@ -425,11 +441,23 @@ fn found_in(taken: &Taken, content: Content) -> (Vec<Finding>, Option<String>) {
     match content {
         Content::Text(bytes) => {
             let sha256 = read::sha256(&bytes);
-            (checked(taken, &bytes, || sha256.clone()), Some(sha256))
+            let mut found = checked(taken, &bytes, &sha256, bases);
+            if codex_config::is_config(&taken.path) {
+                let commands = codex_commands.unwrap_or_else(|| mcp(&bytes));
+                found.extend(package_findings(
+                    &taken.path,
+                    commands.iter().map(String::as_str),
+                    &sha256,
+                ));
+            }
+            if let Some(name) = similar::folder(&taken.path) {
+                found.push(whole(at(), &rules::LOOK_ALIKE, &name, Some(sha256.clone())));
+            }
+            (found, Some(sha256))
         }
         Content::Servers(servers) => {
             let sha256 = servers.sha256;
-            let mut found = checked(taken, servers.lines.as_bytes(), || sha256.clone());
+            let mut found = checked(taken, servers.lines.as_bytes(), &sha256, None);
             for found in &mut found {
                 // Shown without the values of its env and headers.
                 if let Some(line) = found
@@ -444,22 +472,31 @@ fn found_in(taken: &Taken, content: Content) -> (Vec<Finding>, Option<String>) {
             }
             let loaders = servers.loaders.iter().take(HITS);
             found.extend(loaders.map(|set| whole(at(), &LOADER_ENV, set, Some(sha256.clone()))));
-            let loose = pinned::unpinned(&servers.commands).into_iter().take(HITS);
-            found.extend(loose.map(|named| whole(at(), &UNPINNED, &named, Some(sha256.clone()))));
+            found.extend(package_findings(
+                &taken.path,
+                servers.commands.iter().map(String::as_str),
+                &sha256,
+            ));
             (found, Some(sha256))
         }
         Content::BrokenServers(bytes, why) => {
             let sha256 = read::sha256(&bytes);
             let mut found = vec![whole(at(), &BROKEN_SERVERS, &why, Some(sha256.clone()))];
-            found.extend(checked(taken, &bytes, || sha256.clone()));
+            found.extend(checked(taken, &bytes, &sha256, bases));
             (found, Some(sha256))
         }
         Content::TooLarge(sha256) => alone(&UNREADABLE, TOO_LARGE, sha256),
         Content::Program(sha256) => alone(&UNREADABLE, PROGRAM, sha256),
-        Content::Opaque(sha256) if taken.in_tree && archives::named(&taken.path) => alone(
-            &UNREADABLE,
-            "is an archive whose contents cannot be checked",
-            sha256,
+        Content::Archive(bytes) => {
+            let hash = read::sha256(&bytes);
+            match members::scan(&taken.path, &bytes, &hash) {
+                Some(found) => (found, Some(hash)),
+                None => alone(&UNREADABLE, "cannot check the archive", hash),
+            }
+        }
+        Content::UnreadableArchive => (
+            vec![whole(at(), &UNREADABLE, "cannot check the archive", None)],
+            None,
         ),
         Content::Opaque(sha256) => alone(&OPAQUE, OPAQUE.why, sha256),
         Content::NotAFile => (vec![whole(at(), &NOT_A_FILE, NOT_A_FILE.why, None)], None),
@@ -474,19 +511,23 @@ const PROGRAM: &str = "is a program, which nobody can read";
 
 /// What the rules find in the text; the hash is taken only for a file
 /// something was found in.
-fn checked(taken: &Taken, bytes: &[u8], sha256: impl FnOnce() -> String) -> Vec<Finding> {
+fn checked(taken: &Taken, bytes: &[u8], sha256: &str, bases: Option<&Bases>) -> Vec<Finding> {
     let text = read::decoded(bytes);
-    let hits = hits(&text, taken.kind == Kind::Markup);
+    let at = bases.map(|bases| named::At {
+        bases,
+        file: &taken.path,
+        script: true,
+    });
+    let hits = contextual(&text, taken.kind == Kind::Markup, at);
     if hits.is_empty() {
         return Vec::new();
     }
-    let sha256 = sha256();
     let found = hits.into_iter().map(|(rule, hit)| Finding {
         file: taken.path.clone(),
         line: hit.line,
         rule,
         excerpt: shown(&hit.excerpt),
-        sha256: Some(sha256.clone()),
+        sha256: Some(sha256.to_owned()),
     });
     found.collect()
 }
@@ -513,12 +554,21 @@ fn outweighed(
 
 /// Each rule's lines in `text`, a few of each; and those found only once
 /// look-alike letters are folded, told of as disguised.
+#[cfg(test)]
 fn hits(text: &str, markup: bool) -> Vec<(&'static Rule, checks::Hit)> {
+    contextual(text, markup, None)
+}
+
+fn contextual(
+    text: &str,
+    markup: bool,
+    at: Option<named::At>,
+) -> Vec<(&'static Rule, checks::Hit)> {
     let raw = text.strip_prefix('\u{FEFF}').unwrap_or(text);
     let clean = joined(visible(raw));
-    let mut found = ruled(raw, &clean, markup);
+    let mut found = ruled(raw, &clean, markup, at);
     if let Some(folded) = fold::folded(&clean) {
-        let more = ruled(raw, &folded, markup);
+        let more = ruled(raw, &folded, markup, at);
         found.extend(fold::disguised(more, &found));
     }
     found
@@ -526,7 +576,12 @@ fn hits(text: &str, markup: bool) -> Vec<(&'static Rule, checks::Hit)> {
 
 /// Each rule's lines in `clean`, `raw` with what a person does not see
 /// taken out, a few of each.
-fn ruled(raw: &str, clean: &str, markup: bool) -> Vec<(&'static Rule, checks::Hit)> {
+fn ruled(
+    raw: &str,
+    clean: &str,
+    markup: bool,
+    at: Option<named::At>,
+) -> Vec<(&'static Rule, checks::Hit)> {
     let lower = clean.to_ascii_lowercase();
     let text = Text {
         raw,
@@ -534,13 +589,22 @@ fn ruled(raw: &str, clean: &str, markup: bool) -> Vec<(&'static Rule, checks::Hi
         lower: &lower,
         markup,
     };
-    let commands = commands::Commands::new(&text);
+    let commands = commands::Commands::new(&text, at);
     let each = TEXT.iter().flat_map(|checked| {
         let hits = commands.find(checked, &text);
         let hits = hits.into_iter().take(HITS);
         hits.map(|hit| (&checked.rule, hit))
     });
-    each.collect()
+    let mut found: Vec<_> = each.collect();
+    let armed: HashSet<_> = found
+        .iter()
+        .filter(|(r, _)| r.id == "drives-agent" && r.severity == Severity::Danger)
+        .map(|(_, h)| h.line)
+        .collect();
+    found.retain(|(r, h)| {
+        r.id != "drives-agent" || r.severity == Severity::Danger || !armed.contains(&h.line)
+    });
+    found
 }
 
 /// The text without the characters a person does not see.
@@ -589,6 +653,23 @@ fn whole(file: PathBuf, rule: &'static Rule, why: &str, sha256: Option<String>) 
         excerpt: shown(why),
         sha256,
     }
+}
+
+fn mcp(bytes: &[u8]) -> Vec<String> {
+    codex_config::read(&read::decoded(bytes))
+        .map(|c| codex_config::servers(&c))
+        .unwrap_or_default()
+}
+
+fn package_findings<'a>(
+    path: &Path,
+    lines: impl Iterator<Item = &'a str>,
+    hash: &str,
+) -> Vec<Finding> {
+    pinned::checks(lines)
+        .into_iter()
+        .map(|(r, s)| whole(path.to_owned(), r, &s, Some(hash.to_owned())))
+        .collect()
 }
 
 #[cfg(test)]

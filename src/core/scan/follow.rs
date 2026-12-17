@@ -59,6 +59,8 @@ pub struct Lead {
 /// line.
 #[derive(Debug, Default)]
 pub struct Followed {
+    pub codex_servers: Option<Vec<String>>,
+    pub server_scripts: Vec<PathBuf>,
     pub leads: Vec<Lead>,
     pub unread: Vec<Hit>,
 }
@@ -78,8 +80,22 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
         file: path,
         script: false,
     };
-    for command in commands(path, text) {
-        followed.command(&command, &at, Some(text));
+    if codex_config::is_config(path) {
+        if let Some(config) = codex_config::read(text) {
+            if let Some(notify) = codex_config::notify(&config) {
+                followed.command(&notify, &at, Some(text));
+            }
+            let servers = codex_config::servers(&config);
+            followed.start_servers(&at, &servers, Some(text));
+            followed.codex_servers = Some(servers);
+            followed
+                .leads
+                .extend(codex_instructions(path, &config, bases));
+        }
+    } else {
+        for command in commands(path, text) {
+            followed.command(&command, &at, Some(text));
+        }
     }
     if is_page(path) {
         // A command a page shows may be run by the agent that reads it:
@@ -103,9 +119,6 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
     if imports {
         followed.leads.extend(imported(path, text, bases));
     }
-    if codex_config::is_config(path) {
-        followed.leads.extend(codex_instructions(path, text, bases));
-    }
     followed
 }
 
@@ -117,13 +130,24 @@ pub fn servers(path: &Path, commands: &[String], bases: &Bases) -> Followed {
         file: path,
         script: false,
     };
-    for command in commands {
-        followed.command(command, &at, None);
-    }
+    followed.start_servers(&at, commands, None);
     followed
 }
 
 impl Followed {
+    fn start_servers(&mut self, at: &At, commands: &[String], text: Option<&str>) {
+        let first = self.leads.len();
+        for command in commands {
+            self.command(command, at, text);
+        }
+        self.server_scripts.extend(
+            self.leads[first..]
+                .iter()
+                .filter(|l| l.runs && l.blocked.is_none())
+                .map(|l| l.path.clone()),
+        );
+    }
+
     /// The files `command` names, and what it runs that cannot be read, at
     /// its line in `text` where it is found there.
     fn command(&mut self, command: &str, at: &At, text: Option<&str>) {
@@ -216,11 +240,6 @@ fn commands(path: &Path, text: &str) -> Vec<String> {
         settings_commands(&settings, &mut found);
         return found;
     }
-    if codex_config::is_config(path) {
-        return codex_config::read(text)
-            .map(|config| codex_config::commands(&config))
-            .unwrap_or_default();
-    }
     let mut found = match frontmatter::of(text) {
         Some((header, _)) => frontmatter::hook_commands(header),
         None => Vec::new(),
@@ -277,12 +296,9 @@ fn imported(path: &Path, text: &str, bases: &Bases) -> Vec<Lead> {
 
 /// The files Codex's config names to read as its instructions: from its
 /// own folder, or the home folder from `~/`.
-fn codex_instructions(path: &Path, text: &str, bases: &Bases) -> Vec<Lead> {
-    let Some(config) = codex_config::read(text) else {
-        return Vec::new();
-    };
+fn codex_instructions(path: &Path, config: &toml::Table, bases: &Bases) -> Vec<Lead> {
     let dir = path.parent().unwrap_or(Path::new("/"));
-    let named = codex_config::instruction_files(&config).into_iter();
+    let named = codex_config::instruction_files(config).into_iter();
     let targets = named.map(|named| resolved(named, dir, bases));
     let leads = targets.filter_map(|target| instruction(&target, false, bases));
     leads.collect()

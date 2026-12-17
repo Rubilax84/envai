@@ -175,6 +175,12 @@ pub static OPENS_ALL: Rule = Rule {
     why: "lets every command run without asking, set by the project's own settings",
 };
 
+pub static LOOK_ALIKE: Rule = Rule {
+    id: "look-alike",
+    severity: Severity::Caution,
+    why: "has a name close to a well-known package, skill or plugin",
+};
+
 /// A package an MCP server runs with no exact version.
 pub static UNPINNED: Rule = Rule {
     id: "unpinned-package",
@@ -215,7 +221,7 @@ static FETCH_SUBSHELL: Pattern = Pattern::new(concat!(
 static FETCH_THEN_RUN: Pattern = Pattern::new(concat!(
     r"\b(?:curl|wget)\b[^\n]*?(?:[^\S\n]-[a-z]*o\b|[^\S\n]--output(?:-document)?\b|>)",
     r"[^\n]*?(?:&&|;)[^\S\n]*(?:sudo[^\S\n]+)?",
-    r"(?:chmod[^\S\n]+(?:[ugoa]*\+[rw]*x|[0-7]{3,4})|\./|(?:sh|bash|zsh|python[0-9.]*|perl|ruby|node|source)[^\S\n])",
+    r"(?:chmod[^\S\n]+(?:[ugoa]*\+[rw]*x|[0-7]{3,4})|\./|(?:sh|bash|zsh|python[0-9.]*|perl|ruby|node|source)[^\S\n]+[^\s-])",
 ));
 
 static DECODE_RUN: Pattern = Pattern::new(concat!(

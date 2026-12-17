@@ -38,19 +38,38 @@ const PYTHON_VALUED: [&str; 7] = [
 
 /// Each command of `commands` that runs a package with no exact version,
 /// as `runner package`.
-pub fn unpinned(commands: &[String]) -> Vec<String> {
-    let simple = commands.iter().flat_map(|line| shell::parse(line).commands);
-    let found = simple.filter_map(|words| {
+#[cfg(test)]
+fn unpinned(commands: &[String]) -> Vec<String> {
+    checks(commands.iter().map(String::as_str))
+        .into_iter()
+        .filter(|(r, _)| r.id == "unpinned-package")
+        .map(|(_, s)| s)
+        .collect()
+}
+
+type Notice = (&'static super::Rule, String);
+
+pub fn checks<'a>(commands: impl Iterator<Item = &'a str>) -> Vec<Notice> {
+    let mut notices = Vec::new();
+    let simple = commands.flat_map(|line| shell::parse(line).commands);
+    for words in simple {
         let words = words.iter().filter(|word| word.redirect.is_none());
         let words: Vec<&str> = words.map(|word| word.text.as_str()).collect();
-        loose(&words)
-    });
-    found.collect()
+        if let Some(named) = loose(&words, &mut notices) {
+            notices.push((&super::rules::UNPINNED, named))
+        }
+        if notices.len() >= super::HITS * 2 {
+            break;
+        }
+    }
+    notices
 }
 
 /// The first package of `words` without an exact version.
-fn loose(words: &[&str]) -> Option<String> {
-    let start = words.iter().position(|word| assignment(word).is_none())?;
+fn loose(words: &[&str], notices: &mut Vec<Notice>) -> Option<String> {
+    let start = words.iter().position(|word| {
+        assignment(word).is_none() && !matches!(*word, "exec" | "env" | "command")
+    })?;
     let (index, taken) = runner(&words[start..])?;
     let named = words[start..start + taken].iter().enumerate();
     let runner: Vec<&str> = named
@@ -60,6 +79,13 @@ fn loose(words: &[&str]) -> Option<String> {
         })
         .collect();
     let packages = packages(index, &words[start + taken..]);
+    notices.extend(
+        packages
+            .iter()
+            .filter_map(|s| super::similar::package(s))
+            .take(super::HITS)
+            .map(|name| (&super::rules::LOOK_ALIKE, name)),
+    );
     let loose = packages.into_iter().find(|spec| !pinned(index, spec))?;
     Some(format!("{} {loose}", runner.join(" ")))
 }

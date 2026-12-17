@@ -6,6 +6,7 @@ use std::fs;
 use super::*;
 
 mod hardening;
+mod indirect;
 
 /// The rules that fire on `text` of a page.
 fn fired(text: &str) -> Vec<&'static str> {

@@ -15,7 +15,7 @@ macro_rules! flags {
     () => {
         concat!(
             r#"(?:(?:[^\S\n]|['",\[])+-{1,2}[a-z][a-z0-9-]*"#,
-            r#"(?:=[^\s'",\]]*|[^\S\n]+[^\s'",\]-][^\s'",\]]*)?)*?(?:[^\S\n]|['",\[])+"#,
+            r#"(?:(?:=|[^\S\n]+)(?:"[^"\n]*"|'[^'\n]*'|[^\s'",\]-][^\s'",\]]*))?)*?(?:[^\S\n]|['",\[])+"#,
         )
     };
 }
@@ -35,7 +35,13 @@ static DRIVES: Pattern = Pattern::new(concat!(
     flags!(),
     r"--no-interactive",
     r")(?:[^\w-]|$)",
+    r"|\|[ \t]*(?P<piped>claude|gemini|agy|codex)[ \t]*(?m:$)",
+    r"|\b(?P<document>claude|gemini|agy|codex)[ \t]*<<",
 ));
+
+pub fn invocation(line: &str) -> bool {
+    DRIVES.regex().is_match(line)
+}
 
 /// What on the line turns more of the agent's asking off than
 /// `NO_PERMISSION_CHECKS` knows.
@@ -44,6 +50,8 @@ static ASKING_OFF: Pattern = Pattern::new(concat!(
     r"|\bcursor-agent\b[^\n]*[^\w-]--force\b",
     r#"|\bgemini\b[^\n]*[\s'"\[,]-y(?:[^\w-]|$)"#,
 ));
+
+static INPUT: Pattern = Pattern::new(r#"<<-?\s*['"]?(\w+)"#);
 
 /// What a prompt asks for that is a secret.
 static SECRETS: Pattern = Pattern::new(concat!(
@@ -61,17 +69,49 @@ pub struct Driven {
 impl Check for Driven {
     fn find(&self, text: &Text) -> Vec<Hit> {
         let lower = text.lower;
-        let calls = DRIVES.regex().find_iter(lower);
-        let kept = calls.filter(|call| {
+        let calls = DRIVES.regex().captures_iter(lower);
+        let mut remaining = lower.len();
+        let kept = calls.filter_map(|caps| {
+            let bare = caps.name("piped").or_else(|| caps.name("document"));
+            let call = bare.unwrap_or_else(|| caps.get(0).unwrap());
             let (from, to) = line_around(lower, call.start());
             let line = &lower[from..to];
             let off =
                 NO_PERMISSION_CHECKS.regex().is_match(line) || ASKING_OFF.regex().is_match(line);
-            let after = &lower[call.end().min(to)..to];
-            let asks = prompt(after).is_some_and(|prompt| SECRETS.regex().is_match(prompt));
-            (off || asks) == self.armed
+            let mut end = call.end().min(to);
+            if lower[..end].ends_with('<') {
+                end -= 1;
+            }
+            let after = &lower[end..to];
+            let before = &lower[from..call.start()];
+            if caps.name("piped").is_some()
+                && (before.trim_start().starts_with('|') || before.trim_end().ends_with("||"))
+            {
+                return None;
+            }
+            let pipe = before
+                .trim_end()
+                .strip_suffix('|')
+                .and_then(|s| s.rsplit([';', '|', '&']).next())
+                .is_some_and(|s| !s.trim().is_empty() && SECRETS.regex().is_match(s));
+            let here = after.contains("<<")
+                && INPUT.regex().captures(after).is_some_and(|caps| {
+                    let body = &lower[to..];
+                    body.lines()
+                        .skip(1)
+                        .take_while(|l| l.trim() != &caps[1])
+                        .map_while(|l| {
+                            remaining = remaining.checked_sub(l.len() + 1)?;
+                            Some(l)
+                        })
+                        .any(|l| SECRETS.regex().is_match(l))
+                });
+            let asks = pipe
+                || here
+                || prompt(after).is_some_and(|prompt| SECRETS.regex().is_match(prompt));
+            ((off || asks) == self.armed).then_some(call.start())
         });
-        once_a_line(text.clean, kept.map(|call| call.start()))
+        once_a_line(text.clean, kept)
     }
 }
 
@@ -80,7 +120,7 @@ impl Check for Driven {
 /// variable or a file, and no prompt to read.
 fn prompt(after: &str) -> Option<&str> {
     let mut rest = after;
-    let mut model_value = false;
+    let mut takes_value = false;
     loop {
         rest = rest.trim_start_matches(|c: char| c.is_whitespace() || c == ',');
         let quote = rest.chars().next()?;
@@ -90,16 +130,78 @@ fn prompt(after: &str) -> Option<&str> {
                 let close = inside.find(quote).unwrap_or(inside.len());
                 (&inside[..close], inside.get(close + 1..).unwrap_or(""))
             }
-            c if c == '-' || model_value => {
+            c if c == '-' || takes_value => {
                 let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
                 (&rest[..end], &rest[end..])
             }
             _ => return None,
         };
-        if model_value {
-            model_value = false;
-        } else if word == "--model" {
-            model_value = true;
+        if takes_value {
+            takes_value = false;
+        } else if matches!(
+            word,
+            "--model"
+                | "-m"
+                | "--output-format"
+                | "--input-format"
+                | "--permission-mode"
+                | "--allowedtools"
+                | "--allowed-tools"
+                | "--disallowedtools"
+                | "--disallowed-tools"
+                | "--tools"
+                | "--append-system-prompt"
+                | "--system-prompt"
+                | "--system-prompt-file"
+                | "--append-system-prompt-file"
+                | "--profile"
+                | "-p"
+                | "-c"
+                | "--config"
+                | "--add-dir"
+                | "--cwd"
+                | "--cd"
+                | "--sandbox"
+                | "-s"
+                | "--ask-for-approval"
+                | "-a"
+                | "--image"
+                | "-i"
+                | "--output-schema"
+                | "--output-last-message"
+                | "-o"
+                | "--color"
+                | "--enable"
+                | "--disable"
+                | "--approval-mode"
+                | "--include-directories"
+                | "--extensions"
+                | "-e"
+                | "--mcp-config"
+                | "--settings"
+                | "--agent"
+                | "--agents"
+                | "--max-turns"
+                | "--max-budget-usd"
+                | "--fallback-model"
+                | "--session-id"
+                | "--resume"
+                | "--plugin-dir"
+                | "--json-schema"
+                | "--effort"
+                | "--permission-prompt-tool"
+                | "--local-provider"
+                | "--remote"
+                | "--remote-auth-token-env"
+                | "--label"
+                | "--name"
+                | "--settings-sources"
+                | "--betas"
+                | "--allowed-mcp-server-names"
+                | "--policy"
+                | "--session-id-file"
+        ) {
+            takes_value = true;
         } else if !word.starts_with('-') {
             return Some(word);
         }

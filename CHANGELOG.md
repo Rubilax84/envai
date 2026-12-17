@@ -4,6 +4,15 @@
 
 ### Security
 
+- Check agent prompts supplied indirectly or after options.
+- Check download addresses held in shell variables.
+- Check package versions in Codex MCP servers.
+- Check package versions in MCP startup scripts.
+- Warn about look-alike MCP package, skill and plugin names.
+- Scan ZIP and tar members within strict resource limits.
+- Follow local shell assignments and bounded nested evaluations.
+- Treat Git-tracked Claude local approvals as project settings.
+
 - install.sh checks the maintainer's signature over the checksum, with
   the key it carries, before it runs the download, where gpg is installed;
   without gpg it says the signature was not checked.
@@ -11,7 +20,6 @@
 - Recognize continued commands and shell input spanning lines.
 - Detect interpreters running downloaded or decoded code.
 - Flag execution from newly unpacked archives.
-- Report packaged ZIP and tar archives as unreadable.
 - Scan quoted agent prompts after a separate `--model` value.
 - Check Latin presentation ligatures as their individual letters.
 - Follow local scripts started by enabled Codex MCP servers.

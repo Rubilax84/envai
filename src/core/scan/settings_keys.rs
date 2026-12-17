@@ -75,6 +75,14 @@ impl Whose {
             .file_name()
             .is_some_and(|name| name == "settings.local.json")
         {
+            true if self == Self::Project
+                && path.parent().is_some_and(|dir| {
+                    crate::core::git::tracks(dir, "settings.local.json", std::env::vars_os())
+                        .unwrap_or(true)
+                }) =>
+            {
+                Self::Project
+            }
             true => Self::Own,
             false => self,
         }

@@ -35,10 +35,9 @@ pub fn notify(config: &Table) -> Option<String> {
     }
 }
 
-/// The commands Codex runs from its config: `notify`, and each MCP server
-/// it starts (one with `enabled = false` it does not), quoted as `notify` is.
-pub fn commands(config: &Table) -> Vec<String> {
-    let mut commands: Vec<_> = notify(config).into_iter().collect();
+/// Enabled local MCP servers, quoted like notify.
+pub fn servers(config: &Table) -> Vec<String> {
+    let mut commands = Vec::new();
     if let Some(servers) = config.get("mcp_servers").and_then(Value::as_table) {
         commands.extend(servers.values().filter_map(server_command));
     }
