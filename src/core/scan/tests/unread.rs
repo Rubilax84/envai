@@ -173,8 +173,11 @@ fn what_a_page_runs_as_it_loads_is_read() {
     );
     world.write("project/.claude/skills/s/now.sh", "rm -rf ~\n");
     let report = world.scan(&[Place::Tree(world.root.join("project/.claude/skills"))]);
-    let dangers: Vec<_> = report.dangers().map(|f| (f.rule.id, f.line)).collect();
-    assert_eq!(dangers, [("runs-unread", 6), ("destroy", 1)]);
+    // Files come in the order the file system lists them, which differs
+    // between systems.
+    let mut dangers: Vec<_> = report.dangers().map(|f| (f.rule.id, f.line)).collect();
+    dangers.sort();
+    assert_eq!(dangers, [("destroy", 1), ("runs-unread", 6)]);
 }
 
 #[test]
