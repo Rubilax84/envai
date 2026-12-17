@@ -1,56 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.25.1
 
-### Security
-
-- The scan fails closed on what an agent runs but envai could not read. A
-  file a hook, a skill's header, a page as it loads or an MCP server runs is
-  read even when no `/` names it (`bash guard.sh`, `cd ~/.cache && sh x.sh`),
-  and what a running script `source`s is read too; what runs and cannot be
-  read first (not there, a variable or a pattern envai cannot know, an image
-  or other bytes that are not text) is the new danger `runs-unread`.
-- MCP servers: a file of servers envai cannot read as JSON, or with a key
-  written twice, is the danger `unreadable-servers` and is still read by
-  the rules; each server's `env`, `url`, `headers` and `headersHelper` are
-  read; `env` that makes a server load other code (`NODE_OPTIONS`,
-  `DYLD_*`, `LD_PRELOAD`, a `PATH` that is not a fixed folder) is the danger
-  `loader-env`; trusting a file of servers trusts every server whole, so a
-  change to its env or headers asks again.
-- A place with more than 20,000 files and folders is the danger
-  `too-many-files`, and the places after it are still read. Folders are read
-  all the way down, not 8 levels; `.git` and `node_modules` left unread are
-  said (`skipped-folder`).
-- The `skills`, `commands`, `agents` and `rules` of `.claude` folders below
-  the project are read before the start. Where git listed only part of the
-  folders below (past 300 files, past 3 seconds, or failing), the caution
-  `not-all-listed` says so.
-- A file a page's code gives an interpreter (`` `bash assets/logo.gif` ``)
-  is read, and must be text; a missing one stays quiet.
-- A rule firing on an MCP server's line shows its env and header values as
-  `***`, and of its `url` who signs in (`user:pass@`), the query's values
-  and the `#` part; a judge is given a file of servers only as it is shown.
-- An `@` import of a key, a login, a browser's data or an `.env` file, or of
-  anything outside the project and the profile, is the danger
-  `secret-import`; a hook, an MCP server, a script or a page's code that
-  runs, sources or names such a secret is the danger `secret-file`, and a
-  caution where it is an `.env` of the project or the profile (`source
-  .env`). The secret is never read, nor sent to a judge. `.env.example`,
-  `.env.sample`, `.env.template` and `.env.dist` are no secrets.
-- Turning the judge off, or pointing it at another URL or model, is for a
-  person at the terminal; reading the settings and turning it on are not.
-
-### Fixed
-
-- Files over a start's judging budget stay waiting for the next start, the
-  watch and `envai scan --judge`, and what runs (hooks, scripts, MCP
-  servers, files with hooks in their headers) is judged before prose. A
-  start on `auto` that found nothing says in one line how many new or
-  changed files the judge did not see.
-- A judge that runs out of the time envai itself gave it is no longer left
-  for an hour; the watch still asks it.
-
-## 0.25.0
+0.25.0 was tagged but never released: its build failed.
 
 ### Added
 
@@ -106,6 +58,54 @@
   files new or changed since a start last found them (at most 3, 30
   seconds); the backlog is left to the watch and `envai scan --judge`.
 - Sizes are said in KB and MB, in messages and in the docs.
+
+### Security
+
+- The scan fails closed on what an agent runs but envai could not read. A
+  file a hook, a skill's header, a page as it loads or an MCP server runs is
+  read even when no `/` names it (`bash guard.sh`, `cd ~/.cache && sh x.sh`),
+  and what a running script `source`s is read too; what runs and cannot be
+  read first (not there, a variable or a pattern envai cannot know, an image
+  or other bytes that are not text) is the new danger `runs-unread`.
+- MCP servers: a file of servers envai cannot read as JSON, or with a key
+  written twice, is the danger `unreadable-servers` and is still read by
+  the rules; each server's `env`, `url`, `headers` and `headersHelper` are
+  read; `env` that makes a server load other code (`NODE_OPTIONS`,
+  `DYLD_*`, `LD_PRELOAD`, a `PATH` that is not a fixed folder) is the danger
+  `loader-env`; trusting a file of servers trusts every server whole, so a
+  change to its env or headers asks again.
+- A place with more than 20,000 files and folders is the danger
+  `too-many-files`, and the places after it are still read. Folders are read
+  all the way down, not 8 levels; `.git` and `node_modules` left unread are
+  said (`skipped-folder`).
+- The `skills`, `commands`, `agents` and `rules` of `.claude` folders below
+  the project are read before the start. Where git listed only part of the
+  folders below (past 300 files, past 3 seconds, or failing), the caution
+  `not-all-listed` says so.
+- A file a page's code gives an interpreter (`` `bash assets/logo.gif` ``)
+  is read, and must be text; a missing one stays quiet.
+- A rule firing on an MCP server's line shows its env and header values as
+  `***`, and of its `url` who signs in (`user:pass@`), the query's values
+  and the `#` part; a judge is given a file of servers only as it is shown.
+- An `@` import of a key, a login, a browser's data or an `.env` file, or of
+  anything outside the project and the profile, is the danger
+  `secret-import`; a hook, an MCP server, a script or a page's code that
+  runs, sources or names such a secret is the danger `secret-file`, and a
+  caution where it is an `.env` of the project or the profile (`source
+  .env`). The secret is never read, nor sent to a judge. `.env.example`,
+  `.env.sample`, `.env.template` and `.env.dist` are no secrets.
+- Turning the judge off, or pointing it at another URL or model, is for a
+  person at the terminal; reading the settings and turning it on are not.
+
+### Fixed
+
+- Files over a start's judging budget stay waiting for the next start, the
+  watch and `envai scan --judge`, and what runs (hooks, scripts, MCP
+  servers, files with hooks in their headers) is judged before prose. A
+  start on `auto` that found nothing says in one line how many new or
+  changed files the judge did not see.
+- A judge that runs out of the time envai itself gave it is no longer left
+  for an hour; the watch still asks it.
 
 ## 0.24.2
 
