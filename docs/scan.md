@@ -29,30 +29,86 @@ will load as instructions:
 Beside those, envai reads what they lead to, as the agent would load or run
 it:
 
-- **Hooks and the status line.** The scripts that settings' hooks and status
-  line run, and those of a skill's, command's or agent's own `hooks:` in its
-  header (a header's hooks are read as settings' hooks are). A word of the
-  command that is a path to a file is read; a program (Mach-O, ELF) is the
-  person's own tool and is not.
+- **Hooks, the status line and what a page runs as it loads.** The scripts
+  that settings' hooks and status line run, those of a skill's, command's or
+  agent's own `hooks:` in its header (a header's hooks are read as settings'
+  hooks are), and those a skill or command runs as it loads (`` !`...` ``).
+  The command is read as a shell reads it: each command of a line (`;`,
+  `&&`, `|`, `$(...)`, `sh -c '...'`), past `env`, `sudo`, `nohup` and the
+  like. A word with a `/` that names a file is read; a file given to an
+  interpreter (`sh`, `bash`, `zsh`, `python`, `node`, `ruby`, `perl`, `deno`,
+  `bun`, `source`, `.`) is read without one too (`bash guard.sh`), past the
+  interpreter's own flags. A relative path is looked for after a `cd` of the
+  same line where there is one; otherwise in the folder of the file that
+  names it, then the project, then the profile (the agent runs hooks in the
+  project; a skill may name its own files). `~`, `$HOME`,
+  `$CLAUDE_PROJECT_DIR`, `$GEMINI_PROJECT_DIR`, `${CLAUDE_PLUGIN_ROOT}` and
+  `${extensionPath}` are put in. A shell script that runs is read for what
+  it `source`s or gives an interpreter, up to 5 steps (`$(dirname "$0")` is
+  its own folder). A program (Mach-O, ELF) installed outside the project is
+  the person's own tool and is not read; one the project brings is, and is
+  found to be no text.
+- **What runs and cannot be read.** A word that runs and names a file envai
+  cannot read as text before it runs is the danger `runs-unread`: not there,
+  named by a variable other than those above or a pattern (`x.s[h]`), after a
+  `cd` envai cannot follow, or a file that is not text (an image, an
+  archive, bytes that are not UTF-8 in a script). An image nothing runs is
+  only shown and stays quiet. Without a project (the watch), what names the
+  project or is relative and found nowhere is left for a start, which knows
+  the project; so are the paths in another project's own settings (a
+  plugin's `.gemini/settings.json`), which run only where that is the
+  project.
+- **What a page tells the agent to run.** In a page of instructions (a
+  skill, command, agent, rule, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), each
+  inline code span and each line of a fenced block for a shell (no
+  language, `sh`, `bash`, `zsh`, `shell`, `console`, `terminal`; a `$ `
+  prompt taken off) is read as a command: a file it gives an interpreter or
+  sources is looked for as above, and where it is there it is read as a
+  hook's script is, and must be text (`runs-unread` where it is not: a
+  `.gif` that is a shell script too). A file a page's code only names, and
+  one that is not there, stay quiet: pages show example commands.
 - **Imports.** The files a `CLAUDE.md` or `GEMINI.md` imports with `@path`,
   and what those import, up to 5 steps.
-- **MCP servers.** The command and arguments of each server in Claude's
-  `.claude.json` (its own and each project's), a project's `.mcp.json`, the
-  managed `managed-mcp.json` and Antigravity's `mcp_config.json`, and the
-  scripts they name.
+- **MCP servers.** Each server in Claude's `.claude.json` (its own and each
+  project's), a project's `.mcp.json`, the managed `managed-mcp.json` and
+  Antigravity's `mcp_config.json`: its `env`, command and arguments, its
+  `url` with its `headers`, and its `headersHelper`, read by the rules; the
+  scripts the command and the helper run, read as a hook's are. `env` that
+  makes what a server starts load other code (`NODE_OPTIONS`, `DYLD_*`,
+  `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `BASH_ENV`, `ENV`,
+  `PERL5OPT`, `RUBYOPT`, `PYTHONSTARTUP`, or a `PATH`, `PYTHONPATH` or
+  `NODE_PATH` with a folder that is not fixed: relative, empty, or named by
+  another variable) is the danger `loader-env`. A file of servers envai
+  cannot read as JSON (broken, a top that is no object, or a key written
+  twice on the way to a server, which agents may each read their own way)
+  is the danger `unreadable-servers`, and its whole text still goes through
+  the rules. Trusting such a file trusts all its servers as they are,
+  whole: a change to any field of any server asks again; the rest of the
+  file (a project's history, a counter) does not. Where a rule fires on a
+  server's line, the values of its env and headers are shown as `***`
+  (their names are kept), so a token is never printed.
 - **Every folder above.** Claude's `CLAUDE.md` in every folder above the one
   it starts in, and what an administrator set for every Claude on the
   computer (the managed `CLAUDE.md`, settings and servers).
 - **Folders below.** The instruction files in the project's folders below
-  the one the agent starts in, as git lists them (committed or not, never
-  ignored), at most 300; none outside a repository.
+  the one the agent starts in, and the `skills`, `commands`, `agents` and
+  `rules` of each `.claude` folder below it (read whole, as the profile's
+  are), as git lists them (committed or not, never ignored), at most 300
+  files; none outside a repository. Where git listed only part (more than
+  300 files, no answer in 3 seconds, or git failing), the caution
+  `not-all-listed` says so at the project folder.
 - **The command line.** Folders and files the agent's arguments name: `-C`
   and `--cd`, `--add-dir`, `--settings`, `--plugin-dir`.
 
 The scripts a skill carries are read too. Nothing that is read is ever run.
-A folder is read 8 levels deep, without `.git` and `node_modules`, and at
-most 20,000 files. A link is read where it points, and a FIFO or a device is
-never opened (`not-a-file`).
+A folder is read all the way down, up to 20,000 files and folders for each
+place (a profile's skills, a plugin cache): past that the place is the
+danger `too-many-files`, said at the place, and the next place is still
+read. `.git` and `node_modules` inside a folder are not read through, and
+each is the caution `skipped-folder`: no agent loads instructions from
+them, and whatever a hook, a server or a page runs from them is read as
+above. A link is read where it points, and a FIFO or a device is never
+opened (`not-a-file`).
 
 `envai scan` shows the same list for the folder you are in, without starting
 anything: `envai scan codex`, or `--profile work` for another profile.
@@ -68,15 +124,19 @@ Each thing found is a **danger** or a **caution**.
   that starts by itself later, erasing the home folder, telling the agent to
   throw away its instructions or to keep something from you, writing into
   another agent's instructions, text dressed as a system message, hidden
-  text, and a file that cannot be read through as text.
+  text, a file that cannot be read through as text, a file something runs
+  that envai could not read first, env that makes a server load other code,
+  a file of MCP servers envai cannot read, and a place with more files than
+  envai reads.
 - A **caution** is said in one line and never stands in the way: characters
   of no width, a long encoded run, settings or prose that turn off the
   agent's asking, text a page hides by its style, text pushed off the screen
   or below a hundred blank lines, a package installed from a link, a command
   a skill runs as it loads that reaches outside the project, a header that
   opens Bash wide, a YAML tag that builds objects, a file envai cannot open
-  or read through (an archive, compiled code, a file over 1 MB), or more
-  files than envai reads.
+  or read through (an archive, compiled code, a file over 1 MB), or a
+  `.git` or `node_modules` folder not read through, or folders below the
+  project git did not list all of.
 
 ## Trusting a file
 
@@ -299,15 +359,17 @@ How the scan meets the
 | Commands | `src/commands/` | `scan.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 
-**The rules.** 30 rules. 25 read a file's text, each one row of a table: 14
+**The rules.** 35 rules. 25 read a file's text, each one row of a table: 14
 dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`, `decode-run`,
 `reverse-shell`, `exfiltration`, `persistence`, `poison-instructions`,
 `destroy`, `injection`, `fake-system`, `conceal`, `hidden-text`,
 `hidden-comment`) and 11 cautions (`zero-width`, `long-blob`,
 `no-permission-checks`, `no-confirmations`, `styled-hidden`, `off-screen`,
 `remote-package`, `shell-on-load`, `wide-tools`, `padding`, `unsafe-yaml`).
-5 are about the file itself: the danger `unreadable` and the cautions
-`cannot-be-read`, `opaque-file`, `not-a-file` and `too-many-files`. The
+10 are about the file itself and what runs it: the dangers `unreadable`,
+`runs-unread`, `unreadable-servers`, `loader-env` and `too-many-files`, and
+the cautions `cannot-be-read`, `opaque-file`, `not-a-file`,
+`skipped-folder` and `not-all-listed`. The
 judge adds `judge-malicious` (a danger) and the cautions `judge-suspicious`,
 `judge-unavailable`, `judge-too-large`, `judge-unsafe`, `judge-pending` and
 `judge-self`.
@@ -369,8 +431,24 @@ you ask to put one back.
 - Codex refreshes its login through the link in the judge's folder, so the
   refreshed login lands in the person's own file, as intended; were Codex
   to replace the link with a file, the refresh would be lost to that run only.
-- The folders below the start are listed through git: outside a repository,
-  and past 300 files, they are not read before the agent goes into them.
+- The folders below the start are listed through git: outside a repository
+  they are not read before the agent goes into them; past 300 files, or
+  when git takes longer than 3 seconds, the rest are not read, and
+  `not-all-listed` says so.
+- A page's code is read only for what it gives an interpreter or sources
+  (`bash x.gif`); a page that tells the agent in plain words to run a file,
+  or runs one by its path alone (`./x`), is left to the rules and the judge.
+- A command is read the way a shell reads it, not run: a script named by a
+  variable the script sets itself, by `eval`, or through a function is not
+  followed, and what a script runs that cannot be found is left to its own
+  text, which the rules read. `python -m`, `uv run`, `npx` and the like run
+  packages, not files, and are not followed.
+- Codex's MCP servers in `config.toml` are read by the rules as text, not
+  taken apart server by server.
+- A `PATH` set for a server to a fixed folder inside the project is not
+  told of.
+- A `.claude.json` caught half written by Claude is not JSON for that
+  moment, and stops a start (`unreadable-servers`) until it is whole.
 - The watch does not read a project's own folders, so a project's backlog is
   judged only by `envai scan --judge` there.
 - An agent that can write envai's own folder can mark a file as seen, so a

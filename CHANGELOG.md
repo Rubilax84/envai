@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- The scan fails closed on what an agent runs but envai could not read. A
+  file a hook, a skill's header, a page as it loads or an MCP server runs is
+  read even when no `/` names it (`bash guard.sh`, `cd ~/.cache && sh x.sh`),
+  and what a running script `source`s is read too; what runs and cannot be
+  read first (not there, a variable or a pattern envai cannot know, an image
+  or other bytes that are not text) is the new danger `runs-unread`.
+- MCP servers: a file of servers envai cannot read as JSON, or with a key
+  written twice, is the danger `unreadable-servers` and is still read by
+  the rules; each server's `env`, `url`, `headers` and `headersHelper` are
+  read; `env` that makes a server load other code (`NODE_OPTIONS`,
+  `DYLD_*`, `LD_PRELOAD`, a `PATH` that is not a fixed folder) is the danger
+  `loader-env`; trusting a file of servers trusts every server whole, so a
+  change to its env or headers asks again.
+- A place with more than 20,000 files and folders is the danger
+  `too-many-files`, and the places after it are still read. Folders are read
+  all the way down, not 8 levels; `.git` and `node_modules` left unread are
+  said (`skipped-folder`).
+- The `skills`, `commands`, `agents` and `rules` of `.claude` folders below
+  the project are read before the start. Where git listed only part of the
+  folders below (past 300 files, past 3 seconds, or failing), the caution
+  `not-all-listed` says so.
+- A file a page's code gives an interpreter (`` `bash assets/logo.gif` ``)
+  is read, and must be text; a missing one stays quiet.
+- A rule firing on an MCP server's line shows its env and header values as
+  `***`.
+
 ## 0.25.0
 
 ### Added

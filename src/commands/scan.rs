@@ -142,10 +142,13 @@ fn untrusted(app: &App, agent: AgentKind, profile: &Path, cwd: &Path, args: &[Os
     let instructions = agent.instructions();
     let named = instructions.named(args, cwd);
     let mut places = Vec::new();
+    let mut short = Vec::new();
     for project in std::iter::once(cwd).chain(named.projects.iter().map(PathBuf::as_path)) {
         places.extend(instructions.instructions(profile, app.home(), project));
         let listed = |names: &[&str]| git::listed(project, names, BELOW_MOST, std::env::vars_os());
-        places.extend(scan::below(listed));
+        let (below, why) = scan::below(listed);
+        places.extend(below);
+        short.extend(why.map(|why| scan::not_all_listed(project, &why)));
     }
     places.extend(named.places);
     let trusted = Trusted::load(&app.paths.config_dir);
@@ -154,7 +157,9 @@ fn untrusted(app: &App, agent: AgentKind, profile: &Path, cwd: &Path, args: &[Os
         project: Some(cwd.to_path_buf()),
         dirs: vec![cwd.to_path_buf(), profile.to_path_buf()],
     };
-    scan::scan(&places, &bases, &app.paths.config_dir).untrusted(&trusted)
+    let mut report = scan::scan(&places, &bases, &app.paths.config_dir);
+    report.findings.extend(short);
+    report.untrusted(&trusted)
 }
 
 /// The report with the second opinion's findings added, as the settings

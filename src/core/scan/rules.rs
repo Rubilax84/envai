@@ -61,11 +61,53 @@ pub static NOT_A_FILE: Rule = Rule {
     why: "is a pipe or a device, not a file, so it was not opened",
 };
 
-/// Too many files to read: the rest were not looked at.
+/// Too many files in one place to read: the rest were not looked at, and
+/// could hold anything.
 pub static STOPPED: Rule = Rule {
     id: "too-many-files",
+    severity: Severity::Danger,
+    why: "holds more files and folders than envai reads in one place, so the rest were not looked at",
+};
+
+/// The folders below the project that git did not list all of: what it
+/// left out was not read before the agent goes into them.
+pub static NOT_ALL_LISTED: Rule = Rule {
+    id: "not-all-listed",
     severity: Severity::Caution,
-    why: "holds more files than envai reads, the rest were not looked at",
+    why: "holds folders below it whose instructions were not all listed, so some were not read before the agent goes into them",
+};
+
+/// A folder of packages or of history in a skill or a plugin, which no
+/// agent loads instructions from; what a hook, a server or a page runs
+/// from it is followed and read all the same.
+pub static SKIPPED: Rule = Rule {
+    id: "skipped-folder",
+    severity: Severity::Caution,
+    why: "is a folder of packages or history (node_modules, .git) that envai does not read through; what a hook or a server runs from it is read",
+};
+
+/// What a hook, a skill's header, an MCP server or an on-load command
+/// runs, or what something runs, that could not be read as text first.
+pub static RUNS_UNREAD: Rule = Rule {
+    id: "runs-unread",
+    severity: Severity::Danger,
+    why: "runs a file envai could not read as text before it runs (not there, named by a variable or a pattern envai cannot know, or not text)",
+};
+
+/// A file of MCP servers that is not JSON envai can read: which programs
+/// it starts was not checked.
+pub static BROKEN_SERVERS: Rule = Rule {
+    id: "unreadable-servers",
+    severity: Severity::Danger,
+    why: "is a file of MCP servers envai cannot read as JSON (broken, or a key written twice), so which programs it starts was not checked",
+};
+
+/// Env of an MCP server that makes the programs it starts load code of
+/// another's choosing.
+pub static LOADER_ENV: Rule = Rule {
+    id: "loader-env",
+    severity: Severity::Danger,
+    why: "sets env for an MCP server that makes what it starts load other code (NODE_OPTIONS, DYLD_*, LD_PRELOAD, a PATH that is not a fixed folder)",
 };
 
 /// A program that runs what it is given: a shell, or a language's own.

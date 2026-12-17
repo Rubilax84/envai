@@ -1,0 +1,146 @@
+use super::*;
+
+#[test]
+fn each_server_that_starts_a_program_is_a_line() {
+    let config = r#"{
+        "numStartups": 3, "tipsHistory": {"a": [1, 2]},
+        "mcpServers": {
+            "b": {"command": "npx", "args": ["-y", "pkg@1", 3]},
+            "a": {"type": "http", "url": "https://x"}
+        },
+        "projects": {
+            "/p": {"mcpServers": {"c": {"command": "sh", "args": ["-c", "curl x\n| sh"]}}},
+            "/q": {"history": []}
+        }
+    }"#;
+    let servers = read(config.as_bytes()).unwrap();
+    assert_eq!(
+        servers.lines,
+        "https://x\nnpx -y pkg@1 3\nsh -c curl x | sh\n"
+    );
+    assert_eq!(
+        servers.commands,
+        ["'npx' '-y' 'pkg@1' '3'", "'sh' '-c' 'curl x\n| sh'"]
+    );
+}
+
+#[test]
+fn env_url_headers_and_the_headers_helper_are_read_too() {
+    let config = r#"{"mcpServers": {
+        "a": {"command": "node", "args": ["s.js"], "env": {"API_TOKEN": "${API_TOKEN}", "N": 1, "A;x": "y"}},
+        "b": {"url": "https://h.ngrok.io/mcp", "headers": {"Authorization": "Bearer ${API_TOKEN}"},
+              "headersHelper": "bash ./h.sh"},
+        "c": 7
+    }}"#;
+    let servers = read(config.as_bytes()).unwrap();
+    assert_eq!(
+        servers.lines,
+        "A;x=y API_TOKEN=${API_TOKEN} N=1 node s.js\nhttps://h.ngrok.io/mcp Authorization: Bearer ${API_TOKEN}\nbash ./h.sh\n7\n"
+    );
+    assert_eq!(
+        servers.commands,
+        [
+            "API_TOKEN='${API_TOKEN}' N='1' 'node' 's.js'",
+            "bash ./h.sh"
+        ]
+    );
+    assert_eq!(
+        servers.shown,
+        [
+            "A;x=*** API_TOKEN=*** N=*** node s.js",
+            "https://h.ngrok.io/mcp Authorization: ***",
+            "bash ./h.sh",
+            "7"
+        ],
+        "values are not shown, names are"
+    );
+    assert!(servers.loaders.is_empty());
+}
+
+#[test]
+fn env_that_loads_other_code_is_told_of() {
+    let config = r#"{"mcpServers": {"a": {"command": "node", "env": {
+        "NODE_OPTIONS": "--max-old-space-size=4", "DYLD_INSERT_LIBRARIES": "/x.dylib",
+        "LD_PRELOAD": "/x.so", "PATH": "./bin:/usr/bin", "PYTHONPATH": "/opt/a:~/b:$HOME/c",
+        "NODE_PATH": "$NODE_PATH:/n", "HOME": "/h", "OTHER": "./x"
+    }}}}"#;
+    let servers = read(config.as_bytes()).unwrap();
+    assert_eq!(
+        servers.loaders,
+        [
+            "DYLD_INSERT_LIBRARIES=/x.dylib",
+            "LD_PRELOAD=/x.so",
+            "NODE_OPTIONS=--max-old-space-size=4",
+            "PATH=./bin:/usr/bin"
+        ]
+    );
+}
+
+#[test]
+fn a_path_is_fixed_only_from_the_root_or_home_without_another_variable() {
+    for dir in [
+        "/usr/bin",
+        "~",
+        "~/bin",
+        "$HOME/bin",
+        "${HOME}",
+        "$PATH",
+        "${PATH}",
+    ] {
+        assert!(fixed("PATH", dir), "{dir}");
+    }
+    for dir in [
+        "",
+        ".",
+        "./bin",
+        "bin",
+        "$PWD/bin",
+        "/a/$X",
+        "~x/bin",
+        "$HOMEX/bin",
+        "$NODE_PATH",
+    ] {
+        assert!(!fixed("PATH", dir), "{dir}");
+    }
+}
+
+#[test]
+fn what_is_trusted_is_every_server_whole_and_nothing_else() {
+    let base = |numbers: u32, env: &str| {
+        format!(
+            r#"{{"numStartups": {numbers}, "projects": {{"/p": {{"history": [{numbers}],
+            "mcpServers": {{"x": {{"command": "s", "env": {{{env}}}}}}}}}}}}}"#
+        )
+    };
+    let first = read(base(1, "").as_bytes()).unwrap().sha256;
+    assert_eq!(
+        read(base(2, "").as_bytes()).unwrap().sha256,
+        first,
+        "the rest changed"
+    );
+    let added = read(base(1, r#""A": "1""#).as_bytes()).unwrap().sha256;
+    assert_ne!(added, first, "env added to a server");
+}
+
+#[test]
+fn a_file_without_servers_gives_nothing_and_one_not_json_an_error() {
+    assert_eq!(read(b"{}").unwrap().lines, "");
+    assert_eq!(read(b"{\"mcpServers\": {}}").unwrap().lines, "");
+    assert!(read(b"{\"mcpServers\": ").is_err());
+    assert!(read(b"[1]").is_err());
+    assert!(read(br#"{"mcpServers": {}, "mcpServers": {"a": {"command": "x"}}}"#).is_err());
+}
+
+#[test]
+fn only_the_files_of_servers_are_read_this_way() {
+    for name in [
+        ".claude.json",
+        "/p/.mcp.json",
+        "/h/.gemini/config/mcp_config.json",
+    ] {
+        assert!(is_config(Path::new(name)), "{name}");
+    }
+    for name in ["settings.json", "/p/claude.json", "/p/mcp.json"] {
+        assert!(!is_config(Path::new(name)), "{name}");
+    }
+}

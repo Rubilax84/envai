@@ -284,15 +284,19 @@ impl Check for OnLoad {
         if !text.markup {
             return Vec::new();
         }
-        let lower = text.lower;
-        let commands = ON_LOAD.regex().captures_iter(lower);
-        let commands = commands.filter_map(|found| found.get(1).or_else(|| found.get(2)));
-        let reaching = commands.filter_map(|command| {
+        let reaching = on_load(text.lower).filter_map(|command| {
             let reach = self.0.regex().find(command.as_str())?;
             Some(command.start() + reach.start())
         });
         once_a_line(text.clean, reaching)
     }
+}
+
+/// The commands a page runs as it loads: `` !`...` `` and a ```` ```! ````
+/// block, each where it is in `text`.
+pub fn on_load(text: &str) -> impl Iterator<Item = regex::Match<'_>> {
+    let commands = ON_LOAD.regex().captures_iter(text);
+    commands.filter_map(|found| found.get(1).or_else(|| found.get(2)))
 }
 
 /// Fires on a page's header that lets the agent run any command without

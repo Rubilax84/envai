@@ -1,6 +1,10 @@
 //! What a file read leads to, which the agent then loads or runs as well:
 //! the scripts its settings' hooks and status line run, those of a skill's
-//! own hooks, and the files a CLAUDE.md or GEMINI.md imports with `@path`.
+//! own hooks and of the commands a skill or a command runs as it loads,
+//! those its MCP servers start, what a script runs or sources, the files a
+//! page's code runs where they are there, and the files a CLAUDE.md or
+//! GEMINI.md imports with `@path`. What a hook, a server or an on-load
+//! command runs and cannot be read is told of.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -8,8 +12,10 @@ use std::sync::OnceLock;
 use regex::Regex;
 use serde_json::Value;
 
+use super::checks::{self, Hit};
 use super::frontmatter;
-use super::named::{self, Bases};
+use super::named::{self, At, Bases};
+use super::prose;
 
 /// Files whose `@path` lines the agent reads in, by name; the files they
 /// import read theirs in too.
@@ -28,12 +34,26 @@ const HELPERS: [&str; 4] = [
     "awsCredentialExport",
     "otelHeadersHelper",
 ];
+/// The endings of pages whose code an agent may run.
+const PAGES: [&str; 3] = ["md", "mdx", "markdown"];
+/// The shells whose scripts' own commands are followed.
+const SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
 
-/// A file another leads to; one imported reads its own imports.
+/// A file another leads to; one imported reads its own imports; one that
+/// runs must be text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lead {
     pub path: PathBuf,
     pub imports: bool,
+    pub runs: bool,
+}
+
+/// What a file leads to, and what it runs that cannot be read, each at its
+/// line.
+#[derive(Debug, Default)]
+pub struct Followed {
+    pub leads: Vec<Lead>,
+    pub unread: Vec<Hit>,
 }
 
 /// Whether the agent reads `@path` lines of the file in: by its name, or
@@ -44,26 +64,124 @@ pub fn imports(path: &Path) -> bool {
 }
 
 /// What the text of `path` leads to.
-pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Vec<Lead> {
-    let mut found = Vec::new();
-    let script = |path| Lead {
-        path,
-        imports: false,
+pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed {
+    let mut followed = Followed::default();
+    let at = At {
+        bases,
+        file: path,
+        script: false,
     };
     for command in commands(path, text) {
-        found.extend(named::scripts(&command, bases).into_iter().map(script));
+        followed.command(&command, &at, Some(text));
+    }
+    if is_page(path) {
+        // A command a page shows may be run by the agent that reads it:
+        // what it gives an interpreter or sources and is there is read,
+        // and must be text; what is not there is an example, and stays
+        // quiet. As in a script, a word only named is not followed.
+        let code = At { script: true, ..at };
+        for command in prose::commands(text) {
+            let named = named::named(&command, &code);
+            followed.add(named.files.into_iter().filter(|(_, runs)| *runs).collect());
+        }
+    }
+    if is_shell_script(path, text) {
+        // What a script runs is read; what it runs that cannot be found is
+        // its own text's to tell, which the rules read.
+        let at = At { script: true, ..at };
+        let named = named::named(text, &at);
+        followed.add(named.files);
     }
     if imports {
         let imported = imported(path, text, &bases.home).into_iter();
-        found.extend(imported.map(|path| Lead {
+        followed.leads.extend(imported.map(|path| Lead {
             path,
             imports: true,
+            runs: false,
         }));
     }
-    found
+    followed
 }
 
-/// The commands a settings file, or a page's header, runs.
+/// What the commands of a file of MCP servers lead to.
+pub fn servers(path: &Path, commands: &[String], bases: &Bases) -> Followed {
+    let mut followed = Followed::default();
+    let at = At {
+        bases,
+        file: path,
+        script: false,
+    };
+    for command in commands {
+        followed.command(command, &at, None);
+    }
+    followed
+}
+
+impl Followed {
+    /// The files `command` names, and what it runs that cannot be read, at
+    /// its line in `text` where it is found there.
+    fn command(&mut self, command: &str, at: &At, text: Option<&str>) {
+        let named = named::named(command, at);
+        self.add(named.files);
+        let one_line = command.split_whitespace().collect::<Vec<_>>().join(" ");
+        for word in named.unread {
+            let line = text.map_or(0, |text| line_of(text, &word));
+            let excerpt = format!("{word} (in: {one_line})");
+            self.unread.push(Hit { line, excerpt });
+        }
+    }
+
+    fn add(&mut self, files: Vec<(PathBuf, bool)>) {
+        let leads = files.into_iter().map(|(path, runs)| Lead {
+            path,
+            imports: false,
+            runs,
+        });
+        self.leads.extend(leads);
+    }
+}
+
+/// The first line of `text` that holds `word`, or its last part; 0 where
+/// none does.
+fn line_of(text: &str, word: &str) -> usize {
+    let last = word.rsplit('/').next().unwrap_or(word);
+    let at = |part: &str| text.lines().position(|line| line.contains(part));
+    let found = at(word).or_else(|| (!last.is_empty()).then(|| at(last)).flatten());
+    found.map_or(0, |at| at + 1)
+}
+
+/// A page of instructions, by its ending.
+fn is_page(path: &Path) -> bool {
+    let ending = path.extension().and_then(|it| it.to_str()).unwrap_or("");
+    PAGES.contains(&ending.to_lowercase().as_str())
+}
+
+/// A script a shell runs: by its ending, or the shell its first line names.
+fn is_shell_script(path: &Path, text: &str) -> bool {
+    let ending = path.extension().and_then(|it| it.to_str()).unwrap_or("");
+    if SHELLS.contains(&ending) {
+        return true;
+    }
+    let first = text.lines().next().unwrap_or("");
+    let Some(runner) = first.strip_prefix("#!") else {
+        return false;
+    };
+    let words = runner.split(|c: char| c.is_whitespace() || c == '/');
+    words.into_iter().any(|word| SHELLS.contains(&word))
+}
+
+/// Whether a page's on-load commands run: a skill's, or a command's.
+fn runs_on_load(path: &Path) -> bool {
+    let name = path.file_name().and_then(|name| name.to_str());
+    let in_commands = path
+        .ancestors()
+        .skip(1)
+        .any(|dir| dir.ends_with("commands"));
+    name == Some("SKILL.md") || in_commands && path.extension().is_some_and(|it| it == "md")
+}
+
+/// The commands a settings file, a page's header, or a skill or a command
+/// as it loads runs.
 fn commands(path: &Path, text: &str) -> Vec<String> {
     let name = path
         .file_name()
@@ -79,10 +197,14 @@ fn commands(path: &Path, text: &str) -> Vec<String> {
         settings_commands(&settings, &mut found);
         return found;
     }
-    match frontmatter::of(text) {
+    let mut found = match frontmatter::of(text) {
         Some((header, _)) => frontmatter::hook_commands(header),
         None => Vec::new(),
+    };
+    if runs_on_load(path) {
+        found.extend(checks::on_load(text).map(|command| command.as_str().to_owned()));
     }
+    found
 }
 
 /// Every `command` anywhere in the settings (hooks, the status line, file

@@ -123,3 +123,56 @@ fn the_command_line_adds_folders_to_work_in_and_files_to_load() {
     let claude_c = claude.named(&words("-C d"), cwd);
     assert!(claude_c.projects.is_empty(), "-C is Codex's");
 }
+
+#[test]
+fn below_the_project_git_lists_its_instructions_and_the_folders_of_nested_claude_folders() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let env: Vec<(OsString, OsString)> = vec![
+        ("PATH".into(), "/usr/bin:/bin".into()),
+        ("HOME".into(), root.clone().into()),
+    ];
+    let init = std::process::Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(&root)
+        .env_clear()
+        .envs(env.clone())
+        .output()
+        .unwrap();
+    assert!(init.status.success());
+    for file in [
+        ".claude/skills/own/SKILL.md",
+        "pkg/CLAUDE.md",
+        "pkg/.claude/skills/x/SKILL.md",
+        "pkg/.claude/skills/x/run.sh",
+        "pkg/.claude/commands/c.md",
+        "pkg/deep/.claude/agents/a.md",
+        "pkg/deep/.claude/rules/r.md",
+        "pkg/.claude/settings.json",
+        "ignored/.claude/skills/y/SKILL.md",
+    ] {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "x").unwrap();
+    }
+    std::fs::write(root.join(".gitignore"), "ignored/\n").unwrap();
+    let listed = |names: &[&str]| envai::core::git::listed(&root, names, 300, env.clone());
+    let (places, short) = envai::core::scan::below(listed);
+    assert_eq!(short, None);
+    assert_eq!(files(&places), [root.join("pkg/CLAUDE.md")]);
+    let mut nested = trees(&places);
+    nested.sort();
+    let want: Vec<PathBuf> = [
+        "pkg/.claude/commands",
+        "pkg/.claude/skills",
+        "pkg/deep/.claude/agents",
+        "pkg/deep/.claude/rules",
+    ]
+    .iter()
+    .map(|it| root.join(it))
+    .collect();
+    assert_eq!(
+        nested, want,
+        "the project's own and ignored ones are not listed"
+    );
+}

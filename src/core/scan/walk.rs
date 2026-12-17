@@ -1,7 +1,9 @@
-//! The files the places hold. A folder is read to a depth, without `.git`
-//! and `node_modules`; links are followed, but no file or folder is taken
-//! twice, so a link back up ends the walk instead of looping. What is not
-//! there is no file; what is there and cannot be read is said.
+//! The files the places hold. A folder is read all the way down, without
+//! `.git` and `node_modules` (which are said); each place up to as many
+//! files and folders as are taken from one, where it stops (which is said)
+//! and the next place is read. Links are followed, but no file or folder is
+//! taken twice, so a link back up ends the walk instead of looping. What is
+//! not there is no file; what is there and cannot be read is said.
 
 use std::collections::HashSet;
 use std::fs;
@@ -10,9 +12,7 @@ use std::path::{Path, PathBuf};
 
 use super::places::Place;
 
-/// How deep a folder is read, the folder itself being 0.
-pub const DEPTH: usize = 8;
-/// How many files are taken at most.
+/// How many files and folders are taken from one place at most.
 pub const FILES: usize = 20_000;
 /// What an agent reads as a page of text, where an HTML comment is hidden.
 const MARKUP: [&str; 4] = ["md", "mdx", "markdown", "txt"];
@@ -51,14 +51,11 @@ const SKIPPED: [&str; 2] = [".git", "node_modules"];
 /// How far a walk goes.
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
-    pub depth: usize,
+    /// Files and folders taken from one place.
     pub files: usize,
 }
 
-pub const LIMITS: Limits = Limits {
-    depth: DEPTH,
-    files: FILES,
-};
+pub const LIMITS: Limits = Limits { files: FILES };
 
 /// A file found, by its real path.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,8 +75,10 @@ pub struct Walked {
     pub unreadable: Vec<(PathBuf, String)>,
     /// What is named as a file and is none: a pipe or a device.
     pub not_files: Vec<PathBuf>,
-    /// The place it stopped in, having taken as many files as it takes.
-    pub stopped_in: Option<PathBuf>,
+    /// The places it stopped in, having taken as many as it takes from one.
+    pub stopped: Vec<PathBuf>,
+    /// The folders of packages or history it did not go into.
+    pub skipped: Vec<PathBuf>,
 }
 
 pub fn walk(places: &[Place], limits: Limits) -> Walked {
@@ -87,14 +86,24 @@ pub fn walk(places: &[Place], limits: Limits) -> Walked {
         limits,
         seen: HashSet::new(),
         walked: Walked::default(),
+        here: 0,
+        stopped: false,
     };
     for place in places {
-        if walker.walked.stopped_in.is_some() {
-            break;
-        }
-        match place {
-            Place::File(path) => walker.file(path),
-            Place::Tree(root) => walker.tree(root),
+        walker.here = 0;
+        walker.stopped = false;
+        let root = match place {
+            Place::File(path) => {
+                walker.file(path);
+                path
+            }
+            Place::Tree(root) => {
+                walker.tree(root);
+                root
+            }
+        };
+        if walker.stopped {
+            walker.walked.stopped.push(root.clone());
         }
     }
     walker.walked
@@ -105,6 +114,10 @@ struct Walker {
     /// Real paths of the files and folders taken.
     seen: HashSet<PathBuf>,
     walked: Walked,
+    /// Files and folders taken from the place read now.
+    here: usize,
+    /// The place read now holds more than are taken from one.
+    stopped: bool,
 }
 
 impl Walker {
@@ -142,13 +155,16 @@ impl Walker {
         if !found.is_dir() {
             return self.take_file(root, real, &found, true);
         }
-        let mut folders = vec![(root.to_path_buf(), real, 0)];
-        while let Some((dir, real_dir, depth)) = folders.pop() {
-            if self.walked.stopped_in.is_some() {
+        let mut folders = vec![(root.to_path_buf(), real)];
+        while let Some((dir, real_dir)) = folders.pop() {
+            if self.stopped {
                 return;
             }
             if !self.seen.insert(real_dir.clone()) {
                 continue;
+            }
+            if !self.counted() {
+                return;
             }
             let entries = match fs::read_dir(&dir) {
                 Ok(entries) => entries,
@@ -170,6 +186,7 @@ impl Walker {
                     continue;
                 };
                 if SKIPPED.iter().any(|skipped| name == *skipped) {
+                    self.walked.skipped.push(real_dir.join(name));
                     continue;
                 }
                 let (is_dir, real) = match kind.is_symlink() {
@@ -181,9 +198,9 @@ impl Walker {
                         _ => continue,
                     },
                 };
-                if is_dir && depth < self.limits.depth {
-                    folders.push((path, real, depth + 1));
-                } else if !is_dir && (kind.is_file() || kind.is_symlink()) {
+                if is_dir {
+                    folders.push((path, real));
+                } else if kind.is_file() || kind.is_symlink() {
                     self.take(&path, real, true);
                 }
             }
@@ -212,11 +229,7 @@ impl Walker {
     }
 
     fn take(&mut self, path: &Path, real: PathBuf, in_tree: bool) {
-        if self.seen.contains(&real) {
-            return;
-        }
-        if self.walked.files.len() >= self.limits.files {
-            self.walked.stopped_in = Some(path.to_path_buf());
+        if self.seen.contains(&real) || !self.counted() {
             return;
         }
         self.seen.insert(real.clone());
@@ -225,6 +238,16 @@ impl Walker {
             path: real,
             in_tree,
         });
+    }
+
+    /// One more file or folder taken from the place, where there is room.
+    fn counted(&mut self) -> bool {
+        if self.here >= self.limits.files {
+            self.stopped = true;
+            return false;
+        }
+        self.here += 1;
+        true
     }
 
     /// Nothing there is nothing to read; anything else is said.
@@ -266,21 +289,17 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_is_read_to_its_depth_and_no_deeper() {
+    fn a_folder_is_read_all_the_way_down() {
         let dir = tempfile::tempdir().unwrap();
         let mut deep = dir.path().join("t");
-        for level in 1..=10 {
+        for level in 1..=12 {
             deep = deep.join(format!("d{level}"));
             write(&deep.join("f.md"));
         }
         let walked = walk(&[Place::Tree(dir.path().join("t"))], LIMITS);
         let found = names(&walked, &dir.path().join("t"));
-        assert_eq!(found.len(), 8, "{found:?}");
-        assert!(
-            found.iter().any(|name| name.ends_with("d8/f.md")),
-            "{found:?}"
-        );
-        assert!(!found.iter().any(|name| name.contains("d9")), "{found:?}");
+        assert_eq!(found.len(), 12, "{found:?}");
+        assert!(walked.stopped.is_empty());
     }
 
     #[test]
@@ -307,6 +326,10 @@ mod tests {
         }
         let walked = walk(&[Place::Tree(dir.path().join("t"))], LIMITS);
         assert_eq!(names(&walked, &dir.path().join("t")), ["a/SKILL.md"]);
+        let root = dir.path().canonicalize().unwrap();
+        let mut skipped = walked.skipped.clone();
+        skipped.sort();
+        assert_eq!(skipped, [root.join("t/.git"), root.join("t/node_modules")]);
     }
 
     #[test]
@@ -355,17 +378,44 @@ mod tests {
     }
 
     #[test]
-    fn it_stops_at_as_many_files_as_it_takes() {
+    fn it_stops_in_a_place_at_as_many_as_it_takes_and_reads_the_next() {
         let dir = tempfile::tempdir().unwrap();
         for n in 0..5 {
             write(&dir.path().join(format!("t/{n}.md")));
         }
-        let limits = Limits { depth: 8, files: 3 };
-        let walked = walk(&[Place::Tree(dir.path().join("t"))], limits);
-        assert_eq!(walked.files.len(), 3);
-        assert!(walked.stopped_in.is_some());
-        let all = walk(&[Place::Tree(dir.path().join("t"))], LIMITS);
-        assert_eq!((all.files.len(), all.stopped_in), (5, None));
+        write(&dir.path().join("u/a.md"));
+        write(&dir.path().join("CLAUDE.md"));
+        let places = [
+            Place::Tree(dir.path().join("t")),
+            Place::Tree(dir.path().join("u")),
+            Place::File(dir.path().join("CLAUDE.md")),
+        ];
+        let limits = Limits { files: 3 };
+        let walked = walk(&places, limits);
+        assert_eq!(
+            walked.stopped,
+            [dir.path().join("t")],
+            "the place, not a file in it"
+        );
+        let root = dir.path().canonicalize().unwrap();
+        let taken: Vec<_> = walked.files.iter().map(|f| f.path.clone()).collect();
+        assert_eq!(
+            taken.len(),
+            4,
+            "the folder and two files of t, then u and CLAUDE.md"
+        );
+        assert!(taken.contains(&root.join("u/a.md")), "{taken:?}");
+        assert!(taken.contains(&root.join("CLAUDE.md")), "{taken:?}");
+        let deep = tempfile::tempdir().unwrap();
+        let mut folder = deep.path().join("t");
+        for level in 0..5 {
+            folder = folder.join(format!("d{level}"));
+        }
+        fs::create_dir_all(&folder).unwrap();
+        let folders = walk(&[Place::Tree(deep.path().join("t"))], limits);
+        assert_eq!(folders.stopped.len(), 1, "folders count too");
+        let all = walk(&places, LIMITS);
+        assert_eq!((all.files.len(), all.stopped.len()), (7, 0));
     }
 
     #[test]

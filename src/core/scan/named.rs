@@ -1,12 +1,22 @@
-//! The scripts a command names: a hook's, a status line's, a server's. A
-//! word of it that is a path (with a `/`, or from `~`) to a file that is
-//! there is one; a program (Mach-O, ELF) is the person's own tool, never
-//! read. Variables are read only where they are the home folder or the
-//! project; any other makes the word no path.
+//! The files a command names: the scripts a hook, a status line, a server
+//! or a page's on-load command runs, and any other word that is a path to
+//! a file that is there. A file that runs must be found and read as text
+//! before it runs; what cannot be found (a variable envai does not know, a
+//! pattern, a file that is not there) is told of. A program (Mach-O, ELF)
+//! is the person's own tool, never read.
+//!
+//! Where a relative path is looked for: in the folder a `cd` before it went
+//! to; else in the folder of the file the command is written in, then in
+//! each folder of `Bases::dirs` (the project, then the profile), as the
+//! agent runs its hooks and servers in the project and a skill may name
+//! its own. Without a project (the watch), a relative path found in none
+//! of them is left for a start, which knows the project.
 
 use std::path::{Path, PathBuf};
 
 use super::read;
+use super::runs::{self, Use};
+use super::shell::{self, Word};
 
 /// Where a command's paths start from: `~` is the home folder; a path that
 /// does not start at `/` is looked for in each folder of `dirs` (the
@@ -18,153 +28,297 @@ pub struct Bases {
     pub dirs: Vec<PathBuf>,
 }
 
-/// What breaks a command into words, besides spaces.
-const BREAKS: [char; 9] = [';', '|', '&', '(', ')', '<', '>', '`', '\n'];
+/// Where a command is written.
+#[derive(Debug, Clone, Copy)]
+pub struct At<'a> {
+    pub bases: &'a Bases,
+    /// The file it is written in.
+    pub file: &'a Path,
+    /// The file is a script, whose own folder `$0` names, and whose own
+    /// lines lead only to the files it sources or gives an interpreter.
+    pub script: bool,
+}
 
-/// The files `command` names that are there, as real paths, once each.
-pub fn scripts(command: &str, bases: &Bases) -> Vec<PathBuf> {
-    let words = command.split(|c: char| c.is_whitespace() || BREAKS.contains(&c));
-    let mut found: Vec<PathBuf> = Vec::new();
-    for word in words {
-        // Quotes join what they hold to the rest of the word, as a shell does.
-        let word = word.replace(['"', '\''], "");
-        let word = word
-            .split_once('=')
-            .map_or(word.as_str(), |(_, value)| value);
-        for path in paths(word, bases) {
-            let Ok(real) = path.canonicalize() else {
-                continue;
-            };
-            if real.is_file() && !read::is_program_file(&real) && !found.contains(&real) {
-                found.push(real);
+/// What a command names.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Named {
+    /// Each file there to read, by its real path, once; and whether it runs.
+    pub files: Vec<(PathBuf, bool)>,
+    /// What runs that envai cannot read before it does, as written.
+    pub unread: Vec<String>,
+}
+
+/// How deep commands given as text (`sh -c '...'`, `$(...)`) are read.
+const INNER: usize = 4;
+/// The project's folder, as Claude and Gemini name it to their hooks.
+const PROJECT: [&str; 4] = [
+    "${CLAUDE_PROJECT_DIR}",
+    "$CLAUDE_PROJECT_DIR",
+    "${GEMINI_PROJECT_DIR}",
+    "$GEMINI_PROJECT_DIR",
+];
+/// The variables that name a plugin's own folder: Claude's and Gemini's.
+const PLUGIN_ROOT: [&str; 3] = [
+    "${CLAUDE_PLUGIN_ROOT}",
+    "$CLAUDE_PLUGIN_ROOT",
+    "${extensionPath}",
+];
+/// What marks a plugin's own folder.
+const PLUGIN_MARKS: [&str; 2] = [".claude-plugin", "gemini-extension.json"];
+/// How a script names its own folder.
+const OWN_FOLDER: [&str; 6] = [
+    "$(dirname \"$0\")",
+    "$(dirname $0)",
+    "$(dirname \"${BASH_SOURCE[0]}\")",
+    "$(dirname \"$BASH_SOURCE\")",
+    "${BASH_SOURCE%/*}",
+    "${0%/*}",
+];
+
+/// What `command`, written in `at`, names.
+pub fn named(command: &str, at: &At) -> Named {
+    let mut named = Named::default();
+    named.line(command, at, 0);
+    named
+}
+
+/// The folder the rest of a line runs in.
+enum Cwd {
+    /// Where the agent runs it: the places of `At`.
+    Usual,
+    At(PathBuf),
+    /// Gone to by a path envai cannot know.
+    Unknown,
+}
+
+/// What a word was found to be.
+enum Found {
+    /// Files there to read.
+    Files(Vec<PathBuf>),
+    /// A program, left alone.
+    Program,
+    /// Not there, or no regular file.
+    Missing,
+    /// A path envai cannot know: a variable, a pattern, `~other`.
+    Unknown,
+    /// Not a path; or relative where there is no project to look in.
+    Nothing,
+}
+
+impl Named {
+    fn line(&mut self, command: &str, at: &At, depth: usize) {
+        if depth > INNER {
+            return;
+        }
+        let parsed = shell::parse(command);
+        let mut cwd = Cwd::Usual;
+        for words in &parsed.commands {
+            for each in runs::uses(words) {
+                // A script's own lines lead only to what it sources or gives
+                // an interpreter: its other words are of its own work.
+                if at.script && matches!(each, Use::Program(_) | Use::Names(_)) {
+                    continue;
+                }
+                match each {
+                    Use::Cd(dir) => cwd = gone_to(dir.as_ref(), &cwd, at),
+                    Use::Inner(code) => self.line(&code, at, depth + 1),
+                    Use::Runs(word) | Use::Program(word) => match found(&word, &cwd, at, true) {
+                        Found::Files(files) => self.add(files, true),
+                        Found::Missing | Found::Unknown => self.unread(word.text),
+                        Found::Program | Found::Nothing => {}
+                    },
+                    Use::Names(word) => {
+                        if let Found::Files(files) = found(&word, &cwd, at, false) {
+                            self.add(files, false);
+                        }
+                    }
+                }
+            }
+        }
+        for inner in &parsed.inner {
+            self.line(inner, at, depth + 1);
+        }
+    }
+
+    fn add(&mut self, files: Vec<PathBuf>, runs: bool) {
+        for file in files {
+            match self.files.iter_mut().find(|(have, _)| *have == file) {
+                Some((_, ran)) => *ran |= runs,
+                None => self.files.push((file, runs)),
             }
         }
     }
-    found
+
+    fn unread(&mut self, word: String) {
+        if !self.unread.contains(&word) {
+            self.unread.push(word);
+        }
+    }
 }
 
-/// Where `word` may lead, if it is a path.
-fn paths(word: &str, bases: &Bases) -> Vec<PathBuf> {
-    let Some(word) = expanded(word, bases) else {
-        return Vec::new();
+/// The folder `cd` goes to: home without a word.
+fn gone_to(dir: Option<&Word>, cwd: &Cwd, at: &At) -> Cwd {
+    let Some(dir) = dir else {
+        return Cwd::At(at.bases.home.clone());
     };
-    if !word.contains('/') {
-        return Vec::new();
+    let Ok(text) = expanded(&dir.text, at) else {
+        return Cwd::Unknown;
+    };
+    if dir.globbed {
+        return Cwd::Unknown;
     }
-    let path = PathBuf::from(&word);
-    match path.is_absolute() {
-        true => vec![path],
-        false => bases.dirs.iter().map(|dir| dir.join(&path)).collect(),
+    let path = PathBuf::from(&text);
+    let candidates = match (path.is_absolute(), cwd) {
+        (true, _) => vec![path],
+        (false, Cwd::At(here)) => vec![here.join(&path)],
+        (false, Cwd::Unknown) => return Cwd::Unknown,
+        (false, Cwd::Usual) => usual(at).map(|base| base.join(&path)).collect(),
+    };
+    let real = candidates.iter().find_map(|path| path.canonicalize().ok());
+    match real.filter(|real| real.is_dir()) {
+        Some(real) => Cwd::At(real),
+        None => Cwd::Unknown,
     }
 }
 
-/// `~`, `$HOME` and `$CLAUDE_PROJECT_DIR` put in; none where another
-/// variable is left.
-fn expanded(word: &str, bases: &Bases) -> Option<String> {
-    let home = bases.home.to_string_lossy();
+/// The folders a relative path is looked for in, without a `cd`.
+fn usual<'a>(at: &'a At) -> impl Iterator<Item = &'a Path> {
+    let own = at.file.parent().into_iter();
+    own.chain(at.bases.dirs.iter().map(PathBuf::as_path))
+}
+
+/// What `word` names. A word that `runs` may name a file without a `/`
+/// (`bash guard.sh`); any other only with one.
+fn found(word: &Word, cwd: &Cwd, at: &At, runs: bool) -> Found {
+    if word.globbed {
+        return match runs {
+            true => Found::Unknown,
+            false => Found::Nothing,
+        };
+    }
+    let text = match expanded(&word.text, at) {
+        Ok(text) => text,
+        Err(Unknown::NoProject) => return Found::Nothing,
+        Err(Unknown::Unknown) if runs => return Found::Unknown,
+        Err(Unknown::Unknown) => return Found::Nothing,
+    };
+    if !runs && !text.contains('/') {
+        return Found::Nothing;
+    }
+    let path = PathBuf::from(&text);
+    let candidates: Vec<PathBuf> = match (path.is_absolute(), cwd) {
+        (true, _) => vec![path],
+        (false, Cwd::At(here)) => vec![here.join(&path)],
+        (false, Cwd::Unknown) if runs => return Found::Unknown,
+        (false, Cwd::Unknown) => return Found::Nothing,
+        (false, Cwd::Usual) => usual(at).map(|base| base.join(&path)).collect(),
+    };
+    let mut files: Vec<PathBuf> = Vec::new();
+    let mut program = false;
+    let project = at.project().and_then(|project| project.canonicalize().ok());
+    for candidate in &candidates {
+        let Ok(real) = candidate.canonicalize() else {
+            continue;
+        };
+        if !real.is_file() {
+            continue;
+        }
+        // A program installed is left alone; one the project brings is
+        // read, and found to be no text.
+        let brought = project
+            .as_ref()
+            .is_some_and(|project| real.starts_with(project));
+        match read::is_program_file(&real) && !brought {
+            true => program = true,
+            false if !files.contains(&real) => files.push(real),
+            false => {}
+        }
+    }
+    let relative = !Path::new(&text).is_absolute() && matches!(cwd, Cwd::Usual);
+    match (files.is_empty(), program) {
+        (false, _) => Found::Files(files),
+        (true, true) => Found::Program,
+        (true, false) if relative && at.project().is_none() => Found::Nothing,
+        (true, false) => Found::Missing,
+    }
+}
+
+/// Why a word's path cannot be known.
+enum Unknown {
+    /// It names the project, and there is none (the watch), or it is
+    /// another project's.
+    NoProject,
+    /// A variable envai does not know, or another person's home.
+    Unknown,
+}
+
+/// `~`, `$HOME`, `$CLAUDE_PROJECT_DIR`, a plugin's folder and, in a
+/// script, its own folder put in; unknown where another variable is left.
+fn expanded(word: &str, at: &At) -> Result<String, Unknown> {
+    let home = at.bases.home.to_string_lossy();
     let mut word = match word.strip_prefix('~') {
         Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("{home}{rest}"),
-        _ => word.to_owned(),
+        Some(_) => return Err(Unknown::Unknown),
+        None => word.to_owned(),
     };
     for name in ["${HOME}", "$HOME"] {
         word = word.replace(name, &home);
     }
-    for name in ["${CLAUDE_PROJECT_DIR}", "$CLAUDE_PROJECT_DIR"] {
+    for name in PROJECT {
         if word.contains(name) {
-            let project = bases.project.as_deref().map(Path::to_string_lossy)?;
-            word = word.replace(name, &project);
+            let project = at.project().ok_or(Unknown::NoProject)?;
+            word = word.replace(name, &project.to_string_lossy());
         }
     }
-    (!word.contains('$') && !word.is_empty()).then_some(word)
+    if PLUGIN_ROOT.iter().any(|name| word.contains(name)) {
+        let root = plugin_root(at.file).ok_or(Unknown::Unknown)?;
+        for name in PLUGIN_ROOT {
+            word = word.replace(name, &root.to_string_lossy());
+        }
+    }
+    if at.script {
+        let own = at.file.parent().unwrap_or(Path::new("/")).to_string_lossy();
+        for name in OWN_FOLDER {
+            word = word.replace(name, &own);
+        }
+    }
+    match word.contains(['$', '`']) || word.is_empty() {
+        true => Err(Unknown::Unknown),
+        false => Ok(word),
+    }
+}
+
+impl At<'_> {
+    /// The project the file's commands run in: none for the settings of a
+    /// project other than the one started, which run only where that is
+    /// the project (a plugin's own `.gemini/settings.json`, say).
+    fn project(&self) -> Option<&Path> {
+        let project = self.bases.project.as_deref()?;
+        let name = |path: &Path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .map(str::to_owned)
+        };
+        let settings = name(self.file).is_some_and(|name| name.starts_with("settings"));
+        let folder = self.file.parent();
+        let agents = folder
+            .and_then(name)
+            .is_some_and(|name| name == ".claude" || name == ".gemini");
+        let owner = folder.and_then(Path::parent);
+        let others = settings
+            && agents
+            && owner.is_some_and(|owner| owner != project && owner != self.bases.home);
+        (!others).then_some(project)
+    }
+}
+
+/// The folder of the plugin or extension `file` is in: the nearest above
+/// it that holds its manifest.
+fn plugin_root(file: &Path) -> Option<PathBuf> {
+    let above = file.ancestors().skip(1);
+    let mut found = above.filter(|dir| PLUGIN_MARKS.iter().any(|mark| dir.join(mark).exists()));
+    found.next().map(Path::to_path_buf)
 }
 
 #[cfg(test)]
-mod tests {
-    use std::fs;
-
-    use super::*;
-
-    struct Here {
-        _dir: tempfile::TempDir,
-        root: PathBuf,
-        bases: Bases,
-    }
-
-    fn here() -> Here {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().canonicalize().unwrap();
-        for sub in ["home/.claude/hooks", "project/scripts", "profile/hooks"] {
-            fs::create_dir_all(root.join(sub)).unwrap();
-        }
-        let bases = Bases {
-            home: root.join("home"),
-            project: Some(root.join("project")),
-            dirs: vec![root.join("project"), root.join("profile")],
-        };
-        Here {
-            _dir: dir,
-            root,
-            bases,
-        }
-    }
-
-    fn file(path: &Path, bytes: &[u8]) -> PathBuf {
-        fs::write(path, bytes).unwrap();
-        path.to_path_buf()
-    }
-
-    #[test]
-    fn a_path_is_found_from_home_the_project_or_the_profile() {
-        let Here { _dir, root, bases } = here();
-        let home = file(&root.join("home/.claude/hooks/a.sh"), b"echo\n");
-        let project = file(&root.join("project/scripts/b.py"), b"print()\n");
-        let profile = file(&root.join("profile/hooks/c.sh"), b"echo\n");
-        let absolute = file(&root.join("d.sh"), b"echo\n");
-        let command = format!(
-            "bash ~/.claude/hooks/a.sh && python3 \"$CLAUDE_PROJECT_DIR\"/scripts/b.py; hooks/c.sh|X={} ${{HOME}}/.claude/hooks/a.sh",
-            absolute.display()
-        );
-        assert_eq!(
-            scripts(&command, &bases),
-            [home, project, profile, absolute]
-        );
-    }
-
-    #[test]
-    fn what_is_no_script_is_left_out() {
-        let Here { _dir, root, bases } = here();
-        file(&root.join("project/x"), b"\xCF\xFA\xED\xFE program");
-        file(&root.join("project/scripts/elf"), b"\x7fELF program");
-        let command = "./x; scripts/elf; scripts; /dev/null; $OTHER/a.sh; bash -c 'echo'; ./gone.sh; ~other/a";
-        assert!(scripts(command, &bases).is_empty());
-    }
-
-    #[test]
-    fn the_project_variable_without_a_project_is_no_path() {
-        let Here {
-            _dir,
-            root,
-            mut bases,
-        } = here();
-        file(&root.join("project/scripts/b.sh"), b"echo\n");
-        bases.project = None;
-        assert!(scripts("$CLAUDE_PROJECT_DIR/scripts/b.sh", &bases).is_empty());
-        let home_alone = Bases {
-            home: root.join("home"),
-            ..Bases::default()
-        };
-        file(&root.join("home/h.sh"), b"echo\n");
-        assert_eq!(scripts("~ ~/h.sh", &home_alone), [root.join("home/h.sh")]);
-    }
-
-    #[test]
-    fn a_script_named_twice_or_through_a_link_is_taken_once() {
-        let Here { _dir, root, bases } = here();
-        let real = file(&root.join("project/scripts/b.sh"), b"echo\n");
-        std::os::unix::fs::symlink(&real, root.join("project/link.sh")).unwrap();
-        assert_eq!(
-            scripts("./link.sh scripts/b.sh scripts/b.sh", &bases),
-            [real]
-        );
-    }
-}
+mod tests;

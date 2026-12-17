@@ -49,17 +49,9 @@ impl Here {
 
     /// At a terminal, answering with `keys`.
     fn at_terminal(&self, args: &[&str], keys: &str) -> (bool, String) {
-        let mut line = vec!["-q", "/dev/null", env!("CARGO_BIN_EXE_envai")];
-        line.extend_from_slice(args);
-        let mut command = self.command(&[]);
-        let mut script = Command::new("/usr/bin/script");
-        script.args(&line).env_clear().current_dir(&self.world.home);
-        for (name, value) in command.get_envs() {
-            if let Some(value) = value {
-                script.env(name, value);
-            }
-        }
-        let _ = &mut command;
+        let command = self.command(&[]);
+        let mut script = at_a_terminal(&command, env!("CARGO_BIN_EXE_envai"), args);
+        script.current_dir(&self.world.home);
         let mut child = script
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -94,6 +86,18 @@ impl Here {
                 .home
                 .join(".config/systemd/user/envai-watch.service"),
         }
+    }
+
+    /// What the system watches: the plist on macOS, the path unit on Linux.
+    fn watched(&self) -> String {
+        let file = match cfg!(target_os = "macos") {
+            true => self.plist(),
+            false => self
+                .world
+                .home
+                .join(".config/systemd/user/envai-watch.path"),
+        };
+        fs::read_to_string(file).unwrap()
     }
 
     fn scan_dir(&self) -> PathBuf {
@@ -238,13 +242,14 @@ fn the_watch_is_turned_on_only_when_the_person_says_so_and_off_again() {
     let unit = fs::read_to_string(here.unit()).unwrap();
     let envai = fs::canonicalize(env!("CARGO_BIN_EXE_envai")).unwrap();
     assert!(unit.contains(envai.to_str().unwrap()), "{unit}");
+    let watched = here.watched();
     assert!(
-        unit.contains(here.world.home.join(".claude/skills").to_str().unwrap()),
-        "{unit}"
+        watched.contains(here.world.home.join(".claude/skills").to_str().unwrap()),
+        "{watched}"
     );
     assert!(
-        !unit.contains(".claude/agents"),
-        "only places there are: {unit}"
+        !watched.contains(".claude/agents"),
+        "only places there are: {watched}"
     );
     if cfg!(target_os = "macos") {
         let calls = here.calls("launchctl");

@@ -34,6 +34,39 @@ use pgp::types::{KeyDetails, Password};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
+/// `program args…` started under a terminal of its own, by `script`, with
+/// `like`'s environment and nothing else. `script` takes its command one way
+/// on macOS and another on Linux (util-linux), where it starts the command
+/// through `$SHELL`: there `/bin/sh` does, and the command gets `like`'s.
+pub fn at_a_terminal(like: &Command, program: &str, args: &[&str]) -> Command {
+    let mut script = Command::new("/usr/bin/script");
+    script.env_clear();
+    for (name, value) in like.get_envs() {
+        if let Some(value) = value {
+            script.env(name, value);
+        }
+    }
+    if cfg!(target_os = "macos") {
+        script.args(["-q", "/dev/null", program]).args(args);
+        return script;
+    }
+    let quoted = |word: &str| format!("'{}'", word.replace('\'', "'\\''"));
+    let shell = like
+        .get_envs()
+        .find(|(name, _)| *name == "SHELL")
+        .and_then(|(_, value)| value)
+        .map(|value| format!("SHELL={} ", quoted(&value.to_string_lossy())))
+        .unwrap_or_default();
+    let line: Vec<String> = std::iter::once(program)
+        .chain(args.iter().copied())
+        .map(quoted)
+        .collect();
+    let line = format!("{shell}exec {}", line.join(" "));
+    script.env("SHELL", "/bin/sh");
+    script.args(["-qec", &line, "/dev/null"]);
+    script
+}
+
 /// Runs a program this test wrote a moment ago. Another test's fork may
 /// still hold the handle it was written through, and until that child starts
 /// its own program Linux refuses this one as busy.

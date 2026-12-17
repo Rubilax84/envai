@@ -72,15 +72,8 @@ impl Cli {
     fn at_terminal(&self, args: &[&str], keys: &str) -> (bool, String) {
         use std::io::Write;
         let plain = self.at_command(&self.app(), args);
-        let mut line = vec!["-q", "/dev/null", env!("CARGO_BIN_EXE_envai")];
-        line.extend_from_slice(args);
-        let mut script = Command::new("/usr/bin/script");
-        script.args(&line).env_clear().current_dir(self.app());
-        for (name, value) in plain.get_envs() {
-            if let Some(value) = value {
-                script.env(name, value);
-            }
-        }
+        let mut script = at_a_terminal(&plain, env!("CARGO_BIN_EXE_envai"), args);
+        script.current_dir(self.app());
         let mut child = script
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -708,4 +701,32 @@ fn a_first_start_leaves_the_backlog_and_a_judge_a_person_set_tells_nothing() {
         !said.contains("now gives a second opinion"),
         "set by a person: {said}"
     );
+}
+
+#[test]
+fn folders_below_that_git_did_not_list_all_of_are_a_caution_and_never_in_the_way() {
+    let cli = Cli::new();
+    let app = cli.app();
+    let init = Command::new("/usr/bin/git")
+        .args(["init", "-q"])
+        .current_dir(&app)
+        .env_clear()
+        .env("HOME", &cli.world.home)
+        .output()
+        .unwrap();
+    assert!(init.status.success());
+    for n in 0..=300 {
+        fs::create_dir_all(app.join(format!("d{n}"))).unwrap();
+        fs::write(app.join(format!("d{n}/CLAUDE.md")), CLEAN).unwrap();
+    }
+    let said = cli.ok(&["scan"]);
+    assert!(said.contains("not-all-listed"), "{said}");
+    assert!(said.contains("more than 300 files"), "{said}");
+    let started = cli.ok(&["run"]);
+    assert!(started.starts_with("claude ran\n"), "{started}");
+    assert!(started.contains("1 thing to look at"), "{started}");
+    assert!(cli.claude_ran());
+    fs::remove_dir_all(app.join("d300")).unwrap();
+    let all = cli.ok(&["scan"]);
+    assert!(!all.contains("not-all-listed"), "{all}");
 }

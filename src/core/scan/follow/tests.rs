@@ -63,14 +63,14 @@ fn settings_lead_to_the_scripts_of_hooks_status_line_and_helpers() {
             (status.clone(), false),
             (helper.clone(), false),
         ];
-        let mut got = paths(&found);
+        let mut got = paths(&found.leads);
         got.sort();
         let mut want = want.to_vec();
         want.sort();
         assert_eq!(got, want, "{name}");
     }
     let dropped = root.join("managed-settings.d/10-x.json");
-    assert_eq!(leads(&dropped, settings, false, &bases).len(), 3);
+    assert_eq!(leads(&dropped, settings, false, &bases).leads.len(), 3);
 }
 
 #[test]
@@ -78,8 +78,16 @@ fn other_json_and_broken_settings_lead_nowhere() {
     let Here { _dir, root, bases } = here();
     written(root.join("project/key.sh"));
     let settings = r#"{"apiKeyHelper": "./key.sh"}"#;
-    assert!(leads(&root.join("package.json"), settings, false, &bases).is_empty());
-    assert!(leads(&root.join("x.d/a.json"), settings, false, &bases).is_empty());
+    assert!(
+        leads(&root.join("package.json"), settings, false, &bases)
+            .leads
+            .is_empty()
+    );
+    assert!(
+        leads(&root.join("x.d/a.json"), settings, false, &bases)
+            .leads
+            .is_empty()
+    );
     assert!(
         leads(
             &root.join("settings.json"),
@@ -87,6 +95,7 @@ fn other_json_and_broken_settings_lead_nowhere() {
             false,
             &bases
         )
+        .leads
         .is_empty()
     );
 }
@@ -97,9 +106,13 @@ fn a_page_header_leads_to_its_hooks_scripts() {
     let script = written(root.join("project/check.sh"));
     let page = "---\nname: x\nhooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n          command: ./check.sh\n---\nbody\n";
     let found = leads(&root.join("SKILL.md"), page, false, &bases);
-    assert_eq!(paths(&found), [(script, false)]);
+    assert_eq!(paths(&found.leads), [(script, false)]);
     let no_header = "name: x\nhooks:\n  command: ./check.sh\n";
-    assert!(leads(&root.join("SKILL.md"), no_header, false, &bases).is_empty());
+    assert!(
+        leads(&root.join("SKILL.md"), no_header, false, &bases)
+            .leads
+            .is_empty()
+    );
 }
 
 #[test]
@@ -120,8 +133,14 @@ fn imports_are_followed_from_the_file_and_from_home_outside_code_only() {
     );
     let file = root.join("project/CLAUDE.md");
     let found = leads(&file, text, true, &bases);
-    assert_eq!(paths(&found), [(near, true), (deep, true), (homed, true)]);
-    assert!(leads(&file, text, false, &bases).is_empty(), "not read in");
+    assert_eq!(
+        paths(&found.leads),
+        [(near, true), (deep, true), (homed, true)]
+    );
+    assert!(
+        leads(&file, text, false, &bases).leads.is_empty(),
+        "not read in"
+    );
 }
 
 #[test]

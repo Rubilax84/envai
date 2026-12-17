@@ -69,9 +69,12 @@ const NONBLOCK: i32 = 0o4000;
 #[derive(Debug, PartialEq, Eq)]
 pub enum Content {
     Text(Vec<u8>),
-    /// The commands a file of MCP servers starts, a line each: read by the
-    /// rules, never given to a judge, the file being the agent's own state.
-    Commands(Vec<u8>),
+    /// A file of MCP servers: read by the rules, never given to a judge,
+    /// the file being the agent's own state.
+    Servers(servers::Servers),
+    /// A file of MCP servers that cannot be read as one, its bytes and why:
+    /// which programs it starts is not known.
+    BrokenServers(Vec<u8>, String),
     /// Text too large to read through, and the SHA-256 of all of it.
     TooLarge(String),
     /// A program, which nobody can read, and its SHA-256.
@@ -92,6 +95,17 @@ impl Content {
     pub fn is_text(&self) -> bool {
         matches!(self, Self::Text(_) | Self::TooLarge(_))
     }
+
+    /// Whether an interpreter given the file would run what no rule read
+    /// as text: what only shows, an archive or compiled code, a pipe, or
+    /// bytes that are not text in a file named as text.
+    pub fn runs_unread(&self) -> bool {
+        match self {
+            Self::Text(bytes) => !is_text(bytes),
+            Self::Opaque(_) | Self::Other | Self::NotAFile => true,
+            _ => false,
+        }
+    }
 }
 
 pub fn read(taken: &Taken, hashes: &Hashes) -> Content {
@@ -109,12 +123,14 @@ fn read_file(taken: &Taken, hashes: &Hashes) -> io::Result<Content> {
         return Ok(Content::NotAFile);
     }
     if servers::is_config(path) {
-        return Ok(match found.len() > servers::LARGEST {
-            true => Content::TooLarge(hashes.of(path, &found, &mut file)?),
-            false => match servers::commands(file) {
-                Ok(lines) => Content::Commands(lines.into_bytes()),
-                Err(error) => Content::Unopened(format!("is not JSON envai can read: {error}")),
-            },
+        if found.len() > servers::LARGEST {
+            return Ok(Content::TooLarge(hashes.of(path, &found, &mut file)?));
+        }
+        let mut bytes = Vec::new();
+        file.take(servers::LARGEST + 1).read_to_end(&mut bytes)?;
+        return Ok(match servers::read(&bytes) {
+            Ok(servers) => Content::Servers(servers),
+            Err(why) => Content::BrokenServers(bytes, why),
         });
     }
     let mut bytes = Vec::new();

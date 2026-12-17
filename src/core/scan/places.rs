@@ -4,6 +4,8 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use crate::core::git::{Listed, Short};
+
 /// A file the agent reads, or a folder it reads all of.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Place {
@@ -59,9 +61,41 @@ pub fn managed() -> Vec<Place> {
 
 /// The instructions an agent reads from the project's folders below `cwd`
 /// as it works in them, as git lists them (committed or not, never
-/// ignored); none outside a repository.
-pub fn below(listed: impl FnOnce(&[&str]) -> Vec<PathBuf>) -> Vec<Place> {
-    listed(&BELOW).into_iter().map(Place::File).collect()
+/// ignored); none outside a repository. A file in a folder's own `.claude`
+/// skills, commands, agents or rules stands for that whole folder, read as
+/// the profile's is. Why not all of them were listed, where git stopped
+/// short.
+pub fn below(listed: impl FnOnce(&[&str]) -> Listed) -> (Vec<Place>, Option<Short>) {
+    let listed = listed(&BELOW);
+    let mut places = Vec::new();
+    for path in listed.paths {
+        let place = match nested(&path) {
+            Some(folder) => Place::Tree(folder.to_path_buf()),
+            None => Place::File(path),
+        };
+        if !places.contains(&place) {
+            places.push(place);
+        }
+    }
+    (places, listed.short)
+}
+
+/// The `.claude` folder of skills, commands, agents or rules `path` lies
+/// in, the one nearest the root.
+fn nested(path: &Path) -> Option<&Path> {
+    let name = |dir: &Path| {
+        dir.file_name()
+            .and_then(|name| name.to_str())
+            .map(str::to_owned)
+    };
+    let found = path.ancestors().skip(1).filter(|dir| {
+        let kind = name(dir).is_some_and(|name| NESTED.contains(&name.as_str()));
+        kind && dir
+            .parent()
+            .and_then(name)
+            .is_some_and(|name| name == ".claude")
+    });
+    found.last()
 }
 
 /// What the agent's command line names beside the folder it starts in:
@@ -108,7 +142,19 @@ pub fn given(args: &[OsString], flags: &[&str], many: bool, cwd: &Path) -> Vec<P
 }
 
 /// What an agent reads in a folder of the project when it works there.
-pub const BELOW: [&str; 4] = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "GEMINI.md"];
+pub const BELOW: [&str; 8] = [
+    "CLAUDE.md",
+    "CLAUDE.local.md",
+    "AGENTS.md",
+    "GEMINI.md",
+    // At least one folder down: the project's own are read as it starts.
+    "*/**/.claude/skills/**",
+    "*/**/.claude/commands/**",
+    "*/**/.claude/agents/**",
+    "*/**/.claude/rules/**",
+];
+/// The folders of a `.claude` folder below the project an agent loads.
+const NESTED: [&str; 4] = ["skills", "commands", "agents", "rules"];
 
 #[cfg(test)]
 mod tests {
@@ -191,12 +237,43 @@ mod tests {
     #[test]
     fn the_files_below_are_those_listed_by_their_names() {
         let mut asked = Vec::new();
-        let places = below(|names| {
+        let (places, short) = below(|names| {
             asked = names.to_vec().iter().map(|name| name.to_string()).collect();
-            vec!["/p/a/CLAUDE.md".into()]
+            Listed {
+                paths: vec!["/p/a/CLAUDE.md".into()],
+                short: Some(Short::Most(1)),
+            }
         });
         assert_eq!(places, [Place::File("/p/a/CLAUDE.md".into())]);
         assert_eq!(asked, BELOW);
+        assert_eq!(short, Some(Short::Most(1)), "why not all, passed on");
+    }
+
+    #[test]
+    fn a_file_in_a_nested_claude_folder_stands_for_that_folder_once() {
+        let (places, _) = below(|_| Listed {
+            paths: [
+                "/p/a/.claude/skills/x/SKILL.md",
+                "/p/a/.claude/skills/x/run.sh",
+                "/p/a/.claude/rules/r.md",
+                "/p/b/.claude/commands/s/.claude/agents/z.md",
+                "/p/c/skills/y.md",
+                "/p/d/.claude/settings.json/skills/q",
+            ]
+            .map(PathBuf::from)
+            .to_vec(),
+            short: None,
+        });
+        assert_eq!(
+            places,
+            [
+                Place::Tree("/p/a/.claude/skills".into()),
+                Place::Tree("/p/a/.claude/rules".into()),
+                Place::Tree("/p/b/.claude/commands".into()),
+                Place::File("/p/c/skills/y.md".into()),
+                Place::File("/p/d/.claude/settings.json/skills/q".into()),
+            ]
+        );
     }
 
     fn dirs(places: &[Place]) -> Vec<String> {

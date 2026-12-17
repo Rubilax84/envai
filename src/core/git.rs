@@ -83,19 +83,61 @@ const LIST_WAIT: Duration = Duration::from_secs(3);
 /// Room for the most paths listed, and a long path each.
 const LIST_BYTES: usize = 1024 * 1024;
 
+/// The files git listed, and why not all where it stopped short.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Listed {
+    pub paths: Vec<PathBuf>,
+    pub short: Option<Short>,
+}
+
+/// Why git's listing is not all there is.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Short {
+    /// More files than are taken.
+    Most(usize),
+    /// git did not answer in time.
+    Late(Duration),
+    /// git could not be asked, or failed.
+    Failed(String),
+}
+
+impl std::fmt::Display for Short {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Self::Most(most) => write!(f, "more than {most} files"),
+            Self::Late(wait) => write!(f, "git did not list them within {} s", wait.as_secs()),
+            Self::Failed(why) => write!(f, "git could not list them: {why}"),
+        }
+    }
+}
+
 /// The files called one of `names` in `folder` and the folders below it,
 /// committed or not but never ignored, as git lists them: at most `most`,
-/// as real paths. None outside every repository (git is not asked), nor
-/// where git cannot answer in time.
+/// as real paths, and why not all where git stopped short. None outside
+/// every repository (git is not asked), and nothing short there.
 pub fn listed(
     folder: &Path,
     names: &[&str],
     most: usize,
     env: impl IntoIterator<Item = (OsString, OsString)>,
-) -> Vec<PathBuf> {
+) -> Listed {
+    listing(folder, names, most, env, LIST_WAIT)
+}
+
+fn listing(
+    folder: &Path,
+    names: &[&str],
+    most: usize,
+    env: impl IntoIterator<Item = (OsString, OsString)>,
+    wait: Duration,
+) -> Listed {
     if !in_repository(folder) {
-        return Vec::new();
+        return Listed::default();
     }
+    let short = |short: Short| Listed {
+        paths: Vec::new(),
+        short: Some(short),
+    };
     let mut git = asking(folder, env);
     git.args([
         "ls-files",
@@ -106,29 +148,43 @@ pub fn listed(
         "--",
     ]);
     git.args(names.iter().map(|name| format!(":(glob)**/{name}")));
-    let Ok(said) = bounded::output(&mut git, LIST_WAIT, LIST_BYTES) else {
-        return Vec::new();
+    let said = match bounded::output(&mut git, wait, LIST_BYTES) {
+        Ok(said) => said,
+        Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
+            return short(Short::Late(wait));
+        }
+        Err(error) => return short(Short::Failed(error.to_string())),
     };
     if !said.status.success() {
-        return Vec::new();
+        let why = String::from_utf8_lossy(&said.stderr);
+        let why = why.lines().next().unwrap_or("").trim();
+        return short(Short::Failed(
+            format!("{} {why}", said.status).trim().to_owned(),
+        ));
     }
-    let paths = said
+    // What did not fit was dropped, and the last path may be cut.
+    let cut = said.stdout.len() >= LIST_BYTES;
+    let mut paths = said
         .stdout
         .split(|&b| b == 0)
-        .filter(|path| !path.is_empty());
-    let paths = paths.map(|path| folder.join(OsStr::from_bytes(path)));
-    let mut found: Vec<PathBuf> = Vec::new();
-    for path in paths {
-        if let Ok(real) = path.canonicalize()
-            && !found.contains(&real)
-        {
-            found.push(real);
-        }
-        if found.len() == most {
+        .filter(|path| !path.is_empty())
+        .map(|path| folder.join(OsStr::from_bytes(path)));
+    let mut listed = Listed::default();
+    for path in paths.by_ref() {
+        if listed.paths.len() == most {
+            listed.short = Some(Short::Most(most));
             break;
         }
+        if let Ok(real) = path.canonicalize()
+            && !listed.paths.contains(&real)
+        {
+            listed.paths.push(real);
+        }
     }
-    found
+    if cut && listed.short.is_none() {
+        listed.short = Some(Short::Most(listed.paths.len()));
+    }
+    listed
 }
 
 /// How long each of git's answers about the folder now may take.
@@ -288,25 +344,71 @@ mod tests {
         }
         fs::write(root.join(".gitignore"), "ignored/\n").unwrap();
         let names = ["CLAUDE.md", "AGENTS.md"];
-        let mut found = listed(&root, &names, 300, env.clone());
+        let all = listed(&root, &names, 300, env.clone());
+        assert_eq!(all.short, None);
+        let mut found = all.paths;
         found.sort();
         let want: Vec<PathBuf> = ["CLAUDE.md", "a/b/AGENTS.md", "c/CLAUDE.md"]
             .iter()
             .map(|it| root.join(it))
             .collect();
         assert_eq!(found, want);
+        let two = listed(&root, &names, 2, env.clone());
+        assert_eq!(two.paths.len(), 2, "no more than asked");
+        assert_eq!(two.short, Some(Short::Most(2)), "and said so");
         assert_eq!(
-            listed(&root, &names, 2, env.clone()).len(),
-            2,
-            "no more than asked"
+            listed(&root, &names, 3, env.clone()).short,
+            None,
+            "all of them"
         );
         let below = listed(&root.join("a"), &names, 300, env.clone());
-        assert_eq!(below, [root.join("a/b/AGENTS.md")], "only below the folder");
+        assert_eq!(
+            below.paths,
+            [root.join("a/b/AGENTS.md")],
+            "only below the folder"
+        );
         let outside = tempfile::tempdir().unwrap();
         fs::write(outside.path().join("CLAUDE.md"), "x").unwrap();
+        assert_eq!(
+            listed(outside.path(), &names, 300, env),
+            Listed::default(),
+            "no repository, and nothing short"
+        );
+    }
+
+    #[test]
+    fn a_git_that_is_late_or_fails_is_said_to_have_stopped_short() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("bin");
+        fs::create_dir_all(dir.path().join("repo/.git")).unwrap();
+        fs::create_dir_all(&bin).unwrap();
+        let git = bin.join("git");
+        let env = vec![(OsString::from("PATH"), bin.clone().into_os_string())];
+        let names = ["CLAUDE.md"];
+        let repo = dir.path().join("repo");
+        fs::write(&git, "#!/bin/sh\nexec /bin/sleep 5\n").unwrap();
+        fs::set_permissions(&git, fs::Permissions::from_mode(0o755)).unwrap();
+        let wait = Duration::from_millis(300);
+        let late = listing(&repo, &names, 300, env.clone(), wait);
+        assert_eq!(late.short, Some(Short::Late(wait)));
+        assert!(late.paths.is_empty());
+        fs::write(&git, "#!/bin/sh\necho 'fatal: broken' >&2\nexit 128\n").unwrap();
+        let failed = listing(&repo, &names, 300, env.clone(), wait);
         assert!(
-            listed(outside.path(), &names, 300, env).is_empty(),
-            "no repository"
+            matches!(&failed.short, Some(Short::Failed(why)) if why.contains("fatal: broken")),
+            "{failed:?}"
+        );
+        fs::remove_file(&git).unwrap();
+        let missing = listing(&repo, &names, 300, env, wait);
+        assert!(
+            matches!(missing.short, Some(Short::Failed(_))),
+            "{missing:?}"
+        );
+        assert_eq!(Short::Most(300).to_string(), "more than 300 files");
+        assert_eq!(
+            Short::Late(Duration::from_secs(3)).to_string(),
+            "git did not list them within 3 s"
         );
     }
 
