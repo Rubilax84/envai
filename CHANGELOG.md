@@ -39,6 +39,14 @@
 - `mixed-script`: a word of code that mixes Latin letters with Cyrillic or
   Greek ones that look the same is a caution; prose is not read for it.
 
+### Fixed
+
+- The watch moves an item only when a rule finds danger. It leaves
+  judge-only findings in place, along with anything a settings hook,
+  status line, API key helper or MCP server references. The notification,
+  `envai watch` and the dashboard's quarantine report what stayed in place.
+  Both lists name the referring settings file where applicable.
+
 ## 0.25.1
 
 0.25.0 was tagged but never released: its build failed.

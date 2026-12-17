@@ -75,7 +75,7 @@ pub fn plan(survey: &Survey, home: &Path) -> String {
         ));
     }
     if !survey.told.is_empty() {
-        let title = "Would only be told of (the agent's setup rests on them):";
+        let title = "Would only be told of:";
         let told = survey
             .told
             .iter()
@@ -96,8 +96,8 @@ pub fn on_by_default(started: &Started, home: &Path) -> String {
         false => String::new(),
     };
     format!(
-        "{} The watch is on: when what your agents read changes, and every hour, envai moves what \
-         holds a danger to a quarantine (`envai watch` lists it). To stop it: envai watch off.{built}",
+        "{} The watch is on: when what your agents read changes, and every hour, envai quarantines eligible items \
+         flagged as dangerous by rules (`envai watch` lists it). To stop it: envai watch off.{built}",
         good("✓")
     )
 }
@@ -116,12 +116,25 @@ pub fn on(places: usize) -> String {
     )
 }
 
+pub fn left_lines(left: &[(PathBuf, String)], home: &Path) -> Vec<String> {
+    let mut lines = Vec::new();
+    if !left.is_empty() {
+        lines.push("Left in place last run:".into());
+        for (unit, why) in left {
+            lines.push(format!("  {} ({})", shown(unit, home), escaped(why)));
+        }
+        lines.push(String::new());
+    }
+    lines
+}
+
 /// `envai watch`.
 pub fn status(
     on: bool,
     same_envai: Option<bool>,
     last: Option<&str>,
     kept: &[(String, Manifest)],
+    left: &[(PathBuf, String)],
     home: &Path,
 ) -> String {
     let mut lines = vec![match on {
@@ -138,6 +151,7 @@ pub fn status(
         "  last run: {}",
         last.map_or("none yet".to_owned(), escaped)
     ));
+    lines.extend(left_lines(left, home));
     if kept.is_empty() {
         lines.push("  the quarantine is empty".into());
     }
@@ -227,6 +241,9 @@ pub fn notice(survey: &Survey, done: &Done, home: &Path) -> Option<String> {
     let told = survey.told.len() + done.failed.len();
     if told > 0 {
         parts.push(format!("{told} dangerous files left in place"));
+        if let Some(why) = survey.held.values().next() {
+            parts.push(why.clone());
+        }
     }
     match parts.is_empty() {
         true => None,

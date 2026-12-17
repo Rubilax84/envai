@@ -38,6 +38,7 @@ pub struct Shelf {
     /// The last run's line of the log.
     pub last: Option<String>,
     pub items: Vec<Item>,
+    pub left: crate::core::watch::sweep::Left,
 }
 
 impl Shelf {

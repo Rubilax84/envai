@@ -473,3 +473,27 @@ fn a_system_that_will_not_start_the_watch_leaves_envai_set_up_and_says_why() {
     let (_, status) = here.run(&["watch"]);
     assert!(status.contains("The watch is off"), "{status}");
 }
+
+#[test]
+fn referenced_skill_is_reported_until_the_next_clean_run() {
+    let here = Here::new();
+    let skill = here.bad_skill();
+    here.world.write(
+        ".claude/settings.json",
+        r#"{"statusLine":{"command":"bash skills/bad/status.sh"}}"#,
+    );
+    here.world.write(".claude/skills/bad/status.sh", "echo ok");
+    assert!(here.run(&["watch", "--run"]).0);
+    assert!(skill.exists());
+    let notice = here.calls("osascript") + &here.calls("notify-send");
+    assert!(
+        notice.contains("referenced by ~/.claude/settings.json"),
+        "{notice}"
+    );
+    let (_, status) = here.run(&["watch"]);
+    assert!(status.contains("Left in place last run:\n  ~/.claude/skills/bad (referenced by ~/.claude/settings.json)"), "{status}");
+    assert!(status.contains("the quarantine is empty") && !status.contains("restore <id>"));
+    here.world.write(".claude/skills/bad/SKILL.md", "safe");
+    assert!(here.run(&["watch", "--run"]).0);
+    assert!(!here.run(&["watch"]).1.contains("Left in place"));
+}
