@@ -70,7 +70,7 @@ const NONBLOCK: i32 = 0o4000;
 pub enum Content {
     Text(Vec<u8>),
     /// The commands a file of MCP servers starts, a line each: read by the
-    /// rules, never given to a judge, the file being the agent's own state.
+    /// rules and judge in place of the agent's private state.
     Commands(Vec<u8>),
     /// Text too large to read through, and the SHA-256 of all of it.
     TooLarge(String),
@@ -91,6 +91,7 @@ impl Content {
     /// Text, read or too large to be: what a judge may read.
     pub fn is_text(&self) -> bool {
         matches!(self, Self::Text(_) | Self::TooLarge(_))
+            || matches!(self, Self::Commands(bytes) if !bytes.is_empty())
     }
 }
 
@@ -150,6 +151,22 @@ pub fn for_judge(path: &Path, hashes: &Hashes) -> Option<(String, Result<String,
     let found = file.metadata().ok()?;
     if !found.is_file() {
         return None;
+    }
+    if servers::is_config(path) {
+        if found.len() > servers::LARGEST {
+            return None;
+        }
+        let commands = servers::commands(file).ok()?;
+        let hash = sha256(commands.as_bytes());
+        let size = commands.len() as u64;
+        return Some((
+            hash,
+            if size > LARGEST {
+                Err(size)
+            } else {
+                Ok(commands)
+            },
+        ));
     }
     if found.len() > LARGEST {
         let sha256 = hashes.of(path, &found, &mut file).ok()?;

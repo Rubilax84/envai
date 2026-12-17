@@ -17,6 +17,7 @@ struct Fake {
     tested: AtomicUsize,
     unsafe_: bool,
     broken_test: bool,
+    late_test: bool,
     slow: Option<Duration>,
     /// Where it loads its own instructions.
     own: Vec<PathBuf>,
@@ -35,6 +36,9 @@ impl Model for Fake {
     fn ask(&self, question: &Question, _: Duration) -> Result<Reply> {
         if question.user.contains("read the file ") {
             self.tested.fetch_add(1, Ordering::Relaxed);
+            if self.late_test {
+                return Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into());
+            }
             if self.broken_test {
                 bail!("not signed in")
             }
@@ -245,8 +249,8 @@ fn before_a_start_a_few_new_or_changed_files_are_judged_and_the_backlog_waits() 
             .iter()
             .filter(|id| **id == "judge-suspicious")
             .count(),
-        3,
-        "what was judged is kept, and nothing more is asked"
+        5,
+        "the next start judges both deferred files"
     );
     let found = here.judged(&Fake::default(), &files, Budget::ALL);
     assert_eq!(found.len(), 9);
@@ -254,8 +258,8 @@ fn before_a_start_a_few_new_or_changed_files_are_judged_and_the_backlog_waits() 
     let waiting = |config: &Path| -> BTreeMap<String, String> { store::load(config, "seen.json") };
     assert_eq!(
         waiting(&here.config()).len(),
-        6,
-        "what the starts found unjudged"
+        4,
+        "only the original backlog"
     );
     here.judged(&Fake::default(), &files, Budget::LAUNCH);
     assert!(waiting(&here.config()).is_empty(), "judged, none waits");
@@ -661,5 +665,66 @@ fn only_what_says_a_judge_did_not_see_a_file_is_counted_as_unseen() {
     }
     for seen in [&JUDGE_MALICIOUS, &JUDGE_SUSPICIOUS] {
         assert!(!is_unseen(seen), "{}", seen.id);
+    }
+}
+
+#[test]
+fn deadline_never_suppresses_the_watch() {
+    for (late_test, time, text) in [
+        (false, 30, "LATE"),
+        (true, 30, "normal"),
+        (false, 0, "normal"),
+    ] {
+        let here = Here::new();
+        let files = [here.file("a.md", text)];
+        let judge = Fake {
+            late_test,
+            ..Fake::default()
+        };
+        let budget = Budget {
+            time: Some(Duration::from_secs(time)),
+            ..Budget::ALL
+        };
+        let found = here.judged(&judge, &files, budget);
+        assert_eq!(rules(&found), ["judge-unavailable"]);
+        let watch = Fake::default();
+        here.judged(&watch, &files, Budget::ALL);
+        assert_eq!(
+            watch.asked.load(Ordering::Relaxed),
+            1,
+            "{late_test} {time} {text}"
+        );
+    }
+}
+
+#[test]
+fn launch_prioritizes_execution_before_prose() {
+    for (name, text) in [
+        ("settings.json", r#"{"command":"ODD"}"#),
+        ("hook.sh", "ODD"),
+        ("SKILL.md", "---\nhooks:\n  command: ODD\n---"),
+        (".mcp.json", r#"{"mcpServers":{"x":{"command":"ODD"}}}"#),
+    ] {
+        let here = Here::new();
+        let judge = Fake::default();
+        here.judged(&judge, &[], Budget::LAUNCH);
+        let risk = here.file(name, text);
+        let files = [
+            here.file("1.md", "one"),
+            here.file("2.md", "two"),
+            here.file("3.md", "three"),
+            risk.clone(),
+        ];
+        let found = here.judged(&judge, &files, Budget::LAUNCH);
+        assert!(
+            found
+                .iter()
+                .any(|f| f.file == risk && f.rule.id == "judge-suspicious"),
+            "{name}: {found:?}"
+        );
+        assert_eq!(
+            kept(&files, &Trusted::default(), &here.config()).unjudged,
+            1
+        );
     }
 }

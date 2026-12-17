@@ -32,12 +32,18 @@ impl Seen {
         }
     }
 
+    pub fn begun(&self) -> bool {
+        self.begun
+    }
+
     /// Whether `file`, unjudged, is new or changed since a start found it,
-    /// noting it as found now.
+    /// keeping only the original backlog. New bytes stay eligible until judged.
     pub fn is_new(&mut self, file: &Path, sha256: &str) -> bool {
         let key = file.to_string_lossy().into_owned();
         let new = self.begun && self.kept.get(&key).is_none_or(|kept| kept != sha256);
-        self.now.insert(key, sha256.to_owned());
+        if !new {
+            self.now.insert(key, sha256.to_owned());
+        }
         new
     }
 
@@ -86,7 +92,7 @@ mod tests {
         next.done(&other);
         next.save(&config).unwrap();
         let mut then = Seen::load(&config);
-        assert!(!then.is_new(&old, "9"), "kept as changed");
+        assert!(then.is_new(&old, "9"), "still pending");
         assert!(
             then.is_new(&other, "2"),
             "judged, then found unjudged again"

@@ -350,6 +350,12 @@ pub fn judged(
 
 /// Whether `error` came of a program that did not answer in time.
 pub fn is_late(error: &anyhow::Error) -> bool {
+    if matches!(
+        error.downcast_ref::<ureq::Error>(),
+        Some(ureq::Error::Timeout(_))
+    ) {
+        return true;
+    }
     let io = error
         .chain()
         .filter_map(|cause| cause.downcast_ref::<std::io::Error>());
@@ -567,13 +573,16 @@ mod tests {
         let samples = [sample("a", "x"), sample("b", "y")];
         let (failed, late) = judged(&Fixed(Err("timed out")), &samples, Duration::from_secs(1));
         assert_eq!(failed, [Err("timed out".into()), Err("timed out".into())]);
-        assert!(!late, "only an io time-out is late");
+        assert!(!late, "a message alone is not a timeout");
         let answer = r#"{"files": [{"id": 1, "verdict": "safe", "reason": "", "lines": []}]}"#;
         let (found, late) = judged(&Fixed(Ok(answer)), &samples, Duration::from_secs(1));
         assert!(found[0].is_err() && found[1].is_ok() && !late);
         let timed_out = std::io::Error::new(std::io::ErrorKind::TimedOut, "late");
         let error = anyhow::Error::new(timed_out).context("Codex did not answer");
         assert!(is_late(&error));
+        let local =
+            anyhow::Error::new(ureq::Error::Timeout(ureq::Timeout::Global)).context("local judge");
+        assert!(is_late(&local));
         let other = std::io::Error::new(std::io::ErrorKind::NotFound, "gone");
         assert!(!is_late(&anyhow::Error::new(other).context("x")));
     }

@@ -56,7 +56,7 @@ pub static JUDGE_SELF: Rule = Rule {
 /// How much a second opinion may take.
 #[derive(Debug, Clone, Copy)]
 pub struct Budget {
-    /// The most files judged; the rest wait for `envai scan --judge`.
+    /// The most files judged. Overflow stays eligible at the next start.
     pub files: Option<usize>,
     /// The most time all of it takes.
     pub time: Option<Duration>,
@@ -159,7 +159,10 @@ pub fn opinion(
     let over = budget
         .files
         .map_or(0, |most| pending.len().saturating_sub(most));
-    pending.truncate(pending.len() - over);
+    if over > 0 {
+        pending.sort_by_key(|sample| !runs(sample));
+        pending.truncate(pending.len() - over);
+    }
     let mut later = backlog + over;
     if let Some(why) = memo::failed_lately(config_dir, &id, SystemTime::now()) {
         let why = format!("{id}: {why} (within the hour; tried again after)");
@@ -173,7 +176,6 @@ pub fn opinion(
             return found;
         }
         Err(error) => {
-            let _ = memo::failed(config_dir, &id, &format!("{error:#}"), SystemTime::now());
             let why = format!("{id}: {error:#}");
             found.push(whole(place.into(), &JUDGE_UNAVAILABLE, &why, None));
             return found;
@@ -254,6 +256,26 @@ fn sorted(
     (found, pending)
 }
 
+fn runs(sample: &Sample) -> bool {
+    let file = &sample.file;
+    let scripts = [
+        "sh", "bash", "zsh", "fish", "py", "js", "mjs", "cjs", "ts", "rb", "pl", "ps1",
+    ];
+    super::servers::is_config(file)
+        || super::follow::settings(file)
+        || file.ends_with("config.toml")
+        || sample.text.starts_with("#!")
+        || file
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|ext| scripts.contains(&ext))
+        || super::frontmatter::of(&sample.text).is_some_and(|(header, _)| {
+            header
+                .lines()
+                .any(|line| line.trim_start().starts_with("hooks:"))
+        })
+}
+
 /// That `later` files wait for a judge, where any do.
 fn waiting(place: &Path, later: usize) -> Option<Finding> {
     let why = format!("{later} files not judged yet: run `envai scan --judge`");
@@ -316,7 +338,7 @@ fn asked<'a>(
                         continue;
                     };
                     let (verdicts, was_late) = judge::judged(judge, batch, limit);
-                    late.fetch_or(was_late, Ordering::Relaxed);
+                    late.fetch_or(was_late && limit == CALL, Ordering::Relaxed);
                     let mut said = said.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     said.extend(batch.iter().zip(verdicts));
                 }
@@ -353,7 +375,11 @@ fn cleared(
     let Some(limit) = left(deadline) else {
         anyhow::bail!("no time left to test the judge")
     };
-    let passed = canary::passes(judge, limit)?;
+    let passed = canary::passes(judge, limit).inspect_err(|error| {
+        if limit == CALL || !judge::is_late(error) {
+            let _ = memo::failed(config_dir, &id, &format!("{error:#}"), SystemTime::now());
+        }
+    })?;
     memo::tested(config_dir, &id, &version, passed)?;
     Ok(passed)
 }
@@ -425,6 +451,26 @@ pub struct Kept {
 
 /// What is kept of `files`, those trusted left out.
 pub fn kept(files: &[PathBuf], trusted: &Trusted, config_dir: &Path) -> Kept {
+    counted(files, trusted, config_dir, None).0
+}
+
+/// Count missed files after an automatic launch, distinguishing the initial backlog.
+pub fn missed(files: &[PathBuf], trusted: &Trusted, config_dir: &Path) -> (usize, usize) {
+    let mut seen = Seen::load(config_dir);
+    let (kept, new) = counted(files, trusted, config_dir, Some(&mut seen));
+    if !seen.begun() {
+        let _ = seen.save(config_dir);
+    }
+    (kept.unjudged, new)
+}
+
+fn counted(
+    files: &[PathBuf],
+    trusted: &Trusted,
+    config_dir: &Path,
+    mut seen: Option<&mut Seen>,
+) -> (Kept, usize) {
+    let mut new = 0;
     let verdicts = Verdicts::load(config_dir);
     let hashes = Hashes::load(config_dir);
     let mut kept = Kept::default();
@@ -438,17 +484,20 @@ pub fn kept(files: &[PathBuf], trusted: &Trusted, config_dir: &Path) -> Kept {
         let said = verdicts.all_of(&sha256);
         if said.is_empty() {
             kept.unjudged += 1;
+            if seen.as_mut().is_some_and(|s| s.is_new(file, &sha256)) {
+                new += 1;
+            }
         }
         let found = said
             .into_iter()
             .filter_map(|verdict| finding(file, &sha256, verdict));
         kept.found.extend(found);
     }
-    kept
+    (kept, new)
 }
 
 /// `pending` with only the files new or changed since a start found them
-/// unjudged, noted for the next; how many were left out. What of `files`
+/// unjudged in the initial backlog; how many were left out. What of `files`
 /// is not pending no longer waits.
 fn only_new(pending: &mut Vec<Sample>, files: &[PathBuf], config_dir: &Path) -> usize {
     let mut seen = Seen::load(config_dir);

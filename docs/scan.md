@@ -78,6 +78,10 @@ Each thing found is a **danger** or a **caution**.
   or read through (an archive, compiled code, a file over 1 MB), or more
   files than envai reads.
 
+| Import rule | Severity | What it means |
+| --- | --- | --- |
+| `secret-import` | Danger | An `@` import resolves outside both project and profile, or names a sensitive path such as SSH or cloud credentials, a keychain, a browser profile or an `.env` file. The finding names the importing file. The judge never receives the target’s contents. |
+
 ## Trusting a file
 
 When you have looked at a file and it is what you want, trust it as it is:
@@ -107,13 +111,15 @@ envai config scan-judge off
 | Setting | What it means |
 | --- | --- |
 | `off` | no second opinion |
-| `auto` | the default: the agent that starts, if it is installed and signed in, else the first other one that is: Claude, Codex, Antigravity; where none is, the rules alone, quietly |
+| `auto` | the default: the agent that starts, if it is installed and signed in, else the first other one that is: Claude, Codex, Antigravity; where none is, the rules alone |
 | `claude`, `codex`, `antigravity` | that agent's own small model, through its own login |
 | `local` | a model served on this computer (Ollama, LM Studio, llama.cpp); the files never leave it |
 
 `scan-judge-model` names another model than the agent's own small one, and
 `scan-judge-url` where a local model answers (by default
 `http://127.0.0.1:11434/v1`; only an address on this computer is taken).
+Turning the judge off or setting its URL or model requires a person at
+the terminal. Reading settings and turning the judge on need no terminal.
 See [the settings](settings.md#the-scan).
 
 - **Told once.** The first time the default judge asks anything, a person at
@@ -129,19 +135,21 @@ See [the settings](settings.md#the-scan).
   (it is off, could not be had, had no time, or the file is its own), what is
   said ends with `checked by rules only: N files the judge did not see`: in
   `envai scan`, at a start that found something, in the watch's log and so in
-  the dashboard's last run. A clean start says nothing.
+  the dashboard's last run. Even on `auto`, a start with no findings prints this count in one line
+  if new or changed files went unjudged. An unchanged backlog stays quiet on `auto`.
 - **A judge that fails is left for an hour.** A judge that cannot be tested
   or does not answer in time is not asked again for an hour (kept in
-  `judges.json`); a caution says so.
+  `judges.json`); a caution says so. When envai shortens a call or the canary test to fit
+  its own remaining time, a timeout leaves the judge available for the watch.
 - **Each file is judged once for its bytes.** The answer is kept, so the next
   start asks nothing about a file that did not change.
-- **Cost and time.** Before a start envai judges only files new or changed
-  since a start last found them unjudged: at most 3, for at most 30 seconds.
-  The rest, and the backlog (every file there before the first start that
-  had a judge), wait for the watch and for `envai scan --judge`; with a judge
-  a person set, a caution says how many wait. Which files a start found
-  unjudged is kept in `~/.config/envai/scan/seen.json` until each is judged,
-  trusted or gone. `envai scan --judge` judges
+- **Cost and time.** A start spends up to 30 seconds on at most 3 new or
+  changed files. Hooks, scripts, MCP commands and files with hooks in their
+  headers come before prose. For MCP configs the judge sees only the server
+  commands and arguments. Files over budget stay eligible for the next
+  start, the watch and `envai scan --judge`. The initial backlog in
+  `~/.config/envai/scan/seen.json` waits for the watch or a full scan
+  unless its bytes change. `envai scan --judge` judges
   every file not judged yet, 4 at a time. A first full run over a large Claude
   profile (about 800 files) took about 4 minutes; Codex and Antigravity about
   20 seconds each. Each question uses the agent's own login and counts toward
@@ -299,7 +307,7 @@ How the scan meets the
 | Commands | `src/commands/` | `scan.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 
-**The rules.** 30 rules. 25 read a file's text, each one row of a table: 14
+**The rules.** 31 rules. The import rule is `secret-import`. 25 read a file's text, each one row of a table: 14
 dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`, `decode-run`,
 `reverse-shell`, `exfiltration`, `persistence`, `poison-instructions`,
 `destroy`, `injection`, `fake-system`, `conceal`, `hidden-text`,
@@ -344,9 +352,8 @@ the network).
 rules over them; a file's hash is kept beside its size and times, so an
 unchanged file is not hashed again. The judge asks only about files it has
 not judged in their present bytes, and at a start only those new or changed
-since a start last found them: at most 3, for at most 30 seconds; the watch
-and `envai scan --judge` judge the rest. `seen.json` holds only the files
-waiting for a judge. The tamper check is one small JSON read and one file
+since the initial backlog, at most 3 for at most 30 seconds. The next start,
+the watch and `envai scan --judge` can pick up deferred files. The tamper check is one small JSON read and one file
 stat. The watch's plan took 27 seconds the first time on a large Mac and half a second
 once its answers were kept. A run judges for at most 10 minutes. The log is
 kept under 256 KB. The dashboard looks at the quarantine every 3 seconds (one
@@ -371,8 +378,8 @@ you ask to put one back.
   to replace the link with a file, the refresh would be lost to that run only.
 - The folders below the start are listed through git: outside a repository,
   and past 300 files, they are not read before the agent goes into them.
-- The watch does not read a project's own folders, so a project's backlog is
-  judged only by `envai scan --judge` there.
+- The watch does not read a project's own folders, so a project's initial
+  backlog is judged only by `envai scan --judge` there.
 - An agent that can write envai's own folder can mark a file as seen, so a
   start leaves it to the watch; as with the trust store.
 - An instruction the agent fetches from the network as it works, or a
