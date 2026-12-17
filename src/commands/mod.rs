@@ -227,12 +227,20 @@ enum Verb {
         trust: Vec<PathBuf>,
         /// Asked by the shell before it starts an agent envai uses no profile
         /// for: fails, and the agent is not started, on a danger or an error
-        #[arg(long, hide = true, conflicts_with_all = ["profile", "trust", "judge"])]
+        #[arg(long, hide = true, conflicts_with_all = ["profile", "trust", "judge", "trusted", "judge_preview"])]
         guard: bool,
         /// Ask a small model for a second opinion on every file not judged yet
         /// (set the judge with envai config scan-judge; auto where it is off)
         #[arg(long, conflicts_with = "trust")]
         judge: bool,
+        /// List the files trusted, when each was, and whether each is still
+        /// as it was trusted
+        #[arg(long, conflicts_with_all = ["agent", "profile", "trust", "judge", "judge_preview"])]
+        trusted: bool,
+        /// Show what a judge would be sent of a file the agent reads here,
+        /// and ask none
+        #[arg(long, value_name = "FILE", conflicts_with_all = ["trust", "judge"])]
+        judge_preview: Option<PathBuf>,
         /// With --guard: what the agent is started with, read for the
         /// folders and files it names
         #[arg(last = true, hide = true)]
@@ -436,6 +444,13 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             args,
             ..
         }) => scan::guard_unmanaged(&app, agent.unwrap_or(AgentKind::Claude), &args),
+        Some(Verb::Scan { trusted: true, .. }) => scan::list_trusted(&app),
+        Some(Verb::Scan {
+            agent,
+            profile,
+            judge_preview: Some(file),
+            ..
+        }) => scan::judge_preview(&app, agent, profile.as_deref(), &file),
         Some(Verb::Scan {
             agent,
             profile,

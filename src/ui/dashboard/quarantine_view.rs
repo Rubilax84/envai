@@ -56,6 +56,8 @@ impl Around<'_> {
                 lines.push(Line::raw(""));
                 lines.push(Line::raw("Found in it:").bold());
                 lines.extend(findings(&selected.manifest.findings, self.home));
+                let from = said::provenance(&selected.manifest, self.home);
+                lines.extend(from.map(|from| Line::raw(format!("It was {from}")).fg(label())));
             }
         }
         let title = Line::from(" Quarantine ").bold();
@@ -68,12 +70,6 @@ impl Around<'_> {
     /// When, where it was, whose it was, and why.
     fn row(&self, item: &Item, selected: bool) -> Line<'static> {
         let manifest = &item.manifest;
-        let mut rules: Vec<&str> = Vec::new();
-        for noted in &manifest.findings {
-            if !rules.contains(&noted.rule.as_str()) {
-                rules.push(&noted.rule);
-            }
-        }
         let mark = if selected { "› " } else { "  " };
         let mut spans = vec![
             mark.fg(straw()).bold(),
@@ -81,10 +77,10 @@ impl Around<'_> {
             "  ".into(),
             path(&manifest.original, self.home).into(),
         ];
-        if let Some(whose) = self.whose(&manifest.original) {
+        if let Some(whose) = self.whose(manifest.profile.as_deref(), &manifest.original) {
             spans.extend(["  ".into(), whose.fg(label())]);
         }
-        spans.extend(["  ".into(), escaped(&rules.join(", ")).fg(clay())]);
+        spans.extend(["  ".into(), escaped(&said::rules(manifest)).fg(clay())]);
         let line = Line::from(spans);
         match selected {
             true => line.bold(),
@@ -92,12 +88,16 @@ impl Around<'_> {
         }
     }
 
-    /// The profile it was in and its agent, where a profile holds it.
-    fn whose(&self, original: &Path) -> Option<String> {
-        let profile = self
-            .profiles
-            .iter()
-            .find(|p| original.starts_with(&p.home))?;
+    /// The profile it was read in and its agent: the one its note names,
+    /// else (an older envai's note, or a profile envai does not keep) the
+    /// one that holds it.
+    fn whose(&self, read_in: Option<&Path>, original: &Path) -> Option<String> {
+        let profiles = self.profiles.iter();
+        let named = read_in.and_then(|read_in| profiles.clone().find(|p| p.home == read_in));
+        let profile = named.or_else(|| {
+            let mut profiles = profiles;
+            profiles.find(|p| original.starts_with(&p.home))
+        })?;
         Some(format!(
             "{} · {}",
             profile.name,

@@ -6,6 +6,7 @@
 use std::ffi::OsString;
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 
@@ -21,6 +22,10 @@ use crate::core::scan::settings::{Choice, Key, Settings};
 use crate::core::scan::told::{self, Noting};
 use crate::core::scan::{self, Bases, Finding, Report, Trusted};
 use crate::ui::scan as said;
+
+mod views;
+
+pub use views::{judge_preview, list_trusted};
 
 /// Stops before `agent` starts in `cwd` with `profile` and `args` while
 /// what it would read holds a danger nobody trusted; tells of what only
@@ -89,12 +94,9 @@ pub fn run(
     if !trust.is_empty() {
         return trust_files(app, trust);
     }
-    let agent = match (agent, name) {
-        (Some(agent), _) => agent,
-        (None, Some(name)) => app.profiles()?.named(name)?.agent,
-        (None, None) => AgentKind::Claude,
-    };
+    let agent = agent_of(app, agent, name)?;
     let profile = profile_of(app, agent, name)?;
+    let started = Instant::now();
     let mut report = untrusted(app, agent, &profile, &app.cwd, &[]);
     let config_dir = &app.paths.config_dir;
     if judge {
@@ -116,10 +118,20 @@ pub fn run(
         "{}",
         said::listing(&report, title, app.home(), kept.unjudged)
     );
+    println!("{}", said::coverage(&report, started.elapsed()));
     match report.dangers().count() {
         0 => Ok(()),
         dangers => bail!(said::still(dangers)),
     }
+}
+
+/// The agent asked for, else the named profile's, else Claude.
+fn agent_of(app: &App, agent: Option<AgentKind>, name: Option<&str>) -> Result<AgentKind> {
+    Ok(match (agent, name) {
+        (Some(agent), _) => agent,
+        (None, Some(name)) => app.profiles()?.named(name)?.agent,
+        (None, None) => AgentKind::Claude,
+    })
 }
 
 /// The profile named, or the one used here; where envai uses none, the one

@@ -153,6 +153,9 @@ opened (`not-a-file`).
 
 `envai scan` shows the same list for the folder you are in, without starting
 anything: `envai scan codex`, or `--profile work` for another profile.
+It ends with how many files it read, how many it could not read, and how
+long it took, in one dim line: `1234 files read, 3 not readable, 180 ms`. How
+many the judge has not seen yet is the `checked by rules only` line below.
 
 ## Danger and caution
 
@@ -227,6 +230,12 @@ path and the exact bytes it has now: change one byte and it is read again.
 Only a person at a terminal can trust a file. An agent that runs `envai scan
 --trust` is refused.
 
+`envai scan --trusted` lists the trusted files, when each was trusted, and
+whether its bytes are still the ones trusted (`as it is now`, `changed since,
+so no longer trusted`, or `not there`). It needs no terminal and changes
+nothing. The time is kept in `~/.config/envai/scan/trusted-times.json`, beside
+the trust store; a file trusted before the time was kept says `date unknown`.
+
 ## The judge
 
 The rules catch the known shapes of harm. A small model reads the files too,
@@ -270,7 +279,19 @@ See [the settings](settings.md#the-scan).
   `judges.json`); a caution says so. When envai shortens a call or the canary test to fit
   its own remaining time, a timeout leaves the judge available for the watch.
 - **Each file is judged once for its bytes.** The answer is kept, so the next
-  start asks nothing about a file that did not change.
+  start asks nothing about a file that did not change. It is kept under the
+  version of the judging too, a fingerprint of the judge's instructions, its
+  question and the canary's texts, taken when envai is built: a release that
+  changes any of them asks again, and its first save drops the answers of
+  other versions, so `verdicts.json` does not grow with releases.
+- **What a judge is sent.** `envai scan --judge-preview <file>` shows the very
+  text a judge would get for a file the agent reads here, each piece of a
+  long file as its own question, after the judge's instructions (not shown),
+  with the fence that cannot be guessed shown as `FENCE`. Secrets are masked
+  in what is shown, and an MCP config shows only its servers, as the judge
+  sees it. It asks no judge, needs no terminal, and keeps no answer; a file the
+  agent does not read, a trusted one, one over 1 MB or one that cannot be read
+  says why nothing is sent.
 - **Cost and time.** A start spends up to 30 seconds on at most 3 new or
   changed files. Hooks, scripts, MCP commands and files with hooks in their
   headers come before prose. For MCP configs the judge sees only the servers,
@@ -359,12 +380,23 @@ the existing scan, including project servers in `.claude.json`. The watch
 does not search project folders for additional settings.
 
 **The quarantine** is `~/.config/envai/scan/quarantine`, one folder for each
-thing moved, with a note of where it was, when, what was found, and the
-SHA-256 of each of its files. Things are moved by renaming them; nothing is
+thing moved, with a note of where it was, when, what was found (each with
+its rule), the profile it was read in, the version of envai that moved it,
+and the SHA-256 of each of its files. A note an older envai wrote has no
+profile or version and still reads. `envai watch` lists each with its rules
+and `(read in ~/.claude by envai 0.26.0)`.
+
+**Shared folders.** Where several profiles read one folder or file, by one
+name or through a link (a profile's `skills` linked to another's), a run
+reads it once, in the profile that names it without a link where one does,
+so what it holds can be moved; the findings and moves are the ones reading it
+for each would give. Things are moved by renaming them; nothing is
 copied. What cannot be renamed there (it lies on another disk, say) stays
 where it is, and is told of.
 
-**Notifications.** Every run writes one line to its log. A run that moved or
+**Notifications.** Every run writes one line to its log: what it moved, told
+of, could not move and cautioned, and how long it took (`took 2.4 s`). Its last
+line is the last run `envai watch` and the dashboard show, with its time. A run that moved or
 found something also shows one notice (a macOS notification, `notify-send` on
 Linux); a run that finds nothing shows none.
 
@@ -397,7 +429,9 @@ list “Left in place last run” separately. Each run replaces that list in
 moved items can be selected, restored or deleted.
 
 Each selectable row shows one thing moved: when,
-where it was, whose profile, and the rules. The selected one's findings are
+where it was, whose profile (the one its note names, else the one that holds
+it), and the rules; the selected one's details end with the profile it was
+read in and the envai that moved it. The selected one's findings are
 listed under it.
 
 | Key | What it does |
@@ -447,10 +481,11 @@ How the scan meets the
 | Part | Where | What it does |
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), trust, store |
-| The judge | `src/core/scan/` | choose, judge (pieces), opinion, cli, local, canary, memo |
+| The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, reveal |
-| Commands | `src/commands/` | `scan.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
-| What is said | `src/ui/` | `scan.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
+| Commands | `src/commands/` | `scan.rs` (`scan/views.rs`: `--trusted`, `--judge-preview`), `watch.rs`, and `quarantine.rs` for the dashboard |
+| What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
+| Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
 
 **The rules.** 44 rules. 29 read a file's text, each one or two rows of a
 table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run`,
@@ -566,6 +601,12 @@ you ask to put one back.
   backlog is judged only by `envai scan --judge` there.
 - An agent that can write envai's own folder can mark a file as seen, so a
   start leaves it to the watch; as with the trust store.
+- The watch reads a shared folder once, but a single entry a profile links
+  to another place (a skill of envai's base linked into each profile) is
+  still read once in each profile that has it, and its danger is told of,
+  not moved, through the link.
+- `envai scan` says only its total time; how long each stage took is not
+  shown (there is no verbose flag).
 - An instruction the agent fetches from the network as it works, or a
   package it installs, is read by neither the rules nor the judge.
 - A project's own folders are read when an agent starts there through envai,

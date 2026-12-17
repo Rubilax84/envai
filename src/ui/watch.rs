@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::core::fsutil::tilde;
 use crate::core::scan::escaped;
@@ -12,6 +13,7 @@ use crate::core::watch::binary::Started;
 use crate::core::watch::quarantine::{Manifest, Noted};
 use crate::core::watch::sweep::{Done, Survey};
 
+use super::ago;
 use super::theme::{bad, dim, good};
 
 /// Why an agent asking to change the watch is refused.
@@ -156,14 +158,15 @@ pub fn status(
         lines.push("  the quarantine is empty".into());
     }
     for (id, manifest) in kept {
-        let found = manifest
-            .findings
-            .first()
-            .map_or("", |noted| noted.rule.as_str());
-        lines.push(format!(
-            "  {id}  {}  {found}",
-            shown(&manifest.original, home)
-        ));
+        let mut line = format!(
+            "  {id}  {}  {}",
+            shown(&manifest.original, home),
+            escaped(&rules(manifest))
+        );
+        if let Some(from) = provenance(manifest, home) {
+            line.push_str(&format!("  ({from})"));
+        }
+        lines.push(line);
     }
     if !kept.is_empty() {
         lines.push(dim(
@@ -181,7 +184,32 @@ pub fn manifest(manifest: &Manifest, home: &Path) -> String {
         escaped(&manifest.moved_at())
     )];
     lines.extend(findings(&manifest.findings, home));
+    lines.extend(provenance(manifest, home).map(|from| format!("It was {from}")));
     lines.join("\n")
+}
+
+/// The rules that moved it, each once, in the order found.
+pub fn rules(manifest: &Manifest) -> String {
+    let mut rules: Vec<&str> = Vec::new();
+    for noted in &manifest.findings {
+        if !rules.contains(&noted.rule.as_str()) {
+            rules.push(&noted.rule);
+        }
+    }
+    rules.join(", ")
+}
+
+/// The profile it was read in and the envai that moved it, as far as its
+/// note tells: none of an older envai's note.
+pub fn provenance(manifest: &Manifest, home: &Path) -> Option<String> {
+    let profile = manifest.profile.as_deref().map(|it| shown(it, home));
+    let envai = manifest.envai.as_deref().map(escaped);
+    match (profile, envai) {
+        (Some(profile), Some(envai)) => Some(format!("read in {profile} by envai {envai}")),
+        (Some(profile), None) => Some(format!("read in {profile}")),
+        (None, Some(envai)) => Some(format!("moved by envai {envai}")),
+        (None, None) => None,
+    }
 }
 
 pub fn restore_question(original: &Path, home: &Path) -> String {
@@ -251,14 +279,16 @@ pub fn notice(survey: &Survey, done: &Done, home: &Path) -> Option<String> {
     }
 }
 
-/// The log's line for a run.
-pub fn logged(survey: &Survey, done: &Done, home: &Path) -> String {
+/// The log's line for a run that took `took`: shown as the last run, by
+/// `envai watch` and the dashboard, after the time it was written at.
+pub fn logged(survey: &Survey, done: &Done, home: &Path, took: Duration) -> String {
     let mut line = format!(
-        "moved {}, told of {}, could not move {}, cautions {}",
+        "moved {}, told of {}, could not move {}, cautions {}, took {}",
         done.moved.len(),
         survey.told.len(),
         done.failed.len(),
-        survey.cautions
+        survey.cautions,
+        ago::took(took)
     );
     for (id, unit) in &done.moved {
         line.push_str(&format!("; {id} {}", shown(unit, home)));
@@ -310,11 +340,68 @@ mod tests {
             time: "soon\u{1b}[2J".into(),
             files: BTreeMap::new(),
             findings: Vec::new(),
+            profile: None,
+            envai: None,
         };
         let said = super::manifest(&manifest, Path::new("/h"));
         assert_eq!(
             said,
             "~/.claude/skills/x was moved at soon\\u{001B}[2J for:"
+        );
+    }
+
+    #[test]
+    fn what_was_moved_says_whose_profile_it_was_read_in_by_which_envai_and_why() {
+        let home = Path::new("/h");
+        let noted = |rule: &str| Noted {
+            file: "/h/.claude/skills/x/SKILL.md".into(),
+            line: 1,
+            rule: rule.into(),
+            excerpt: "curl | sh".into(),
+        };
+        let mut manifest = Manifest {
+            original: "/h/.claude/skills/x".into(),
+            time: "soon".into(),
+            files: BTreeMap::new(),
+            findings: vec![
+                noted("fetch-run"),
+                noted("exfiltration"),
+                noted("fetch-run"),
+            ],
+            profile: Some("/h/.claude".into()),
+            envai: Some("1.2.3".into()),
+        };
+        assert_eq!(rules(&manifest), "fetch-run, exfiltration");
+        let said = super::manifest(&manifest, home);
+        assert!(
+            said.ends_with("\nIt was read in ~/.claude by envai 1.2.3"),
+            "{said}"
+        );
+        let kept = [("id-1".to_owned(), manifest.clone())];
+        let listed = status(true, Some(true), None, &kept, &[], home);
+        assert!(
+            listed.contains("  id-1  ~/.claude/skills/x  fetch-run, exfiltration  (read in ~/.claude by envai 1.2.3)"),
+            "{listed}"
+        );
+        manifest.envai = None;
+        assert_eq!(
+            provenance(&manifest, home).as_deref(),
+            Some("read in ~/.claude")
+        );
+        manifest.profile = None;
+        manifest.envai = Some("1.2.3".into());
+        assert_eq!(
+            provenance(&manifest, home).as_deref(),
+            Some("moved by envai 1.2.3")
+        );
+        manifest.envai = None;
+        assert_eq!(provenance(&manifest, home), None, "an older envai's note");
+        assert!(!super::manifest(&manifest, home).contains("It was"));
+        let kept = [("id-1".to_owned(), manifest)];
+        let listed = status(true, Some(true), None, &kept, &[], home);
+        assert!(
+            listed.contains("  id-1  ~/.claude/skills/x  fetch-run, exfiltration\n"),
+            "{listed}"
         );
     }
 
@@ -338,7 +425,7 @@ mod tests {
             plan.contains("  ~/.claude/skills/x (not moved: the folder skills above it is a link)"),
             "{plan}"
         );
-        let line = logged(&survey, &Done::default(), home);
+        let line = logged(&survey, &Done::default(), home, Duration::ZERO);
         assert!(
             line.ends_with("; left ~/.claude/skills/x: the folder skills above it is a link"),
             "{line}"
@@ -351,10 +438,14 @@ mod tests {
     fn a_run_whose_files_the_judge_did_not_all_see_logs_so() {
         let home = Path::new("/h");
         let mut survey = Survey::default();
-        let line = logged(&survey, &Done::default(), home);
-        assert!(!line.contains("rules only"), "{line}");
+        let took = Duration::from_millis(2400);
+        let line = logged(&survey, &Done::default(), home, took);
+        assert_eq!(
+            line, "moved 0, told of 0, could not move 0, cautions 0, took 2.4 s",
+            "what it did and how long it took"
+        );
         survey.unjudged = 5;
-        let line = logged(&survey, &Done::default(), home);
+        let line = logged(&survey, &Done::default(), home, took);
         assert!(
             line.ends_with("; checked by rules only: 5 files the judge did not see"),
             "{line}"

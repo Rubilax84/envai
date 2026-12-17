@@ -3,7 +3,7 @@
 //! and, where a judge is set, judged; then unreferenced units with rule dangers moved away.
 //! The survey moves nothing, so it is also what a person is shown first.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
@@ -27,22 +27,60 @@ pub type Judges<'a> = &'a dyn Fn(&Watched) -> Option<Result<Box<dyn Model>, Stri
 /// Who judges what a judge would load as its own, asked for only then.
 pub type StandIn<'a> = &'a dyn Fn() -> Option<Box<dyn Model>>;
 
-/// What each profile's agent reads by itself, each place once.
+/// What each profile's agent reads by itself, each place once: a folder
+/// or file several profiles name, by one name or through a link, is read
+/// in one of them only, so a run reads the union of the places and no
+/// more. Of the names, one that is no link is taken where there is one:
+/// what it holds can be moved by it, never through a link.
 pub fn places(watched: &[Watched], home: &Path) -> Vec<(Watched, Vec<Place>)> {
-    let mut seen = HashSet::new();
-    let mut found = Vec::new();
-    for each in watched {
-        let all = each
-            .agent
-            .instructions()
-            .instructions(&each.profile, home, home);
-        let fresh: Vec<Place> = all
-            .into_iter()
-            .filter(|place| seen.insert(place.clone()))
-            .collect();
-        found.push((each.clone(), fresh));
+    let all: Vec<Vec<(PathBuf, bool, Place)>> = watched
+        .iter()
+        .map(|each| {
+            let places = each
+                .agent
+                .instructions()
+                .instructions(&each.profile, home, home);
+            places.into_iter().map(real).collect()
+        })
+        .collect();
+    // Who reads each real place: the first plain name, else the first.
+    let mut readers: HashMap<&Path, (usize, usize, bool)> = HashMap::new();
+    for (profile, places) in all.iter().enumerate() {
+        for (at, (key, plain, _)) in places.iter().enumerate() {
+            let reader = readers.entry(key).or_insert((profile, at, *plain));
+            if *plain && !reader.2 {
+                *reader = (profile, at, true);
+            }
+        }
     }
-    found
+    let read = |profile: usize, at: usize, key: &Path| {
+        readers
+            .get(key)
+            .is_some_and(|reader| (reader.0, reader.1) == (profile, at))
+    };
+    let each = watched.iter().zip(all.iter()).enumerate();
+    each.map(|(profile, (watched, places))| {
+        let mine = places.iter().enumerate();
+        let mine = mine.filter(|(at, (key, ..))| read(profile, *at, key));
+        let mine = mine.map(|(_, (_, _, place))| place.clone());
+        (watched.clone(), mine.collect())
+    })
+    .collect()
+}
+
+/// `place` by its real path, and whether that is its name (no link on the
+/// way); one not there by its name.
+fn real(place: Place) -> (PathBuf, bool, Place) {
+    let named = match &place {
+        Place::File(path) | Place::Tree(path) => path,
+    };
+    match named.canonicalize() {
+        Ok(real) => {
+            let plain = &real == named;
+            (real, plain, place)
+        }
+        Err(_) => (named.clone(), true, place),
+    }
 }
 
 /// The places there are, to start a run when one changes.
@@ -56,12 +94,13 @@ pub fn watch_paths(watched: &[Watched], home: &Path) -> Vec<PathBuf> {
     paths.filter(|path| path.exists()).collect()
 }
 
-/// A unit to move: what was found in it, and the folder it must stay
-/// inside when it is moved.
+/// A unit to move: what was found in it, the folder it must stay inside
+/// when it is moved, and the profile it was read in.
 #[derive(Debug, Default)]
 pub struct Moving {
     pub found: Vec<Noted>,
     pub within: PathBuf,
+    pub profile: PathBuf,
 }
 
 /// What a run would do.
@@ -147,6 +186,7 @@ pub fn survey(
                 Unit::Move { unit, within } => {
                     let moving = survey.moves.entry(unit).or_default();
                     moving.within = within;
+                    moving.profile.clone_from(&each.profile);
                     moving.found.push(noted);
                 }
                 Unit::Tell(file) => survey.told.entry(file).or_default().push(noted),
@@ -246,7 +286,7 @@ pub fn apply(config_dir: &Path, survey: &Survey, now: SystemTime) -> Done {
             done.failed.push((unit.clone(), why));
             continue;
         }
-        match quarantine::put(config_dir, unit, &moving.found, now) {
+        match quarantine::put(config_dir, unit, &moving.found, &moving.profile, now) {
             Ok(id) => done.moved.push((id, unit.clone())),
             Err(error) => done.failed.push((unit.clone(), format!("{error:#}"))),
         }

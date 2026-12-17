@@ -48,12 +48,39 @@ pub fn short(then: SystemTime, now: SystemTime) -> String {
     }
 }
 
+/// How long a piece of work took: `180 ms`, `2.4 s`, `4 min 5 s`. Plain
+/// spaces, as it goes in a log line too.
+pub fn took(took: Duration) -> String {
+    let millis = took.as_millis();
+    match took.as_secs() {
+        0 => format!("{millis} ms"),
+        secs if secs < MINUTE => format!("{:.1} s", took.as_secs_f64()),
+        secs => match secs % MINUTE {
+            0 => format!("{} min", secs / MINUTE),
+            rest => format!("{} min {rest} s", secs / MINUTE),
+        },
+    }
+}
+
 /// A table's column holds two figures of days; past them it says so.
 const OLDEST_DAYS: u64 = 100;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn how_long_work_took_is_said_in_its_own_unit() {
+        let ms = Duration::from_millis;
+        assert_eq!(took(ms(0)), "0 ms");
+        assert_eq!(took(ms(180)), "180 ms");
+        assert_eq!(took(ms(999)), "999 ms");
+        assert_eq!(took(ms(1000)), "1.0 s");
+        assert_eq!(took(ms(2449)), "2.4 s");
+        assert_eq!(took(ms(59_900)), "59.9 s");
+        assert_eq!(took(Duration::from_secs(60)), "1 min");
+        assert_eq!(took(Duration::from_secs(245)), "4 min 5 s");
+    }
 
     #[test]
     fn a_table_gets_one_amount_in_the_biggest_unit() {

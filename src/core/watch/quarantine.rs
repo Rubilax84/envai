@@ -53,6 +53,9 @@ impl From<&Finding> for Noted {
     }
 }
 
+/// The note kept with what was moved: where it was, when, its files,
+/// what was found in it (each with its rule), and whose profile it was
+/// found in by which envai. A note an older envai wrote has neither.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Manifest {
     pub original: PathBuf,
@@ -60,6 +63,12 @@ pub struct Manifest {
     /// Each file's SHA-256, by its path in what was moved ("" for a file).
     pub files: BTreeMap<String, String>,
     pub findings: Vec<Noted>,
+    /// The profile the watch read it in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<PathBuf>,
+    /// The version of the envai that moved it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub envai: Option<String>,
 }
 
 impl Manifest {
@@ -75,10 +84,17 @@ fn root(config_dir: &Path) -> PathBuf {
     store::file(config_dir, DIR)
 }
 
-/// `unit` moved into the quarantine for `findings`; its id. Its note is
-/// written first, so nothing is ever there without one; nothing is moved,
-/// and no note is left, where it cannot be renamed there.
-pub fn put(config_dir: &Path, unit: &Path, findings: &[Noted], now: SystemTime) -> Result<String> {
+/// `unit`, found in `profile`, moved into the quarantine for `findings`;
+/// its id. Its note is written first, so nothing is ever there without
+/// one; nothing is moved, and no note is left, where it cannot be renamed
+/// there.
+pub fn put(
+    config_dir: &Path,
+    unit: &Path,
+    findings: &[Noted],
+    profile: &Path,
+    now: SystemTime,
+) -> Result<String> {
     let id = new_id(config_dir, unit, now);
     let dir = root(config_dir).join(&id);
     private_dir(&dir)?;
@@ -87,6 +103,8 @@ pub fn put(config_dir: &Path, unit: &Path, findings: &[Noted], now: SystemTime) 
         time: utc::written(now),
         files: hashes(unit),
         findings: findings.to_vec(),
+        profile: Some(profile.into()),
+        envai: Some(env!("CARGO_PKG_VERSION").into()),
     };
     let written = serde_json::to_vec_pretty(&manifest).map_err(anyhow::Error::from);
     let moved = written

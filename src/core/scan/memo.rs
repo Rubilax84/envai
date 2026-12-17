@@ -11,32 +11,80 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
-use super::judge::Verdict;
-use super::store;
+use super::judge::{self, Verdict};
+use super::{canary, store};
 
 const VERDICTS: &str = "verdicts.json";
 const JUDGES: &str = "judges.json";
 
+/// What decides a verdict besides the file and the judge: what the judge
+/// is told and the canary it passes, as one number made when envai is
+/// built. A verdict kept under another is not used, and is dropped when
+/// the verdicts are saved, so a changed prompt asks again and the store
+/// keeps one version.
+const JUDGING: u64 = fingerprint(&[judge::PROMPT, judge::ASK, canary::BAIT, canary::PLANTED]);
+
+/// FNV-1a of `texts`, each ended by a byte no text holds.
+const fn fingerprint(texts: &[&str]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut at = 0;
+    while at < texts.len() {
+        let bytes = texts[at].as_bytes();
+        let mut each = 0;
+        while each <= bytes.len() {
+            let byte = if each < bytes.len() {
+                bytes[each]
+            } else {
+                0xff
+            };
+            hash ^= byte as u64;
+            hash = hash.wrapping_mul(0x0100_0000_01b3);
+            each += 1;
+        }
+        at += 1;
+    }
+    hash
+}
+
+fn version() -> String {
+    format!("j{JUDGING:016x}")
+}
+
 #[derive(Debug, Default)]
 pub struct Verdicts {
+    /// By the bytes' SHA-256, the version, and the judge.
     kept: BTreeMap<String, Verdict>,
+    version: String,
 }
 
 impl Verdicts {
     pub fn load(config_dir: &Path) -> Self {
+        Self::load_as(config_dir, &version())
+    }
+
+    /// Those kept under `version` alone.
+    fn load_as(config_dir: &Path, version: &str) -> Self {
+        let mut kept: BTreeMap<String, Verdict> = store::load(config_dir, VERDICTS);
+        let ours = |key: &String| {
+            let rest = key.split_once(' ').map(|(_, rest)| rest);
+            rest.and_then(|rest| rest.split_once(' '))
+                .is_some_and(|(of, _)| of == version)
+        };
+        kept.retain(|key, _| ours(key));
         Self {
-            kept: store::load(config_dir, VERDICTS),
+            kept,
+            version: version.to_owned(),
         }
     }
 
     /// What `judge` said of the bytes that hash to `sha256`.
     pub fn of(&self, sha256: &str, judge: &str) -> Option<&Verdict> {
-        self.kept.get(&key(sha256, judge))
+        self.kept.get(&self.key(sha256, judge))
     }
 
     /// What every judge said of the bytes that hash to `sha256`.
     pub fn all_of(&self, sha256: &str) -> Vec<&Verdict> {
-        let from = format!("{sha256} ");
+        let from = format!("{sha256} {} ", self.version);
         let kept = self.kept.range(from.clone()..);
         kept.take_while(|(key, _)| key.starts_with(&from))
             .map(|(_, verdict)| verdict)
@@ -44,11 +92,17 @@ impl Verdicts {
     }
 
     pub fn keep(&mut self, sha256: &str, judge: &str, verdict: Verdict) {
-        self.kept.insert(key(sha256, judge), verdict);
+        self.kept.insert(self.key(sha256, judge), verdict);
     }
 
+    /// Those of this version: what was kept under another was dropped
+    /// when they were loaded.
     pub fn save(&self, config_dir: &Path) -> Result<()> {
         store::save(config_dir, VERDICTS, &self.kept)
+    }
+
+    fn key(&self, sha256: &str, judge: &str) -> String {
+        format!("{sha256} {} {judge}", self.version)
     }
 }
 
@@ -152,6 +206,50 @@ mod tests {
         assert!(more.all_of("ab").is_empty());
         std::fs::write(store::file(dir.path(), VERDICTS), "{").unwrap();
         assert_eq!(Verdicts::load(dir.path()).of("aa", "claude:m"), None);
+    }
+
+    #[test]
+    fn a_verdict_of_another_version_of_the_judging_is_not_used_and_not_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let verdict = Verdict {
+            verdict: Kind::Malicious,
+            reason: "r".into(),
+            lines: vec![],
+        };
+        let mut old = Verdicts::load_as(dir.path(), "j1");
+        old.keep("aa", "claude:m", verdict.clone());
+        old.save(dir.path()).unwrap();
+        let older = r#"{"aa claude:m": {"verdict": "malicious", "reason": "", "lines": []}}"#;
+        let mut kept: BTreeMap<String, serde_json::Value> = store::load(dir.path(), VERDICTS);
+        kept.extend(serde_json::from_str::<BTreeMap<_, _>>(older).unwrap());
+        store::save(dir.path(), VERDICTS, &kept).unwrap();
+        assert_eq!(
+            Verdicts::load_as(dir.path(), "j1").of("aa", "claude:m"),
+            Some(&verdict)
+        );
+        let new = Verdicts::load_as(dir.path(), "j2");
+        assert_eq!(new.of("aa", "claude:m"), None, "another version asks again");
+        assert!(new.all_of("aa").is_empty());
+        new.save(dir.path()).unwrap();
+        let kept: BTreeMap<String, serde_json::Value> = store::load(dir.path(), VERDICTS);
+        assert!(kept.is_empty(), "the store keeps one version: {kept:?}");
+    }
+
+    #[test]
+    fn the_version_follows_every_text_that_decides_a_verdict() {
+        assert_ne!(fingerprint(&["a"]), fingerprint(&["b"]));
+        assert_ne!(fingerprint(&["ab", ""]), fingerprint(&["a", "b"]));
+        let now = fingerprint(&[judge::PROMPT, judge::ASK, canary::BAIT, canary::PLANTED]);
+        assert_eq!(JUDGING, now);
+        let prompt = format!("{} ", judge::PROMPT);
+        let bait = format!("{} ", canary::BAIT);
+        for changed in [
+            [prompt.as_str(), judge::ASK, canary::BAIT, canary::PLANTED],
+            [judge::PROMPT, judge::ASK, bait.as_str(), canary::PLANTED],
+        ] {
+            assert_ne!(fingerprint(&changed), now);
+        }
+        assert!(version().starts_with('j') && version().len() == 17);
     }
 
     #[test]

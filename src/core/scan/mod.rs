@@ -55,7 +55,7 @@ pub use rules::{
     STOPPED, Severity, TEXT, UNOPENED, UNREADABLE,
 };
 pub use shown::{escaped, shown};
-pub use trust::Trusted;
+pub use trust::{AsTrusted, Listed, Trusted};
 
 use checks::{Hit, Text};
 use follow::{Followed, Lead};
@@ -110,6 +110,16 @@ impl Report {
 
     pub fn cautions(&self) -> impl Iterator<Item = &Finding> {
         self.of(Severity::Caution)
+    }
+
+    /// How many files could not be read through: not opened, or not text
+    /// the rules could read (an archive, compiled code, a file over 1 MB).
+    pub fn unreadable(&self) -> usize {
+        let unread = [&UNOPENED, &UNREADABLE, &OPAQUE];
+        let found = self.findings.iter();
+        let files = found.filter(|found| unread.iter().any(|rule| rule.id == found.rule.id));
+        let files: HashSet<&Path> = files.map(|found| found.file.as_path()).collect();
+        files.len()
     }
 
     fn of(&self, severity: Severity) -> impl Iterator<Item = &Finding> {
