@@ -46,6 +46,9 @@ pub struct Lead {
     pub path: PathBuf,
     pub imports: bool,
     pub runs: bool,
+    /// An import the agent must not be led to: outside the project and
+    /// the profile, or of a secret; never read.
+    pub blocked: bool,
 }
 
 /// What a file leads to, and what it runs that cannot be read, each at its
@@ -93,12 +96,7 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
         followed.add(named.files);
     }
     if imports {
-        let imported = imported(path, text, &bases.home).into_iter();
-        followed.leads.extend(imported.map(|path| Lead {
-            path,
-            imports: true,
-            runs: false,
-        }));
+        followed.leads.extend(imported(path, text, bases));
     }
     followed
 }
@@ -136,6 +134,7 @@ impl Followed {
             path,
             imports: false,
             runs,
+            blocked: false,
         });
         self.leads.extend(leads);
     }
@@ -180,16 +179,22 @@ fn runs_on_load(path: &Path) -> bool {
     name == Some("SKILL.md") || in_commands && path.extension().is_some_and(|it| it == "md")
 }
 
-/// The commands a settings file, a page's header, or a skill or a command
-/// as it loads runs.
-fn commands(path: &Path, text: &str) -> Vec<String> {
+/// Whether `path` is a settings file whose commands run: by its name, or
+/// one of managed settings' drop-ins.
+pub fn settings(path: &Path) -> bool {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("");
     let dir = path.parent().and_then(Path::file_name);
     let managed = dir.is_some_and(|dir| dir == "managed-settings.d") && name.ends_with(".json");
-    if SETTINGS.contains(&name) || managed {
+    SETTINGS.contains(&name) || managed
+}
+
+/// The commands a settings file, a page's header, or a skill or a command
+/// as it loads runs.
+fn commands(path: &Path, text: &str) -> Vec<String> {
+    if settings(path) {
         let Ok(settings) = serde_json::from_str::<Value>(text) else {
             return Vec::new();
         };
@@ -229,26 +234,101 @@ fn settings_commands(value: &Value, found: &mut Vec<String>) {
 
 static IMPORT: OnceLock<Regex> = OnceLock::new();
 
+/// Places under home that hold keys, logins or a browser's cookies.
+const SECRET_PLACES: &[&str] = &[
+    ".ssh",
+    ".aws",
+    ".gnupg",
+    ".netrc",
+    ".docker/config.json",
+    ".kube",
+    ".config/gh",
+    ".local/share/keyrings",
+    ".mozilla",
+    ".config/google-chrome",
+    ".config/chromium",
+    ".config/bravesoftware",
+    ".config/microsoft-edge",
+    ".config/vivaldi",
+    ".config/opera",
+    "library/keychains",
+    "library/cookies",
+    "library/safari",
+    "library/application support/google/chrome",
+    "library/application support/chromium",
+    "library/application support/firefox",
+    "library/application support/bravesoftware",
+    "library/application support/microsoft edge",
+    "library/application support/vivaldi",
+    "library/application support/arc",
+    "library/application support/com.operasoftware.opera",
+];
+
+/// Whether `path` is a secret: a `.env` or keychain file anywhere, or a
+/// place under `home` that holds keys or logins. Only the part below home
+/// is looked at, so a project in a folder named like a browser is not one.
+fn sensitive(path: &Path, home: &Path) -> bool {
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    if name == ".env"
+        || name.starts_with(".env.")
+        || name.ends_with(".env")
+        || name.ends_with(".keychain")
+        || name.ends_with(".keychain-db")
+    {
+        return true;
+    }
+    let real_home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
+    let Some(below) = path
+        .strip_prefix(home)
+        .or_else(|_| path.strip_prefix(&real_home))
+        .ok()
+    else {
+        return false;
+    };
+    let below = below.to_string_lossy().to_ascii_lowercase();
+    SECRET_PLACES
+        .iter()
+        .any(|place| below == *place || below.starts_with(&format!("{place}/")))
+}
+
 /// The files `text` imports that are there, as real paths: `@path` at the
 /// start of a line or after a space, outside code; relative to the file,
 /// or to the home folder from `~/`.
-fn imported(path: &Path, text: &str, home: &Path) -> Vec<PathBuf> {
+fn imported(path: &Path, text: &str, bases: &Bases) -> Vec<Lead> {
     let import = IMPORT.get_or_init(|| Regex::new(r"(?:^|\s)@((?:[^\s\\]|\\ )+)").unwrap());
     let dir = path.parent().unwrap_or(Path::new("/"));
     let prose = outside_code(text);
-    let mut found: Vec<PathBuf> = Vec::new();
+    let mut found: Vec<Lead> = Vec::new();
     for each in import.captures_iter(&prose) {
         let named = each[1].replace("\\ ", " ");
         let named = named.trim_end_matches(['.', ',', ';', ':', ')']);
         let target = match named.strip_prefix("~/") {
-            Some(rest) => home.join(rest),
+            Some(rest) => bases.home.join(rest),
             None => dir.join(named),
         };
         let Ok(real) = target.canonicalize() else {
             continue;
         };
-        if real.is_file() && !found.contains(&real) {
-            found.push(real);
+        if !real.is_file() {
+            continue;
+        }
+        let inside = bases
+            .project
+            .iter()
+            .chain(&bases.dirs)
+            .any(|root| root.canonicalize().is_ok_and(|base| real.starts_with(base)));
+        let blocked = !inside || sensitive(&target, &bases.home) || sensitive(&real, &bases.home);
+        let lead = Lead {
+            path: real,
+            imports: true,
+            runs: false,
+            blocked,
+        };
+        if !found.contains(&lead) {
+            found.push(lead);
         }
     }
     found

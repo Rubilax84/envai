@@ -611,9 +611,12 @@ fn the_judge_is_auto_until_a_person_turns_it_off() {
     assert_eq!(cli.ok(&["config", "scan-judge"]), "off\n", "the tests' own");
     cli.judge_unset();
     assert_eq!(cli.ok(&["config", "scan-judge"]), "auto\n");
-    cli.ok(&["config", "scan-judge", "off"]);
+    assert!(cli.at_terminal(&["config", "scan-judge", "off"], "").0);
     assert_eq!(cli.ok(&["config", "scan-judge"]), "off\n");
-    cli.ok(&["config", "scan-judge-model", "small"]);
+    assert!(
+        cli.at_terminal(&["config", "scan-judge-model", "small"], "")
+            .0
+    );
     assert_eq!(cli.ok(&["config", "scan-judge"]), "off\n", "off stays");
 }
 
@@ -729,4 +732,57 @@ fn folders_below_that_git_did_not_list_all_of_are_a_caution_and_never_in_the_way
     fs::remove_dir_all(app.join("d300")).unwrap();
     let all = cli.ok(&["scan"]);
     assert!(!all.contains("not-all-listed"), "{all}");
+}
+
+#[test]
+fn weakening_or_redirecting_requires_a_terminal() {
+    let cli = Cli::new();
+    cli.ok(&["config", "scan-judge", "auto"]);
+    for (key, value) in [
+        ("scan-judge", " off "),
+        ("scan-judge-url", "http://localhost:11434/v1"),
+        ("scan-judge-model", "small"),
+    ] {
+        let before = cli.ok(&["config", key]);
+        assert!(
+            cli.fails(&["config", key, value])
+                .contains("person at the terminal")
+        );
+        assert_eq!(cli.ok(&["config", key]), before);
+    }
+    assert!(
+        cli.at_terminal(
+            &["config", "scan-judge-url", "http://localhost:11434/v1"],
+            ""
+        )
+        .0
+    );
+    assert_eq!(
+        cli.ok(&["config", "scan-judge-url"]),
+        "http://localhost:11434/v1\n"
+    );
+}
+
+#[test]
+fn auto_reports_missed_changes_in_one_line() {
+    let cli = Cli::new();
+    cli.judge_unset();
+    cli.write("work/app/CLAUDE.md", CLEAN);
+    assert_eq!(cli.ok(&["run"]), "claude ran\n");
+    cli.write("work/app/CLAUDE.md", "new words");
+    assert_eq!(
+        cli.ok(&["run"]),
+        "claude ran\nenvai: checked by rules only: 1 file the judge did not see\n"
+    );
+    cli.with_codex_judge();
+    cli.judge_unset();
+    for n in 0..4 {
+        cli.write(
+            &format!("work/app/.claude/rules/{n}.md"),
+            &format!("rule {n}"),
+        );
+    }
+    let said = cli.ok(&["run"]);
+    assert_eq!(said.lines().count(), 2, "{said}");
+    assert!(said.contains("checked by rules only"), "{said}");
 }

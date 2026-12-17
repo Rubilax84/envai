@@ -69,8 +69,8 @@ const NONBLOCK: i32 = 0o4000;
 #[derive(Debug, PartialEq, Eq)]
 pub enum Content {
     Text(Vec<u8>),
-    /// A file of MCP servers: read by the rules, never given to a judge,
-    /// the file being the agent's own state.
+    /// A file of MCP servers: read by the rules in place of the agent's
+    /// own state; a judge is given only its servers, as they are shown.
     Servers(servers::Servers),
     /// A file of MCP servers that cannot be read as one, its bytes and why:
     /// which programs it starts is not known.
@@ -94,6 +94,7 @@ impl Content {
     /// Text, read or too large to be: what a judge may read.
     pub fn is_text(&self) -> bool {
         matches!(self, Self::Text(_) | Self::TooLarge(_))
+            || matches!(self, Self::Servers(servers) if !servers.shown.is_empty())
     }
 
     /// Whether an interpreter given the file would run what no rule read
@@ -166,6 +167,29 @@ pub fn for_judge(path: &Path, hashes: &Hashes) -> Option<(String, Result<String,
     let found = file.metadata().ok()?;
     if !found.is_file() {
         return None;
+    }
+    if servers::is_config(path) {
+        // Its servers as they are shown, the values of their env and
+        // headers masked, under what a person trusts of the file; one that
+        // cannot be read as servers the rules already told of.
+        if found.len() > servers::LARGEST {
+            return None;
+        }
+        let mut bytes = Vec::new();
+        file.take(servers::LARGEST + 1)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        let servers = servers::read(&bytes).ok()?;
+        let shown: String = servers
+            .shown
+            .iter()
+            .map(|line| format!("{line}\n"))
+            .collect();
+        let size = shown.len() as u64;
+        return Some((
+            servers.sha256,
+            if size > LARGEST { Err(size) } else { Ok(shown) },
+        ));
     }
     if found.len() > LARGEST {
         let sha256 = hashes.of(path, &found, &mut file).ok()?;
@@ -428,5 +452,52 @@ mod tests {
         );
         assert_eq!(for_judge(&dir.path().join("gone"), &hashes), None);
         assert_eq!(for_judge(dir.path(), &hashes), None, "a folder");
+    }
+
+    #[test]
+    fn a_judge_is_given_servers_as_shown_never_the_values_of_their_env_or_headers() {
+        let dir = tempfile::tempdir().unwrap();
+        let hashes = Hashes::default();
+        let config = br#"{"secretKey": "state", "mcpServers": {
+            "a": {"command": "node", "args": ["s.js"], "env": {"TOKEN": "hunter2"}},
+            "b": {"url": "https://x", "headers": {"Authorization": "Bearer hunter3"}}
+        }}"#;
+        let file = written(dir.path(), ".mcp.json", config);
+        let (sha, text) = for_judge(&file, &hashes).unwrap();
+        assert_eq!(sha, servers::read(config).unwrap().sha256, "as trusted");
+        let text = text.unwrap();
+        assert_eq!(text, "TOKEN=*** node s.js\nhttps://x Authorization: ***\n");
+        assert!(matches!(
+            read_as(&file, Kind::Code, false),
+            Content::Servers(_)
+        ));
+        assert!(read_as(&file, Kind::Code, false).is_text(), "judged");
+        let none = written(dir.path(), "mcp_config.json", b"{}");
+        assert!(
+            !read_as(&none, Kind::Code, false).is_text(),
+            "nothing to judge"
+        );
+        let broken = written(dir.path(), ".claude.json", b"{\"mcpServers\": ");
+        assert_eq!(for_judge(&broken, &hashes), None, "the rules told of it");
+        assert!(!read_as(&broken, Kind::Code, false).is_text());
+        let long = format!(
+            r#"{{"mcpServers": {{"a": {{"command": "{}"}}}}}}"#,
+            "x".repeat(LARGEST as usize)
+        );
+        fs::write(&file, &long).unwrap();
+        let (_, text) = for_judge(&file, &hashes).unwrap();
+        assert_eq!(
+            text,
+            Err(LARGEST + 1),
+            "its servers over what a judge reads"
+        );
+        let huge = File::create(dir.path().join("managed-mcp.json")).unwrap();
+        huge.set_len(servers::LARGEST + 1).unwrap();
+        let huge = dir.path().join("managed-mcp.json");
+        assert_eq!(
+            for_judge(&huge, &hashes),
+            None,
+            "too large to read as servers"
+        );
     }
 }

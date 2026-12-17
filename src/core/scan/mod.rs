@@ -54,6 +54,12 @@ use walk::{Kind, LIMITS, Limits, Taken};
 /// How many times one rule is told of in one file: the file is trusted or
 /// not as a whole.
 const HITS: usize = 5;
+
+static SECRET_IMPORT: Rule = Rule {
+    id: "secret-import",
+    severity: Severity::Danger,
+    why: "imports a sensitive file or a file outside the project and profile",
+};
 /// The most threads the files are read on.
 const THREADS: usize = 8;
 /// How many steps from the places are followed: an import of an import of
@@ -123,6 +129,8 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
     let mut importing: HashSet<PathBuf> = HashSet::new();
     let mut ran = Ran::default();
     let mut places = places.to_vec();
+    let mut blocked = HashSet::new();
+    let mut scripts = HashSet::new();
     for _ in 0..=HOPS {
         let walked = walk::walk(&places, limits);
         let findings = &mut report.findings;
@@ -160,7 +168,16 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
             if let Some((file, sha256)) = each.not_text {
                 ran.not_text.insert(file, sha256);
             }
-            leads.extend(each.leads);
+            for lead in each.leads {
+                if lead.blocked {
+                    blocked.insert(lead.path);
+                    continue;
+                }
+                if !lead.imports {
+                    scripts.insert(lead.path.clone());
+                }
+                leads.push(lead);
+            }
         }
         ran.running.extend(
             leads
@@ -174,6 +191,11 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
         }
     }
     report.findings.extend(ran.unread());
+    report.read.retain(|path| !blocked.contains(path));
+    // A hook can run a file of any name, even one already found as prose.
+    if !scripts.is_empty() {
+        report.read.sort_by_key(|path| !scripts.contains(path));
+    }
     report
 }
 
@@ -299,6 +321,15 @@ fn inspect(
         excerpt: shown(&excerpt),
         sha256: sha256.clone(),
     }));
+    let blocked = followed.leads.iter().filter(|lead| lead.blocked).take(HITS);
+    for lead in blocked {
+        findings.push(whole(
+            path.clone(),
+            &SECRET_IMPORT,
+            &lead.path.to_string_lossy(),
+            sha256.clone(),
+        ));
+    }
     Inspected {
         findings,
         text,

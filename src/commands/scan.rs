@@ -37,19 +37,27 @@ pub fn guard(
     let report = untrusted(app, agent, profile, cwd, args);
     let auto = settings.judge == Choice::Auto;
     let mut report = judged(app, &settings, agent, profile, report, Budget::LAUNCH, auto);
-    if auto {
-        // On by default, a judge that cannot be had or did not get to a
-        // file is no news at each start: the count below says it.
-        report
-            .findings
-            .retain(|found| !opinion::is_unseen(found.rule));
-    }
+    let missed = if auto && report.findings.iter().any(|f| opinion::is_unseen(f.rule)) {
+        report.findings.retain(|f| !opinion::is_unseen(f.rule));
+        let config = &app.paths.config_dir;
+        Some(opinion::missed(
+            &report.read,
+            &Trusted::load(config),
+            config,
+        ))
+    } else {
+        None
+    };
     let title = agent.agent().title();
     if report.findings.is_empty() {
+        if let Some((_, new)) = missed
+            && let Some(why) = said::rules_only(new)
+        {
+            eprintln!("envai: {why}");
+        }
         return Ok(());
     }
-    // Counted only where something is told of: a clean start stays quiet.
-    let unjudged = unjudged(app, &report);
+    let unjudged = missed.map_or_else(|| unjudged(app, &report), |(all, _)| all);
     let dangers: Vec<&Finding> = report.dangers().collect();
     if !dangers.is_empty() {
         bail!(said::stopped(title, &dangers, app.home(), unjudged))
@@ -227,6 +235,9 @@ pub fn configure(app: &App, key: Option<&str>, value: Option<&str>) -> Result<bo
         None => println!("{}", settings.get(key)),
         Some(value) => {
             settings.set(key, value)?;
+            if key != Key::Judge || settings.judge == Choice::Off {
+                a_person("changing this judge setting is for a person at the terminal")?;
+            }
             settings.save(config_dir)?;
             println!("{} = {}", key.name(), settings.get(key));
         }
@@ -250,11 +261,16 @@ fn command(app: &App, agent: AgentKind, profile: &Path) -> String {
 /// Each file as it is now, asked of a person at the terminal: an agent
 /// that runs envai has no terminal to answer from.
 fn trust_files(app: &App, files: &[PathBuf]) -> Result<()> {
-    if !(std::io::stdin().is_terminal() && std::io::stderr().is_terminal()) {
-        bail!(said::NOT_A_PERSON)
-    }
+    a_person(said::NOT_A_PERSON)?;
     for file in files {
         trust_file(app, &app.cwd.join(file))?;
+    }
+    Ok(())
+}
+
+fn a_person(message: &str) -> Result<()> {
+    if !(std::io::stdin().is_terminal() && std::io::stderr().is_terminal()) {
+        bail!("{message}")
     }
     Ok(())
 }
