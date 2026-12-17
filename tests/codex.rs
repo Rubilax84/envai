@@ -379,7 +379,11 @@ fn typing_codex_asks_envai_about_codex() {
             typed_codex(shell, program, "exit 0"),
             "own run --agent codex -- a b\n"
         );
-        assert_eq!(typed_codex(shell, program, "exit 1"), "usual codex\n");
+        assert_eq!(
+            typed_codex(shell, program, "exit 1"),
+            "own scan codex --guard -- a b\nusual codex\n",
+            "where no profile is used, envai scans first"
+        );
         let crash = typed_codex(shell, program, "exit 101");
         assert!(crash.contains("no Codex was started"), "{crash}");
     }

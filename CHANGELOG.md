@@ -1,5 +1,62 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The scan: before Claude, Codex or Antigravity starts through envai, what
+  it reads as instructions is read for what could make it harm you. A danger
+  stops the start until a person trusts the file (`envai scan --trust
+  <file>...`, at the terminal only); a caution is said in one line. `envai
+  scan` shows the same. See [The scan and the watch](docs/scan.md).
+- A second opinion by a small model: `envai config scan-judge
+  auto|claude|codex|antigravity|local`, with `scan-judge-model` and
+  `scan-judge-url`. It only adds findings, passes a canary test first, judges
+  each file once for its bytes, and reads files over 40 KB in pieces.
+  `envai scan --judge` judges every file not judged yet. A judge never loads
+  the files it judges as its own instructions, and is never started with
+  another `HOME`.
+- The scan also reads what instructions lead to: hook and status-line
+  scripts (a skill's header `hooks:` too), `@` imports, MCP servers' commands,
+  `CLAUDE.md` in every folder above and the managed one, the project's
+  folders below (as git lists them), and folders the agent's arguments name.
+- New rules: `poison-instructions`, `fake-system` (dangers);
+  `no-confirmations`, `styled-hidden`, `off-screen`, `padding`,
+  `remote-package`, `shell-on-load`, `wide-tools`, `unsafe-yaml`,
+  `opaque-file`, `not-a-file` (cautions). `exfiltration` also covers the
+  GitHub CLI's login, browser cookies and uploads of home files.
+- What the judge did not see is said as `checked by rules only: N files the
+  judge did not see`, in `envai scan`, at a start that found something, and
+  in the watch's log.
+- `envai watch on|off|restore <id>|forget <id>`: the system starts envai when
+  what the agents read changes, and every hour; what holds a danger is moved
+  to a quarantine, with one notice. `forget` deletes one for good after a yes.
+  Times are shown in local time with the offset (`2026-12-17 12:53:18 +02:00`).
+- The dashboard's quarantine, on `!`: the watch's state and last run, each
+  thing moved with its findings, and keys to put it back (`r`), delete it
+  (`x`), show it in the Finder (`o`) and turn the watch on or off (`w`). The
+  main screen says when something is in it or the watch was turned off
+  outside envai.
+
+### Changed
+
+- The watch is on by default: `envai init` turns it on at its end, with no
+  question, and says how to stop it (`envai watch off`); `--preview` lists it.
+  A person's `envai watch off` is kept, and `init` never turns it back on;
+  a watch that ran before and is not on counts as turned off.
+  Where the system will not start it, `init` succeeds and says why. The unit
+  starts a path that outlives an upgrade (Homebrew's `bin/envai` link,
+  cargo's `~/.cargo/bin/envai`, a build under `target/` as it is), and
+  `envai upgrade` points it anew where that path changed.
+- The scan's judge is on by default (`scan-judge` `auto`, was `off`). Where
+  no agent is installed and signed in, the rules read alone and a start says
+  nothing of it. The first time it asks, a person at a terminal is told once
+  which judge read the files and how to turn it off (`envai config
+  scan-judge off`). A judge set to `off` stays off. A start judges only
+  files new or changed since a start last found them (at most 3, 30
+  seconds); the backlog is left to the watch and `envai scan --judge`.
+- Sizes are said in KB and MB, in messages and in the docs.
+
 ## 0.24.2
 
 ### Fixed

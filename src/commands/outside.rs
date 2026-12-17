@@ -11,18 +11,25 @@ use anyhow::{Context, Result, bail};
 use serde_json::json;
 
 use super::app::App;
-use super::codeglance;
+use super::{codeglance, scan};
 use crate::core::agent::{AgentKind, Outside, SignsIn};
 use crate::core::profile::{Kind, NAME_VAR, Profile};
 use crate::ui::{report, theme};
 
 /// The agent at work in `profile`, started in `cwd`, where it is installed.
-fn at_work(app: &App, agent: AgentKind, profile: &Path, cwd: &Path) -> Result<Command> {
+fn at_work(
+    app: &App,
+    agent: AgentKind,
+    profile: &Path,
+    cwd: &Path,
+    args: &[OsString],
+) -> Result<Command> {
     let outside = of(agent)?;
     ready(agent, app.home())?;
     if let Err(error) = codeglance::keep_approval_current(app, profile) {
         eprintln!("envai: codeglance's tools were left as they were: {error:#}");
     }
+    scan::guard(app, agent, profile, cwd, args)?;
     let mut started = outside.at_work(profile, app.home(), cwd);
     started.env(NAME_VAR, app.profiles()?.name_at(profile));
     Ok(started)
@@ -68,16 +75,22 @@ fn signing(agent: AgentKind) -> Result<&'static dyn SignsIn> {
 /// terminal and the exit code are its own.
 pub fn exec(app: &App, agent: AgentKind, name: Option<&str>, args: &[OsString]) -> Result<()> {
     let outside = of(agent)?;
+    let profile = profile_of(app, agent, name)?;
+    let mut started = at_work(app, agent, &profile, &app.cwd, args)?;
+    Err(started.args(args).exec()).with_context(|| format!("cannot start {}", outside.title()))
+}
+
+/// The profile `exec` starts the agent with: the named one, else the
+/// folder's, else the one the terminal names.
+pub fn profile_of(app: &App, agent: AgentKind, name: Option<&str>) -> Result<PathBuf> {
     let profile = match name {
         Some(name) => Some(named(app, agent, name)?.home),
         None => app.place_of(agent)?.map(|place| place.profile),
     };
-    let profile = match profile.or_else(|| app.named_by(agent)) {
-        Some(profile) => profile,
-        None => return app.nothing_here(),
-    };
-    let mut started = at_work(app, agent, &profile, &app.cwd)?;
-    Err(started.args(args).exec()).with_context(|| format!("cannot start {}", outside.title()))
+    match profile.or_else(|| app.named_by(agent)) {
+        Some(profile) => Ok(profile),
+        None => app.nothing_here(),
+    }
 }
 
 /// A session in `folder`, from which one comes back.
@@ -93,7 +106,7 @@ pub fn first(app: &App, agent: AgentKind, folder: &Path) -> Result<()> {
 }
 
 fn session(app: &App, agent: AgentKind, profile: &Path, folder: &Path) -> Result<()> {
-    let opened = at_work(app, agent, profile, folder)?.status();
+    let opened = at_work(app, agent, profile, folder, &[])?.status();
     opened.with_context(|| format!("cannot start {}", agent.agent().title()))?;
     Ok(())
 }

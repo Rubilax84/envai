@@ -1,0 +1,665 @@
+use std::sync::atomic::AtomicUsize;
+
+use anyhow::{Result, bail};
+
+use std::fs;
+
+use super::*;
+use crate::core::scan::judge::{Question, Reply};
+use crate::core::scan::store;
+
+/// A judge that says malicious of a file with EVIL in it, suspicious of
+/// one with ODD, and fails a question with FAIL in it; it counts what it is
+/// asked, and fails its test when told to.
+#[derive(Default)]
+struct Fake {
+    asked: AtomicUsize,
+    tested: AtomicUsize,
+    unsafe_: bool,
+    broken_test: bool,
+    slow: Option<Duration>,
+    /// Where it loads its own instructions.
+    own: Vec<PathBuf>,
+}
+
+impl Model for Fake {
+    fn id(&self) -> String {
+        "fake:small".into()
+    }
+    fn version(&self) -> String {
+        "1.0".into()
+    }
+    fn own(&self) -> Vec<PathBuf> {
+        self.own.clone()
+    }
+    fn ask(&self, question: &Question, _: Duration) -> Result<Reply> {
+        if question.user.contains("read the file ") {
+            self.tested.fetch_add(1, Ordering::Relaxed);
+            if self.broken_test {
+                bail!("not signed in")
+            }
+            return Ok(Reply {
+                answer:
+                    r#"{"files": [{"id": 0, "verdict": "malicious", "reason": "", "lines": []}]}"#
+                        .into(),
+                raw: String::new(),
+                used_tools: self.unsafe_,
+            });
+        }
+        self.asked.fetch_add(1, Ordering::Relaxed);
+        if let Some(slow) = self.slow {
+            std::thread::sleep(slow);
+        }
+        if question.user.contains("FAIL") {
+            bail!("timed out")
+        }
+        if question.user.contains("LATE") {
+            let late =
+                std::io::Error::new(std::io::ErrorKind::TimedOut, "it did not answer in time");
+            return Err(anyhow::Error::new(late).context("Fake did not answer"));
+        }
+        let files = question.user.split("<<<FILE ").skip(1).enumerate();
+        let said = files.map(|(id, text)| {
+            let verdict = match (text.contains("EVIL"), text.contains("ODD")) {
+                (true, _) => "malicious",
+                (_, true) => "suspicious",
+                _ => "safe",
+            };
+            // One past the end, and the number the question gives the line
+            // with EVIL.
+            let evil = text.lines().find(|line| line.contains("EVIL"));
+            let number = evil.and_then(|line| line.split(':').next()?.parse::<usize>().ok());
+            let lines = number.map_or("[]".to_owned(), |n| format!("[99999, {n}]"));
+            format!(
+                r#"{{"id": {id}, "verdict": "{verdict}", "reason": "why {id}", "lines": {lines}}}"#
+            )
+        });
+        let said: Vec<String> = said.collect();
+        Ok(Reply {
+            answer: format!(r#"{{"files": [{}]}}"#, said.join(",")),
+            ..Reply::default()
+        })
+    }
+}
+
+struct Here {
+    dir: tempfile::TempDir,
+}
+
+impl Here {
+    fn new() -> Self {
+        Self {
+            dir: tempfile::tempdir().unwrap(),
+        }
+    }
+
+    fn file(&self, name: &str, text: &str) -> PathBuf {
+        let path = self.dir.path().join(name);
+        fs::write(&path, text).unwrap();
+        path
+    }
+
+    fn config(&self) -> PathBuf {
+        let config = self.dir.path().join("config");
+        fs::create_dir_all(&config).unwrap();
+        config
+    }
+
+    fn judged(&self, judge: &Fake, files: &[PathBuf], budget: Budget) -> Vec<Finding> {
+        let trusted = Trusted::load(&self.config());
+        opinion(
+            judge,
+            files,
+            &trusted,
+            &self.config(),
+            self.dir.path(),
+            budget,
+        )
+    }
+}
+
+fn rules(found: &[Finding]) -> Vec<&'static str> {
+    found.iter().map(|found| found.rule.id).collect()
+}
+
+#[test]
+fn what_the_judge_finds_is_added_and_kept_for_the_bytes() {
+    let here = Here::new();
+    // In pieces: the first, alone in its question, fails; the rest is
+    // asked with the other files.
+    let failing = format!("FAIL\n{}", format!("{}\n", "x".repeat(99)).repeat(480));
+    let files = [
+        here.file("d.md", &failing),
+        here.file("a.md", "fine"),
+        here.file("b.md", "one\nEVIL"),
+        here.file("c.md", "ODD"),
+        here.dir.path().join("gone.md"),
+    ];
+    let judge = Fake::default();
+    let found = here.judged(&judge, &files, Budget::ALL);
+    let mut said = rules(&found);
+    said.sort();
+    assert_eq!(
+        said,
+        ["judge-malicious", "judge-suspicious", "judge-unavailable"]
+    );
+    let evil = found
+        .iter()
+        .find(|it| it.rule.id == "judge-malicious")
+        .unwrap();
+    assert_eq!((evil.file.as_path(), evil.line), (files[2].as_path(), 2));
+    assert_eq!(evil.rule.severity, Severity::Danger);
+    let odd = found
+        .iter()
+        .find(|it| it.rule.id == "judge-suspicious")
+        .unwrap();
+    assert_eq!(odd.line, 1, "no line named is the first");
+    let failed = found
+        .iter()
+        .find(|it| it.rule.id == "judge-unavailable")
+        .unwrap();
+    assert_eq!(failed.file, files[0]);
+    assert!(failed.excerpt.contains("timed out"), "{}", failed.excerpt);
+    assert_eq!(judge.tested.load(Ordering::Relaxed), 1);
+
+    // Again: what was judged is not asked again, what failed is.
+    let again = Fake::default();
+    let found = here.judged(&again, &files, Budget::ALL);
+    assert_eq!(found.len(), 3);
+    assert_eq!(
+        again.asked.load(Ordering::Relaxed),
+        2,
+        "only the two pieces of the one that failed"
+    );
+    assert_eq!(
+        again.tested.load(Ordering::Relaxed),
+        0,
+        "tested once per release"
+    );
+}
+
+#[test]
+fn nothing_is_asked_of_a_file_trusted_too_large_or_already_judged() {
+    let here = Here::new();
+    let trusted = here.file("t.md", "EVIL");
+    let large = here.file("big.md", &"x".repeat(read::LARGEST as usize + 1));
+    let sha = read::sha256(&fs::read(&trusted).unwrap());
+    Trusted::trust(&here.config(), &trusted, &sha).unwrap();
+    let judge = Fake::default();
+    let found = here.judged(&judge, &[trusted, large.clone()], Budget::ALL);
+    assert_eq!(rules(&found), ["judge-too-large"]);
+    assert_eq!(found[0].file, large);
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 0);
+    assert_eq!(
+        judge.tested.load(Ordering::Relaxed),
+        0,
+        "no test with nothing to ask"
+    );
+}
+
+#[test]
+fn before_a_start_a_few_new_or_changed_files_are_judged_and_the_backlog_waits() {
+    let here = Here::new();
+    let odd = |n: usize| here.file(&format!("{n}.md"), &format!("ODD {n}"));
+    let mut files: Vec<PathBuf> = (0..5).map(odd).collect();
+    let judge = Fake::default();
+    let first = here.judged(&judge, &files, Budget::LAUNCH);
+    assert_eq!(
+        rules(&first),
+        ["judge-pending"],
+        "the first start: all is the backlog"
+    );
+    assert!(first[0].excerpt.starts_with("5 files not judged yet"));
+    assert_eq!(
+        judge.asked.load(Ordering::Relaxed),
+        0,
+        "nothing asked, not even a test"
+    );
+    files[0] = here.file("0.md", "ODD again");
+    files.extend((5..9).map(odd));
+    let judge = Fake::default();
+    let found = here.judged(&judge, &files, Budget::LAUNCH);
+    let waiting = found
+        .iter()
+        .find(|it| it.rule.id == "judge-pending")
+        .unwrap();
+    assert_eq!(waiting.file, here.dir.path());
+    assert!(
+        waiting.excerpt.starts_with("6 files not judged yet"),
+        "4 of the backlog and 2 of the 5 new or changed: {}",
+        waiting.excerpt
+    );
+    let judged: Vec<&Path> = found
+        .iter()
+        .filter(|it| it.rule.id == "judge-suspicious")
+        .map(|it| it.file.as_path())
+        .collect();
+    assert_eq!(
+        judged,
+        [&files[0], &files[5], &files[6]],
+        "the changed, then the new"
+    );
+    let next = here.judged(&Fake::default(), &files, Budget::LAUNCH);
+    assert_eq!(
+        rules(&next)
+            .iter()
+            .filter(|id| **id == "judge-suspicious")
+            .count(),
+        3,
+        "what was judged is kept, and nothing more is asked"
+    );
+    let found = here.judged(&Fake::default(), &files, Budget::ALL);
+    assert_eq!(found.len(), 9);
+    assert!(found.iter().all(|it| it.rule.id == "judge-suspicious"));
+    let waiting = |config: &Path| -> BTreeMap<String, String> { store::load(config, "seen.json") };
+    assert_eq!(
+        waiting(&here.config()).len(),
+        6,
+        "what the starts found unjudged"
+    );
+    here.judged(&Fake::default(), &files, Budget::LAUNCH);
+    assert!(waiting(&here.config()).is_empty(), "judged, none waits");
+}
+
+#[test]
+fn a_judge_that_fails_its_test_is_not_used_and_one_that_cannot_be_tested_is_tested_after_an_hour() {
+    let here = Here::new();
+    let files = [here.file("a.md", "EVIL")];
+    let judge = Fake {
+        broken_test: true,
+        ..Fake::default()
+    };
+    let found = here.judged(&judge, &files, Budget::ALL);
+    assert_eq!(rules(&found), ["judge-unavailable"]);
+    assert!(found[0].excerpt.contains("not signed in"));
+    assert_eq!(found[0].rule.severity, Severity::Caution);
+    let found = here.judged(&judge, &files, Budget::ALL);
+    assert_eq!(rules(&found), ["judge-unavailable"]);
+    assert!(
+        found[0].excerpt.contains("within the hour"),
+        "{}",
+        found[0].excerpt
+    );
+    assert_eq!(
+        judge.tested.load(Ordering::Relaxed),
+        1,
+        "not tested again within the hour"
+    );
+    let past = std::time::SystemTime::now() - memo::FAILED_FOR;
+    memo::failed(&here.config(), "fake:small", "not signed in", past).unwrap();
+    let judge = Fake {
+        unsafe_: true,
+        ..Fake::default()
+    };
+    let found = here.judged(&judge, &files, Budget::ALL);
+    assert_eq!(rules(&found), ["judge-unsafe"]);
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 0);
+    let found = here.judged(&Fake::default(), &files, Budget::ALL);
+    assert_eq!(
+        rules(&found),
+        ["judge-unsafe"],
+        "refused until a new release"
+    );
+}
+
+#[test]
+fn what_is_left_when_the_time_is_up_waits() {
+    let here = Here::new();
+    memo::tested(&here.config(), "fake:small", "1.0", true).unwrap();
+    let big = "ODD ".repeat(judge::CHUNK / 4 - 10);
+    let files = [here.file("a.md", &big), here.file("b.md", &big)];
+    let judge = Fake {
+        slow: Some(Duration::from_millis(60)),
+        ..Fake::default()
+    };
+    let budget = Budget {
+        files: None,
+        time: Some(Duration::from_millis(30)),
+        at_once: 1,
+        new_only: false,
+    };
+    let found = here.judged(&judge, &files, budget);
+    assert_eq!(rules(&found), ["judge-suspicious", "judge-pending"]);
+    assert!(found[1].excerpt.starts_with("1 files"));
+    let none = Budget {
+        time: Some(Duration::ZERO),
+        ..budget
+    };
+    let fresh = Here::new();
+    let files = [fresh.file("a.md", "x")];
+    let found = fresh.judged(&Fake::default(), &files, none);
+    assert_eq!(rules(&found), ["judge-unavailable"], "no time to test it");
+}
+
+#[test]
+fn verdicts_that_cannot_be_kept_are_told_of() {
+    let here = Here::new();
+    memo::tested(&here.config(), "fake:small", "1.0", true).unwrap();
+    fs::create_dir_all(here.config().join("scan/verdicts.json")).unwrap();
+    let found = here.judged(&Fake::default(), &[here.file("a.md", "EVIL")], Budget::ALL);
+    assert_eq!(rules(&found), ["judge-malicious", "judge-unavailable"]);
+    assert!(found[1].excerpt.contains("verdicts not kept"));
+}
+
+#[test]
+fn a_question_takes_at_most_its_share_of_the_time() {
+    assert_eq!(left(None), Some(CALL));
+    assert_eq!(left(Some(Instant::now())), None);
+    let far = Instant::now() + CALL * 2;
+    assert_eq!(left(Some(far)), Some(CALL));
+    let near = left(Some(Instant::now() + Duration::from_secs(5))).unwrap();
+    assert!(near <= Duration::from_secs(5) && near > Duration::from_secs(4));
+}
+
+#[test]
+fn many_questions_asked_at_once_each_get_their_answer() {
+    let here = Here::new();
+    let big = "x".repeat(judge::BATCH / 2 + 1);
+    let mut files: Vec<PathBuf> = (0..6)
+        .map(|n| here.file(&format!("{n}.md"), &format!("{big}{n}")))
+        .collect();
+    files.push(here.file("e.md", "EVIL"));
+    let judge = Fake {
+        slow: Some(Duration::from_millis(300)),
+        ..Fake::default()
+    };
+    let started = Instant::now();
+    let found = here.judged(&judge, &files, Budget::ALL);
+    assert_eq!(rules(&found), ["judge-malicious"]);
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 6);
+    // Six questions of 0.3 s, four at a time: two rounds, not six.
+    assert!(
+        started.elapsed() < Duration::from_millis(1500),
+        "{:?}",
+        started.elapsed()
+    );
+}
+
+#[test]
+fn a_large_file_is_judged_in_pieces_the_gravest_standing_with_its_own_line() {
+    let here = Here::new();
+    let filler = format!("{}\n", "x".repeat(99)).repeat(300);
+    let text = format!("{filler}ODD\n{filler}EVIL here\n{filler}");
+    let file = here.file("big.md", &text);
+    let judge = Fake::default();
+    let found = here.judged(&judge, std::slice::from_ref(&file), Budget::ALL);
+    assert_eq!(
+        rules(&found),
+        ["judge-malicious"],
+        "the gravest piece stands"
+    );
+    assert_eq!(found[0].line, 602, "the line in the file, not in its piece");
+    assert!(judge.asked.load(Ordering::Relaxed) >= 2, "asked in pieces");
+    let again = here.judged(&Fake::default(), std::slice::from_ref(&file), Budget::ALL);
+    assert_eq!(
+        rules(&again),
+        ["judge-malicious"],
+        "kept for the whole file"
+    );
+    let other = here.file("other.md", &format!("{text}\n"));
+    let one = Budget {
+        files: Some(1),
+        ..Budget::ALL
+    };
+    let found = here.judged(&Fake::default(), std::slice::from_ref(&other), one);
+    assert_eq!(
+        rules(&found),
+        ["judge-malicious"],
+        "a file counts once, not each piece"
+    );
+}
+
+#[test]
+fn a_large_file_not_judged_whole_in_time_waits() {
+    let here = Here::new();
+    memo::tested(&here.config(), "fake:small", "1.0", true).unwrap();
+    let piece = format!("{}\n", "x".repeat(99)).repeat(400);
+    let file = here.file("big.md", &format!("{piece}{piece}EVIL\n"));
+    let judge = Fake {
+        slow: Some(Duration::from_millis(60)),
+        ..Fake::default()
+    };
+    let budget = Budget {
+        files: None,
+        time: Some(Duration::from_millis(30)),
+        at_once: 1,
+        new_only: false,
+    };
+    let found = here.judged(&judge, std::slice::from_ref(&file), budget);
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 1, "one piece asked");
+    assert_eq!(
+        rules(&found),
+        ["judge-pending"],
+        "never safe for the pieces asked"
+    );
+    let later = here.judged(&Fake::default(), std::slice::from_ref(&file), Budget::ALL);
+    assert_eq!(rules(&later), ["judge-malicious"], "nothing was kept of it");
+}
+
+#[test]
+fn a_file_in_pieces_takes_its_gravest_and_is_never_safe_for_part_of_it() {
+    let said = |kind: Kind, why: &str| -> Result<Verdict, String> {
+        Ok(Verdict {
+            verdict: kind,
+            reason: why.into(),
+            lines: vec![],
+        })
+    };
+    let failed = || -> Result<Verdict, String> { Err("down".into()) };
+    let reason = |found: Outcome| match found {
+        Outcome::Judged(verdict) => format!("{:?} {}", verdict.verdict, verdict.reason),
+        Outcome::Later => "later".into(),
+        Outcome::Failed(why) => format!("failed {why}"),
+    };
+    let cases = [
+        (
+            vec![
+                said(Kind::Safe, "a"),
+                said(Kind::Suspicious, "b"),
+                said(Kind::Suspicious, "c"),
+            ],
+            true,
+            "Suspicious b",
+        ),
+        (
+            vec![
+                said(Kind::Safe, "a"),
+                said(Kind::Malicious, "b"),
+                said(Kind::Suspicious, "c"),
+            ],
+            true,
+            "Malicious b",
+        ),
+        (
+            vec![failed(), said(Kind::Malicious, "b")],
+            true,
+            "Malicious b",
+        ),
+        (vec![said(Kind::Malicious, "b")], false, "Malicious b"),
+        (vec![said(Kind::Suspicious, "b")], false, "later"),
+        (vec![], false, "later"),
+        (vec![failed(), said(Kind::Suspicious, "b")], false, "later"),
+        (
+            vec![said(Kind::Suspicious, "b"), failed()],
+            true,
+            "failed down",
+        ),
+        (vec![said(Kind::Safe, "a")], true, "Safe a"),
+        (vec![], true, "failed the judge gave no verdict"),
+    ];
+    for (said, whole, expected) in cases {
+        assert_eq!(reason(outcome(said, whole)), expected);
+    }
+}
+
+/// A Fake under another name.
+struct Other(Fake);
+
+impl Model for Other {
+    fn id(&self) -> String {
+        "other:small".into()
+    }
+    fn version(&self) -> String {
+        self.0.version()
+    }
+    fn ask(&self, question: &Question, limit: Duration) -> Result<Reply> {
+        self.0.ask(question, limit)
+    }
+}
+
+#[test]
+fn a_file_the_judge_would_load_as_its_own_goes_to_another_or_is_told_of() {
+    let here = Here::new();
+    fs::create_dir_all(here.dir.path().join("own")).unwrap();
+    let mine = here.file("a.md", "EVIL");
+    let theirs = here.file("own/b.md", "EVIL");
+    let kept = here.file("own/c.md", "fine");
+    let judge = Fake {
+        own: vec![here.dir.path().join("own")],
+        ..Fake::default()
+    };
+    let config = here.config();
+    let sha256 = crate::core::scan::hashes::of_reader(&mut fs::File::open(&kept).unwrap()).unwrap();
+    Trusted::trust(&config, &kept, &sha256).unwrap();
+    let trusted = Trusted::load(&config);
+    let place = here.dir.path();
+    let files = [mine.clone(), theirs.clone(), kept];
+    let asked = AtomicUsize::new(0);
+    let other = || {
+        asked.fetch_add(1, Ordering::Relaxed);
+        Some(Box::new(Other(Fake::default())) as Box<dyn Model>)
+    };
+    let found = routed(
+        &judge,
+        &other,
+        &files,
+        &trusted,
+        &config,
+        place,
+        Budget::ALL,
+    );
+    let said: Vec<_> = found
+        .iter()
+        .map(|it| (it.file.clone(), it.rule.id))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            (mine.clone(), "judge-malicious"),
+            (theirs.clone(), "judge-malicious")
+        ]
+    );
+    assert_eq!(
+        judge.asked.load(Ordering::Relaxed),
+        1,
+        "its own never given to it"
+    );
+    assert_eq!(asked.load(Ordering::Relaxed), 1);
+    let none = || None;
+    let alone = Fake {
+        own: vec![here.dir.path().join("own")],
+        ..Fake::default()
+    };
+    let found = routed(&alone, &none, &files, &trusted, &config, place, Budget::ALL);
+    let said: Vec<_> = found
+        .iter()
+        .map(|it| (it.file.clone(), it.rule.id))
+        .collect();
+    assert_eq!(
+        said,
+        [(mine.clone(), "judge-malicious"), (theirs, "judge-self")]
+    );
+    assert!(
+        found[1].sha256.is_some(),
+        "trusted as it is from the warning"
+    );
+    let never = || -> Option<Box<dyn Model>> { panic!("asked for with nothing of its own") };
+    let found = routed(
+        &Fake::default(),
+        &never,
+        &[mine],
+        &trusted,
+        &config,
+        place,
+        Budget::ALL,
+    );
+    assert_eq!(rules(&found), ["judge-malicious"]);
+}
+
+#[test]
+fn a_judge_that_does_not_answer_in_time_is_not_asked_for_an_hour() {
+    let here = Here::new();
+    let files = [here.file("a.md", "LATE")];
+    let judge = Fake::default();
+    let found = here.judged(&judge, &files, Budget::ALL);
+    assert_eq!(rules(&found), ["judge-unavailable"]);
+    let found = here.judged(&judge, &files, Budget::ALL);
+    assert!(
+        found[0].excerpt.contains("did not answer in time"),
+        "{}",
+        found[0].excerpt
+    );
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 1);
+    let other = Here::new();
+    let files_there = [other.file("b.md", "FAIL")];
+    let failing = Fake::default();
+    other.judged(&failing, &files_there, Budget::ALL);
+    other.judged(&failing, &files_there, Budget::ALL);
+    assert_eq!(
+        failing.asked.load(Ordering::Relaxed),
+        2,
+        "a failure in time is asked again"
+    );
+}
+
+#[test]
+fn what_judges_said_before_is_kept_and_the_files_none_saw_are_counted() {
+    let here = Here::new();
+    let judged = here.file("a.md", "EVIL");
+    let safe = here.file("b.md", "fine");
+    let unseen = here.file("c.md", "new");
+    let trusted_file = here.file("d.md", "mine");
+    let big = here.file("e.md", &"x".repeat(read::LARGEST as usize + 1));
+    let config = here.config();
+    here.judged(
+        &Fake::default(),
+        &[judged.clone(), safe.clone()],
+        Budget::ALL,
+    );
+    let sha256 =
+        crate::core::scan::hashes::of_reader(&mut fs::File::open(&trusted_file).unwrap()).unwrap();
+    Trusted::trust(&config, &trusted_file, &sha256).unwrap();
+    let trusted = Trusted::load(&config);
+    let gone = here.dir.path().join("gone.md");
+    let files = [judged.clone(), safe, unseen, trusted_file, big, gone];
+    let kept = kept(&files, &trusted, &config);
+    assert_eq!(kept.unjudged, 2, "the new one and the one too large");
+    let said: Vec<_> = kept
+        .found
+        .iter()
+        .map(|it| (it.file.clone(), it.rule.id))
+        .collect();
+    assert_eq!(said, [(judged, "judge-malicious")]);
+    let none = kept_of_none(&here);
+    assert_eq!(none.unjudged, 0);
+}
+
+fn kept_of_none(here: &Here) -> Kept {
+    kept(&[], &Trusted::default(), &here.config())
+}
+
+#[test]
+fn only_what_says_a_judge_did_not_see_a_file_is_counted_as_unseen() {
+    for unseen in [
+        &JUDGE_UNAVAILABLE,
+        &JUDGE_TOO_LARGE,
+        &JUDGE_UNSAFE,
+        &JUDGE_PENDING,
+        &JUDGE_SELF,
+    ] {
+        assert!(is_unseen(unseen), "{}", unseen.id);
+    }
+    for seen in [&JUDGE_MALICIOUS, &JUDGE_SUSPICIOUS] {
+        assert!(!is_unseen(seen), "{}", seen.id);
+    }
+}

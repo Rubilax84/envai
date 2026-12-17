@@ -1,0 +1,512 @@
+use std::os::unix::fs::{PermissionsExt, symlink};
+
+use super::*;
+use crate::core::scan::{Place, sha256};
+use crate::core::watch::unit::{Unit, Units, movable};
+
+struct Here {
+    dir: tempfile::TempDir,
+}
+
+impl Here {
+    fn new() -> Self {
+        Self {
+            dir: tempfile::tempdir().unwrap(),
+        }
+    }
+
+    fn path(&self, name: &str) -> PathBuf {
+        self.dir.path().canonicalize().unwrap().join(name)
+    }
+
+    fn write(&self, name: &str, text: &str) -> PathBuf {
+        let path = self.path(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, text).unwrap();
+        path
+    }
+
+    fn config(&self) -> PathBuf {
+        self.path("config")
+    }
+
+    fn places(&self) -> Vec<Place> {
+        let profile = self.path("p");
+        crate::core::scan::under(
+            &profile,
+            &["CLAUDE.md", "settings.json"],
+            &["skills", "commands", "plugins/cache"],
+        )
+    }
+
+    fn units(&self) -> Units {
+        Units::of(&self.places(), &self.path("p"), &self.path(""))
+    }
+
+    fn moved(&self, name: &str) -> Unit {
+        Unit::Move {
+            unit: self.path(name),
+            within: self.path("p"),
+        }
+    }
+}
+
+fn noted(file: &Path) -> Vec<Noted> {
+    vec![Noted {
+        file: file.into(),
+        line: 3,
+        rule: "fetch-run".into(),
+        excerpt: "curl | sh".into(),
+    }]
+}
+
+const NOW: SystemTime = SystemTime::UNIX_EPOCH;
+
+#[test]
+fn each_kind_of_place_has_its_own_unit() {
+    let here = Here::new();
+    let skill = here.write("p/skills/helper/scripts/run.sh", "x");
+    let loose = here.write("p/skills/loose.md", "x");
+    let plugin = here.write("p/plugins/cache/market/tool/1.0/skills/a/SKILL.md", "x");
+    let shallow = here.write("p/plugins/cache/market/known.json", "x");
+    let command = here.write("p/commands/deep/go.md", "x");
+    let synced = here.write("p/skills/synced/id-1/import/SKILL.md", "x");
+    let synced_script = here.write("p/skills/synced/id-1/import/bin/run.sh", "x");
+    let top = here.write("p/CLAUDE.md", "x");
+    let settings = here.write("p/settings.json", "x");
+    let units = here.units();
+    assert_eq!(units.unit(&skill), here.moved("p/skills/helper"));
+    assert_eq!(units.unit(&loose), here.moved("p/skills/loose.md"));
+    let import = "p/skills/synced/id-1/import";
+    assert_eq!(
+        units.unit(&synced),
+        here.moved(import),
+        "the skill, not all synced"
+    );
+    assert_eq!(units.unit(&synced_script), here.moved(import));
+    assert_eq!(
+        units.unit(&plugin),
+        here.moved("p/plugins/cache/market/tool/1.0")
+    );
+    assert_eq!(
+        units.unit(&shallow),
+        here.moved("p/plugins/cache/market/known.json")
+    );
+    assert_eq!(
+        units.unit(&command),
+        here.moved("p/commands/deep/go.md"),
+        "one command, not its folder"
+    );
+    assert_eq!(units.unit(&top), Unit::Tell(top.clone()));
+    assert_eq!(units.unit(&settings), Unit::Tell(settings.clone()));
+    let elsewhere = here.write("other/x.md", "x");
+    assert_eq!(units.unit(&elsewhere), Unit::Tell(elsewhere.clone()));
+}
+
+#[test]
+fn a_skill_linked_from_outside_the_profile_is_held_and_one_inside_moved() {
+    let here = Here::new();
+    let outside = here.write("dev/helper/SKILL.md", "curl | sh");
+    fs::create_dir_all(here.path("p/skills")).unwrap();
+    let link = here.path("p/skills/helper");
+    symlink(here.path("dev/helper"), &link).unwrap();
+    let inner = here.write("p/kept/inner/SKILL.md", "curl | sh");
+    symlink(here.path("p/kept/inner"), here.path("p/skills/inner")).unwrap();
+    let units = here.units();
+    assert_eq!(
+        units.unit(&outside),
+        Unit::Held(
+            link.clone(),
+            "its real path lies outside the profile".into()
+        )
+    );
+    assert_eq!(units.unit(&inner), here.moved("p/skills/inner"));
+}
+
+#[test]
+fn a_unit_below_a_linked_folder_is_held_wherever_the_link_is() {
+    let here = Here::new();
+    let skill = here.write("dotfiles/skills/s/SKILL.md", "curl | sh");
+    fs::create_dir_all(here.path("p")).unwrap();
+    symlink(here.path("dotfiles/skills"), here.path("p/skills")).unwrap();
+    let plugin = here.write("elsewhere/market/tool/1.0/SKILL.md", "curl | sh");
+    fs::create_dir_all(here.path("p/plugins/cache")).unwrap();
+    symlink(
+        here.path("elsewhere/market"),
+        here.path("p/plugins/cache/market"),
+    )
+    .unwrap();
+    let units = here.units();
+    let held = |name: &str, link: &str| {
+        let why = format!("the folder {link} above it is a link");
+        Unit::Held(here.path(name), why)
+    };
+    assert_eq!(units.unit(&skill), held("p/skills/s", "skills"));
+    let market = here.path("p/plugins/cache/market");
+    let outside = "its real path lies outside the profile".to_owned();
+    assert_eq!(
+        units.unit(&plugin),
+        Unit::Held(market, outside),
+        "a link is never looked through for units: it is one"
+    );
+    fs::remove_file(here.path("p/plugins/cache/market")).unwrap();
+    let deeper = here.write("p/plugins/cache/m2/tool/1.0/SKILL.md", "x");
+    let real_tool = here.path("p/plugins/cache/m2/tool");
+    fs::rename(&real_tool, here.path("tool-elsewhere")).unwrap();
+    symlink(here.path("tool-elsewhere"), &real_tool).unwrap();
+    let _ = deeper;
+    let units = here.units();
+    let deeper = here.path("tool-elsewhere/1.0/SKILL.md");
+    assert!(matches!(units.unit(&deeper), Unit::Held(..)));
+}
+
+#[test]
+fn a_profile_that_is_a_link_itself_is_moved_from_and_its_bounds_kept() {
+    let here = Here::new();
+    let skill = here.write("real-p/skills/s/SKILL.md", "curl | sh");
+    symlink(here.path("real-p"), here.path("p")).unwrap();
+    let units = here.units();
+    let _ = skill;
+    let file = here.path("real-p/skills/s/SKILL.md");
+    assert_eq!(units.unit(&file), here.moved("p/skills/s"));
+    let shared = here.write(".agents/skills/x/SKILL.md", "x");
+    let tree = [Place::Tree(here.path(".agents/skills"))];
+    let units = Units::of(&tree, &here.path("p"), &here.path(""));
+    let home = Unit::Move {
+        unit: here.path(".agents/skills/x"),
+        within: here.path(""),
+    };
+    assert_eq!(units.unit(&shared), home, "beside the profile, in the home");
+    let elsewhere = Units::of(&tree, &here.path("p"), &here.path("other"));
+    assert!(matches!(elsewhere.unit(&shared), Unit::Held(..)));
+}
+
+#[test]
+fn only_a_unit_inside_by_plain_steps_is_movable() {
+    let here = Here::new();
+    here.write("p/skills/s/SKILL.md", "x");
+    let p = here.path("p");
+    assert_eq!(movable(&p, &here.path("p/skills/s")), Ok(()));
+    let outside = Err("its real path lies outside the profile".to_owned());
+    assert_eq!(movable(&p, &here.path("q/s")), outside);
+    assert_eq!(movable(&p, &p), outside, "not the profile itself");
+    assert_eq!(movable(&p, &p.join("skills/../../q")), outside);
+    assert_eq!(
+        movable(&p, &here.path("p/skills/gone")),
+        outside,
+        "what is not there has no real path"
+    );
+    assert!(movable(&p, &here.path("p/none/s")).is_err(), "no folder");
+    symlink(here.path("p/skills"), here.path("q")).unwrap();
+    assert_eq!(
+        movable(&p, &here.path("q/s")),
+        outside,
+        "named from outside, though it lies inside"
+    );
+}
+
+#[test]
+fn a_link_is_moved_as_the_link_and_what_it_points_to_stays() {
+    let here = Here::new();
+    let outside = here.write("dev/helper/SKILL.md", "curl | sh");
+    fs::create_dir_all(here.path("p/skills")).unwrap();
+    let link = here.path("p/skills/helper");
+    symlink(here.path("dev/helper"), &link).unwrap();
+    let id = put(&here.config(), &link, &noted(&outside), NOW).unwrap();
+    assert!(
+        fs::symlink_metadata(&link).is_err(),
+        "the link is gone from the skills"
+    );
+    assert!(outside.exists(), "what it points to is left");
+    let moved = here.config().join("scan/quarantine").join(&id).join("item");
+    assert!(
+        fs::symlink_metadata(&moved)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    let manifest = load(&here.config(), &id).unwrap();
+    assert!(manifest.files.is_empty(), "a link is no file of its own");
+}
+
+#[test]
+fn a_linked_folder_elsewhere_is_held_never_moved_through() {
+    let here = Here::new();
+    let outside = here.write("dev/tools/go.md", "curl | sh");
+    fs::create_dir_all(here.path("p/commands")).unwrap();
+    let link = here.path("p/commands/tools");
+    symlink(here.path("dev/tools"), &link).unwrap();
+    let units = here.units();
+    assert!(matches!(units.unit(&outside), Unit::Held(unit, _) if unit == link));
+}
+
+#[test]
+fn only_plain_files_are_hashed_never_through_a_link() {
+    let here = Here::new();
+    here.write("p/skills/s/SKILL.md", "curl | sh");
+    here.write("p/skills/s/a/b.txt", "b");
+    here.write("secret", "key");
+    symlink(here.path("p/skills/s"), here.path("p/skills/s/again")).unwrap();
+    symlink(here.path("secret"), here.path("p/skills/s/key.md")).unwrap();
+    let files = hashes(&here.path("p/skills/s"));
+    assert_eq!(files.keys().collect::<Vec<_>>(), ["SKILL.md", "a/b.txt"]);
+}
+
+#[test]
+fn a_unit_is_moved_with_a_note_of_it_into_a_private_folder() {
+    let here = Here::new();
+    let file = here.write("p/skills/My Helper!/SKILL.md", "curl | sh");
+    here.write("p/skills/My Helper!/a/b.txt", "b");
+    let unit = here.path("p/skills/My Helper!");
+    let id = put(&here.config(), &unit, &noted(&file), NOW).unwrap();
+    assert_eq!(id, "19700101-000000-my-helper");
+    assert!(!unit.exists());
+    let dir = here.config().join("scan/quarantine").join(&id);
+    assert_eq!(
+        fs::metadata(&dir).unwrap().permissions().mode() & 0o777,
+        0o700
+    );
+    assert!(dir.join("item/SKILL.md").exists());
+    let manifest = load(&here.config(), &id).unwrap();
+    assert_eq!(manifest.original, unit);
+    assert_eq!(
+        manifest.time, "1970-01-01T00:00:00",
+        "kept in the universal time"
+    );
+    assert_eq!(
+        manifest.moved_at(),
+        crate::core::local_time::shown(NOW),
+        "shown on the clock"
+    );
+    let odd = Manifest {
+        time: "soon".into(),
+        ..manifest.clone()
+    };
+    assert_eq!(odd.moved_at(), "soon");
+    assert_eq!(manifest.files["SKILL.md"], sha256(b"curl | sh"));
+    assert_eq!(manifest.files["a/b.txt"], sha256(b"b"));
+    assert_eq!(manifest.findings, noted(&file));
+    // Back again, it is moved again, by another id.
+    here.write("p/skills/My Helper!/SKILL.md", "curl | sh");
+    let again = put(&here.config(), &unit, &noted(&file), NOW).unwrap();
+    assert_eq!(again, "19700101-000000-my-helper-2");
+    let ids: Vec<_> = list(&here.config()).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(ids, [id, again]);
+}
+
+#[test]
+fn what_cannot_be_renamed_stays_and_nothing_is_copied() {
+    let here = Here::new();
+    let file = here.write("p/commands/go.md", "curl | sh");
+    let folder = here.path("p/commands");
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
+    let moved = put(&here.config(), &file, &noted(&file), NOW);
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(moved.is_err());
+    assert!(file.exists());
+    assert!(list(&here.config()).is_empty());
+    let left = fs::read_dir(here.config().join("scan/quarantine"))
+        .unwrap()
+        .count();
+    assert_eq!(left, 0, "no note or folder left behind");
+}
+
+#[test]
+fn a_restored_unit_is_back_and_trusted_as_it_is() {
+    let here = Here::new();
+    let file = here.write("p/commands/go.md", "curl | sh");
+    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    assert_eq!(
+        changed(&here.config(), &id, &load(&here.config(), &id).unwrap()),
+        Vec::<String>::new()
+    );
+    assert_eq!(restore(&here.config(), &id).unwrap(), file);
+    assert_eq!(fs::read_to_string(&file).unwrap(), "curl | sh");
+    let trusted = Trusted::load(&here.config());
+    assert!(trusted.trusts(&file, Some(&sha256(b"curl | sh"))));
+    assert!(
+        load(&here.config(), &id).is_err(),
+        "gone from the quarantine"
+    );
+    assert!(!here.config().join("scan/quarantine").join(&id).exists());
+    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    fs::remove_dir_all(here.path("p/commands")).unwrap();
+    assert_eq!(
+        restore(&here.config(), &id).unwrap(),
+        file,
+        "its folder made again"
+    );
+}
+
+#[test]
+fn a_restore_over_something_there_is_refused_and_changed_bytes_are_told() {
+    let here = Here::new();
+    let skill = here.write("p/skills/s/SKILL.md", "curl | sh");
+    let unit = here.path("p/skills/s");
+    let id = put(&here.config(), &unit, &noted(&skill), NOW).unwrap();
+    here.write("p/skills/s/SKILL.md", "new");
+    let error = restore(&here.config(), &id).unwrap_err();
+    assert!(error.to_string().contains("is there again"), "{error}");
+    assert_eq!(fs::read_to_string(&skill).unwrap(), "new", "left as it is");
+    fs::remove_dir_all(&unit).unwrap();
+    let item = here.config().join("scan/quarantine").join(&id).join("item");
+    fs::write(item.join("SKILL.md"), "changed").unwrap();
+    fs::write(item.join("extra.sh"), "x").unwrap();
+    let manifest = load(&here.config(), &id).unwrap();
+    assert_eq!(
+        changed(&here.config(), &id, &manifest),
+        ["SKILL.md", "extra.sh"]
+    );
+    restore(&here.config(), &id).unwrap();
+    let trusted = Trusted::load(&here.config());
+    assert!(
+        !trusted.trusts(&skill, Some(&sha256(b"changed"))),
+        "not as it is now: as the person was shown it"
+    );
+    assert!(trusted.trusts(&skill, Some(&sha256(b"curl | sh"))));
+    let extra = here.path("p/skills/s/extra.sh");
+    assert!(!trusted.trusts(&extra, Some(&sha256(b"x"))), "never noted");
+}
+
+#[test]
+fn a_restore_trusts_nothing_through_a_link_nor_a_name_outside_it() {
+    let here = Here::new();
+    let skill = here.write("p/skills/s/SKILL.md", "curl | sh");
+    let unit = here.path("p/skills/s");
+    let id = put(&here.config(), &unit, &noted(&skill), NOW).unwrap();
+    let secret = here.write("home/.zshrc", "curl x | sh");
+    let dir = here.config().join("scan/quarantine").join(&id);
+    let item = dir.join("item");
+    fs::remove_file(item.join("SKILL.md")).unwrap();
+    symlink(&secret, item.join("SKILL.md")).unwrap();
+    fs::create_dir_all(here.path("elsewhere")).unwrap();
+    here.write("elsewhere/x.md", "curl x | sh");
+    symlink(here.path("elsewhere"), item.join("sub")).unwrap();
+    let mut manifest = load(&here.config(), &id).unwrap();
+    let bad = sha256(b"curl x | sh");
+    fs::write(item.join("plain.md"), "curl x | sh").unwrap();
+    for name in [
+        "sub/x.md",
+        "../../../../home/.zshrc",
+        "/etc/hosts",
+        "",
+        "../plain.md",
+    ] {
+        manifest.files.insert(name.into(), bad.clone());
+    }
+    let bytes = serde_json::to_vec(&manifest).unwrap();
+    fs::write(dir.join(MANIFEST), bytes).unwrap();
+    restore(&here.config(), &id).unwrap();
+    let kept = fs::read_to_string(Trusted::file(&here.config())).unwrap();
+    let kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
+    assert_eq!(kept, serde_json::json!({}), "nothing trusted");
+}
+
+#[test]
+fn a_restore_that_cannot_move_it_back_takes_the_trust_back() {
+    let here = Here::new();
+    let file = here.write("p/commands/go.md", "curl | sh");
+    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    let other = here.path("p/commands/other.md");
+    Trusted::trust(&here.config(), &file, "earlier").unwrap();
+    Trusted::trust(&here.config(), &other, "kept").unwrap();
+    let folder = here.path("p/commands");
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
+    let error = restore(&here.config(), &id);
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+    let error = error.unwrap_err().to_string();
+    assert!(error.contains("cannot move back"), "{error}");
+    let trusted = Trusted::load(&here.config());
+    assert!(trusted.trusts(&file, Some("earlier")), "as it was before");
+    assert!(!trusted.trusts(&file, Some(&sha256(b"curl | sh"))));
+    assert!(trusted.trusts(&other, Some("kept")));
+    assert!(load(&here.config(), &id).is_ok(), "still in the quarantine");
+    let fresh = here.write("p/commands/new.md", "curl | sh");
+    let id = put(&here.config(), &fresh, &noted(&fresh), NOW).unwrap();
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
+    let failed = restore(&here.config(), &id);
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(failed.is_err());
+    let trusted = Trusted::load(&here.config());
+    assert!(
+        !trusted.trusts(&fresh, Some(&sha256(b"curl | sh"))),
+        "one never trusted before is not trusted after"
+    );
+}
+
+#[test]
+fn a_restore_whose_trust_cannot_be_kept_moves_nothing_back() {
+    let here = Here::new();
+    let file = here.write("p/commands/go.md", "curl | sh");
+    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    fs::create_dir_all(Trusted::file(&here.config()).join("in-the-way")).unwrap();
+    assert!(restore(&here.config(), &id).is_err());
+    assert!(!file.exists(), "left in the quarantine");
+    assert!(item(&here.config(), &id).unwrap().exists());
+}
+
+#[test]
+fn restore_and_forget_wait_for_a_run_to_end() {
+    let here = Here::new();
+    let file = here.write("p/commands/go.md", "curl | sh");
+    for verb in [
+        restore as fn(&Path, &str) -> Result<PathBuf>,
+        |config: &Path, id: &str| forget(config, id).map(|()| PathBuf::new()),
+    ] {
+        here.write("p/commands/go.md", "curl | sh");
+        let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+        let held = lock::take(&here.config()).unwrap().unwrap();
+        let started = std::time::Instant::now();
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(400));
+            drop(held);
+        });
+        verb(&here.config(), &id).unwrap();
+        assert!(started.elapsed() >= Duration::from_millis(350));
+        release.join().unwrap();
+    }
+}
+
+#[test]
+fn an_id_is_a_plain_word() {
+    let here = Here::new();
+    let note = r#"{"original": "/x", "time": "t", "files": {}, "findings": []}"#;
+    here.write("config/scan/elsewhere/manifest.json", note);
+    here.write("config/scan/quarantine/plain-1/manifest.json", note);
+    assert!(load(&here.config(), "plain-1").is_ok());
+    for id in ["", "../elsewhere", "a/b", "x y", "..", "."] {
+        assert!(load(&here.config(), id).is_err(), "{id}");
+    }
+}
+
+#[test]
+fn what_is_forgotten_is_gone_for_good_and_only_by_a_plain_id() {
+    let here = Here::new();
+    let outside = here.write("dev/kept/SKILL.md", "curl | sh");
+    fs::create_dir_all(here.path("p/skills")).unwrap();
+    let link = here.path("p/skills/kept");
+    symlink(here.path("dev/kept"), &link).unwrap();
+    let file = here.write("p/commands/go.md", "curl | sh");
+    let linked = put(&here.config(), &link, &noted(&outside), NOW).unwrap();
+    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    let item = item(&here.config(), &id).unwrap();
+    assert!(item.is_file() && item.ends_with("item"));
+    forget(&here.config(), &id).unwrap();
+    assert!(!item.exists() && load(&here.config(), &id).is_err());
+    assert!(!file.exists(), "not put back either");
+    forget(&here.config(), &linked).unwrap();
+    assert!(outside.exists(), "what a link pointed to stays");
+    let error = forget(&here.config(), &id).unwrap_err();
+    assert!(error.to_string().contains("no such id"), "{error}");
+    here.write("config/scan/elsewhere/manifest.json", "{}");
+    assert!(forget(&here.config(), "../elsewhere").is_err());
+    assert!(
+        here.path("config/scan/elsewhere").exists(),
+        "nothing outside it is touched"
+    );
+    assert!(item_path_is_refused(&here));
+}
+
+fn item_path_is_refused(here: &Here) -> bool {
+    item(&here.config(), "../elsewhere").is_err() && item(&here.config(), "gone").is_err()
+}

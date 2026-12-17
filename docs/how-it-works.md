@@ -101,6 +101,13 @@ profile gets no files.
   your connectors and Chrome. An `--mcp-config` you pass counts too. Memory and
   plans of a profile inside the folder are kept in `.envai/memory` and
   `.claude/plans`.
+- **What an agent reads is read first.** Before an agent starts through
+  envai, its instructions (`CLAUDE.md`, settings with hooks, skills, agents,
+  commands, rules, and the project's own) are read for what could make it
+  harm you, such as a download piped into a shell or a key sent away. A
+  danger stops the start until you trust the file as it is; a small model can
+  give a second opinion, and `envai watch on` keeps reading them when envai is
+  not started. See [The scan and the watch](scan.md).
 
 ## What it is not
 

@@ -1,6 +1,6 @@
 //! Register optional capabilities once per built-in agent. The registry
 //! stores stable AgentKind names, never Rust implementation names.
-use super::agent::{Agent, AgentKind, AskPolicy, Outside, SignsIn};
+use super::agent::{Agent, AgentKind, AskPolicy, Instructions, Judging, Outside, SignsIn};
 use super::antigravity::Antigravity;
 use super::claude::Claude;
 use super::codex::Codex;
@@ -13,6 +13,10 @@ pub struct Adapter {
     pub outside: Option<&'static dyn Outside>,
     pub login: Option<&'static dyn SignsIn>,
     pub policy: Option<&'static dyn AskPolicy>,
+    /// What it reads as instructions, which envai reads before it starts.
+    pub instructions: &'static dyn Instructions,
+    /// How its own command judges what others would read.
+    pub judging: &'static dyn Judging,
     pub format: Format,
     pub usage: Reader,
     /// What tells that `usage` would read the same as last time.
@@ -30,6 +34,8 @@ impl AgentKind {
                 outside: None,
                 login: None,
                 policy: None,
+                instructions: &Claude,
+                judging: &Claude,
                 format: Format::Claude,
                 usage: usage::claude,
                 usage_stamp: unstamped,
@@ -40,6 +46,8 @@ impl AgentKind {
                 outside: Some(&Codex),
                 login: Some(&Codex),
                 policy: Some(&Codex),
+                instructions: &Codex,
+                judging: &Codex,
                 format: Format::Codex,
                 usage: usage::codex,
                 usage_stamp: usage::codex_stamp,
@@ -50,6 +58,8 @@ impl AgentKind {
                 outside: Some(&Antigravity),
                 login: None,
                 policy: None,
+                instructions: &Antigravity,
+                judging: &Antigravity,
                 format: Format::Antigravity,
                 usage: usage::antigravity,
                 usage_stamp: unstamped,

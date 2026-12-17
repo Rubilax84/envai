@@ -7,6 +7,7 @@ use std::time::SystemTime;
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
+use super::watch;
 use crate::core::claude::SANDBOX_VAR;
 use crate::core::installed::Installed;
 use crate::core::newest::is_silenced;
@@ -42,6 +43,7 @@ fn bring(app: &App) -> Result<Option<(Version, PathBuf)>> {
     let signing = OwnSigning::envai();
     let place = Place::of(&program, app.home());
     let program = place.replace(&releases, signing.as_ref(), &newest)?;
+    watch::repoint(app, &program);
     Ok(Some((newest, program)))
 }
 

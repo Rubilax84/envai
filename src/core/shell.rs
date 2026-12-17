@@ -17,8 +17,11 @@ pub enum Shell {
 pub const NONE_HERE: i32 = 1;
 pub const CANNOT_TELL: i32 = 2;
 
-/// The same for every agent: `{command}`, `{agent}` and `{title}` are filled
-/// in. Claude's is asked without naming it, as before there were others.
+/// The same for every agent: `{command}`, `{agent}`, `{scanned}` and
+/// `{title}` are filled in. Claude's is asked without naming it, as before
+/// there were others. Where envai uses no profile the agent starts as it
+/// is, once envai found nothing dangerous in what it would read; without
+/// envai at all it starts as it is.
 const POSIX: &str = r#"# envai: `{command}` starts the profile this folder uses.
 unalias {command} 2>/dev/null
 function {command} {
@@ -26,7 +29,8 @@ function {command} {
   command envai which {agent}--quiet 2>/dev/null || answer=$?
   case $answer in
     0) command envai run {agent}-- "$@" ;;
-    1|127) command {command} "$@" ;;
+    1) command envai scan {scanned}--guard -- "$@" && command {command} "$@" ;;
+    127) command {command} "$@" ;;
     2) command envai which {agent}>/dev/null ;;
     *)
       echo "envai could not tell which profile works here, so no {title} was started (exit $answer)" >&2
@@ -43,7 +47,9 @@ function {command} --wraps {command}
   switch $answer
     case 0
       command envai run {agent}-- $argv
-    case 1 127
+    case 1
+      command envai scan {scanned}--guard -- $argv; and command {command} $argv
+    case 127
       command {command} $argv
     case 2
       command envai which {agent}>/dev/null
@@ -142,13 +148,17 @@ impl Shell {
         };
         let hook = |kind: AgentKind| {
             let agent = kind.agent();
-            let named = match kind.is_claude() {
-                true => String::new(),
-                false => format!("--agent {} ", agent.command()),
+            let (named, scanned) = match kind.is_claude() {
+                true => (String::new(), String::new()),
+                false => (
+                    format!("--agent {} ", agent.command()),
+                    format!("{} ", agent.command()),
+                ),
             };
             template
                 .replace("{command}", agent.command())
                 .replace("{agent}", &named)
+                .replace("{scanned}", &scanned)
                 .replace("{title}", agent.title())
         };
         AgentKind::ALL.map(hook).join("\n")

@@ -22,6 +22,7 @@ mod limits;
 mod login;
 mod outside;
 mod profile;
+mod quarantine;
 mod recall;
 mod recall_args;
 mod recall_tune;
@@ -29,12 +30,14 @@ mod recent_talks;
 mod remote;
 mod remove;
 mod run;
+mod scan;
 mod show;
 mod skills;
 mod uninstall;
 mod update;
 mod upgrade;
 mod usage;
+mod watch;
 mod why;
 
 use std::ffi::OsString;
@@ -211,6 +214,42 @@ enum Verb {
     },
     /// Check that a profile works and nothing else can use it
     Doctor { profile: Option<String> },
+    /// Look through what an agent reads as instructions for what could make
+    /// it harm you; an agent is not started while a danger is left
+    Scan {
+        /// The agent: claude, codex or agy (by default the profile's, or claude)
+        agent: Option<AgentKind>,
+        #[arg(long)]
+        profile: Option<String>,
+        /// Trust files as they are now, after you looked at them; asks at the
+        /// terminal
+        #[arg(long, value_name = "FILE", num_args = 1.., conflicts_with_all = ["agent", "profile"])]
+        trust: Vec<PathBuf>,
+        /// Asked by the shell before it starts an agent envai uses no profile
+        /// for: fails, and the agent is not started, on a danger or an error
+        #[arg(long, hide = true, conflicts_with_all = ["profile", "trust", "judge"])]
+        guard: bool,
+        /// Ask a small model for a second opinion on every file not judged yet
+        /// (set the judge with envai config scan-judge; auto where it is off)
+        #[arg(long, conflicts_with = "trust")]
+        judge: bool,
+        /// With --guard: what the agent is started with, read for the
+        /// folders and files it names
+        #[arg(last = true, hide = true)]
+        args: Vec<OsString>,
+    },
+    /// Read what the agents load by themselves whenever it changes, and move
+    /// away what could make them harm you
+    Watch {
+        #[command(subcommand)]
+        what: Option<watch::WatchVerb>,
+        /// One run, as the system starts it
+        #[arg(long, hide = true)]
+        run: bool,
+        /// With --run: say what it would do, and do nothing
+        #[arg(long, hide = true, requires = "run")]
+        dry: bool,
+    },
     /// Sign out and move a profile to the Trash
     #[command(visible_alias = "rm")]
     Remove {
@@ -366,7 +405,10 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             profile,
             key,
             value,
-        }) => config::run(&app, app.target(profile.as_deref())?, key, value),
+        }) => match scan::configure(&app, key.as_deref(), value.as_deref())? {
+            true => Ok(()),
+            false => config::run(&app, app.target(profile.as_deref())?, key, value),
+        },
         Some(Verb::Group(args)) => group::run(&app, args),
         Some(Verb::Update { profile, to }) => {
             update::run(&app, &app.target(profile.as_deref())?, to.as_deref())
@@ -388,6 +430,20 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Uninstall { installed, yes }) => uninstall::run(&app, &installed, yes),
         Some(Verb::LsRemote { program }) => remote::run(&app, program.as_deref()),
         Some(Verb::Doctor { profile }) => doctor::run(&app, profile.as_deref()),
+        Some(Verb::Scan {
+            agent,
+            guard: true,
+            args,
+            ..
+        }) => scan::guard_unmanaged(&app, agent.unwrap_or(AgentKind::Claude), &args),
+        Some(Verb::Scan {
+            agent,
+            profile,
+            trust,
+            judge,
+            ..
+        }) => scan::run(&app, agent, profile.as_deref(), &trust, judge),
+        Some(Verb::Watch { what, run, dry }) => watch::run(&app, what, run, dry),
         Some(Verb::Recall(args)) => recall::run(&app, args),
         Some(Verb::Handoff(args)) => recall::handoff(&app, &args),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),

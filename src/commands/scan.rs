@@ -1,0 +1,291 @@
+//! What an agent would read as instructions, read before it starts: a
+//! danger keeps it from starting until a person trusts the file as it is.
+//! `envai scan` shows the same, and trusts a file for a person at the
+//! terminal, never for an agent.
+
+use std::ffi::OsString;
+use std::io::IsTerminal;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail};
+
+use super::app::App;
+use super::{outside, run, watch};
+use crate::core::agent::AgentKind;
+use crate::core::git;
+use crate::core::identity::SystemLogins;
+use crate::core::scan::choose::{self, Ground};
+use crate::core::scan::judge::Model;
+use crate::core::scan::opinion::{self, Budget};
+use crate::core::scan::settings::{Choice, Key, Settings};
+use crate::core::scan::told::{self, Noting};
+use crate::core::scan::{self, Bases, Finding, Report, Trusted};
+use crate::ui::scan as said;
+
+/// Stops before `agent` starts in `cwd` with `profile` and `args` while
+/// what it would read holds a danger nobody trusted; tells of what only
+/// needs a look.
+pub fn guard(
+    app: &App,
+    agent: AgentKind,
+    profile: &Path,
+    cwd: &Path,
+    args: &[OsString],
+) -> Result<()> {
+    watch::check(app);
+    let settings = Settings::load(&app.paths.config_dir);
+    let report = untrusted(app, agent, profile, cwd, args);
+    let auto = settings.judge == Choice::Auto;
+    let mut report = judged(app, &settings, agent, profile, report, Budget::LAUNCH, auto);
+    if auto {
+        // On by default, a judge that cannot be had or did not get to a
+        // file is no news at each start: the count below says it.
+        report
+            .findings
+            .retain(|found| !opinion::is_unseen(found.rule));
+    }
+    let title = agent.agent().title();
+    if report.findings.is_empty() {
+        return Ok(());
+    }
+    // Counted only where something is told of: a clean start stays quiet.
+    let unjudged = unjudged(app, &report);
+    let dangers: Vec<&Finding> = report.dangers().collect();
+    if !dangers.is_empty() {
+        bail!(said::stopped(title, &dangers, app.home(), unjudged))
+    }
+    let cautions = report.cautions().count();
+    let command = command(app, agent, profile);
+    eprintln!("{}", said::cautions(cautions, title, &command, unjudged));
+    Ok(())
+}
+
+/// `envai scan --guard`, asked by the shell before it starts an agent where
+/// envai uses no profile: the same check, on the profile the agent then
+/// takes by itself (the one the terminal names, or its usual one).
+pub fn guard_unmanaged(app: &App, agent: AgentKind, args: &[OsString]) -> Result<()> {
+    let usual = || agent.agent().usual_profile(app.home());
+    let profile = app.named_by(agent).unwrap_or_else(usual);
+    guard(app, agent, &profile, &app.cwd, args)
+}
+
+/// `envai scan`: what the agent of the profile reads here, or, with files
+/// to trust, those trusted as they are now.
+pub fn run(
+    app: &App,
+    agent: Option<AgentKind>,
+    name: Option<&str>,
+    trust: &[PathBuf],
+    judge: bool,
+) -> Result<()> {
+    if !trust.is_empty() {
+        return trust_files(app, trust);
+    }
+    let agent = match (agent, name) {
+        (Some(agent), _) => agent,
+        (None, Some(name)) => app.profiles()?.named(name)?.agent,
+        (None, None) => AgentKind::Claude,
+    };
+    let profile = profile_of(app, agent, name)?;
+    let mut report = untrusted(app, agent, &profile, &app.cwd, &[]);
+    let config_dir = &app.paths.config_dir;
+    if judge {
+        let mut settings = Settings::load(config_dir);
+        let tell = settings.judge == Choice::Auto;
+        // Asked for by name, a judge that is off is found as on `auto`.
+        if settings.judge == Choice::Off {
+            settings.judge = Choice::Auto;
+        }
+        report = judged(app, &settings, agent, &profile, report, Budget::ALL, tell);
+    }
+    let kept = opinion::kept(&report.read, &Trusted::load(config_dir), config_dir);
+    if !judge {
+        // What judges said before stands; `--judge` added it already.
+        report.findings.extend(kept.found);
+    }
+    let title = agent.agent().title();
+    println!(
+        "{}",
+        said::listing(&report, title, app.home(), kept.unjudged)
+    );
+    match report.dangers().count() {
+        0 => Ok(()),
+        dangers => bail!(said::still(dangers)),
+    }
+}
+
+/// The profile named, or the one used here; where envai uses none, the one
+/// the agent takes by itself, as the shell then starts it without envai.
+fn profile_of(app: &App, agent: AgentKind, name: Option<&str>) -> Result<PathBuf> {
+    let found = match agent.agent().is_managed() {
+        true => run::profile_of(app, name),
+        false => outside::profile_of(app, agent, name),
+    };
+    match (found, name) {
+        (Err(_), None) => Ok(agent.agent().usual_profile(app.home())),
+        (found, _) => found,
+    }
+}
+
+/// How many of the files `report` read no judge has looked at.
+fn unjudged(app: &App, report: &Report) -> usize {
+    let config_dir = &app.paths.config_dir;
+    opinion::kept(&report.read, &Trusted::load(config_dir), config_dir).unjudged
+}
+
+/// The most files below the folder read as the project's instructions.
+const BELOW_MOST: usize = 300;
+
+/// What the agent reads started in `cwd` with `args`, without what a
+/// person trusts; the trust store is read once.
+fn untrusted(app: &App, agent: AgentKind, profile: &Path, cwd: &Path, args: &[OsString]) -> Report {
+    let instructions = agent.instructions();
+    let named = instructions.named(args, cwd);
+    let mut places = Vec::new();
+    for project in std::iter::once(cwd).chain(named.projects.iter().map(PathBuf::as_path)) {
+        places.extend(instructions.instructions(profile, app.home(), project));
+        let listed = |names: &[&str]| git::listed(project, names, BELOW_MOST, std::env::vars_os());
+        places.extend(scan::below(listed));
+    }
+    places.extend(named.places);
+    let trusted = Trusted::load(&app.paths.config_dir);
+    let bases = Bases {
+        home: app.home().to_path_buf(),
+        project: Some(cwd.to_path_buf()),
+        dirs: vec![cwd.to_path_buf(), profile.to_path_buf()],
+    };
+    scan::scan(&places, &bases, &app.paths.config_dir).untrusted(&trusted)
+}
+
+/// The report with the second opinion's findings added, as the settings
+/// ask for: nothing more where the judge is off. Where it is on by default
+/// (`tell`), a person at a terminal is told once that it asked.
+fn judged(
+    app: &App,
+    settings: &Settings,
+    agent: AgentKind,
+    profile: &Path,
+    report: Report,
+    budget: Budget,
+    tell: bool,
+) -> Report {
+    let logins = SystemLogins::here(app.home());
+    let ground = Ground {
+        home: app.home(),
+        path: std::env::var_os("PATH"),
+        logins: &logins,
+    };
+    let Some(picked) = choose::judge(settings, agent, profile, &ground) else {
+        return report;
+    };
+    let config_dir = &app.paths.config_dir;
+    let added = match picked {
+        Ok(judge) => {
+            let trusted = Trusted::load(config_dir);
+            let read = &report.read;
+            let stand_in = || choose::stand_in(&ground);
+            let noting = Noting::new(&*judge);
+            let added = opinion::routed(
+                &noting, &stand_in, read, &trusted, config_dir, profile, budget,
+            );
+            if tell {
+                tell_once(config_dir, &noting);
+            }
+            added
+        }
+        Err(why) => vec![opinion::unavailable(profile, &why)],
+    };
+    let mut report = report;
+    report.findings.extend(added);
+    report
+}
+
+/// The person at the terminal told, the first time a judge on by default
+/// was asked anything, who it is and how to turn it off.
+fn tell_once(config_dir: &Path, noting: &Noting) {
+    let terminal = std::io::stderr().is_terminal();
+    if terminal && noting.was_asked() && !told::is_told(config_dir) {
+        eprintln!("{}", said::judge_on(&noting.id()));
+        let _ = told::told(config_dir);
+    }
+}
+
+/// `envai config scan-judge…`: the scan's own settings, the same for every
+/// profile; false where `key` is none of them.
+pub fn configure(app: &App, key: Option<&str>, value: Option<&str>) -> Result<bool> {
+    let Some(key) = key.and_then(Key::named) else {
+        return Ok(false);
+    };
+    let config_dir = &app.paths.config_dir;
+    let mut settings = Settings::load(config_dir);
+    match value {
+        None => println!("{}", settings.get(key)),
+        Some(value) => {
+            settings.set(key, value)?;
+            settings.save(config_dir)?;
+            println!("{} = {}", key.name(), settings.get(key));
+        }
+    }
+    Ok(true)
+}
+
+/// What shows the same: `envai scan`, with the agent and the profile.
+fn command(app: &App, agent: AgentKind, profile: &Path) -> String {
+    let mut command = String::from("envai scan");
+    if agent != AgentKind::Claude {
+        command = format!("{command} {}", agent.agent().command());
+    }
+    let name = app.profiles().map(|found| found.name_at(profile));
+    match name {
+        Ok(name) if !name.is_empty() => format!("{command} --profile {}", scan::escaped(&name)),
+        _ => command,
+    }
+}
+
+/// Each file as it is now, asked of a person at the terminal: an agent
+/// that runs envai has no terminal to answer from.
+fn trust_files(app: &App, files: &[PathBuf]) -> Result<()> {
+    if !(std::io::stdin().is_terminal() && std::io::stderr().is_terminal()) {
+        bail!(said::NOT_A_PERSON)
+    }
+    for file in files {
+        trust_file(app, &app.cwd.join(file))?;
+    }
+    Ok(())
+}
+
+fn trust_file(app: &App, file: &Path) -> Result<()> {
+    let home = app.home();
+    let real = file
+        .canonicalize()
+        .with_context(|| format!("cannot find {}", scan::escaped(&file.to_string_lossy())))?;
+    if !real.is_file() {
+        bail!("{} is not a file", scan::escaped(&real.to_string_lossy()))
+    }
+    let (mut found, sha256) = scan::scan_one(&real);
+    let Some(sha256) = sha256 else {
+        let why = found
+            .first()
+            .map_or("cannot be read", |found| found.excerpt.as_str());
+        bail!("{} {why}", scan::escaped(&real.to_string_lossy()))
+    };
+    found.extend(opinion::cached(&real, &sha256, &app.paths.config_dir));
+    match found.is_empty() {
+        true => println!("{}", said::nothing_in(&real, home)),
+        false => {
+            let found: Vec<&Finding> = found.iter().collect();
+            println!("{}", said::of_file(&found, home).join("\n"));
+        }
+    }
+    let trusted = cliclack::confirm(said::question(&real, home))
+        .initial_value(false)
+        .interact()?;
+    match trusted {
+        true => {
+            Trusted::trust(&app.paths.config_dir, &real, &sha256)?;
+            println!("{}", said::trusted(&real, home));
+        }
+        false => println!("{}", said::untouched(&real, home)),
+    }
+    Ok(())
+}

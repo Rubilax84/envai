@@ -20,6 +20,8 @@ mod picker;
 mod picker_view;
 mod press;
 mod profile_keys;
+mod quarantine;
+mod quarantine_view;
 mod rows;
 mod screen;
 mod section;
@@ -45,6 +47,7 @@ pub use board::Board;
 pub use groups::Listed;
 pub use offer::Offer;
 pub use picker::Picker;
+pub use quarantine::{Ask, Due, FirstRun, Item, Quarantine, Shelf, Watching};
 pub use rows::Rows;
 pub use seen::Seen;
 pub use talks::Talks;
@@ -88,6 +91,7 @@ pub enum Mode {
     Board(Board),
     Usage(usize),
     Offer(Offer),
+    Quarantine(Quarantine),
 }
 
 /// What the person asked for; the command carries it out. A profile is
@@ -132,6 +136,14 @@ pub enum Action {
     InstallAgent(AgentKind),
     /// An agent installed and never started, started where the person is.
     FirstStart(AgentKind),
+    /// What the watch moved, by its id: put back and trusted as it is.
+    Restore(String),
+    /// What the watch moved, deleted for good.
+    Forget(String),
+    /// Shown in the file manager.
+    Reveal(String),
+    /// The watch turned on or off.
+    Watch(bool),
 }
 
 /// Whether codeglance is installed, which version, which profiles' agents

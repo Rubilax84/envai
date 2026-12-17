@@ -59,6 +59,8 @@ fn a_door_behind_a_link_is_known_by_its_real_place() {
     let world = World::new();
     let real = world.home.join("dotfiles/config");
     fs::create_dir_all(real.join("envai")).unwrap();
+    // The world keeps its scan settings there; this one has none.
+    fs::remove_dir_all(world.home.join(".config")).unwrap();
     symlink(&real, world.home.join(".config")).unwrap();
     let doors = doors(&world);
     let found = doors.in_reach(&world.home.join("dotfiles"));

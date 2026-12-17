@@ -1,0 +1,147 @@
+use std::fs;
+
+use super::*;
+
+struct Here {
+    _dir: tempfile::TempDir,
+    root: PathBuf,
+    bases: Bases,
+}
+
+fn here() -> Here {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    for sub in ["home/.claude/hooks", "project/docs/deep", "profile"] {
+        fs::create_dir_all(root.join(sub)).unwrap();
+    }
+    let bases = Bases {
+        home: root.join("home"),
+        project: Some(root.join("project")),
+        dirs: vec![root.join("project"), root.join("profile")],
+    };
+    Here {
+        _dir: dir,
+        root,
+        bases,
+    }
+}
+
+fn written(path: PathBuf) -> PathBuf {
+    fs::write(&path, "echo\n").unwrap();
+    path
+}
+
+fn paths(leads: &[Lead]) -> Vec<(PathBuf, bool)> {
+    leads
+        .iter()
+        .map(|lead| (lead.path.clone(), lead.imports))
+        .collect()
+}
+
+#[test]
+fn settings_lead_to_the_scripts_of_hooks_status_line_and_helpers() {
+    let Here { _dir, root, bases } = here();
+    let hook = written(root.join("home/.claude/hooks/a.sh"));
+    let status = written(root.join("profile/status.sh"));
+    let helper = written(root.join("project/key.sh"));
+    let settings = r#"{
+        "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+            {"type": "command", "command": "bash ~/.claude/hooks/a.sh"}]}]},
+        "statusLine": {"type": "command", "command": "./status.sh"},
+        "apiKeyHelper": "./key.sh",
+        "env": {"command": 3}
+    }"#;
+    for name in [
+        "settings.json",
+        "settings.local.json",
+        "managed-settings.json",
+        "hooks.json",
+    ] {
+        let found = leads(&root.join(name), settings, false, &bases);
+        let want = [
+            (hook.clone(), false),
+            (status.clone(), false),
+            (helper.clone(), false),
+        ];
+        let mut got = paths(&found);
+        got.sort();
+        let mut want = want.to_vec();
+        want.sort();
+        assert_eq!(got, want, "{name}");
+    }
+    let dropped = root.join("managed-settings.d/10-x.json");
+    assert_eq!(leads(&dropped, settings, false, &bases).len(), 3);
+}
+
+#[test]
+fn other_json_and_broken_settings_lead_nowhere() {
+    let Here { _dir, root, bases } = here();
+    written(root.join("project/key.sh"));
+    let settings = r#"{"apiKeyHelper": "./key.sh"}"#;
+    assert!(leads(&root.join("package.json"), settings, false, &bases).is_empty());
+    assert!(leads(&root.join("x.d/a.json"), settings, false, &bases).is_empty());
+    assert!(
+        leads(
+            &root.join("settings.json"),
+            "{\"apiKeyHelper\":",
+            false,
+            &bases
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn a_page_header_leads_to_its_hooks_scripts() {
+    let Here { _dir, root, bases } = here();
+    let script = written(root.join("project/check.sh"));
+    let page = "---\nname: x\nhooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n          command: ./check.sh\n---\nbody\n";
+    let found = leads(&root.join("SKILL.md"), page, false, &bases);
+    assert_eq!(paths(&found), [(script, false)]);
+    let no_header = "name: x\nhooks:\n  command: ./check.sh\n";
+    assert!(leads(&root.join("SKILL.md"), no_header, false, &bases).is_empty());
+}
+
+#[test]
+fn imports_are_followed_from_the_file_and_from_home_outside_code_only() {
+    let Here { _dir, root, bases } = here();
+    let near = written(root.join("project/docs/a.md"));
+    let deep = written(root.join("project/docs/deep/b c.md"));
+    let homed = written(root.join("home/mine.md"));
+    written(root.join("project/docs/code.md"));
+    written(root.join("project/docs/fenced.md"));
+    let text = concat!(
+        "See @docs/a.md, and @docs/deep/b\\ c.md\n",
+        "@~/mine.md\n",
+        "mail me@docs/a.md and `@docs/code.md` here\n",
+        "```\n@docs/fenced.md\n```\n",
+        "~~~sh\n@docs/fenced.md\n~~~\n",
+        "@docs/gone.md @docs @docs/a.md\n",
+    );
+    let file = root.join("project/CLAUDE.md");
+    let found = leads(&file, text, true, &bases);
+    assert_eq!(paths(&found), [(near, true), (deep, true), (homed, true)]);
+    assert!(leads(&file, text, false, &bases).is_empty(), "not read in");
+}
+
+#[test]
+fn only_the_agents_own_instruction_files_read_imports_by_name() {
+    for name in ["/p/CLAUDE.md", "/p/CLAUDE.local.md", "/h/.gemini/GEMINI.md"] {
+        assert!(imports(Path::new(name)), "{name}");
+    }
+    for name in ["/p/AGENTS.md", "/p/README.md", "/p/claude.md"] {
+        assert!(!imports(Path::new(name)), "{name}");
+    }
+}
+
+#[test]
+fn code_spans_of_any_length_are_blanked_and_an_open_one_kept() {
+    assert_eq!(without_spans("a `x` b ``y ` z`` c\n"), "a   b   c\n");
+    assert_eq!(without_spans("a `open @x\n"), "a `open @x\n");
+    assert_eq!(outside_code("a\n```\nb\n```\nc\n"), "a\n\n\n\nc\n");
+    assert_eq!(
+        outside_code("```\nb\n~~~\nc\n"),
+        "\n\n\n\n",
+        "only its own fence closes it"
+    );
+}

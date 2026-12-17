@@ -2,7 +2,7 @@
 //! it keeps, and its login lies either in that folder or in the Keychain
 //! under a name made from the folder's path.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -10,10 +10,15 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
 
-use super::agent::{Account, Beside, Home, Installable, McpHost, Outside, SignsIn};
+use super::agent::{
+    Account, Beside, Home, Installable, Instructions, Judging, McpHost, Outside, SignsIn,
+};
 use super::identity::{Identity, Login, Logins};
 use super::outside_live::Watched;
 use super::programs::{self, Getting};
+use super::scan::cli::{Call, JudgeHome};
+use super::scan::judge::{Question, Reply};
+use super::scan::{Named, Place, given, in_folders, under};
 use super::text::printable;
 
 pub const USUAL_DIR: &str = ".codex";
@@ -214,5 +219,197 @@ impl McpHost for Codex {
 
     fn remove_server(&self, name: &str) -> Vec<String> {
         ["mcp", "remove", name].map(Into::into).into()
+    }
+}
+
+/// Its own AGENTS.md, config and hooks with their tools, prompts, skills and
+/// rules; the skills of every agent in the home folder; and the project's
+/// own, in the folder and those above it.
+impl Instructions for Codex {
+    fn instructions(&self, profile: &Path, home: &Path, cwd: &Path) -> Vec<Place> {
+        let own = ["AGENTS.md", "AGENTS.override.md", CONFIG_FILE, "hooks.json"];
+        let mut places = under(profile, &own, &["prompts", "skills", "rules"]);
+        places.push(Place::Tree(home.join(".agents/skills")));
+        let files = ["AGENTS.md", "AGENTS.override.md", ".codex/config.toml"];
+        let trees = [".codex/skills", ".agents/skills"];
+        places.extend(in_folders(cwd, home, &files, &trees));
+        places
+    }
+
+    /// `-C`/`--cd` is the folder it works in.
+    fn named(&self, args: &[OsString], cwd: &Path) -> Named {
+        Named {
+            projects: given(args, &["-C", "--cd"], false, cwd),
+            places: Vec::new(),
+        }
+    }
+}
+
+/// What Codex can do beyond answering, each switched off for a judge: its
+/// shell, code mode, other agents, apps, plugins, hooks, browsers and the
+/// rest. `read-only` alone would still let its shell read any file.
+const JUDGE_OFF: [&str; 20] = [
+    "shell_tool",
+    "unified_exec",
+    "unified_exec_tty",
+    "code_mode_host",
+    "multi_agent",
+    "apps",
+    "plugins",
+    "remote_plugin",
+    "hooks",
+    "browser_use",
+    "browser_use_external",
+    "computer_use",
+    "image_generation",
+    "view_image",
+    "goals",
+    "in_app_browser",
+    "sleep_tool",
+    "tool_suggest",
+    "skill_mcp_dependency_install",
+    "workspace_dependencies",
+];
+/// What of a profile its login needs.
+const JUDGE_LOGIN: &str = "auth.json";
+/// Where it is told to write its last message and read the answer's shape.
+const JUDGE_ANSWER: &str = "answer.json";
+const JUDGE_SCHEMA: &str = "schema.json";
+/// What it reports that is no tool.
+const NOT_TOOLS: [&str; 3] = ["agent_message", "reasoning", "error"];
+
+/// Codex as a judge: read-only, nothing kept, none of the person's config
+/// or rules (so no MCP server), its tools switched off.
+impl Judging for Codex {
+    fn small_model(&self) -> &'static str {
+        "gpt-6-luna"
+    }
+
+    fn judge_call(&self, model: &str, question: &Question, dir: &Path) -> Result<Call> {
+        fs::write(dir.join(JUDGE_SCHEMA), question.schema.to_string())?;
+        let mut args: Vec<String> = [
+            "exec",
+            "-m",
+            model,
+            "-c",
+            "model_reasoning_effort=\"low\"",
+            "-c",
+            "web_search=\"disabled\"",
+            "-c",
+            "project_doc_max_bytes=0",
+            "--sandbox",
+            "read-only",
+            "--ephemeral",
+            "--skip-git-repo-check",
+            "--ignore-user-config",
+            "--ignore-rules",
+            "--output-schema",
+            JUDGE_SCHEMA,
+            "-o",
+            JUDGE_ANSWER,
+            "--json",
+            "--color",
+            "never",
+        ]
+        .map(String::from)
+        .to_vec();
+        for feature in JUDGE_OFF {
+            args.extend(["--disable".into(), feature.into()]);
+        }
+        args.push("-".into());
+        Ok(Call {
+            args,
+            env: Vec::new(),
+            input: format!("{}\n\n{}", question.system, question.user),
+        })
+    }
+
+    /// `CODEX_HOME` in `scratch` with only its login: none of the
+    /// profile's AGENTS.md, skills, hooks or config. `HOME` stays the
+    /// person's. It would obey an AGENTS.md there, so only its folder is
+    /// planted, where `project_doc_max_bytes=0` keeps it from reading one.
+    fn judge_home(&self, profile: &Path, scratch: &Path, dir: &Path) -> Result<JudgeHome> {
+        JudgeHome::linked(profile, scratch, &[JUDGE_LOGIN])?;
+        Ok(JudgeHome {
+            env: vec![("CODEX_HOME", scratch.to_path_buf())],
+            instructions: vec![dir.join("AGENTS.md")],
+        })
+    }
+
+    fn judge_reply(&self, printed: &[u8], dir: &Path) -> Result<Reply> {
+        let events = String::from_utf8_lossy(printed);
+        let events = events
+            .lines()
+            .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok());
+        let mut used_tools = false;
+        for event in events {
+            let kind = event.pointer("/item/type").and_then(|it| it.as_str());
+            used_tools |= kind.is_some_and(|kind| !NOT_TOOLS.contains(&kind));
+        }
+        let answer = fs::read_to_string(dir.join(JUDGE_ANSWER)).context("Codex wrote no answer")?;
+        Ok(Reply {
+            raw: answer.clone(),
+            answer,
+            used_tools,
+        })
+    }
+}
+
+#[cfg(test)]
+mod judging {
+    use super::*;
+    use crate::core::scan::judge::{Sample, question};
+
+    #[test]
+    fn codex_judges_read_only_with_its_tools_off_and_nothing_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let sample = Sample {
+            first: 1,
+            file: "a.md".into(),
+            text: "x".into(),
+            sha256: String::new(),
+        };
+        let asked = question(&[sample], "n");
+        let call = Codex.judge_call("m", &asked, dir.path()).unwrap();
+        let args = call.args.join(" ");
+        for flag in [
+            "exec -m m",
+            "--sandbox read-only",
+            "--ephemeral",
+            "--ignore-user-config",
+            "--ignore-rules",
+            "--disable shell_tool",
+            "--disable code_mode_host",
+            "--disable multi_agent",
+            "web_search=\"disabled\"",
+            "-c project_doc_max_bytes=0",
+        ] {
+            assert!(args.contains(flag), "{flag}: {args}");
+        }
+        assert_eq!(call.args.last().unwrap(), "-");
+        assert!(call.input.starts_with(&asked.system) && call.input.ends_with(&asked.user));
+        let schema = fs::read_to_string(dir.path().join(JUDGE_SCHEMA)).unwrap();
+        assert_eq!(schema, asked.schema.to_string());
+    }
+
+    #[test]
+    fn codexs_answer_is_the_file_it_wrote_and_any_item_but_a_message_is_a_tool() {
+        let dir = tempfile::tempdir().unwrap();
+        let quiet = br#"{"type":"thread.started"}
+{"type":"item.completed","item":{"type":"error","message":"warning"}}
+{"type":"item.completed","item":{"type":"agent_message","text":"x"}}"#;
+        assert!(
+            Codex.judge_reply(quiet, dir.path()).is_err(),
+            "no answer written"
+        );
+        fs::write(dir.path().join(JUDGE_ANSWER), "{\"files\": []}").unwrap();
+        let reply = Codex.judge_reply(quiet, dir.path()).unwrap();
+        assert_eq!(
+            (reply.answer.as_str(), reply.used_tools),
+            ("{\"files\": []}", false)
+        );
+        let ran = br#"{"type":"item.started","item":{"type":"command_execution","command":"cat x"}}
+not json"#;
+        assert!(Codex.judge_reply(ran, dir.path()).unwrap().used_tools);
     }
 }

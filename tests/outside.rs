@@ -161,14 +161,23 @@ fn names_from_files_are_cleaned_where_they_are_read() {
 
 /// `claude` in a terminal where `envai which` ends with `status`.
 fn typed(shell: Shell, program: &str, status: &str) -> (bool, String) {
+    typed_with(shell, program, status, false)
+}
+
+/// The same, where `envai scan --guard` finds a danger or does not.
+fn typed_with(shell: Shell, program: &str, status: &str, danger: bool) -> (bool, String) {
     use std::os::unix::fs::PermissionsExt;
     let world = World::new();
     let bin = world.home.join("bin");
+    if danger {
+        world.write("danger", "");
+    }
+    let scan = r#"case "$*" in "scan --guard --"*) [ -f "$HOME/danger" ] && { echo stopped >&2; exit 1; }; exit 0 ;; esac"#;
     for (name, text) in [
         ("claude", "echo usual".to_owned()),
         (
             "envai",
-            format!("[ $1 = which ] && {{ {status}; }}\necho own"),
+            format!("[ $1 = which ] && {{ {status}; }}\n{scan}\necho own"),
         ),
     ] {
         let file = world.write(&format!("bin/{name}"), &format!("#!/bin/sh\n{text}\n"));
@@ -201,6 +210,13 @@ fn only_a_no_starts_the_usual_claude() {
         assert_eq!(of("exit 0"), (true, "own\n".into()));
         assert_eq!(of("exit 1"), (true, "usual\n".into()));
         assert_eq!(of("exit 127"), (true, "usual\n".into()), "envai is gone");
+        let guarded = |status| typed_with(shell, program, status, true);
+        assert_eq!(
+            guarded("exit 1"),
+            (false, "stopped\n".into()),
+            "a danger keeps the usual Claude from starting"
+        );
+        assert_eq!(guarded("exit 127"), (true, "usual\n".into()));
         let (_, said) = of("exit 2");
         assert!(!said.contains("usual") && !said.contains("own"), "{said}");
         assert!(!said.contains("no Claude"), "envai itself says why: {said}");
@@ -219,10 +235,33 @@ fn only_a_no_starts_the_usual_claude() {
 }
 
 #[test]
+fn where_no_profile_is_used_envai_scans_before_the_agent_starts() {
+    for shell in [Shell::Zsh, Shell::Bash] {
+        let hook = shell.hook();
+        assert!(
+            hook.contains("    1) command envai scan --guard -- \"$@\" && command claude \"$@\" ;;\n    127) command claude \"$@\" ;;"),
+            "{hook}"
+        );
+        assert!(
+            hook.contains(
+                "1) command envai scan codex --guard -- \"$@\" && command codex \"$@\" ;;"
+            )
+        );
+        assert!(
+            hook.contains("1) command envai scan agy --guard -- \"$@\" && command agy \"$@\" ;;")
+        );
+    }
+    let fish = Shell::Fish.hook();
+    assert!(fish.contains("command envai scan codex --guard -- $argv; and command codex $argv"));
+}
+
+#[test]
 fn fish_tells_a_no_from_a_crash_too() {
     let hook = Shell::Fish.hook();
     assert!(
-        hook.contains("case 1 127\n      command claude $argv"),
+        hook.contains(
+            "case 1\n      command envai scan --guard -- $argv; and command claude $argv\n    case 127\n      command claude $argv"
+        ),
         "{hook}"
     );
     let other = hook.split("case '*'").nth(1).unwrap();

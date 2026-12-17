@@ -62,6 +62,9 @@ impl Screen<'_> {
         } else if let Some(newer) = &self.seen.newer {
             title.push(format!("  {newer} is out").fg(straw()));
         }
+        if let Some(hint) = self.seen.quarantine.hint() {
+            title.push(format!("  {hint}").fg(clay()));
+        }
         let title = Line::from(title);
         let halves = [Constraint::Length(title.width() as u16), Constraint::Min(0)];
         let [left, right] = Layout::horizontal(halves).areas(area);

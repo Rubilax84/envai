@@ -11,7 +11,7 @@ use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 use super::panel::centred;
 use super::screen::Screen;
 use super::view::{clay, label, straw, tail};
-use super::{Field, Mode, Question, groups, offer, picker_view, talks};
+use super::{Field, Mode, Question, groups, offer, picker_view, quarantine_view, talks};
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
 
@@ -42,6 +42,14 @@ impl Screen<'_> {
             }
             Mode::Usage(first) => return self.draw_usage(*first, frame, body),
             Mode::Board(board) => return self.draw_board(board, frame, body),
+            Mode::Quarantine(open) => {
+                let around = quarantine_view::Around {
+                    shelf: &self.seen.quarantine,
+                    profiles: &self.rows.profiles,
+                    home: self.home,
+                };
+                return around.draw(open, frame, body);
+            }
             Mode::Groups(listed) => {
                 let around = groups::Around {
                     name: &name,

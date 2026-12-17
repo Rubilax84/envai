@@ -123,6 +123,7 @@ and the conversations of each, one key away. The same from the command line:
 | `envai recall "the invoice bug"` | search what earlier sessions did, in Claude, Codex and Antigravity |
 | `envai handoff` | a short packet for the agent that goes on with a session |
 | `envai doctor` | check that a profile works and nothing else can use its login |
+| `envai scan` | what the agent reads as instructions here, checked for what could make it harm you; the watch, on once `envai init` ran, keeps checking ([the scan and the watch](docs/scan.md)) |
 | `envai upgrade` | the newest envai |
 
 See [Commands](docs/commands.md) and [Working with several agents](docs/agent-workflows.md).
@@ -152,6 +153,8 @@ exact answer is in [How it works](docs/how-it-works.md#what-it-is-not).
 
 - [Commands](docs/commands.md): each command, handing a session on, Claude limits.
 - [Codex, Antigravity and the skill for agents](docs/agents.md)
+- [The scan and the watch](docs/scan.md): what is read before an agent
+  starts, the second opinion, and the quarantine.
 - [The base and the settings](docs/settings.md): what several projects
   share, and every setting of a profile.
 - [How it works](docs/how-it-works.md): where everything is kept, what a

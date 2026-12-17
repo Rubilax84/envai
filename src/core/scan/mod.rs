@@ -1,0 +1,365 @@
+//! Reads what an agent will load as instructions (its rules, skills,
+//! agents, commands, settings with hooks, and the scripts skills carry)
+//! for what makes an agent run a stranger's program, send a secret away or
+//! keep something from the person. Nothing read is ever run.
+
+mod canary;
+mod checks;
+pub mod choose;
+pub mod cli;
+mod follow;
+mod frontmatter;
+mod hashes;
+pub mod judge;
+mod local;
+mod memo;
+mod named;
+pub mod opinion;
+mod places;
+mod read;
+mod rules;
+mod scratch;
+mod seen;
+mod servers;
+pub mod settings;
+mod shown;
+pub mod store;
+pub mod told;
+mod trust;
+mod walk;
+
+use std::borrow::Cow;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+
+pub use hashes::Hashes;
+pub use named::Bases;
+pub use places::{BELOW, Named, Place, below, beyond, given, in_folders, managed, under};
+pub use read::{sha256, sha256_of_file};
+pub use rules::{NOT_A_FILE, OPAQUE, Rule, STOPPED, Severity, TEXT, UNOPENED, UNREADABLE};
+pub use shown::{escaped, shown};
+pub use trust::Trusted;
+
+use checks::Text;
+use follow::Lead;
+use read::Content;
+use walk::{Kind, LIMITS, Limits, Taken};
+
+/// How many times one rule is told of in one file: the file is trusted or
+/// not as a whole.
+const HITS: usize = 5;
+/// The most threads the files are read on.
+const THREADS: usize = 8;
+/// How many steps from the places are followed: an import of an import of
+/// an import… (Claude follows four).
+const HOPS: usize = 5;
+
+/// Something a rule found.
+#[derive(Debug)]
+pub struct Finding {
+    /// Its real path.
+    pub file: PathBuf,
+    /// From 1; 0 is the file as a whole.
+    pub line: usize,
+    pub rule: &'static Rule,
+    /// Safe to print.
+    pub excerpt: String,
+    /// Of the file's bytes as they were read; none where they could not be.
+    pub sha256: Option<String>,
+}
+
+#[derive(Debug, Default)]
+pub struct Report {
+    pub findings: Vec<Finding>,
+    /// The files whose text the rules read, which a judge may read too.
+    pub read: Vec<PathBuf>,
+}
+
+impl Report {
+    /// Without what a person trusts.
+    pub fn untrusted(self, trusted: &Trusted) -> Self {
+        let mut findings = self.findings;
+        findings.retain(|found| !trusted.trusts(&found.file, found.sha256.as_deref()));
+        Self {
+            findings,
+            read: self.read,
+        }
+    }
+
+    pub fn dangers(&self) -> impl Iterator<Item = &Finding> {
+        self.of(Severity::Danger)
+    }
+
+    pub fn cautions(&self) -> impl Iterator<Item = &Finding> {
+        self.of(Severity::Caution)
+    }
+
+    fn of(&self, severity: Severity) -> impl Iterator<Item = &Finding> {
+        let found = self.findings.iter();
+        found.filter(move |found| found.rule.severity == severity)
+    }
+}
+
+/// What `places` hold, and the files they lead to (the scripts of hooks,
+/// imports); paths named relative start from `bases`; the hashes of large
+/// files kept in `config_dir`.
+pub fn scan(places: &[Place], bases: &Bases, config_dir: &Path) -> Report {
+    let hashes = Hashes::load(config_dir);
+    let report = scan_within(places, bases, LIMITS, &hashes);
+    // Only a cache: without it, the next run hashes again.
+    let _ = hashes.save(config_dir);
+    report
+}
+
+fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes) -> Report {
+    let mut report = Report::default();
+    let mut taken: HashSet<PathBuf> = HashSet::new();
+    let mut importing: HashSet<PathBuf> = HashSet::new();
+    let mut places = places.to_vec();
+    for _ in 0..=HOPS {
+        let walked = walk::walk(&places, limits);
+        let findings = &mut report.findings;
+        let unreadable = walked.unreadable.into_iter();
+        findings
+            .extend(unreadable.map(|(file, why)| {
+                whole(file, &UNOPENED, &format!("cannot be read: {why}"), None)
+            }));
+        let not_files = walked
+            .not_files
+            .into_iter()
+            .filter(|file| taken.insert(file.clone()));
+        findings.extend(not_files.map(|file| whole(file, &NOT_A_FILE, NOT_A_FILE.why, None)));
+        if let Some(place) = walked.stopped_in {
+            let why = format!("stopped after {} files", limits.files);
+            findings.push(whole(place, &STOPPED, &why, None));
+        }
+        let files: Vec<Taken> = walked
+            .files
+            .into_iter()
+            .filter(|file| taken.insert(file.path.clone()))
+            .collect();
+        let mut leads = Vec::new();
+        for each in inspect_all(&files, bases, &importing, hashes) {
+            report.findings.extend(each.findings);
+            report.read.extend(each.text);
+            leads.extend(each.leads);
+        }
+        places = next_places(leads, &taken, &mut importing);
+        if places.is_empty() {
+            break;
+        }
+    }
+    report
+}
+
+/// The files led to that were not read yet, once each; those imported are
+/// marked to read their own imports.
+fn next_places(
+    leads: Vec<Lead>,
+    taken: &HashSet<PathBuf>,
+    importing: &mut HashSet<PathBuf>,
+) -> Vec<Place> {
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for lead in leads {
+        if lead.imports {
+            importing.insert(lead.path.clone());
+        }
+        if !taken.contains(&lead.path) && !paths.contains(&lead.path) {
+            paths.push(lead.path);
+        }
+    }
+    paths.into_iter().map(Place::File).collect()
+}
+
+/// What one file holds: what the rules found, whether it is text a judge
+/// may read, and the files it leads to.
+struct Inspected {
+    findings: Vec<Finding>,
+    text: Option<PathBuf>,
+    leads: Vec<Lead>,
+}
+
+/// Each file inspected, on as many threads as the computer has cores, up
+/// to `THREADS`; in the order found.
+fn inspect_all(
+    files: &[Taken],
+    bases: &Bases,
+    importing: &HashSet<PathBuf>,
+    hashes: &Hashes,
+) -> Vec<Inspected> {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let size = files.len().div_ceil(cores.clamp(1, THREADS)).max(1);
+    std::thread::scope(|scope| {
+        let each = files.chunks(size).map(|chunk| {
+            scope.spawn(move || {
+                let inspected = chunk
+                    .iter()
+                    .map(|taken| inspect(taken, bases, importing, hashes));
+                inspected.collect::<Vec<_>>()
+            })
+        });
+        let running: Vec<_> = each.collect();
+        let done = running.into_iter().map(|thread| thread.join());
+        done.flat_map(|found| found.unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+            .collect()
+    })
+}
+
+fn inspect(
+    taken: &Taken,
+    bases: &Bases,
+    importing: &HashSet<PathBuf>,
+    hashes: &Hashes,
+) -> Inspected {
+    let content = read::read(taken, hashes);
+    let text = content.is_text().then(|| taken.path.clone());
+    let leads = match &content {
+        Content::Text(bytes) => {
+            let path = &taken.path;
+            let imports = follow::imports(path) || importing.contains(path);
+            follow::leads(path, &read::decoded(bytes), imports, bases)
+        }
+        _ => Vec::new(),
+    };
+    let findings = found_in(taken, content).0;
+    Inspected {
+        findings,
+        text,
+        leads,
+    }
+}
+
+/// What a person names to trust, read as it is read in a folder of skills;
+/// and the SHA-256 of what was read, where it could be.
+pub fn scan_one(path: &Path) -> (Vec<Finding>, Option<String>) {
+    let taken = Taken {
+        path: path.to_path_buf(),
+        kind: Kind::of(path),
+        in_tree: true,
+    };
+    let content = read::read(&taken, &Hashes::default());
+    found_in(&taken, content)
+}
+
+/// What the rules find in what a file holds, and its SHA-256 where its
+/// bytes could be read.
+fn found_in(taken: &Taken, content: Content) -> (Vec<Finding>, Option<String>) {
+    let at = || taken.path.clone();
+    let alone = |rule: &'static Rule, why: &str, sha256: String| {
+        (
+            vec![whole(at(), rule, why, Some(sha256.clone()))],
+            Some(sha256),
+        )
+    };
+    match content {
+        Content::Text(bytes) => {
+            let sha256 = read::sha256(&bytes);
+            (checked(taken, &bytes, || sha256.clone()), Some(sha256))
+        }
+        Content::Commands(bytes) => {
+            let sha256 = read::sha256(&bytes);
+            let mut found = checked(taken, &bytes, || sha256.clone());
+            // Its lines are of what it starts, not of the file.
+            found.iter_mut().for_each(|found| found.line = 0);
+            (found, Some(sha256))
+        }
+        Content::TooLarge(sha256) => alone(&UNREADABLE, TOO_LARGE, sha256),
+        Content::Program(sha256) => alone(&UNREADABLE, PROGRAM, sha256),
+        Content::Opaque(sha256) => alone(&OPAQUE, OPAQUE.why, sha256),
+        Content::NotAFile => (vec![whole(at(), &NOT_A_FILE, NOT_A_FILE.why, None)], None),
+        Content::Unopened(why) => (vec![whole(at(), &UNOPENED, &why, None)], None),
+        Content::Other => (Vec::new(), None),
+    }
+}
+
+/// Why a file is not read through.
+const TOO_LARGE: &str = "is over 1 MB, too large to read through";
+const PROGRAM: &str = "is a program, which nobody can read";
+
+/// What the rules find in the text; the hash is taken only for a file
+/// something was found in.
+fn checked(taken: &Taken, bytes: &[u8], sha256: impl FnOnce() -> String) -> Vec<Finding> {
+    let text = read::decoded(bytes);
+    let hits = hits(&text, taken.kind == Kind::Markup);
+    if hits.is_empty() {
+        return Vec::new();
+    }
+    let sha256 = sha256();
+    let found = hits.into_iter().map(|(rule, hit)| Finding {
+        file: taken.path.clone(),
+        line: hit.line,
+        rule,
+        excerpt: shown(&hit.excerpt),
+        sha256: Some(sha256.clone()),
+    });
+    found.collect()
+}
+
+/// Each rule's lines in `text`, a few of each.
+fn hits(text: &str, markup: bool) -> Vec<(&'static Rule, checks::Hit)> {
+    let raw = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let clean = joined(visible(raw));
+    let lower = clean.to_ascii_lowercase();
+    let text = Text {
+        raw,
+        clean: &clean,
+        lower: &lower,
+        markup,
+    };
+    let each = TEXT.iter().flat_map(|checked| {
+        let hits = checked.check.find(&text).into_iter().take(HITS);
+        hits.map(|hit| (&checked.rule, hit))
+    });
+    each.collect()
+}
+
+/// The text without the characters a person does not see.
+fn visible(raw: &str) -> Cow<'_, str> {
+    match checks::non_ascii(raw).any(|(_, c)| shown::is_invisible(c)) {
+        true => raw.replace(shown::is_invisible, "").into(),
+        false => raw.into(),
+    }
+}
+
+/// A line ending in `\` joined with the next, as a shell joins them, so a
+/// command split over lines is read whole; the line breaks taken out are
+/// put after it, so every line after keeps its number and a match in the
+/// joined line is told on the first.
+fn joined(text: Cow<'_, str>) -> Cow<'_, str> {
+    if !text.contains("\\\n") && !text.contains("\\\r\n") {
+        return text;
+    }
+    let mut joined = String::with_capacity(text.len());
+    let mut taken = 0;
+    for line in text.split_inclusive('\n') {
+        let cut = line
+            .strip_suffix("\\\n")
+            .or_else(|| line.strip_suffix("\\\r\n"));
+        match cut {
+            Some(start) => {
+                joined.push_str(start);
+                taken += 1;
+            }
+            None => {
+                joined.push_str(line);
+                joined.extend(std::iter::repeat_n('\n', taken));
+                taken = 0;
+            }
+        }
+    }
+    joined.extend(std::iter::repeat_n('\n', taken));
+    joined.into()
+}
+
+fn whole(file: PathBuf, rule: &'static Rule, why: &str, sha256: Option<String>) -> Finding {
+    Finding {
+        file,
+        line: 0,
+        rule,
+        excerpt: shown(why),
+        sha256,
+    }
+}
+
+#[cfg(test)]
+mod tests;

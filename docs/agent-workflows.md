@@ -44,7 +44,7 @@ the rows together can double-count usage. No provider requests are made.
 | `unavailable` | No local data source found. |
 
 Codex checks up to 16 recently modified rollouts among the newest 500 files,
-reading up to 512 KiB from each tail. Snapshots older than a week and windows
+reading up to 512 KB from each tail. Snapshots older than a week and windows
 whose resets have passed are omitted. Activity counts cover seven days in
 the most recent 500 candidate files. Resumed older sessions may be missed.
 
