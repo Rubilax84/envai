@@ -7,7 +7,10 @@ use super::board::Board;
 use super::next::{Facts, Next, Said};
 use super::offer::Offer;
 use super::picker::{Picked, Picker};
-use super::{Action, Dashboard, Field, Mode, Question, absent, groups, profile_keys, talks};
+use super::{
+    Action, Dashboard, Field, Mode, Quarantine, Question, absent, groups, profile_keys, quarantine,
+    talks,
+};
 
 /// Lines a page key moves the details by.
 const PAGE: u16 = 5;
@@ -24,6 +27,9 @@ impl Dashboard {
                 Action::Group(_, name, folders) => {
                     let picker = Picker::new(folders.clone(), &self.rows.here.dir, &self.home);
                     Mode::Pick(picker.of_group(name))
+                }
+                Action::Restore(_) | Action::Forget(_) | Action::Reveal(_) | Action::Watch(_) => {
+                    std::mem::take(&mut self.mode)
                 }
                 _ => Mode::Browse,
             };
@@ -64,6 +70,7 @@ impl Dashboard {
         match key {
             KeyCode::Char('q') => return Some(Action::Quit),
             KeyCode::Char('L') => self.mode = Mode::Usage(0),
+            KeyCode::Char(quarantine::KEY) => self.mode = Mode::Quarantine(Quarantine::default()),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
             KeyCode::Char('e') if self.seen.installed.is_some() => return Some(Action::Restart),
@@ -117,6 +124,7 @@ fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
             _ => Next::to(Mode::Usage(first)),
         },
         Mode::Offer(offer) => offer.press(key),
+        Mode::Quarantine(open) => open.press(facts, key),
     }
 }
 

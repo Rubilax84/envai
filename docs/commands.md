@@ -38,7 +38,7 @@ the usual one is the `claude` you install.
 | `add <name>` | a new profile, signed in |
 | `alias <old> <new>` | another name for a profile; folders stay on it |
 | `default [profile]` | what starts everywhere else |
-| `init [folder]` | guided setup, `--preview` for a dry run or `--profile NAME` to reuse a profile |
+| `init [folder]` | guided setup, `--preview` for a dry run or `--profile NAME` to reuse a profile; turns [the watch](scan.md#the-watch) on unless you turned it off |
 | `limits` | [usage across profiles](agent-workflows.md#compare-usage), also on **L**, with `--agent` and `--json` |
 | `memory [query]` | [decisions and reasons](agent-workflows.md#find-a-past-decision) from scoped sessions, with source addresses |
 | `conflicts [paths...]` | [overlapping Codeglance claims](agent-workflows.md#check-for-overlapping-work) and worktree advice |
@@ -61,6 +61,8 @@ the usual one is the `claude` you install.
 | `uninstall <program>` | a Claude version out of envai's store, or `codex`, `agy`, `codeglance` by whatever put it here; asks first, `--yes` does not |
 | `ls-remote [program]` | the newest of each, and which this Mac has and who uses it |
 | `doctor [profile]` | check that it works and nothing else can use it |
+| `scan [agent]` | [what the agent reads as instructions here](scan.md), checked; `--trust <file>...` trusts files as they are, `--judge` asks the second opinion on every file not judged yet, `--profile` for another one |
+| `watch [on\|off\|restore <id>\|forget <id>]` | [read the instructions whenever they change](scan.md#the-watch) and move away what holds a danger; alone, its state and the quarantine |
 | `rm [profile]` | sign out and move it to the Trash |
 | `run -- <args>` | run the folder's Claude; or just `claude`. `--agent codex` or `--agent agy` for theirs |
 
@@ -565,3 +567,36 @@ eight days are read, each from where the last read stopped. The first look
 reads the week once (about two seconds for 1.4 GB of transcripts), after that it takes
 a tenth of a second, and an answer is reused for a minute. The dashboard
 works it out away from the screen. envai never switches accounts for you.
+
+### The scan and the watch
+
+Before an agent starts through envai, what it will read as instructions is
+read for what could make it harm you: a danger stops the start, a caution is
+said in one line. `envai scan` shows the same for the folder you are in.
+
+```
+envai scan                         what Claude reads here
+envai scan codex --profile team    another agent, another profile
+envai scan --trust a.md b.md       trust files as they are now (or --trust a.md --trust b.md)
+envai scan --judge                 a second opinion on every file not judged yet
+envai config scan-judge off        turn the second opinion off (it is on by default)
+```
+
+`--trust` asks at the terminal and refuses an agent. A trusted file is trusted
+for its exact bytes: change it and it is read again.
+
+```
+envai watch                        on or off, its last run, the quarantine
+envai watch on                     what a first run would move, then on after a yes
+                                   (envai init turns it on by itself)
+envai watch off                    off, and init leaves it off from then on
+envai watch restore <id>           put one back and trust it, after a yes
+envai watch forget <id>            delete one for good, after a yes
+```
+
+`on`, `off`, `restore` and `forget` need a person at the terminal; `init`
+turning it on needs none. In the dashboard `!` opens the quarantine, with the
+same actions on `r`, `x` and `w`, and `o` to show it in the Finder. `envai
+upgrade` keeps the watch pointed at the new envai. All of it is in [The scan
+and the watch](scan.md).
+

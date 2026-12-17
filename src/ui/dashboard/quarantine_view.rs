@@ -1,0 +1,258 @@
+//! The quarantine as it is drawn: the watch's state and last run, one row
+//! for each thing moved, what was found in the selected one, and the
+//! question being asked over it. Everything read from a file is escaped
+//! before it is shown.
+
+use std::path::Path;
+
+use ratatui::Frame;
+use ratatui::layout::Rect;
+use ratatui::style::{Color, Style, Stylize};
+use ratatui::text::Line;
+use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
+
+use super::panel::centred;
+use super::quarantine::{Ask, Item, Quarantine, Shelf, Watching};
+use super::view::{clay, label, moss, straw};
+use crate::core::fsutil::tilde;
+use crate::core::profile::Profile;
+use crate::core::scan::{escaped, shown};
+use crate::core::watch::quarantine::Noted;
+use crate::ui::watch as said;
+
+/// As wide as a row with its path usually is, where the screen allows.
+const WIDTH: u16 = 110;
+/// The question over the list.
+const QUESTION_WIDTH: u16 = 72;
+/// The borders and the padding beside the text.
+const AROUND: u16 = 4;
+const BORDERS: u16 = 2;
+const EMPTY: &str = "Nothing in quarantine";
+const GONE: &str = "It is no longer in the quarantine.";
+
+/// What the quarantine is drawn with.
+pub(super) struct Around<'a> {
+    pub shelf: &'a Shelf,
+    pub profiles: &'a [Profile],
+    pub home: &'a Path,
+}
+
+impl Around<'_> {
+    pub(super) fn draw(&self, open: &Quarantine, frame: &mut Frame, body: Rect) {
+        let shelf = self.shelf;
+        let mut lines = header(shelf);
+        lines.push(Line::raw(""));
+        match open.current(shelf) {
+            None => lines.extend(empty(shelf.watch)),
+            Some(selected) => {
+                for item in &shelf.items {
+                    lines.push(self.row(item, item.id == selected.id));
+                }
+                lines.push(Line::raw(""));
+                lines.push(Line::raw("Found in it:").bold());
+                lines.extend(findings(&selected.manifest.findings, self.home));
+            }
+        }
+        let title = Line::from(" Quarantine ").bold();
+        let area = boxed(frame, body, WIDTH, title, lines, straw());
+        if let Some(ask) = &open.asking {
+            self.draw_question(ask, frame, area);
+        }
+    }
+
+    /// When, where it was, whose it was, and why.
+    fn row(&self, item: &Item, selected: bool) -> Line<'static> {
+        let manifest = &item.manifest;
+        let mut rules: Vec<&str> = Vec::new();
+        for noted in &manifest.findings {
+            if !rules.contains(&noted.rule.as_str()) {
+                rules.push(&noted.rule);
+            }
+        }
+        let mark = if selected { "› " } else { "  " };
+        let mut spans = vec![
+            mark.fg(straw()).bold(),
+            escaped(&item.when).fg(label()),
+            "  ".into(),
+            path(&manifest.original, self.home).into(),
+        ];
+        if let Some(whose) = self.whose(&manifest.original) {
+            spans.extend(["  ".into(), whose.fg(label())]);
+        }
+        spans.extend(["  ".into(), escaped(&rules.join(", ")).fg(clay())]);
+        let line = Line::from(spans);
+        match selected {
+            true => line.bold(),
+            false => line,
+        }
+    }
+
+    /// The profile it was in and its agent, where a profile holds it.
+    fn whose(&self, original: &Path) -> Option<String> {
+        let profile = self
+            .profiles
+            .iter()
+            .find(|p| original.starts_with(&p.home))?;
+        Some(format!(
+            "{} · {}",
+            profile.name,
+            profile.agent.agent().title()
+        ))
+    }
+
+    fn draw_question(&self, ask: &Ask, frame: &mut Frame, over: Rect) {
+        let shelf = self.shelf;
+        let (title, lines, colour) = match ask {
+            Ask::Restore(id, changed) => {
+                let mut lines = match shelf.item(id) {
+                    Some(item) => self.restore_lines(item),
+                    None => vec![Line::raw(GONE)],
+                };
+                if changed.is_none() {
+                    lines.push(Line::raw("Looking at its files…").fg(label()));
+                }
+                (" Put it back? ", lines, straw())
+            }
+            Ask::Again(_, changed) => {
+                let lines = vec![
+                    Line::raw(said::changed(changed)),
+                    Line::raw(said::CHANGED_QUESTION),
+                ];
+                (" Changed since it was moved ", lines, clay())
+            }
+            Ask::Forget(id) => {
+                let lines = match shelf.item(id) {
+                    Some(item) => vec![
+                        Line::raw(said::forget_question(&item.manifest.original, self.home)),
+                        Line::raw(said::NO_UNDO).fg(clay()).bold(),
+                    ],
+                    None => vec![Line::raw(GONE)],
+                };
+                (" Delete for good? ", lines, clay())
+            }
+            Ask::On(first_run) => (" Turn the watch on? ", turning_on(first_run), straw()),
+            Ask::Off => {
+                let lines = vec![Line::raw(said::OFF_QUESTION)];
+                (" Turn the watch off? ", lines, straw())
+            }
+        };
+        let mut lines = lines;
+        lines.push(Line::raw(""));
+        lines.push(Line::raw("y yes · any other key no").fg(label()));
+        boxed(
+            frame,
+            over,
+            QUESTION_WIDTH,
+            Line::from(title).bold(),
+            lines,
+            colour,
+        );
+    }
+
+    fn restore_lines(&self, item: &Item) -> Vec<Line<'static>> {
+        let mut lines = vec![
+            Line::raw(said::restore_question(&item.manifest.original, self.home)),
+            Line::raw(format!("It was moved at {} for:", escaped(&item.when))),
+        ];
+        lines.extend(findings(&item.manifest.findings, self.home));
+        lines
+    }
+}
+
+/// The watch, its last run, and how many there are.
+fn header(shelf: &Shelf) -> Vec<Line<'static>> {
+    let watch = match shelf.watch {
+        Watching::On => "on".fg(moss()),
+        Watching::Off => "off".fg(label()),
+        Watching::Outside => "turned off outside envai".fg(clay()),
+    };
+    let last = shelf.last.as_deref().map_or("none yet".to_owned(), escaped);
+    let count = match shelf.items.len() {
+        0 => "empty".to_owned(),
+        n => format!("{n} in it"),
+    };
+    vec![
+        Line::from(vec!["The watch is ".into(), watch.bold()]),
+        Line::from(vec!["Last run: ".fg(label()), last.into()]),
+        Line::from(vec!["The quarantine: ".fg(label()), count.into()]),
+    ]
+}
+
+fn empty(watch: Watching) -> Vec<Line<'static>> {
+    let how = match watch {
+        Watching::On => "The watch moves here what holds a danger, and tells you.",
+        Watching::Off => "The watch is off: press w to turn it on.",
+        Watching::Outside => "Press w to turn the watch on again.",
+    };
+    vec![Line::raw(EMPTY).bold(), Line::raw(how).fg(label())]
+}
+
+/// Each finding: where, which rule, and the text it was found in.
+fn findings(found: &[Noted], home: &Path) -> Vec<Line<'static>> {
+    let place = |noted: &Noted| match noted.line {
+        0 => path(&noted.file, home),
+        n => format!("{}:{n}", path(&noted.file, home)),
+    };
+    let lines = found.iter().flat_map(|noted| {
+        [
+            Line::from(vec![
+                "  ".into(),
+                place(noted).into(),
+                "  ".into(),
+                escaped(&noted.rule).fg(clay()),
+            ]),
+            Line::raw(format!("    {}", shown(&noted.excerpt))).fg(label()),
+        ]
+    });
+    lines.collect()
+}
+
+fn turning_on(first_run: &Option<Result<super::FirstRun, String>>) -> Vec<Line<'static>> {
+    match first_run {
+        None => vec![Line::raw("Looking at what a first run would move…").fg(label())],
+        Some(Err(why)) => vec![
+            Line::raw(format!(
+                "Cannot tell what a first run would do: {}",
+                escaped(why)
+            ))
+            .fg(clay()),
+            Line::raw("Nothing can be turned on until it can.").fg(label()),
+        ],
+        Some(Ok(first_run)) => vec![
+            Line::raw(format!(
+                "A first run moves {} to the quarantine and tells of {}.",
+                first_run.moves, first_run.told
+            )),
+            Line::raw("`envai watch on` in a terminal lists each one.").fg(label()),
+            Line::raw("Turn the watch on?"),
+        ],
+    }
+}
+
+fn path(path: &Path, home: &Path) -> String {
+    escaped(&tilde(path, home))
+}
+
+/// `lines` in a box over `body`, as tall as they need; the box's place.
+fn boxed(
+    frame: &mut Frame,
+    body: Rect,
+    width: u16,
+    title: Line<'static>,
+    lines: Vec<Line<'static>>,
+    colour: Color,
+) -> Rect {
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(colour))
+        .padding(Padding::horizontal(1))
+        .title(title);
+    let text = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let width = width.min(body.width.saturating_sub(2));
+    let inside = width.saturating_sub(AROUND);
+    let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
+    let area = centred(body, width, height.min(body.height));
+    super::view::clear(frame, area);
+    frame.render_widget(text.block(block), area);
+    area
+}

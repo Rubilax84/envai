@@ -1,8 +1,9 @@
 //! Asking git about a folder without letting the folder answer back: a
 //! repository's own settings may name programs, and git would run them.
 
-use std::ffi::OsString;
-use std::path::Path;
+use std::ffi::{OsStr, OsString};
+use std::os::unix::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -75,6 +76,59 @@ pub fn commit_of(
         && OBJECT_NAMES.contains(&name.len())
         && name.bytes().all(|b| b.is_ascii_hexdigit()))
     .then(|| name.to_ascii_lowercase())
+}
+
+/// How long git has to list the files below a folder.
+const LIST_WAIT: Duration = Duration::from_secs(3);
+/// Room for the most paths listed, and a long path each.
+const LIST_BYTES: usize = 1024 * 1024;
+
+/// The files called one of `names` in `folder` and the folders below it,
+/// committed or not but never ignored, as git lists them: at most `most`,
+/// as real paths. None outside every repository (git is not asked), nor
+/// where git cannot answer in time.
+pub fn listed(
+    folder: &Path,
+    names: &[&str],
+    most: usize,
+    env: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Vec<PathBuf> {
+    if !in_repository(folder) {
+        return Vec::new();
+    }
+    let mut git = asking(folder, env);
+    git.args([
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "--",
+    ]);
+    git.args(names.iter().map(|name| format!(":(glob)**/{name}")));
+    let Ok(said) = bounded::output(&mut git, LIST_WAIT, LIST_BYTES) else {
+        return Vec::new();
+    };
+    if !said.status.success() {
+        return Vec::new();
+    }
+    let paths = said
+        .stdout
+        .split(|&b| b == 0)
+        .filter(|path| !path.is_empty());
+    let paths = paths.map(|path| folder.join(OsStr::from_bytes(path)));
+    let mut found: Vec<PathBuf> = Vec::new();
+    for path in paths {
+        if let Ok(real) = path.canonicalize()
+            && !found.contains(&real)
+        {
+            found.push(real);
+        }
+        if found.len() == most {
+            break;
+        }
+    }
+    found
 }
 
 /// How long each of git's answers about the folder now may take.
@@ -214,6 +268,47 @@ fn is_gits(name: &OsString) -> bool {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn the_files_named_below_are_listed_unless_ignored_and_up_to_most() {
+        let (dir, env) = repository();
+        let root = dir.path().canonicalize().unwrap();
+        for sub in ["a/b", "c", "ignored", "x"] {
+            fs::create_dir_all(root.join(sub)).unwrap();
+        }
+        for file in [
+            "CLAUDE.md",
+            "a/b/AGENTS.md",
+            "c/CLAUDE.md",
+            "ignored/CLAUDE.md",
+            "x/README.md",
+            "x/NOTCLAUDE.md",
+        ] {
+            fs::write(root.join(file), "x").unwrap();
+        }
+        fs::write(root.join(".gitignore"), "ignored/\n").unwrap();
+        let names = ["CLAUDE.md", "AGENTS.md"];
+        let mut found = listed(&root, &names, 300, env.clone());
+        found.sort();
+        let want: Vec<PathBuf> = ["CLAUDE.md", "a/b/AGENTS.md", "c/CLAUDE.md"]
+            .iter()
+            .map(|it| root.join(it))
+            .collect();
+        assert_eq!(found, want);
+        assert_eq!(
+            listed(&root, &names, 2, env.clone()).len(),
+            2,
+            "no more than asked"
+        );
+        let below = listed(&root.join("a"), &names, 300, env.clone());
+        assert_eq!(below, [root.join("a/b/AGENTS.md")], "only below the folder");
+        let outside = tempfile::tempdir().unwrap();
+        fs::write(outside.path().join("CLAUDE.md"), "x").unwrap();
+        assert!(
+            listed(outside.path(), &names, 300, env).is_empty(),
+            "no repository"
+        );
+    }
 
     fn repository() -> (tempfile::TempDir, Vec<(OsString, OsString)>) {
         let dir = tempfile::tempdir().unwrap();

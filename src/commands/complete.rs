@@ -146,7 +146,7 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
     match arg.get_id().as_str() {
         "profile" | "old" => profiles(app),
         "folder" | "folders" | "base" | "read" => one(DIRS),
-        "path" => one(FILES),
+        "path" | "trust" => one(FILES),
         "key" => Key::ALL
             .map(|key| (key.name().to_owned(), key.help().to_owned()))
             .into(),

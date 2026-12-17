@@ -15,6 +15,9 @@ use serde::{Deserialize, Serialize};
 use super::asking::{Policy, Seen};
 use super::identity::{Identity, Logins};
 use super::outside_live::Watched;
+use super::scan::cli::{Call, JudgeHome};
+use super::scan::judge::{Question, Reply};
+use super::scan::{Named, Place};
 
 /// The agents there are, as the registry names them.
 #[derive(
@@ -50,6 +53,16 @@ impl AgentKind {
     /// its sandbox, where envai knows.
     pub fn asks(self) -> Option<&'static dyn AskPolicy> {
         self.adapter().policy
+    }
+
+    /// Where it finds what it reads as instructions.
+    pub fn instructions(self) -> &'static dyn Instructions {
+        self.adapter().instructions
+    }
+
+    /// How its own command judges what others would read.
+    pub fn judging(self) -> &'static dyn Judging {
+        self.adapter().judging
     }
 
     /// Whether its own command is on `path` (the `PATH` variable), or where
@@ -188,6 +201,43 @@ pub trait AskPolicy: Sync {
     fn with_policy(&self, text: &str, policy: Option<Policy>) -> Result<String>;
     /// What the text says; an error where it cannot be read.
     fn policy_of(&self, text: &str) -> Result<Seen>;
+}
+
+/// What an agent reads as instructions when it starts in `cwd` with
+/// `profile`: its rules, skills, agents, commands, settings with hooks,
+/// memory, and the scripts its skills carry. envai reads them before it
+/// starts the agent; not part of `Agent`, which other uses need not carry.
+pub trait Instructions: Sync {
+    fn instructions(&self, profile: &Path, home: &Path, cwd: &Path) -> Vec<Place>;
+    /// What its command line `args`, given in `cwd`, makes it read besides.
+    fn named(&self, _args: &[OsString], _cwd: &Path) -> Named {
+        Named::default()
+    }
+}
+
+/// How the agent's own command answers one question as a judge of what
+/// others would read: with no tool, no session kept, and nothing of the
+/// person's own rules, memory, hooks or servers. Not part of `Agent`.
+pub trait Judging: Sync {
+    /// The small model it judges with where a person set none.
+    fn small_model(&self) -> &'static str;
+    /// How it is started to answer `question`, in the empty folder `dir`;
+    /// what it needs written there it writes.
+    fn judge_call(&self, model: &str, question: &Question, dir: &Path) -> Result<Call>;
+    /// A home of its own in `scratch` for one judging, holding no more of
+    /// `profile` than its login needs, so that none of the instructions,
+    /// skills or hooks the person keeps there is loaded; and where in that
+    /// setup (or in `dir`, the folder it works in) it would read some.
+    fn judge_home(&self, profile: &Path, scratch: &Path, dir: &Path) -> Result<JudgeHome>;
+    /// What it loads as its own instructions as a judge all the same, in
+    /// `home`: it never judges a file there. `HOME` itself is never moved
+    /// (the macOS keychain is found by it).
+    fn judge_loads(&self, _home: &Path) -> Vec<PathBuf> {
+        Vec::new()
+    }
+    /// Its answer in what it printed (or wrote in `dir`), and whether it
+    /// says it used a tool.
+    fn judge_reply(&self, printed: &[u8], dir: &Path) -> Result<Reply>;
 }
 
 pub trait Agent: Home + Account + McpHost + Installable + ToolApproval {}

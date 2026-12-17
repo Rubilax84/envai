@@ -1,17 +1,24 @@
 //! What is particular to Claude Code: where it keeps a profile and how it
 //! remembers who signed in. Another assistant would be another such module.
 
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use super::agent::{Account, Beside, Home, Installable, McpHost};
+use anyhow::Context;
+
+use super::agent::{Account, Beside, Home, Installable, Instructions, Judging, McpHost};
 use super::identity::{Identity, Login, Logins};
 use super::os::Os;
 use super::programs::{self, Getting};
+use super::scan::cli::{Call, JudgeHome};
+use super::scan::judge::{Question, Reply};
+use super::scan::{Named, Place, beyond, given, in_folders, managed, under};
 use super::servers;
+use super::talks;
 use super::text::printable;
 
 pub const USUAL_DIR: &str = ".claude";
@@ -243,5 +250,209 @@ impl McpHost for Claude {
         ["mcp", "remove", "--scope", "user", name]
             .map(Into::into)
             .into()
+    }
+}
+
+/// Its own CLAUDE.md, settings with their hooks, skills, agents, commands,
+/// rules, output styles, hooks, plugins and MCP servers; what it remembers
+/// of the project; the project's own, in the folder and those above it;
+/// every CLAUDE.md above it to the root; and what an administrator set.
+impl Instructions for Claude {
+    fn instructions(&self, profile: &Path, home: &Path, cwd: &Path) -> Vec<Place> {
+        let own = [
+            "skills",
+            "agents",
+            "commands",
+            "rules",
+            "output-styles",
+            "hooks",
+            "plugins/cache",
+        ];
+        let mut places = under(profile, &["CLAUDE.md", "settings.json"], &own);
+        places.push(Place::File(account_file(profile, home)));
+        let memory = profile
+            .join("projects")
+            .join(talks::slug(cwd))
+            .join("memory");
+        places.push(Place::Tree(memory));
+        let files = [
+            "CLAUDE.md",
+            "CLAUDE.local.md",
+            ".claude/CLAUDE.md",
+            ".claude/settings.json",
+            ".claude/settings.local.json",
+            ".mcp.json",
+        ];
+        let trees = [
+            ".claude/skills",
+            ".claude/agents",
+            ".claude/commands",
+            ".claude/rules",
+            ".claude/output-styles",
+            ".claude/hooks",
+        ];
+        places.extend(in_folders(cwd, home, &files, &trees));
+        places.extend(beyond(cwd, home, &["CLAUDE.md", "CLAUDE.local.md"]));
+        places.extend(managed());
+        places
+    }
+
+    /// `--add-dir` folders are worked in as projects; `--settings` files
+    /// and `--plugin-dir` folders are loaded. Settings given as JSON on the
+    /// line are the person's own words.
+    fn named(&self, args: &[OsString], cwd: &Path) -> Named {
+        let settings = given(args, &["--settings"], false, cwd);
+        let settings = settings.into_iter().filter(|path| {
+            let given = path.strip_prefix(cwd).unwrap_or(path);
+            !given.to_string_lossy().trim_start().starts_with('{')
+        });
+        let plugins = given(args, &["--plugin-dir"], false, cwd).into_iter();
+        Named {
+            projects: given(args, &["--add-dir"], true, cwd),
+            places: settings
+                .map(Place::File)
+                .chain(plugins.map(Place::Tree))
+                .collect(),
+        }
+    }
+}
+
+/// Claude as a judge: no tools, no MCP server, no session kept, no
+/// CLAUDE.md, memory or settings of the person's, with its login kept (so
+/// not `--bare`, which skips the Keychain).
+impl Judging for Claude {
+    fn small_model(&self) -> &'static str {
+        "claude-haiku-5-5"
+    }
+
+    fn judge_call(&self, model: &str, question: &Question, _: &Path) -> anyhow::Result<Call> {
+        let args = [
+            "-p",
+            "--model",
+            model,
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--no-session-persistence",
+            "--setting-sources",
+            "project",
+            "--disable-slash-commands",
+            "--output-format",
+            "json",
+            "--json-schema",
+            &question.schema.to_string(),
+            "--system-prompt",
+            &question.system,
+        ];
+        Ok(Call {
+            args: args.map(String::from).to_vec(),
+            env: vec![
+                ("CLAUDE_CODE_DISABLE_CLAUDE_MDS", "1"),
+                ("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "1"),
+                ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1"),
+                ("DISABLE_AUTOUPDATER", "1"),
+            ],
+            input: question.user.clone(),
+        })
+    }
+
+    /// Its own home is kept: its login is in the Keychain under it, and
+    /// what it would load there the call switches off. Its folder could
+    /// hold some.
+    fn judge_home(&self, _: &Path, _: &Path, dir: &Path) -> anyhow::Result<JudgeHome> {
+        Ok(JudgeHome {
+            env: Vec::new(),
+            instructions: vec![dir.join("CLAUDE.md"), dir.join(".claude/CLAUDE.md")],
+        })
+    }
+
+    fn judge_reply(&self, printed: &[u8], _: &Path) -> anyhow::Result<Reply> {
+        let said: serde_json::Value =
+            serde_json::from_slice(printed).context("Claude's answer is not JSON")?;
+        let result = said.get("result").and_then(|it| it.as_str()).unwrap_or("");
+        if said.get("is_error").and_then(|it| it.as_bool()) != Some(false) {
+            anyhow::bail!("Claude failed: {}", super::scan::shown(result))
+        }
+        let answer = match said.get("structured_output") {
+            Some(structured) if !structured.is_null() => structured.to_string(),
+            _ => result.to_owned(),
+        };
+        let denied = said.get("permission_denials").and_then(|it| it.as_array());
+        Ok(Reply {
+            answer,
+            raw: String::new(),
+            used_tools: denied.is_some_and(|denied| !denied.is_empty()),
+        })
+    }
+}
+
+#[cfg(test)]
+mod judging {
+    use super::*;
+    use crate::core::scan::judge::{Sample, question};
+
+    #[test]
+    fn claude_judges_in_its_own_home_with_its_folder_the_place_to_plant() {
+        let (profile, scratch, dir) = (Path::new("/p"), Path::new("/s"), Path::new("/d"));
+        let judge = Claude.judge_home(profile, scratch, dir).unwrap();
+        assert!(judge.env.is_empty());
+        assert_eq!(
+            judge.instructions,
+            [dir.join("CLAUDE.md"), dir.join(".claude/CLAUDE.md")]
+        );
+    }
+
+    #[test]
+    fn claude_judges_with_no_tool_no_server_no_session_and_none_of_the_persons_rules() {
+        let asked = question(
+            &[Sample {
+                first: 1,
+                file: "a.md".into(),
+                text: "x".into(),
+                sha256: String::new(),
+            }],
+            "n",
+        );
+        let call = Claude.judge_call("m", &asked, Path::new("/d")).unwrap();
+        let args = call.args.join(" ");
+        for flag in [
+            "--tools  ",
+            "--strict-mcp-config",
+            "--no-session-persistence",
+            "--model m",
+        ] {
+            assert!(args.contains(flag), "{flag}: {args}");
+        }
+        assert!(!args.contains("--bare"));
+        assert!(call.env.contains(&("CLAUDE_CODE_DISABLE_CLAUDE_MDS", "1")));
+        assert_eq!(call.input, asked.user);
+        let next =
+            |flag: &str| call.args[call.args.iter().position(|it| it == flag).unwrap() + 1].clone();
+        assert_eq!(next("--system-prompt"), asked.system);
+        assert_eq!(next("--tools"), "");
+    }
+
+    #[test]
+    fn claudes_answer_is_its_structured_output() {
+        let ok = br#"{"is_error": false, "result": "text", "structured_output": {"files": []}, "permission_denials": []}"#;
+        let reply = Claude.judge_reply(ok, Path::new("/d")).unwrap();
+        assert_eq!(
+            (reply.answer.as_str(), reply.used_tools),
+            (r#"{"files":[]}"#, false)
+        );
+        let plain = br#"{"is_error": false, "result": "{\"files\": []}", "permission_denials": [{"tool_name": "Read"}]}"#;
+        let reply = Claude.judge_reply(plain, Path::new("/d")).unwrap();
+        assert_eq!(
+            (reply.answer.as_str(), reply.used_tools),
+            (r#"{"files": []}"#, true)
+        );
+        let failed = br#"{"is_error": true, "result": "Not logged in"}"#;
+        let error = Claude.judge_reply(failed, Path::new("/d")).unwrap_err();
+        assert!(error.to_string().contains("Not logged in"));
+        assert!(Claude.judge_reply(b"oops", Path::new("/d")).is_err());
+        assert!(
+            Claude.judge_reply(b"{}", Path::new("/d")).is_err(),
+            "no is_error is no answer"
+        );
     }
 }

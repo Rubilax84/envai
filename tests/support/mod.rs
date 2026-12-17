@@ -66,6 +66,13 @@ impl World {
         let home = dir.path().canonicalize().unwrap().join("home");
         fs::create_dir_all(home.join("work/app")).unwrap();
         let paths = Paths::new(&home, None);
+        // The judge is on by default: no test asks one unless it sets it.
+        let scan = paths.config_dir.join("scan");
+        fs::create_dir_all(&scan).unwrap();
+        fs::write(scan.join("settings.json"), r#"{"judge": "off"}"#).unwrap();
+        // The watch is turned on by `init`: no test reaches the system's
+        // own launchctl or systemctl unless it fakes them and says so.
+        fs::write(scan.join("watch.json"), r#"{"turned_off": true}"#).unwrap();
         Self { dir, home, paths }
     }
 

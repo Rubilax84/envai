@@ -6,6 +6,8 @@ pub mod listing;
 pub mod palette;
 pub mod progress;
 pub mod report;
+pub mod scan;
 pub mod screen;
 pub mod theme;
+pub mod watch;
 pub mod wizard;

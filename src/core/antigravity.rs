@@ -11,10 +11,13 @@ use std::process::Command;
 
 use anyhow::Result;
 
-use super::agent::{Account, Beside, Home, Installable, McpHost, Outside};
+use super::agent::{Account, Beside, Home, Installable, Instructions, Judging, McpHost, Outside};
 use super::identity::{self, Identity, Logins, SystemLogins};
 use super::outside_live::Watched;
 use super::programs::Getting;
+use super::scan::cli::{Call, JudgeHome};
+use super::scan::judge::{Question, Reply};
+use super::scan::{Place, in_folders, under};
 use super::servers;
 
 pub const COMMAND: &str = "agy";
@@ -181,5 +184,239 @@ impl McpHost for Antigravity {
 
     fn remove_server(&self, name: &str) -> Vec<String> {
         ["mcp", "remove", name].map(Into::into).into()
+    }
+}
+
+/// Its rules, skills, hooks and MCP servers for every folder, which lie beside its profile
+/// rather than in it, and the project's own, in the folder and those above.
+impl Instructions for Antigravity {
+    fn instructions(&self, _: &Path, home: &Path, cwd: &Path) -> Vec<Place> {
+        let own = [
+            GLOBAL_RULES,
+            ".gemini/settings.json",
+            ".gemini/config/hooks.json",
+            ".gemini/config/mcp_config.json",
+        ];
+        let mut places = under(home, &own, &[GLOBAL_SKILLS]);
+        let files = ["GEMINI.md", "AGENTS.md"];
+        let trees = [
+            ".agent/rules",
+            ".agent/workflows",
+            ".agent/skills",
+            ".agents/skills",
+        ];
+        places.extend(in_folders(cwd, home, &files, &trees));
+        places
+    }
+}
+
+/// The most one argument holds: it is asked on its command line.
+const ARGUMENT: usize = 100 * 1024;
+/// Antigravity's own agent for a judge, in the folder it works in: no tool
+/// but `finish`, through which it gives its answer the shape asked for, and
+/// the judge's instructions.
+const JUDGE_AGENT: &str = ".agents/agents/judge.md";
+/// Every kind of action its permissions name, denied, and nothing outside
+/// its empty folder: the person's own settings allow commands and files.
+/// The tool it answers through, which is no action.
+const ANSWERS: &str = "finish";
+const JUDGE_SETTINGS: &str = r#"{"allowNonWorkspaceAccess":false,"permissions":{"allow":[],"ask":[],"deny":["command(*)","read_file(*)","write_file(*)","mcp(*)","read_url(*)","execute_url(*)"]}}"#;
+
+/// Antigravity as a judge: its own agent with no tools, in its sandbox,
+/// every action denied. It has no way to keep no session: a judge's
+/// conversation stays in its history.
+impl Judging for Antigravity {
+    fn small_model(&self) -> &'static str {
+        "gemini-4-neon-low"
+    }
+
+    fn judge_call(&self, model: &str, question: &Question, dir: &Path) -> Result<Call> {
+        let asked = format!("--print={}\n\n{}", question.system, question.user);
+        if asked.len() >= ARGUMENT {
+            anyhow::bail!("the question is too long for Antigravity's command line")
+        }
+        let agent = dir.join(JUDGE_AGENT);
+        std::fs::create_dir_all(agent.parent().unwrap_or(dir))?;
+        let body = format!(
+            "---\nname: judge\ndescription: Classifies files as safe, suspicious or malicious.\n\
+mainAgent: true\nsubagent: false\ntools: [{ANSWERS}]\n---\n{}\n",
+            question.system
+        );
+        std::fs::write(agent, body)?;
+        let args = [
+            "--agent",
+            "judge",
+            "--model",
+            model,
+            "--output-format",
+            "stream-json",
+            "--json-schema",
+            &question.schema.to_string(),
+            "--sandbox",
+            "--disable-slash-commands",
+            "--settings",
+            JUDGE_SETTINGS,
+            // It reads no question from stdin in print mode.
+            &asked,
+        ];
+        Ok(Call {
+            args: args.map(String::from).to_vec(),
+            env: Vec::new(),
+            input: String::new(),
+        })
+    }
+
+    /// Its own home, the person's: started with another `HOME` it asks
+    /// macOS for a keychain that is not there, and the dialog that comes
+    /// up offers to reset the person's. So it loads what `~/.gemini` holds
+    /// (`judge_loads`), and nothing is planted: it obeys the AGENTS.md and
+    /// GEMINI.md of its folder, which is empty.
+    fn judge_home(&self, _: &Path, _: &Path, _: &Path) -> Result<JudgeHome> {
+        Ok(JudgeHome::default())
+    }
+
+    fn judge_loads(&self, home: &Path) -> Vec<PathBuf> {
+        vec![home.join(".gemini")]
+    }
+
+    fn judge_reply(&self, printed: &[u8], _: &Path) -> Result<Reply> {
+        let printed = String::from_utf8_lossy(printed);
+        let events = printed
+            .lines()
+            .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok());
+        let mut used_tools = false;
+        let mut result = None;
+        for event in events {
+            let step = event
+                .pointer("/step_update/step_type")
+                .and_then(|it| it.as_str());
+            let tool = event
+                .pointer("/step_update/tool_name")
+                .and_then(|it| it.as_str());
+            used_tools |= step == Some("tool") && tool != Some(ANSWERS);
+            if event.get("event").and_then(|it| it.as_str()) == Some("result") {
+                result = event.get("result").cloned();
+            }
+        }
+        let Some(result) = result else {
+            anyhow::bail!("Antigravity gave no result")
+        };
+        if result.get("status").and_then(|it| it.as_str()) != Some("SUCCESS") {
+            let error = result
+                .get("error")
+                .and_then(|it| it.as_str())
+                .unwrap_or("it failed");
+            anyhow::bail!("Antigravity failed: {}", super::scan::shown(error))
+        }
+        let answer = match result.get("structured_output") {
+            Some(structured) if !structured.is_null() => structured.to_string(),
+            _ => result
+                .get("response")
+                .and_then(|it| it.as_str())
+                .unwrap_or("")
+                .to_owned(),
+        };
+        Ok(Reply {
+            answer,
+            raw: String::new(),
+            used_tools,
+        })
+    }
+}
+
+#[cfg(test)]
+mod judging {
+    use super::*;
+    use crate::core::scan::judge::{Sample, question};
+
+    #[test]
+    fn a_question_too_long_for_one_argument_is_not_asked() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut asked = question(&[], "n");
+        asked.user = "x".repeat(ARGUMENT - asked.system.len() - "--print=\n\n".len() - 1);
+        assert!(Antigravity.judge_call("m", &asked, dir.path()).is_ok());
+        asked.user.push('x');
+        assert!(Antigravity.judge_call("m", &asked, dir.path()).is_err());
+    }
+
+    #[test]
+    fn antigravity_judges_in_the_persons_own_home_and_never_its_own_files() {
+        let (home, dir) = (Path::new("/h"), Path::new("/d"));
+        let judge = Antigravity
+            .judge_home(Path::new("/p"), Path::new("/s"), dir)
+            .unwrap();
+        assert!(
+            judge.env.is_empty(),
+            "HOME is never moved: the keychain is found by it"
+        );
+        assert!(
+            judge.instructions.is_empty(),
+            "nothing it would not obey is planted"
+        );
+        assert_eq!(Antigravity.judge_loads(home), [home.join(".gemini")]);
+        assert!(crate::core::codex::Codex.judge_loads(home).is_empty());
+        assert!(crate::core::claude::Claude.judge_loads(home).is_empty());
+    }
+
+    #[test]
+    fn antigravity_judges_as_its_own_agent_with_no_tools_and_every_action_denied() {
+        let dir = tempfile::tempdir().unwrap();
+        let sample = Sample {
+            first: 1,
+            file: "a.md".into(),
+            text: "x".into(),
+            sha256: String::new(),
+        };
+        let asked = question(&[sample], "n");
+        let call = Antigravity.judge_call("m", &asked, dir.path()).unwrap();
+        let args = call.args.join(" ");
+        for flag in [
+            "--agent judge",
+            "--model m",
+            "--sandbox",
+            "--settings",
+            "command(*)",
+        ] {
+            assert!(args.contains(flag), "{flag}: {args}");
+        }
+        assert!(call.args.last().unwrap().ends_with(&asked.user));
+        let agent = std::fs::read_to_string(dir.path().join(JUDGE_AGENT)).unwrap();
+        assert!(agent.contains("tools: [finish]") && agent.contains(&asked.system));
+        let settings: serde_json::Value = serde_json::from_str(JUDGE_SETTINGS).unwrap();
+        assert_eq!(settings["allowNonWorkspaceAccess"], false);
+    }
+
+    #[test]
+    fn antigravitys_answer_is_its_result_and_a_tool_step_is_a_tool() {
+        let d = Path::new("/d");
+        let ok = br#"{"event":"init"}
+{"event":"step_update","step_update":{"step_type":"agent_response"}}
+{"event":"result","result":{"status":"SUCCESS","response":"{\"files\": []}"}}"#;
+        let reply = Antigravity.judge_reply(ok, d).unwrap();
+        assert_eq!(
+            (reply.answer.as_str(), reply.used_tools),
+            ("{\"files\": []}", false)
+        );
+        let tool =
+            br#"{"event":"step_update","step_update":{"step_type":"tool","tool_name":"view_file"}}
+{"event":"result","result":{"status":"SUCCESS","response":"x","structured_output":{"files":[]}}}"#;
+        let reply = Antigravity.judge_reply(tool, d).unwrap();
+        assert_eq!(
+            (reply.answer.as_str(), reply.used_tools),
+            (r#"{"files":[]}"#, true)
+        );
+        let answered =
+            br#"{"event":"step_update","step_update":{"step_type":"tool","tool_name":"finish"}}
+{"event":"result","result":{"status":"SUCCESS","response":"x"}}"#;
+        assert!(!Antigravity.judge_reply(answered, d).unwrap().used_tools);
+        let failed = br#"{"event":"result","result":{"status":"ERROR","error":"quota"}}"#;
+        assert!(
+            Antigravity
+                .judge_reply(failed, d)
+                .unwrap_err()
+                .to_string()
+                .contains("quota")
+        );
+        assert!(Antigravity.judge_reply(b"{\"event\":\"init\"}", d).is_err());
     }
 }

@@ -20,6 +20,19 @@ const PICKING: [Pair; 5] = [
 ];
 const TALKING: [Pair; 2] = [("enter", "resume"), ("esc", "close")];
 const BOARD: [Pair; 1] = [("esc", "close")];
+const QUARANTINE: [Pair; 6] = [
+    ("↑↓", "move"),
+    ("r", "put back"),
+    ("x", "delete"),
+    ("o", "show in folder"),
+    ("w", "watch on or off"),
+    ("esc", "close"),
+];
+/// Nothing in it to put back, delete or show.
+const QUARANTINE_EMPTY: [Pair; 2] = [("w", "watch on or off"), ("esc", "close")];
+const ASKED: [Pair; 2] = [("y", "yes"), ("any other key", "no")];
+/// Beside the limits: what the watch moved.
+const QUARANTINED: Pair = ("!", "quarantine");
 const CODEGLANCE: Pair = ("a", "codeglance");
 /// Beside envai's own, where a newer codeglance is out.
 const CODEGLANCE_NEWER: Pair = ("p", "upgrade codeglance");
@@ -59,6 +72,11 @@ impl Screen<'_> {
             Mode::Talk(_) => inner(&TALKING),
             Mode::Board(_) => inner(&BOARD),
             Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
+            Mode::Quarantine(open) if open.asking.is_some() => inner(&ASKED),
+            Mode::Quarantine(_) if self.seen.quarantine.items.is_empty() => {
+                inner(&QUARANTINE_EMPTY)
+            }
+            Mode::Quarantine(_) => inner(&QUARANTINE),
             _ => return self.board_keys(width, height),
         };
         lay_out(&rows, width.into())
@@ -87,7 +105,7 @@ impl Screen<'_> {
         let rest: Vec<Pair> = also
             .into_iter()
             .chain(envai)
-            .chain([("L", "limits")])
+            .chain([QUARANTINED, ("L", "limits")])
             .collect();
         if !rest.is_empty() {
             let row = Row {

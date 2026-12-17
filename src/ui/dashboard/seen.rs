@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::Glance;
+use super::{Glance, Shelf};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance::week::Week;
 use crate::core::limits::Limits;
@@ -42,6 +42,8 @@ pub struct Seen {
     pub recent: BTreeMap<PathBuf, Vec<Talk>>,
     /// The session this envai was started from, when a Claude started it.
     pub this_session: Option<String>,
+    /// The watch and what it moved.
+    pub quarantine: Shelf,
 }
 
 impl Seen {
@@ -62,6 +64,7 @@ impl Seen {
             usage: BTreeMap::new(),
             recent: BTreeMap::new(),
             this_session: None,
+            quarantine: Shelf::default(),
         }
     }
 

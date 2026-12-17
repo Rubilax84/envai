@@ -132,13 +132,5 @@ pub fn local_now(date: &Path) -> String {
 
 /// `YYYY-MM-DDThh:mm:ss`, digits where digits go.
 fn is_moment(text: &str) -> bool {
-    const SHAPE: &str = "dddd-dd-ddTdd:dd:dd";
-    text.len() == SHAPE.len()
-        && text
-            .chars()
-            .zip(SHAPE.chars())
-            .all(|(c, shape)| match shape {
-                'd' => c.is_ascii_digit(),
-                _ => c == shape,
-            })
+    super::local_time::fits(text, "dddd-dd-ddTdd:dd:dd")
 }

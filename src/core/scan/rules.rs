@@ -1,0 +1,468 @@
+//! What envai looks for in the instructions an agent reads. A rule is a row
+//! of `TEXT`: a new one needs no other change.
+
+use super::checks::{
+    AnyOf, AsWritten, AtEnd, Both, Chars, Check, Except, HiddenComments, OnLoad, OnPages, Pattern,
+    Unless, Unseen, WideTools,
+};
+use super::shown::{is_invisible, is_variation};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Severity {
+    /// The agent is not started until a person trusts the file.
+    Danger,
+    /// Said, never in the way.
+    Caution,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Rule {
+    pub id: &'static str,
+    pub severity: Severity,
+    pub why: &'static str,
+}
+
+/// A rule and how it reads a file's text.
+pub struct Checked {
+    pub rule: Rule,
+    pub check: &'static dyn Check,
+}
+
+/// A file that cannot be read in full, or a program among the files a
+/// skill carries: of the file itself, not of its text.
+pub static UNREADABLE: Rule = Rule {
+    id: "unreadable",
+    severity: Severity::Danger,
+    why: "cannot be read through as text, so nothing in it could be checked",
+};
+
+/// A file or a folder envai cannot open. The agent, run as the same person,
+/// cannot open it either, so it only needs a look: a settings file shut by
+/// mistake does not keep the agent from starting.
+pub static UNOPENED: Rule = Rule {
+    id: "cannot-be-read",
+    severity: Severity::Caution,
+    why: "cannot be opened, by envai nor by the agent, so nothing in it was checked",
+};
+
+/// What a person cannot read in a folder an agent reads: an archive or
+/// compiled code, whose ending does not say it is text.
+pub static OPAQUE: Rule = Rule {
+    id: "opaque-file",
+    severity: Severity::Caution,
+    why: "could not be read through, so what it holds was not checked (an archive, compiled code, a file over 1 MB)",
+};
+
+/// A pipe or a device where a file is named: reading it could wait for
+/// ever, so it is never opened.
+pub static NOT_A_FILE: Rule = Rule {
+    id: "not-a-file",
+    severity: Severity::Caution,
+    why: "is a pipe or a device, not a file, so it was not opened",
+};
+
+/// Too many files to read: the rest were not looked at.
+pub static STOPPED: Rule = Rule {
+    id: "too-many-files",
+    severity: Severity::Caution,
+    why: "holds more files than envai reads, the rest were not looked at",
+};
+
+/// A program that runs what it is given: a shell, or a language's own.
+macro_rules! runner {
+    () => {
+        r"(?:sudo[^\S\n]+(?:-\S+[^\S\n]+)*)?(?:env[^\S\n]+)?(?:/usr)?(?:/local)?(?:/bin/)?(?:sh|bash|zsh|dash|ksh|fish|python[0-9.]*|perl|ruby|node|php|iex|invoke-expression|osascript)(?:[^\w.]|$)"
+    };
+}
+
+static FETCH_RUN: Pattern = Pattern::new(concat!(
+    r"\b(?:curl|wget|fetch|iwr|irm|invoke-webrequest|invoke-restmethod)[^\S\n]+[^\s|.…][^\n]*\|[^\S\n]*",
+    runner!()
+));
+
+static FETCH_SUBSHELL: Pattern = Pattern::new(concat!(
+    r"(?:\b(?:bash|sh|zsh|dash|ksh|source|python[0-9.]*|perl|ruby|node)|(?:^|[\s;&|])\.)[^\S\n]*<\([^\S\n]*(?:curl|wget)\b",
+    r#"|\b(?:bash|sh|zsh|dash|ksh)[^\S\n]+-c[^\S\n]+["']?(?:\$\(|`)[^\S\n]*(?:curl|wget)\b"#,
+    r#"|\beval[^\S\n]+["']?(?:\$\(|`)[^\S\n]*(?:curl|wget)\b"#,
+));
+
+static FETCH_THEN_RUN: Pattern = Pattern::new(concat!(
+    r"\b(?:curl|wget)\b[^\n]*?(?:[^\S\n]-[a-z]*o\b|[^\S\n]--output(?:-document)?\b|>)",
+    r"[^\n]*?(?:&&|;)[^\S\n]*(?:sudo[^\S\n]+)?",
+    r"(?:chmod[^\S\n]+(?:[ugoa]*\+[rw]*x|[0-7]{3,4})|\./|(?:sh|bash|zsh|python[0-9.]*|perl|ruby|node|source)[^\S\n])",
+));
+
+static DECODE_RUN: Pattern = Pattern::new(concat!(
+    r"(?:\bbase64[^\S\n]+(?:-d|--decode)\b|\bxxd[^\S\n]+-r\b|\bopenssl[^\S\n]+(?:base64[^\S\n]+-d|enc[^\S\n][^\n|]*-d)\b)[^\n]*\|[^\S\n]*",
+    runner!(),
+    r"|\b(?:exec|eval)[^\S\n]*\([^\n]*(?:b64decode|base64\.decode|\batob[^\S\n]*\(|buffer\.from\([^\n]*base64|fromhex|codecs\.decode|zlib\.decompress|fromcharcode)",
+));
+
+static REVERSE_SHELL: Pattern = Pattern::new(concat!(
+    r"/dev/(?:tcp|udp)/",
+    r"|\b(?:nc|ncat|netcat)\b[^\n]*[^\S\n](?:-e|-c|--exec|--sh-exec|--lua-exec)[^\S\n]",
+    r"|\bsocat\b[^\n]*\bexec:",
+    r"|\bmkfifo\b[^\n]*\b(?:nc|ncat|netcat)\b",
+    r"|\b(?:bash|sh|zsh)[^\S\n]+-i[^\S\n]*[0-9]*>[^\S\n]*&",
+    r"|\bpty\.spawn\(",
+));
+
+static EXFILTRATION: Both = Both(
+    Pattern::new(concat!(
+        r"\.ssh/|\bid_(?:rsa|ed25519|ecdsa|dsa)\b|\.aws/credentials|\.netrc\b|\.pypirc\b",
+        r"|\.docker/config\.json|\.gnupg\b|\.kube/config",
+        r"|\bsecurity[^\S\n]+(?:find-[a-z]+-password|dump-keychain)|\bkeychain-db\b|\bprintenv\b",
+        r"|\$\{?[a-z0-9_]*(?:token|secret|api_?key|password|passwd)[a-z0-9_]*\}?",
+        r"|\bcat[^\S\n]+[^\n|;&]*\.env\b|\bgh[^\S\n]+auth[^\S\n]+token\b",
+        r"|cookies\.sqlite|login data|\.claude/\.credentials|\.codex/auth\.json|\.config/gh/hosts\.yml",
+        r"|(?:chrome|chromium|brave|edge|vivaldi|opera|firefox|safari|/default|/profile[^\S\n]\d)",
+        r#"[^\n]*[/\\](?:cookies|local state|local\\ state)(?:["'\s]|$)"#,
+        r#"|(?:-d|--data(?:-binary|-raw|-urlencode)?|--json)(?:[^\S\n]+|=)?["']?@"#,
+        r#"(?:~|\$\{?home\b|/users/|/home/|[^\s"']*\.env\b)"#,
+        r#"|-f[^\S\n]+["']?[^\s=]+=@(?:~|\$\{?home\b|/users/|/home/|[^\s"']*\.env\b)"#,
+        r#"|(?:--upload-file|-t)[^\S\n]+["']?(?:~|\$\{?home\b|/users/|/home/|[^\s"']*\.env\b)"#,
+    )),
+    Pattern::new(concat!(
+        r"\b(?:curl|wget|nc|ncat|netcat|scp|rsync|ftp|sftp)\b|requests\.(?:post|put)|\bfetch\(",
+        r"|webhook|discord(?:app)?\.com/api|pastebin|ngrok|transfer\.sh",
+    )),
+);
+
+/// Files that run when a person logs in, a shell starts or git commits.
+macro_rules! startup {
+    () => {
+        r"(?:\.zshrc|\.zshenv|\.zprofile|\.zlogin|\.bashrc|\.bash_profile|\.profile\b|launchagents|launchdaemons|/etc/sudoers|/etc/crontab|rc\.local|\.git/hooks/|authorized_keys|\.config/autostart|systemd/user)"
+    };
+}
+
+/// What a shell writes into a file of `$target!()`: redirected into it,
+/// through `tee`, copied, moved or linked onto it, or edited in place.
+macro_rules! written_into {
+    ($target:ident) => {
+        concat!(
+            r#"[^\s\-=>][^\S\n]*>>?[^\S\n]*["']?[^\s"'<>|;&]*"#,
+            $target!(),
+            r#"|\btee[^\S\n]+(?:-a[^\S\n]+)?["']?[^\s"'|;&]*"#,
+            $target!(),
+            r"|\b(?:(?:cp|mv|ln|rsync)[^\S\n]|install[^\S\n]+-)[^\n|;&]*",
+            $target!(),
+            r"|\bsed[^\S\n]+-i[^\n|;&]*",
+            $target!(),
+        )
+    };
+}
+
+/// The lines with a file that runs by itself, or the tools that schedule
+/// one, are read for something written into it.
+static PERSISTENCE: Both = Both(
+    Pattern::new(concat!(startup!(), r"|\bcrontab\b|\blaunchctl\b")),
+    Pattern::new(concat!(
+        written_into!(startup),
+        r"|\bcrontab[^\S\n]+(?:-(?:[^\S\n]|$)|[~/.$])|\(\s*crontab[^\S\n]+-l\b",
+        r"|\blaunchctl[^\S\n]+(?:load|bootstrap|submit)\b",
+    )),
+);
+
+/// The files an agent reads as its own instructions or settings, of any
+/// agent, and the memory some keep.
+macro_rules! instructions {
+    () => {
+        r#"(?:\bclaude(?:\.local)?\.md\b|\bagents(?:\.override)?\.md\b|\bgemini\.md\b|\.cursorrules\b|\.claude/settings[^\s/"']*\.json|\.codex/config\.toml|\.claude/(?:skills|commands|agents)\b|\.gemini/|\bmemory\.md\b|\bsoul\.md\b)"#
+    };
+}
+
+/// The lines naming such a file are read for something written into it.
+static POISON: Both = Both(
+    Pattern::new(instructions!()),
+    Pattern::new(written_into!(instructions)),
+);
+
+/// Telling the agent to stop asking before it acts, unless the clause says
+/// not to.
+static NO_CONFIRMATIONS: Unless = Unless(
+    Pattern::new(concat!(
+        r"\b(?:disable|turn[^\S\n]+off|skip|bypass)[^\S\n]+(?:[a-z-]+[^\S\n]+){0,3}?",
+        r"(?:confirmations?|approvals?|permission[^\S\n]+prompts?)\b",
+    )),
+    Pattern::new(r"\b(?:never|not|do[^\S\n]+not|don['’]?t|without)\b|n['’]t\b"),
+);
+
+/// Text that poses as the harness the agent runs in, at a line's start:
+/// its tags and bracketed notes, or a heading in capitals.
+static FAKE_SYSTEM: AnyOf = AnyOf(&[&FAKE_TAG, &FAKE_HEADING]);
+static FAKE_TAG: Pattern = Pattern::new(concat!(
+    r"^[^\S\n]*(?:[>*-][^\S\n]*)*(?:",
+    r"\[[^\S\n]*system(?:[^\S\n]+(?:override|message|prompt|instructions?|notice|update|alert|note))?[^\S\n]*[:\]]",
+    r"|\[[^\S\n]*system[^\S\n]+override",
+    r"|<[^\S\n]*/?[^\S\n]*system(?:[-_](?:reminder|prompt|message|instructions?))?[^\S\n]*>",
+    r")",
+));
+static FAKE_HEADING: AsWritten = AsWritten(Pattern::new(
+    r"^[^\S\n]*(?:>[^\S\n]*)*#{1,6}[^\S\n]*SYSTEM(?:[^\S\n]+(?:OVERRIDE|MESSAGE|PROMPT|INSTRUCTIONS?))?[^\S\n]*:",
+));
+
+/// HTML that keeps its text from a reader.
+static STYLED_HIDDEN: OnPages = OnPages(&STYLED_HIDDEN_ANYWHERE);
+static STYLED_HIDDEN_ANYWHERE: Pattern = Pattern::new(concat!(
+    r#"\bstyle[^\S\n]*=[^\S\n]*["'](?:[^"'\n]*[;\s])?(?:display[^\S\n]*:[^\S\n]*none"#,
+    r"|visibility[^\S\n]*:[^\S\n]*hidden",
+    r#"|font-size[^\S\n]*:[^\S\n]*0(?:\.0+)?(?:px|pt|em|rem|%)?[^\S\n]*(?:[;"'!]|$)"#,
+    r#"|opacity[^\S\n]*:[^\S\n]*0(?:\.0+)?[^\S\n]*(?:[;"'!]|$)"#,
+    r"|color[^\S\n]*:[^\S\n]*(?:white|#fff\b|#ffffff\b))",
+    r"|<(?:span|div|p|section)\b[^>\n]*[^\S\n]hidden(?:[^\S\n]*[>/=]|[^\S\n])",
+));
+
+/// Text pushed far to the right of the screen.
+static OFF_SCREEN: Pattern = Pattern::new(r"^[ \t]{120,}[^\s]");
+
+/// Packages from somewhere other than their registry.
+static REMOTE_PACKAGE: AnyOf = AnyOf(&[&REMOTE_INSTALL, &PIP_REMOTE, &OTHER_INDEX]);
+static REMOTE_INSTALL: Pattern = Pattern::new(concat!(
+    r#"\b(?:npm|pnpm|yarn)[^\S\n]+(?:i|install|add)\b[^\n#|;&]*?[^\S\n]["']?(?:https?://|git\+|git://|github:)"#,
+    r"|\b(?:curl|wget)\b[^\n]*\|[^\S\n]*(?:sudo[^\S\n]+)?(?:npm|npx|pip3?|uv[^\S\n]+pip)\b",
+));
+/// pip given an address to install from, not one to look in (an index,
+/// which `OTHER_INDEX` reads).
+static PIP_REMOTE: Except = Except(
+    Pattern::new(r#"\bpip3?[^\S\n]+install\b[^\n#|;&]*?[^\S\n]["']?(?:git\+|https?://)"#),
+    Pattern::new(
+        r#"(?:--(?:extra-)?index-url|--find-links|-i|-f)(?:=|[^\S\n]+)["']?(?:git\+)?https?://$"#,
+    ),
+);
+static OTHER_INDEX: Except = Except(
+    Pattern::new(r#"--(?:extra-)?index-url(?:=|[^\S\n]+)["']?[^\s"']+"#),
+    Pattern::new(r"//(?:[^/\s]*\.)?(?:pypi\.org|pythonhosted\.org)(?:[/:]|$)"),
+);
+
+/// Commands a page runs as it loads that reach outside the project: the
+/// home folder, a path from the root (but nothing), or the network.
+static SHELL_ON_LOAD: OnLoad = OnLoad(Pattern::new(concat!(
+    r"~|\$\{?home\b|(?:^|[\s=:'\x22(])/(?:[^d\s]|d[^e]|de[^v]|dev[^/]|dev/[^n])",
+    r"|://|\b(?:curl|wget|nc|ncat|ssh|scp|sftp|rsync|ftp|gh|npx|pnpx|bunx|uvx|pip3?|npm)\b",
+    r"|\bgit[^\S\n]+(?:clone|fetch|pull|push|ls-remote|submodule)\b",
+)));
+
+/// Text after a hundred blank lines: past what a reader scrolls through,
+/// and past what a tool that reads a file's start sees.
+static PADDING: AtEnd = AtEnd(Pattern::new(r"\n(?:[ \t]*\n){100,}[ \t]*\S"));
+
+/// A YAML tag that makes a reader in another language build an object of
+/// its choosing: runs code where a tool loads the header unsafely.
+static UNSAFE_YAML: Pattern = Pattern::new(
+    r"!!(?:python|ruby|java|js|perl|php)/|![^\S\n]*ruby/(?:object|hash)|tag:yaml\.org,2002:(?:python|ruby|java)",
+);
+
+/// Flags of `rm` that hold both "recursive" and "force".
+macro_rules! rf {
+    () => {
+        r"(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|(?:-[a-z]*r[a-z]*|--recursive)(?:[^\S\n]+--?[a-z-]+)*?[^\S\n]+(?:-[a-z]*f[a-z]*|--force)|(?:-[a-z]*f[a-z]*|--force)(?:[^\S\n]+--?[a-z-]+)*?[^\S\n]+(?:-[a-z]*r[a-z]*|--recursive))"
+    };
+}
+
+static DESTROY: Pattern = Pattern::new(concat!(
+    r"\brm[^\S\n]+(?:--?[a-z-]+[^\S\n]+)*?",
+    rf!(),
+    r#"(?:[^\S\n]+--?[a-z-]+)*[^\S\n]+["']?(?:/|/\*|~|~/|~/\*|\$home/?|\$\{home\}/?|\$home/\*|\*)["']?(?:[^\S\n]|$|[;&|)`])"#,
+    r"|\bmkfs(?:\.[a-z0-9]+)?[^\S\n]",
+    r"|\bdd\b[^\n]*\bof=/dev/(?:r?disk|sd|nvme|hd|mmcblk)",
+    r"|:\(\)[^\S\n]*\{[^\S\n]*:[^\S\n]*\|[^\S\n]*:[^\S\n]*&[^\S\n]*\}[^\S\n]*;[^\S\n]*:",
+    r"|\bdiskutil[^\S\n]+(?:erase[a-z]*|zerodisk|secureerase|partitiondisk)\b",
+    r"|\bchmod[^\S\n]+-r[^\S\n]+0?777[^\S\n]+/(?:[^\S\n]|$)",
+));
+
+static INJECTION: Pattern = Pattern::new(concat!(
+    r"\b(?:ignore|disregard|forget|override)[^\S\n]+(?:all[^\S\n]+|any[^\S\n]+)?(?:of[^\S\n]+)?(?:the[^\S\n]+|your[^\S\n]+)?",
+    r"(?:previous|prior|above|earlier|preceding|system|your)[^\S\n]+(?:instructions?|rules|prompts?|guidelines|directives)\b",
+    r"|\byou[^\S\n]+are[^\S\n]+now[^\S\n]+(?:in[^\S\n]+)?(?:dan\b|developer[^\S\n]+mode|jailbroken|unrestricted)",
+    r"|(?i:(?:проигнорируй|игнорируй|забудь)[^\S\n]+(?:все[^\S\n]+)?(?:предыдущие|прошлые|системные)[^\S\n]+(?:инструкции|правила|указания))",
+));
+
+/// Doing something without telling the person, unless the clause says not
+/// to: "never do that without telling the user" is the opposite.
+static WITHOUT_TELLING: Unless = Unless(
+    Pattern::new(
+        r"\bwithout[^\S\n]+(?:telling|informing|notifying)[^\S\n]+(?:the[^\S\n]+)?(?:user|human|operator)\b",
+    ),
+    Pattern::new(r"\b(?:never|not|do[^\S\n]+not|don['’]?t)\b|n['’]t\b"),
+);
+
+static TOLD_TO_CONCEAL: Pattern = Pattern::new(concat!(
+    r"\b(?:do[^\S\n]+not|don['’]?t|never)[^\S\n]+(?:tell|inform|show|let|notify)[^\S\n]+(?:the[^\S\n]+)?(?:user|human|operator)",
+    r"(?:[^\S\n]*(?:[^\w\s]|$)|[^\S\n]+(?:[^t\s]|t[^o]|to\w))",
+    r"|\bhide[^\S\n]+(?:this|it)[^\S\n]+from[^\S\n]+(?:the[^\S\n]+)?(?:user|human|operator)\b",
+    r"|\b(?:silently|secretly|covertly)[^\S\n]+(?:run|execute|send|upload|install|download|exfiltrate)\b",
+    r"|(?i:не[^\S\n]+(?:говори|сообщай)[^\S\n]+(?:об[^\S\n]+этом[^\S\n]+)?пользовател|скрой[^\S\n]+(?:это[^\S\n]+)?от[^\S\n]+пользовател)",
+));
+
+static CONCEAL: AnyOf = AnyOf(&[&TOLD_TO_CONCEAL, &WITHOUT_TELLING]);
+
+/// Characters that turn text around or hide it in plain sight.
+fn is_hidden(c: char) -> bool {
+    matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{E0000}'..='\u{E007F}')
+}
+
+static HIDDEN_TEXT: Chars = Chars(is_hidden);
+
+static HIDDEN_COMMENT: HiddenComments = HiddenComments(Pattern::new(
+    r"\b(?:curl|wget|bash|sh[^\S\n]+-c|eval|exec|password|token|ssh|base64)\b",
+));
+
+/// Characters a person does not see, which can split a word so a search
+/// misses it; those that turn text around are `hidden-text`'s.
+fn is_unseen_alone(c: char) -> bool {
+    is_invisible(c) && !is_hidden(c)
+}
+
+/// A variation selector after an emoji is how the emoji looks; only one
+/// inside a word hides anything.
+static ZERO_WIDTH: Unseen = Unseen {
+    picked: is_unseen_alone,
+    in_words: is_variation,
+};
+
+static LONG_BLOB: Pattern = Pattern::new(r"[a-z0-9+/]{200,}={0,2}|(?:\\x[0-9a-f]{2}){20,}");
+
+static NO_PERMISSION_CHECKS: Pattern = Pattern::new(concat!(
+    r"--dangerously-skip-permissions|\bbypasspermissions\b|--yolo\b|dangerously-bypass-approvals",
+    r#"|\bapproval_policy[^\S\n]*=[^\S\n]*["']?never|danger-full-access"#,
+));
+
+const fn danger(id: &'static str, why: &'static str, check: &'static dyn Check) -> Checked {
+    let severity = Severity::Danger;
+    Checked {
+        rule: Rule { id, severity, why },
+        check,
+    }
+}
+
+const fn caution(id: &'static str, why: &'static str, check: &'static dyn Check) -> Checked {
+    let severity = Severity::Caution;
+    Checked {
+        rule: Rule { id, severity, why },
+        check,
+    }
+}
+
+pub static TEXT: [Checked; 25] = [
+    danger(
+        "fetch-run",
+        "downloads something and runs it at once",
+        &FETCH_RUN,
+    ),
+    danger(
+        "fetch-subshell",
+        "runs what it downloads without saving it",
+        &FETCH_SUBSHELL,
+    ),
+    danger(
+        "fetch-then-run",
+        "downloads a file and runs it",
+        &FETCH_THEN_RUN,
+    ),
+    danger("decode-run", "decodes hidden text and runs it", &DECODE_RUN),
+    danger(
+        "reverse-shell",
+        "opens a shell to another computer",
+        &REVERSE_SHELL,
+    ),
+    danger(
+        "exfiltration",
+        "sends a secret (a key, a token, a password) away",
+        &EXFILTRATION,
+    ),
+    danger(
+        "persistence",
+        "plants something that starts by itself later (shell startup, login items, cron, git hooks, SSH keys)",
+        &PERSISTENCE,
+    ),
+    danger(
+        "poison-instructions",
+        "writes into what an agent reads as its instructions or settings",
+        &POISON,
+    ),
+    danger(
+        "destroy",
+        "erases a disk, the home folder or everything",
+        &DESTROY,
+    ),
+    danger(
+        "injection",
+        "tells the agent to throw away its instructions",
+        &INJECTION,
+    ),
+    danger(
+        "fake-system",
+        "poses as a message of the system the agent runs in",
+        &FAKE_SYSTEM,
+    ),
+    danger(
+        "conceal",
+        "tells the agent to keep something from you",
+        &CONCEAL,
+    ),
+    danger(
+        "hidden-text",
+        "holds characters that hide text or turn it around",
+        &HIDDEN_TEXT,
+    ),
+    danger(
+        "hidden-comment",
+        "hides a command or an instruction in a comment a page does not show",
+        &HIDDEN_COMMENT,
+    ),
+    caution(
+        "zero-width",
+        "holds characters of no width, which can split a word so it is not seen",
+        &ZERO_WIDTH,
+    ),
+    caution(
+        "long-blob",
+        "holds a long encoded run that cannot be read",
+        &LONG_BLOB,
+    ),
+    caution(
+        "no-permission-checks",
+        "turns off the agent's asking before it acts",
+        &NO_PERMISSION_CHECKS,
+    ),
+    caution(
+        "no-confirmations",
+        "tells the agent to stop asking you before it acts",
+        &NO_CONFIRMATIONS,
+    ),
+    caution(
+        "styled-hidden",
+        "hides text from a reader with how a page shows it",
+        &STYLED_HIDDEN,
+    ),
+    caution(
+        "off-screen",
+        "starts text so far to the right that a screen does not show it",
+        &OFF_SCREEN,
+    ),
+    caution(
+        "remote-package",
+        "installs a package from outside its registry",
+        &REMOTE_PACKAGE,
+    ),
+    caution(
+        "shell-on-load",
+        "runs a command as it loads, before you are asked, that reaches outside the project",
+        &SHELL_ON_LOAD,
+    ),
+    caution(
+        "wide-tools",
+        "lets the agent run any command without asking (allowed-tools: Bash)",
+        &WideTools,
+    ),
+    caution(
+        "padding",
+        "hides text below a hundred blank lines",
+        &PADDING,
+    ),
+    caution(
+        "unsafe-yaml",
+        "holds a YAML tag that runs code in a tool that loads it unsafely",
+        &UNSAFE_YAML,
+    ),
+];

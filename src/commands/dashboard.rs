@@ -17,7 +17,7 @@ use super::limits;
 use super::recent_talks;
 use super::{
     InitArgs, codeglance, codeglance_newer, config, doctor, group, ide, init, login, outside,
-    profile, remove, run as launch, show, update, upgrade,
+    profile, quarantine, remove, run as launch, show, update, upgrade,
 };
 use crate::core::agent::AgentKind;
 use crate::core::codeglance as core_codeglance;
@@ -28,7 +28,8 @@ use crate::core::nest::Nest;
 use crate::core::profile::{NAME_VAR, Profile, Profiles};
 use crate::core::release::Version;
 use crate::core::talks::Talk;
-use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Seen};
+use crate::core::watch::reveal;
+use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Mode, Seen};
 use crate::ui::{palette, screen, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
@@ -146,9 +147,15 @@ fn session(
             board.seen.now = SystemTime::now();
             let installed = watch.installed.as_mut();
             board.seen.installed = installed.and_then(|it| it.look().cloned());
+            board.seen.quarantine =
+                quarantine::shelf(&app.paths.config_dir, &board.seen.quarantine);
             looked = Some(Instant::now());
         }
         terminal.draw(|frame| board.draw(frame))?;
+        // Read after the question is drawn: a first run may take a while.
+        if let Mode::Quarantine(open) = &mut board.mode {
+            quarantine::read_due(app, open);
+        }
         let Some(action) = next_action(board)? else {
             continue;
         };
@@ -200,6 +207,10 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Sites(..)
             | Action::Servers(..)
             | Action::Codeglance(..)
+            | Action::Restore(..)
+            | Action::Forget(..)
+            | Action::Reveal(..)
+            | Action::Watch(..)
     )
 }
 
@@ -381,6 +392,10 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             }
         }
         Action::UpgradeCodeglance => seen_through(codeglance::upgrade(app)),
+        Action::Restore(id) => quarantine::restore(&app.paths.config_dir, app.home(), id),
+        Action::Forget(id) => quarantine::forget(&app.paths.config_dir, app.home(), id),
+        Action::Reveal(id) => quarantine::reveal(&app.paths.config_dir, id, reveal::show),
+        Action::Watch(on) => quarantine::switch(app, *on),
     }
 }
 
@@ -441,7 +456,7 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
             launch::session(app, &nest, cwd, &args)?;
         }
         None => {
-            launch::before_usual(app);
+            launch::before_usual(app, folder, &[])?;
             let mut claude = launch::usual(folder);
             claude.env(NAME_VAR, &profile.name);
             claude.args(args).status().context("cannot start Claude")?;

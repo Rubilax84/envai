@@ -5,6 +5,7 @@
 //! waited on past the time either.
 
 use std::io::{self, ErrorKind, Read};
+use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
@@ -18,8 +19,54 @@ const POLL: Duration = Duration::from_millis(10);
 /// ended, if it ended within `limit`. stdin is closed; stdout and stderr
 /// are piped here.
 pub fn output(command: &mut Command, limit: Duration, most: usize) -> io::Result<Output> {
+    output_from(command, Stdio::null(), limit, most)
+}
+
+/// The same, with `input` as its stdin.
+pub fn output_from(
+    command: &mut Command,
+    input: Stdio,
+    limit: Duration,
+    most: usize,
+) -> io::Result<Output> {
+    run(command, input, limit, most, |child| {
+        let _ = child.kill();
+    })
+}
+
+/// The same, started in a process group of its own: whatever it started
+/// is killed with it, past its time and once it has ended.
+pub fn output_grouped(
+    command: &mut Command,
+    input: Stdio,
+    limit: Duration,
+    most: usize,
+) -> io::Result<Output> {
+    command.process_group(0);
+    run(command, input, limit, most, kill_group)
+}
+
+/// Every process of the group `child` leads (std has no `killpg`, and
+/// envai no `unsafe`).
+fn kill_group(child: &mut Child) {
+    let group = format!("-{}", child.id());
+    let mut kill = Command::new("/bin/kill");
+    kill.args(["-KILL", "--", &group]);
+    kill.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let _ = kill.status();
+}
+
+fn run(
+    command: &mut Command,
+    input: Stdio,
+    limit: Duration,
+    most: usize,
+    kill: fn(&mut Child),
+) -> io::Result<Output> {
     command
-        .stdin(Stdio::null())
+        .stdin(input)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = when_not_busy(|| command.spawn())?;
@@ -29,7 +76,7 @@ pub fn output(command: &mut Command, limit: Duration, most: usize) -> io::Result
     let status = match ended(&mut child, deadline) {
         Some(status) => status,
         None => {
-            let _ = child.kill();
+            kill(&mut child);
             let _ = child.wait();
             return Err(io::Error::new(
                 ErrorKind::TimedOut,
@@ -37,6 +84,8 @@ pub fn output(command: &mut Command, limit: Duration, most: usize) -> io::Result
             ));
         }
     };
+    // What it left running would hold the pipes past the time.
+    kill(&mut child);
     let left = || deadline.saturating_duration_since(Instant::now());
     let stdout = stdout.recv_timeout(left()).unwrap_or_default();
     let stderr = stderr.recv_timeout(left()).unwrap_or_default();
@@ -100,6 +149,16 @@ mod tests {
     }
 
     #[test]
+    fn what_it_is_given_is_its_stdin() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("in");
+        std::fs::write(&file, "asked").unwrap();
+        let input = Stdio::from(std::fs::File::open(&file).unwrap());
+        let said = output_from(&mut sh("cat"), input, Duration::from_secs(5), 64).unwrap();
+        assert_eq!(said.stdout, b"asked");
+    }
+
+    #[test]
     fn a_long_answer_never_stalls_it() {
         let lots = "head -c 1000000 /dev/zero";
         let said = output(&mut sh(lots), Duration::from_secs(10), 16).unwrap();
@@ -132,5 +191,48 @@ mod tests {
         .unwrap();
         assert!(said.status.success());
         assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    /// Whether process `pid` is gone, waited for up to two seconds.
+    fn gone(pid: &str) -> bool {
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_secs(2) {
+            let alive = Command::new("/bin/kill")
+                .args(["-0", pid])
+                .stderr(Stdio::null())
+                .status();
+            if !alive.is_ok_and(|status| status.success()) {
+                return true;
+            }
+            thread::sleep(POLL);
+        }
+        false
+    }
+
+    #[test]
+    fn what_a_grouped_program_started_is_killed_with_it() {
+        let late = sh("sleep 30 & echo $! > \"$0\"; wait");
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("pid");
+        let mut late = late;
+        late.arg(&file);
+        let said = output_grouped(&mut late, Stdio::null(), Duration::from_millis(300), 16);
+        assert_eq!(said.unwrap_err().kind(), ErrorKind::TimedOut);
+        let pid = std::fs::read_to_string(&file).unwrap();
+        assert!(gone(pid.trim()), "past its time");
+        let mut ended = sh("sleep 30 & echo $!");
+        let started = Instant::now();
+        let said = output_grouped(&mut ended, Stdio::null(), Duration::from_secs(10), 64).unwrap();
+        assert!(started.elapsed() < Duration::from_secs(3), "not waited on");
+        let pid = String::from_utf8(said.stdout).unwrap();
+        assert!(gone(pid.trim()), "once it ended");
+        let mut plain = sh("sleep 30 & echo $! > \"$0\"");
+        plain.arg(&file);
+        output(&mut plain, Duration::from_millis(300), 64).unwrap();
+        let pid = std::fs::read_to_string(&file).unwrap();
+        assert!(!gone(pid.trim()), "an ungrouped one's are its own");
+        let _ = Command::new("/bin/kill")
+            .args(["-KILL", pid.trim()])
+            .status();
     }
 }

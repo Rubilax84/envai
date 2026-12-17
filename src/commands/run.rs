@@ -1,13 +1,13 @@
 use std::ffi::{OsStr, OsString};
 use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
 
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
-use super::{codeglance, config, update};
-use crate::core::agent::Home;
+use super::{codeglance, config, scan, update};
+use crate::core::agent::{AgentKind, Home};
 use crate::core::claude::{CONFIG_DIR_VAR, Claude, usual_profile};
 use crate::core::confine;
 use crate::core::fsutil::tilde;
@@ -47,7 +47,7 @@ pub fn for_ide(args: &[OsString]) -> Start<'_> {
 /// its own.
 pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     if app.wants_usual(profile)? {
-        before_usual(app);
+        before_usual(app, &app.cwd, start.args)?;
         let mut claude = unmoved(start.usual, &app.cwd);
         let name = app.profiles()?.name_at(&usual_profile(app.home()));
         claude.env(NAME_VAR, name);
@@ -60,9 +60,21 @@ pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     Err(launch.command.exec()).context("cannot start Claude")
 }
 
-/// What envai keeps up to date in the usual profile before its Claude starts.
-pub fn before_usual(app: &App) {
-    keep_codeglance_current(app, &usual_profile(app.home()));
+/// The profile `exec` starts Claude with: the usual one, or that of the
+/// folder or of the name.
+pub fn profile_of(app: &App, name: Option<&str>) -> Result<PathBuf> {
+    match app.wants_usual(name)? {
+        true => Ok(usual_profile(app.home())),
+        false => Ok(app.target(name)?.profile()),
+    }
+}
+
+/// What envai keeps up to date in the usual profile before its Claude starts
+/// in `cwd`, and what keeps it from starting: instructions with a danger.
+pub fn before_usual(app: &App, cwd: &Path, args: &[OsString]) -> Result<()> {
+    let profile = usual_profile(app.home());
+    keep_codeglance_current(app, &profile);
+    scan::guard(app, AgentKind::Claude, &profile, cwd, args)
 }
 
 /// codeglance's entries as this envai writes them; a Claude starts either way.
@@ -137,6 +149,7 @@ fn ready(app: &App, nest: &Nest, cwd: &Path, args: &[OsString], told: &[&str]) -
     update::make_ready(app, nest)?;
     keep_codeglance_current(app, &nest.profile());
     let mut launch = prepare(app, nest, cwd, args, told)?;
+    scan::guard(app, AgentKind::Claude, &nest.profile(), cwd, args)?;
     launch.command.env(NAME_VAR, app.name(nest)?);
     Ok(launch)
 }

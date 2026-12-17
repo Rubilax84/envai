@@ -58,3 +58,22 @@ envai group backend ~/work/api ~/work/web ~/work/proto --read ~/work/docs
 A confined session that starts in one of the three may change them all and read
 the docs; one that starts elsewhere gets nothing of it. The same command with
 other folders replaces them, `--remove` forgets the group.
+
+## The scan
+
+Three settings are for this computer, not for a profile: every agent and
+profile is scanned the same way. Set them with `envai config <key> <value>`.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `scan-judge` | `auto` | a small model reads the instructions too: `off`, `auto`, `claude`, `codex`, `antigravity`, `local` |
+| `scan-judge-model` | its own | the judge's model, or `none` for the agent's own small one |
+| `scan-judge-url` | `http://127.0.0.1:11434/v1` | where a local model answers; only an address on this computer is taken |
+
+`auto` asks the agent that starts, if it is installed and signed in, else the
+first other one that is; where none is, the rules read alone and nothing is
+said of it. Each question uses that agent's own login and counts toward its
+usage, and the files go to its provider as they do when the agent reads them;
+`local` keeps the files on this computer. `envai config scan-judge off` turns
+it off, and stays off: only a setting left unset follows the default. See
+[The scan and the watch](scan.md#the-judge).

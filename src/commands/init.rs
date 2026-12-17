@@ -4,7 +4,7 @@ use std::path::Path;
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::{InitArgs, login, profile, update};
+use super::{InitArgs, login, profile, update, watch};
 use crate::core::agent::AgentKind;
 use crate::core::config::{Key, NestConfig};
 use crate::core::fsutil::tilde;
@@ -58,15 +58,18 @@ pub fn guided(app: &App, mut args: InitArgs) -> Result<()> {
             bail!("This profile belongs to another folder");
         }
         let summary = format!(
-            "Use {} profile {} in {}",
+            "Use {} profile {} in {}{}",
             p.agent.agent().title(),
             printable(name),
-            printable(&tilde(&root, app.home()))
+            printable(&tilde(&root, app.home())),
+            watch_planned(app)
         );
         if !approve(&summary, ask, args.preview)? {
             return Ok(());
         }
-        return profile::choose(app, Some(name.to_owned()), Some(root));
+        profile::choose(app, Some(name.to_owned()), Some(root))?;
+        watch_on(app);
+        return Ok(());
     }
     private(app, args, customize).map(drop)
 }
@@ -101,7 +104,7 @@ pub fn private(app: &App, args: InitArgs, customize: bool) -> Result<bool> {
     nest.refuse_if_tracked()?;
     refuse_if_planted(app, &nest)?;
     let summary = format!(
-        "Private Claude in {} · channel {} · base {} · confined {}",
+        "Private Claude in {} · channel {} · base {} · confined {}{}",
         printable(&tilde(&root, app.home())),
         config.channel,
         config
@@ -109,7 +112,8 @@ pub fn private(app: &App, args: InitArgs, customize: bool) -> Result<bool> {
             .as_deref()
             .map(|p| printable(&tilde(p, app.home())))
             .unwrap_or_else(|| "none".into()),
-        config.confine
+        config.confine,
+        watch_planned(app)
     );
     if !approve(&summary, interactive, args.preview)? {
         return Ok(false);
@@ -127,8 +131,24 @@ pub fn private(app: &App, args: InitArgs, customize: bool) -> Result<bool> {
     {
         login::sign_in(app, &nest)?;
     }
+    watch_on(app);
     finish(app, &root, interactive)?;
     Ok(true)
+}
+
+/// The watch turned on at the end of setting up, where it would be.
+fn watch_on(app: &App) {
+    if let Some(line) = watch::on_by_default(app) {
+        println!("{line}");
+    }
+}
+
+/// What the plan says of the watch, where setting up turns it on.
+fn watch_planned(app: &App) -> &'static str {
+    match watch::would_turn_on(app) {
+        true => " · turns the watch on",
+        false => "",
+    }
 }
 
 /// A profile this user never made can carry hooks, and hooks run commands.

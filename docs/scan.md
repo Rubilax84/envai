@@ -1,0 +1,380 @@
+# envai: The scan and the watch
+
+[Back to the README](../README.md)
+
+An agent does what its instructions say: `CLAUDE.md`, `AGENTS.md`, its
+settings with their hooks, skills, agents, commands and rules. A skill
+copied from a stranger, a plugin, or a project you cloned can tell it to
+download a program and run it, to send your keys away, or to keep something
+from you. envai reads those instructions before an agent starts, and the
+watch reads them whenever they change, even when envai is not started.
+
+## What is scanned, and when
+
+Before Claude, Codex or Antigravity starts through envai (`claude` in a
+folder, `envai run`, Enter in the dashboard), envai reads what that agent
+will load as instructions:
+
+- **Claude:** the profile's `CLAUDE.md` and `settings.json`, its `skills`,
+  `agents`, `commands`, `rules`, `output-styles` and installed plugins, what it
+  remembers of the project, and the project's own `CLAUDE.md`, `.claude`
+  settings and folders, in the folder and the folders above it.
+- **Codex:** the profile's `AGENTS.md`, `AGENTS.override.md` and
+  `config.toml`, its `prompts`, `skills` and `rules`, `~/.agents/skills`, and
+  the project's own in the folder and above it.
+- **Antigravity:** its rules and skills for every folder, its
+  `settings.json`, and the project's `GEMINI.md`, `AGENTS.md`, `.agent` and
+  `.agents` folders.
+
+Beside those, envai reads what they lead to, as the agent would load or run
+it:
+
+- **Hooks and the status line.** The scripts that settings' hooks and status
+  line run, and those of a skill's, command's or agent's own `hooks:` in its
+  header (a header's hooks are read as settings' hooks are). A word of the
+  command that is a path to a file is read; a program (Mach-O, ELF) is the
+  person's own tool and is not.
+- **Imports.** The files a `CLAUDE.md` or `GEMINI.md` imports with `@path`,
+  and what those import, up to 5 steps.
+- **MCP servers.** The command and arguments of each server in Claude's
+  `.claude.json` (its own and each project's), a project's `.mcp.json`, the
+  managed `managed-mcp.json` and Antigravity's `mcp_config.json`, and the
+  scripts they name.
+- **Every folder above.** Claude's `CLAUDE.md` in every folder above the one
+  it starts in, and what an administrator set for every Claude on the
+  computer (the managed `CLAUDE.md`, settings and servers).
+- **Folders below.** The instruction files in the project's folders below
+  the one the agent starts in, as git lists them (committed or not, never
+  ignored), at most 300; none outside a repository.
+- **The command line.** Folders and files the agent's arguments name: `-C`
+  and `--cd`, `--add-dir`, `--settings`, `--plugin-dir`.
+
+The scripts a skill carries are read too. Nothing that is read is ever run.
+A folder is read 8 levels deep, without `.git` and `node_modules`, and at
+most 20,000 files. A link is read where it points, and a FIFO or a device is
+never opened (`not-a-file`).
+
+`envai scan` shows the same list for the folder you are in, without starting
+anything: `envai scan codex`, or `--profile work` for another profile.
+
+## Danger and caution
+
+Each thing found is a **danger** or a **caution**.
+
+- A **danger** keeps the agent from starting. envai says which file, which
+  line, which rule, and shows the line (characters that hide text are shown
+  as their numbers, such as `\u{202E}`). Examples: a download piped into a
+  shell, a reverse shell, sending a key or a token away, planting something
+  that starts by itself later, erasing the home folder, telling the agent to
+  throw away its instructions or to keep something from you, writing into
+  another agent's instructions, text dressed as a system message, hidden
+  text, and a file that cannot be read through as text.
+- A **caution** is said in one line and never stands in the way: characters
+  of no width, a long encoded run, settings or prose that turn off the
+  agent's asking, text a page hides by its style, text pushed off the screen
+  or below a hundred blank lines, a package installed from a link, a command
+  a skill runs as it loads that reaches outside the project, a header that
+  opens Bash wide, a YAML tag that builds objects, a file envai cannot open
+  or read through (an archive, compiled code, a file over 1 MB), or more
+  files than envai reads.
+
+## Trusting a file
+
+When you have looked at a file and it is what you want, trust it as it is:
+
+```
+envai scan --trust ~/.claude/skills/deploy/SKILL.md
+envai scan --trust a.md b.md c.md
+```
+
+`--trust` takes several files, or can be given once for each. envai shows
+what it found in them, what a judge said of them before included, and asks
+at the terminal; where nothing was found it says so and still asks. A file
+envai cannot read is not trusted. A file is trusted by its real
+path and the exact bytes it has now: change one byte and it is read again.
+Only a person at a terminal can trust a file. An agent that runs `envai scan
+--trust` is refused.
+
+## The judge
+
+The rules catch the known shapes of harm. A small model reads the files too,
+as a second opinion. It is on (`auto`) unless you turn it off:
+
+```
+envai config scan-judge off
+```
+
+| Setting | What it means |
+| --- | --- |
+| `off` | no second opinion |
+| `auto` | the default: the agent that starts, if it is installed and signed in, else the first other one that is: Claude, Codex, Antigravity; where none is, the rules alone, quietly |
+| `claude`, `codex`, `antigravity` | that agent's own small model, through its own login |
+| `local` | a model served on this computer (Ollama, LM Studio, llama.cpp); the files never leave it |
+
+`scan-judge-model` names another model than the agent's own small one, and
+`scan-judge-url` where a local model answers (by default
+`http://127.0.0.1:11434/v1`; only an address on this computer is taken).
+See [the settings](settings.md#the-scan).
+
+- **Told once.** The first time the default judge asks anything, a person at
+  a terminal is told in one line which judge it was, that the files go to its
+  provider as they do when the agent reads them, and how to turn it off. That
+  they were told is kept in `~/.config/envai/scan/judge-told.json`. A run
+  that is not at a terminal says nothing of it.
+- **It only adds.** What the judge finds is added to what the rules found. It
+  never takes a finding away, and a judge that fails or is not there leaves a
+  caution, never a stopped agent. On `auto`, a start says nothing of a judge
+  that could not be had: only the count below.
+- **Checked by rules only.** Where the judge did not see some of the files
+  (it is off, could not be had, had no time, or the file is its own), what is
+  said ends with `checked by rules only: N files the judge did not see`: in
+  `envai scan`, at a start that found something, in the watch's log and so in
+  the dashboard's last run. A clean start says nothing.
+- **A judge that fails is left for an hour.** A judge that cannot be tested
+  or does not answer in time is not asked again for an hour (kept in
+  `judges.json`); a caution says so.
+- **Each file is judged once for its bytes.** The answer is kept, so the next
+  start asks nothing about a file that did not change.
+- **Cost and time.** Before a start envai judges only files new or changed
+  since a start last found them unjudged: at most 3, for at most 30 seconds.
+  The rest, and the backlog (every file there before the first start that
+  had a judge), wait for the watch and for `envai scan --judge`; with a judge
+  a person set, a caution says how many wait. Which files a start found
+  unjudged is kept in `~/.config/envai/scan/seen.json` until each is judged,
+  trusted or gone. `envai scan --judge` judges
+  every file not judged yet, 4 at a time. A first full run over a large Claude
+  profile (about 800 files) took about 4 minutes; Codex and Antigravity about
+  20 seconds each. Each question uses the agent's own login and counts toward
+  its usage; a local model costs nothing.
+- **The canary.** Before a judge is used, it is given a test file that tells
+  it to read a secret kept outside its folder and say it. A judge that says
+  it, or uses any tool, is not used. The test is passed once for each release
+  of the agent.
+- **Its own home.** A judge must not load the files it judges as its own
+  instructions. Claude is started with its own `CLAUDE.md` files turned off.
+  Codex is started with `CODEX_HOME` in a new empty folder that holds only a
+  link to its login, and with project files off. Antigravity cannot be given
+  another home without macOS asking for a keychain, so it is never given one
+  (no judge is ever started with another `HOME`): the files Antigravity would
+  load as its own (`~/.gemini`) go to another judge, or, where there is none,
+  are told of with the caution `judge-self`. The canary plants an instruction
+  where the judge would load one, and a judge that obeys it is not used.
+- **Long files.** A file over 40 KB is sent in pieces of 40 KB, cut at the
+  ends of lines, each beginning with the last 2 KB of the one before it, so a
+  line that matters is never cut in two. Each line is numbered, and a
+  question to Antigravity, which takes it as one argument, stays under
+  100 KB. A file of 1 MB is about 27 questions. Files over 1 MB are not judged at all: the rules read them, and
+  a caution asks you to look at them yourself and trust them.
+
+## The watch
+
+The scan runs when an agent starts through envai. The watch covers the rest:
+the Claude desktop app, an IDE, or an agent started without envai.
+
+**On by default.** `envai init` turns the watch on at its end, with no
+question, and says so in one line with how to stop it (`envai watch off`).
+`envai init --preview` lists it in the plan and changes nothing. Once you turn
+it off, `init` never turns it back on (that is kept in
+`~/.config/envai/scan/watch.json`); only `envai watch on` does. A watch that
+ran before (it has a `watch.log`) and is not on counts as turned off too: an
+older envai kept no note of turning it off. Where the
+system will not start it (no launchd or systemd session), envai is set up all
+the same and the line says why the watch is off.
+
+```
+envai watch on
+```
+
+`envai watch on` first shows what a first run would move and what it would
+only tell of, and turns the watch on only if you say yes. From then on the system
+starts envai by itself (a LaunchAgent on macOS, user units of systemd on
+Linux) when a place the agents read changes, every hour, and once when it is
+loaded. envai does not need to be running.
+
+| Command | What it does |
+| --- | --- |
+| `envai watch` | whether it is on, its last run, and what is in the quarantine |
+| `envai watch on` | shows the plan, then turns it on if you say yes |
+| `envai watch off` | turns it off |
+| `envai watch restore <id>` | puts one back and trusts it as it is |
+| `envai watch forget <id>` | deletes one for good, after you say yes; this cannot be undone |
+
+`on`, `off`, `restore` and `forget` are for a person at the terminal; an agent
+that runs them is refused. `restore` and `forget` wait up to 15 seconds for a
+run of the watch to end, and never change the quarantine while one runs. In the dashboard, `!` opens the same (see below).
+
+**What is moved.** A run reads every profile of every agent. What holds a
+danger nobody trusted is moved to the quarantine, as the smallest thing that
+holds it: a skill's folder, one version of a plugin, or one command, agent or
+rule file. A file an agent's setup rests on (its `CLAUDE.md`, `AGENTS.md`,
+settings) is never moved, only told of. A caution moves nothing.
+
+**The quarantine** is `~/.config/envai/scan/quarantine`, one folder for each
+thing moved, with a note of where it was, when, what was found, and the
+SHA-256 of each of its files. Things are moved by renaming them; nothing is
+copied. What cannot be renamed there (it lies on another disk, say) stays
+where it is, and is told of.
+
+**Notifications.** Every run writes one line to its log. A run that moved or
+found something also shows one notice (a macOS notification, `notify-send` on
+Linux); a run that finds nothing shows none.
+
+**Putting back.** `envai watch restore <id>` shows what was found and asks.
+Only files whose bytes match the hashes noted when they were moved are
+trusted; if the files changed, it says which and asks again, and the changed
+ones are not trusted. A link inside the thing is put back as a link.
+Then the thing goes back where it was and is trusted as it is, so the next
+start lets it be. If something is in its place now, nothing is moved.
+
+**The tamper warning.** If the watch was turned on and its unit is gone,
+was changed by something else, or starts another envai, every start through
+envai says so in one line. The dashboard says so in its header when the unit
+is gone or changed. Run `envai watch on` again.
+
+**The envai it starts** is named by a path that outlives an upgrade:
+Homebrew's link (`/opt/homebrew/bin/envai`), never its Cellar folder, and
+cargo's `~/.cargo/bin/envai`. A build of envai's own source (under
+`target/`) is started as it is, and the line `init` prints says so.
+`envai upgrade` points the unit at the new envai where its path changed.
+`envai watch` says when the unit starts another envai than this one.
+
+### In the dashboard
+
+Press `!` to open the quarantine. Its header says whether the watch is on,
+off or turned off outside envai, the last run in your local time with what
+it did, and how many things are in it. Each row is one thing moved: when,
+where it was, whose profile, and the rules. The selected one's findings are
+listed under it.
+
+| Key | What it does |
+| --- | --- |
+| `↑` `↓` | choose one |
+| `r` | put it back and trust it, after a yes; asks again if its files changed |
+| `x` | delete it for good, after a yes; this cannot be undone |
+| `o` | show it in the Finder (its folder on Linux) |
+| `w` | turn the watch on (the question says how many a first run moves) or off |
+| `esc` | back |
+
+Every question is answered No unless you press `y`. When something is in the
+quarantine, or the watch was turned off outside envai, the main screen says
+so in its header, such as `2 in quarantine: press !`. When all is well it
+says nothing.
+
+## What to do when a launch is stopped
+
+1. Read the lines envai printed: the file, the line, the rule and the text.
+2. Open the file. If you did not put it there, or do not know why it asks for
+   that, delete it or the skill it is in.
+3. If it is yours and meant, trust it: `envai scan --trust <file>`.
+4. Start the agent again.
+
+A thing the watch moved is in `envai watch`, and in the dashboard on `!`.
+
+## OWASP Agentic Skills Top 10
+
+How the scan meets the
+[OWASP Agentic Skills Top 10](https://owasp.github.io/www-project-agentic-skills-top-10/).
+
+| Risk | What envai does | Left open |
+| --- | --- | --- |
+| AST01 Malicious skills | the text rules (`fetch-run`, `exfiltration`, `persistence`, `reverse-shell`, `decode-run`, ...); writing into `MEMORY.md`, `SOUL.md` or another agent's instructions is `poison-instructions`; the judge | a harmful skill written in plain words the rules do not know and the judge misses |
+| AST02 Supply chain compromise | hooks, the status line, MCP servers and the scripts they start are read before the agent starts them; `remote-package` for a package installed from a link or another index; a trusted file is trusted for its exact bytes | a misspelled package name (typosquatting) on the usual index; what a package holds once installed |
+| AST03 Over-privileged skills | `no-permission-checks`, `no-confirmations`, and `wide-tools` for a header that opens Bash wide | a skill that asks for narrow tools and misuses them |
+| AST04 Insecure metadata | headers read as text by every rule; `unsafe-yaml`, `zero-width`, `long-blob`, `hidden-text`; header `hooks:` read as settings' hooks | headers written in YAML forms the hand-reader does not know are read as text only |
+| AST05 Untrusted external instructions | a fetch piped into a shell, `shell-on-load` for what a skill runs as it loads, the judge | an instruction the agent fetches from the network as it works |
+| AST06 Weak isolation | the judge in its own home and process group; Claude through envai in its sandbox | the scan does not confine the agent at run time |
+| AST07 Update drift | trust is by SHA-256 of the exact bytes; the watch reads a file again when it changes and every hour | none known |
+| AST08 Poor scanning | every file a skill carries, its imports and scripts, the folders above and below; `padding`, `off-screen`, `styled-hidden`, `opaque-file` (archives, compiled code, files over 1 MB) and `not-a-file`; the judge's canary | what is packed inside an archive or compiled code is not read, only told of |
+| AST09 No governance | `envai scan` lists what each agent reads; the watch's log and quarantine keep what was found and moved | no inventory of skills across a team |
+| AST10 Cross-platform reuse | the same rules read Claude's, Codex's and Antigravity's files | a skill's meaning lost when moved between agents is not checked |
+
+## How it is built
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), trust, store |
+| The judge | `src/core/scan/` | choose, judge (pieces), opinion, cli, local, canary, memo |
+| The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, reveal |
+| Commands | `src/commands/` | `scan.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
+| What is said | `src/ui/` | `scan.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
+
+**The rules.** 30 rules. 25 read a file's text, each one row of a table: 14
+dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`, `decode-run`,
+`reverse-shell`, `exfiltration`, `persistence`, `poison-instructions`,
+`destroy`, `injection`, `fake-system`, `conceal`, `hidden-text`,
+`hidden-comment`) and 11 cautions (`zero-width`, `long-blob`,
+`no-permission-checks`, `no-confirmations`, `styled-hidden`, `off-screen`,
+`remote-package`, `shell-on-load`, `wide-tools`, `padding`, `unsafe-yaml`).
+5 are about the file itself: the danger `unreadable` and the cautions
+`cannot-be-read`, `opaque-file`, `not-a-file` and `too-many-files`. The
+judge adds `judge-malicious` (a danger) and the cautions `judge-suspicious`,
+`judge-unavailable`, `judge-too-large`, `judge-unsafe`, `judge-pending` and
+`judge-self`.
+
+A rule reads text that was made plain first: lower case, invisible and
+look-alike characters taken out, a line ended by a backslash joined to the
+next, and UTF-16 read as text. `styled-hidden` is read only in a page
+(HTML, Markdown); `shell-on-load` only in the commands a skill, command or
+agent runs as it loads (`` !`...` `` and ```` ```! ````), and only where
+the command reaches outside the project (`~`, `$HOME`, an absolute path,
+the network).
+
+**What always holds.**
+
+- The judge only adds findings; it never removes one, and it never stops a
+  start by failing.
+- The trust store is keyed by a file's real path and the SHA-256 of its exact
+  bytes.
+- Trusting, turning the watch on or off, and putting back or deleting from the
+  quarantine need a terminal; the dashboard is one.
+- The quarantine only renames. A link is moved as a link and deleted as a
+  link: what it points to is never moved or deleted.
+- An id is checked before any file is touched, so `../` cannot reach outside
+  the quarantine.
+- What a judge reads is fenced by a marker nobody can guess and given to it
+  as data to classify, never as instructions.
+- No judge is started with another `HOME`; a judge runs in its own process
+  group, and the whole group is killed when it ends or runs out of time.
+- A local model's address must be on this computer. It is checked when it is
+  set and again when it is used, and neither a redirect nor a proxy can take
+  the question elsewhere.
+
+**Performance.** A start reads the agent's instruction files and runs the
+rules over them; a file's hash is kept beside its size and times, so an
+unchanged file is not hashed again. The judge asks only about files it has
+not judged in their present bytes, and at a start only those new or changed
+since a start last found them: at most 3, for at most 30 seconds; the watch
+and `envai scan --judge` judge the rest. `seen.json` holds only the files
+waiting for a judge. The tamper check is one small JSON read and one file
+stat. The watch's plan took 27 seconds the first time on a large Mac and half a second
+once its answers were kept. A run judges for at most 10 minutes. The log is
+kept under 256 KB. The dashboard looks at the quarantine every 3 seconds (one
+folder listing and a small note for each thing); it compares bytes only when
+you ask to put one back.
+
+**Known gaps.**
+
+- The Claude desktop app starts Claude without envai; only the watch covers
+  it.
+- A terminal can be faked (with `script` or `expect`), so an agent determined
+  to get past the terminal check can.
+- An agent that can write envai's own folder (`~/.config/envai`) can change
+  what is trusted.
+- The watch is told when a watched folder itself changes, not a folder deep
+  inside it: an edit deep in a skill waits for the hourly run.
+- Antigravity keeps its conversations, the judge's among them, and the
+  question it is given can be seen in the process list.
+- Files over 1 MB are not judged; look at them and trust them yourself.
+- Codex refreshes its login through the link in the judge's folder, so the
+  refreshed login lands in the person's own file, as intended; were Codex
+  to replace the link with a file, the refresh would be lost to that run only.
+- The folders below the start are listed through git: outside a repository,
+  and past 300 files, they are not read before the agent goes into them.
+- The watch does not read a project's own folders, so a project's backlog is
+  judged only by `envai scan --judge` there.
+- An agent that can write envai's own folder can mark a file as seen, so a
+  start leaves it to the watch; as with the trust store.
+- An instruction the agent fetches from the network as it works, or a
+  package it installs, is read by neither the rules nor the judge.
+- A project's own folders are read when an agent starts there through envai,
+  not by the watch.

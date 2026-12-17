@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::{AddArgs, config, gh_config, ide, login, outside, update};
+use super::{AddArgs, config, gh_config, ide, login, outside, update, watch};
 use crate::core::agent::AgentKind;
 use crate::core::config::Key;
 use crate::core::fsutil::{private_dir, tilde};
@@ -129,9 +129,11 @@ pub fn add(app: &App, args: AddArgs) -> Result<()> {
             ..Record::default()
         };
         made(app, &args.name, &home, record)?;
+        watch::refresh(app);
         return outside::add(app, args.agent, &args.name, home, args.no_login);
     }
     let nest = create(app, &args.name, args.base.as_deref())?;
+    watch::refresh(app);
     update::install(app, &nest, |message| println!("{message}"))?;
     if !args.no_login && std::io::stdin().is_terminal() {
         login::sign_in(app, &nest)?;
