@@ -69,6 +69,8 @@ const NONBLOCK: i32 = 0o4000;
 #[derive(Debug, PartialEq, Eq)]
 pub enum Content {
     Text(Vec<u8>),
+    Archive(Vec<u8>),
+    UnreadableArchive,
     /// A file of MCP servers: read by the rules in place of the agent's
     /// own state; a judge is given only its servers, as they are shown.
     Servers(servers::Servers),
@@ -103,7 +105,11 @@ impl Content {
     pub fn runs_unread(&self) -> bool {
         match self {
             Self::Text(bytes) => !is_text(bytes),
-            Self::Opaque(_) | Self::Other | Self::NotAFile => true,
+            Self::UnreadableArchive
+            | Self::Archive(_)
+            | Self::Opaque(_)
+            | Self::Other
+            | Self::NotAFile => true,
             _ => false,
         }
     }
@@ -252,7 +258,7 @@ fn opened_for_judge(path: &Path) -> Option<ForJudge> {
 }
 
 /// Opened to read, never waiting on a pipe.
-fn open(path: &Path) -> io::Result<File> {
+pub(super) fn open(path: &Path) -> io::Result<File> {
     OpenOptions::new()
         .read(true)
         .custom_flags(NONBLOCK)
@@ -269,16 +275,16 @@ pub fn is_program_file(path: &Path) -> bool {
     regular && file.take(HEAD).read_to_end(&mut start).is_ok() && is_program(&start)
 }
 
-fn is_program(start: &[u8]) -> bool {
+pub(super) fn is_program(start: &[u8]) -> bool {
     PROGRAMS.iter().any(|magic| start.starts_with(magic))
 }
 
-fn is_shown(start: &[u8]) -> bool {
+pub(super) fn is_shown(start: &[u8]) -> bool {
     SHOWN.iter().any(|magic| start.starts_with(magic)) || start.get(4..8) == Some(FILM)
 }
 
 /// Text: a script, UTF-16 with its mark, or UTF-8 throughout.
-fn is_text(bytes: &[u8]) -> bool {
+pub(super) fn is_text(bytes: &[u8]) -> bool {
     bytes.starts_with(SCRIPT) || utf16(bytes).is_some() || std::str::from_utf8(bytes).is_ok()
 }
 
@@ -313,6 +319,20 @@ pub fn sha256(bytes: &[u8]) -> String {
 /// The same, of a file read in pieces.
 pub fn sha256_of_file(path: &Path) -> io::Result<String> {
     hashes::of_reader(&mut File::open(path)?)
+}
+
+pub(super) fn limited(path: &Path, max: u64) -> io::Result<Vec<u8>> {
+    let f = open(path)?;
+    let meta = f.metadata()?;
+    if !meta.is_file() || meta.len() > max {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let mut bytes = Vec::new();
+    f.take(max + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > max {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(bytes)
 }
 
 #[cfg(test)]

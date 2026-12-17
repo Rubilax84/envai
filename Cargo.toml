@@ -14,6 +14,8 @@ keywords = ["claude-code", "claude", "codex", "cli", "ai-agents"]
 categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]
+flate2 = "1"
+tar = { version = "0.4.46", default-features = false }
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 cliclack = "0.5.7"

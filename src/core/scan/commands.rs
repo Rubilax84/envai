@@ -18,10 +18,11 @@ struct Variables {
 }
 
 impl Variables {
-    fn expand(&mut self, part: &str) -> String {
+    fn substitute(&mut self, part: &str) -> String {
         let mut out = String::new();
         let mut at = 0;
         if part.contains('$') {
+            let quote = super::agent_call::invocation(part);
             for caps in VAR.regex().captures_iter(part) {
                 let m = caps.get(0).unwrap();
                 let name = caps.get(1).or_else(|| caps.get(2)).unwrap().as_str();
@@ -30,12 +31,36 @@ impl Variables {
                 {
                     self.budget -= value.len();
                     out.push_str(&part[at..m.start()]);
+
+                    if quote && !value.contains('"') {
+                        out.push('"');
+                    }
                     out.push_str(value);
+                    if quote && !value.contains('"') {
+                        out.push('"');
+                    }
                     at = m.end();
                 }
             }
         }
         out.push_str(&part[at..]);
+        out
+    }
+
+    fn expand(&mut self, part: &str) -> String {
+        let mut out = self.substitute(part);
+        if out.trim_start().starts_with("eval ") {
+            for _ in 0..3 {
+                if !out.contains('$') {
+                    break;
+                }
+                let next = self.substitute(&out);
+                if next == out {
+                    break;
+                }
+                out = next;
+            }
+        }
         if out.contains('=') && SET.regex().is_match(&out) {
             let parsed = super::shell::parse(&out);
             if let Some(words) = parsed.commands.first() {
@@ -57,13 +82,18 @@ impl Variables {
     }
 }
 
-fn reconstructed(text: &Text) -> Option<String> {
+fn reconstructed(text: &Text, at: Option<super::named::At>) -> Option<String> {
     if !text.clean.contains(['$', '|', '&', '\\', '<', '"']) {
         return None;
     }
     let mut vars = Variables {
         budget: text.clean.len() + 8192,
         ..Default::default()
+    };
+    let mut sources = Sources {
+        at,
+        remaining: 16,
+        bytes: 65536,
     };
     let mut end = None;
     let mut out = String::new();
@@ -101,6 +131,7 @@ fn reconstructed(text: &Text) -> Option<String> {
                     if j > 0 {
                         out.push_str("&&");
                     }
+                    sources.load(segment, &mut vars);
                     out.push_str(&vars.expand(segment).replace('\n', ";"));
                 }
             }
@@ -124,8 +155,8 @@ fn reconstructed(text: &Text) -> Option<String> {
 pub struct Commands(Option<(String, String)>);
 
 impl Commands {
-    pub fn new(text: &Text) -> Self {
-        Self(reconstructed(text).map(|clean| {
+    pub fn new(text: &Text, at: Option<super::named::At>) -> Self {
+        Self(reconstructed(text, at).map(|clean| {
             let lower = clean.to_ascii_lowercase();
             (clean, lower)
         }))
@@ -135,7 +166,13 @@ impl Commands {
         let mut hits = checked.check.find(text);
         if matches!(
             checked.rule.id,
-            "fetch-run" | "fetch-subshell" | "fetch-then-run" | "decode-run" | "archive-run"
+            "drives-agent"
+                | "untrusted-source"
+                | "fetch-run"
+                | "fetch-subshell"
+                | "fetch-then-run"
+                | "decode-run"
+                | "archive-run"
         ) && let Some((clean, lower)) = &self.0
         {
             let more = checked.check.find(&Text {
@@ -154,5 +191,44 @@ impl Commands {
             hits.dedup_by_key(|hit| hit.line);
         }
         hits
+    }
+}
+
+struct Sources<'a> {
+    at: Option<super::named::At<'a>>,
+    remaining: usize,
+    bytes: u64,
+}
+
+impl Sources<'_> {
+    fn load(&mut self, segment: &str, vars: &mut Variables) {
+        let Some(at) = self.at else { return };
+        let line = segment.trim_start();
+        if self.remaining == 0
+            || self.bytes == 0
+            || !(line.starts_with("source ") || line.starts_with(". "))
+        {
+            return;
+        }
+        let Some(project) = &at.bases.project else {
+            return;
+        };
+        self.remaining -= 1;
+        let files = super::named::named(line, &at).files;
+        if let Some((path, true)) = files.first() {
+            if !path.starts_with(project) || super::secrets::sensitive(path, &at.bases.home) {
+                return;
+            }
+            let Ok(bytes) = super::read::limited(path, self.bytes) else {
+                return;
+            };
+            let Ok(data) = std::str::from_utf8(&bytes) else {
+                return;
+            };
+            self.bytes -= data.len() as u64;
+            for part in data.split(['\n', ';']).filter(|s| SET.regex().is_match(s)) {
+                vars.expand(part);
+            }
+        }
     }
 }
