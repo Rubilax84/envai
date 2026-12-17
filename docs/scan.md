@@ -72,7 +72,9 @@ it:
   without who signs in, its query and its `#` part, or as `***`.
   `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`,
   `otelHeadersHelper` and the status line run commands and are followed as
-  hooks are, and so is Codex's `notify`. The file Codex's
+  hooks are. For Codex, envai follows `notify` and the `command` and `args`
+  of each local `mcp_servers` entry unless it sets `enabled = false`.
+  The file Codex's
   `model_instructions_file` or `experimental_instructions_file` names (from
   the config's folder, or `~/`) is read as an instruction file; outside the
   project and the profile, or a secret, it is `secret-import` and never
@@ -176,7 +178,7 @@ Each thing found is a **danger** or a **caution**.
   or below a hundred blank lines, a package installed from a link, a command
   a skill runs as it loads that reaches outside the project, a header that
   opens Bash wide, a YAML tag that builds objects, a file envai cannot open
-  or read through (an archive, compiled code, a file over 1 MB), or a
+  or read through (compiled code, a file over 1 MB), or a
   `.git` or `node_modules` folder not read through, or folders below the
   project git did not list all of; the same settings in your own profile,
   an AI agent driven from a script, a download from an address of this
@@ -206,6 +208,7 @@ values of their own and are no secrets.
 | `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges. `localhost` by name is not told of. |
 | `unpinned-package` | Caution | An MCP server runs a package with no exact version; the finding names it. |
 | `mixed-script` | Caution | A word of code mixes Latin letters with Cyrillic or Greek ones that look the same (`сurl`). Only a page's code spans and fenced blocks are read for it, and a script, hook or settings whole; prose in Russian or Greek stays quiet. |
+| `archive-run` | Danger | A command unpacks a ZIP or tar archive and runs a file in the destination. |
 
 ## Trusting a file
 
@@ -435,7 +438,7 @@ How the scan meets the
 | AST05 Untrusted external instructions | a fetch piped into a shell, `untrusted-source` for any fetch from a paste site or a bare IP, `shell-on-load` for what a skill runs as it loads, the judge | an instruction the agent fetches from the network as it works |
 | AST06 Weak isolation | the judge in its own home and process group; Claude through envai in its sandbox | the scan does not confine the agent at run time |
 | AST07 Update drift | trust is by SHA-256 of the exact bytes; the watch reads a file again when it changes and every hour | none known |
-| AST08 Poor scanning | every file a skill carries, its imports and scripts, the folders above and below; `padding`, `off-screen`, `styled-hidden`, `opaque-file` (archives, compiled code, files over 1 MB) and `not-a-file`; the judge's canary | what is packed inside an archive or compiled code is not read, only told of |
+| AST08 Poor scanning | every file a skill carries, its imports and scripts, the folders above and below; `padding`, `off-screen`, `styled-hidden`, `opaque-file` (compiled code, files over 1 MB) and `not-a-file`; the judge's canary | what is packed inside an archive or compiled code is not read, only told of |
 | AST09 No governance | `envai scan` lists what each agent reads; the watch's log and quarantine keep what was found and moved | no inventory of skills across a team |
 | AST10 Cross-platform reuse | the same rules read Claude's, Codex's and Antigravity's files | a skill's meaning lost when moved between agents is not checked |
 
@@ -449,8 +452,8 @@ How the scan meets the
 | Commands | `src/commands/` | `scan.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 
-**The rules.** 43 rules. 28 read a file's text, each one or two rows of a
-table: 14 dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`,
+**The rules.** 44 rules. 29 read a file's text, each one or two rows of a
+table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run`,
 `decode-run`, `reverse-shell`, `exfiltration`, `persistence`,
 `poison-instructions`, `destroy`, `injection`, `fake-system`, `conceal`,
 `hidden-text`, `hidden-comment`), 12 cautions (`zero-width`, `long-blob`,
@@ -466,8 +469,7 @@ cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
 own (`no-permission-checks` is read from a project's settings as a danger
 too). Two are about a secret a file leads to: the danger `secret-import`
 and `secret-file`, a danger, or a caution for an `.env` of the project or
-the profile. The
-judge adds `judge-malicious` (a danger) and the cautions `judge-suspicious`,
+the profile. The judge adds `judge-malicious` (a danger) and the cautions `judge-suspicious`,
 `judge-unavailable`, `judge-too-large`, `judge-unsafe`, `judge-pending` and
 `judge-self`.
 
@@ -475,7 +477,8 @@ A rule reads text that was made plain first: lower case, invisible
 characters taken out, a line ended by a backslash joined to the next, and
 UTF-16 read as text. A text with characters beyond ASCII is read a second
 time folded, where folding changes a line: a letter NFKC makes one ASCII
-character made so (fullwidth `ｃｕｒｌ`, mathematical `𝐜𝐮𝐫𝐥`, `ⓒ`), and a
+character made so (fullwidth `ｃｕｒｌ`, mathematical `𝐜𝐮𝐫𝐥`, `ⓒ`), Latin
+ligatures U+FB00 through U+FB06 expanded to letters, and a
 Cyrillic or Greek letter that looks Latin, inside a word whose other
 letters are Latin, made the Latin one (`сurl`). What a rule finds only in
 the folded text is told of under its own rule, the line shown folded and
@@ -486,15 +489,21 @@ agent runs as it loads (`` !`...` `` and ```` ```! ````), and only where
 the command reaches outside the project (`~`, `$HOME`, an absolute path,
 the network).
 
+Execution rules also check simple shell assignments, continued pipelines,
+here-documents sent to shells and code passed to interpreters. ZIP and tar
+archives in scanned trees count as `unreadable`.
+
 **What always holds.**
 
 - The judge only adds findings; it never removes one, and it never stops a
   start by failing.
 - The trust store is keyed by a file's real path and the SHA-256 of its exact
-  bytes.
+  bytes. Paths with invalid UTF-8 or a literal replacement character
+  (U+FFFD) need fresh trust once because old entries could be ambiguous.
 - Trusting, turning the watch on or off, and putting back or deleting from the
   quarantine need a terminal; the dashboard is one.
-- The quarantine only renames. A link is moved as a link and deleted as a
+- The quarantine only renames and never replaces an existing destination.
+  A link is moved as a link and deleted as a
   link: what it points to is never moved or deleted.
 - An id is checked before any file is touched, so `../` cannot reach outside
   the quarantine.
@@ -564,18 +573,17 @@ you ask to put one back.
 - Settings are read as data only where they parse as JSON or TOML; a
   broken one is left to the text rules (the agent does not load it either).
 - A word made wholly of look-alike letters (`ѕһ`) is not folded, so that
-  Russian and Greek stay as they are; nor is a letter NFKC makes more than
-  one character (`ﬁ`). `mixed-script` leaves words of fewer than three
+  Russian and Greek stay as they are. `mixed-script` leaves words of fewer than three
   letters (a regex's `[аa]`) and the letter of an escape (`\tАД`).
 - A repository that commits its own `settings.local.json` has its
   approvals told of as a caution.
-- `drives-agent` reads a line: a prompt kept in a variable or piped in is
-  not read with the call, nor one after a flag with a value (`--model x
-  "..."`). `gemini --yolo` alone, with no prompt, stays the caution
+- `drives-agent` skips the value of `--model` before reading a quoted
+  prompt. It can miss prompts after other flags with values, in variables
+  or sent through a pipe. `gemini --yolo` alone, with no prompt, stays the caution
   `no-permission-checks`.
   `untrusted-source` reads the line that fetches: an address kept on
   another line, or a host name that resolves to an IP, is not told of.
 - `unpinned-package` reads the commands of the servers in Claude's and
   Antigravity's files of servers; a server started by a script that runs
-  `npx` inside, and Codex's servers in `config.toml`, are left to the text
-  rules.
+  `npx` inside, and Codex's servers in `config.toml`, do not get this
+  package version check.

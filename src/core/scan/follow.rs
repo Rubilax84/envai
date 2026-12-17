@@ -217,11 +217,9 @@ fn commands(path: &Path, text: &str) -> Vec<String> {
         return found;
     }
     if codex_config::is_config(path) {
-        let config = codex_config::read(text);
-        return config
-            .and_then(|it| codex_config::notify(&it))
-            .into_iter()
-            .collect();
+        return codex_config::read(text)
+            .map(|config| codex_config::commands(&config))
+            .unwrap_or_default();
     }
     let mut found = match frontmatter::of(text) {
         Some((header, _)) => frontmatter::hook_commands(header),

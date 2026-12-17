@@ -125,6 +125,12 @@ fn fold_line(line: &str, chars: &mut Vec<char>) -> bool {
     chars.clear();
     let mut changed = false;
     for c in line.chars() {
+        // Latin presentation ligatures decompose to two or three letters.
+        if matches!(c, '\u{fb00}'..='\u{fb06}') {
+            decompose_compatible(c, |letter| chars.push(letter));
+            changed = true;
+            continue;
+        }
         let plain = (!c.is_ascii()).then(|| plain(c)).flatten();
         changed |= plain.is_some();
         chars.push(plain.unwrap_or(c));

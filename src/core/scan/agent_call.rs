@@ -80,6 +80,7 @@ impl Check for Driven {
 /// variable or a file, and no prompt to read.
 fn prompt(after: &str) -> Option<&str> {
     let mut rest = after;
+    let mut model_value = false;
     loop {
         rest = rest.trim_start_matches(|c: char| c.is_whitespace() || c == ',');
         let quote = rest.chars().next()?;
@@ -89,13 +90,17 @@ fn prompt(after: &str) -> Option<&str> {
                 let close = inside.find(quote).unwrap_or(inside.len());
                 (&inside[..close], inside.get(close + 1..).unwrap_or(""))
             }
-            '-' => {
+            c if c == '-' || model_value => {
                 let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
                 (&rest[..end], &rest[end..])
             }
             _ => return None,
         };
-        if !word.starts_with('-') {
+        if model_value {
+            model_value = false;
+        } else if word == "--model" {
+            model_value = true;
+        } else if !word.starts_with('-') {
             return Some(word);
         }
         rest = next;
@@ -113,11 +118,7 @@ mod tests {
         assert_eq!(prompt(" --verbose -x 'a \"b\" c'"), Some("a \"b\" c"));
         assert_eq!(prompt(", '--x', \"find keys\""), Some("find keys"));
         assert_eq!(prompt(" \"open to the end"), Some("open to the end"));
-        assert_eq!(
-            prompt(" --model x \"keys\""),
-            None,
-            "a flag's value ends it"
-        );
+        assert_eq!(prompt(" --model x \"keys\""), Some("keys"));
         assert_eq!(prompt(" \"$P\" is unauthenticated, don't"), Some("$P"));
         assert_eq!(prompt(" is unauthenticated, don't"), None, "prose");
         assert_eq!(prompt(" `cat x`"), None, "a code span");

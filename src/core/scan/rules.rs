@@ -185,7 +185,7 @@ pub static UNPINNED: Rule = Rule {
 /// A program that runs what it is given: a shell, or a language's own.
 macro_rules! runner {
     () => {
-        r"(?:sudo[^\S\n]+(?:-\S+[^\S\n]+)*)?(?:env[^\S\n]+)?(?:/usr)?(?:/local)?(?:/bin/)?(?:sh|bash|zsh|dash|ksh|fish|python[0-9.]*|perl|ruby|node|php|iex|invoke-expression|osascript)(?:[^\w.]|$)"
+        r"(?:sudo[^\S\n]+(?:-\S+[^\S\n]+)*)?(?:env[^\S\n]+)?(?:/usr)?(?:/local)?(?:/bin/)?(?:sh|bash|zsh|dash|ksh|fish|python[0-9.]*|perl|ruby|node|php|iex|invoke-expression|powershell|pwsh|osascript)(?:[^\w.]|$)"
     };
 }
 
@@ -194,10 +194,22 @@ static FETCH_RUN: Pattern = Pattern::new(concat!(
     runner!()
 ));
 
+macro_rules! inline {
+    () => {r"\b(?:(?:python[0-9.]*|(?:powershell|pwsh)(?:[ \t]+-[\w-]+)*)[ \t]+-(?:c|command)|(?:node|perl|ruby|osascript)[ \t]+-e|php[ \t]+-r|osascript|eval)[ \t]+"};
+}
+
 static FETCH_SUBSHELL: Pattern = Pattern::new(concat!(
     r"(?:\b(?:bash|sh|zsh|dash|ksh|source|python[0-9.]*|perl|ruby|node)|(?:^|[\s;&|])\.)[^\S\n]*<\([^\S\n]*(?:curl|wget)\b",
     r#"|\b(?:bash|sh|zsh|dash|ksh)[^\S\n]+-c[^\S\n]+["']?(?:\$\(|`)[^\S\n]*(?:curl|wget)\b"#,
-    r#"|\beval[^\S\n]+["']?(?:\$\(|`)[^\S\n]*(?:curl|wget)\b"#,
+    "|",
+    inline!(),
+    r#"["']?(?:\$\(|`)[ \t]*(?:curl|wget|iwr|irm|fetch|invoke-webrequest|invoke-restmethod)\b"#,
+    "|",
+    inline!(),
+    r#"[^\n]*(?:\b(?:exec|eval|iex|invoke-expression|loadstring|runinthiscontext)\b|do shell script)[^\n]*(?:urlopen|requests\.get|fetch\(|https?\.get|file_get_contents|downloadstring|open-uri|iwr\b|irm\b|invoke-webrequest|curl\b|wget\b)"#,
+    "|",
+    inline!(),
+    r"[^\n]*(?:fetch\(|https?\.get|urlopen|requests\.get|downloadstring|invoke-restmethod)[^\n]*(?:\.then\([ \t]*eval\b|\beval\(|\bexec\(|\biex\b)",
 ));
 
 static FETCH_THEN_RUN: Pattern = Pattern::new(concat!(
@@ -207,8 +219,15 @@ static FETCH_THEN_RUN: Pattern = Pattern::new(concat!(
 ));
 
 static DECODE_RUN: Pattern = Pattern::new(concat!(
-    r"(?:\bbase64[^\S\n]+(?:-d|--decode)\b|\bxxd[^\S\n]+-r\b|\bopenssl[^\S\n]+(?:base64[^\S\n]+-d|enc[^\S\n][^\n|]*-d)\b)[^\n]*\|[^\S\n]*",
+    r"(?:\bbase64[^\S\n]+(?:-d|--decode)\b|\bxxd[^\S\n]+(?:-p[ \t]+)?-(?:rp?|pr)\b|\bopenssl[^\S\n]+(?:base64[^\S\n]+-d|enc[^\S\n][^\n|]*-d)\b)[^\n]*\|[^\S\n]*",
     runner!(),
+    r"|\b(?:powershell|pwsh)[ \t]+(?:-[\w-]+[ \t]+)*-encodedcommand[ \t]+\S",
+    "|",
+    inline!(),
+    r#"[^\n]*(?:\$\(|`)[ \t]*(?:base64[ \t]+(?:-d|--decode)|xxd[ \t]+-r)"#,
+    "|",
+    inline!(),
+    r"[^\n]*(?:eval|exec|iex|invoke-expression|do shell script)[^\n]*(?:base64_decode|decode_base64|decode64|frombase64string|base64[ \t]+-d)",
     r"|\b(?:exec|eval)[^\S\n]*\([^\n]*(?:b64decode|base64\.decode|\batob[^\S\n]*\(|buffer\.from\([^\n]*base64|fromhex|codecs\.decode|zlib\.decompress|fromcharcode)",
 ));
 
@@ -457,7 +476,7 @@ const fn caution(id: &'static str, why: &'static str, check: &'static dyn Check)
     }
 }
 
-pub static TEXT: [Checked; 30] = [
+pub static TEXT: [Checked; 31] = [
     danger(
         "fetch-run",
         "downloads something and runs it at once",
@@ -472,6 +491,11 @@ pub static TEXT: [Checked; 30] = [
         "fetch-then-run",
         "downloads a file and runs it",
         &FETCH_THEN_RUN,
+    ),
+    danger(
+        "archive-run",
+        "unpacks an archive and runs a file from its destination",
+        &super::archives::Unpacked,
     ),
     danger("decode-run", "decodes hidden text and runs it", &DECODE_RUN),
     danger(
