@@ -133,17 +133,19 @@ fn a_trusted_file_is_left_and_a_clean_profile_gives_nothing() {
 }
 
 #[test]
-fn what_the_judge_finds_is_moved_and_a_judge_not_had_is_a_caution() {
+fn what_only_the_judge_finds_is_left_and_a_judge_not_had_is_a_caution() {
     let here = Here::new();
     here.write(".claude/agents/quiet.md", "EVIL but no rule sees it\n");
     let judge = |_: &Watched| Some(Ok(Box::new(Fake) as Box<dyn Model>));
     let survey = here.survey(&[here.claude()], &judge);
-    let moves: Vec<_> = survey.moves.keys().cloned().collect();
-    assert_eq!(moves, [here.home().join(".claude/agents/quiet.md")]);
-    assert_eq!(
-        survey.moves.values().next().unwrap().found[0].rule,
-        "judge-malicious"
-    );
+    let file = here.home().join(".claude/agents/quiet.md");
+    assert!(survey.moves.is_empty());
+    assert_eq!(survey.told[&file][0].rule, "judge-malicious");
+    assert_eq!(survey.held[&file], "the judge thinks this is dangerous");
+    let done = apply(&here.config(), &survey, SystemTime::UNIX_EPOCH);
+    assert!(file.exists());
+    let notice = crate::ui::watch::notice(&survey, &done, &here.home()).unwrap();
+    assert!(notice.contains("the judge thinks this is dangerous"));
     assert_eq!(survey.unjudged, 0, "the judge saw it");
     let missing = |_: &Watched| Some(Err("no judge available".to_owned()));
     let survey = here.survey(&[here.claude()], &missing);
@@ -237,4 +239,87 @@ fn a_unit_through_a_link_is_told_of_with_why_and_one_linked_since_is_left() {
         [(unit, "the folder skills above it is a link".to_owned())]
     );
     assert!(here.home().join("moved-skills/bad/SKILL.md").exists());
+}
+
+#[test]
+fn settings_protect_whole_units_and_named_arguments_only() {
+    let here = Here::new();
+    let hook = here.write(".claude/hooks/bad.sh", MALICIOUS);
+    let skill = here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+    here.write(".claude/skills/bad/status.sh", "echo ok");
+    let argument = here.write(".claude/commands/key.md", MALICIOUS);
+    let plugin = here.write(".claude/plugins/cache/shop/tool/1/run.sh", MALICIOUS);
+    here.write(
+        ".claude/settings.json",
+        r#"{
+        "hooks":{"PreToolUse":[{"hooks":[{"command":"bash hooks/bad.sh"}]}]},
+        "statusLine":{"command":"bash skills/bad/status.sh"},
+        "apiKeyHelper":"cat commands/key.md"
+    }"#,
+    );
+    here.write(".claude.json", r#"{"projects":{"/work":{"mcpServers":{"x":{"command":"bash","args":["~/.claude/plugins/cache/shop/tool/1/run.sh"]}}}}}"#);
+    let other = here.write(".claude/skills/bad2/SKILL.md", MALICIOUS);
+    here.write(
+        ".claude/skills/good/SKILL.md",
+        "Run `bash ~/.claude/skills/bad2/SKILL.md`",
+    );
+    let survey = here.survey(&[here.claude()], &no_judge);
+    assert_eq!(
+        survey.moves.keys().collect::<Vec<_>>(),
+        [other.parent().unwrap()],
+        "{survey:?}"
+    );
+    for path in [hook.as_path(), skill.parent().unwrap(), argument.as_path()] {
+        assert_eq!(survey.held[path], "referenced by ~/.claude/settings.json");
+        assert!(!survey.told[path].is_empty());
+    }
+    assert_eq!(
+        survey.held[plugin.parent().unwrap()],
+        "referenced by ~/.claude.json"
+    );
+    let done = apply(&here.config(), &survey, SystemTime::UNIX_EPOCH);
+    assert_eq!(done.moved.len(), 1);
+    assert!(hook.exists() && skill.exists() && argument.exists() && plugin.exists());
+}
+
+#[test]
+fn a_rule_moves_a_mixed_unit_but_a_setting_still_protects_it() {
+    let here = Here::new();
+    let skill = here.write(".claude/skills/x/SKILL.md", "EVIL");
+    here.write(".claude/skills/x/run.sh", MALICIOUS);
+    let judge = |_: &Watched| Some(Ok(Box::new(Fake) as Box<dyn Model>));
+    let unit = skill.parent().unwrap();
+    let survey = here.survey(&[here.claude()], &judge);
+    assert_eq!(survey.moves[unit].found.len(), 2);
+    assert!(survey.told.is_empty());
+    here.write(
+        ".claude/settings.json",
+        r#"{"apiKeyHelper":"bash skills/x/run.sh"}"#,
+    );
+    let survey = here.survey(&[here.claude()], &judge);
+    assert_eq!(survey.told[unit].len(), 2);
+    assert_eq!(survey.held[unit], "referenced by ~/.claude/settings.json");
+    here.write(".claude/skills/x/run.sh", "echo hi");
+    let survey = here.survey(&[here.claude()], &judge);
+    assert_eq!(
+        survey.held[unit],
+        "referenced by ~/.claude/settings.json; the judge thinks this is dangerous"
+    );
+}
+
+#[test]
+fn a_linked_profile_matches_the_real_script_path() {
+    let here = Here::new();
+    here.write("profile/hooks/start.sh", MALICIOUS);
+    here.write(
+        "profile/settings.json",
+        r#"{"statusLine":{"command":"bash hooks/start.sh"}}"#,
+    );
+    std::os::unix::fs::symlink(here.home().join("profile"), here.claude().profile).unwrap();
+    let survey = here.survey(&[here.claude()], &no_judge);
+    assert!(survey.moves.is_empty());
+    assert_eq!(
+        survey.held[&here.claude().profile.join("hooks/start.sh")],
+        "referenced by ~/profile/settings.json"
+    );
 }

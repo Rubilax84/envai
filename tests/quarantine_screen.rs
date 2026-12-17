@@ -114,6 +114,7 @@ fn board(watch: Watching, items: Vec<Item>) -> Dashboard {
         watch,
         last: Some("2026-12-17 13:00:04 +02:00 moved 1: ~/.claude/commands/deploy.md".into()),
         items,
+        left: Vec::new(),
     };
     board
 }
@@ -539,5 +540,39 @@ fn a_shorter_list_keeps_a_row_selected_and_a_stranger_has_no_profile() {
     assert!(
         row.contains("› soon\\u{001B}[2J  /opt"),
         "an odd time is escaped: {row}"
+    );
+}
+
+#[test]
+fn left_in_place_is_separate_and_has_no_actions() {
+    let mut board = open(Watching::On, Vec::new());
+    let before = screen(&board, 120, 30);
+    assert!(!before.contains("Left in place"));
+    board.seen.quarantine.left = vec![
+        (
+            Path::new(HOME).join("quiet.md"),
+            "the judge thinks this is dangerous".into(),
+        ),
+        (
+            Path::new(HOME).join("bad"),
+            "referenced by ~/.claude/settings.json".into(),
+        ),
+    ];
+    let view = screen(&board, 120, 30);
+    assert!(
+        view.contains("Left in place last run:")
+            && view.contains("~/quiet.md (the judge thinks this is dangerous)")
+            && view.contains("~/bad (referenced by ~/.claude/settings.json)"),
+        "{view}"
+    );
+    for key in ['r', 'x', 'o'] {
+        assert_eq!(board.press(Char(key)), None);
+        assert_eq!(asking(&board), None);
+    }
+    board.seen.quarantine.items = two();
+    let view = screen(&board, 120, 30);
+    assert!(
+        view.contains("~/quiet.md") && view.contains("~/.claude/skills/demo"),
+        "{view}"
     );
 }

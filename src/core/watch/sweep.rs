@@ -1,6 +1,6 @@
 //! One run of the watch over every profile of every agent: what each reads
 //! by itself (a project's own is read when an agent starts there), checked
-//! and, where a judge is set, judged; then what holds a danger moved away.
+//! and, where a judge is set, judged; then unreferenced units with rule dangers moved away.
 //! The survey moves nothing, so it is also what a person is shown first.
 
 use std::collections::{BTreeMap, HashSet};
@@ -71,7 +71,7 @@ pub struct Survey {
     pub moves: BTreeMap<PathBuf, Moving>,
     /// Each file or unit only told of, with what was found in it.
     pub told: BTreeMap<PathBuf, Vec<Noted>>,
-    /// Why each unit told of that would have been moved was not.
+    /// Why a danger was left in place, where there is a specific reason.
     pub held: BTreeMap<PathBuf, String>,
     /// What only needs a look.
     pub cautions: usize,
@@ -97,6 +97,7 @@ pub fn survey(
 ) -> Survey {
     let trusted = Trusted::load(config_dir);
     let mut survey = Survey::default();
+    let mut references = BTreeMap::new();
     for (each, places) in places(watched, home) {
         if places.is_empty() {
             continue;
@@ -107,6 +108,7 @@ pub fn survey(
             dirs: vec![each.profile.clone()],
         };
         let mut report = scan::scan(&places, &bases, config_dir).untrusted(&trusted);
+        references.append(&mut report.references);
         match judges(&each) {
             Some(Ok(judge)) => {
                 let time = until.saturating_duration_since(Instant::now());
@@ -155,7 +157,75 @@ pub fn survey(
             }
         }
     }
+    // Decide once per unit, after all profiles (some places are shared).
+    // A harmless helper anywhere inside a folder would move with it.
+    for unit in survey.moves.keys().chain(survey.told.keys()) {
+        let real = unit.canonicalize().unwrap_or_else(|_| unit.clone());
+        let source = references
+            .range(real.clone()..)
+            .next()
+            .filter(|(target, _)| target.starts_with(&real));
+        if let Some((_, settings)) = source {
+            let name = crate::core::fsutil::tilde(settings, home);
+            survey.held.insert(
+                unit.clone(),
+                format!("referenced by {}", scan::escaped(&name)),
+            );
+        }
+    }
+    survey.moves.retain(|unit, moving| {
+        if survey.held.contains_key(unit) || judge_only(&moving.found) {
+            survey
+                .told
+                .entry(unit.clone())
+                .or_default()
+                .append(&mut moving.found);
+            return false;
+        }
+        true
+    });
+    for (unit, found) in &survey.told {
+        if judge_only(found) {
+            let why = survey.held.entry(unit.clone()).or_default();
+            if !why.is_empty() {
+                why.push_str("; ");
+            }
+            why.push_str("the judge thinks this is dangerous");
+        }
+    }
     survey
+}
+
+fn judge_only(found: &[Noted]) -> bool {
+    !found.is_empty()
+        && found
+            .iter()
+            .all(|note| note.rule == opinion::JUDGE_MALICIOUS.id)
+}
+
+/// Read-only snapshot of the last run, separate from restorable manifests.
+pub type Left = Vec<(PathBuf, String)>;
+const LEFT: &str = "watch-left.json";
+
+pub fn left(config_dir: &Path) -> Left {
+    scan::store::load(config_dir, LEFT)
+}
+
+pub fn remember(config_dir: &Path, survey: &Survey, done: &Done) -> anyhow::Result<()> {
+    let mut left: Left = survey
+        .told
+        .keys()
+        .map(|path| {
+            let why = survey
+                .held
+                .get(path)
+                .cloned()
+                .unwrap_or_else(|| "part of the agent's setup".into());
+            (path.clone(), why)
+        })
+        .collect();
+    left.extend_from_slice(&done.failed);
+    scan::store::save(config_dir, LEFT, &left)
 }
 
 /// What a run did.

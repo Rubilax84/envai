@@ -81,6 +81,8 @@ pub struct Report {
     pub findings: Vec<Finding>,
     /// The files whose text the rules read, which a judge may read too.
     pub read: Vec<PathBuf>,
+    /// Real paths named by settings or MCP commands, with a referring file.
+    pub references: std::collections::BTreeMap<PathBuf, PathBuf>,
 }
 
 impl Report {
@@ -88,10 +90,7 @@ impl Report {
     pub fn untrusted(self, trusted: &Trusted) -> Self {
         let mut findings = self.findings;
         findings.retain(|found| !trusted.trusts(&found.file, found.sha256.as_deref()));
-        Self {
-            findings,
-            read: self.read,
-        }
+        Self { findings, ..self }
     }
 
     pub fn dangers(&self) -> impl Iterator<Item = &Finding> {
@@ -158,7 +157,15 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
             .filter(|file| taken.insert(file.path.clone()))
             .collect();
         let mut leads = Vec::new();
-        for each in inspect_all(&files, bases, &importing, hashes) {
+        let inspected = inspect_all(&files, bases, &importing, hashes);
+        for (file, each) in files.iter().zip(inspected) {
+            if follow::settings(&file.path) || servers::is_config(&file.path) {
+                report.references.extend(
+                    each.leads
+                        .iter()
+                        .map(|lead| (lead.path.clone(), file.path.clone())),
+                );
+            }
             report.findings.extend(each.findings);
             report.read.extend(each.text);
             if let Some((file, sha256)) = each.not_text {

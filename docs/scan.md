@@ -280,11 +280,22 @@ loaded. envai does not need to be running.
 that runs them is refused. `restore` and `forget` wait up to 15 seconds for a
 run of the watch to end, and never change the quarantine while one runs. In the dashboard, `!` opens the same (see below).
 
-**What is moved.** A run reads every profile of every agent. What holds a
-danger nobody trusted is moved to the quarantine, as the smallest thing that
-holds it: a skill's folder, one version of a plugin, or one command, agent or
-rule file. A file an agent's setup rests on (its `CLAUDE.md`, `AGENTS.md`,
-settings) is never moved, only told of. A caution moves nothing.
+**What is moved.** A run reads every profile of every agent. Only an untrusted
+danger found by a rule can trigger a move. The watch moves the smallest
+thing that holds it, such as a skill's folder, one version of a plugin, or
+one command, agent or rule file. A caution moves nothing. If only the judge
+reports danger, the watch leaves the item in place and says “the judge
+thinks this is dangerous”. Text in the file can steer a judge.
+
+**What stays in place.** The watch leaves `CLAUDE.md`, `AGENTS.md` and
+settings in place. It also leaves a file or an entire folder in place if
+a settings hook, `statusLine`, `apiKeyHelper` or MCP server names a file
+inside it, even as an argument. For example, a skill stays if the status
+line needs its script, even when a rule finds danger in a different file
+in that skill. The watch names the referring settings file so you can
+review it without breaking the next start. This covers paths resolved by
+the existing scan, including project servers in `.claude.json`. The watch
+does not search project folders for additional settings.
 
 **The quarantine** is `~/.config/envai/scan/quarantine`, one folder for each
 thing moved, with a note of where it was, when, what was found, and the
@@ -319,7 +330,12 @@ cargo's `~/.cargo/bin/envai`. A build of envai's own source (under
 
 Press `!` to open the quarantine. Its header says whether the watch is on,
 off or turned off outside envai, the last run in your local time with what
-it did, and how many things are in it. Each row is one thing moved: when,
+it did, and how many things are in it. Both this screen and `envai watch`
+list “Left in place last run” separately. Each run replaces that list in
+`~/.config/envai/scan/watch-left.json`, clearing it on a clean run. Only
+moved items can be selected, restored or deleted.
+
+Each selectable row shows one thing moved: when,
 where it was, whose profile, and the rules. The selected one's findings are
 listed under it.
 

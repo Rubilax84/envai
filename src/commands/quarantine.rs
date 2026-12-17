@@ -36,6 +36,7 @@ pub fn shelf(config_dir: &Path, before: &Shelf) -> Shelf {
         watch: watching(State::load(config_dir)),
         last: log::last(config_dir),
         items: items.collect(),
+        left: crate::core::watch::sweep::left(config_dir),
     }
 }
 
@@ -179,7 +180,25 @@ mod tests {
         let again = shelf(&here.config, &before);
         assert_eq!(again.items[0].when, "kept", "not asked of date again");
         log::append(&here.config, now, "moved 1").unwrap();
+        use crate::core::watch::sweep::{self, Done, Survey};
+        let mut survey = Survey::default();
+        survey.told.insert(here.home.join("CLAUDE.md"), vec![]);
+        let mut done = Done::default();
+        done.failed
+            .push((here.home.join("skills/x"), "busy".into()));
+        sweep::remember(&here.config, &survey, &done).unwrap();
         let logged = shelf(&here.config, &again);
+        assert_eq!(logged.items, again.items);
+        assert_eq!(
+            logged.left,
+            [
+                (
+                    here.home.join("CLAUDE.md"),
+                    "part of the agent's setup".into()
+                ),
+                done.failed[0].clone()
+            ]
+        );
         assert!(logged.last.unwrap().ends_with(" moved 1"));
     }
 

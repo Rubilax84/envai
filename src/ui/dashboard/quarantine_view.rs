@@ -42,6 +42,11 @@ impl Around<'_> {
         let shelf = self.shelf;
         let mut lines = header(shelf);
         lines.push(Line::raw(""));
+        lines.extend(
+            said::left_lines(&shelf.left, self.home)
+                .into_iter()
+                .map(Line::raw),
+        );
         match open.current(shelf) {
             None => lines.extend(empty(shelf.watch)),
             Some(selected) => {

@@ -1,5 +1,5 @@
 //! `envai watch`: the system starts envai when what an agent reads by
-//! itself changes, and what holds a danger is moved away. Turning it on and
+//! itself changes, and moves eligible items flagged by rules. Turning it on and
 //! off, and putting back what it moved, is for a person at the terminal.
 
 use std::io::IsTerminal;
@@ -108,7 +108,8 @@ fn watch_once(app: &App) -> Result<()> {
     {
         line.push_str("; no notice could be shown");
     }
-    log::append(config_dir, SystemTime::now(), &line)
+    log::append(config_dir, SystemTime::now(), &line)?;
+    sweep::remember(config_dir, &survey, &done)
 }
 
 fn on(app: &App) -> Result<()> {
@@ -142,7 +143,14 @@ fn status(app: &App) -> Result<()> {
     let kept = quarantine::list(config_dir);
     println!(
         "{}",
-        said::status(on, same, last.as_deref(), &kept, app.home())
+        said::status(
+            on,
+            same,
+            last.as_deref(),
+            &kept,
+            &sweep::left(config_dir),
+            app.home()
+        )
     );
     Ok(())
 }
