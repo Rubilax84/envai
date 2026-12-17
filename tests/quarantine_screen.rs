@@ -58,6 +58,8 @@ fn item(id: &str, when: &str, original: &str, findings: Vec<Noted>) -> Item {
             time: "2026-12-17T10:53:18".into(),
             files: BTreeMap::new(),
             findings,
+            profile: None,
+            envai: None,
         },
     }
 }
@@ -541,6 +543,30 @@ fn a_shorter_list_keeps_a_row_selected_and_a_stranger_has_no_profile() {
         row.contains("› soon\\u{001B}[2J  /opt"),
         "an odd time is escaped: {row}"
     );
+}
+
+#[test]
+fn what_was_moved_shows_the_profile_it_was_read_in_and_the_envai_that_moved_it() {
+    let mut items = two();
+    items[0].manifest.original = PathBuf::from("/opt/shared/skills/demo");
+    items[0].manifest.profile = Some(Path::new(HOME).join(".claude"));
+    items[0].manifest.envai = Some("1.2.3".into());
+    let board = open(Watching::On, items);
+    let shown = screen(&board, 120, 30);
+    let row = shown
+        .lines()
+        .find(|line| line.contains("/opt/shared/skills/demo"))
+        .unwrap();
+    assert!(
+        row.contains("main · Claude"),
+        "the profile its note names: {row}"
+    );
+    assert!(
+        shown.contains("It was read in ~/.claude by envai 1.2.3"),
+        "{shown}"
+    );
+    let older = screen(&open(Watching::On, two()), 120, 30);
+    assert!(!older.contains("It was read in"), "an older note: {older}");
 }
 
 #[test]

@@ -178,9 +178,14 @@ fn a_run_moves_a_dangerous_skill_tells_of_it_once_and_it_can_be_put_back() {
         status.contains("last run: ") && status.contains("moved 1, told of 0"),
         "{status}"
     );
+    assert!(status.contains(", took "), "how long it took: {status}");
     let quarantined =
         |line: &&str| line.trim_start().starts_with("19") || line.trim_start().starts_with("20");
     let id = status.lines().find(quarantined).unwrap();
+    assert!(
+        id.contains("(read in ~/.claude by envai "),
+        "whose and by which envai: {id}"
+    );
     let id = id.split_whitespace().next().unwrap().to_owned();
     let (went, said) = here.run(&["scan", "--guard"]);
     assert!(went, "nothing dangerous is left: {said}");

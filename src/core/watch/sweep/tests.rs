@@ -113,6 +113,13 @@ fn a_danger_in_a_skill_is_to_be_moved_and_one_in_claude_md_told_of() {
     assert_eq!(done.moved.len(), 1);
     assert!(done.failed.is_empty());
     assert!(!here.home().join(".claude/skills/bad").exists());
+    let manifest = quarantine::load(&here.config(), &done.moved[0].0).unwrap();
+    assert_eq!(
+        manifest.profile,
+        Some(here.claude().profile),
+        "where it was read"
+    );
+    assert_eq!(manifest.findings[0].rule, "fetch-run", "and by which rule");
     assert!(
         here.home().join(".claude/CLAUDE.md").exists(),
         "told of, not moved"
@@ -189,6 +196,42 @@ fn places_shared_by_profiles_are_read_once_and_only_those_there_watched() {
             here.home().join(".gemini/GEMINI.md")
         ]
     );
+}
+
+#[test]
+fn a_folder_profiles_share_through_a_link_is_read_once_and_moved_by_its_own_name() {
+    let here = Here::new();
+    here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+    here.write(".claude/skills/odd/SKILL.md", CAUTION);
+    fs::create_dir_all(here.home().join(".claude-work")).unwrap();
+    std::os::unix::fs::symlink(
+        here.home().join(".claude/skills"),
+        here.home().join(".claude-work/skills"),
+    )
+    .unwrap();
+    let work = Watched {
+        agent: AgentKind::Claude,
+        profile: here.home().join(".claude-work"),
+    };
+    // The linked name comes first, and still the folder's own is read.
+    let found = places(&[work.clone(), here.claude()], &here.home());
+    let skills = |places: &[Place]| {
+        places
+            .iter()
+            .filter(|place| matches!(place, Place::Tree(path) if path.ends_with("skills")))
+            .count()
+    };
+    assert_eq!((skills(&found[0].1), skills(&found[1].1)), (0, 1));
+    let survey = here.survey(&[work, here.claude()], &no_judge);
+    let moves: Vec<_> = survey.moves.keys().cloned().collect();
+    assert_eq!(moves, [here.home().join(".claude/skills/bad")]);
+    assert_eq!(
+        survey.moves[&moves[0]].profile,
+        here.claude().profile,
+        "read in the profile that holds it"
+    );
+    assert!(survey.told.is_empty(), "{:?}", survey.told);
+    assert_eq!(survey.cautions, 1, "read once");
 }
 
 #[test]

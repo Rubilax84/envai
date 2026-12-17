@@ -155,7 +155,7 @@ mod tests {
             excerpt: "curl x | sh".into(),
         };
         let now = SystemTime::UNIX_EPOCH + Duration::from_secs(NOW);
-        let id = quarantine::put(&config, &original, &[noted], now).unwrap();
+        let id = quarantine::put(&config, &original, &[noted], &home.join(".claude"), now).unwrap();
         Moved {
             _dir: dir,
             config,

@@ -4,11 +4,17 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use crate::core::fsutil::tilde;
 use crate::core::scan::{Finding, Report, Severity, escaped};
 
+use super::ago;
 use super::theme::{accent, bad, dim, good};
+
+mod views;
+
+pub use views::{not_sent, preview, trusted_list};
 
 /// Said once, the first time the judge, on unless a person turned it off,
 /// asked `judge` anything.
@@ -109,6 +115,22 @@ pub fn listing(report: &Report, title: &str, home: &Path, unjudged: usize) -> St
         lines.push(format!("{}{}", why[..1].to_uppercase(), &why[1..]));
     }
     lines.join("\n")
+}
+
+/// How much `envai scan` read and how long it took, in one line: how many
+/// files the rules read, how many could not be read through, and the time.
+pub fn coverage(report: &Report, took: Duration) -> String {
+    let files = match report.read.len() {
+        1 => "1 file read".to_owned(),
+        n => format!("{n} files read"),
+    };
+    let mut parts = vec![files];
+    match report.unreadable() {
+        0 => {}
+        n => parts.push(format!("{n} not readable")),
+    }
+    parts.push(ago::took(took));
+    dim(parts.join(", "))
 }
 
 /// The findings of one file, under its name.
@@ -213,6 +235,51 @@ mod tests {
             "{mixed}"
         );
         assert!(!listing(&found, "Claude", home, 0).contains("rules only"));
+    }
+
+    #[test]
+    fn a_scan_says_how_many_files_it_read_how_many_it_could_not_and_how_long() {
+        use crate::core::scan::{OPAQUE, UNOPENED, UNREADABLE};
+        let whole = |file: &str, rule| Finding {
+            file: PathBuf::from(file),
+            line: 0,
+            rule,
+            excerpt: String::new(),
+            sha256: None,
+        };
+        let mut report = Report {
+            read: vec!["/h/a.md".into()],
+            ..Report::default()
+        };
+        let took = Duration::from_millis(180);
+        assert_eq!(strip(&coverage(&report, took)), "1 file read, 180 ms");
+        report.read.push("/h/b.md".into());
+        report.findings = vec![
+            whole("/h/shut.md", &UNOPENED),
+            whole("/h/x.zip", &UNREADABLE),
+            whole("/h/x.zip", &UNREADABLE),
+            whole("/h/big.bin", &OPAQUE),
+            caution(),
+        ];
+        assert_eq!(
+            strip(&coverage(&report, took)),
+            "2 files read, 3 not readable, 180 ms",
+            "each file once, and only those not read through"
+        );
+    }
+
+    /// Without the colours.
+    fn strip(text: &str) -> String {
+        let mut plain = String::new();
+        let mut chars = text.chars();
+        while let Some(c) = chars.next() {
+            if c == '\u{1b}' {
+                chars.by_ref().find(|c| *c == 'm');
+                continue;
+            }
+            plain.push(c);
+        }
+        plain
     }
 
     #[test]

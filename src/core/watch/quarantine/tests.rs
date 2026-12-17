@@ -212,7 +212,14 @@ fn a_link_is_moved_as_the_link_and_what_it_points_to_stays() {
     fs::create_dir_all(here.path("p/skills")).unwrap();
     let link = here.path("p/skills/helper");
     symlink(here.path("dev/helper"), &link).unwrap();
-    let id = put(&here.config(), &link, &noted(&outside), NOW).unwrap();
+    let id = put(
+        &here.config(),
+        &link,
+        &noted(&outside),
+        &here.path("p"),
+        NOW,
+    )
+    .unwrap();
     assert!(
         fs::symlink_metadata(&link).is_err(),
         "the link is gone from the skills"
@@ -258,7 +265,7 @@ fn a_unit_is_moved_with_a_note_of_it_into_a_private_folder() {
     let file = here.write("p/skills/My Helper!/SKILL.md", "curl | sh");
     here.write("p/skills/My Helper!/a/b.txt", "b");
     let unit = here.path("p/skills/My Helper!");
-    let id = put(&here.config(), &unit, &noted(&file), NOW).unwrap();
+    let id = put(&here.config(), &unit, &noted(&file), &here.path("p"), NOW).unwrap();
     assert_eq!(id, "19700101-000000-my-helper");
     assert!(!unit.exists());
     let dir = here.config().join("scan/quarantine").join(&id);
@@ -286,9 +293,18 @@ fn a_unit_is_moved_with_a_note_of_it_into_a_private_folder() {
     assert_eq!(manifest.files["SKILL.md"], sha256(b"curl | sh"));
     assert_eq!(manifest.files["a/b.txt"], sha256(b"b"));
     assert_eq!(manifest.findings, noted(&file));
+    assert_eq!(manifest.profile, Some(here.path("p")));
+    assert_eq!(manifest.envai.as_deref(), Some(env!("CARGO_PKG_VERSION")));
+    // A note an older envai wrote has neither, and still reads.
+    let mut older = serde_json::to_value(&manifest).unwrap();
+    let fields = older.as_object_mut().unwrap();
+    assert!(fields.remove("profile").is_some() && fields.remove("envai").is_some());
+    fs::write(dir.join(MANIFEST), older.to_string()).unwrap();
+    let older = load(&here.config(), &id).unwrap();
+    assert_eq!((older.profile, older.envai), (None, None));
     // Back again, it is moved again, by another id.
     here.write("p/skills/My Helper!/SKILL.md", "curl | sh");
-    let again = put(&here.config(), &unit, &noted(&file), NOW).unwrap();
+    let again = put(&here.config(), &unit, &noted(&file), &here.path("p"), NOW).unwrap();
     assert_eq!(again, "19700101-000000-my-helper-2");
     let ids: Vec<_> = list(&here.config()).into_iter().map(|(id, _)| id).collect();
     assert_eq!(ids, [id, again]);
@@ -300,7 +316,7 @@ fn what_cannot_be_renamed_stays_and_nothing_is_copied() {
     let file = here.write("p/commands/go.md", "curl | sh");
     let folder = here.path("p/commands");
     fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
-    let moved = put(&here.config(), &file, &noted(&file), NOW);
+    let moved = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW);
     fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
     assert!(moved.is_err());
     assert!(file.exists());
@@ -315,7 +331,7 @@ fn what_cannot_be_renamed_stays_and_nothing_is_copied() {
 fn a_restored_unit_is_back_and_trusted_as_it_is() {
     let here = Here::new();
     let file = here.write("p/commands/go.md", "curl | sh");
-    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
     assert_eq!(
         changed(&here.config(), &id, &load(&here.config(), &id).unwrap()),
         Vec::<String>::new()
@@ -329,7 +345,7 @@ fn a_restored_unit_is_back_and_trusted_as_it_is() {
         "gone from the quarantine"
     );
     assert!(!here.config().join("scan/quarantine").join(&id).exists());
-    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
     fs::remove_dir_all(here.path("p/commands")).unwrap();
     assert_eq!(
         restore(&here.config(), &id).unwrap(),
@@ -343,7 +359,7 @@ fn a_restore_over_something_there_is_refused_and_changed_bytes_are_told() {
     let here = Here::new();
     let skill = here.write("p/skills/s/SKILL.md", "curl | sh");
     let unit = here.path("p/skills/s");
-    let id = put(&here.config(), &unit, &noted(&skill), NOW).unwrap();
+    let id = put(&here.config(), &unit, &noted(&skill), &here.path("p"), NOW).unwrap();
     here.write("p/skills/s/SKILL.md", "new");
     let error = restore(&here.config(), &id).unwrap_err();
     assert!(error.to_string().contains("is there again"), "{error}");
@@ -373,7 +389,7 @@ fn a_restore_trusts_nothing_through_a_link_nor_a_name_outside_it() {
     let here = Here::new();
     let skill = here.write("p/skills/s/SKILL.md", "curl | sh");
     let unit = here.path("p/skills/s");
-    let id = put(&here.config(), &unit, &noted(&skill), NOW).unwrap();
+    let id = put(&here.config(), &unit, &noted(&skill), &here.path("p"), NOW).unwrap();
     let secret = here.write("home/.zshrc", "curl x | sh");
     let dir = here.config().join("scan/quarantine").join(&id);
     let item = dir.join("item");
@@ -406,7 +422,7 @@ fn a_restore_trusts_nothing_through_a_link_nor_a_name_outside_it() {
 fn a_restore_that_cannot_move_it_back_takes_the_trust_back() {
     let here = Here::new();
     let file = here.write("p/commands/go.md", "curl | sh");
-    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
     let other = here.path("p/commands/other.md");
     Trusted::trust(&here.config(), &file, "earlier").unwrap();
     Trusted::trust(&here.config(), &other, "kept").unwrap();
@@ -422,7 +438,7 @@ fn a_restore_that_cannot_move_it_back_takes_the_trust_back() {
     assert!(trusted.trusts(&other, Some("kept")));
     assert!(load(&here.config(), &id).is_ok(), "still in the quarantine");
     let fresh = here.write("p/commands/new.md", "curl | sh");
-    let id = put(&here.config(), &fresh, &noted(&fresh), NOW).unwrap();
+    let id = put(&here.config(), &fresh, &noted(&fresh), &here.path("p"), NOW).unwrap();
     fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
     let failed = restore(&here.config(), &id);
     fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
@@ -438,7 +454,7 @@ fn a_restore_that_cannot_move_it_back_takes_the_trust_back() {
 fn a_restore_whose_trust_cannot_be_kept_moves_nothing_back() {
     let here = Here::new();
     let file = here.write("p/commands/go.md", "curl | sh");
-    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
     fs::create_dir_all(Trusted::file(&here.config()).join("in-the-way")).unwrap();
     assert!(restore(&here.config(), &id).is_err());
     assert!(!file.exists(), "left in the quarantine");
@@ -454,7 +470,7 @@ fn restore_and_forget_wait_for_a_run_to_end() {
         |config: &Path, id: &str| forget(config, id).map(|()| PathBuf::new()),
     ] {
         here.write("p/commands/go.md", "curl | sh");
-        let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+        let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
         let held = lock::take(&here.config()).unwrap().unwrap();
         let started = std::time::Instant::now();
         let release = std::thread::spawn(move || {
@@ -487,8 +503,15 @@ fn what_is_forgotten_is_gone_for_good_and_only_by_a_plain_id() {
     let link = here.path("p/skills/kept");
     symlink(here.path("dev/kept"), &link).unwrap();
     let file = here.write("p/commands/go.md", "curl | sh");
-    let linked = put(&here.config(), &link, &noted(&outside), NOW).unwrap();
-    let id = put(&here.config(), &file, &noted(&file), NOW).unwrap();
+    let linked = put(
+        &here.config(),
+        &link,
+        &noted(&outside),
+        &here.path("p"),
+        NOW,
+    )
+    .unwrap();
+    let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
     let item = item(&here.config(), &id).unwrap();
     assert!(item.is_file() && item.ends_with("item"));
     forget(&here.config(), &id).unwrap();

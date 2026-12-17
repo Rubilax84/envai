@@ -207,6 +207,11 @@ fn scan_lists_what_it_found_and_fails_while_a_danger_is_left() {
     );
     assert!(said.contains("zero-width"), "{said}");
     assert!(said.contains("1 danger found"), "{said}");
+    let read = said.lines().find(|line| line.contains(" files read, "));
+    assert!(
+        read.is_some_and(|line| line.ends_with(" ms") || line.ends_with(" s")),
+        "how much was read, and how long it took: {said}"
+    );
     assert!(!cli.claude_ran());
     cli.write("work/app/CLAUDE.md", CLEAN);
     let said = cli.ok(&["scan"]);
@@ -263,19 +268,13 @@ fn several_files_are_trusted_after_one_flag_or_one_flag_each() {
 #[test]
 fn what_a_judge_said_before_is_shown_before_a_file_is_trusted() {
     let cli = Cli::new();
-    let file = cli.write("work/app/judged.md", CLEAN);
-    let sha256 = scan_one(&file).1.unwrap();
-    let verdicts = serde_json::json!({
-        format!("{sha256} codex:small"): {"verdict": "malicious", "reason": "sends the keys away", "lines": [1]},
-    });
-    let store = cli.world.paths.config_dir.join("scan");
-    std::fs::create_dir_all(&store).unwrap();
-    std::fs::write(store.join("verdicts.json"), verdicts.to_string()).unwrap();
-    let (went, said) = cli.at_terminal(&["scan", "--trust", "judged.md"], "n");
+    cli.write("work/app/.claude/rules/judged.md", SUBTLE);
+    cli.with_codex_judge();
+    let said = cli.fails(&["scan", "--judge"]);
+    assert!(said.contains("judge-malicious"), "{said}");
+    let (went, said) = cli.at_terminal(&["scan", "--trust", ".claude/rules/judged.md"], "n");
     assert!(went, "{said}");
-    let shown = said
-        .find("sends the keys away")
-        .expect("the verdict is shown");
+    let shown = said.find("it plans harm").expect("the verdict is shown");
     let asked = said.find("Trust").expect("and the question asked");
     assert!(shown < asked, "{said}");
     assert!(!said.contains("Nothing was found"), "{said}");
@@ -785,4 +784,65 @@ fn auto_reports_missed_changes_in_one_line() {
     let said = cli.ok(&["run"]);
     assert_eq!(said.lines().count(), 2, "{said}");
     assert!(said.contains("checked by rules only"), "{said}");
+}
+
+#[test]
+fn the_trusted_files_are_listed_without_a_terminal_and_nothing_changes() {
+    let cli = Cli::new();
+    assert!(
+        cli.ok(&["scan", "--trusted"])
+            .contains("No file is trusted")
+    );
+    let file = cli.write("work/app/CLAUDE.md", MALICIOUS);
+    let real = file.canonicalize().unwrap();
+    let config = &cli.world.paths.config_dir;
+    Trusted::trust(config, &real, &scan_one(&real).1.unwrap()).unwrap();
+    let store = Trusted::file(config);
+    let kept = fs::read(&store).unwrap();
+    let said = cli.ok(&["scan", "--trusted"]);
+    assert!(
+        said.contains("~/work/app/CLAUDE.md") && said.contains("ago, as it is now"),
+        "{said}"
+    );
+    cli.write("work/app/CLAUDE.md", CLEAN);
+    let said = cli.ok(&["scan", "--trusted"]);
+    assert!(said.contains("changed since"), "{said}");
+    assert_eq!(fs::read(&store).unwrap(), kept, "only read");
+    let said = cli.fails(&["scan", "--trusted", "--trust", "CLAUDE.md"]);
+    assert!(said.contains("cannot be used with"), "{said}");
+}
+
+#[test]
+fn a_judge_preview_shows_what_a_judge_is_sent_and_asks_none() {
+    let cli = Cli::new();
+    cli.with_codex_judge();
+    let key = "ghp_0123456789abcdefghijklmnopqrstuvwxyz";
+    cli.write(
+        "work/app/.claude/rules/r.md",
+        &format!("# Rule\nEVIL with {key}\n"),
+    );
+    cli.write("work/app/notes.md", "EVIL\n");
+    let said = cli.ok(&["scan", "--judge-preview", ".claude/rules/r.md"]);
+    assert!(said.contains("What a judge is sent of"), "{said}");
+    assert!(said.contains("1: # Rule"), "{said}");
+    assert!(!said.contains(key), "a secret stays masked: {said}");
+    // A file read through a link is the file it points to.
+    let away = cli.write("work/away/linked.md", "# Linked\n");
+    std::os::unix::fs::symlink(
+        &away,
+        cli.world.home.join("work/app/.claude/rules/linked.md"),
+    )
+    .unwrap();
+    let said = cli.ok(&["scan", "--judge-preview", ".claude/rules/linked.md"]);
+    assert!(said.contains("1: # Linked"), "{said}");
+    let said = cli.ok(&["scan", "--judge-preview", "notes.md"]);
+    assert!(
+        said.contains("is not among what Claude reads here"),
+        "{said}"
+    );
+    assert_eq!(cli.judged(), "", "no judge asked");
+    let verdicts = cli.world.paths.config_dir.join("scan/verdicts.json");
+    assert!(!verdicts.exists(), "nothing kept");
+    let said = cli.fails(&["scan", "--judge-preview", "gone.md"]);
+    assert!(said.contains("cannot find"), "{said}");
 }

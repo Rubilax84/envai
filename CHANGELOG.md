@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Features
+
+- `envai scan --trusted` lists the trusted files, when each was trusted
+  (from now on; older ones say `date unknown`), and whether its bytes still
+  match. It needs no terminal and changes nothing.
+- `envai scan --judge-preview <file>` shows exactly what a judge would be
+  sent of a file, piece by piece, with secrets masked, and asks no judge.
+- `envai scan` ends with how many files it read, how many it could not, and
+  how long it took.
+- Each thing the watch moves notes the profile it was read in and the envai
+  that moved it; `envai watch` and the dashboard's quarantine show both.
+  Older notes still load.
+- The watch's log line, shown as its last run by `envai watch` and the
+  dashboard, says how long the run took.
+
 ### Security
 
 - Check agent prompts supplied indirectly or after options.
@@ -25,9 +40,14 @@
 - Follow local scripts started by enabled Codex MCP servers.
 - Keep trust separate for filenames with distinct non-UTF-8 bytes.
 - Refuse to overwrite a destination during a quarantine move or restore.
+- A judge's kept answers are tied to the version of its instructions and
+  canary: a release that changes them asks again, and old answers are
+  dropped instead of piling up.
 
 ### Performance
 
+- The watch reads a folder several profiles share, by one name or through a
+  link, once per run instead of once for each profile.
 - The scan hands files to its threads one at a time as each finishes, so
   a few large files no longer leave one thread with most of the work; the
   findings stay in the order found.

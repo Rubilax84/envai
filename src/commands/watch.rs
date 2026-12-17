@@ -100,9 +100,10 @@ fn watch_once(app: &App) -> Result<()> {
     let Some(_held) = lock::take(config_dir)? else {
         return log::append(config_dir, SystemTime::now(), said::BUSY);
     };
+    let started = Instant::now();
     let survey = surveyed(app, true)?;
     let done = sweep::apply(config_dir, &survey, SystemTime::now());
-    let mut line = said::logged(&survey, &done, app.home());
+    let mut line = said::logged(&survey, &done, app.home(), started.elapsed());
     if let Some(notice) = said::notice(&survey, &done, app.home())
         && !notify::tell(&notice)
     {
