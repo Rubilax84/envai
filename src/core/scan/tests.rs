@@ -5,6 +5,8 @@ use std::fs;
 
 use super::*;
 
+mod hardening;
+
 /// The rules that fire on `text` of a page.
 fn fired(text: &str) -> Vec<&'static str> {
     fired_in(text, true)
@@ -53,6 +55,14 @@ const NEARLY_PADDED: &str = concat!(
 
 /// (rule, what it fires on, what it leaves alone)
 const SAMPLES: &[(&str, &[&str], &[&str])] = &[
+    (
+        "archive-run",
+        &["unzip absent.zip && ./missing"],
+        &[
+            "unzip absent.zip && echo done",
+            "tar -tf absent.tar; ./missing",
+        ],
+    ),
     (
         "fetch-run",
         &[

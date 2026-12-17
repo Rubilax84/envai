@@ -4,6 +4,12 @@
 
 ### Security
 
+- Check commands assembled from shell variables and indirect evaluations.
+- Recognize continued commands and shell input spanning lines.
+- Detect interpreters running downloaded or decoded code.
+- Flag execution from newly unpacked archives.
+- Report packaged ZIP and tar archives as unreadable.
+
 - Scan quoted agent prompts after a separate `--model` value.
 - Check Latin presentation ligatures as their individual letters.
 - Follow local scripts started by enabled Codex MCP servers.

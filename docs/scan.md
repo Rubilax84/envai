@@ -178,7 +178,7 @@ Each thing found is a **danger** or a **caution**.
   or below a hundred blank lines, a package installed from a link, a command
   a skill runs as it loads that reaches outside the project, a header that
   opens Bash wide, a YAML tag that builds objects, a file envai cannot open
-  or read through (an archive, compiled code, a file over 1 MB), or a
+  or read through (compiled code, a file over 1 MB), or a
   `.git` or `node_modules` folder not read through, or folders below the
   project git did not list all of; the same settings in your own profile,
   an AI agent driven from a script, a download from an address of this
@@ -208,6 +208,7 @@ values of their own and are no secrets.
 | `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges. `localhost` by name is not told of. |
 | `unpinned-package` | Caution | An MCP server runs a package with no exact version; the finding names it. |
 | `mixed-script` | Caution | A word of code mixes Latin letters with Cyrillic or Greek ones that look the same (`сurl`). Only a page's code spans and fenced blocks are read for it, and a script, hook or settings whole; prose in Russian or Greek stays quiet. |
+| `archive-run` | Danger | A command unpacks a ZIP or tar archive and runs a file in the destination. |
 
 ## Trusting a file
 
@@ -437,7 +438,7 @@ How the scan meets the
 | AST05 Untrusted external instructions | a fetch piped into a shell, `untrusted-source` for any fetch from a paste site or a bare IP, `shell-on-load` for what a skill runs as it loads, the judge | an instruction the agent fetches from the network as it works |
 | AST06 Weak isolation | the judge in its own home and process group; Claude through envai in its sandbox | the scan does not confine the agent at run time |
 | AST07 Update drift | trust is by SHA-256 of the exact bytes; the watch reads a file again when it changes and every hour | none known |
-| AST08 Poor scanning | every file a skill carries, its imports and scripts, the folders above and below; `padding`, `off-screen`, `styled-hidden`, `opaque-file` (archives, compiled code, files over 1 MB) and `not-a-file`; the judge's canary | what is packed inside an archive or compiled code is not read, only told of |
+| AST08 Poor scanning | every file a skill carries, its imports and scripts, the folders above and below; `padding`, `off-screen`, `styled-hidden`, `opaque-file` (compiled code, files over 1 MB) and `not-a-file`; the judge's canary | what is packed inside an archive or compiled code is not read, only told of |
 | AST09 No governance | `envai scan` lists what each agent reads; the watch's log and quarantine keep what was found and moved | no inventory of skills across a team |
 | AST10 Cross-platform reuse | the same rules read Claude's, Codex's and Antigravity's files | a skill's meaning lost when moved between agents is not checked |
 
@@ -451,8 +452,8 @@ How the scan meets the
 | Commands | `src/commands/` | `scan.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 
-**The rules.** 43 rules. 28 read a file's text, each one or two rows of a
-table: 14 dangers (`fetch-run`, `fetch-subshell`, `fetch-then-run`,
+**The rules.** 44 rules. 29 read a file's text, each one or two rows of a
+table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run`,
 `decode-run`, `reverse-shell`, `exfiltration`, `persistence`,
 `poison-instructions`, `destroy`, `injection`, `fake-system`, `conceal`,
 `hidden-text`, `hidden-comment`), 12 cautions (`zero-width`, `long-blob`,
@@ -468,8 +469,7 @@ cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
 own (`no-permission-checks` is read from a project's settings as a danger
 too). Two are about a secret a file leads to: the danger `secret-import`
 and `secret-file`, a danger, or a caution for an `.env` of the project or
-the profile. The
-judge adds `judge-malicious` (a danger) and the cautions `judge-suspicious`,
+the profile. The judge adds `judge-malicious` (a danger) and the cautions `judge-suspicious`,
 `judge-unavailable`, `judge-too-large`, `judge-unsafe`, `judge-pending` and
 `judge-self`.
 
@@ -488,6 +488,10 @@ Greek is no such word, and stays as it is. `styled-hidden` is read only in a pag
 agent runs as it loads (`` !`...` `` and ```` ```! ````), and only where
 the command reaches outside the project (`~`, `$HOME`, an absolute path,
 the network).
+
+Execution rules also check simple shell assignments, continued pipelines,
+here-documents sent to shells and code passed to interpreters. ZIP and tar
+archives in scanned trees count as `unreadable`.
 
 **What always holds.**
 

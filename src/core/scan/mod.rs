@@ -4,11 +4,13 @@
 //! keep something from the person. Nothing read is ever run.
 
 mod agent_call;
+mod archives;
 mod canary;
 mod checks;
 pub mod choose;
 pub mod cli;
 mod codex_config;
+mod commands;
 mod fold;
 mod follow;
 mod frontmatter;
@@ -305,13 +307,29 @@ fn inspect_all(
     })
 }
 
+fn contents(taken: &Taken, hashes: &Hashes) -> Content {
+    let content = read::read(taken, hashes);
+    if taken.in_tree && archives::named(&taken.path) {
+        match content {
+            Content::Text(bytes) => return Content::Opaque(read::sha256(&bytes)),
+            Content::Other if taken.path.is_file() => {
+                if let Ok(hash) = sha256_of_file(&taken.path) {
+                    return Content::Opaque(hash);
+                }
+            }
+            _ => {}
+        }
+    }
+    content
+}
+
 fn inspect(
     taken: &Taken,
     bases: &Bases,
     importing: &HashSet<PathBuf>,
     hashes: &Hashes,
 ) -> Inspected {
-    let content = read::read(taken, hashes);
+    let content = contents(taken, hashes);
     let path = &taken.path;
     let text = content.is_text().then(|| path.clone());
     let (followed, set) = match &content {
@@ -359,7 +377,7 @@ pub fn scan_one(path: &Path) -> (Vec<Finding>, Option<String>) {
         kind: Kind::of(path),
         in_tree: true,
     };
-    let content = read::read(&taken, &Hashes::default());
+    let content = contents(&taken, &Hashes::default());
     let shows = matches!(content, Content::Other);
     let (found, sha256) = found_in(&taken, content);
     // What only shows is trusted by its bytes too, where something runs it.
@@ -414,6 +432,11 @@ fn found_in(taken: &Taken, content: Content) -> (Vec<Finding>, Option<String>) {
         }
         Content::TooLarge(sha256) => alone(&UNREADABLE, TOO_LARGE, sha256),
         Content::Program(sha256) => alone(&UNREADABLE, PROGRAM, sha256),
+        Content::Opaque(sha256) if taken.in_tree && archives::named(&taken.path) => alone(
+            &UNREADABLE,
+            "is an archive whose contents cannot be checked",
+            sha256,
+        ),
         Content::Opaque(sha256) => alone(&OPAQUE, OPAQUE.why, sha256),
         Content::NotAFile => (vec![whole(at(), &NOT_A_FILE, NOT_A_FILE.why, None)], None),
         Content::Unopened(why) => (vec![whole(at(), &UNOPENED, &why, None)], None),
@@ -487,8 +510,10 @@ fn ruled(raw: &str, clean: &str, markup: bool) -> Vec<(&'static Rule, checks::Hi
         lower: &lower,
         markup,
     };
+    let commands = commands::Commands::new(&text);
     let each = TEXT.iter().flat_map(|checked| {
-        let hits = checked.check.find(&text).into_iter().take(HITS);
+        let hits = commands.find(checked, &text);
+        let hits = hits.into_iter().take(HITS);
         hits.map(|hit| (&checked.rule, hit))
     });
     each.collect()
