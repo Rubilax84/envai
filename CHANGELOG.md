@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Scan quoted agent prompts after a separate `--model` value.
+- Check Latin presentation ligatures as their individual letters.
+- Follow local scripts started by enabled Codex MCP servers.
+- Keep trust separate for filenames with distinct non-UTF-8 bytes.
+- Refuse to overwrite a destination during a quarantine move or restore.
+
 ## 0.26.0
 
 ### Security

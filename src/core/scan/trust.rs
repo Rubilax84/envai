@@ -22,6 +22,19 @@ pub struct Trusted {
     files: BTreeMap<String, String>,
 }
 
+// Preserve ordinary JSON keys. Legacy keys containing U+FFFD could be
+// lossy, so require fresh trust for those too. NUL cannot start a path.
+fn path_key(file: &Path) -> std::borrow::Cow<'_, str> {
+    use std::borrow::Cow;
+    match file.to_str() {
+        Some(path) if !path.contains('\u{fffd}') => Cow::Borrowed(path),
+        _ => Cow::Owned(format!(
+            "\0{}",
+            hex::encode(file.as_os_str().as_encoded_bytes())
+        )),
+    }
+}
+
 impl Trusted {
     /// Where envai keeps it, under its own folder.
     pub fn file(config_dir: &Path) -> PathBuf {
@@ -36,7 +49,7 @@ impl Trusted {
     /// Whether `file`, which hashes to `sha256` now, is trusted. One whose
     /// bytes could not be read is not.
     pub fn trusts(&self, file: &Path, sha256: Option<&str>) -> bool {
-        let kept = self.files.get(&*file.to_string_lossy());
+        let kept = self.files.get(path_key(file).as_ref());
         sha256.is_some_and(|now| kept.is_some_and(|kept| kept == now))
     }
 
@@ -51,7 +64,7 @@ impl Trusted {
         let mut trusted = Self::load(config_dir);
         let mut before = Vec::new();
         for (file, sha256) in files {
-            let file = file.to_string_lossy().into_owned();
+            let file = path_key(file).into_owned();
             let was = trusted.files.insert(file.clone(), sha256.clone());
             before.push((file, was));
         }
@@ -77,6 +90,20 @@ mod tests {
     use std::fs;
 
     use super::*;
+
+    #[test]
+    fn paths_whose_bytes_differ_are_trusted_apart() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = |bytes| Path::new(std::ffi::OsStr::from_bytes(bytes));
+        let first = path(b"/p/\xff.md");
+        let second = path(b"/p/\xfe.md");
+        Trusted::trust(dir.path(), first, "aa").unwrap();
+        let saved = Trusted::load(dir.path());
+        assert!(saved.trusts(first, Some("aa")));
+        assert!(!saved.trusts(second, Some("aa")));
+        assert!(!saved.trusts(Path::new("/p/�.md"), Some("aa")));
+    }
 
     #[test]
     fn a_file_is_trusted_with_the_bytes_it_was_trusted_with_and_no_others() {

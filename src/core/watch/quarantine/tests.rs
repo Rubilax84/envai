@@ -510,3 +510,13 @@ fn what_is_forgotten_is_gone_for_good_and_only_by_a_plain_id() {
 fn item_path_is_refused(here: &Here) -> bool {
     item(&here.config(), "../elsewhere").is_err() && item(&here.config(), "gone").is_err()
 }
+
+#[test]
+fn a_move_never_replaces_what_is_there() {
+    let here = Here::new();
+    let item = here.write("item", "held");
+    let dest = here.write("AGENTS.md", "new");
+    assert!(move_exclusive(&item, &dest).is_err());
+    assert_eq!(fs::read_to_string(dest).unwrap(), "new");
+    assert_eq!(fs::read_to_string(item).unwrap(), "held");
+}

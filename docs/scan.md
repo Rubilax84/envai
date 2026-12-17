@@ -72,7 +72,9 @@ it:
   without who signs in, its query and its `#` part, or as `***`.
   `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`,
   `otelHeadersHelper` and the status line run commands and are followed as
-  hooks are, and so is Codex's `notify`. The file Codex's
+  hooks are. For Codex, envai follows `notify` and the `command` and `args`
+  of each local `mcp_servers` entry unless it sets `enabled = false`.
+  The file Codex's
   `model_instructions_file` or `experimental_instructions_file` names (from
   the config's folder, or `~/`) is read as an instruction file; outside the
   project and the profile, or a secret, it is `secret-import` and never
@@ -475,7 +477,8 @@ A rule reads text that was made plain first: lower case, invisible
 characters taken out, a line ended by a backslash joined to the next, and
 UTF-16 read as text. A text with characters beyond ASCII is read a second
 time folded, where folding changes a line: a letter NFKC makes one ASCII
-character made so (fullwidth `ｃｕｒｌ`, mathematical `𝐜𝐮𝐫𝐥`, `ⓒ`), and a
+character made so (fullwidth `ｃｕｒｌ`, mathematical `𝐜𝐮𝐫𝐥`, `ⓒ`), Latin
+ligatures U+FB00 through U+FB06 expanded to letters, and a
 Cyrillic or Greek letter that looks Latin, inside a word whose other
 letters are Latin, made the Latin one (`сurl`). What a rule finds only in
 the folded text is told of under its own rule, the line shown folded and
@@ -491,10 +494,12 @@ the network).
 - The judge only adds findings; it never removes one, and it never stops a
   start by failing.
 - The trust store is keyed by a file's real path and the SHA-256 of its exact
-  bytes.
+  bytes. Paths with invalid UTF-8 or a literal replacement character
+  (U+FFFD) need fresh trust once because old entries could be ambiguous.
 - Trusting, turning the watch on or off, and putting back or deleting from the
   quarantine need a terminal; the dashboard is one.
-- The quarantine only renames. A link is moved as a link and deleted as a
+- The quarantine only renames and never replaces an existing destination.
+  A link is moved as a link and deleted as a
   link: what it points to is never moved or deleted.
 - An id is checked before any file is touched, so `../` cannot reach outside
   the quarantine.
@@ -564,18 +569,17 @@ you ask to put one back.
 - Settings are read as data only where they parse as JSON or TOML; a
   broken one is left to the text rules (the agent does not load it either).
 - A word made wholly of look-alike letters (`ѕһ`) is not folded, so that
-  Russian and Greek stay as they are; nor is a letter NFKC makes more than
-  one character (`ﬁ`). `mixed-script` leaves words of fewer than three
+  Russian and Greek stay as they are. `mixed-script` leaves words of fewer than three
   letters (a regex's `[аa]`) and the letter of an escape (`\tАД`).
 - A repository that commits its own `settings.local.json` has its
   approvals told of as a caution.
-- `drives-agent` reads a line: a prompt kept in a variable or piped in is
-  not read with the call, nor one after a flag with a value (`--model x
-  "..."`). `gemini --yolo` alone, with no prompt, stays the caution
+- `drives-agent` skips the value of `--model` before reading a quoted
+  prompt. It can miss prompts after other flags with values, in variables
+  or sent through a pipe. `gemini --yolo` alone, with no prompt, stays the caution
   `no-permission-checks`.
   `untrusted-source` reads the line that fetches: an address kept on
   another line, or a host name that resolves to an IP, is not told of.
 - `unpinned-package` reads the commands of the servers in Claude's and
   Antigravity's files of servers; a server started by a script that runs
-  `npx` inside, and Codex's servers in `config.toml`, are left to the text
-  rules.
+  `npx` inside, and Codex's servers in `config.toml`, do not get this
+  package version check.

@@ -16,6 +16,11 @@ use crate::core::fsutil::{private_dir, write_atomic};
 use crate::core::scan::{Finding, Trusted, sha256_of_file, store};
 use crate::core::{local_time, utc};
 
+fn move_exclusive(from: &Path, to: &Path) -> std::io::Result<()> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    Ok(renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE)?)
+}
+
 /// The quarantine, in the scan's folder.
 const DIR: &str = "quarantine";
 /// What was moved, in its own folder there.
@@ -87,7 +92,7 @@ pub fn put(config_dir: &Path, unit: &Path, findings: &[Noted], now: SystemTime) 
     let moved = written
         .and_then(|bytes| write_atomic(&dir.join(MANIFEST), &bytes))
         .and_then(|()| {
-            let renamed = fs::rename(unit, dir.join(ITEM));
+            let renamed = move_exclusive(unit, &dir.join(ITEM));
             renamed.with_context(|| format!("cannot move {}", unit.display()))
         });
     if let Err(error) = moved {
@@ -175,7 +180,7 @@ pub fn restore(config_dir: &Path, id: &str) -> Result<PathBuf> {
     let back = parent.canonicalize()?.join(name);
     let files = approved(&item, &back, &manifest.files);
     let before = Trusted::trust_all(config_dir, &files)?;
-    let moved = fs::rename(&item, original);
+    let moved = move_exclusive(&item, original);
     if let Err(error) = moved {
         Trusted::put_back(config_dir, &before)?;
         let error = anyhow::Error::from(error);

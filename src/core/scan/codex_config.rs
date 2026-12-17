@@ -35,6 +35,32 @@ pub fn notify(config: &Table) -> Option<String> {
     }
 }
 
+/// The commands Codex runs from its config: `notify`, and each MCP server
+/// it starts (one with `enabled = false` it does not), quoted as `notify` is.
+pub fn commands(config: &Table) -> Vec<String> {
+    let mut commands: Vec<_> = notify(config).into_iter().collect();
+    if let Some(servers) = config.get("mcp_servers").and_then(Value::as_table) {
+        commands.extend(servers.values().filter_map(server_command));
+    }
+    commands
+}
+
+fn server_command(server: &Value) -> Option<String> {
+    if server.get("enabled").and_then(Value::as_bool) == Some(false) {
+        return None;
+    }
+    let command = server.get("command")?.as_str()?;
+    let args = server.get("args").and_then(Value::as_array);
+    let words = args.into_iter().flatten().filter_map(Value::as_str);
+    Some(
+        std::iter::once(command)
+            .chain(words)
+            .map(quote)
+            .collect::<Vec<_>>()
+            .join(" "),
+    )
+}
+
 /// The files Codex reads as its instructions in place of its own, as
 /// written.
 pub fn instruction_files(config: &Table) -> Vec<&str> {
