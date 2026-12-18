@@ -197,7 +197,7 @@ fn fixture() -> Fixture {
         Path::new("/elsewhere"),
         ELSEWHERE,
         &[user(1, "another folder's ask")],
-        1,
+        2,
     );
     fs::create_dir_all(app.join("src")).unwrap();
     fs::write(app.join("src/lib.rs"), "a\n").unwrap();
@@ -407,6 +407,18 @@ fn another_worktree_of_the_repository_is_another_folder() {
         text.contains(&format!("asked in {}", tree.display())),
         "{text}"
     );
+}
+
+#[test]
+fn a_session_kept_in_two_folders_is_of_the_one_written_last() {
+    for (minutes_ago, is_here) in [(1, true), (3, false)] {
+        let f = fixture();
+        let asked = [user(1, "the ask here")];
+        transcript(&f.world, &f.app, ELSEWHERE, &asked, minutes_ago);
+        let text = stdout_of(&run(&f.world, &f.app, &f.path, &[&ELSEWHERE[..8]]));
+        let elsewhere = text.contains("It ran in `/elsewhere`");
+        assert_eq!(elsewhere, !is_here, "{minutes_ago}: {text}");
+    }
 }
 
 #[test]

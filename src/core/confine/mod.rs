@@ -8,9 +8,11 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+pub mod guarantees;
 #[cfg(test)]
 mod tests;
 mod toolchains;
+mod widened;
 
 use super::claude::shared_temp;
 use super::config::NestConfig;

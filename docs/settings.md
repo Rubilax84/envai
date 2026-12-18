@@ -33,6 +33,7 @@ the base disappears, Claude does not start without its requirements.
 | `allow-edit` | none | extra folders readable and writable while confined |
 | `allow-net` | any | sites its commands may reach while confined: `any`, `none`, or a list |
 | `allow-mcp` | any | MCP servers it takes while confined: `any`, `none`, or a list |
+| `strict` | `off` | start an agent only where every guarantee holds ([how](how-it-works.md)) |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
 | `env` | none | `NAME=value` pairs for Claude |
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.32.0
 
 ### Features
 
@@ -9,6 +9,20 @@
   member then writes the summary. `open`, `start`, `show --follow` and `say`;
   the agents reach the room through envai's own MCP server and are kept from
   changing the folder's files. See docs/room.md.
+- `envai config strict on`: agents start in the folder only where every
+  guarantee envai makes holds (instructions scanned, files walled, network
+  closed, envai out of reach); otherwise nothing starts and the start says
+  what is missing. For now that is a confined Claude whose `allow-net` names
+  the sites; Codex and Antigravity are refused in a strict folder.
+  `envai doctor` says what holds. An envai before 0.32.0 cannot read its list
+  while a profile is strict.
+
+### Fixes
+
+- A confined profile that the terminal names keeps its walls in every folder.
+- The scan before a start also reads what the `args` setting names.
+- `envai handoff` of a session kept in two folders speaks of the one it was
+  last written in.
 
 ## 0.31.0
 

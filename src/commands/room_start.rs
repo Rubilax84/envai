@@ -112,7 +112,7 @@ fn ready(app: &App, member: &Member, envai: &Path) -> Result<()> {
 /// through envai where the folder has a profile for it, else its own
 /// program, once envai's scan finds no danger in what it would read.
 fn agent_command(app: &App, envai: &Path, agent: AgentKind, args: &[String]) -> Result<Command> {
-    if app.place_of(agent)?.is_some() || app.confined_by_terminal(agent)? {
+    if app.place_of(agent)?.is_some() || app.kept_by_terminal(agent)? {
         let mut command = Command::new(envai);
         command.args(["run", "--agent", agent.agent().command(), "--"]);
         command.args(args);

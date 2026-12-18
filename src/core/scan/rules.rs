@@ -80,6 +80,13 @@ pub static NOT_ALL_LISTED: Rule = Rule {
     why: "holds folders below it whose instructions were not all listed, so some were not read before the agent goes into them",
 };
 
+/// Whether `rule` says that something an agent may read as instructions was
+/// not read through. `SKIPPED` does not: no agent loads them from there.
+pub fn is_unread(rule: &Rule) -> bool {
+    let unread = [&UNOPENED, &OPAQUE, &NOT_A_FILE, &NOT_ALL_LISTED];
+    unread.iter().any(|unread| unread.id == rule.id)
+}
+
 /// A folder of packages or of history in a skill or a plugin, which no
 /// agent loads instructions from; what a hook, a server or a page runs
 /// from it is followed and read all the same.

@@ -101,6 +101,27 @@ profile gets no files.
   your connectors and Chrome. An `--mcp-config` you pass counts too. Memory and
   plans of a profile inside the folder are kept in `.envai/memory` and
   `.claude/plans`.
+- **`strict`** starts an agent in the folder only where every guarantee
+  envai makes holds, and starts nothing where one does not: the start says
+  which do not, why and what to change. There are four. *Instructions
+  scanned*: the scan below has read them, and what it could not read through
+  stops the start too. *Files walled*: the folder is confined, and neither
+  `--add-dir` nor the settings files of the project or the profile open more.
+  *Network closed*: `allow-net` names the sites or `none`, and those settings
+  add no way out. *envai out of reach*: no folder it may change holds envai's
+  own list and trust, a profile, or what starts outside the walls (git's hooks
+  and the like). Only what envai puts in place counts: Codex and Antigravity
+  are refused in a strict folder, for envai cannot wall them yet, whatever
+  sandbox of their own they have. That holds for `envai run`, the shell's
+  `claude`, `codex` and `agy`, `envai room start` and the dashboard. The
+  setting belongs to the folder's profile and goes with it: a strict or
+  confined profile that the terminal names is started through envai too.
+  Signing in and out is not held to it. `envai doctor` says what holds here.
+  It is checked before each start, not during the session; MCP servers and
+  hooks still run outside the walls, as [What it is not](#what-it-is-not) says.
+  In the code the guarantees are `confine/guarantees.rs`, what opens the walls
+  `confine/widened.rs`, and the question before a start `commands/strict.rs`;
+  the scan takes its answer, so no start can leave it out.
 - **What an agent reads is read first.** Before an agent starts through
   envai, its instructions (`CLAUDE.md`, settings with hooks, skills, agents,
   commands, rules, and the project's own) are read for what could make it

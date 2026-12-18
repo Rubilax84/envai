@@ -6,7 +6,8 @@ use std::process::{Command, ExitStatus};
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
-use super::{codeglance, config, scan, update};
+use super::strict::{Asked, Started};
+use super::{codeglance, config, scan, strict, update};
 use crate::core::agent::{AgentKind, Home};
 use crate::core::claude::{CONFIG_DIR_VAR, Claude, usual_profile};
 use crate::core::confine;
@@ -55,7 +56,8 @@ pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     }
     let nest = app.target(profile)?;
     refuse_to_hold(app, &nest, &app.cwd)?;
-    let mut launch = ready(app, &nest, &app.cwd, start.args, start.told)?;
+    let asked = ask_strict(app, &nest, &app.cwd, start.args)?;
+    let mut launch = ready(app, &asked, &nest, &app.cwd, start.args, start.told)?;
     warn_of(&launch);
     Err(launch.command.exec()).context("cannot start Claude")
 }
@@ -70,11 +72,13 @@ pub fn profile_of(app: &App, name: Option<&str>) -> Result<PathBuf> {
 }
 
 /// What envai keeps up to date in the usual profile before its Claude starts
-/// in `cwd`, and what keeps it from starting: instructions with a danger.
+/// in `cwd`, and what keeps it from starting: a strict folder, which the
+/// usual profile never holds, or instructions with a danger.
 pub fn before_usual(app: &App, cwd: &Path, args: &[OsString]) -> Result<()> {
+    let asked = strict::refuse_unheld(app, AgentKind::Claude, cwd, None)?;
     let profile = usual_profile(app.home());
     keep_codeglance_current(app, &profile);
-    scan::guard(app, AgentKind::Claude, &profile, cwd, args)
+    scan::guard(app, &asked, AgentKind::Claude, &profile, cwd, args)
 }
 
 /// codeglance's entries as this envai writes them; a Claude starts either way.
@@ -123,7 +127,8 @@ fn refuse_to_hold(app: &App, nest: &Nest, cwd: &Path) -> Result<()> {
 /// A session, from which one comes back.
 pub fn session(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<ExitStatus> {
     refuse_to_hold(app, nest, cwd)?;
-    let mut launch = ready(app, nest, cwd, args, &[])?;
+    let asked = ask_strict(app, nest, cwd, args)?;
+    let mut launch = ready(app, &asked, nest, cwd, args, &[])?;
     warn_of(&launch);
     launch.command.status().context("cannot start Claude")
 }
@@ -138,18 +143,40 @@ fn warn_of(launch: &Launch) {
     }
 }
 
-/// Runs the folder's Claude and comes back.
-pub fn spawn(app: &App, nest: &Nest, cwd: &Path, args: &[&str]) -> Result<ExitStatus> {
+/// Runs the profile's Claude to sign in or out, and comes back.
+pub fn sign(app: &App, nest: &Nest, cwd: &Path, args: &[&str]) -> Result<ExitStatus> {
     let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-    let mut launch = ready(app, nest, cwd, &args, &[])?;
+    let mut launch = ready(app, &Asked::of_signing(), nest, cwd, &args, &[])?;
     launch.command.status().context("cannot start Claude")
 }
 
-fn ready(app: &App, nest: &Nest, cwd: &Path, args: &[OsString], told: &[&str]) -> Result<Launch> {
+fn ask_strict(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<Asked> {
+    let config = app.record(nest)?.config.in_folder(cwd);
+    let config = &config;
+    let started = Started { nest, config, args };
+    strict::refuse_unheld(app, AgentKind::Claude, cwd, Some(started))
+}
+
+fn ready(
+    app: &App,
+    asked: &Asked,
+    nest: &Nest,
+    cwd: &Path,
+    args: &[OsString],
+    told: &[&str],
+) -> Result<Launch> {
     update::make_ready(app, nest)?;
     keep_codeglance_current(app, &nest.profile());
     let mut launch = prepare(app, nest, cwd, args, told)?;
-    scan::guard(app, AgentKind::Claude, &nest.profile(), cwd, args)?;
+    // What the settings add to every start names files to read as well.
+    let set = app
+        .record(nest)?
+        .config
+        .args
+        .into_iter()
+        .map(OsString::from);
+    let all: Vec<OsString> = set.chain(args.iter().cloned()).collect();
+    scan::guard(app, asked, AgentKind::Claude, &nest.profile(), cwd, &all)?;
     launch.command.env(NAME_VAR, app.name(nest)?);
     Ok(launch)
 }

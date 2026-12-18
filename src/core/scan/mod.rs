@@ -122,6 +122,11 @@ impl Report {
         self.of(Severity::Danger)
     }
 
+    /// What the agent may read as instructions and was not read through.
+    pub fn unread(&self) -> impl Iterator<Item = &Finding> {
+        self.cautions().filter(|f| rules::is_unread(f.rule))
+    }
+
     pub fn cautions(&self) -> impl Iterator<Item = &Finding> {
         self.of(Severity::Caution)
     }

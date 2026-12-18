@@ -49,6 +49,19 @@ pub fn stopped(title: &str, dangers: &[&Finding], home: &Path, unjudged: usize) 
     lines.join("\n")
 }
 
+/// The error that keeps the agent from starting in a strict folder: what of
+/// its instructions was not read through, and why.
+pub fn unread(title: &str, unread: &[&Finding], home: &Path) -> String {
+    let mut lines = vec![format!(
+        "envai did not start {title}: this start is strict, and not all it may read as \
+         instructions could be read"
+    )];
+    let of = |finding: &&Finding| format!("{}  {}", place(finding, home), rule(finding));
+    lines.extend(unread.iter().map(of));
+    lines.push(TRUST.into());
+    lines.join("\n")
+}
+
 /// Said before an agent starts all the same; with how many files only the
 /// rules read.
 pub fn cautions(count: usize, title: &str, command: &str, unjudged: usize) -> String {

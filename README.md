@@ -8,8 +8,10 @@ seat, say) and switch them per folder instead of logging out and in: envai keeps
 `CLAUDE_CONFIG_DIR` per profile, does the same for Codex and Antigravity, and never
 copies a login: each stays in the Keychain (the Secret Service on Linux). It also
 searches what your earlier agent sessions did (`envai recall`), and reads what
-an agent loads as instructions before it starts, so a skill from the internet
-cannot quietly tell it to run something harmful (`envai scan`).
+an agent loads as instructions before it starts, to catch a skill from the
+internet that tells it to run something harmful (`envai scan`). It can keep
+Claude inside its folder (`confine`), and let Claude, Codex and Antigravity
+discuss a question among themselves (`envai room`).
 
 ```
 $ envai ls
@@ -70,7 +72,35 @@ If you trust a file as it is now, run in your terminal: envai scan --trust <file
   done by a person at the terminal: an agent cannot do them for itself.
 
 All of it runs on your computer; nothing is sent anywhere but to the judge you
-chose. Details: [the scan and the watch](docs/scan.md).
+chose. The scan lowers the risk and does not end it: text an agent meets while
+it works, such as a web page or an issue, is not read first. Walls limit what
+such text can do. Details: [the scan and the watch](docs/scan.md).
+
+## Walls around an agent
+
+A folder's Claude can be kept to that folder:
+
+```
+envai config confine on
+envai config allow-net github.com,registry.npmjs.org
+envai config strict on
+```
+
+- **`confine`** keeps its files and commands to the folder and what
+  `allow-read` and `allow-edit` add, with Claude Code's own limits and sandbox
+  (on Linux it needs `bubblewrap` and `socat`). `envai why <path>` says
+  whether a path is open to it, and why.
+- **`allow-net`** names the sites its commands may reach; web fetch and search
+  are off then. `allow-mcp` names the MCP servers it takes.
+- **`strict`** starts an agent there only where all of it holds: instructions
+  read, files walled, network closed, envai's own settings out of its reach.
+  Otherwise nothing starts, and envai says what is missing. `envai doctor`
+  shows the same.
+
+envai confines Claude only: Codex and Antigravity are not started in a strict
+folder. For Codex, `envai approval ask` has it ask you before it acts outside
+its own sandbox. MCP servers and hooks run outside the walls. Details:
+[how it works](docs/how-it-works.md).
 
 ## Install
 
@@ -90,7 +120,7 @@ Run it again to update. To choose the folder or the version:
 
 ```
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.31.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.32.0 sh
 ```
 
 With Homebrew on a Mac, `brew upgrade envai` then updates it:
@@ -157,9 +187,24 @@ and the conversations of each, one key away. The same from the command line:
 | `envai room open idea --topic "…"` | a room where Claude, Codex and Antigravity discuss in turns until they agree; `envai room start idea` starts them ([rooms](docs/room.md)) |
 | `envai doctor` | check that a profile works and nothing else can use its login |
 | `envai scan` | what the agent reads as instructions here, checked for what could make it harm you; the watch, on once `envai init` ran, keeps checking ([the scan and the watch](docs/scan.md)) |
+| `envai config` | the settings of this folder's profile, the walls among them ([settings](docs/settings.md)) |
 | `envai upgrade` | the newest envai |
 
 See [Commands](docs/commands.md) and [Working with several agents](docs/agent-workflows.md).
+
+## Let them discuss it
+
+A room has Claude, Codex and Antigravity talk one question through in turns,
+each with its own login, until they agree; the first then writes the summary.
+They may read the folder and are kept from changing it, and you can speak too:
+
+```
+envai room open cache --topic "How should the cache be invalidated?"
+envai room start cache
+```
+
+Antigravity needs the room's server added once; `start` says how. See
+[Rooms](docs/room.md).
 
 ## Not only Claude
 

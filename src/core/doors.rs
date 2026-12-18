@@ -5,12 +5,21 @@ use std::path::{Path, PathBuf};
 
 use super::confine::{GIT, STARTED};
 use super::nest::NEST_DIR;
+use super::paths::Paths;
+use super::profile::Profiles;
+use super::registry::Registry;
 
 /// envai's own list and the profiles. A profile in an `.envai` is not among
 /// them: it is shut wherever it lies.
 pub struct Doors(Vec<PathBuf>);
 
 impl Doors {
+    /// envai's own folder and every profile the list knows.
+    pub fn known(registry: &Registry, paths: &Paths) -> Self {
+        let profiles = Profiles::names(registry, paths).list.into_iter();
+        Self::of(&paths.config_dir, profiles.map(|profile| profile.home))
+    }
+
     /// Under their real names, as the folders they are compared with.
     pub fn of(config_dir: &Path, profiles: impl Iterator<Item = PathBuf>) -> Self {
         let profiles = profiles.filter(|home| !is_in_a_folder(home));

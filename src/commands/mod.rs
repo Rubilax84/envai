@@ -36,6 +36,7 @@ mod run;
 mod scan;
 mod show;
 mod skills;
+mod strict;
 mod uninstall;
 mod update;
 mod upgrade;

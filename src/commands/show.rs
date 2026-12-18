@@ -235,7 +235,7 @@ pub fn names_in(dir: &PathBuf) -> Vec<Version> {
 pub fn which(app: &App, quiet: bool, agent: AgentKind) -> Result<()> {
     let root = || match app.place_of(agent)? {
         Some(place) => Ok(Some(place.root)),
-        None if app.confined_by_terminal(agent)? => Ok(Some(app.here()?.root().to_path_buf())),
+        None if app.kept_by_terminal(agent)? => Ok(Some(app.here()?.root().to_path_buf())),
         None => Ok(None),
     };
     match root() {

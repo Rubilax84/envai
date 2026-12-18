@@ -97,10 +97,11 @@ fn is_of(transcript: &TranscriptRef, id: Option<&str>) -> bool {
 
 fn gather(app: &App, homes: &Homes, session: &Session, picked: &str) -> Result<Packet> {
     let entries = entries(session)?;
-    let main = session
-        .transcripts
-        .iter()
-        .find(|t| t.address.agent.is_none());
+    // One session may have been gone on with in another folder: the last one.
+    let own = session.transcripts.iter();
+    let main = own
+        .filter(|t| t.address.agent.is_none())
+        .max_by_key(|t| t.modified);
     let format = main.map_or(Format::Claude, |t| t.format);
     let folder = session_folder(app, main.or(session.transcripts.first()));
     let shown = folder.shown(&app.cwd);

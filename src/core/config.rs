@@ -21,6 +21,10 @@ pub struct NestConfig {
     pub base: Option<PathBuf>,
     pub channel: Channel,
     pub confine: bool,
+    /// Every agent started here only where each guarantee holds. Not written
+    /// while off, so an older envai still reads the list.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub strict: bool,
     pub allow_read: Vec<PathBuf>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub allow_edit: Vec<PathBuf>,
@@ -46,6 +50,7 @@ impl Default for NestConfig {
             base: None,
             channel: Channel::Usual,
             confine: false,
+            strict: false,
             allow_read: Vec::new(),
             allow_edit: Vec::new(),
             allow_net: None,
@@ -65,6 +70,7 @@ pub enum Key {
     Base,
     Channel,
     Confine,
+    Strict,
     AllowRead,
     AllowEdit,
     AllowNet,
@@ -77,10 +83,11 @@ pub enum Key {
 }
 
 impl Key {
-    pub const ALL: [Key; 12] = [
+    pub const ALL: [Key; 13] = [
         Key::Base,
         Key::Channel,
         Key::Confine,
+        Key::Strict,
         Key::AllowRead,
         Key::AllowEdit,
         Key::AllowNet,
@@ -97,6 +104,7 @@ impl Key {
             Key::Base => "base",
             Key::Channel => "channel",
             Key::Confine => "confine",
+            Key::Strict => "strict",
             Key::AllowRead => "allow-read",
             Key::AllowEdit => "allow-edit",
             Key::AllowNet => "allow-net",
@@ -114,6 +122,7 @@ impl Key {
             Key::Base => "folder with shared skills, rules and settings, or none",
             Key::Channel => "usual, stable, latest, or a version such as 2.1.330",
             Key::Confine => "keep Claude's file access inside the folder",
+            Key::Strict => "start an agent here only where every guarantee holds",
             Key::AllowRead => "extra folders readable while confined, comma separated",
             Key::AllowEdit => "extra folders it may change while confined, comma separated",
             Key::AllowNet => "sites it may reach while confined: any, none, or a list",
@@ -148,6 +157,7 @@ impl NestConfig {
                 .map_or("none".into(), |path| tilde(path, home)),
             Key::Channel => self.channel.to_string(),
             Key::Confine => on_off(self.confine).into(),
+            Key::Strict => on_off(self.strict).into(),
             Key::AllowRead => join(self.allow_read.iter().map(|path| tilde(path, home))),
             Key::AllowEdit => join(self.allow_edit.iter().map(|path| tilde(path, home))),
             Key::AllowNet => named::show(&self.allow_net),
@@ -195,6 +205,7 @@ impl NestConfig {
             Key::Base => self.base = Some(existing_dir(raw, home)?),
             Key::Channel => self.channel = raw.parse()?,
             Key::Confine => self.confine = parse_bool(raw)?,
+            Key::Strict => self.strict = parse_bool(raw)?,
             Key::AllowRead => {
                 self.allow_read = split(raw)
                     .map(|item| existing_dir(item, home))

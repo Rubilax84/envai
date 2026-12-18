@@ -88,13 +88,22 @@ impl App {
     }
 
     /// Claude goes past envai where the terminal names the profile, but not
-    /// past the walls that were put around it.
-    pub fn confined_by_terminal(&self, agent: AgentKind) -> Result<bool> {
+    /// past the walls that were put around it, nor past what makes it strict.
+    pub fn kept_by_terminal(&self, agent: AgentKind) -> Result<bool> {
         let Some(profile) = self.named_by(agent) else {
             return Ok(false);
         };
-        let record = self.store.load()?.profiles.remove(&profile);
-        Ok(record.is_some_and(|record| record.config.confine))
+        let registry = self.store.load()?;
+        let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let named = real(&profile);
+        let of_folders = registry.nests.iter();
+        let of_folders = of_folders.map(|(root, record)| (Nest::at(root).profile(), record));
+        let shared = registry.profiles.iter();
+        let mut all = shared.map(|(home, r)| (home.clone(), r)).chain(of_folders);
+        Ok(all.any(|(home, record)| {
+            let config = &record.config;
+            (config.confine || config.strict) && real(&home) == named
+        }))
     }
 
     /// What `current` names: the folder's Claude, or the one of the terminal.
@@ -178,12 +187,7 @@ impl App {
 
     /// What no confined Claude may have in the folders it works in.
     pub fn doors(&self) -> Result<Doors> {
-        let profiles = self
-            .profiles()?
-            .list
-            .into_iter()
-            .map(|profile| profile.home);
-        Ok(Doors::of(&self.paths.config_dir, profiles))
+        Ok(Doors::known(&self.store.load()?, &self.paths))
     }
 
     /// The Claudes, and the agents envai only starts, at work in these

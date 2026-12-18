@@ -1,7 +1,7 @@
 use anyhow::{Result, bail};
 
 use super::app::App;
-use super::run::spawn;
+use super::run::sign;
 use crate::core::account;
 use crate::core::agent::AgentKind;
 use crate::core::limits;
@@ -24,7 +24,7 @@ pub fn run(app: &App, nest: &Nest) -> Result<()> {
 }
 
 pub fn sign_in(app: &App, nest: &Nest) -> Result<()> {
-    if !spawn(app, nest, nest.root(), &["auth", "login"])?.success() {
+    if !sign(app, nest, nest.root(), &["auth", "login"])?.success() {
         bail!("Claude did not sign in. Try again with envai login")
     }
     forget_limits(app, nest);
@@ -43,7 +43,7 @@ pub fn sign_in(app: &App, nest: &Nest) -> Result<()> {
 }
 
 pub fn sign_out(app: &App, nest: &Nest) -> Result<()> {
-    if !spawn(app, nest, nest.root(), &["auth", "logout"])?.success() {
+    if !sign(app, nest, nest.root(), &["auth", "logout"])?.success() {
         bail!("Claude did not sign out")
     }
     forget_limits(app, nest);

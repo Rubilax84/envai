@@ -11,7 +11,8 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
-use super::{outside, run, watch};
+use super::strict::Asked;
+use super::{outside, run, strict, watch};
 use crate::core::agent::AgentKind;
 use crate::core::git;
 use crate::core::identity::SystemLogins;
@@ -31,8 +32,10 @@ pub use views::{judge_preview, list_trusted};
 /// Stops before `agent` starts in `cwd` with `profile` and `args` while
 /// what it would read holds a danger nobody trusted; tells of what only
 /// needs a look.
+/// In a strict folder, what could not be read through stops it as well.
 pub fn guard(
     app: &App,
+    asked: &Asked,
     agent: AgentKind,
     profile: &Path,
     cwd: &Path,
@@ -75,6 +78,10 @@ pub fn guard(
     if !dangers.is_empty() {
         bail!(said::stopped(title, &dangers, app.home(), unjudged))
     }
+    let unread: Vec<&Finding> = report.unread().collect();
+    if asked.is_strict() && !unread.is_empty() {
+        bail!(said::unread(title, &unread, app.home()))
+    }
     let cautions = report.cautions().count();
     let command = command(app, agent, profile);
     eprintln!("{}", said::cautions(cautions, title, &command, unjudged));
@@ -87,7 +94,14 @@ pub fn guard(
 pub fn guard_unmanaged(app: &App, agent: AgentKind, args: &[OsString]) -> Result<()> {
     let usual = || agent.agent().usual_profile(app.home());
     let profile = app.named_by(agent).unwrap_or_else(usual);
-    guard(app, agent, &profile, &app.cwd, args)
+    let asked = strict::refuse_unheld(app, agent, &app.cwd, None)?;
+    if app.kept_by_terminal(agent)? {
+        bail!(
+            "the profile this terminal names starts only through envai, which keeps it \
+             confined or strict: use envai run"
+        )
+    }
+    guard(app, &asked, agent, &profile, &app.cwd, args)
 }
 
 /// `envai scan`: what the agent of the profile reads here, or, with files
