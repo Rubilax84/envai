@@ -425,7 +425,11 @@ only when what is found in it, or why it was left, changes
 moved and the first left in place, with how many more and why it was left:
 `left ~/.claude-work/skills/x in place, dangerous; its real path lies outside
 the profile: envai watch`. On macOS it goes through `terminal-notifier` where
-that is installed (`brew install terminal-notifier`): the notice is shown as
+that is installed: the Homebrew formula of envai depends on it, `install.sh`
+installs it with Homebrew where Homebrew is there, and a person turning the
+watch on (`envai watch on`, the dashboard, `envai init` at a terminal) gets it
+installed the same way. A script or an agent running `envai init` installs
+nothing. With it the notice is shown as
 its own, each takes the place of the one before, and a click opens Terminal
 with `envai watch` in it. The click runs a fixed command with nothing of the
 notice in it. Without it, or where it fails, the notice goes through

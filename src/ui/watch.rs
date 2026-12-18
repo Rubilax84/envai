@@ -10,6 +10,7 @@ use std::time::Duration;
 use crate::core::fsutil::tilde;
 use crate::core::scan::escaped;
 use crate::core::watch::binary::Started;
+use crate::core::watch::notifier::Got;
 use crate::core::watch::quarantine::{Manifest, Noted};
 use crate::core::watch::sweep::{Done, Survey};
 
@@ -109,6 +110,26 @@ pub fn not_on(why: &str) -> String {
     format!(
         "The watch is off, as the system would not start it ({why}): envai watch on tries again"
     )
+}
+
+/// What a person is told of `terminal-notifier` as the watch is turned on;
+/// nothing where it was there or is of no use.
+pub fn notifier(got: &Got) -> Option<String> {
+    let script_editor = "the watch's notices stay Script Editor's, and a click on one opens it";
+    match got {
+        Got::Had => None,
+        Got::Installed => Some(format!(
+            "{} terminal-notifier installed with Homebrew: a click on a notice of the watch opens envai watch",
+            good("✓")
+        )),
+        Got::NoHomebrew => Some(format!(
+            "! Without Homebrew {script_editor}: install terminal-notifier for them to open envai watch"
+        )),
+        Got::Failed(said) => Some(format!(
+            "! terminal-notifier could not be installed ({}): {script_editor}",
+            escaped(said)
+        )),
+    }
 }
 
 pub fn on(places: usize) -> String {
@@ -442,6 +463,25 @@ mod tests {
         );
         survey.held.clear();
         assert!(!plan_of(&survey).contains("not moved"));
+    }
+
+    #[test]
+    fn a_person_is_told_of_terminal_notifier_only_where_there_is_news() {
+        assert_eq!(notifier(&Got::Had), None);
+        assert!(
+            notifier(&Got::Installed)
+                .unwrap()
+                .contains("installed with Homebrew")
+        );
+        let none = notifier(&Got::NoHomebrew).unwrap();
+        assert!(
+            none.starts_with("! Without Homebrew") && none.contains("install terminal-notifier")
+        );
+        let failed = notifier(&Got::Failed("Error:\u{1b}[2J offline".into())).unwrap();
+        assert!(
+            failed.contains("(Error:\\u{001B}[2J offline)"),
+            "escaped: {failed}"
+        );
     }
 
     #[test]

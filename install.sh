@@ -173,6 +173,21 @@ advise() {
   fi
 }
 
+# On a Mac the watch shows its notices through terminal-notifier: a click on
+# one opens envai watch, not Script Editor. Installed with Homebrew where it
+# is there; envai is installed all the same where it cannot be.
+notifier() {
+  [ "$(uname -s)" = Darwin ] || return 0
+  command -v terminal-notifier >/dev/null && return 0
+  if ! command -v brew >/dev/null; then
+    printf '! Without Homebrew the notices of the watch open Script Editor: brew install terminal-notifier mends that\n'
+  elif brew install terminal-notifier >/dev/null 2>&1; then
+    printf '✓ terminal-notifier is installed: a click on a notice of the watch opens envai watch\n'
+  else
+    printf '! terminal-notifier could not be installed: brew install terminal-notifier\n'
+  fi
+}
+
 main() {
   file=$(asset)
   dir="${ENVAI_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}"
@@ -193,6 +208,7 @@ main() {
   version=$("$work/$NAME" --version) || fail "$(computer) cannot run the download; nothing was installed"
   place "$work/$NAME" "$dir"
   printf '✓ %s is in %s\n' "$version" "$dir"
+  notifier
   advise "$dir"
 }
 

@@ -5,6 +5,7 @@
 pub mod binary;
 pub mod lock;
 pub mod log;
+pub mod notifier;
 pub mod notify;
 pub mod quarantine;
 pub mod reveal;

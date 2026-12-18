@@ -96,7 +96,7 @@ pub fn reveal(config_dir: &Path, id: &str, show: impl Fn(&Path) -> Result<()>) -
 
 pub fn switch(app: &App, on: bool) -> Result<String> {
     match on {
-        true => Ok(said::on(watch::install(app)?)),
+        true => watch::turn_on(app),
         false => {
             watch::uninstall(app)?;
             Ok(said::OFF.into())

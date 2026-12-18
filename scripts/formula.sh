@@ -19,6 +19,7 @@ class Envai < Formula
   license "MIT"
 
   depends_on :macos
+  depends_on "terminal-notifier"
 
   def install
     bin.install "envai-macos" => "envai"

@@ -2,16 +2,17 @@
 //! the envai there is: turned on by a person or by `envai init`, turned off
 //! by a person, set up again where profiles or envai itself changed.
 
+use std::io::IsTerminal;
 use std::path::Path;
 
 use anyhow::{Context, Result};
 
 use crate::commands::app::App;
 use crate::core::watch::binary::{self, Started};
-use crate::core::watch::log;
 use crate::core::watch::service::{self, Plan, Service};
 use crate::core::watch::state::State;
 use crate::core::watch::sweep::{self, Watched};
+use crate::core::watch::{log, notifier};
 use crate::ui::watch as said;
 
 /// What the watch's runs are given of the environment they were set up in.
@@ -87,6 +88,22 @@ fn install_as(app: &App, binary: &Path) -> Result<usize> {
     Ok(plan.paths.len())
 }
 
+/// As a person turns the watch on: `terminal-notifier` installed where it
+/// is missing on macOS, and what to say of it.
+fn with_notifier() -> Option<String> {
+    said::notifier(&notifier::ensure_here())
+}
+
+/// The watch turned on by a person, from the command or the dashboard, with
+/// `terminal-notifier`; what to say of it.
+pub(in crate::commands) fn turn_on(app: &App) -> Result<String> {
+    let on = said::on(install(app)?);
+    Ok(match with_notifier() {
+        Some(notifier) => format!("{on}\n{notifier}"),
+        None => on,
+    })
+}
+
 /// The watch's unit removed, and noted as turned off by a person: setting
 /// envai up does not turn it on again.
 pub(in crate::commands) fn uninstall(app: &App) -> Result<()> {
@@ -116,7 +133,14 @@ pub fn on_by_default(app: &App) -> Option<String> {
         Err(error) => return Some(said::not_on(&format!("{error:#}"))),
     };
     match install_as(app, &started.path) {
-        Ok(_) => Some(said::on_by_default(&started, app.home())),
+        Ok(_) => {
+            let on = said::on_by_default(&started, app.home());
+            // Software is installed for a person at a terminal, not for a
+            // script or an agent setting envai up.
+            let at_terminal = std::io::stdin().is_terminal();
+            let notifier = at_terminal.then(with_notifier).flatten();
+            Some(notifier.map_or(on.clone(), |notifier| format!("{on}\n{notifier}")))
+        }
         Err(error) => Some(said::not_on(&format!("{error:#}"))),
     }
 }

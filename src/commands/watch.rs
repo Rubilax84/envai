@@ -20,8 +20,8 @@ use crate::ui::watch as said;
 mod setup;
 
 pub use setup::{check, on_by_default, refresh, repoint, would_turn_on};
-pub(super) use setup::{install, uninstall};
 use setup::{service, started, watched};
+pub(super) use setup::{turn_on, uninstall};
 
 /// The longest a run judges for.
 const JUDGING: Duration = Duration::from_secs(600);
@@ -126,8 +126,7 @@ fn on(app: &App) -> Result<()> {
         println!("{}", said::NOTHING_INSTALLED);
         return Ok(());
     }
-    let places = install(app)?;
-    println!("{}", said::on(places));
+    println!("{}", turn_on(app)?);
     Ok(())
 }
 

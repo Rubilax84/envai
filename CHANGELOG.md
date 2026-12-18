@@ -11,8 +11,10 @@
 - The watch's notice names the file it left in place and why, not only how
   many, and tells of it once rather than on every run, until what is found in
   it changes.
-- On macOS the watch shows its notice through terminal-notifier where it is
-  installed: a click opens Terminal with envai watch, not Script Editor.
+- On macOS the watch shows its notice through terminal-notifier: a click opens
+  Terminal with envai watch, not Script Editor. The Homebrew formula depends
+  on it, install.sh installs it with Homebrew, and turning the watch on at a
+  terminal installs it where it is missing.
 - A start that is checked for longer than a moment says so on the terminal,
   and which judge it waits for, then clears the line before the agent starts.
 

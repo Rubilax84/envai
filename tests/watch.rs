@@ -5,7 +5,7 @@ mod support;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use support::*;
@@ -49,9 +49,14 @@ impl Here {
 
     /// At a terminal, answering with `keys`.
     fn at_terminal(&self, args: &[&str], keys: &str) -> (bool, String) {
+        self.at_terminal_in(&self.world.home, args, keys)
+    }
+
+    /// The same, in `folder`.
+    fn at_terminal_in(&self, folder: &Path, args: &[&str], keys: &str) -> (bool, String) {
         let command = self.command(&[]);
         let mut script = at_a_terminal(&command, env!("CARGO_BIN_EXE_envai"), args);
-        script.current_dir(&self.world.home);
+        script.current_dir(folder);
         let mut child = script
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -241,9 +246,25 @@ fn the_watch_is_turned_on_only_when_the_person_says_so_and_off_again() {
     );
     assert!(said.contains("nothing was installed"), "{said}");
     assert!(!here.unit().exists());
+    assert_eq!(
+        here.calls("brew"),
+        "",
+        "nothing installed when the answer is no"
+    );
+    let brew = here.world.write("fakes/brew", RECORDS);
+    fs::set_permissions(brew, fs::Permissions::from_mode(0o755)).unwrap();
     let (went, said) = here.at_terminal(&["watch", "on"], "y\r");
     assert!(went, "{said}");
     assert!(said.contains("The watch is on"), "{said}");
+    if cfg!(target_os = "macos") {
+        assert_eq!(here.calls("brew"), "install\nterminal-notifier\n\n");
+        assert!(
+            said.contains("terminal-notifier installed with Homebrew"),
+            "{said}"
+        );
+    } else {
+        assert_eq!(here.calls("brew"), "", "macOS alone");
+    }
     let unit = fs::read_to_string(here.unit()).unwrap();
     let envai = fs::canonicalize(env!("CARGO_BIN_EXE_envai")).unwrap();
     assert!(unit.contains(envai.to_str().unwrap()), "{unit}");
@@ -391,9 +412,29 @@ impl Here {
 }
 
 #[test]
+fn a_person_setting_envai_up_at_a_terminal_gets_terminal_notifier_on_macos() {
+    let here = Here::new();
+    here.never_set();
+    let brew = here.world.write("fakes/brew", RECORDS);
+    fs::set_permissions(brew, fs::Permissions::from_mode(0o755)).unwrap();
+    let folder = here.world.home.join("work/app");
+    fs::create_dir_all(&folder).unwrap();
+    let args = ["init", "--profile", "codex-work", "--yes"];
+    let (went, said) = here.at_terminal_in(&folder, &args, "");
+    assert!(went && said.contains("The watch is on"), "{said}");
+    let wanted = match cfg!(target_os = "macos") {
+        true => "install\nterminal-notifier\n\n",
+        false => "",
+    };
+    assert_eq!(here.calls("brew"), wanted, "{said}");
+}
+
+#[test]
 fn setting_envai_up_turns_the_watch_on_unless_a_person_turned_it_off() {
     let here = Here::new();
     here.never_set();
+    let brew = here.world.write("fakes/brew", RECORDS);
+    fs::set_permissions(brew, fs::Permissions::from_mode(0o755)).unwrap();
     let (went, said) = here.init(&["--preview"]);
     assert!(went && said.contains("turns the watch on"), "{said}");
     assert!(
@@ -410,6 +451,11 @@ fn setting_envai_up_turns_the_watch_on_unless_a_person_turned_it_off() {
     let envai = fs::canonicalize(env!("CARGO_BIN_EXE_envai")).unwrap();
     assert!(unit.contains(envai.to_str().unwrap()), "{unit}");
     assert!(!here.system_calls().is_empty());
+    assert_eq!(
+        here.calls("brew"),
+        "",
+        "nothing installed with no person at a terminal"
+    );
     let (went, said) = here.init(&["--yes"]);
     assert!(
         went && !said.contains("The watch is on"),

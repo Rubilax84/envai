@@ -248,9 +248,55 @@ fn no_shell_named_is_taken_for_zsh() {
     );
 }
 
+/// On a Mac the watch's notices go through terminal-notifier, installed
+/// with Homebrew where it is there; envai is installed whatever becomes of it.
+#[test]
+fn on_a_mac_terminal_notifier_comes_with_homebrew() {
+    let brew = |exit: u8| format!("#!/bin/sh\necho \"$@\" >> \"$HOME/brew-asked\"\nexit {exit}\n");
+    let asked =
+        |mac: &Mac| fs::read_to_string(mac.world.home.join("brew-asked")).unwrap_or_default();
+    let mac = Mac::new();
+    let said = mac.ok();
+    assert!(
+        said.contains("! Without Homebrew") && mac.installed().is_some(),
+        "{said}"
+    );
+    let mac = Mac::new();
+    mac.stub("brew", &brew(0));
+    let said = mac.ok();
+    assert!(said.contains("✓ terminal-notifier is installed"), "{said}");
+    assert_eq!(asked(&mac), "install terminal-notifier\n");
+    let mac = Mac::new();
+    mac.stub("brew", &brew(1));
+    let said = mac.ok();
+    assert!(
+        said.contains("! terminal-notifier could not be installed"),
+        "{said}"
+    );
+    assert!(mac.installed().is_some(), "envai all the same");
+    let mac = Mac::new();
+    mac.stub("brew", &brew(0));
+    mac.stub("terminal-notifier", "#!/bin/sh\n");
+    let said = mac.ok();
+    assert!(
+        !said.contains("terminal-notifier") && asked(&mac).is_empty(),
+        "had it: {said}"
+    );
+    let linux = Mac::new();
+    linux.computer("Linux", "x86_64");
+    linux.publish_as("permalink/latest", "envai-linux-x64", PROGRAM);
+    linux.stub("brew", &brew(0));
+    let said = linux.ok();
+    assert!(
+        !said.contains("terminal-notifier") && asked(&linux).is_empty(),
+        "{said}"
+    );
+}
+
 #[test]
 fn in_the_path_it_only_says_how_to_begin() {
     let mac = Mac::new();
+    mac.stub("terminal-notifier", "#!/bin/sh\n");
     let stubs = mac.world.home.join("stubs");
     let path = format!("{}:{}:/usr/bin:/bin", mac.dir().display(), stubs.display());
     let said = mac.set("PATH", &path).ok();
@@ -540,6 +586,7 @@ fn the_formula_names_the_version_and_its_checksum() {
     assert!(formula.contains("/releases/v1.20.3/downloads/envai-macos\""));
     assert!(formula.contains(&format!("sha256 \"{sha}\"")));
     assert!(formula.contains("#{bin}/envai --version"));
+    assert!(formula.contains("  depends_on \"terminal-notifier\"\n"));
     for bad in [
         &["1.20.3"][..],
         &["", &sha],
