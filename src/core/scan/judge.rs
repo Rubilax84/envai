@@ -182,14 +182,14 @@ pub trait Model: Sync {
     }
 }
 
-/// The files cut into questions of at most `BATCH` bytes each as they are
-/// asked (a larger file alone).
-pub fn batches(samples: &[Sample]) -> Vec<&[Sample]> {
+/// The files cut into questions of at most `most` bytes each as they are
+/// asked (a larger file alone; with `most` 0, each alone).
+pub fn batches(samples: &[Sample], most: usize) -> Vec<&[Sample]> {
     let mut cut = Vec::new();
     let (mut start, mut size) = (0, 0);
     for (at, sample) in samples.iter().enumerate() {
         let asked = asked_size(sample);
-        if at > start && size + asked > BATCH {
+        if at > start && size + asked > most {
             cut.push(&samples[start..at]);
             (start, size) = (at, 0);
         }
@@ -481,9 +481,11 @@ mod tests {
             sample("c", "y"),
             sample("d", &"z".repeat(BATCH + 5)),
         ];
-        let cut: Vec<usize> = batches(&samples).iter().map(|it| it.len()).collect();
-        assert_eq!(cut, [1, 2, 1]);
-        assert!(batches(&[]).is_empty());
+        let cut =
+            |most| -> Vec<usize> { batches(&samples, most).iter().map(|it| it.len()).collect() };
+        assert_eq!(cut(BATCH), [1, 2, 1]);
+        assert_eq!(cut(0), [1, 1, 1, 1], "each alone");
+        assert!(batches(&[], BATCH).is_empty());
     }
 
     #[test]
@@ -500,7 +502,7 @@ mod tests {
             samples.push(sample(&format!("tiny-{n}-{}", "n".repeat(100)), "x"));
         }
         let pieces: Vec<Sample> = samples.iter().flat_map(chunks).collect();
-        for batch in batches(&pieces) {
+        for batch in batches(&pieces, BATCH) {
             let asked = question(batch, &nonce());
             let size = asked.system.len() + asked.user.len() + 2;
             assert!(size < 100 * 1024, "{size} bytes in {} files", batch.len());

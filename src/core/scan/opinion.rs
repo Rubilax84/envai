@@ -86,6 +86,10 @@ pub struct Budget {
     pub time: Option<Duration>,
     /// How many questions are asked at once.
     pub at_once: usize,
+    /// Each file asked of in a question of its own, so that `at_once` of
+    /// them are asked side by side: the wait is that of one small question,
+    /// not of one holding them all, for the judge's instructions sent again.
+    pub apart: bool,
     /// Only files new or changed since a start found them unjudged; the
     /// backlog waits for the watch and `envai scan --judge`.
     pub new_only: bool,
@@ -96,7 +100,8 @@ impl Budget {
     pub const LAUNCH: Budget = Budget {
         files: Some(3),
         time: Some(Duration::from_secs(30)),
-        at_once: 1,
+        at_once: 3,
+        apart: true,
         new_only: true,
     };
     /// `envai scan --judge`: everything.
@@ -104,6 +109,7 @@ impl Budget {
         files: None,
         time: None,
         at_once: 4,
+        apart: false,
         new_only: false,
     };
 }
@@ -222,7 +228,8 @@ pub fn opinion(
             return found;
         }
     }
-    let (outcomes, late) = in_pieces(judge, &pending, deadline, budget.at_once);
+    let most = if budget.apart { 0 } else { super::judge::BATCH };
+    let (outcomes, late) = in_pieces(judge, &pending, deadline, budget.at_once, most);
     if late {
         let _ = memo::failed(
             config_dir,

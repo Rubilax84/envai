@@ -21,6 +21,7 @@ pub(super) fn in_pieces<'a>(
     pending: &'a [Sample],
     deadline: Option<Instant>,
     at_once: usize,
+    most: usize,
 ) -> (Vec<(&'a Sample, Outcome)>, bool) {
     let pieces: Vec<Sample> = pending.iter().flat_map(judge::chunks).collect();
     let mut wanted: BTreeMap<&Path, usize> = BTreeMap::new();
@@ -28,7 +29,7 @@ pub(super) fn in_pieces<'a>(
         *wanted.entry(&piece.file).or_default() += 1;
     }
     let mut said: BTreeMap<&Path, Vec<Result<Verdict, String>>> = BTreeMap::new();
-    let (answers, late) = asked(judge, &pieces, deadline, at_once);
+    let (answers, late) = asked(judge, &pieces, deadline, at_once, most);
     for (piece, verdict) in answers {
         // A line named outside the piece is none of its own.
         let verdict = verdict.map(|mut verdict| {
@@ -49,16 +50,18 @@ pub(super) fn in_pieces<'a>(
 /// Each sample with what the judge said of it.
 type Answered<'a> = Vec<(&'a Sample, Result<Verdict, String>)>;
 
-/// The samples with what the judge said of each, asked `at_once`
-/// questions at a time; one not asked before the deadline is left out.
+/// The samples with what the judge said of each, in questions of at most
+/// `most` bytes, asked `at_once` at a time; one not asked before the
+/// deadline is left out.
 /// Whether a question went unanswered in its time.
 pub(super) fn asked<'a>(
     judge: &dyn Model,
     pending: &'a [Sample],
     deadline: Option<Instant>,
     at_once: usize,
+    most: usize,
 ) -> (Answered<'a>, bool) {
-    let batches = judge::batches(pending);
+    let batches = judge::batches(pending, most);
     let next = AtomicUsize::new(0);
     let late = AtomicBool::new(false);
     let said = Mutex::new(Vec::new());

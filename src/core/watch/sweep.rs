@@ -155,6 +155,7 @@ pub fn survey(
                     files: None,
                     time: Some(time),
                     at_once: Budget::ALL.at_once,
+                    apart: false,
                     new_only: false,
                 };
                 let added = opinion::routed(

@@ -320,6 +320,7 @@ fn what_is_left_when_the_time_is_up_waits() {
         files: None,
         time: Some(Duration::from_millis(30)),
         at_once: 1,
+        apart: false,
         new_only: false,
     };
     let found = here.judged(&judge, &files, budget);
@@ -353,6 +354,43 @@ fn a_question_takes_at_most_its_share_of_the_time() {
     assert_eq!(left(Some(far)), Some(CALL));
     let near = left(Some(Instant::now() + Duration::from_secs(5))).unwrap();
     assert!(near <= Duration::from_secs(5) && near > Duration::from_secs(4));
+}
+
+#[test]
+fn before_a_start_each_file_is_its_own_question_asked_side_by_side() {
+    let here = Here::new();
+    let files: Vec<PathBuf> = (0..3)
+        .map(|n| here.file(&format!("{n}.md"), &format!("note {n}")))
+        .collect();
+    let slow = Some(Duration::from_millis(300));
+    let started = Instant::now();
+    let judge = Fake {
+        slow,
+        ..Fake::default()
+    };
+    let apart = Budget {
+        new_only: false,
+        ..Budget::LAUNCH
+    };
+    assert!(here.judged(&judge, &files, apart).is_empty());
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 3, "a question each");
+    // Three questions of 0.3 s side by side, and the test before: two rounds.
+    let took = started.elapsed();
+    assert!(took < Duration::from_millis(900), "{took:?}");
+    let fresh = Here::new();
+    let files: Vec<PathBuf> = (0..3)
+        .map(|n| fresh.file(&format!("{n}.md"), &format!("note {n}")))
+        .collect();
+    let judge = Fake {
+        slow,
+        ..Fake::default()
+    };
+    let packed = Budget {
+        apart: false,
+        ..apart
+    };
+    assert!(fresh.judged(&judge, &files, packed).is_empty());
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 1, "small files packed");
 }
 
 #[test]
@@ -427,6 +465,7 @@ fn a_large_file_not_judged_whole_in_time_waits() {
         files: None,
         time: Some(Duration::from_millis(30)),
         at_once: 1,
+        apart: false,
         new_only: false,
     };
     let found = here.judged(&judge, std::slice::from_ref(&file), budget);
@@ -746,6 +785,7 @@ fn hashed_only(here: &Here, files: &[PathBuf]) {
         files: Some(0),
         time: None,
         at_once: 1,
+        apart: false,
         new_only: false,
     };
     let found = here.judged(&Fake::default(), files, none);

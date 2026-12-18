@@ -495,9 +495,12 @@ fn before_a_start_three_files_are_judged_and_scan_judge_judges_the_rest() {
     assert!(said.contains("thing"), "a caution: {said}");
     let listed = cli.fails_or_ok(&["scan", "--judge"]);
     assert!(!listed.contains("not judged yet"), "{listed}");
+    // The fake judge answers of the first file in a question alone: the start
+    // asked its three each in a question of its own, `scan --judge` the two
+    // left in one.
     let listed = cli.fails_or_ok(&["scan"]);
     assert!(
-        !listed.contains("judge-") && listed.contains("checked by rules only: 3 files"),
+        !listed.contains("judge-") && listed.contains("checked by rules only: 1 file "),
         "plain scan asks no judge, and counts the files none gave a verdict on: {listed}"
     );
 }

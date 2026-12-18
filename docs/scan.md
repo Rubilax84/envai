@@ -302,7 +302,10 @@ See [the settings](settings.md#the-scan).
   agent does not read, a trusted one, one over 1 MB or one that cannot be read
   says why nothing is sent.
 - **Cost and time.** A start spends up to 30 seconds on at most 3 new or
-  changed files. While a start is checked for longer than 0.3 seconds, one
+  changed files, each in a question of its own, the three asked side by
+  side: the start waits about as long as one small question takes. A full
+  scan and the watch pack small files into questions of up to 48 KB, four
+  asked at a time. While a start is checked for longer than 0.3 seconds, one
   line on the terminal says so: `envai: checking what Claude will read`, then
   `envai: asking <judge> about files it has not seen`, with the seconds
   spent. It goes before the agent starts, line and all, and is shown only
