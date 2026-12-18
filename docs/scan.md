@@ -154,12 +154,17 @@ opened (`not-a-file`).
 `envai scan` shows the same list for the folder you are in, without starting
 anything: `envai scan codex`, or `--profile work` for another profile.
 It ends with how many files it read, how many it could not read, and how
-long it took, in one dim line: `1234 files read, 3 not readable, 180 ms`. How
-many the judge has not seen yet is the `checked by rules only` line below.
+long it took, in one dim line, with the time of each stage: finding the files,
+checking them (reading and the rules run together), and the judge where
+`--judge` asked one:
+`1234 files read, 3 not readable, 180 ms (finding files 20 ms, checking 150 ms)`.
+How many the judge has not seen yet is the `checked by rules only` line below.
 
 ## Danger and caution
 
-Each thing found is a **danger** or a **caution**.
+Each thing found is a **danger** or a **caution**. A rule tells of the first
+five lines of a file it fires on, and stops reading the file for itself
+there: a file with a thousand matches costs no more than one with five.
 
 - A **danger** keeps the agent from starting. envai says which file, which
   line, which rule, and shows the line (characters that hide text are shown
@@ -284,7 +289,10 @@ See [the settings](settings.md#the-scan).
   version of the judging too, a fingerprint of the judge's instructions, its
   question and the canary's texts, taken when envai is built: a release that
   changes any of them asks again, and its first save drops the answers of
-  other versions, so `verdicts.json` does not grow with releases.
+  other versions, so `verdicts.json` does not grow with releases. Whether a
+  judge passed the canary is kept under that version too, in `judges.json`: a
+  changed canary tests each judge again, and the first test after drops the
+  results of other versions.
 - **What a judge is sent.** `envai scan --judge-preview <file>` shows the very
   text a judge would get for a file the agent reads here, each piece of a
   long file as its own question, after the judge's instructions (not shown),
@@ -391,7 +399,10 @@ and `(read in ~/.claude by envai 0.26.0)`.
 name or through a link (a profile's `skills` linked to another's), a run
 reads it once, in the profile that names it without a link where one does,
 so what it holds can be moved; the findings and moves are the ones reading it
-for each would give. Things are moved by renaming them; nothing is
+for each would give. A single entry a profile links in from another (one
+skill linked from the base) is still read in each profile that reaches it:
+which profile owns it decides where it is moved, so that is left as it is.
+Things are moved by renaming them; nothing is
 copied. What cannot be renamed there (it lies on another disk, say) stays
 where it is, and is told of.
 

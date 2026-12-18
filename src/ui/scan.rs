@@ -119,7 +119,7 @@ pub fn listing(report: &Report, title: &str, home: &Path, unjudged: usize) -> St
 
 /// How much `envai scan` read and how long it took, in one line: how many
 /// files the rules read, how many could not be read through, and the time.
-pub fn coverage(report: &Report, took: Duration) -> String {
+pub fn coverage(report: &Report, took: Duration, judging: Option<Duration>) -> String {
     let files = match report.read.len() {
         1 => "1 file read".to_owned(),
         n => format!("{n} files read"),
@@ -129,7 +129,12 @@ pub fn coverage(report: &Report, took: Duration) -> String {
         0 => {}
         n => parts.push(format!("{n} not readable")),
     }
-    parts.push(ago::took(took));
+    let mut stages = vec![
+        format!("finding files {}", ago::took(report.took.finding)),
+        format!("checking {}", ago::took(report.took.checking)),
+    ];
+    stages.extend(judging.map(|judging| format!("judge {}", ago::took(judging))));
+    parts.push(format!("{} ({})", ago::took(took), stages.join(", ")));
     dim(parts.join(", "))
 }
 
@@ -200,6 +205,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::core::scan::Stages;
     use crate::core::scan::opinion::JUDGE_SUSPICIOUS;
 
     fn caution() -> Finding {
@@ -249,10 +255,22 @@ mod tests {
         };
         let mut report = Report {
             read: vec!["/h/a.md".into()],
+            took: Stages {
+                finding: Duration::from_millis(20),
+                checking: Duration::from_millis(90),
+            },
             ..Report::default()
         };
         let took = Duration::from_millis(180);
-        assert_eq!(strip(&coverage(&report, took)), "1 file read, 180 ms");
+        assert_eq!(
+            strip(&coverage(&report, took, None)),
+            "1 file read, 180 ms (finding files 20 ms, checking 90 ms)"
+        );
+        assert_eq!(
+            strip(&coverage(&report, took, Some(Duration::from_millis(60)))),
+            "1 file read, 180 ms (finding files 20 ms, checking 90 ms, judge 60 ms)",
+            "the judge's time where one was asked"
+        );
         report.read.push("/h/b.md".into());
         report.findings = vec![
             whole("/h/shut.md", &UNOPENED),
@@ -262,8 +280,8 @@ mod tests {
             caution(),
         ];
         assert_eq!(
-            strip(&coverage(&report, took)),
-            "2 files read, 3 not readable, 180 ms",
+            strip(&coverage(&report, took, None)),
+            "2 files read, 3 not readable, 180 ms (finding files 20 ms, checking 90 ms)",
             "each file once, and only those not read through"
         );
     }

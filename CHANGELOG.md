@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- `envai scan` says how long finding the files, checking them and the judge
+  each took.
+
+### Fixes
+
+- A judge is tested again when the canary changes; the results of other
+  versions are dropped from `judges.json`.
+- A rule stops matching a file once it has the lines it tells of.
+- A test covers a trust entry whose key is damaged.
+
 ## 0.27.0
 
 ### Features

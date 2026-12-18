@@ -209,8 +209,8 @@ fn scan_lists_what_it_found_and_fails_while_a_danger_is_left() {
     assert!(said.contains("1 danger found"), "{said}");
     let read = said.lines().find(|line| line.contains(" files read, "));
     assert!(
-        read.is_some_and(|line| line.ends_with(" ms") || line.ends_with(" s")),
-        "how much was read, and how long it took: {said}"
+        read.is_some_and(|line| line.contains("(finding files ") && line.contains(", checking ")),
+        "how much was read, and how long each stage took: {said}"
     );
     assert!(!cli.claude_ran());
     cli.write("work/app/CLAUDE.md", CLEAN);

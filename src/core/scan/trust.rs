@@ -193,6 +193,30 @@ mod tests {
     }
 
     #[test]
+    fn a_key_whose_hex_is_damaged_is_left_out_of_the_list_and_trusts_nothing() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = tempfile::tempdir().unwrap();
+        let odd = Path::new(std::ffi::OsStr::from_bytes(b"/p/\xff.md"));
+        let kept = BTreeMap::from([
+            ("/p/a.md".to_owned(), "aa".to_owned()),
+            (path_key(odd).into_owned(), "bb".to_owned()),
+            ("\0zz".to_owned(), "cc".to_owned()),
+            ("\x00414".to_owned(), "dd".to_owned()),
+        ]);
+        store::save(dir.path(), FILE, &kept).unwrap();
+        let listed: Vec<_> = Trusted::listed(dir.path())
+            .into_iter()
+            .map(|it| it.file)
+            .collect();
+        assert_eq!(listed, [odd.to_path_buf(), PathBuf::from("/p/a.md")]);
+        let trusted = Trusted::load(dir.path());
+        for (file, sha256) in [("/p/zz", "cc"), ("/p/A", "dd"), ("zz", "cc")] {
+            assert!(!trusted.trusts(Path::new(file), Some(sha256)), "{file}");
+        }
+        assert!(trusted.trusts(odd, Some("bb")));
+    }
+
+    #[test]
     fn a_store_that_cannot_be_read_trusts_nothing() {
         let dir = tempfile::tempdir().unwrap();
         let file = Path::new("/p/CLAUDE.md");

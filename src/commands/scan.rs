@@ -99,6 +99,7 @@ pub fn run(
     let started = Instant::now();
     let mut report = untrusted(app, agent, &profile, &app.cwd, &[]);
     let config_dir = &app.paths.config_dir;
+    let mut judging = None;
     if judge {
         let mut settings = Settings::load(config_dir);
         let tell = settings.judge == Choice::Auto;
@@ -106,7 +107,9 @@ pub fn run(
         if settings.judge == Choice::Off {
             settings.judge = Choice::Auto;
         }
+        let asked = Instant::now();
         report = judged(app, &settings, agent, &profile, report, Budget::ALL, tell);
+        judging = Some(asked.elapsed());
     }
     let kept = opinion::kept(&report.read, &Trusted::load(config_dir), config_dir);
     if !judge {
@@ -118,7 +121,7 @@ pub fn run(
         "{}",
         said::listing(&report, title, app.home(), kept.unjudged)
     );
-    println!("{}", said::coverage(&report, started.elapsed()));
+    println!("{}", said::coverage(&report, started.elapsed(), judging));
     match report.dangers().count() {
         0 => Ok(()),
         dangers => bail!(said::still(dangers)),

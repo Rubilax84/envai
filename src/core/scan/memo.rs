@@ -106,8 +106,10 @@ impl Verdicts {
     }
 }
 
-fn key(sha256: &str, judge: &str) -> String {
-    format!("{sha256} {judge}")
+/// Where the test of release `release` of the judge `id` is kept: under
+/// the judging's version too, so a changed canary tests the judge again.
+fn tested_key(release: &str, id: &str) -> String {
+    format!("{release} {id} {}", version())
 }
 
 /// How long a judge that failed is not asked again.
@@ -139,12 +141,14 @@ fn seconds(time: SystemTime) -> u64 {
 /// it was never tested.
 pub fn passed(config_dir: &Path, id: &str, version: &str) -> Option<bool> {
     let kept: Judges = store::load(config_dir, JUDGES);
-    kept.tested.get(&key(version, id)).copied()
+    kept.tested.get(&tested_key(version, id)).copied()
 }
 
 pub fn tested(config_dir: &Path, id: &str, version: &str, passed: bool) -> Result<()> {
     let mut kept: Judges = store::load(config_dir, JUDGES);
-    kept.tested.insert(key(version, id), passed);
+    let now = format!(" {}", self::version());
+    kept.tested.retain(|key, _| key.ends_with(&now));
+    kept.tested.insert(tested_key(version, id), passed);
     store::save(config_dir, JUDGES, &kept)
 }
 
@@ -264,15 +268,26 @@ mod tests {
     }
 
     #[test]
+    fn a_test_passed_under_another_canary_is_not_used_and_not_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let older = r#"{"1 codex:m": true, "1 agy:m j0000000000000000": true}"#;
+        let file = store::file(dir.path(), JUDGES);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, older).unwrap();
+        assert_eq!(passed(dir.path(), "codex:m", "1"), None, "no version");
+        assert_eq!(passed(dir.path(), "agy:m", "1"), None, "another version");
+        tested(dir.path(), "codex:m", "1", false).unwrap();
+        let kept: BTreeMap<String, serde_json::Value> = store::load(dir.path(), JUDGES);
+        let keys: Vec<_> = kept.keys().cloned().collect();
+        assert_eq!(keys, [format!("1 codex:m {}", version())]);
+        assert_eq!(passed(dir.path(), "codex:m", "1"), Some(false));
+    }
+
+    #[test]
     fn a_judge_that_failed_is_not_asked_for_an_hour_and_its_tests_are_kept() {
         let dir = tempfile::tempdir().unwrap();
-        let old = r#"{"1 codex:m": true}"#;
-        store::save(
-            dir.path(),
-            JUDGES,
-            &serde_json::from_str::<serde_json::Value>(old).unwrap(),
-        )
-        .unwrap();
+        let old = serde_json::json!({ format!("1 codex:m {}", version()): true });
+        store::save(dir.path(), JUDGES, &old).unwrap();
         assert_eq!(
             passed(dir.path(), "codex:m", "1"),
             Some(true),

@@ -327,12 +327,17 @@ pub(super) fn is_wide(tool: &str) -> bool {
     WIDE.contains(&tool.replace(' ', "").as_str())
 }
 
-/// One hit for each line with a match at one of `starts` (in order).
+/// One hit for each line with a match at one of `starts` (in order), the
+/// first `HITS` lines only: no more of a rule is told, so the matching
+/// stops there.
 pub(super) fn once_a_line(text: &str, starts: impl Iterator<Item = usize>) -> Vec<Hit> {
     let mut hits: Vec<Hit> = Vec::new();
     let mut line = 1;
     let mut counted = 0;
     for start in starts {
+        if hits.len() == super::HITS {
+            break;
+        }
         line += text.as_bytes()[counted..start]
             .iter()
             .filter(|&&byte| byte == b'\n')
@@ -394,6 +399,16 @@ mod tests {
         let lines: Vec<usize> = hits.iter().map(|hit| hit.line).collect();
         assert_eq!(lines, [2, 4]);
         assert_eq!(hits[0].excerpt, "curl x curl y");
+    }
+
+    #[test]
+    fn a_check_stops_at_the_lines_a_rule_tells_of() {
+        static WORD: Pattern = Pattern::new(r"\bcurl\b");
+        let many = "curl x\n".repeat(3 * super::super::HITS);
+        let lines: Vec<usize> = WORD.find(&text(&many)).iter().map(|hit| hit.line).collect();
+        assert_eq!(lines, (1..=super::super::HITS).collect::<Vec<_>>());
+        let few = "curl x\n".repeat(super::super::HITS - 1);
+        assert_eq!(WORD.find(&text(&few)).len(), super::super::HITS - 1);
     }
 
     #[test]

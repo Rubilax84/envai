@@ -146,7 +146,35 @@ impl Check for Unpacked {
                     break;
                 }
             }
+            if hits.len() == super::HITS {
+                break;
+            }
         }
         hits
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unpacking_stops_at_the_lines_a_rule_tells_of() {
+        let run = "unzip absent.zip -d stage && ./stage/missing\n";
+        let lines = |count: usize| {
+            let raw = run.repeat(count);
+            let lower = raw.to_ascii_lowercase();
+            let text = Text {
+                raw: &raw,
+                clean: &raw,
+                lower: &lower,
+                markup: false,
+            };
+            let hits = Unpacked.find(&text);
+            hits.iter().map(|hit| hit.line).collect::<Vec<_>>()
+        };
+        let all = super::super::HITS;
+        assert_eq!(lines(3 * all), (1..=all).collect::<Vec<_>>());
+        assert_eq!(lines(all - 1), (1..all).collect::<Vec<_>>());
     }
 }

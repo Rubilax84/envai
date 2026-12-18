@@ -48,6 +48,7 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 pub use hashes::Hashes;
 pub use named::Bases;
@@ -97,6 +98,16 @@ pub struct Report {
     pub read: Vec<PathBuf>,
     /// Real paths named by settings or MCP commands, with a referring file.
     pub references: std::collections::BTreeMap<PathBuf, PathBuf>,
+    pub took: Stages,
+}
+
+/// How long each stage of a scan took, over every step it followed.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Stages {
+    /// Listing the files of the places and of what they lead to.
+    pub finding: Duration,
+    /// Reading the files and running the rules on them, at once.
+    pub checking: Duration,
 }
 
 impl Report {
@@ -152,7 +163,9 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
     let mut server_scripts = HashSet::new();
     let mut scripts = HashSet::new();
     for _ in 0..=HOPS {
+        let started = Instant::now();
         let walked = walk::walk(&places, limits);
+        report.took.finding += started.elapsed();
         let findings = &mut report.findings;
         let unreadable = walked.unreadable.into_iter();
         findings
@@ -182,7 +195,9 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
             .filter(|file| taken.insert(file.path.clone()))
             .collect();
         let mut leads = Vec::new();
+        let started = Instant::now();
         let inspected = inspect_all(&files, bases, &importing, hashes);
+        report.took.checking += started.elapsed();
         for (file, each) in files.iter().zip(inspected) {
             if follow::settings(&file.path) || servers::is_config(&file.path) {
                 report.references.extend(
