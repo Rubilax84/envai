@@ -109,6 +109,29 @@ pub fn hue_at(index: usize, depth: Depth) -> Color {
     depth.paint(HUES[index % HUES.len()])
 }
 
+/// How much of a colour is left under a dialog; the rest is the shade.
+const SHADED_KEEPS: u16 = 25;
+/// What the screen behind a dialog sinks into: darker than the ground, so the
+/// dialog, drawn on the ground, stands lighter than all around it.
+const SHADE: Rgb = (0x0d, 0x0f, 0x11);
+
+/// A colour pushed most of the way into the shade, in the same depth it was
+/// painted in. `None` for one the terminal chooses (the first sixteen, or
+/// `NO_COLOR`): only the terminal can dim that.
+pub fn shaded(colour: Color) -> Option<Color> {
+    let (r, g, b) = SHADE;
+    let mix = |v: u8, shade: u8| {
+        let mixed = (u16::from(v) * SHADED_KEEPS + u16::from(shade) * (100 - SHADED_KEEPS)) / 100;
+        mixed as u8
+    };
+    let towards = |(cr, cg, cb): Rgb| (mix(cr, r), mix(cg, g), mix(cb, b));
+    match colour {
+        Color::Rgb(cr, cg, cb) => Some(Depth::True.paint(towards((cr, cg, cb)))),
+        Color::Indexed(n) if n >= 16 => Some(Depth::Indexed.paint(towards(rgb_of(n)))),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 pub fn hues() -> usize {
     HUES.len()
@@ -193,6 +216,56 @@ mod tests {
             Color::Indexed(n) => rgb_of(n),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn a_shaded_colour_keeps_its_depth_and_sinks_below_the_ground() {
+        let ground = Role::Ground.rgb();
+        for depth in [Depth::True, Depth::Indexed] {
+            for role in TEXT_ROLES {
+                let colour = role_at(role, depth);
+                let faded = shaded(colour).unwrap();
+                assert_eq!(
+                    matches!(faded, Color::Rgb(..)),
+                    depth == Depth::True,
+                    "{role:?}"
+                );
+                assert!(
+                    contrast(shown(faded), ground) < contrast(shown(colour), ground),
+                    "{role:?} in {depth:?}"
+                );
+            }
+        }
+        assert_eq!(
+            shaded(Color::Rgb(0xc5, 0xc8, 0xcc)),
+            Some(Color::Rgb(0x3b, 0x3d, 0x3f))
+        );
+        // The ground itself goes darker, so the dialog is the lightest place.
+        assert_eq!(
+            shaded(role_at(Role::Ground, Depth::True)),
+            Some(Color::Rgb(0x10, 0x12, 0x15))
+        );
+        for depth in [Depth::True, Depth::Indexed] {
+            let ground = shown(role_at(Role::Ground, depth));
+            let sunk = shown(shaded(role_at(Role::Ground, depth)).unwrap());
+            assert!(
+                contrast(sunk, (0, 0, 0)) < contrast(ground, (0, 0, 0)),
+                "{depth:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_colour_the_terminal_chooses_is_not_shaded() {
+        for colour in [
+            Color::Reset,
+            Color::Red,
+            Color::Indexed(0),
+            Color::Indexed(15),
+        ] {
+            assert_eq!(shaded(colour), None, "{colour:?}");
+        }
+        assert!(shaded(Color::Indexed(16)).is_some());
     }
 
     #[test]

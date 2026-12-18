@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- In the dashboard the screen behind a dialog, a list or a question is shaded,
+  so what stands over it is what one reads.
+
 ## 0.28.0
 
 ### Features

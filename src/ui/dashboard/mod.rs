@@ -28,6 +28,7 @@ mod section;
 mod seen;
 mod session_rows;
 mod sessions_view;
+mod shade;
 mod talks;
 mod usage;
 mod view;

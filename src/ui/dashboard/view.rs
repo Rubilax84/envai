@@ -45,7 +45,16 @@ impl Screen<'_> {
         self.draw_body(frame, body);
         frame.render_widget(message, said);
         frame.render_widget(Paragraph::new(keys), footer);
+        if self.has_dialog() {
+            // The message and the keys below speak of the dialog: they stay bright.
+            super::shade::behind(frame.buffer_mut(), header.union(body));
+        }
         self.draw_dialog(frame, body);
+    }
+
+    /// Anything but browsing stands over the screen.
+    fn has_dialog(&self) -> bool {
+        !matches!(self.mode, super::Mode::Browse)
     }
 
     /// The selected profile's own.

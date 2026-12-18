@@ -9,12 +9,14 @@ use envai::core::identity::{Identity, Login};
 use envai::core::profile::{Kind, Profile};
 use envai::core::registry::Record;
 use envai::core::watch::quarantine::{Manifest, Noted};
+use envai::ui::dashboard::colours::{Role, role};
 use envai::ui::dashboard::{
     Action, Ask, Dashboard, Due, FirstRun, Here, Item, Mode, Quarantine, Shelf, Watching,
 };
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::KeyCode::{Char, Down, Esc, Up};
+use ratatui::style::Modifier;
 
 const HOME: &str = "/Users/x";
 /// Where `ENVAI_SCREEN_DIR` says the renders are kept for a person to read.
@@ -601,4 +603,47 @@ fn left_in_place_is_separate_and_has_no_actions() {
         view.contains("~/quiet.md") && view.contains("~/.claude/skills/demo"),
         "{view}"
     );
+}
+
+#[test]
+fn the_screen_behind_an_open_dialog_is_shaded_and_comes_back_when_it_closes() {
+    // The header's first letters stand outside the dialog.
+    let corner = |board: &Dashboard| {
+        let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
+        terminal.draw(|frame| board.draw(frame)).unwrap();
+        let cell = terminal.backend().buffer()[(1, 1)].clone();
+        (cell.symbol().to_string(), cell.fg, cell.bg, cell.modifier)
+    };
+    let mut board = board(Watching::On, two());
+    let browsing = corner(&board);
+    assert_eq!(board.press(Char('!')), None);
+    let shaded = corner(&board);
+    assert_eq!(
+        shaded.0, browsing.0,
+        "the screen behind still reads the same"
+    );
+    assert_ne!(
+        (shaded.1, shaded.2, shaded.3),
+        (browsing.1, browsing.2, browsing.3),
+        "something of the cell is fainter"
+    );
+    // The keys at the foot are the dialog's own: they keep their colours.
+    let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
+    terminal.draw(|frame| board.draw(frame)).unwrap();
+    let buffer = terminal.backend().buffer();
+    let own = [role(Role::Bright), role(Role::Label)];
+    let foot: Vec<_> = (0..120)
+        .map(|x| &buffer[(x, 39)])
+        .filter(|cell| !cell.symbol().trim().is_empty())
+        .collect();
+    assert!(
+        foot.iter().any(|cell| cell.symbol() == "r"),
+        "the keys are there"
+    );
+    for cell in foot {
+        assert!(own.contains(&cell.fg), "{:?} {:?}", cell.symbol(), cell.fg);
+        assert!(!cell.modifier.contains(Modifier::DIM));
+    }
+    assert_eq!(board.press(Esc), None);
+    assert_eq!(corner(&board), browsing);
 }
