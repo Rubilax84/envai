@@ -17,6 +17,12 @@
 - Under a dialog the empty line kept for a message is shaded too, so the bright
   foot is the line of keys alone.
 
+- A click on a notice of the watch opens `envai watch` through a `.command`
+  file, so macOS no longer asks to let `terminal-notifier` control Terminal.
+
+- Where macOS refuses `terminal-notifier` notices, the watch's log says why,
+  and `envai watch` shows how to allow it.
+
 ## 0.29.0
 
 ### Features

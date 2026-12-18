@@ -3,11 +3,13 @@
 //! where no agent reads it.
 
 pub mod binary;
+pub mod click;
 pub mod lock;
 pub mod log;
 pub mod notifier;
 pub mod notify;
 pub mod quarantine;
+pub mod refused;
 pub mod reveal;
 pub mod service;
 pub mod state;

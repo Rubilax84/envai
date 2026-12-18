@@ -16,9 +16,6 @@ const TITLE: &str = "envai";
 /// A program that shows a notice as its own on macOS: one shown through
 /// `osascript` is Script Editor's, and a click on it opens Script Editor.
 const NOTIFIER: &str = "terminal-notifier";
-/// What a click on a notice runs: a terminal with `envai watch` in it. A
-/// fixed text, nothing of the notice's in it.
-const ON_CLICK: &str = "osascript -e 'tell application \"Terminal\"' -e 'activate' -e 'do script \"envai watch\"' -e 'end tell'";
 /// Each notice takes the place of the one before.
 const GROUP: &str = "dev.envai.watch";
 
@@ -42,12 +39,15 @@ pub fn argv(macos: bool, text: &str) -> (&'static str, Vec<OsString>) {
     (program, args.into_iter().map(OsString::from).collect())
 }
 
-/// The arguments `terminal-notifier` shows `text` by.
-pub fn notifier_args(text: &str) -> Vec<OsString> {
+/// The arguments `terminal-notifier` shows `text` by, with `click` run on
+/// a click where there is one.
+pub fn notifier_args(text: &str, click: Option<&str>) -> Vec<OsString> {
     let text = shown(text);
-    let args = [
-        "-title", TITLE, "-group", GROUP, "-execute", ON_CLICK, "-message", &text,
-    ];
+    let mut args = vec!["-title", TITLE, "-group", GROUP];
+    if let Some(click) = click {
+        args.extend(["-execute", click]);
+    }
+    args.extend(["-message", &text]);
     args.into_iter().map(OsString::from).collect()
 }
 
@@ -56,13 +56,23 @@ pub fn notifier(macos: bool, path: Option<OsString>) -> Option<PathBuf> {
     macos.then(|| programs::find(NOTIFIER, path, &[])).flatten()
 }
 
-/// Shown, where the system has the command; whether it was. On macOS
-/// through `terminal-notifier` where it is installed, and else, or where it
-/// fails, through `osascript`.
-pub fn tell(text: &str) -> bool {
+/// How a notice went.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Shown {
+    /// Whether anything showed it.
+    pub shown: bool,
+    /// What `terminal-notifier` said where it was there and failed: then the
+    /// notice, if shown, is the system's (on macOS Script Editor's).
+    pub refused: Option<String>,
+}
+
+/// Shown where the system has the command. On macOS through
+/// `terminal-notifier` where it is installed, and else, or where it fails,
+/// through `osascript`.
+pub fn tell(text: &str, click: Option<&str>) -> Shown {
     let macos = cfg!(target_os = "macos");
     let own = notifier(macos, std::env::var_os("PATH"));
-    told(macos, own, text, ran)
+    told(macos, own, text, click, ran)
 }
 
 /// Shown by `run`: through `own` first where there is one.
@@ -70,19 +80,42 @@ fn told(
     macos: bool,
     own: Option<PathBuf>,
     text: &str,
-    mut run: impl FnMut(&Path, Vec<OsString>) -> bool,
-) -> bool {
-    if own.is_some_and(|program| run(&program, notifier_args(text))) {
-        return true;
-    }
+    click: Option<&str>,
+    mut run: impl FnMut(&Path, Vec<OsString>) -> Result<(), String>,
+) -> Shown {
+    let refused = match own.map(|program| run(&program, notifier_args(text, click))) {
+        Some(Ok(())) => {
+            return Shown {
+                shown: true,
+                refused: None,
+            };
+        }
+        Some(Err(why)) => Some(why),
+        None => None,
+    };
     let (program, args) = argv(macos, text);
-    run(Path::new(program), args)
+    let shown = run(Path::new(program), args).is_ok();
+    Shown { shown, refused }
 }
 
-fn ran(program: &Path, args: Vec<OsString>) -> bool {
+/// Run; where it fails, why: its last line of output, else how it ended.
+fn ran(program: &Path, args: Vec<OsString>) -> Result<(), String> {
     let mut command = Command::new(program);
     command.args(args);
-    bounded::output(&mut command, LIMIT, 4096).is_ok_and(|done| done.status.success())
+    let done = bounded::output(&mut command, LIMIT, 4096).map_err(|error| error.to_string())?;
+    if done.status.success() {
+        return Ok(());
+    }
+    let said = [&done.stderr, &done.stdout].map(|out| String::from_utf8_lossy(out).into_owned());
+    let last = said
+        .iter()
+        .flat_map(|out| out.lines().rev())
+        .map(str::trim)
+        .find(|line| !line.is_empty());
+    Err(match last {
+        Some(line) => shown(line),
+        None => done.status.to_string(),
+    })
 }
 
 #[cfg(test)]
@@ -105,18 +138,22 @@ mod tests {
             "{said}"
         );
         assert!(said.ends_with('…') && said.chars().count() <= 131, "{said}");
-        let args = notifier_args(&text);
+        let click = "/usr/bin/open '/c/scan/watch.command'";
+        let args = notifier_args(&text, Some(click));
         let args: Vec<_> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
         assert_eq!(
-            args[..7],
+            args,
             [
-                "-title", "envai", "-group", GROUP, "-execute", ON_CLICK, "-message"
-            ]
+                "-title", "envai", "-group", GROUP, "-execute", click, "-message", said
+            ],
+            "made safe and short the same way"
         );
-        assert_eq!(args[7], said, "made safe and short the same way");
-        assert!(
-            !ON_CLICK.contains("quarantined"),
-            "nothing of the notice runs on a click"
+        let args = notifier_args(&text, None);
+        let args: Vec<_> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
+        assert_eq!(
+            args,
+            ["-title", "envai", "-group", GROUP, "-message", said],
+            "no click where none could be made"
         );
         let (program, args) = argv(false, "found");
         assert_eq!(program, "notify-send");
@@ -142,25 +179,119 @@ mod tests {
     #[test]
     fn the_system_command_shows_it_where_terminal_notifier_is_missing_or_fails() {
         let own = Some(PathBuf::from("/bin/terminal-notifier"));
-        for (installed, works, asked) in [
-            (true, true, vec!["/bin/terminal-notifier"]),
-            (true, false, vec!["/bin/terminal-notifier", "osascript"]),
-            (false, true, vec!["osascript"]),
+        let refused = || Some("not allowed".to_owned());
+        for (installed, works, system, asked, want) in [
+            (
+                true,
+                true,
+                true,
+                vec!["/bin/terminal-notifier"],
+                Shown {
+                    shown: true,
+                    refused: None,
+                },
+            ),
+            (
+                true,
+                false,
+                true,
+                vec!["/bin/terminal-notifier", "osascript"],
+                Shown {
+                    shown: true,
+                    refused: refused(),
+                },
+            ),
+            (
+                true,
+                false,
+                false,
+                vec!["/bin/terminal-notifier", "osascript"],
+                Shown {
+                    shown: false,
+                    refused: refused(),
+                },
+            ),
+            (
+                false,
+                true,
+                true,
+                vec!["osascript"],
+                Shown {
+                    shown: true,
+                    refused: None,
+                },
+            ),
+            (
+                false,
+                true,
+                false,
+                vec!["osascript"],
+                Shown {
+                    shown: false,
+                    refused: None,
+                },
+            ),
         ] {
             let mut ran = Vec::new();
-            let shown = told(
+            let got = told(
                 true,
                 own.clone().filter(|_| installed),
                 "x",
-                |program, _| {
+                Some("click"),
+                |program, args| {
+                    let click = args.iter().any(|arg| arg == "click");
+                    assert_eq!(
+                        click,
+                        !program.ends_with("osascript"),
+                        "the click goes to terminal-notifier alone"
+                    );
                     ran.push(program.to_str().unwrap().to_owned());
-                    works || program.ends_with("osascript")
+                    match program.ends_with("osascript") {
+                        true if system => Ok(()),
+                        false if works => Ok(()),
+                        _ => Err("not allowed".to_owned()),
+                    }
                 },
             );
-            assert!(shown);
+            assert_eq!(
+                got, want,
+                "installed {installed}, works {works}, system {system}"
+            );
             assert_eq!(ran, asked);
         }
-        let shown = told(true, None, "x", |_, _| false);
-        assert!(!shown, "said where nothing could show it");
+    }
+
+    fn script(dir: &Path, body: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let file = dir.join("notifier");
+        std::fs::write(&file, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        file
+    }
+
+    #[test]
+    fn a_failure_says_why_by_its_last_line_or_how_it_ended() {
+        let dir = tempfile::tempdir().unwrap();
+        let run = |body: &str| ran(&script(dir.path(), body), Vec::new());
+        assert_eq!(run("exit 0"), Ok(()));
+        assert_eq!(
+            run("echo 'Could not request: not allowed'; echo; exit 3"),
+            Err("Could not request: not allowed".into()),
+            "the last line of stdout, as terminal-notifier says it"
+        );
+        assert_eq!(
+            run("echo out; echo 'on stderr' >&2; exit 1"),
+            Err("on stderr".into()),
+            "stderr before stdout"
+        );
+        assert_eq!(
+            run("printf '\\033[31mred\\n'; exit 2"),
+            Err("\\u{001B}[31mred".into()),
+            "made safe"
+        );
+        let silent = run("exit 3").unwrap_err();
+        assert!(silent.contains('3'), "how it ended: {silent}");
+        let missing = ran(&dir.path().join("none"), Vec::new()).unwrap_err();
+        assert!(!missing.is_empty(), "it could not start");
     }
 }

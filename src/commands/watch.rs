@@ -14,7 +14,7 @@ use crate::core::scan::choose::{self, Ground};
 use crate::core::scan::settings::{Choice, Settings};
 use crate::core::watch::state::State;
 use crate::core::watch::sweep::{self, Survey, Watched};
-use crate::core::watch::{lock, log, notify, quarantine, told};
+use crate::core::watch::{click, lock, log, notify, quarantine, refused, told};
 use crate::ui::watch as said;
 
 mod setup;
@@ -106,14 +106,30 @@ fn watch_once(app: &App) -> Result<()> {
     let mut line = said::logged(&survey, &done, app.home(), started.elapsed());
     let (before, now) = (told::before(config_dir), told::of(&survey, &done));
     let new = |unit: &std::path::Path| told::is_new(&before, &now, unit);
-    if let Some(notice) = said::notice(&survey, &done, app.home(), new)
-        && !notify::tell(&notice)
-    {
-        line.push_str("; no notice could be shown");
+    let shown = said::notice(&survey, &done, app.home(), new).map(|notice| {
+        let click = on_click(config_dir);
+        notify::tell(&notice, click.as_deref())
+    });
+    if let Some(how) = shown.as_ref().and_then(said::how_shown) {
+        line.push_str(&format!("; {how}"));
     }
     log::append(config_dir, SystemTime::now(), &line)?;
+    if let Some(shown) = &shown {
+        refused::keep(config_dir, shown.refused.as_deref())?;
+    }
     told::keep(config_dir, &now)?;
     sweep::remember(config_dir, &survey, &done)
+}
+
+/// What a click on a notice runs, on macOS: this envai's watch in Terminal.
+/// None where the file for it could not be written; the notice is still
+/// shown.
+fn on_click(config_dir: &std::path::Path) -> Option<String> {
+    let macos = cfg!(target_os = "macos");
+    let envai = std::env::current_exe().ok()?;
+    macos
+        .then(|| click::prepared(config_dir, &envai).ok())
+        .flatten()
 }
 
 fn on(app: &App) -> Result<()> {
@@ -155,6 +171,9 @@ fn status(app: &App) -> Result<()> {
             app.home()
         )
     );
+    if let Some(why) = refused::last(config_dir) {
+        println!("{}", said::refused(&why));
+    }
     Ok(())
 }
 

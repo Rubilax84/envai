@@ -11,6 +11,7 @@ use crate::core::fsutil::tilde;
 use crate::core::scan::escaped;
 use crate::core::watch::binary::Started;
 use crate::core::watch::notifier::Got;
+use crate::core::watch::notify::Shown;
 use crate::core::watch::quarantine::{Manifest, Noted};
 use crate::core::watch::sweep::{Done, Survey};
 
@@ -336,6 +337,33 @@ pub fn logged(survey: &Survey, done: &Done, home: &Path, took: Duration) -> Stri
     line
 }
 
+/// What the log says of how a run's notice went; nothing where
+/// `terminal-notifier`, or the system's command where it is not there,
+/// showed it.
+pub fn how_shown(shown: &Shown) -> Option<String> {
+    let refused = shown.refused.as_deref().map(escaped);
+    match (shown.shown, refused) {
+        (true, None) => None,
+        (true, Some(why)) => Some(format!(
+            "the notice went through Script Editor, as terminal-notifier failed: {why}"
+        )),
+        (false, None) => Some("no notice could be shown".into()),
+        (false, Some(why)) => Some(format!(
+            "no notice could be shown; terminal-notifier failed: {why}"
+        )),
+    }
+}
+
+/// `envai watch`, while `terminal-notifier` refuses notices.
+pub fn refused(why: &str) -> String {
+    bad(format!(
+        "  ! notices go through Script Editor, and a click opens it: terminal-notifier said \"{}\". \
+         Run `open -W -n \"$(brew --prefix terminal-notifier)/terminal-notifier.app\" --args -message envai` once \
+         and allow it, or allow terminal-notifier in System Settings → Notifications",
+        escaped(why)
+    ))
+}
+
 pub const BUSY: &str = "another run was going: this one left";
 
 #[cfg(test)]
@@ -546,6 +574,45 @@ mod tests {
         let line = logged(&survey, &Done::default(), home, took);
         assert!(
             line.ends_with("; checked by rules only: 5 files the judge did not see"),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn the_log_says_how_a_notice_went_only_where_it_went_wrong() {
+        let shown = |shown, refused: Option<&str>| {
+            how_shown(&Shown {
+                shown,
+                refused: refused.map(str::to_owned),
+            })
+        };
+        assert_eq!(shown(true, None), None, "its own, or the system's on Linux");
+        assert_eq!(
+            shown(true, Some("not allowed")).as_deref(),
+            Some("the notice went through Script Editor, as terminal-notifier failed: not allowed")
+        );
+        assert_eq!(
+            shown(false, None).as_deref(),
+            Some("no notice could be shown")
+        );
+        assert_eq!(
+            shown(false, Some("not allowed")).as_deref(),
+            Some("no notice could be shown; terminal-notifier failed: not allowed")
+        );
+        let hidden = shown(true, Some("a\u{202E}b")).unwrap();
+        assert!(hidden.ends_with("a\\u{202E}b"), "{hidden}");
+    }
+
+    #[test]
+    fn envai_watch_says_where_to_allow_terminal_notifier() {
+        let line = refused("not\u{202E} allowed");
+        assert!(
+            line.contains("terminal-notifier said \"not\\u{202E} allowed\""),
+            "{line}"
+        );
+        assert!(line.contains("System Settings → Notifications"), "{line}");
+        assert!(
+            line.contains("terminal-notifier.app\" --args -message envai` once"),
             "{line}"
         );
     }

@@ -15,6 +15,8 @@ pub const PRIVATE_FILE: u32 = 0o600;
 pub const READABLE_FILE: u32 = 0o644;
 /// A program anyone on the machine may run, as a package manager leaves one.
 pub const PROGRAM_FILE: u32 = 0o755;
+/// A program only its owner may read and run.
+pub const OWN_PROGRAM_FILE: u32 = 0o700;
 
 /// A directory only its owner can enter: it holds sessions and credentials.
 /// One made earlier with a wider mode is narrowed; a symlink is left as it
@@ -85,6 +87,11 @@ pub fn write_readable(path: &Path, bytes: &[u8]) -> Result<()> {
 /// The same for a program anyone may run: its mode is 0755.
 pub fn write_program(path: &Path, bytes: &[u8]) -> Result<()> {
     write_with_mode(path, bytes, PROGRAM_FILE)
+}
+
+/// The same for a program only its owner may read and run: its mode is 0700.
+pub fn write_own_program(path: &Path, bytes: &[u8]) -> Result<()> {
+    write_with_mode(path, bytes, OWN_PROGRAM_FILE)
 }
 
 /// A file a person keeps and may edit by hand (an agent's or an editor's

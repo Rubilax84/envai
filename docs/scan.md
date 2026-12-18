@@ -431,10 +431,31 @@ watch on (`envai watch on`, the dashboard, `envai init` at a terminal) gets it
 installed the same way. A script or an agent running `envai init` installs
 nothing. With it the notice is shown as
 its own, each takes the place of the one before, and a click opens Terminal
-with `envai watch` in it. The click runs a fixed command with nothing of the
-notice in it. Without it, or where it fails, the notice goes through
+with `envai watch` in it. Each run that shows a notice writes
+`~/.config/envai/scan/watch.command` anew (mode 0700: the envai that ran,
+then `watch`, then a shell left open), and a click opens that file with
+`/usr/bin/open`: nothing of the notice is in either. Opening a file asks
+macOS for nothing; driving Terminal by AppleScript would ask to let
+`terminal-notifier` control Terminal, a grant any program running it could
+then use. Where the file cannot be written, the notice is shown without a
+click. Without it, or where it fails, the notice goes through
 `osascript`: the system shows that as Script Editor's, and a click on it
-opens Script Editor.
+opens Script Editor. Where `terminal-notifier` is there and fails (macOS may
+not allow it notices: `Notifications are not allowed for this
+application`), the run's log line says so with what it said, and `envai
+watch` shows it in one line with how to allow it until a notice goes through it again; what it said is kept
+in `~/.config/envai/scan/watch-notifier.json`. macOS asks whether to allow a
+program's notices only when it is opened as an app: run straight from the
+command line, as the watch and a terminal run it, Homebrew's
+`terminal-notifier` (signed ad hoc) is refused with that line even before
+it was ever asked (`terminal-notifier -diagnose` says `authorization: not
+requested yet`). Opening it once through Launch Services asks:
+
+```
+open -W -n "$(brew --prefix terminal-notifier)/terminal-notifier.app" --args -message envai
+```
+
+After that it shows the watch's notices from the command line too.
 
 **Putting back.** `envai watch restore <id>` shows what was found and asks.
 Only files whose bytes match the hashes noted when they were moved are
@@ -518,7 +539,7 @@ How the scan meets the
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), trust, store |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, memo (verdicts under the judging's version) |
-| The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, reveal |
+| The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Commands | `src/commands/` | `scan.rs` (`scan/views.rs`: `--trusted`, `--judge-preview`), `watch.rs`, and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 | Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
