@@ -1,8 +1,8 @@
 class Envai < Formula
   desc "Which Claude, Codex or Antigravity works in which folder: every login kept apart"
   homepage "https://github.com/Rubilax84/envai"
-  url "https://gitlab.com/dryaglin.andrei/envai/-/releases/v0.28.0/downloads/envai-macos"
-  sha256 "f624cb7f3e9c676cc0500fb853e994ee0afcb779c002e87a993694a652a69033"
+  url "https://gitlab.com/dryaglin.andrei/envai/-/releases/v0.29.0/downloads/envai-macos"
+  sha256 "bae25b5b987e81a34c92d73f75092f4e54b806a06a18ca17022be149f9904bf1"
   license "MIT"
 
   depends_on :macos
