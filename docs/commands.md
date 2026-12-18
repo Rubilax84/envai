@@ -540,25 +540,42 @@ masker and is cut at 12 KB (`--max-bytes`), with a line saying so.
 
 ### Claude limits
 
-`envai ls`, `envai status` and the dashboard say, for each Claude profile,
-how much of the account's five-hour and weekly windows it used and when each
-resets:
+`envai ls`, `envai status`, `envai limits` and the dashboard say, for each
+Claude profile, how much of the account's five-hour and weekly windows is
+used and when each resets:
 
 ```text
-5 h 2.5M tokens, resets in 3 h 7 min · week reached, resets in 13 h 55 min (tokens counted from its transcripts)
+5 h 35%, resets in 2 h 25 min · week 50%, resets in 5 d 18 h (as Anthropic counts it)
 ```
 
-The source is the profile's own transcripts, because it is the one local and
-reliable one. Claude Code's `/usage` asks an undocumented endpoint with the
-login's OAuth token, and envai never reads a token. When Claude answers with
-a limit it writes into the transcript which window was met and when it
-resets: that is the account's own word, and while it holds the window reads
-`reached`. Otherwise the numbers are an estimate. The five hours are the
-block that began with the first message after the last block ended. The week
-is the last seven days, and its reset is known only once Claude named it.
-Tokens are input, output and cache writes of each message, counted once,
-and cache reads are left out. Claude does not publish what a plan holds, so
-there are no percentages.
+The shares are the account's own, the ones Claude Code's `/usage` and its
+status line show. envai asks the same endpoint, `api.anthropic.com/api/oauth/usage`,
+with the profile's login: the token is read where Claude Code keeps it
+(`.credentials.json` in the profile, else the macOS Keychain), held in memory
+for that one request, sent nowhere else, over https with no redirect, and
+never written, printed or renewed. A token that expires within a minute is
+not used, so envai never races Claude Code to renew a login. The answer is
+reused for a minute and waited for at most five seconds.
+
+Where the server cannot tell (no login, an expired token, no network, a
+refusal or an answer of another shape), the windows are estimated from the
+profile's transcripts, and said to be:
+
+```text
+estimate · 5 h 2.5M tokens, resets in 3 h 7 min · week reached, resets in 13 h 55 min (tokens counted from its transcripts)
+```
+
+When Claude answers with a limit it writes into the transcript which window
+was met and when it resets: that is the account's own word, and while it
+holds the window reads `reached`. Otherwise the numbers are an estimate.
+After a reset Claude named, the next five hours begin with the first message
+from it; with none named, they are the block that began with the first
+message after the last block ended. The week is the last seven days, and its
+reset is known only once Claude named it. Tokens are input, output and cache
+writes of each message, counted once, and cache reads are left out. A share
+is given only where the account was refused before: it is the tokens of now
+against those it held then, and Anthropic does not weigh every token alike,
+so it can be far from the account's own.
 
 What was read is kept owner-only in envai's cache (`limits/`): the paths of
 transcripts, how far each was read, tokens per minute and the limits

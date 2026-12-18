@@ -63,6 +63,7 @@ fn window(used: u64, cap: u64, resets_in: Option<u64>) -> Window {
         cap: Some(cap),
         resets: resets_in.map(|secs| (NOW + secs) as i64),
         reached: false,
+        reported: None,
     }
 }
 

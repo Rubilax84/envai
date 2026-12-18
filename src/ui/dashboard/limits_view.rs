@@ -27,6 +27,8 @@ const FILLED: &str = "━";
 const EMPTY: &str = "─";
 /// What a share of a window is a share of; said where one is.
 const ABOUT_SHARE: &str = "an estimate from the last time the account was refused";
+/// Said where Anthropic told both shares.
+const ABOUT_TOLD: &str = "Anthropic's own count, the share Claude's /usage shows";
 /// Said where no window was ever refused, so no share is known.
 const ABOUT_DASH: &str = "— no refusal seen yet, so the share is not known";
 const NO_DATA: &str = "no limit data for this agent";
@@ -36,6 +38,9 @@ const REACHED: &str = "reached";
 
 /// The sentence under the gauges, where one is needed.
 pub(super) fn about(limits: &Limits) -> Option<&'static str> {
+    if limits.is_reported() {
+        return Some(ABOUT_TOLD);
+    }
     let shares = [limits.five_hours.percent(), limits.week.percent()];
     let measured = |window: &Window| window.percent().is_some() && !window.reached;
     if shares.iter().all(Option::is_none) {
@@ -144,6 +149,9 @@ fn window_row(
 /// `1.2M tokens · resets in 2 h`; where that does not fit, whole parts go
 /// and no word is cut: `1.2M · 2 h`, then `2 h`, then nothing.
 fn rest(window: &Window, now: SystemTime, unknown: Unknown, room: usize) -> String {
+    if window.reported.is_some() {
+        return told(window, now, room);
+    }
     let resets = resets_in(window, now);
     if window.used == 0
         && matches!(unknown, Unknown::NoMessage)
@@ -180,6 +188,22 @@ fn rest(window: &Window, now: SystemTime, unknown: Unknown, room: usize) -> Stri
     )
 }
 
+/// A window Anthropic told: its share is the gauge's, so only the state
+/// and the reset are said, `reached · resets in 2 h`, cut as `rest` cuts.
+fn told(window: &Window, now: SystemTime, room: usize) -> String {
+    let ends = resets_in(window, now).unwrap_or_else(|| RESET_UNKNOWN.into());
+    let short_ends = ends.strip_prefix(RESETS_IN).unwrap_or(&ends).to_owned();
+    let state = |ends: &str| match window.reached {
+        true => format!("{REACHED} · {ends}"),
+        false => ends.to_owned(),
+    };
+    let last = match window.reached {
+        true => REACHED.to_owned(),
+        false => String::new(),
+    };
+    fitting([state(&ends), state(&short_ends), last], room)
+}
+
 const TOKENS: &str = " tokens";
 const RESETS_IN: &str = "resets in ";
 
@@ -209,6 +233,7 @@ mod tests {
             resets,
             cap,
             reached,
+            reported: None,
         }
     }
 
@@ -280,6 +305,36 @@ mod tests {
             week: Window::default(),
         };
         assert_eq!(about(&refused), None, "a refusal needs no explaining");
+    }
+
+    #[test]
+    fn a_told_window_says_its_reset_and_state_but_no_tokens() {
+        let soon = Some(NOW as i64 + 2 * 3600);
+        let told = |resets, reached| Window {
+            used: 4_400_000,
+            resets,
+            reached,
+            reported: Some(if reached { 100 } else { 35 }),
+            ..Window::default()
+        };
+        let text = |w: Window, room| rest(&w, now(), Unknown::NoMessage, room);
+        assert_eq!(text(told(soon, false), WIDE), "resets in 2\u{a0}h");
+        assert_eq!(text(told(soon, false), 4), "2\u{a0}h");
+        assert_eq!(text(told(soon, false), 2), "");
+        assert_eq!(text(told(soon, true), WIDE), "reached · resets in 2\u{a0}h");
+        assert_eq!(text(told(soon, true), 13), "reached · 2\u{a0}h");
+        assert_eq!(text(told(soon, true), 8), "reached");
+        assert_eq!(text(told(None, false), WIDE), RESET_UNKNOWN);
+        let both = Limits {
+            five_hours: told(soon, false),
+            week: told(None, true),
+        };
+        assert_eq!(about(&both), Some(ABOUT_TOLD));
+        let half = Limits {
+            week: window(60, None, Some(100), false),
+            ..both
+        };
+        assert_eq!(about(&half), Some(ABOUT_SHARE), "half told is an estimate");
     }
 
     #[test]

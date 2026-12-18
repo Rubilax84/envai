@@ -62,12 +62,21 @@ pub struct Window {
     /// give. None where it was never refused in what is kept.
     #[serde(default)]
     pub cap: Option<u64>,
+    /// The share of the window Anthropic says is used, whole percent: the
+    /// account's own count, which `used` and `cap` only estimate. None where
+    /// the numbers come from the transcripts.
+    #[serde(default)]
+    pub reported: Option<u8>,
 }
 
 impl Window {
-    /// How much of the cap is used, whole percent; 100 once refused. None
-    /// where nothing says what the window holds.
+    /// How much of the window is used, whole percent: what Anthropic said,
+    /// else 100 once refused, else the share of the cap. None where nothing
+    /// says what the window holds.
     pub fn percent(&self) -> Option<u8> {
+        if let Some(reported) = self.reported {
+            return Some(reported.min(100));
+        }
         if self.reached {
             return Some(100);
         }
@@ -81,6 +90,13 @@ impl Window {
 pub struct Limits {
     pub five_hours: Window,
     pub week: Window,
+}
+
+impl Limits {
+    /// Both windows are Anthropic's own count, not an estimate.
+    pub fn is_reported(&self) -> bool {
+        self.five_hours.reported.is_some() && self.week.reported.is_some()
+    }
 }
 
 /// The windows at `now` from the tokens of each minute (keyed by its first
@@ -111,11 +127,15 @@ fn cap(minutes: &BTreeMap<i64, u64>, hits: &[Hit], kind: Kind) -> Option<u64> {
 }
 
 fn five_hours(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
-    if let Some(hit) = latest(hits, Kind::FiveHours).filter(|hit| hit.resets > now) {
+    let latest = latest(hits, Kind::FiveHours);
+    if let Some(hit) = latest.filter(|hit| hit.resets > now) {
         return known(minutes, hit, hit.resets, now);
     }
+    // A reset the account named is where its next block begins: the blocks
+    // before it are not counted again from the oldest message kept.
+    let since = latest.map_or(i64::MIN, |hit| hit.resets);
     let mut start: Option<i64> = None;
-    for &minute in minutes.range(..=now).map(|(minute, _)| minute) {
+    for &minute in minutes.range(since..=now).map(|(minute, _)| minute) {
         if start.is_none_or(|start| minute >= start.saturating_add(FIVE_HOURS)) {
             start = Some(minute);
         }
@@ -124,8 +144,7 @@ fn five_hours(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
         Some(start) => Window {
             used: used(minutes, start, now),
             resets: Some(start.saturating_add(FIVE_HOURS)),
-            reached: false,
-            cap: None,
+            ..Window::default()
         },
         None => Window::default(),
     }
@@ -137,7 +156,7 @@ fn week(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Window {
             used: used(minutes, now.saturating_sub(WEEK), now),
             resets: None,
             reached: false,
-            cap: None,
+            ..Window::default()
         };
     };
     known(minutes, hit, next_week(hit.resets, now), now)
@@ -164,7 +183,7 @@ fn known(minutes: &BTreeMap<i64, u64>, hit: &Hit, resets: i64, now: i64) -> Wind
         used: used(minutes, resets.saturating_sub(hit.kind.length()), now),
         resets: Some(resets),
         reached: hit.reached && hit.resets > now,
-        cap: None,
+        ..Window::default()
     }
 }
 
@@ -244,7 +263,8 @@ mod tests {
                 used: 20,
                 resets: Some(NOW + 2 * HOUR),
                 reached: true,
-                cap: Some(20)
+                cap: Some(20),
+                reported: None,
             }
         );
         let warned = hit(Kind::FiveHours, 60, 2 * HOUR, false);
@@ -252,15 +272,41 @@ mod tests {
         let over = hit(Kind::FiveHours, 6 * HOUR, -HOUR, true);
         let window = limits(&spent, &[over], NOW).five_hours;
         assert_eq!(
-            window.resets,
-            Some(NOW - 4 * HOUR + FIVE_HOURS),
-            "blocks again"
+            (window.resets, window.used, window.reached),
+            (None, 0, false),
+            "what came before the reset is not counted again"
         );
-        assert!(!window.reached);
         let older = hit(Kind::FiveHours, 2 * HOUR, 3 * HOUR, true);
         let newer = hit(Kind::FiveHours, HOUR, HOUR, false);
         let window = limits(&spent, &[newer, older], NOW).five_hours;
         assert_eq!((window.resets, window.reached), (Some(NOW + HOUR), false));
+    }
+
+    #[test]
+    fn after_a_named_reset_the_next_block_begins_with_the_first_message_from_it() {
+        // Blocked until an hour ago; its block would have begun 4 h ago.
+        let spent = minutes(&[(4 * HOUR, 30), (2 * HOUR, 20), (HOUR - 60, 7), (60, 3)]);
+        let over = hit(Kind::FiveHours, 2 * HOUR, -HOUR, true);
+        let window = limits(&spent, &[over], NOW).five_hours;
+        assert_eq!(
+            (window.resets, window.used, window.reached),
+            (Some(NOW - HOUR + 60 + FIVE_HOURS), 10, false)
+        );
+        let at_reset = minutes(&[(2 * HOUR, 20), (HOUR, 4)]);
+        let window = limits(&at_reset, &[over], NOW).five_hours;
+        assert_eq!(
+            (window.resets, window.used),
+            (Some(NOW - HOUR + FIVE_HOURS), 4),
+            "a message at the reset itself begins the block"
+        );
+        let long_after = minutes(&[(7 * HOUR, 5), (6 * HOUR, 6), (HOUR, 2)]);
+        let old = hit(Kind::FiveHours, 8 * HOUR, -7 * HOUR, true);
+        let window = limits(&long_after, &[old], NOW).five_hours;
+        assert_eq!(
+            (window.resets, window.used),
+            (Some(NOW - HOUR + FIVE_HOURS), 2),
+            "blocks follow one another from the reset"
+        );
     }
 
     #[test]
@@ -284,7 +330,8 @@ mod tests {
                 used: 15,
                 resets: Some(NOW + 24 * HOUR),
                 reached: true,
-                cap: Some(15)
+                cap: Some(15),
+                reported: None,
             }
         );
         assert_eq!(window.resets.unwrap() - WEEK, NOW - 6 * 24 * HOUR);
@@ -379,7 +426,7 @@ mod tests {
             used,
             cap,
             reached,
-            resets: None,
+            ..Window::default()
         };
         assert_eq!(window(62, Some(100), false).percent(), Some(62));
         assert_eq!(window(150, Some(100), false).percent(), Some(100));
@@ -387,5 +434,31 @@ mod tests {
         assert_eq!(window(5, Some(0), false).percent(), None);
         assert_eq!(window(5, None, true).percent(), Some(100));
         assert_eq!(window(u64::MAX, Some(1), false).percent(), Some(100));
+    }
+
+    #[test]
+    fn what_anthropic_said_is_the_share_over_any_estimate() {
+        let said = |reported, reached| Window {
+            used: 5,
+            cap: Some(10),
+            reached,
+            reported: Some(reported),
+            ..Window::default()
+        };
+        assert_eq!(said(35, false).percent(), Some(35), "not the cap's 50");
+        assert_eq!(said(35, true).percent(), Some(35), "nor a refusal's 100");
+        assert_eq!(said(0, false).percent(), Some(0));
+        assert_eq!(said(250, false).percent(), Some(100));
+        let both = Limits {
+            five_hours: said(1, false),
+            week: said(2, false),
+        };
+        assert!(both.is_reported());
+        let one = Limits {
+            week: Window::default(),
+            ..both
+        };
+        assert!(!one.is_reported());
+        assert!(!Limits::default().is_reported());
     }
 }

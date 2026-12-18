@@ -126,11 +126,7 @@ impl Watch<'_> {
             heard = true;
         }
         for (home, found) in self.limits.done() {
-            if let crate::core::usage::Usage::Estimated { windows } = &found {
-                seen.measure(home.clone(), Some(*windows));
-            } else {
-                seen.measure(home.clone(), None);
-            }
+            seen.measure(home.clone(), found.claude_windows());
             seen.usage.insert(home, found);
             heard = true;
         }

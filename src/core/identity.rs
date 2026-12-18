@@ -12,7 +12,7 @@ use super::programs;
 use super::secret_service::{SECRET_TOOL, SecretService};
 
 const KEYCHAINS: &str = "Library/Keychains";
-const SECURITY: &str = "/usr/bin/security";
+pub(crate) const SECURITY: &str = "/usr/bin/security";
 
 /// Who a profile belongs to, read from what its agent wrote there. It takes
 /// no process and no network, so every profile can be shown at once.

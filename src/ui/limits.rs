@@ -1,6 +1,7 @@
 //! A Claude account's five hours and week in a line: how much its profile
-//! used of each and when each resets. Claude does not publish what a plan
-//! holds, so the tokens are a count, never a share, and said to be one.
+//! used of each and when each resets. Where Anthropic told the share, the
+//! share is said; else Claude does not publish what a plan holds, so the
+//! tokens are a count, never a share, and said to be one.
 
 use std::time::{Duration, SystemTime};
 
@@ -11,10 +12,14 @@ use crate::core::{usage::Usage, utc};
 pub const LABEL: &str = "Limits";
 /// Said once after both windows.
 const COUNTED: &str = "tokens counted from its transcripts";
+const TOLD: &str = "as Anthropic counts it";
 
 /// `5 h 1.2M tokens, resets in 2 h · week 8.4M, reset not known`, with what
 /// the counts are.
 pub fn said(limits: &Limits, now: SystemTime) -> String {
+    if limits.is_reported() {
+        return shares(limits, now);
+    }
     // A five hours with no reset has no message in it; a week has its count.
     let five = window("5 h", &limits.five_hours, now, |_| {
         "5 h: no message in it".into()
@@ -40,6 +45,24 @@ fn window(
     }
 }
 
+/// `5 h 35%, resets in 2 h · week reached, resets in 5 d`, as Anthropic
+/// told it.
+fn shares(limits: &Limits, now: SystemTime) -> String {
+    let share = |name: &str, window: &Window| {
+        let state = match window.reached {
+            true => format!("{name} reached"),
+            false => format!("{name} {}%", window.percent().unwrap_or_default()),
+        };
+        match resets_in(window, now) {
+            Some(resets) => format!("{state}, {resets}"),
+            None => state,
+        }
+    };
+    let five = share("5 h", &limits.five_hours);
+    let week = share("week", &limits.week);
+    format!("{five} · {week} ({TOLD})")
+}
+
 /// `resets in 2 h`, where the window says when.
 pub fn resets_in(window: &Window, now: SystemTime) -> Option<String> {
     window.resets.map(|at| {
@@ -60,6 +83,7 @@ pub fn tokens(count: u64) -> String {
 pub fn describe(usage: &Usage, now: SystemTime) -> String {
     match usage {
         Usage::Estimated { windows } => format!("estimate · {}", said(windows, now)),
+        Usage::Server { windows } => said(windows, now),
         Usage::Unavailable => "no local usage data".into(),
         Usage::Activity { recent_files } => {
             format!("quota unavailable · {recent_files} session files active in 7 days")
@@ -151,6 +175,39 @@ mod tests {
             window("5 h", &reached, now(), |_| "x".into()),
             "5 h reached"
         );
+    }
+
+    #[test]
+    fn what_anthropic_told_is_said_as_shares_and_said_to_be_its_count() {
+        let told = |reported, resets| Window {
+            used: 9_000_000,
+            resets,
+            reached: reported >= 100,
+            reported: Some(reported),
+            ..Default::default()
+        };
+        let limits = Limits {
+            five_hours: told(35, at(2 * 3600 + 600)),
+            week: told(100, None),
+        };
+        assert_eq!(
+            said(&limits, now()),
+            "5 h 35%, resets in 2\u{a0}h 10\u{a0}min · week reached (as Anthropic counts it)"
+        );
+        assert_eq!(
+            describe(&Usage::Server { windows: limits }, now()),
+            said(&limits, now()),
+            "not called an estimate"
+        );
+        let half = Limits {
+            week: Window::default(),
+            ..limits
+        };
+        assert!(
+            said(&half, now()).ends_with("(tokens counted from its transcripts)"),
+            "half a told answer is not one"
+        );
+        assert!(describe(&Usage::Estimated { windows: half }, now()).starts_with("estimate · "));
     }
 
     #[test]

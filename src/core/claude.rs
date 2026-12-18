@@ -138,7 +138,7 @@ pub fn account_file(profile: &Path, home: &Path) -> PathBuf {
     }
 }
 
-fn keychain_service(profile: &Path, home: &Path) -> String {
+pub(crate) fn keychain_service(profile: &Path, home: &Path) -> String {
     if profile == usual_profile(home) {
         return KEYCHAIN_SERVICE.into();
     }

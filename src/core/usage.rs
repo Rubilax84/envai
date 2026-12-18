@@ -1,4 +1,5 @@
-//! Aggregate counters only. No credentials, message strings or provider requests.
+//! Aggregate counters only. No message strings; Claude's windows are asked
+//! of its account's server with the profile's login (`limits::server`).
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -15,7 +16,12 @@ pub type Reader = fn(&Path, &Path, SystemTime) -> Usage;
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "source", rename_all = "snake_case")]
 pub enum Usage {
+    /// Claude's windows counted from its transcripts.
     Estimated {
+        windows: Limits,
+    },
+    /// Claude's windows as its account's server counts them.
+    Server {
         windows: Limits,
     },
     Reported {
@@ -36,8 +42,22 @@ pub struct Reported {
     pub resets: Option<u64>,
 }
 
+impl Usage {
+    /// Claude's two windows, told or estimated; none for any other source.
+    pub fn claude_windows(&self) -> Option<Limits> {
+        match self {
+            Usage::Estimated { windows } | Usage::Server { windows } => Some(*windows),
+            _ => None,
+        }
+    }
+}
+
 pub fn claude(home: &Path, cache: &Path, now: SystemTime) -> Usage {
-    limits::of(home, cache, now).map_or(Usage::Unavailable, |windows| Usage::Estimated { windows })
+    match limits::of(home, cache, now) {
+        Some(windows) if windows.is_reported() => Usage::Server { windows },
+        Some(windows) => Usage::Estimated { windows },
+        None => Usage::Unavailable,
+    }
 }
 
 fn real_dir(path: &Path) -> bool {
@@ -181,4 +201,23 @@ fn report(line: &[u8], now: SystemTime) -> Option<(SystemTime, Usage)> {
             },
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn claudes_windows_are_given_whether_told_or_estimated_and_nothing_else_has_them() {
+        let windows = Limits::default();
+        assert_eq!(Usage::Server { windows }.claude_windows(), Some(windows));
+        assert_eq!(Usage::Estimated { windows }.claude_windows(), Some(windows));
+        assert_eq!(Usage::Unavailable.claude_windows(), None);
+        assert_eq!(Usage::Activity { recent_files: 3 }.claude_windows(), None);
+        let codex = Usage::Reported {
+            observed: String::new(),
+            windows: Vec::new(),
+        };
+        assert_eq!(codex.claude_windows(), None);
+    }
 }

@@ -44,7 +44,7 @@ pub fn text_if_there(agent: &Agent, address: &str) -> Result<Option<String>> {
     }
 }
 
-fn read(mut response: ureq::http::Response<ureq::Body>) -> Result<String> {
+pub(crate) fn read(mut response: ureq::http::Response<ureq::Body>) -> Result<String> {
     let body = response.body_mut().with_config().limit(SMALL_BODY);
     Ok(body.read_to_string()?)
 }

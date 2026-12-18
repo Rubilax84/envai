@@ -2,7 +2,17 @@
 
 ## Unreleased
 
+### Features
+
+- Claude limits are the account's own: envai asks Anthropic with the
+  profile's login, as Claude Code's `/usage` does, and shows the same shares
+  of the five hours and the week. The token is read for that request alone
+  and never kept. Without an answer the transcripts are estimated as before.
+
 ### Fixes
+
+- The estimated five hours begin at the reset Claude named, not at an old
+  block counted on from the oldest message kept.
 
 - Under a dialog the empty line kept for a message is shaded too, so the bright
   foot is the line of keys alone.
