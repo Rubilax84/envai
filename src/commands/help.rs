@@ -33,7 +33,7 @@ pub const SECTIONS: &[(&str, &[&str])] = &[
     ),
     (
         "Sessions and coordination",
-        &["recall", "handoff", "memory", "conflicts"],
+        &["recall", "handoff", "memory", "conflicts", "room"],
     ),
     ("Usage and diagnostics", &["limits", "doctor", "help"]),
     ("Protection", &["scan", "watch", "why", "approval"]),

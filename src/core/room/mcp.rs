@@ -1,0 +1,293 @@
+//! The room as an MCP server on standard input and output (JSON-RPC 2.0, one
+//! message a line), which Claude, Codex and Antigravity all start alike. It
+//! has three tools, and nothing it is sent reaches anything but the room.
+
+use std::io::{BufRead, Write};
+use std::time::Duration;
+
+use anyhow::{Context, Result, bail};
+use serde_json::{Value, json};
+
+use super::entry::Stance;
+use super::guest::{Guest, MOST_WAIT};
+
+/// The name agents list the server under.
+pub const SERVER: &str = "envai-room";
+/// Its tools, by name.
+pub const TOOLS: [&str; 3] = ["room_join", "room_wait", "room_post"];
+/// What is answered when the client names no protocol version.
+const PROTOCOL: &str = "2025-06-18";
+/// The longest request line read; a longer one is refused.
+const MOST_LINE: usize = 64 * 1024;
+
+const INSTRUCTIONS: &str = "A room where several agents discuss one topic in turns. Call \
+room_join with the room and the name you were given, then follow what each answer says to \
+do next: room_wait for your turn, room_post on it, until you are told you are done.";
+
+/// Answers requests from `input` on `output` until the input ends.
+pub fn serve(guest: &mut Guest, input: impl BufRead, mut output: impl Write) -> Result<()> {
+    for line in input.lines() {
+        let line = line.context("cannot read a request")?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        if let Some(answer) = answer(guest, &line) {
+            serde_json::to_writer(&mut output, &answer)?;
+            output.write_all(b"\n")?;
+            output.flush()?;
+        }
+    }
+    Ok(())
+}
+
+/// The answer to one line, or none for a notification.
+pub fn answer(guest: &mut Guest, line: &str) -> Option<Value> {
+    if line.len() > MOST_LINE {
+        return Some(failure(Value::Null, -32600, "the request is too long"));
+    }
+    let Ok(request) = serde_json::from_str::<Value>(line) else {
+        return Some(failure(Value::Null, -32700, "the request is not JSON"));
+    };
+    let id = request.get("id").cloned()?;
+    let method = request["method"].as_str().unwrap_or_default();
+    let params = &request["params"];
+    let result = match method {
+        "initialize" => initialized(params),
+        "ping" => json!({}),
+        "tools/list" => json!({ "tools": tools() }),
+        "tools/call" => called(guest, params),
+        _ => return Some(failure(id, -32601, &format!("no method {method}"))),
+    };
+    Some(json!({ "jsonrpc": "2.0", "id": id, "result": result }))
+}
+
+fn failure(id: Value, code: i32, message: &str) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
+}
+
+fn initialized(params: &Value) -> Value {
+    let version = params["protocolVersion"].as_str().unwrap_or(PROTOCOL);
+    json!({
+        "protocolVersion": version,
+        "capabilities": { "tools": {} },
+        "serverInfo": { "name": SERVER, "version": env!("CARGO_PKG_VERSION") },
+        "instructions": INSTRUCTIONS,
+    })
+}
+
+fn tools() -> Value {
+    json!([
+        {
+            "name": "room_join",
+            "description": "Join a room as the member you were named. Tells the topic, the rules, everything said so far and whose turn it is.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "room": { "type": "string", "description": "The room's name" },
+                    "name": { "type": "string", "description": "Your name in the room" }
+                },
+                "required": ["room", "name"]
+            }
+        },
+        {
+            "name": "room_wait",
+            "description": "Wait for your turn or for the room to close, up to the given seconds (at most 50). Tells what the others said meanwhile and what to do next.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "seconds": { "type": "integer", "minimum": 1, "maximum": 50, "description": "How long to wait at most; 45 if left out" }
+                }
+            }
+        },
+        {
+            "name": "room_post",
+            "description": "Say your turn, or, once the room is closed, the summary you were asked to write.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "text": { "type": "string", "description": "What you say, in English: concrete and constructive, no filler" },
+                    "stance": { "type": "string", "enum": ["agree", "object", "open"], "description": "agree: you would settle on what the room has come to; object: you hold something against it; open: still exploring" }
+                },
+                "required": ["text", "stance"]
+            }
+        }
+    ])
+}
+
+fn called(guest: &mut Guest, params: &Value) -> Value {
+    let name = params["name"].as_str().unwrap_or_default();
+    let args = &params["arguments"];
+    let done = match name {
+        "room_join" => text_of(args, "room").and_then(|room| {
+            let name = text_of(args, "name")?;
+            guest.join(room, name)
+        }),
+        "room_wait" => guest.wait(waited(args)),
+        "room_post" => text_of(args, "stance")
+            .and_then(Stance::parse)
+            .and_then(|stance| guest.post(text_of(args, "text")?, stance)),
+        _ => Err(anyhow::anyhow!("no tool {name}")),
+    };
+    match done {
+        Ok(text) => json!({ "content": [{ "type": "text", "text": text }], "isError": false }),
+        Err(error) => json!({
+            "content": [{ "type": "text", "text": format!("{error:#}") }],
+            "isError": true
+        }),
+    }
+}
+
+fn text_of<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
+    match args[key].as_str() {
+        Some(text) => Ok(text),
+        None => bail!("{key} is missing"),
+    }
+}
+
+fn waited(args: &Value) -> Duration {
+    const USUAL: u64 = 45;
+    let seconds = args["seconds"].as_u64().unwrap_or(USUAL).max(1);
+    Duration::from_secs(seconds).min(MOST_WAIT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::agent::AgentKind;
+    use crate::core::room::entry::{Member, Setup};
+    use crate::core::room::store::Rooms;
+
+    fn guest(dir: &std::path::Path) -> Guest {
+        let member = |name: &str| Member {
+            name: name.into(),
+            agent: AgentKind::Codex,
+        };
+        let setup = Setup {
+            topic: "t".into(),
+            members: vec![member("a"), member("b")],
+            rounds: 2,
+        };
+        let rooms = Rooms::at(dir.into());
+        rooms.open_new("r", setup).unwrap();
+        Guest::new(rooms)
+    }
+
+    fn call(guest: &mut Guest, tool: &str, args: Value) -> Value {
+        let request = json!({ "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+            "params": { "name": tool, "arguments": args } });
+        answer(guest, &request.to_string()).unwrap()["result"].clone()
+    }
+
+    #[test]
+    fn it_introduces_itself_with_the_clients_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut guest = guest(dir.path());
+        let asked = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}"#;
+        let said = answer(&mut guest, asked).unwrap();
+        assert_eq!(said["id"], 1);
+        assert_eq!(said["result"]["protocolVersion"], "2025-03-26");
+        assert_eq!(said["result"]["serverInfo"]["name"], SERVER);
+        let unnamed = r#"{"jsonrpc":"2.0","id":2,"method":"initialize","params":{}}"#;
+        assert_eq!(
+            answer(&mut guest, unnamed).unwrap()["result"]["protocolVersion"],
+            PROTOCOL
+        );
+    }
+
+    #[test]
+    fn notifications_get_no_answer_and_unknown_methods_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut guest = guest(dir.path());
+        let note = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
+        assert!(answer(&mut guest, note).is_none());
+        let unknown = r#"{"jsonrpc":"2.0","id":"x","method":"resources/list"}"#;
+        let said = answer(&mut guest, unknown).unwrap();
+        assert_eq!(
+            (said["id"].clone(), said["error"]["code"].clone()),
+            (json!("x"), json!(-32601))
+        );
+        let ping = r#"{"jsonrpc":"2.0","id":3,"method":"ping"}"#;
+        assert_eq!(answer(&mut guest, ping).unwrap()["result"], json!({}));
+    }
+
+    #[test]
+    fn broken_and_oversized_lines_are_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut guest = guest(dir.path());
+        assert_eq!(
+            answer(&mut guest, "{nope").unwrap()["error"]["code"],
+            -32700
+        );
+        let long = format!(
+            r#"{{"id":1,"method":"ping","x":"{}"}}"#,
+            "a".repeat(MOST_LINE)
+        );
+        assert_eq!(answer(&mut guest, &long).unwrap()["error"]["code"], -32600);
+    }
+
+    #[test]
+    fn it_lists_its_three_tools() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut guest = guest(dir.path());
+        let list = r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#;
+        let said = answer(&mut guest, list).unwrap();
+        let names: Vec<&str> = said["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|tool| tool["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, ["room_join", "room_wait", "room_post"]);
+    }
+
+    #[test]
+    fn the_tools_work_and_faults_come_back_as_tool_errors() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut guest = guest(dir.path());
+        let early = call(&mut guest, "room_wait", json!({ "seconds": 1 }));
+        assert_eq!(early["isError"], true);
+        let missing = call(&mut guest, "room_join", json!({ "room": "r" }));
+        assert_eq!(missing["isError"], true);
+        assert!(
+            missing["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("name is missing")
+        );
+        let joined = call(&mut guest, "room_join", json!({ "room": "r", "name": "a" }));
+        assert_eq!(joined["isError"], false);
+        let bad = call(
+            &mut guest,
+            "room_post",
+            json!({ "text": "x", "stance": "maybe" }),
+        );
+        assert_eq!(bad["isError"], true);
+        let posted = call(
+            &mut guest,
+            "room_post",
+            json!({ "text": "x", "stance": "open" }),
+        );
+        assert_eq!(posted["isError"], false, "{posted}");
+        let unknown = call(&mut guest, "room_leave", json!({}));
+        assert_eq!(unknown["isError"], true);
+    }
+
+    #[test]
+    fn a_wait_is_bounded() {
+        assert_eq!(waited(&json!({})), Duration::from_secs(45));
+        assert_eq!(waited(&json!({ "seconds": 0 })), Duration::from_secs(1));
+        assert_eq!(waited(&json!({ "seconds": 600 })), MOST_WAIT);
+    }
+
+    #[test]
+    fn it_serves_line_by_line_until_the_input_ends() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut guest = guest(dir.path());
+        let input = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n\n\
+                     {\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n";
+        let mut output = Vec::new();
+        serve(&mut guest, input.as_bytes(), &mut output).unwrap();
+        let lines: Vec<&str> = std::str::from_utf8(&output).unwrap().lines().collect();
+        assert_eq!(lines, [r#"{"id":1,"jsonrpc":"2.0","result":{}}"#]);
+    }
+}

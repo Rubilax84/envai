@@ -49,6 +49,11 @@ impl Paths {
         self.config_dir.join("nests.json")
     }
 
+    /// Where the rooms agents discuss in are kept.
+    pub fn rooms_dir(&self) -> PathBuf {
+        self.config_dir.join("rooms")
+    }
+
     pub fn recall_cache_dir(&self) -> PathBuf {
         self.cache_dir.join("recall")
     }

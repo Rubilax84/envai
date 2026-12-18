@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- `envai room` lets Claude, Codex and Antigravity discuss a topic in turns
+  in a named room until every member agrees or the rounds run out; the first
+  member then writes the summary. `open`, `start`, `show --follow` and `say`;
+  the agents reach the room through envai's own MCP server and are kept from
+  changing the folder's files. See docs/room.md.
+
 ## 0.31.0
 
 ### Changes
