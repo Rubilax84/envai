@@ -21,6 +21,7 @@ use crate::core::scan::opinion::{self, Budget};
 use crate::core::scan::settings::{Choice, Key, Settings};
 use crate::core::scan::told::{self, Noting};
 use crate::core::scan::{self, Bases, Finding, Report, Trusted};
+use crate::ui::checking::Checking;
 use crate::ui::scan as said;
 
 mod views;
@@ -38,10 +39,18 @@ pub fn guard(
     args: &[OsString],
 ) -> Result<()> {
     watch::check(app);
+    let title = agent.agent().title();
+    let checking = Checking::start(title);
     let settings = Settings::load(&app.paths.config_dir);
     let report = untrusted(app, agent, profile, cwd, args);
     let auto = settings.judge == Choice::Auto;
-    let mut report = judged(app, &settings, agent, profile, report, Budget::LAUNCH, auto);
+    let asking = Asking {
+        budget: Budget::LAUNCH,
+        tell: auto,
+        shown: Some(&checking),
+    };
+    let mut report = judged(app, &settings, agent, profile, report, asking);
+    checking.stop();
     let missed = if auto && report.findings.iter().any(|f| opinion::is_unseen(f.rule)) {
         report.findings.retain(|f| !opinion::is_unseen(f.rule));
         let config = &app.paths.config_dir;
@@ -53,7 +62,6 @@ pub fn guard(
     } else {
         None
     };
-    let title = agent.agent().title();
     if report.findings.is_empty() {
         if let Some((_, new)) = missed
             && let Some(why) = said::rules_only(new)
@@ -108,7 +116,12 @@ pub fn run(
             settings.judge = Choice::Auto;
         }
         let asked = Instant::now();
-        report = judged(app, &settings, agent, &profile, report, Budget::ALL, tell);
+        let asking = Asking {
+            budget: Budget::ALL,
+            tell,
+            shown: None,
+        };
+        report = judged(app, &settings, agent, &profile, report, asking);
         judging = Some(asked.elapsed());
     }
     let kept = opinion::kept(&report.read, &Trusted::load(config_dir), config_dir);
@@ -187,6 +200,14 @@ fn untrusted(app: &App, agent: AgentKind, profile: &Path, cwd: &Path, args: &[Os
 
 /// The report with the second opinion's findings added, as the settings
 /// ask for: nothing more where the judge is off. Where it is on by default
+/// How a judge is asked: within `budget`; the person told once that it was
+/// (`tell`); and what it does shown on `shown` while it runs.
+struct Asking<'a> {
+    budget: Budget,
+    tell: bool,
+    shown: Option<&'a Checking>,
+}
+
 /// (`tell`), a person at a terminal is told once that it asked.
 fn judged(
     app: &App,
@@ -194,9 +215,13 @@ fn judged(
     agent: AgentKind,
     profile: &Path,
     report: Report,
-    budget: Budget,
-    tell: bool,
+    asking: Asking,
 ) -> Report {
+    let Asking {
+        budget,
+        tell,
+        shown: checking,
+    } = asking;
     let logins = SystemLogins::here(app.home());
     let ground = Ground {
         home: app.home(),
@@ -213,9 +238,15 @@ fn judged(
             let read = &report.read;
             let stand_in = || choose::stand_in(&ground);
             let noting = Noting::new(&*judge);
+            if let Some(checking) = checking {
+                checking.judging(&judge.id());
+            }
             let added = opinion::routed(
                 &noting, &stand_in, read, &trusted, config_dir, profile, budget,
             );
+            if let Some(checking) = checking {
+                checking.stop();
+            }
             if tell {
                 tell_once(config_dir, &noting);
             }

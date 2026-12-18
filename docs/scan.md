@@ -302,7 +302,11 @@ See [the settings](settings.md#the-scan).
   agent does not read, a trusted one, one over 1 MB or one that cannot be read
   says why nothing is sent.
 - **Cost and time.** A start spends up to 30 seconds on at most 3 new or
-  changed files. Hooks, scripts, MCP commands and files with hooks in their
+  changed files. While a start is checked for longer than 0.3 seconds, one
+  line on the terminal says so: `envai: checking what Claude will read`, then
+  `envai: asking <judge> about files it has not seen`, with the seconds
+  spent. It goes before the agent starts, line and all, and is shown only
+  where stderr is a terminal, so a script reads what it read before. Hooks, scripts, MCP commands and files with hooks in their
   headers come before prose. For MCP configs the judge sees only the servers,
   as a finding shows them: command and arguments, where it connects, the
   values of env, headers and a URL's query and sign-in masked. Files over budget stay eligible for the next

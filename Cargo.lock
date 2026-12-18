@@ -1091,6 +1091,7 @@ dependencies = [
  "envai-embed",
  "flate2",
  "hex",
+ "indicatif",
  "pgp",
  "rand 0.8.8",
  "ratatui",
