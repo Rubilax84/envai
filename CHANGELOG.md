@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changes
+
+- `envai --help` lists the commands in sections: profiles, agents and
+  installation, sessions and coordination, usage and diagnostics, and
+  protection. The names, aliases and completion are as they were. The help
+  of `update` and `versions` now points to `upgrade` and `ls-remote`, so each
+  pair reads apart.
+
 ### Fixes
 
 - `envai handoff` of a session that ran in another folder shows that

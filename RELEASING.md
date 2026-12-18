@@ -37,6 +37,7 @@ fails even when runner timing varies.
 - `Cargo.toml`: `version`, then `cargo build` so that `Cargo.lock` follows.
 - `README.md`: the `ENVAI_VERSION=` example of the installer.
 - `scripts/formula.sh`: the version in its examples.
+- For each changed command, check its CLI help, README, docs/ and skills/ for outdated behavior, examples and defaults.
 
 Where the agents envai keeps changed, the one-line description changes in
 `Cargo.toml`, `scripts/formula.sh` and the GitLab and GitHub project

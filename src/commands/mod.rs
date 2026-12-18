@@ -15,6 +15,7 @@ mod doctor;
 mod gh_config;
 mod github;
 mod group;
+mod help;
 mod ide;
 mod init;
 mod install;
@@ -45,7 +46,7 @@ use std::io::IsTerminal;
 use std::path::PathBuf;
 
 use anyhow::Result;
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand};
 
 use crate::core::agent::AgentKind;
 use crate::core::asking;
@@ -66,6 +67,14 @@ pub use recall_args::RecallArgs;
 pub struct Cli {
     #[command(subcommand)]
     command: Option<Verb>,
+}
+
+/// The command line, read as `Cli::parse` reads it, with the top-level
+/// help listing the commands in sections.
+pub fn parse() -> Cli {
+    let mut cmd = help::grouped(Cli::command(), help::SECTIONS);
+    let mut matches = cmd.get_matches_mut();
+    Cli::from_arg_matches_mut(&mut matches).unwrap_or_else(|error| error.format(&mut cmd).exit())
 }
 
 #[derive(Subcommand)]
@@ -149,7 +158,8 @@ enum Verb {
     },
     /// Folders that belong together: a confined session in one may use the others
     Group(GroupArgs),
-    /// Install the newest Claude of a profile's channel, or another version
+    /// Update a profile's Claude to the newest of its channel, or to another
+    /// version (envai itself: upgrade)
     Update {
         profile: Option<String>,
         /// usual (the one plain claude is), stable, latest, or a version such as 2.1.330
@@ -197,7 +207,8 @@ enum Verb {
     },
     /// Bring the newest envai itself
     Upgrade,
-    /// Show the versions of Claude on this Mac and who uses them
+    /// Show the Claude versions installed on this Mac and who uses them
+    /// (the released ones: ls-remote)
     Versions,
     /// Install claude@<version> (or @stable, @latest) into envai's store, or codex, agy, codeglance
     Install { program: String },
@@ -208,7 +219,8 @@ enum Verb {
         #[arg(long, short)]
         yes: bool,
     },
-    /// Show the newest claude, codex, agy and codeglance out, and which this Mac has
+    /// Show the newest released claude, codex, agy and codeglance, beside what
+    /// this Mac has
     #[command(name = "ls-remote")]
     LsRemote {
         #[arg(id = "names", value_name = "PROGRAM")]

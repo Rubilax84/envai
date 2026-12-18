@@ -199,6 +199,32 @@ fn claude_is_told_the_name_of_its_profile() {
     assert_eq!(told(&["run", "--", "profile"]), "profile app\n");
 }
 
+/// The program's own help lists its commands in sections, by `--help`, `-h`
+/// and `help` alike; a mistyped command still fails as clap fails it.
+#[test]
+fn the_top_level_help_lists_the_commands_in_sections() {
+    let cli = Cli::new();
+    for args in [&["--help"][..], &["-h"], &["help"]] {
+        let help = cli.ok(args);
+        let mut at = 0;
+        for heading in [
+            "\nProfiles:\n",
+            "\nAgents and installation:\n",
+            "\nSessions and coordination:\n",
+            "\nUsage and diagnostics:\n",
+            "\nProtection:\n",
+            "\nOptions:\n",
+        ] {
+            at += help[at..]
+                .find(heading)
+                .unwrap_or_else(|| panic!("{args:?} {heading}\n{help}"));
+        }
+        assert!(!help.contains("Commands:"), "{help}");
+    }
+    let output = cli.at(cli.nest.root(), &["nope"]);
+    assert_eq!(output.status.code(), Some(2));
+}
+
 #[test]
 fn outside_the_folder_there_is_nothing_to_run() {
     let cli = Cli::new();
