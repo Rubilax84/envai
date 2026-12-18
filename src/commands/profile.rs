@@ -201,16 +201,38 @@ pub fn rename(app: &App, old: &str, new: &str) -> Result<String> {
     Ok(format!("{} {old} is called {new} now", theme::good("✓")))
 }
 
-pub fn default(app: &App, name: Option<&str>, agent: AgentKind) -> Result<()> {
+/// Shows the default of `agent` (Claude's when left out), or makes `name`
+/// the default of its own agent; an `agent` that is not its own is refused
+/// before anything changes.
+pub fn default(app: &App, name: Option<&str>, agent: Option<AgentKind>) -> Result<()> {
     let Some(name) = name else {
+        let agent = agent.unwrap_or(AgentKind::Claude);
         let profiles = app.profiles()?;
         let mut list = profiles.list.iter();
         let chosen = list.find(|profile| profile.agent == agent && profile.is_default);
         println!("{}", chosen.map_or("", |profile| &profile.name));
         return Ok(());
     };
+    if let Some(agent) = agent {
+        refuse_other_agent(app, name, agent)?;
+    }
     println!("{}", make_default(app, name)?);
     app.make_typing_work();
+    Ok(())
+}
+
+fn refuse_other_agent(app: &App, name: &str, agent: AgentKind) -> Result<()> {
+    let profiles = app.profiles()?;
+    let own = profiles.named(name)?.agent;
+    if own != agent {
+        bail!(
+            "{name} is a {} profile, not {}: nothing was changed. \
+             Leave out --agent to make it {}'s default",
+            own.agent().title(),
+            agent.agent().title(),
+            own.agent().title()
+        )
+    }
     Ok(())
 }
 

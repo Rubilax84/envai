@@ -1,6 +1,8 @@
-//! Each Claude profile's five hours and week, worked out from its own
-//! transcripts (`core::limits`): side by side for a list, and away from the
-//! screen for the dashboard, which asks again once an answer is stale.
+//! Each profile's usage: Claude's five hours and week as Anthropic counts
+//! them, asked with the profile's login, or estimated from its transcripts
+//! (`core::limits`); other agents' read from their local files. Side by side
+//! for a list, and away from the screen for the dashboard, which asks again
+//! once an answer is stale or a reset it shows has passed.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -13,8 +15,9 @@ use crate::core::limits::{self, FRESH, Limits};
 use crate::core::profile::Profile;
 use crate::core::usage::Usage;
 use crate::core::usage_memo::Memo;
+use crate::core::utc;
 
-/// One profile's local usage for the dashboard.
+/// One profile's usage for the dashboard.
 pub type Measured = (PathBuf, Usage);
 
 /// The profiles whose account has these windows.
@@ -61,7 +64,15 @@ fn measure(
 
 pub struct Watch {
     aside: Aside<(AgentKind, PathBuf, PathBuf), Measured>,
-    asked: Option<Instant>,
+    asked: Option<Asked>,
+}
+
+/// When the last batch was sent: by the monotonic clock for its age, and in
+/// seconds of the Unix time to set against the resets the answers name.
+#[derive(Clone, Copy)]
+struct Asked {
+    at: Instant,
+    unix: i64,
 }
 
 impl Watch {
@@ -84,12 +95,24 @@ impl Watch {
             );
             self.aside.give(job);
         }
-        self.asked = Some(Instant::now());
+        self.asked = Some(Asked {
+            at: Instant::now(),
+            unix: utc::unix_seconds(SystemTime::now()),
+        });
     }
 
-    /// No sooner than an answer goes stale.
-    pub fn is_due(&self) -> bool {
-        self.asked.is_none_or(|at| at.elapsed() >= FRESH)
+    /// No sooner than an answer goes stale, unless a reset one of the
+    /// `shown` answers names has passed by `now` (Unix seconds) since the
+    /// last batch was sent. A reset already past when it was sent is waiting
+    /// on that batch, so a slow answer never brings a batch per look.
+    pub fn is_due<'a>(&self, shown: impl IntoIterator<Item = &'a Usage>, now: i64) -> bool {
+        let Some(asked) = self.asked else {
+            return true;
+        };
+        asked.at.elapsed() >= FRESH
+            || shown
+                .into_iter()
+                .any(|usage| usage.outdated_at(now) && !usage.outdated_at(asked.unix))
     }
 
     pub fn done(&self) -> Vec<Measured> {
@@ -169,5 +192,55 @@ mod tests {
             30.0,
             "old: read again"
         );
+    }
+
+    fn reset_at(resets: i64) -> Usage {
+        let window = limits::Window {
+            resets: Some(resets),
+            ..limits::Window::default()
+        };
+        Usage::Server {
+            windows: Limits {
+                five_hours: window,
+                week: limits::Window::default(),
+            },
+        }
+    }
+
+    fn asked(watch: &mut Watch, ago: Duration, unix: i64) {
+        watch.asked = Some(Asked {
+            at: Instant::now() - ago,
+            unix,
+        });
+    }
+
+    #[test]
+    fn a_passed_reset_brings_one_early_batch_even_while_its_answer_is_slow() {
+        let mut watch = Watch::start();
+        assert!(watch.is_due([], 1_000), "never asked: due");
+        asked(&mut watch, Duration::ZERO, 1_000);
+        let shown = [reset_at(1_005)];
+        assert!(!watch.is_due(&shown, 1_004), "reset still ahead");
+        // The provider is slow: the shown answer keeps naming 1_005 while
+        // the dashboard looks every second for half a minute.
+        let mut batches = 0;
+        for now in 1_005..1_035 {
+            if watch.is_due(&shown, now) {
+                batches += 1;
+                asked(&mut watch, Duration::ZERO, now);
+            }
+        }
+        assert_eq!(batches, 1, "one batch for the reset, none per look");
+    }
+
+    #[test]
+    fn with_no_reset_passed_a_batch_is_sent_every_minute_still() {
+        let mut watch = Watch::start();
+        let shown = [reset_at(5_000), Usage::Unavailable];
+        asked(&mut watch, Duration::from_secs(1), 1_000);
+        assert!(!watch.is_due(&shown, 1_001), "a second ago");
+        assert!(!watch.is_due([], 1_001), "nothing shown yet");
+        asked(&mut watch, FRESH + Duration::from_secs(1), 1_000);
+        assert!(watch.is_due(&shown, 1_061), "stale: due again");
     }
 }

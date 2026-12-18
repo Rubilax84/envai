@@ -27,6 +27,30 @@
   nothing was chosen, the usual Claude, where it used to say no profile was
   used.
 
+- A Claude window at 99.5% or more but under 100% shows as 99%, not as
+  reached; only the account's own 100% is reached.
+
+- The dashboard asks for the limits again as soon as a reset it shows has
+  passed, once for that reset, where it waited up to a minute.
+
+- `envai default <profile> --agent <other>` is refused before anything
+  changes, where it made the profile its own agent's default and dropped
+  `--agent` unsaid.
+
+- Help, the README and the dashboard no longer call usage local: Claude's
+  limits are asked of Anthropic with the profile's login; other agents'
+  usage is read from local files.
+
+- `envai login` and `envai logout` forget the limits kept for that profile,
+  so the last login's answer is not shown for up to a minute after.
+
+- `envai limits` reads the profiles side by side, so one slow account no
+  longer holds up the others.
+
+- `envai ls` marks the profile a terminal names (`CODEX_HOME`,
+  `CLAUDE_CONFIG_DIR`) in a folder no profile is used in: "this terminal
+  (CODEX_HOME) ◀ you are here".
+
 ## 0.30.0
 
 ### Features

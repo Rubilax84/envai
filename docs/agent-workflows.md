@@ -23,9 +23,10 @@ Without an interactive terminal, the default remains a private Claude setup.
 ## Compare usage
 
 Press **L** on the dashboard, scroll with the arrow keys or j/k, and press
-Esc to return. The dashboard collects usage in the background once a minute; a Codex home
+Esc to return. The dashboard collects usage in the background once a
+minute, and again as soon as a window it shows has reset; a Codex home
 whose newest rollout is unchanged (same file, size and write time) is not
-read again for up to ten minutes.
+read again for up to ten minutes, or until a window it showed resets.
 For a snapshot or machine-readable data, run the following commands.
 
 ```sh

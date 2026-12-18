@@ -792,7 +792,12 @@ fn the_list_says_who_is_where() {
             "{text}"
         );
     }
-    assert!(!list(starts("work", Reason::Terminal(None))).contains('◀'));
+    let named = list(starts("work", Reason::Terminal(None)));
+    assert!(
+        named.contains("╰ this terminal (CLAUDE_CONFIG_DIR)  ◀ you are here")
+            && named.matches('◀').count() == 1,
+        "the terminal names it, no folder: {named}"
+    );
     let usual = list(starts("main", Reason::Default));
     assert!(
         usual.contains("╰ everywhere else  ◀ you are here"),

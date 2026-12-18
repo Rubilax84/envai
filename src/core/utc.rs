@@ -3,6 +3,15 @@
 use std::time::{Duration, SystemTime};
 
 const DAY: u64 = 24 * 60 * 60;
+
+/// `time` in whole seconds of the Unix time, as resets are named; a time
+/// before 1970 is 0.
+pub fn unix_seconds(time: SystemTime) -> i64 {
+    let since = time
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default();
+    i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
+}
 /// Four digits: a longer year is not a date, and counting up to it would hang.
 const LAST_YEAR: u64 = 9999;
 

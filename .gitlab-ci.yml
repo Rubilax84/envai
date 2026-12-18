@@ -41,6 +41,8 @@ check:
     - cargo clippy --workspace --locked --all-targets -- -D warnings
     # Not as root, whom a closed folder does not stop.
     - useradd person && chown -R person . && su person -c "PATH=$PATH CARGO_HOME=$CARGO_HOME cargo test --workspace --locked"
+    # The screen test once more without colour, as a terminal may ask.
+    - su person -c "PATH=$PATH CARGO_HOME=$CARGO_HOME NO_COLOR=1 cargo test --locked --test quarantine_screen"
 
 minimum-rust:
   extends: .rust

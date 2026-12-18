@@ -37,7 +37,7 @@ the usual one is the `claude` you install.
 | `unuse [folder]` | the folder goes back to what starts without it |
 | `add <name>` | a new profile, signed in |
 | `alias <old> <new>` | another name for a profile; folders stay on it |
-| `default [profile]` | what starts everywhere else |
+| `default [profile]` | what starts everywhere else; `--agent` shows another agent's, and is refused with a profile of another agent |
 | `init [folder]` | guided setup, `--preview` for a dry run or `--profile NAME` to reuse a profile; turns [the watch](scan.md#the-watch) on unless you turned it off |
 | `limits` | [usage across profiles](agent-workflows.md#compare-usage), also on **L**, with `--agent` and `--json` |
 | `memory [query]` | [decisions and reasons](agent-workflows.md#find-a-past-decision) from scoped sessions, with source addresses |
@@ -572,7 +572,8 @@ with the profile's login: the token is read where Claude Code keeps it
 for that one request, sent nowhere else, over https with no redirect, and
 never written, printed or renewed. A token that expires within a minute is
 not used, so envai never races Claude Code to renew a login. The answer is
-reused for a minute and waited for at most five seconds.
+reused for a minute and waited for at most five seconds; the dashboard asks
+again as soon as a reset it shows has passed, once for that reset.
 
 Where the server cannot tell (no login, an expired token, no network, a
 refusal or an answer of another shape), the windows are estimated from the

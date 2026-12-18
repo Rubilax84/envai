@@ -146,7 +146,7 @@ and the conversations of each, one key away. The same from the command line:
 | --- | --- |
 | `envai ls` | every profile, its account, its folders and its Claude limits |
 | `envai init --preview` | review the folder setup before making changes |
-| `envai limits` | compare local usage across profiles, also available with **L** |
+| `envai limits` | compare usage across profiles, also available with **L**. Claude's limits are asked of Anthropic with the profile's login; other agents' usage is read from local files |
 | `envai memory sqlite` | find likely decisions about SQLite and their sources |
 | `envai conflicts src` | check planned edits against active Codeglance claims |
 | `envai use work` | this folder uses the work login from now on |

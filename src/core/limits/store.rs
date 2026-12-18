@@ -19,6 +19,20 @@ const DIR: &str = "limits";
 /// Raised when what is kept changes, so an older file is read afresh.
 const VERSION: u32 = 1;
 
+/// The file `profile`'s answer is kept in, named by a digest of its path.
+pub fn kept_at(cache_dir: &Path, profile: &Path) -> PathBuf {
+    let digest = Sha256::digest(profile.as_os_str().as_encoded_bytes());
+    cache_dir
+        .join(DIR)
+        .join(format!("{}.json", hex::encode(&digest[..8])))
+}
+
+/// Forgets what was kept for `profile`, whose login changed: best effort,
+/// as a file that is gone already is what was wanted.
+pub fn forget(cache_dir: &Path, profile: &Path) {
+    let _ = std::fs::remove_file(kept_at(cache_dir, profile));
+}
+
 #[derive(Default, Serialize, Deserialize)]
 struct Kept {
     version: u32,
@@ -35,10 +49,7 @@ pub(super) struct Store {
 
 impl Store {
     pub(super) fn open(cache_dir: &Path, profile: &Path) -> Self {
-        let digest = Sha256::digest(profile.as_os_str().as_encoded_bytes());
-        let file = cache_dir
-            .join(DIR)
-            .join(format!("{}.json", hex::encode(&digest[..8])));
+        let file = kept_at(cache_dir, profile);
         let kept = std::fs::read(&file)
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Kept>(&bytes).ok())

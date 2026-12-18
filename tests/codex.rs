@@ -778,6 +778,24 @@ fn unuse_sets_every_agent_of_the_folder_free_and_defaults_are_each_agent_s() {
     let said = cli.fails(&app, &["unuse"]);
     assert!(said.contains("was not told to use a profile"), "{said}");
     assert_eq!(cli.ok(&app, &["default", "--agent", "codex"]), "codex\n");
+    let said = cli.fails(&app, &["default", "codex-work", "--agent", "claude"]);
+    assert!(
+        said.contains("codex-work is a Codex profile, not Claude: nothing was changed"),
+        "{said}"
+    );
+    assert_eq!(
+        cli.ok(&app, &["default", "--agent", "codex"]),
+        "codex\n",
+        "refused before any change"
+    );
+    assert_eq!(cli.ok(&app, &["default"]), "main\n", "nor Claude's");
+    cli.ok(&app, &["default", "codex-work", "--agent", "codex"]);
+    assert_eq!(
+        cli.registry().default_of(CODEX),
+        Some(&cli.work()),
+        "its own agent"
+    );
+    cli.ok(&app, &["default", "codex"]);
     cli.ok(&app, &["default", "codex-work"]);
     assert_eq!(
         cli.ok(&app, &["default", "--agent", "codex"]),
@@ -862,6 +880,29 @@ fn the_list_marks_what_each_agent_starts_where_the_person_is() {
     assert!(
         !usual[1].contains('◀'),
         "the terminal names another: {list}"
+    );
+    let work: Vec<_> = list
+        .lines()
+        .skip_while(|line| !line.contains(" codex-work "))
+        .take_while(|line| !line.is_empty())
+        .collect();
+    assert!(
+        work.iter()
+            .any(|line| line.contains("this terminal (CODEX_HOME)  ◀ you are here")),
+        "the one it names gains the marker: {list}"
+    );
+    let mut claude = cli.command(&other, &["list"]);
+    claude.env("CLAUDE_CONFIG_DIR", cli.world.home.join(".claude-work"));
+    let (_, by_claude) = said(&claude.output().unwrap());
+    let work: Vec<_> = by_claude
+        .lines()
+        .skip_while(|line| !line.contains(" work  "))
+        .take_while(|line| !line.is_empty())
+        .collect();
+    assert!(
+        work.iter()
+            .any(|line| line.contains("this terminal (CLAUDE_CONFIG_DIR)  ◀ you are here")),
+        "Claude's too: {by_claude}"
     );
     let main = list
         .lines()

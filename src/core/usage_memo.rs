@@ -69,7 +69,7 @@ impl Memo {
         if let Some((kept, at, usage)) = self.kept.lock().ok().and_then(|k| k.get(home).cloned())
             && kept == stamp
             && now.duration_since(at).is_ok_and(|age| age < KEPT_FOR)
-            && !usage.outdated_at(unix_seconds(now))
+            && !usage.outdated_at(super::utc::unix_seconds(now))
         {
             return usage;
         }
@@ -79,13 +79,6 @@ impl Memo {
         }
         usage
     }
-}
-
-fn unix_seconds(time: SystemTime) -> i64 {
-    let since = time
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap_or_default();
-    i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
 }
 
 #[cfg(test)]

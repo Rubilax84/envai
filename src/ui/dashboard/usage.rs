@@ -24,7 +24,7 @@ impl Screen<'_> {
                 .usage
                 .get(&p.home)
                 .map(|usage| limits::describe(usage, self.seen.now))
-                .unwrap_or_else(|| "Reading local usage…".to_owned());
+                .unwrap_or_else(|| "Reading usage…".to_owned());
             lines.push(Line::from(summary));
             lines.push(Line::raw(""));
         }

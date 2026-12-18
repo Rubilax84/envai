@@ -93,11 +93,13 @@ enum Verb {
     /// Show or choose the profile for everywhere else
     Default {
         profile: Option<String>,
-        /// Whose default is shown: claude, codex or agy
-        #[arg(long, default_value = "claude")]
-        agent: AgentKind,
+        /// Whose default is shown: claude (when left out), codex or agy.
+        /// With a profile, it must be that profile's own agent
+        #[arg(long)]
+        agent: Option<AgentKind>,
     },
-    /// Compare local usage and known limits for all profiles
+    /// Compare usage and limits for all profiles: Claude's asked of
+    /// Anthropic with each profile's login, other agents' read from local files
     Limits {
         #[arg(long)]
         json: bool,

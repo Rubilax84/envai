@@ -131,10 +131,17 @@ fn answer(body: &str) -> Option<Limits> {
 
 fn window(said: Said) -> Option<Window> {
     let share = said.utilization.filter(|share| share.is_finite())?;
-    let percent = share.round().clamp(0.0, 100.0) as u8;
+    // Reached is the raw share's word: 99.5% rounds up but is not full yet,
+    // so it shows as 99% until the account itself says 100.
+    let reached = share >= 100.0;
+    let percent = if reached {
+        100
+    } else {
+        share.round().clamp(0.0, 99.0) as u8
+    };
     Some(Window {
         resets: said.resets_at.as_deref().and_then(moment),
-        reached: percent >= 100,
+        reached,
         reported: Some(percent),
         ..Window::default()
     })
@@ -215,6 +222,14 @@ mod tests {
         };
         assert_eq!(said("100.0"), Some((Some(100), true)));
         assert_eq!(said("99.4"), Some((Some(99), false)));
+        assert_eq!(said("99.5"), Some((Some(99), false)), "rounds up, not full");
+        assert_eq!(
+            said("99.99"),
+            Some((Some(99), false)),
+            "rounds up, not full"
+        );
+        assert_eq!(said("100"), Some((Some(100), true)));
+        assert_eq!(said("100.3"), Some((Some(100), true)));
         assert_eq!(said("130"), Some((Some(100), true)));
         assert_eq!(said("-3"), Some((Some(0), false)));
         assert_eq!(said("null"), None, "no share is no answer");

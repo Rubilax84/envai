@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::io::IsTerminal;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -28,6 +28,7 @@ use crate::core::nest::Nest;
 use crate::core::profile::{NAME_VAR, Profile, Profiles};
 use crate::core::release::Version;
 use crate::core::talks::Talk;
+use crate::core::usage::Usage;
 use crate::core::watch::reveal;
 use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Mode, Seen};
 use crate::ui::{palette, screen, wizard};
@@ -93,11 +94,16 @@ struct Watch<'a> {
 
 impl Watch<'_> {
     /// What is due to be asked again beside the screen, asked.
-    fn ask_due(&mut self, app: &App, profiles: &[Profile]) {
+    /// `shown` is each profile's usage on the screen now, whose resets may
+    /// make the limits due before their minute is up.
+    fn ask_due(&mut self, app: &App, profiles: &[Profile], shown: &BTreeMap<PathBuf, Usage>) {
         if self.deadlines.is_due() {
             self.deadlines.ask(app, profiles);
         }
-        if self.limits.is_due() {
+        if self.limits.is_due(
+            shown.values(),
+            crate::core::utc::unix_seconds(SystemTime::now()),
+        ) {
             self.limits.ask(app, profiles);
         }
         if self.recent.is_due() {
@@ -149,7 +155,7 @@ fn session(
     // news from beside the screen, a fresh look, or an answer to read.
     let mut changed = true;
     loop {
-        watch.ask_due(app, &board.rows.profiles);
+        watch.ask_due(app, &board.rows.profiles, &board.seen.usage);
         changed |= watch.hand_in(&mut board.seen);
         let stale = looked.is_none_or(|at| at.elapsed() >= LOOK);
         if let Some(dir) = board.board_due(stale) {

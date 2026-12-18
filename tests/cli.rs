@@ -24,7 +24,7 @@ case "$*" in
     if [ -f "$CLAUDE_CONFIG_DIR/ends" ]; then
       printf '{"loggedIn":true,"email":"me@example.com","loginExpiresAt":"%s"}' "$(cat "$CLAUDE_CONFIG_DIR/ends")"
     else echo '{"loggedIn":true,"email":"me@example.com"}'; fi ;;
-  "auth logout") [ ! -f "$CLAUDE_CONFIG_DIR/stuck" ] ;;
+  "auth login"|"auth logout") [ ! -f "$CLAUDE_CONFIG_DIR/stuck" ] ;;
   fail) exit 7 ;;
   where) echo "$CLAUDE_CONFIG_DIR" ;;
   profile) echo "profile ${ENVAI_PROFILE-unset}" ;;
@@ -447,7 +447,19 @@ fn config_shows_changes_and_refuses() {
 #[test]
 fn login_and_logout_reach_the_folders_claude() {
     let cli = Cli::new();
+    let cache = &cli.world.paths.cache_dir;
+    let kept = envai::core::limits::kept_at(cache, &cli.nest.profile());
+    let other = envai::core::limits::kept_at(cache, &cli.world.home.join("other"));
+    let plant = || {
+        for file in [&kept, &other] {
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, "{}").unwrap();
+        }
+    };
+    plant();
     let said = cli.ok(&["login"]);
+    assert!(!kept.exists(), "another login's limits are forgotten");
+    assert!(other.exists(), "another profile's are kept");
     assert!(said.contains("Signed in as me@example.com"), "{said}");
     assert!(
         said.ends_with("Open a new terminal and type claude in ~/work/app\n"),
@@ -458,10 +470,16 @@ fn login_and_logout_reach_the_folders_claude() {
         said.ends_with("Type claude in ~/work/app to start it\n"),
         "{said}"
     );
+    plant();
     cli.ok(&["logout"]);
+    assert!(!kept.exists(), "signed out: forgotten");
     assert!(cli.calls().contains("auth login\n") && cli.calls().contains("auth logout\n"));
+    plant();
     fs::write(cli.nest.profile().join("stuck"), "").unwrap();
     assert!(cli.fails(&["logout"]).contains("did not sign out"));
+    assert!(kept.exists(), "not signed out: kept");
+    assert!(cli.fails(&["login"]).contains("did not sign in"));
+    assert!(kept.exists(), "not signed in: kept");
 }
 
 #[test]

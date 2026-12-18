@@ -69,6 +69,16 @@ pub fn rows(profile: &Profile, starts: &[Starts], home: &Path) -> Vec<Row> {
             here: here(&|reason| reason.folder() == Some(folder.as_path())),
         })
         .collect();
+    // The terminal names it where no folder does: that is where it is used.
+    // Only an agent with a home variable can be named so.
+    let named = here(&|reason| *reason == Reason::Terminal(None));
+    if let Some(var) = profile.agent.agent().home_var().filter(|_| named) {
+        rows.push(Row {
+            place: format!("this terminal ({var})"),
+            note: "",
+            here: true,
+        });
+    }
     if profile.is_default {
         rows.push(Row {
             place: "everywhere else".into(),

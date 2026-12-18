@@ -7,15 +7,18 @@ use std::time::SystemTime;
 
 pub fn run(app: &App, agent: Option<AgentKind>, json: bool) -> Result<()> {
     let now = SystemTime::now();
-    let mut rows = Vec::new();
-    for p in app.profiles()?.list {
-        if agent.is_some_and(|a| a != p.agent) {
-            continue;
-        }
+    let profiles: Vec<_> = app
+        .profiles()?
+        .list
+        .into_iter()
+        .filter(|p| agent.is_none_or(|a| a == p.agent))
+        .collect();
+    // Each profile may wait on its account's server: read side by side.
+    let rows = side_by_side(&profiles, |p| {
         let adapter = p.agent.adapter();
         let usage = (adapter.usage)(&p.home, &app.paths.cache_dir, now);
-        rows.push((adapter.agent.title(), printable(&p.name), usage));
-    }
+        (adapter.agent.title(), printable(&p.name), usage)
+    });
     if json {
         let data: Vec<_> = rows
             .iter()
@@ -47,4 +50,50 @@ pub fn run(app: &App, agent: Option<AgentKind>, json: bool) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// `read` of each of `items`, each on a thread of its own, in their order.
+fn side_by_side<T: Sync, R: Send>(items: &[T], read: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    std::thread::scope(|scope| {
+        let reading: Vec<_> = items
+            .iter()
+            .map(|item| scope.spawn(|| read(item)))
+            .collect();
+        reading
+            .into_iter()
+            .map(|reading| {
+                reading
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
+            .collect()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn profiles_are_read_side_by_side_and_kept_in_order() {
+        let items = [3, 1, 2];
+        let running = AtomicUsize::new(0);
+        let read = |item: &i32| {
+            running.fetch_add(1, Ordering::SeqCst);
+            // Read one after another, the first would wait out the deadline
+            // alone.
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while running.load(Ordering::SeqCst) < items.len() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            (*item, running.load(Ordering::SeqCst) == items.len())
+        };
+        assert_eq!(
+            side_by_side(&items, read),
+            [(3, true), (1, true), (2, true)]
+        );
+        assert!(side_by_side(&[] as &[i32], |_| ()).is_empty());
+    }
 }

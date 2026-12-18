@@ -22,9 +22,10 @@ use std::time::{Duration, SystemTime};
 
 pub use windows::{Limits, Window};
 
-use crate::core::talks;
+use crate::core::{talks, utc};
 use server::Server;
 use store::Store;
+pub use store::{forget, kept_at};
 
 /// How long an answer is given again as it is: a dashboard redraws four
 /// times a second and asks once a minute.
@@ -44,7 +45,7 @@ fn of_asking(
     cache_dir: &Path,
     now: SystemTime,
 ) -> Option<Limits> {
-    let now_secs = seconds(now);
+    let now_secs = utc::unix_seconds(now);
     let mut store = Store::open(cache_dir, profile);
     if let Some(fresh) = store.fresh(now_secs, FRESH) {
         return Some(fresh);
@@ -58,7 +59,7 @@ fn of_asking(
 
 /// The windows from the transcripts; none when the profile keeps none.
 fn estimated(store: &mut Store, profile: &Path, now: SystemTime) -> Option<Limits> {
-    let now_secs = seconds(now);
+    let now_secs = utc::unix_seconds(now);
     let files = transcripts(profile, now)?;
     let since = now_secs - KEPT;
     store.keep_only(&files);
@@ -94,13 +95,6 @@ fn transcripts(profile: &Path, now: SystemTime) -> Option<Vec<String>> {
         .collect();
     files.sort();
     Some(files)
-}
-
-fn seconds(time: SystemTime) -> i64 {
-    let since = time
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap_or_default();
-    i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
 }
 
 #[cfg(test)]
