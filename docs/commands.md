@@ -48,7 +48,7 @@ the usual one is the `claude` you install.
 | `config [key] [value]` | show or change settings; `--profile` for another one |
 | `group [name] [folders]` | folders that belong together, for the sessions in one of them |
 | `update [profile]` | its newest Claude, or the same one repaired; `--to 2.1.330` for that one |
-| `why <path>` | whether a confined Claude may read and change it, and what decides that |
+| `why <path>` | whether a confined Claude may read and change it, and what decides that; with no `--profile`, for the Claude `current` names |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
 | `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the git state and codeglance board of the folder it ran in; `--max-bytes` |
@@ -184,7 +184,10 @@ them, with `/hooks` in Codex; until then the dashboard's details and
 few lines in its global instructions, between `envai:begin`/`envai:end`
 markers: Claude's `CLAUDE.md` in its profile, Codex's `AGENTS.md` in its
 `CODEX_HOME`, Antigravity's `~/.gemini/GEMINI.md`. They say what `envai recall`
-and codeglance's board, claims and code tools are for; the rest of the file
+and codeglance's board, claims and code tools are for, to note a full build or
+test suite on the board while it runs in a checkout other agents work in, and
+to check a failure against other agents' edits before taking it for one's
+own; the rest of the file
 stays as written, and `off` takes them out. Each agent also gets two skills
 in its skills folder, envai's own and codeglance's, as described under
 [A skill for the agent](agents.md#a-skill-for-the-agent). Marker lines count only as lines
@@ -520,9 +523,15 @@ paths: an event naming another profile's transcript gets nothing.
 ### Handing a session on
 
 `envai handoff` prints one markdown packet for an agent that goes on with
-someone else's session: by default the newest session of this folder, under
-the same profile and account rules as `envai recall`, or the one you name by
-its id or at least six characters of it.
+someone else's session: by default the newest session of this folder other
+than the one asking, under the same profile and account rules as `envai
+recall`, or the one you name by its id or at least six characters of it.
+The one asking is the session whose id the innermost agent gives it
+(`CODEX_THREAD_ID` for a Codex, else `CLAUDE_CODE_SESSION_ID`), compared
+whole, with its subagents; a Claude session a Codex was started inside of
+can still be picked. Antigravity gives its sessions no id, so run from
+Antigravity the newest may be its own: name the session there. A folder
+whose only session is the one asking says so.
 
 ```sh
 envai handoff > handoff.md      # then give the new agent handoff.md
@@ -532,7 +541,9 @@ envai handoff 4a0d0ff0 --max-bytes 30000
 It holds what the person asked last (their own prompts, never tool output),
 why the session stopped where its transcript says (a usage limit and when it
 resets, an API error, a compaction, or Esc), what a compaction left waiting
-for the next prompt, the files its edits touched (its subagents' too),
+for the next prompt, the files its edit calls named (its subagents' too;
+whether each edit took is not checked, so the section says to check the git
+state where it is shown),
 `git status --short --branch` and `git diff --stat HEAD` of the folder now,
 its last ten commands with their exit status or first line of output, each
 under its `--show` address, and the repository's `codeglance board` where

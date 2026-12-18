@@ -715,6 +715,12 @@ fn the_agents_instructions_get_envais_lines_while_it_has_codeglance() {
         instructions::TEXT.contains("envai recall") && instructions::TEXT.contains("board"),
         "it says what envai and codeglance are for"
     );
+    assert!(
+        instructions::TEXT.contains("Before a full build or test suite")
+            && instructions::TEXT.contains("note the job there while it runs")
+            && instructions::TEXT.contains("a claim alone does not prove who caused it"),
+        "shared builds go on the board, and a failure is checked against others' edits"
+    );
     for private in ["/Users/", "CLAUDE_CONFIG_DIR", "@"] {
         assert!(!instructions::TEXT.contains(private), "{private}");
     }

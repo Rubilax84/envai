@@ -209,7 +209,6 @@ fn outside_the_folder_there_is_nothing_to_run() {
         &["config"],
         &["update"],
         &["remove", "--yes"],
-        &["which"],
     ] {
         let output = cli.at(&cli.world.home, args);
         assert!(!output.status.success(), "{args:?}");
@@ -229,17 +228,32 @@ fn outside_the_folder_there_is_nothing_to_run() {
         (quiet.status.code(), quiet.stdout.len(), quiet.stderr.len()),
         (Some(1), 0, 0)
     );
+    let which = cli.at(&cli.world.home, &["which"]);
+    assert_eq!(which.status.code(), Some(1));
+    let said = String::from_utf8_lossy(&which.stderr);
+    assert!(
+        said.contains(
+            "no envai override for Claude here: claude starts directly, as it would without envai"
+        ) && !said.contains("no profile is used"),
+        "which says only that envai does not stand in front of claude here: {said}"
+    );
 }
 
 #[test]
 fn above_the_folder_every_command_points_down_to_it() {
     let cli = Cli::new();
-    for args in [&["login"][..], &["run"], &["status"], &["which"]] {
+    for args in [&["login"][..], &["run"], &["status"]] {
         let output = cli.at(&cli.world.home.join("work"), args);
         assert!(!output.status.success());
         let said = String::from_utf8(output.stderr).unwrap();
         assert!(said.contains("    cd ~/work/app\n"), "{args:?}: {said}");
     }
+    let which = cli.at(&cli.world.home.join("work"), &["which"]);
+    let said = String::from_utf8(which.stderr).unwrap();
+    assert!(
+        !which.status.success() && !said.contains("cd ") && said.contains("no envai override"),
+        "which suggests no folder of its own: {said}"
+    );
     let aside = cli.world.home.join("aside");
     fs::create_dir(&aside).unwrap();
     let said = String::from_utf8(cli.at(&aside, &["login"]).stderr).unwrap();
@@ -1286,13 +1300,18 @@ fn every_command_means_the_profile_that_current_names() {
             "{args:?} {said}"
         );
     }
-    for args in [vec!["logout"], vec!["rm", "--yes"], vec!["which"]] {
+    for args in [vec!["logout"], vec!["rm", "--yes"]] {
         let (ok, said) = ask(&args);
         assert!(
             !ok && said.contains("no profile is used in this folder"),
             "{args:?} {said}"
         );
     }
+    let (ok, which) = ask(&["which"]);
+    assert!(
+        !ok && which.contains("no envai override for Claude here"),
+        "the terminal's profile starts without envai in front: {which}"
+    );
     let usual = |dir: &Path, args: &[&str]| {
         let mut command = cli.command(dir, args);
         let profile = cli.world.home.join(".claude");
@@ -1891,6 +1910,38 @@ fn why_says_what_a_confined_claude_may_and_what_decides() {
     assert!(
         usual.contains("your usual Claude is not confined"),
         "{usual}"
+    );
+}
+
+/// With no profile named, `why` answers for the Claude `envai current`
+/// names: in a folder nobody chose one for, the usual Claude.
+#[test]
+fn why_with_no_profile_named_answers_for_the_claude_that_starts_here() {
+    let cli = Cli::new();
+    cli.made("work");
+    cli.by_hand();
+    cli.dir("aside");
+    let (ok, unmapped) = cli.run("aside", &["why", "x"]);
+    assert!(
+        ok && unmapped.contains("your usual Claude is not confined"),
+        "the usual Claude starts here: {unmapped}"
+    );
+    assert!(cli.run("app", &["use", "work"]).0);
+    assert!(cli.run("app", &["config", "confine", "on"]).0);
+    let (ok, mapped) = cli.run("app", &["why", "x"]);
+    assert!(
+        ok && mapped.starts_with("~/app/x  work in ~/app\n"),
+        "{mapped}"
+    );
+    let (ok, named) = cli.run("aside", &["why", "--profile", "work", "~/app"]);
+    assert!(
+        ok && named.starts_with("~/app  work in ~/aside\n"),
+        "{named}"
+    );
+    let (ok, terminal) = cli.with_envrc(&cli.dir("aside"), &["why", "x"]);
+    assert!(
+        ok && terminal.contains("hand is not confined"),
+        "the terminal's profile, not the usual one: {terminal}"
     );
 }
 

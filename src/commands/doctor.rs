@@ -15,7 +15,7 @@ use crate::core::doctor::{Examined, Finding, Verdict, examine};
 use crate::core::gh_account::{WAIT, ask, default_dir, finding};
 use crate::core::gh_wrapper::Wrapper;
 use crate::core::nest::Nest;
-use crate::core::profile::{Kind, Profile};
+use crate::core::profile::Profile;
 use crate::ui::report;
 
 /// `envai doctor [profile]`: the whole profile, or for the usual Claude,
@@ -32,17 +32,16 @@ pub fn run(app: &App, name: Option<&str>) -> Result<()> {
 }
 
 /// The usual Claude, where it is the profile named, or the one Claude starts
-/// here, decided as `envai current` decides it: by this folder, this
-/// terminal, else the person's default.
+/// here.
 fn usual_meant(app: &App, name: Option<&str>) -> Result<Option<Profile>> {
     let profiles = app.profiles()?;
-    let meant = match name {
-        Some(name) => Some(profiles.named(name)?),
-        None => profiles.at(&show::starts(app, &profiles, AgentKind::Claude)?.profile),
-    };
-    Ok(meant
-        .filter(|profile| profile.kind == Kind::Usual && profile.agent == AgentKind::Claude)
-        .cloned())
+    match name {
+        Some(name) => {
+            let named = profiles.named(name)?;
+            Ok(show::is_usual_claude(named).then(|| named.clone()))
+        }
+        None => show::usual_here(app, &profiles),
+    }
 }
 
 fn usual(app: &App, profile: &Profile) -> Result<()> {

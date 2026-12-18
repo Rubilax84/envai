@@ -3,7 +3,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use anyhow::{Error, Result};
+use anyhow::{Error, Result, bail};
 use serde_json::json;
 
 use super::app::App;
@@ -14,7 +14,7 @@ use crate::core::agent::AgentKind;
 use crate::core::claude;
 use crate::core::github::Login as GitHub;
 use crate::core::identity::{Identity, Login, SystemLogins};
-use crate::core::profile::{Kind, Profiles};
+use crate::core::profile::{Kind, Profile, Profiles};
 use crate::core::registry::Why;
 use crate::core::release::Version;
 use crate::core::shell::{CANNOT_TELL, NONE_HERE};
@@ -183,6 +183,22 @@ pub fn starts(app: &App, profiles: &Profiles, agent: AgentKind) -> Result<Starts
     })
 }
 
+/// The usual Claude, where it is the Claude that starts in this folder,
+/// decided as `envai current` decides it: by this folder, this terminal,
+/// else the person's default.
+pub fn usual_here(app: &App, profiles: &Profiles) -> Result<Option<Profile>> {
+    let home = starts(app, profiles, AgentKind::Claude)?.profile;
+    Ok(profiles
+        .at(&home)
+        .filter(|profile| is_usual_claude(profile))
+        .cloned())
+}
+
+/// The one Claude envai leaves as it is.
+pub fn is_usual_claude(profile: &Profile) -> bool {
+    profile.kind == Kind::Usual && profile.agent == AgentKind::Claude
+}
+
 pub fn versions(app: &App) -> Result<()> {
     println!("{}", listing::versions(&claudes(app)?));
     Ok(())
@@ -226,7 +242,7 @@ pub fn which(app: &App, quiet: bool, agent: AgentKind) -> Result<()> {
         Ok(Some(root)) if !quiet => println!("{}", root.display()),
         Ok(Some(_)) => {}
         Ok(None) if quiet => std::process::exit(NONE_HERE),
-        Ok(None) => return app.nothing_here(),
+        Ok(None) => bail!(report::no_override(agent)),
         Err(_) if quiet => std::process::exit(CANNOT_TELL),
         Err(error) => return Err(error),
     }

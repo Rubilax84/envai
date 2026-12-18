@@ -22,6 +22,17 @@ const OLDER: &str = "4a0d0ff1-0000-4000-8000-00000000bbbb";
 const ELSEWHERE: &str = "4a0d0ff2-0000-4000-8000-00000000cccc";
 
 fn run(world: &World, cwd: &Path, path: &str, args: &[&str]) -> Output {
+    run_in(world, cwd, path, args, &[])
+}
+
+/// The same, run by an agent whose session ids are `sessions`.
+fn run_in(
+    world: &World,
+    cwd: &Path,
+    path: &str,
+    args: &[&str],
+    sessions: &[(&str, &str)],
+) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_envai"));
     cmd.arg("handoff")
         .args(args)
@@ -30,6 +41,7 @@ fn run(world: &World, cwd: &Path, path: &str, args: &[&str]) -> Output {
         .env("PATH", path)
         .env("HOME", &world.home)
         .env("SHELL", "/bin/zsh")
+        .envs(sessions.iter().copied())
         .stdin(Stdio::null());
     cmd.output().unwrap()
 }
@@ -132,6 +144,12 @@ fn fixture() -> Fixture {
                 "Write",
                 json!({"file_path": "/elsewhere/notes.md", "content": "x"}),
             ),
+            result(
+                4,
+                "w1",
+                "<tool_use_error>EACCES: permission denied</tool_use_error>",
+                true,
+            ),
             call(
                 5,
                 "b1",
@@ -222,7 +240,10 @@ fn the_newest_session_of_the_folder_is_handed_on_whole_and_masked() {
         text.starts_with(&format!("# Handoff: session {NEWEST}\n")),
         "{text}"
     );
-    assert!(text.contains("the newest session of this folder"), "{text}");
+    assert!(
+        text.contains("the newest session of this folder other than the one asking"),
+        "{text}"
+    );
     assert!(
         text.contains("> first: read the code\n\n> second: fix the login"),
         "{text}"
@@ -235,8 +256,10 @@ fn the_newest_session_of_the_folder_is_handed_on_whole_and_masked() {
         "{text}"
     );
     assert!(
-        text.contains("- `src/lib.rs`\n- `src/sub.rs`\n- `/elsewhere/notes.md`"),
-        "{text}"
+        text.contains(
+            "## Files its edit calls named\n\n- `src/lib.rs`\n- `src/sub.rs`\n- `/elsewhere/notes.md`\n\nWhether each edit took is not checked: check the git state where it is shown."
+        ),
+        "a failed write is named too, and said to be unchecked: {text}"
     );
     assert!(
         !text.contains("a subagent's own brief"),
@@ -529,6 +552,84 @@ fn a_folder_without_sessions_says_so() {
     fs::create_dir_all(&empty).unwrap();
     let error = stderr_of(&run(&f.world, &empty, &f.path, &[]));
     assert!(error.contains("no session in this folder"), "{error}");
+}
+
+const CLAUDE_ID: &str = "CLAUDE_CODE_SESSION_ID";
+
+#[test]
+fn the_session_asking_is_never_its_own_answer_but_its_parent_is() {
+    let f = fixture();
+    let asking = [(CLAUDE_ID, NEWEST)];
+    let text = stdout_of(&run_in(&f.world, &f.app, &f.path, &[], &asking));
+    assert!(
+        text.starts_with(&format!("# Handoff: session {OLDER}\n")),
+        "the newest is the one asking, so the one before it: {text}"
+    );
+    assert!(!text.contains("src/sub.rs"), "nor its subagent's: {text}");
+
+    let named = stdout_of(&run_in(&f.world, &f.app, &f.path, &[&NEWEST[..8]], &asking));
+    assert!(
+        named.starts_with(&format!("# Handoff: session {NEWEST}\n")),
+        "a session named is handed on, even the one asking: {named}"
+    );
+
+    write_rollout(
+        &f.world,
+        ".codex",
+        "cafe0001",
+        &f.app,
+        "codex: take it over",
+    );
+    let codex = "01a24308-8695-7471-b694-ec0bcafe0001";
+    let nested = [(CLAUDE_ID, NEWEST), ("CODEX_THREAD_ID", codex)];
+    let text = stdout_of(&run_in(&f.world, &f.app, &f.path, &[], &nested));
+    assert!(
+        text.starts_with(&format!("# Handoff: session {NEWEST}\n")),
+        "a Codex started inside a Claude takes over that Claude: {text}"
+    );
+}
+
+/// Addresses keep 8 characters of an id: the asking session is told from
+/// one it shares them with by its whole id.
+#[test]
+fn the_session_asking_is_told_apart_by_its_whole_id() {
+    let f = fixture();
+    let asking = "4a0d0ff0-0000-4000-8000-00000000ffff";
+    transcript(
+        &f.world,
+        &f.app,
+        asking,
+        &[user(9, "the asker's own ask")],
+        0,
+    );
+    let text = stdout_of(&run_in(
+        &f.world,
+        &f.app,
+        &f.path,
+        &[],
+        &[(CLAUDE_ID, asking)],
+    ));
+    assert!(
+        text.starts_with(&format!("# Handoff: session {NEWEST}\n")),
+        "{text}"
+    );
+    assert!(!text.contains("the asker's own ask"), "{text}");
+}
+
+#[test]
+fn a_session_alone_in_its_folder_has_nothing_to_take_over() {
+    let world = World::new();
+    write_account(&world, ".claude", "alice@example.com");
+    let app = world.root();
+    transcript(&world, &app, NEWEST, &[user(1, "the only ask")], 1);
+    let path = "/usr/bin:/bin";
+    let error = stderr_of(&run_in(&world, &app, path, &[], &[(CLAUDE_ID, NEWEST)]));
+    assert!(
+        error.contains("no session in this folder but the one asking"),
+        "{error}"
+    );
+    let text = stdout_of(&run_in(&world, &app, path, &[], &[(CLAUDE_ID, OLDER)]));
+    assert!(text.contains("> the only ask"), "another's asking: {text}");
 }
 
 #[test]

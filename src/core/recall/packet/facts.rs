@@ -63,7 +63,8 @@ pub fn goal(entries: &[ShownEntry], most: usize) -> Vec<String> {
     said
 }
 
-/// The files the session's edits named, each once, the last changed last.
+/// The files the session's edit calls named, each once, the last named
+/// last. Whether an edit took is not read: a failed call is named too.
 pub fn changed(entries: &[ShownEntry]) -> Vec<String> {
     let mut files: Vec<String> = Vec::new();
     let edits = entries.iter().filter(|item| match &item.entry.kind {
@@ -188,8 +189,17 @@ mod tests {
             tool(4, "Write", "description: x\nfile_path:   "),
             tool(5, "NotebookEdit", "notebook_path: n.ipynb"),
             item(6, None, EntryKind::User, "file_path: said.rs"),
+            tool(
+                7,
+                "Edit",
+                "file_path: src/failed.rs\noutput:\n<tool_use_error>String to replace not found</tool_use_error>",
+            ),
         ];
-        assert_eq!(changed(&entries), ["src/b.rs", "src/a.rs", "n.ipynb"]);
+        assert_eq!(
+            changed(&entries),
+            ["src/b.rs", "src/a.rs", "n.ipynb", "src/failed.rs"],
+            "an edit that failed is named all the same"
+        );
         assert!(changed(&[]).is_empty());
     }
 

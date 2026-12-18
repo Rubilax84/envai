@@ -51,6 +51,29 @@
   `CLAUDE_CONFIG_DIR`) in a folder no profile is used in: "this terminal
   (CODEX_HOME) ◀ you are here".
 
+- `envai which` in a folder envai does not serve says that the agent starts
+  directly, as it would without envai, where it said no profile was used and
+  pointed to folders of other agents. Its exit codes are unchanged.
+
+- `envai why` with no profile named answers for the Claude `envai current`
+  names: in a folder where nothing was chosen, the usual Claude, where it
+  used to say no profile was used.
+
+- A bare `envai handoff` never picks the session asking for it (by its whole
+  id); a Claude session a Codex was started inside of can still be picked.
+
+- The handoff's file section is "Files its edit calls named" and says that
+  whether each edit took is not checked: a failed edit was listed as a
+  changed file.
+
+- The envai skill says `current`, `why` and `doctor` answer for Claude and
+  points Codex and Antigravity to `envai ls` and `envai status`, and no
+  longer reads a commit no entry names as made outside any session.
+
+- The lines envai puts in agents' instructions add: note a full build or
+  test suite on the board while it runs in a shared checkout, and check a
+  failure against other agents' edits before taking it for your own.
+
 ## 0.30.0
 
 ### Features

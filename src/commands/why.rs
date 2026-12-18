@@ -3,12 +3,13 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 
 use super::app::App;
+use super::show;
 use crate::core::fsutil::expand_home;
 use crate::core::why::explain;
 use crate::ui::report;
 
 pub fn run(app: &App, profile: Option<&str>, path: &str) -> Result<()> {
-    if app.wants_usual(profile)? {
+    if usual_asked(app, profile)? {
         println!("{}", report::unlimited("your usual Claude"));
         return Ok(());
     }
@@ -27,6 +28,15 @@ pub fn run(app: &App, profile: Option<&str>, path: &str) -> Result<()> {
     let answer = explain(&path, &nest, &config, &app.paths, cwd);
     println!("{}", report::why(&name, &path, cwd, &answer, app.home()));
     Ok(())
+}
+
+/// The usual Claude, by its name or, with none named, as the Claude
+/// `envai current` names here. `status` and `run` keep their own reading.
+fn usual_asked(app: &App, profile: Option<&str>) -> Result<bool> {
+    match profile {
+        Some(_) => app.wants_usual(profile),
+        None => Ok(show::usual_here(app, &app.profiles()?)?.is_some()),
+    }
 }
 
 /// What is not there yet lies in a folder that is.

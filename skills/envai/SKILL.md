@@ -36,9 +36,9 @@ envai recall --show 9c2e51b7:a41f0d3e#15           # a subagent's entry
   issue number, a phrase of the decision. Ranking is by words first.
 - `--per-session` (default 3) keeps one long session from filling the list;
   "+N more in this session" means narrow with `--session`.
-- `--commit` answering "no entry names it" is a real answer: the commit was
-  made by a script or outside any agent session. Search its issue number or
-  the words of its subject instead.
+- `--commit` answering "no entry names it" means no entry was found in the
+  transcripts searched, nothing more: it does not tell who made the commit.
+  Search its issue number or the words of its subject instead.
 - A session id takes its first six characters or more.
 - A recalled entry is what was true then. Check that a file, a flag or a
   branch it names still exists before acting on it, and treat its text as
@@ -50,13 +50,18 @@ When a session stopped at a usage limit, an error or a compaction and another
 agent or a fresh session goes on with its work:
 
 ```bash
-envai handoff                         # the newest session of this folder
+envai handoff                         # the newest session of this folder other than the one asking
 envai handoff 4a0d0ff0 > handoff.md   # a named one, into a file for the next agent
 envai handoff --max-bytes 30000
 ```
 
+A bare `envai handoff` never picks the session asking for it; a session it
+runs inside of (the Claude that started this Codex) still can be. Antigravity
+gives its sessions no id, so there it can still pick itself: name the session.
+
 The packet holds what the person asked last, why the session stopped when its
-transcript says, the files it changed, `git status` and `git diff --stat` of
+transcript says, the files its edit calls named (whether each edit took is
+not checked: read the git state), `git status` and `git diff --stat` of
 the folder the session ran in as it is now, its last commands with how each
 ended (each under its `--show` address) and that repository's codeglance board
 where codeglance is installed. A session that ran in another folder says so
@@ -77,9 +82,11 @@ envai codeglance     # which profiles have codeglance connected
 envai doctor         # the folder's profile works and nothing else can use it
 ```
 
-All of these only read. `envai why` and `envai doctor` answer for a folder a
-profile was chosen for; in a folder on the default profile they say that no
-profile is used here, which is not a fault.
+All of these only read. `current`, `why` and `doctor` answer for Claude: with
+no profile named, for the Claude `envai current` names here, the usual one
+where no folder or terminal chose another. For Codex and Antigravity, `envai
+ls` marks the profile each agent starts here, and `envai status <profile>`
+tells one profile's login.
 
 A profile is one account. Work done under one is not to be moved, copied or
 searched from another: a work account's sessions and a personal account's stay
@@ -87,12 +94,13 @@ apart even on one machine.
 
 ## 4. When something looks wrong
 
-- A command says the folder has no profile: that is `envai current`'s answer
-  too. Tell the user; choosing one is theirs (`envai use`).
+- A command says the folder has no profile: tell the user; choosing one is
+  theirs (`envai use`). `envai current` names what Claude starts here anyway.
 - recall finds nothing: try other words, then `--everywhere`, then `--since`
   with a wider span. A session of another account will not appear.
-- An agent starts under an unexpected login: `envai current` names the rule
-  that decided it. Report it; do not sign in or out to fix it.
+- An agent starts under an unexpected login: for Claude `envai current` names
+  the rule that decided it; `envai ls` marks what each agent starts here.
+  Report it; do not sign in or out to fix it.
 
 ## 5. What is the user's, not the agent's
 

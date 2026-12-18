@@ -1,7 +1,8 @@
 //! `envai handoff [<session>]`: the packet an agent reads to go on with a
 //! session another left (`core::recall::packet`). The session is the one
 //! named, or the newest of this folder among the transcripts `recall`
-//! reads, under the same account boundary; nothing outside it is read.
+//! reads, other than the one asking, under the same account boundary;
+//! nothing outside it is read.
 //! Its git state and board are those of the folder it ran in
 //! (`session_folder`), not merely of the folder here.
 
@@ -25,7 +26,7 @@ use crate::core::{codeglance, git, utc};
 #[derive(Args)]
 pub struct HandoffArgs {
     /// The session to hand on (its id, or 6 or more characters of it); by
-    /// default the newest of this folder
+    /// default the newest of this folder other than the one asking
     pub session: Option<String>,
     /// At most this many bytes of packet; what is past it is cut and said so
     #[arg(long, value_name = "BYTES", default_value_t = packet::DEFAULT_BYTES)]
@@ -38,7 +39,10 @@ pub fn run(app: &App, args: &HandoffArgs) -> Result<()> {
     let homes = scope::homes_in_scope(app, &registry, claude_config_dir.as_deref());
     let (session, picked) = match args.session.as_deref() {
         Some(id) => (named(&homes, id)?, "the session asked for"),
-        None => (newest(app, &homes)?, "the newest session of this folder"),
+        None => (
+            newest(app, &homes)?,
+            "the newest session of this folder other than the one asking",
+        ),
     };
     let packet = gather(app, &homes, &session, picked)?;
     // The packet ends in its newline: with it, stdout is at most the cap.
@@ -47,11 +51,21 @@ pub fn run(app: &App, args: &HandoffArgs) -> Result<()> {
 }
 
 /// The session of the newest transcript recall reads in this folder, with
-/// its subagents' transcripts.
+/// its subagents' transcripts. The session asking is never its own answer;
+/// a session it runs inside of (a Claude that started this Codex) still is.
 fn newest(app: &App, homes: &Homes) -> Result<Session> {
     let transcripts = scope::transcripts_of(app, homes, false);
-    let Some(latest) = transcripts.first() else {
-        bail!("no session in this folder; {}", homes.searched(app.home()));
+    let asking = app.this_session();
+    let other = transcripts.iter().find(|t| !is_of(t, asking.as_deref()));
+    let Some(latest) = other else {
+        let but = match transcripts.is_empty() {
+            true => "",
+            false => " but the one asking",
+        };
+        bail!(
+            "no session in this folder{but}; {}",
+            homes.searched(app.home())
+        );
     };
     let wanted = latest.address.session.clone();
     let own: Vec<TranscriptRef> = transcripts
@@ -69,6 +83,15 @@ fn newest(app: &App, homes: &Homes) -> Result<Session> {
         project: String::new(),
         modified: latest.modified,
         transcripts: own,
+    })
+}
+
+/// Whether `transcript` is of the session `id`, by its whole id: a
+/// subagent's transcript is of its parent's session.
+fn is_of(transcript: &TranscriptRef, id: Option<&str>) -> bool {
+    id.is_some_and(|id| {
+        let ids = transcript.format.ids(&transcript.path);
+        ids.is_some_and(|ids| ids.session == id)
     })
 }
 

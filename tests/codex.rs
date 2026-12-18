@@ -511,6 +511,13 @@ fn a_folder_told_to_use_a_codex_profile_starts_codex_there() {
             .code(),
         Some(1)
     );
+    let elsewhere = cli.fails(&cli.other(), &["which", "--agent", "codex"]);
+    assert!(
+        elsewhere.contains("no envai override for Codex here: codex starts directly")
+            && !elsewhere.contains("cd ")
+            && !elsewhere.contains("no profile is used"),
+        "no folder of another agent is suggested: {elsewhere}"
+    );
     cli.ok(&app, &["run", "--agent", "codex", "--", "a", "--b"]);
     let expected = format!("{}|{}|none|none|a --b", app.display(), work.display());
     assert_eq!(cli.calls(), [expected], "no key from outside");

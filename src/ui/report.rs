@@ -293,6 +293,17 @@ pub fn no_nest(below: &[&Path], home: &Path) -> String {
     lines.join("\n")
 }
 
+/// Why `envai which` names no folder: envai does not stand in front of
+/// `agent` here, whatever other folders it serves.
+pub fn no_override(agent: AgentKind) -> String {
+    let agent = agent.agent();
+    format!(
+        "no envai override for {} here: {} starts directly, as it would without envai",
+        agent.title(),
+        agent.command()
+    )
+}
+
 /// How the person gets to this folder's Claude from now on.
 pub fn start(root: &Path, typing: &Typing, home: &Path, agent: AgentKind) -> String {
     let place = tilde(root, home);
