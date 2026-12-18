@@ -417,7 +417,12 @@ where it is, and is told of.
 of, could not move and cautioned, and how long it took (`took 2.4 s`). Its last
 line is the last run `envai watch` and the dashboard show, with its time. A run that moved or
 found something also shows one notice (a macOS notification, `notify-send` on
-Linux); a run that finds nothing shows none.
+Linux); a run that finds nothing shows none. The notice names the first unit
+moved and the first left in place, with how many more and why it was left:
+`left ~/.claude-work/skills/x in place, dangerous; its real path lies outside
+the profile: envai watch`. On macOS the notification comes through
+`osascript`, so the system shows it as Script Editor's, and a click on it
+opens Script Editor: `envai watch` in a terminal says the rest.
 
 **Putting back.** `envai watch restore <id>` shows what was found and asks.
 Only files whose bytes match the hashes noted when they were moved are

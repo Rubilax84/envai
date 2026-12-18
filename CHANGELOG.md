@@ -8,6 +8,8 @@
   each took.
 - Before a start the judge is asked about each new file in a question of its
   own, the three side by side, so a start waits for one question, not three.
+- The watch's notice names the file it left in place and why, not only how
+  many.
 - A start that is checked for longer than a moment says so on the terminal,
   and which judge it waits for, then clears the line before the agent starts.
 

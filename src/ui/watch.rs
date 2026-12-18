@@ -266,12 +266,16 @@ pub fn notice(survey: &Survey, done: &Done, home: &Path) -> Option<String> {
             _ => format!("moved {name} and {more} more to the quarantine"),
         });
     }
-    let told = survey.told.len() + done.failed.len();
-    if told > 0 {
-        parts.push(format!("{told} dangerous files left in place"));
-        if let Some(why) = survey.held.values().next() {
-            parts.push(why.clone());
-        }
+    let held = survey.told.keys().map(|unit| (unit, survey.held.get(unit)));
+    let failed = done.failed.iter().map(|(unit, why)| (unit, Some(why)));
+    let mut left = held.chain(failed);
+    if let Some((first, why)) = left.next() {
+        let name = shown(first, home);
+        parts.push(match left.count() {
+            0 => format!("left {name} in place, dangerous"),
+            more => format!("left {name} and {more} more in place, dangerous"),
+        });
+        parts.extend(why.cloned());
     }
     match parts.is_empty() {
         true => None,
@@ -432,6 +436,46 @@ mod tests {
         );
         survey.held.clear();
         assert!(!plan_of(&survey).contains("not moved"));
+    }
+
+    #[test]
+    fn a_notice_names_what_it_left_with_why_and_counts_the_rest() {
+        let home = Path::new("/h");
+        let unit = |name: &str| PathBuf::from(format!("/h/.claude/skills/{name}"));
+        let mut survey = Survey::default();
+        let done = Done::default();
+        assert_eq!(notice(&survey, &done, home), None, "nothing found");
+        survey.told.insert(unit("a"), Vec::new());
+        survey
+            .held
+            .insert(unit("a"), "its real path lies outside".into());
+        assert_eq!(
+            notice(&survey, &done, home).unwrap(),
+            "left ~/.claude/skills/a in place, dangerous; its real path lies outside: envai watch"
+        );
+        survey.told.insert(unit("b"), Vec::new());
+        let failed = Done {
+            moved: vec![("1".into(), unit("m"))],
+            failed: vec![(unit("c"), "busy".into())],
+        };
+        assert_eq!(
+            notice(&survey, &failed, home).unwrap(),
+            "moved ~/.claude/skills/m to the quarantine; left ~/.claude/skills/a and 2 more in place, dangerous; its real path lies outside: envai watch"
+        );
+        let only_failed = Done {
+            moved: Vec::new(),
+            failed: vec![(unit("c"), "busy".into())],
+        };
+        assert_eq!(
+            notice(&Survey::default(), &only_failed, home).unwrap(),
+            "left ~/.claude/skills/c in place, dangerous; busy: envai watch"
+        );
+        let mut without_why = Survey::default();
+        without_why.told.insert(unit("d"), Vec::new());
+        assert_eq!(
+            notice(&without_why, &done, home).unwrap(),
+            "left ~/.claude/skills/d in place, dangerous: envai watch"
+        );
     }
 
     #[test]
