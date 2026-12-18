@@ -1,7 +1,8 @@
 //! `envai recall` over Antigravity transcripts end to end: a hit in this
 //! folder, another folder only with `--everywhere`, `--show` of a shell
-//! call with its output masked, and no Antigravity home for a profile that
-//! is not the usual one. Fixtures are synthetic; the folder is written to
+//! call with its output masked, a conversation by its id for `--session`
+//! and `envai handoff`, and no Antigravity home for a profile that is not
+//! the usual one. Fixtures are synthetic; the folder is written to
 //! the conversation's database the way Antigravity keeps it.
 #![cfg(target_os = "macos")]
 mod support;
@@ -30,6 +31,15 @@ fn run_envai(world: &World, cwd: &Path, args: &[&str], extra_env: &[(&str, &str)
     cmd.output().unwrap()
 }
 
+fn stderr_of(out: &Output) -> String {
+    assert!(
+        !out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
 fn stdout_of(out: &Output) -> String {
     assert!(
         out.status.success(),
@@ -56,9 +66,14 @@ fn step(index: u32, source: &str, kind: &str, extra: Value) -> String {
     step.to_string()
 }
 
+/// The whole id of the conversation `write_conversation` writes for `head`.
+fn full_id(head: &str) -> String {
+    format!("{head}-4e5f-4a6b-8c7d-9e8f7a6b5c4d")
+}
+
 /// A conversation whose id starts `head` (8 hex digits), run in `cwd`.
 fn write_conversation(world: &World, head: &str, cwd: &Path, words: &str) {
-    let id = format!("{head}-4e5f-4a6b-8c7d-9e8f7a6b5c4d");
+    let id = full_id(head);
     let lines = [
         step(
             0,
@@ -180,4 +195,71 @@ fn another_profile_never_reads_antigravity() {
     assert!(!stdout.contains("Antigravity"), "{stdout}");
     let out = run_envai(&world, &app, &["recall", "--show", "2a1b2c3d#1"], &as_work);
     assert!(!out.status.success(), "--show crossed the account boundary");
+    for asked in ["2a1b2c3d".to_owned(), full_id("2a1b2c3d")] {
+        let err = stderr_of(&run_envai(
+            &world,
+            &app,
+            &["recall", "--session", &asked],
+            &as_work,
+        ));
+        assert!(err.contains(&format!("no session {asked}")), "{err}");
+        let err = stderr_of(&run_envai(&world, &app, &["handoff", &asked], &as_work));
+        assert!(err.contains(&format!("no session {asked}")), "{err}");
+    }
+}
+
+#[test]
+fn a_conversation_is_found_by_its_shown_or_whole_id_and_a_shared_prefix_lists_them() {
+    let world = World::new();
+    let app = world.root().join("my app");
+    std::fs::create_dir(&app).unwrap();
+    write_account(&world, ".claude", "alice@example.com");
+    write_conversation(&world, "3a1b2c3d", &app, "idkettle");
+    write_conversation(&world, "3a1b2c3e", &app, "twinkettle");
+
+    for asked in ["3a1b2c3d".to_owned(), full_id("3a1b2c3d")] {
+        let listed = stdout_of(&run_envai(
+            &world,
+            &app,
+            &["recall", "--session", &asked],
+            &[],
+        ));
+        assert!(listed.contains("3a1b2c3d antigravity"), "{listed}");
+        assert!(
+            listed.contains("idkettle") && !listed.contains("twinkettle"),
+            "{listed}"
+        );
+        assert!(!listed.contains(SECRET), "{listed}");
+
+        let packet = stdout_of(&run_envai(&world, &app, &["handoff", &asked], &[]));
+        assert!(
+            packet.starts_with(&format!(
+                "# Handoff: session {} antigravity\n",
+                full_id("3a1b2c3d")
+            )),
+            "{packet}"
+        );
+        assert!(packet.contains("> idkettle"), "{packet}");
+        assert!(!packet.contains("It ran in"), "this folder's own: {packet}");
+    }
+
+    // From another checkout the packet names the conversation's own folder.
+    let other = world.home.join("other");
+    std::fs::create_dir_all(other.join(".git")).unwrap();
+    let packet = stdout_of(&run_envai(&world, &other, &["handoff", "3a1b2c3d"], &[]));
+    assert!(
+        packet.contains("It ran in `~/work/app/my app`, not in `~/other` where"),
+        "{packet}"
+    );
+
+    for command in [
+        &["recall", "--session", "3a1b2c"][..],
+        &["handoff", "3a1b2c"],
+    ] {
+        let err = stderr_of(&run_envai(&world, &app, command, &[]));
+        assert!(err.contains("3a1b2c starts 2 session ids"), "{err}");
+        for id in [full_id("3a1b2c3d"), full_id("3a1b2c3e")] {
+            assert!(err.contains(&format!("{id}  antigravity  ")), "{err}");
+        }
+    }
 }

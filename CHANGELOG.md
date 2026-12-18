@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- `envai handoff` of a session that ran in another folder shows that
+  folder's git state, board and paths, and says so; where the folder is gone
+  or the transcript does not name it, no git state or board is shown, so the
+  folder the handoff was made in is never passed off as the session's.
+
+- Antigravity conversations are found by their id in `envai recall
+  --session` and `envai handoff`, as search and `--show` already found them.
+
+- `envai handoff --max-bytes` counts the whole output, the note of the cut
+  and the last newline included.
+
+- A kept answer about the limits is not shown once a window of it has reset,
+  so a limit reached no longer looks reached for up to a minute after. The
+  dashboard reads Codex's windows again at their reset too, where it kept
+  them for up to ten minutes.
+
+- `envai recall --show` refuses words to search, which it used to drop
+  unsaid, and `--limit 0` is refused as `--per-session 0` is.
+
+- `envai doctor` checks the profile `envai current` names: in a folder where
+  nothing was chosen, the usual Claude, where it used to say no profile was
+  used.
+
 ## 0.30.0
 
 ### Features

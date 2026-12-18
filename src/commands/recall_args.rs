@@ -9,7 +9,7 @@ pub struct RecallArgs {
     /// Words to search for: a command, a path, a number, a decision
     pub query: Vec<String>,
     /// Maximum number of hits to show
-    #[arg(long, default_value_t = crate::core::recall::DEFAULT_LIMIT)]
+    #[arg(long, default_value_t = crate::core::recall::DEFAULT_LIMIT, value_parser = at_least_one)]
     pub limit: usize,
     /// Search every project folder of this account, not only this folder
     #[arg(long)]
@@ -35,7 +35,7 @@ pub struct RecallArgs {
     /// last few `#-<count>`, after `<session>:<agent>` for a subagent. A shell
     /// call shows its command and the head of its output, masked; what is not
     /// found is a warning on stderr
-    #[arg(long, value_name = "ADDRESS", num_args = 1..)]
+    #[arg(long, value_name = "ADDRESS", num_args = 1.., conflicts_with = "query")]
     pub show: Vec<String>,
     /// One session's latest entries (its id, or the first 6 or more characters
     /// of it); with words, search that session only

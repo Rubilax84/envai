@@ -51,7 +51,7 @@ the usual one is the `claude` you install.
 | `why <path>` | whether a confined Claude may read and change it, and what decides that |
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
-| `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the folder's git state, the codeglance board; `--max-bytes` |
+| `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the git state and codeglance board of the folder it ran in; `--max-bytes` |
 | `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--stats`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `approval [ask\|usual] [profile]` | tell the profile's agent to ask you before it acts outside its sandbox (Codex), or go back to its own default; alone, what each profile says |
@@ -60,7 +60,7 @@ the usual one is the `claude` you install.
 | `install <program>` | `claude@2.1.337`, `claude@stable` or `claude@latest` into envai's store; `codex`, `agy` or `codeglance` by its own installer |
 | `uninstall <program>` | a Claude version out of envai's store, or `codex`, `agy`, `codeglance` by whatever put it here; asks first, `--yes` does not |
 | `ls-remote [program]` | the newest of each, and which this Mac has and who uses it |
-| `doctor [profile]` | check that it works and nothing else can use it |
+| `doctor [profile]` | check that it works and nothing else can use it; with no name, the profile `current` names here |
 | `scan [agent]` | [what the agent reads as instructions here](scan.md), checked; `--trust <file>...` trusts files as they are, `--trusted` lists them, `--judge` asks the second opinion on every file not judged yet, `--judge-preview <file>` shows what a judge would be sent, `--profile` for another one |
 | `watch [on\|off\|restore <id>\|forget <id>]` | [read the instructions whenever they change](scan.md#the-watch) and move away what holds a danger; alone, its state and the quarantine |
 | `rm [profile]` | sign out and move it to the Trash |
@@ -391,7 +391,10 @@ transcripts are opened; one from another account reads `no session <id> in
 this account's transcripts`, the same as one that never was. A Codex session
 is named by the UUID its rollout file ends in, and found by its start or by
 the last eight characters recall shows as its address; only the newest 500
-Codex sessions are searched.
+Codex sessions are searched. An Antigravity conversation is named by the UUID
+of its `brain/<id>` folder, and found by its start (the eight characters recall
+shows) among the newest 500 conversations, only where a search reads
+Antigravity at all.
 
 `envai recall --commit <sha>` goes from `git blame` to the conversation behind
 a line: it prints the entry whose tool call git answered with its own
@@ -536,7 +539,21 @@ under its `--show` address, and the repository's `codeglance board` where
 codeglance is installed (said to be for orientation only). git and
 codeglance are asked with a five-second limit; whichever is missing, or
 fails, leaves its section out. The whole packet goes through recall's
-masker and is cut at 12 KB (`--max-bytes`), with a line saying so.
+masker and is cut at 12 KB (`--max-bytes`), with a line saying so; every
+byte printed, that line and the last newline among them, fits the limit,
+and a limit too small for that line cuts without it.
+
+The folder is the one the session ran in, as its transcript records it (an
+Antigravity conversation's database), not merely the one you run `envai
+handoff` in. When the two are in one checkout (the same repository root, or
+the very same folder outside any) the packet shows this folder, files by
+their paths from here. A session named by its id may have run in another
+folder of the account: then the heading names both, and the git state,
+board and file paths are of the session's folder. Another worktree of the
+repository is another folder. When the transcript names no folder, or the
+folder is gone, the heading says so and the packet leaves git and the board
+out rather than show this folder's as the session's; files are then shown
+from `~`.
 
 ### Claude limits
 

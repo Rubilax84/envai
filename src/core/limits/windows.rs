@@ -97,6 +97,14 @@ impl Limits {
     pub fn is_reported(&self) -> bool {
         self.five_hours.reported.is_some() && self.week.reported.is_some()
     }
+
+    /// A window has reset by `now`, so what was worked out before is out of
+    /// date whatever its age.
+    pub fn outdated_at(&self, now: i64) -> bool {
+        [self.five_hours, self.week]
+            .iter()
+            .any(|window| window.resets.is_some_and(|resets| resets <= now))
+    }
 }
 
 /// The windows at `now` from the tokens of each minute (keyed by its first

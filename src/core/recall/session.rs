@@ -2,7 +2,8 @@
 //! by its id among the files of the profiles in scope. Claude names a
 //! transcript `<project>/<session>.jsonl` and its subagents'
 //! `<project>/<session>/subagents/agent-*.jsonl`; Codex names a rollout
-//! `rollout-<time>-<session>.jsonl`. So the id is matched against names
+//! `rollout-<time>-<session>.jsonl`; Antigravity keeps a conversation's
+//! transcript under `brain/<session>/`. So the id is matched against names
 //! only, and only the files of the one session found are ever opened.
 //! The profiles and homes given are the whole scope: a session anywhere
 //! else is not found, exactly as one that does not exist.
@@ -15,6 +16,8 @@ use std::time::SystemTime;
 use anyhow::{Result, bail};
 
 use super::address::{SHORT_CHARS, make_unique};
+use super::antigravity_brain;
+use super::antigravity_scope::transcript_files;
 use super::codex_rollout;
 use super::codex_scope::rollout_files;
 use super::format::Format;
@@ -31,6 +34,17 @@ const SUBAGENTS_DIR: &str = "subagents";
 /// What a Codex session shows for its project: finding its folder would
 /// mean opening its rollout.
 const CODEX_PROJECT: &str = "codex";
+/// What an Antigravity conversation shows for its project: its folder is
+/// kept in a database of its own.
+const ANTIGRAVITY_PROJECT: &str = "antigravity";
+
+/// The homes of each agent one lookup may read: the whole scope.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Homes<'a> {
+    pub claude: &'a [PathBuf],
+    pub codex: &'a [PathBuf],
+    pub antigravity: &'a [PathBuf],
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Session {
@@ -52,18 +66,21 @@ pub enum Lookup {
 }
 
 /// The session `raw` names, a whole id or a prefix of at least
-/// `PREFIX_MIN` characters, among `claude_profiles` and `codex_homes`; a
-/// Codex session also by the end of its id, which recall shows as its address.
-pub fn find(claude_profiles: &[PathBuf], codex_homes: &[PathBuf], raw: &str) -> Result<Lookup> {
+/// `PREFIX_MIN` characters, among the `homes` of each agent; a Codex
+/// session also by the end of its id, which recall shows as its address.
+pub fn find(homes: Homes<'_>, raw: &str) -> Result<Lookup> {
     let wanted = checked(raw)?;
     let mut found = Found::default();
     // Sessions cut to the same address are gathered too, to part them.
     let near = &wanted[..wanted.len().min(SHORT_CHARS)];
-    for profile in claude_profiles {
+    for profile in homes.claude {
         found.claude(profile, near);
     }
-    for home in codex_homes {
+    for home in homes.codex {
         found.codex(home, wanted);
+    }
+    for home in homes.antigravity {
+        found.antigravity(home, near);
     }
     Ok(found.lookup(wanted))
 }
@@ -144,6 +161,19 @@ impl Found {
             {
                 let id = id.to_owned();
                 self.add(&id, CODEX_PROJECT, home, &path, Format::Codex);
+            }
+        }
+    }
+
+    /// The transcripts of the newest conversations of `home` (as `--show`
+    /// walks them) whose id starts with the one wanted.
+    fn antigravity(&mut self, home: &Path, wanted: &str) {
+        for path in transcript_files(home) {
+            if let Some(id) = antigravity_brain::session_id(&path)
+                && id.starts_with(wanted)
+            {
+                let id = id.to_owned();
+                self.add(&id, ANTIGRAVITY_PROJECT, home, &path, Format::Antigravity);
             }
         }
     }
@@ -262,6 +292,13 @@ mod tests {
         );
     }
 
+    fn claude(profiles: &[PathBuf]) -> Homes<'_> {
+        Homes {
+            claude: profiles,
+            ..Homes::default()
+        }
+    }
+
     #[test]
     fn a_whole_id_wins_over_a_longer_one_it_starts() {
         let home = tempfile::tempdir().unwrap();
@@ -274,24 +311,24 @@ mod tests {
         fs::create_dir_all(&inner).unwrap();
         fs::write(inner.join("agent-a1.jsonl"), "").unwrap();
         let profiles = vec![home.path().to_path_buf()];
-        let Ok(Lookup::Found(found)) = find(&profiles, &[], "abcdefg") else {
+        let Ok(Lookup::Found(found)) = find(claude(&profiles), "abcdefg") else {
             panic!("the whole id is one session");
         };
         assert_eq!(
             (found.id.as_str(), found.project.as_str()),
             ("abcdefg", "-w-app")
         );
-        let Ok(Lookup::Ambiguous(many)) = find(&profiles, &[], "abcdef") else {
+        let Ok(Lookup::Ambiguous(many)) = find(claude(&profiles), "abcdef") else {
             panic!("a prefix of three");
         };
         let ids: Vec<&str> = many.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(ids.len(), 3, "an id that only holds the prefix: {ids:?}");
         assert!(matches!(
-            find(&profiles, &[], "abcdefg1"),
+            find(claude(&profiles), "abcdefg1"),
             Ok(Lookup::Found(_))
         ));
         assert!(matches!(
-            find(&profiles, &[], "abcdeg"),
+            find(claude(&profiles), "abcdeg"),
             Ok(Lookup::Missing)
         ));
     }

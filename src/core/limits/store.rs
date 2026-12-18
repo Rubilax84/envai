@@ -48,11 +48,13 @@ impl Store {
     }
 
     /// The last answer, while it is younger than `fresh` (and not from a
-    /// clock set ahead).
+    /// clock set ahead) and no window of it has reset since.
     pub(super) fn fresh(&self, now: i64, fresh: Duration) -> Option<Limits> {
         let age = now - self.kept.at;
         let young = (0..i64::try_from(fresh.as_secs()).unwrap_or(i64::MAX)).contains(&age);
-        self.kept.limits.filter(|_| young)
+        self.kept
+            .limits
+            .filter(|limits| young && !limits.outdated_at(now))
     }
 
     /// Forgets the transcripts no longer among `files`.

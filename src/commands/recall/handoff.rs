@@ -2,6 +2,8 @@
 //! session another left (`core::recall::packet`). The session is the one
 //! named, or the newest of this folder among the transcripts `recall`
 //! reads, under the same account boundary; nothing outside it is read.
+//! Its git state and board are those of the folder it ran in
+//! (`session_folder`), not merely of the folder here.
 
 use std::path::Path;
 
@@ -9,14 +11,15 @@ use anyhow::{Result, bail};
 use clap::Args;
 
 use super::scope::{self, Homes};
-use super::session::missing;
+use super::session::named;
+use super::session_folder::SessionFolder;
 use crate::commands::app::App;
 use crate::commands::coordination_repo::Repo;
 use crate::core::fsutil::tilde;
 use crate::core::recall::handoff::SummaryHandoff;
 use crate::core::recall::packet::{self, Packet, facts, stop};
-use crate::core::recall::session::{self, Lookup, Session};
-use crate::core::recall::{self, Format, ShownEntry, TranscriptRef};
+use crate::core::recall::session::Session;
+use crate::core::recall::{Format, ShownEntry, TranscriptRef};
 use crate::core::{codeglance, git, utc};
 
 #[derive(Args)]
@@ -38,16 +41,9 @@ pub fn run(app: &App, args: &HandoffArgs) -> Result<()> {
         None => (newest(app, &homes)?, "the newest session of this folder"),
     };
     let packet = gather(app, &homes, &session, picked)?;
-    println!("{}", packet.render(args.max_bytes));
+    // The packet ends in its newline: with it, stdout is at most the cap.
+    print!("{}", packet.render(args.max_bytes));
     Ok(())
-}
-
-fn named(homes: &Homes, id: &str) -> Result<Session> {
-    match session::find(&homes.claude, &homes.codex, id)? {
-        Lookup::Found(session) => Ok(session),
-        Lookup::Ambiguous(sessions) => bail!("{}", recall::render::candidates(id, &sessions)),
-        Lookup::Missing => bail!("{}", missing(id)),
-    }
 }
 
 /// The session of the newest transcript recall reads in this folder, with
@@ -83,25 +79,30 @@ fn gather(app: &App, homes: &Homes, session: &Session, picked: &str) -> Result<P
         .iter()
         .find(|t| t.address.agent.is_none());
     let format = main.map_or(Format::Claude, |t| t.format);
-    let heading = format!(
+    let folder = session_folder(app, main.or(session.transcripts.first()));
+    let shown = folder.shown(&app.cwd);
+    let mut heading = format!(
         "session {}{}\n\n{picked}, last written {} UTC. {}",
         session.id,
         format.tag(),
         utc::written(session.modified),
         homes.searched(app.home()),
     );
+    if let Some(said) = folder.said(&app.cwd, app.home()) {
+        heading = format!("{heading}\n\n{said}");
+    }
     let changed: Vec<_> = facts::changed(&entries)
         .iter()
-        .map(|path| shown_path(path, &app.cwd, app.home()))
+        .map(|path| shown_path(path, shown, app.home()))
         .collect();
-    let repo = Repo::locate(&app.cwd);
-    let board = board(app).map(|text| {
-        super::super::coordination::annotated(
+    let board = shown.and_then(|dir| {
+        let text = board(app, dir)?;
+        Some(super::super::coordination::annotated(
             text,
-            &repo,
+            &Repo::locate(dir),
             &changed,
             std::slice::from_ref(&session.id),
-        )
+        ))
     });
     Ok(Packet {
         heading,
@@ -109,17 +110,24 @@ fn gather(app: &App, homes: &Homes, session: &Session, picked: &str) -> Result<P
         stop: main.and_then(|t| stop::of(&t.path, t.format)),
         summary: summary(&app.paths.recall_cache_dir(), &session.id, format),
         changed,
-        git: git::now(&app.cwd, std::env::vars_os()),
+        git: shown.and_then(|dir| git::now(dir, std::env::vars_os())),
         commands: facts::commands(&entries, packet::COMMANDS),
         board,
     })
 }
 
-/// A file under this folder by its path from here, any other from `~`.
-fn shown_path(path: &str, cwd: &Path, home: &Path) -> String {
+/// Where the session ran, as `transcript` (its own, else a subagent's)
+/// records it in its first lines, against this folder.
+fn session_folder(app: &App, transcript: Option<&TranscriptRef>) -> SessionFolder {
+    let ran_in = transcript.and_then(|t| t.format.cwd(&t.path));
+    SessionFolder::of(ran_in, &app.cwd)
+}
+
+/// A file under the folder shown by its path from there, any other from `~`.
+fn shown_path(path: &str, folder: Option<&Path>, home: &Path) -> String {
     let path = Path::new(path);
-    match path.strip_prefix(cwd) {
-        Ok(inside) if path.is_absolute() && !inside.as_os_str().is_empty() => {
+    match folder.map(|folder| path.strip_prefix(folder)) {
+        Some(Ok(inside)) if path.is_absolute() && !inside.as_os_str().is_empty() => {
             inside.display().to_string()
         }
         _ => tilde(path, home),
@@ -152,9 +160,9 @@ fn summary(cache_dir: &Path, id: &str, format: Format) -> Option<String> {
     waiting.waiting()
 }
 
-/// The board of this folder's repository, where codeglance is installed
-/// and answers; nothing is said of one that is not.
-fn board(app: &App) -> Option<String> {
+/// The board of `folder`'s repository, where codeglance is installed and
+/// answers; nothing is said of one that is not.
+fn board(app: &App, folder: &Path) -> Option<String> {
     let program = super::super::codeglance::program(app)?;
-    codeglance::board(&program, &app.cwd).ok()
+    codeglance::board(&program, folder).ok()
 }

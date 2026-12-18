@@ -165,6 +165,60 @@ mod tests {
         assert_eq!(server.asked(), 2, "asked once the answer is stale");
     }
 
+    fn reached_until(resets: i64) -> Limits {
+        let mut limits = reported(100, 40);
+        limits.five_hours.reached = true;
+        limits.five_hours.resets = Some(resets);
+        limits
+    }
+
+    #[test]
+    fn a_kept_answer_is_not_used_once_a_window_of_it_has_reset() {
+        let dir = tempfile::tempdir().unwrap();
+        let (profile, cache) = (dir.path().join("p"), dir.path().join("c"));
+        let resets = i64::try_from(NOW).unwrap() + 2;
+        let server = Told::new(Some(reached_until(resets)));
+        of_asking(&server, &profile, &cache, at(NOW + 1));
+        of_asking(&server, &profile, &cache, at(NOW + 1));
+        assert_eq!(server.asked(), 1, "kept while the reset is ahead");
+        of_asking(&server, &profile, &cache, at(NOW + 3));
+        assert_eq!(server.asked(), 2, "asked again a second after the reset");
+    }
+
+    #[test]
+    fn a_kept_answer_from_a_clock_set_ahead_is_not_used() {
+        let dir = tempfile::tempdir().unwrap();
+        let (profile, cache) = (dir.path().join("p"), dir.path().join("c"));
+        let server = Told::new(Some(reported(35, 50)));
+        of_asking(&server, &profile, &cache, at(NOW + 30));
+        of_asking(&server, &profile, &cache, at(NOW));
+        assert_eq!(server.asked(), 2);
+    }
+
+    #[test]
+    fn limits_are_outdated_once_either_window_resets() {
+        let now = 1_000;
+        let resetting = |resets| Window {
+            resets,
+            ..Window::default()
+        };
+        let both = |five, week| Limits {
+            five_hours: resetting(five),
+            week: resetting(week),
+        };
+        assert!(!both(None, None).outdated_at(now), "nothing said of resets");
+        assert!(!both(Some(now + 1), Some(now + 9)).outdated_at(now));
+        assert!(
+            both(Some(now), None).outdated_at(now),
+            "at the second itself"
+        );
+        assert!(both(Some(now - 1), Some(now + 9)).outdated_at(now));
+        assert!(
+            both(Some(now + 9), Some(now - 1)).outdated_at(now),
+            "the week"
+        );
+    }
+
     #[test]
     fn where_the_server_cannot_tell_the_transcripts_are_estimated() {
         let dir = tempfile::tempdir().unwrap();

@@ -8,6 +8,7 @@ mod memory;
 pub(super) use memory::{MemoryArgs, run as memory};
 mod scope;
 mod session;
+mod session_folder;
 mod stats;
 
 use std::io::Read;

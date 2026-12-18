@@ -45,18 +45,11 @@ pub struct Packet {
 }
 
 impl Packet {
-    /// The packet as markdown, masked, at most `cap` bytes.
+    /// The packet as markdown, masked, ending in a newline, at most `cap`
+    /// bytes in all (`fitted`).
     pub fn render(&self, cap: usize) -> String {
         let whole = mask(&self.markdown());
-        let text = printable_text(&whole);
-        match cut_bytes(&text, cap) {
-            kept if kept.len() == text.len() => text,
-            kept => format!(
-                "{}\n\n[cut at {cap} of {} bytes: --max-bytes raises it]",
-                kept.trim_end(),
-                text.len()
-            ),
-        }
+        fitted(printable_text(&whole), cap)
     }
 
     fn markdown(&self) -> String {
@@ -116,6 +109,22 @@ impl Packet {
                 .iter()
                 .map(|ran| format!("`{}` → {} ({})", ran.command, ran.outcome, ran.address)),
         )
+    }
+}
+
+/// `text` and its newline when the two fit in `cap` bytes; else as much of
+/// `text` as leaves room for the line saying it was cut, then that line;
+/// else, when not even that line fits, the first `cap` bytes alone. A cut
+/// never splits a character.
+fn fitted(text: String, cap: usize) -> String {
+    let whole = text.len() + 1;
+    if whole <= cap {
+        return text + "\n";
+    }
+    let notice = format!("\n\n[cut at {cap} of {whole} bytes: --max-bytes raises it]\n");
+    match cap.checked_sub(notice.len()) {
+        Some(room) => format!("{}{notice}", cut_bytes(&text, room).trim_end()),
+        None => cut_bytes(&text, cap).to_owned(),
     }
 }
 
@@ -242,14 +251,76 @@ mod tests {
         let mut packet = full();
         packet.changed = (0..2000).map(|n| format!("src/file_{n}.rs")).collect();
         let text = packet.render(4096);
-        let (kept, marker) = text.rsplit_once("\n\n").unwrap();
-        assert!(kept.len() <= 4096, "{}", kept.len());
+        assert!(text.len() <= 4096, "{}", text.len());
+        let (_, marker) = text.trim_end().rsplit_once("\n\n").unwrap();
         assert!(marker.starts_with("[cut at 4096 of "), "{marker}");
         assert!(
             marker.ends_with("bytes: --max-bytes raises it]"),
             "{marker}"
         );
-        assert!(!full().render(DEFAULT_BYTES).contains("[cut at"));
+        assert!(text.ends_with("it]\n"), "{text}");
+        let whole = full().render(DEFAULT_BYTES);
+        assert!(!whole.contains("[cut at"));
+        assert!(whole.ends_with(&format!("{SHOW_HINT}\n")), "{whole}");
+    }
+
+    /// The line `fitted` adds when it cuts `text` at `cap`.
+    fn notice(text: &str, cap: usize) -> String {
+        format!(
+            "\n\n[cut at {cap} of {} bytes: --max-bytes raises it]\n",
+            text.len() + 1
+        )
+    }
+
+    #[test]
+    fn a_text_that_fits_with_its_newline_is_kept_whole() {
+        let text = "a".repeat(300);
+        assert_eq!(fitted(text.clone(), 301), format!("{text}\n"), "exact fit");
+        assert_eq!(fitted(text.clone(), 5000), format!("{text}\n"));
+        assert_eq!(fitted(String::new(), 1), "\n");
+    }
+
+    #[test]
+    fn a_cut_text_and_its_notice_fit_the_cap_whole() {
+        let text = "word ".repeat(100);
+        for cap in [text.len(), text.len() - 1, 200, 120] {
+            let out = fitted(text.clone(), cap);
+            assert!(out.len() <= cap, "{cap}: {}", out.len());
+            let notice = notice(&text, cap);
+            assert!(out.ends_with(&notice), "{cap}: {out:?}");
+            let kept = &out[..out.len() - notice.len()];
+            assert!(text.starts_with(kept) && !kept.ends_with(' '), "{kept:?}");
+        }
+    }
+
+    #[test]
+    fn a_cap_below_the_notice_cuts_hard_with_no_notice() {
+        let text = "x".repeat(500);
+        assert_eq!(fitted(text.clone(), 0), "");
+        let short = notice(&text, 10).len() - 1;
+        assert_eq!(fitted(text.clone(), short), "x".repeat(short));
+        // Caps of two digits make notices of one length.
+        let just = notice(&text, 10).len();
+        assert_eq!(
+            fitted(text.clone(), just),
+            notice(&text, just),
+            "only the notice"
+        );
+    }
+
+    #[test]
+    fn a_cut_never_splits_a_character() {
+        // Four bytes each, so every cap but one in four falls inside one.
+        let text = "🦀".repeat(100);
+        for cap in (0..140).chain(395..=401) {
+            let out = fitted(text.clone(), cap);
+            assert!(out.len() <= cap, "{cap}: {}", out.len());
+            let kept = out.split("\n\n[cut at").next().unwrap();
+            assert!(
+                kept.chars().all(|c| c == '🦀' || c == '\n'),
+                "{cap}: {out:?}"
+            );
+        }
     }
 
     #[test]

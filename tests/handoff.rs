@@ -264,6 +264,9 @@ fn the_newest_session_of_the_folder_is_handed_on_whole_and_masked() {
         assert!(!text.contains(leaked), "{leaked}: {text}");
     }
     assert!(text.contains("[masked]"), "{text}");
+    for other in ["It ran in", "Its transcript does not say"] {
+        assert!(!text.contains(other), "this folder's own session: {text}");
+    }
 }
 
 #[test]
@@ -281,6 +284,11 @@ fn a_named_session_is_handed_on_and_a_wrong_name_fails() {
         text.contains("none of its calls edited a file") && text.contains("it ran none"),
         "{text}"
     );
+    assert!(
+        text.contains("## The folder now\n\n```text\n## main\n M src/lib.rs"),
+        "a session of this folder shows this folder: {text}"
+    );
+    assert!(!text.contains("It ran in"), "{text}");
 
     let missing = stderr_of(&run(&f.world, &f.app, &f.path, &["0f0f0f0f"]));
     assert!(missing.contains("no session 0f0f0f0f"), "{missing}");
@@ -290,8 +298,143 @@ fn a_named_session_is_handed_on_and_a_wrong_name_fails() {
     assert!(short.contains("at least 6"), "{short}");
 }
 
+/// A codeglance whose board names the folder it was asked in.
+fn board_of_folder(f: &Fixture) {
+    let script =
+        "#!/bin/sh\n[ \"$1\" = board ] || exit 1\necho \"At the board now: asked in $(pwd -P)\"\n";
+    fs::write(f.world.home.join("bin/codeglance"), script).unwrap();
+}
+
+/// Another checkout beside the fixture's, with a file of its own not yet added.
+fn banana(f: &Fixture) -> PathBuf {
+    let banana = f.world.home.join("work/banana");
+    fs::create_dir_all(&banana).unwrap();
+    git(&banana, &["init", "-q", "-b", "trunk"]);
+    fs::write(banana.join("banana.txt"), "b\n").unwrap();
+    banana
+}
+
 #[test]
-fn without_git_or_codeglance_their_sections_are_left_out_and_a_cap_cuts() {
+fn a_session_of_another_checkout_shows_that_checkouts_git_and_board() {
+    let f = fixture();
+    board_of_folder(&f);
+    let banana = banana(&f);
+    let text = stdout_of(&run(&f.world, &banana, &f.path, &[&NEWEST[..8]]));
+    assert!(
+        text.contains("It ran in `~/work/app`, not in `~/work/banana` where this handoff was made"),
+        "{text}"
+    );
+    assert!(
+        text.contains("## The folder now\n\n```text\n## main\n M src/lib.rs"),
+        "{text}"
+    );
+    assert!(
+        text.contains("- `src/lib.rs`\n") && text.contains("- `src/sub.rs`\n"),
+        "paths from the session's folder: {text}"
+    );
+    assert!(
+        text.contains(&format!("At the board now: asked in {}", f.app.display())),
+        "{text}"
+    );
+    for here in [
+        "banana.txt",
+        "## trunk",
+        "asked in ~/work/banana",
+        "work/banana\n",
+    ] {
+        assert!(!text.contains(here), "{here}: {text}");
+    }
+}
+
+#[test]
+fn another_worktree_of_the_repository_is_another_folder() {
+    let f = fixture();
+    board_of_folder(&f);
+    let tree = f.world.home.join("work/app-tree");
+    git(
+        &f.app,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "side",
+            tree.to_str().unwrap(),
+        ],
+    );
+    fs::write(tree.join("tree.txt"), "t\n").unwrap();
+    transcript(
+        &f.world,
+        &tree,
+        ELSEWHERE,
+        &[user(1, "work in the tree")],
+        1,
+    );
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[&ELSEWHERE[..8]]));
+    assert!(
+        text.contains("It ran in `~/work/app-tree`, not in `~/work/app` where"),
+        "{text}"
+    );
+    assert!(
+        text.contains("## The folder now\n\n```text\n## side\n?? tree.txt"),
+        "{text}"
+    );
+    assert!(!text.contains(" M src/lib.rs"), "{text}");
+    assert!(
+        text.contains(&format!("asked in {}", tree.display())),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_session_whose_folder_is_gone_or_untold_shows_no_folder_as_its_own() {
+    let f = fixture();
+    let gone = f.world.home.join("work/gone");
+    let edited = gone.join("src/old.rs").display().to_string();
+    let edit = call(
+        2,
+        "e9",
+        "Write",
+        json!({"file_path": edited, "content": "x"}),
+    );
+    transcript(
+        &f.world,
+        &gone,
+        ELSEWHERE,
+        &[user(1, "the gone ask"), edit.clone()],
+        1,
+    );
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[&ELSEWHERE[..8]]));
+    assert!(text.contains("> the gone ask"), "{text}");
+    assert!(
+        text.contains("It ran in `~/work/gone`, which is no longer a folder"),
+        "{text}"
+    );
+    assert!(text.contains("those of `~/work/app`, where"), "{text}");
+    assert!(text.contains("- `~/work/gone/src/old.rs`"), "{text}");
+    for absent in ["## The folder now", "## The board", " M src/lib.rs"] {
+        assert!(!text.contains(absent), "{absent}: {text}");
+    }
+
+    // No line of it names a folder.
+    let untold = "4a0d0ff3-0000-4000-8000-00000000dddd";
+    let lines = [user(1, "the untold ask"), edit].map(|line| line.to_string());
+    let rel = format!(".claude/projects/{}/{untold}.jsonl", talks::slug(&f.app));
+    f.world.write(&rel, &(lines.join("\n") + "\n"));
+    let text = stdout_of(&run(&f.world, &f.app, &f.path, &[&untold[..8]]));
+    assert!(text.contains("> the untold ask"), "{text}");
+    assert!(
+        text.contains("Its transcript does not say which folder it ran in"),
+        "{text}"
+    );
+    assert!(text.contains("- `~/work/gone/src/old.rs`"), "{text}");
+    for absent in ["## The folder now", "## The board", " M src/lib.rs"] {
+        assert!(!text.contains(absent), "{absent}: {text}");
+    }
+}
+
+#[test]
+fn without_git_or_codeglance_their_sections_are_left_out() {
     let f = fixture();
     let plain = f.world.home.join("work/plain");
     fs::create_dir_all(&plain).unwrap();
@@ -306,14 +449,57 @@ fn without_git_or_codeglance_their_sections_are_left_out_and_a_cap_cuts() {
         "{text}"
     );
     assert!(text.contains("the transcript does not say"), "{text}");
+}
 
-    let cut = stdout_of(&run(&f.world, &f.app, &f.path, &["--max-bytes", "300"]));
-    let (kept, marker) = cut.trim_end().rsplit_once("\n\n").unwrap();
-    assert!(kept.len() <= 300, "{cut}");
-    assert!(
-        marker.starts_with("[cut at 300 of ") && marker.contains("--max-bytes raises it"),
-        "{cut}"
+#[test]
+fn every_byte_of_stdout_fits_the_cap_and_a_packet_that_fits_is_whole() {
+    let f = fixture();
+    let whole = run(&f.world, &f.app, &f.path, &[]).stdout;
+    assert!(whole.ends_with(b"an entry whole.\n"), "{}", whole.len());
+    let exact = whole.len().to_string();
+    let fits = run(&f.world, &f.app, &f.path, &["--max-bytes", &exact]).stdout;
+    assert_eq!(fits, whole, "a packet of exactly the cap is printed whole");
+
+    let short = (whole.len() - 1).to_string();
+    for cap in ["300", short.as_str()] {
+        let cut = stdout_of(&run(&f.world, &f.app, &f.path, &["--max-bytes", cap]));
+        assert!(
+            cut.len() <= cap.parse().unwrap(),
+            "{cap}: {} bytes",
+            cut.len()
+        );
+        let (_, marker) = cut.trim_end().rsplit_once("\n\n").unwrap();
+        assert!(
+            marker.starts_with(&format!("[cut at {cap} of {} bytes", whole.len()))
+                && marker.ends_with("--max-bytes raises it]"),
+            "{cut}"
+        );
+        assert!(cut.ends_with("]\n"), "{cut}");
+    }
+
+    let none = run(&f.world, &f.app, &f.path, &["--max-bytes", "0"]);
+    assert!(none.status.success() && none.stdout.is_empty(), "{none:?}");
+    let tiny = stdout_of(&run(&f.world, &f.app, &f.path, &["--max-bytes", "20"]));
+    assert_eq!(
+        tiny, "# Handoff: session 4",
+        "cut hard, no room for the notice"
     );
+}
+
+#[test]
+fn a_cut_inside_a_character_keeps_it_whole_or_leaves_it_out() {
+    let f = fixture();
+    let wide = f.world.home.join("work/wide");
+    fs::create_dir_all(&wide).unwrap();
+    transcript(&f.world, &wide, ELSEWHERE, &[user(1, &"ж".repeat(400))], 1);
+    let whole = stdout_of(&run(&f.world, &wide, &f.path, &[]));
+    let at = whole.find('ж').unwrap();
+    for cap in at + 60..at + 64 {
+        let out = run(&f.world, &wide, &f.path, &["--max-bytes", &cap.to_string()]);
+        assert!(out.stdout.len() <= cap, "{cap}: {}", out.stdout.len());
+        let text = String::from_utf8(out.stdout).expect("whole characters only");
+        assert!(text.contains("[cut at"), "{text}");
+    }
 }
 
 #[test]

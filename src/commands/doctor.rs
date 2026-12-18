@@ -5,6 +5,7 @@ use anyhow::{Result, bail};
 
 use super::app::App;
 use super::codeglance;
+use super::show;
 use crate::core::agent::AgentKind;
 use crate::core::claude::SANDBOX_VAR;
 use crate::core::codeglance::checkup::{self, Glanced};
@@ -30,17 +31,14 @@ pub fn run(app: &App, name: Option<&str>) -> Result<()> {
     }
 }
 
-/// The usual Claude, where it is the profile named, or the one this folder
-/// or this terminal starts.
+/// The usual Claude, where it is the profile named, or the one Claude starts
+/// here, decided as `envai current` decides it: by this folder, this
+/// terminal, else the person's default.
 fn usual_meant(app: &App, name: Option<&str>) -> Result<Option<Profile>> {
     let profiles = app.profiles()?;
     let meant = match name {
         Some(name) => Some(profiles.named(name)?),
-        None => app
-            .place()?
-            .map(|place| place.profile)
-            .or_else(|| app.named_by_terminal())
-            .and_then(|home| profiles.at(&home)),
+        None => profiles.at(&show::starts(app, &profiles, AgentKind::Claude)?.profile),
     };
     Ok(meant
         .filter(|profile| profile.kind == Kind::Usual && profile.agent == AgentKind::Claude)

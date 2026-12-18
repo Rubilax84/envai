@@ -57,9 +57,11 @@ envai handoff --max-bytes 30000
 
 The packet holds what the person asked last, why the session stopped when its
 transcript says, the files it changed, `git status` and `git diff --stat` of
-the folder now, its last commands with how each ended (each under its
-`--show` address) and the repository's codeglance board where codeglance is
-installed. It is masked and cut at 12 KB by default.
+the folder the session ran in as it is now, its last commands with how each
+ended (each under its `--show` address) and that repository's codeglance board
+where codeglance is installed. A session that ran in another folder says so
+at the top; one whose folder is gone or untold shows no git state or board.
+It is masked and cut at 12 KB by default, the whole output counted.
 
 The packet is a summary, not proof of what is done: the agent that goes on
 reads the diff itself before building on it, and opens the entries it needs

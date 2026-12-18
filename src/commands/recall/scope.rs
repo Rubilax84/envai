@@ -7,11 +7,12 @@ use std::path::{Path, PathBuf};
 use crate::commands::app::App;
 use crate::core::agent::AgentKind;
 use crate::core::recall::searched::Searched;
+use crate::core::recall::session;
 use crate::core::recall::{self, CallerWhy, TranscriptRef};
 use crate::core::registry::Registry;
 
-/// The Claude profiles and Codex homes this call may read, and the
-/// profile it speaks for.
+/// The Claude profiles, Codex homes and Antigravity home this call may
+/// read, and the profile it speaks for.
 pub(super) struct Homes {
     pub(super) caller: PathBuf,
     pub(super) why: CallerWhy,
@@ -31,6 +32,15 @@ impl Homes {
             antigravity: &self.antigravity,
         }
         .line(home)
+    }
+
+    /// The homes a lookup of one session by its id may read: all of them.
+    pub(super) fn sessions(&self) -> session::Homes<'_> {
+        session::Homes {
+            claude: &self.claude,
+            codex: &self.codex,
+            antigravity: &self.antigravity,
+        }
     }
 }
 

@@ -50,6 +50,20 @@ impl Usage {
             _ => None,
         }
     }
+
+    /// A window it tells of has reset by `now` (seconds of the Unix time),
+    /// so it is to be read again whatever its age.
+    pub fn outdated_at(&self, now: i64) -> bool {
+        match self {
+            Usage::Estimated { windows } | Usage::Server { windows } => windows.outdated_at(now),
+            Usage::Reported { windows, .. } => windows.iter().any(|window| {
+                window
+                    .resets
+                    .is_some_and(|resets| i64::try_from(resets).is_ok_and(|t| t <= now))
+            }),
+            Usage::Activity { .. } | Usage::Unavailable => false,
+        }
+    }
 }
 
 pub fn claude(home: &Path, cache: &Path, now: SystemTime) -> Usage {
@@ -206,6 +220,40 @@ fn report(line: &[u8], now: SystemTime) -> Option<(SystemTime, Usage)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn usage_is_outdated_once_a_window_it_tells_of_resets() {
+        let now = 1_000;
+        let codex = |resets: Option<u64>| Usage::Reported {
+            observed: String::new(),
+            windows: vec![
+                Reported {
+                    name: "primary",
+                    percent: 10.0,
+                    minutes: None,
+                    resets: Some(5_000),
+                },
+                Reported {
+                    name: "secondary",
+                    percent: 10.0,
+                    minutes: None,
+                    resets,
+                },
+            ],
+        };
+        assert!(!codex(None).outdated_at(now), "no reset named");
+        assert!(!codex(Some(1_001)).outdated_at(now), "ahead");
+        assert!(codex(Some(1_000)).outdated_at(now), "at the second itself");
+        assert!(codex(Some(999)).outdated_at(now), "past, in either window");
+        assert!(!codex(Some(u64::MAX)).outdated_at(now), "beyond any clock");
+        let mut windows = Limits::default();
+        assert!(!Usage::Server { windows }.outdated_at(now));
+        windows.week.resets = Some(now);
+        assert!(Usage::Server { windows }.outdated_at(now));
+        assert!(Usage::Estimated { windows }.outdated_at(now));
+        assert!(!Usage::Activity { recent_files: 1 }.outdated_at(now));
+        assert!(!Usage::Unavailable.outdated_at(now));
+    }
 
     #[test]
     fn claudes_windows_are_given_whether_told_or_estimated_and_nothing_else_has_them() {

@@ -2,12 +2,13 @@
 //! Everything past reading (ranking, caches, vectors, output) sees only
 //! `Entry`; a new agent is a new variant and its own reader module.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::address::{self, Address};
 use super::antigravity_brain;
 use super::codex_rollout;
 use super::entry::Entry;
+use super::head_cwd;
 use super::transcript;
 use crate::core::agent::AgentKind;
 
@@ -41,6 +42,17 @@ impl Format {
             Format::Claude => transcript::read_shown(path),
             Format::Codex => codex_rollout::read_shown(path),
             Format::Antigravity => antigravity_brain::read_shown(path),
+        }
+    }
+
+    /// The folder the session of the transcript at `path` ran in, as the
+    /// transcript (or Antigravity's database beside it) records it: only
+    /// the first lines that carry it are read.
+    pub fn cwd(self, path: &Path) -> Option<PathBuf> {
+        match self {
+            Format::Claude => head_cwd::recorded_cwd(path),
+            Format::Codex => codex_rollout::session_cwd(path),
+            Format::Antigravity => antigravity_brain::session_cwd(path),
         }
     }
 

@@ -215,6 +215,23 @@ fn one_session_gives_at_most_its_share_and_says_how_many_more_matched() {
         &["recall", "--per-session", "0", "inkharbor"],
     ));
     assert!(zero.contains("not a count of one or more"), "{zero}");
+    let no_hits = stderr_of_failure(&run_envai(
+        &world,
+        &app,
+        &["recall", "--limit", "0", "inkharbor"],
+    ));
+    assert!(no_hits.contains("not a count of one or more"), "{no_hits}");
+}
+
+#[test]
+fn show_prints_addresses_and_takes_no_words_to_search() {
+    let (world, app) = world();
+    let words = stderr_of_failure(&run_envai(
+        &world,
+        &app,
+        &["recall", "inkharbor", "--show", "c1a0de03#1"],
+    ));
+    assert!(words.contains("cannot be used with"), "{words}");
 }
 
 #[test]

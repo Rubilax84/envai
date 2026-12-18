@@ -655,6 +655,12 @@ fn drawn(board: &Dashboard) -> ratatui::buffer::Buffer {
     terminal.backend().buffer().clone()
 }
 
+/// How shaded a cell looks: its ground where envai paints colours, and
+/// whether the terminal is told to dim it, which is all `NO_COLOR` leaves.
+fn look(cell: &ratatui::buffer::Cell) -> (ratatui::style::Color, bool) {
+    (cell.bg, cell.modifier.contains(Modifier::DIM))
+}
+
 fn foot_cell(board: &Dashboard, y: u16) -> ratatui::buffer::Cell {
     drawn(board)[(0, y)].clone()
 }
@@ -668,13 +674,21 @@ fn under_a_dialog_the_line_of_no_message_is_shaded_and_a_message_stays_bright() 
     for message in [None, Some(Ok(String::new())), Some(Ok("  ".into()))] {
         board.message = message.clone();
         let blank = foot_cell(&board, 38);
-        assert_eq!(blank.bg, header.bg, "{message:?}: shaded like the screen");
-        assert_ne!(blank.bg, keys.bg, "{message:?}: unlike the keys");
+        assert_eq!(
+            look(&blank),
+            look(&header),
+            "{message:?}: shaded like the screen"
+        );
+        assert_ne!(look(&blank), look(&keys), "{message:?}: unlike the keys");
     }
     for message in [Ok("Put back".to_string()), Err("cannot delete".to_string())] {
         board.message = Some(message.clone());
         let said = foot_cell(&board, 38);
-        assert_eq!(said.bg, keys.bg, "{message:?}: as bright as the keys");
+        assert_eq!(
+            look(&said),
+            look(&keys),
+            "{message:?}: as bright as the keys"
+        );
         let colour = match &message {
             Ok(_) => role(Role::Green),
             Err(_) => role(Role::Red),

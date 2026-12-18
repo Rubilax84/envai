@@ -208,7 +208,6 @@ fn outside_the_folder_there_is_nothing_to_run() {
         &["status"],
         &["config"],
         &["update"],
-        &["doctor"],
         &["remove", "--yes"],
         &["which"],
     ] {
@@ -219,6 +218,11 @@ fn outside_the_folder_there_is_nothing_to_run() {
             "{args:?}"
         );
     }
+    let (ok, told) = said(&cli.at(&cli.world.home, &["doctor"]));
+    assert!(
+        ok && told.contains("your usual Claude"),
+        "doctor checks what current names here, the default: {told}"
+    );
     assert_eq!(cli.calls(), "");
     let quiet = cli.at(&cli.world.home, &["which", "--quiet"]);
     assert_eq!(
@@ -1288,6 +1292,13 @@ fn every_command_means_the_profile_that_current_names() {
     assert!(
         ok && said.contains("main  your usual Claude"),
         "the terminal names the usual Claude: {said}"
+    );
+    let plain = |args: &[&str]| self::said(&cli.command(&dir, args).output().unwrap());
+    assert!(plain(&["current"]).1.contains("main"));
+    let (ok, told) = plain(&["doctor"]);
+    assert!(
+        ok && told.contains("main  your usual Claude"),
+        "nothing said here: the default current names: {told}"
     );
     let (_, said) = usual(cli.nest.root(), &["run", "where"]);
     assert!(

@@ -2,8 +2,9 @@
 //! when the newest transcript is the same file, of the same size, written
 //! at the same moment, nothing was added since and the answer stands. The
 //! reader then costs one walk of stats instead of reading the tail of
-//! sixteen transcripts. An answer is never kept longer than `KEPT_FOR`, so
-//! one that expires with the clock (a window that resets) is read again.
+//! sixteen transcripts. An answer is never kept longer than `KEPT_FOR`, nor
+//! past the reset of a window it tells of, so one that expires with the
+//! clock is read again.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -68,6 +69,7 @@ impl Memo {
         if let Some((kept, at, usage)) = self.kept.lock().ok().and_then(|k| k.get(home).cloned())
             && kept == stamp
             && now.duration_since(at).is_ok_and(|age| age < KEPT_FOR)
+            && !usage.outdated_at(unix_seconds(now))
         {
             return usage;
         }
@@ -77,6 +79,13 @@ impl Memo {
         }
         usage
     }
+}
+
+fn unix_seconds(time: SystemTime) -> i64 {
+    let since = time
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default();
+    i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
 }
 
 #[cfg(test)]
@@ -137,6 +146,38 @@ mod tests {
         );
         let before = t0 - Duration::from_secs(10);
         assert_eq!(counting(&memo, "/h", before, stamp(6)).1, 1, "clock back");
+    }
+
+    fn resetting_at(resets: u64) -> Usage {
+        Usage::Reported {
+            observed: String::new(),
+            windows: vec![crate::core::usage::Reported {
+                name: "primary",
+                percent: 100.0,
+                minutes: Some(300),
+                resets: Some(resets),
+            }],
+        }
+    }
+
+    #[test]
+    fn an_answer_is_read_again_once_a_window_of_it_resets() {
+        let (memo, t0) = (
+            Memo::default(),
+            SystemTime::UNIX_EPOCH + Duration::from_secs(1000),
+        );
+        let reads = Cell::new(0);
+        let ask = |now| {
+            memo.answer(Path::new("/h"), now, stamp(5), || {
+                reads.set(reads.get() + 1);
+                resetting_at(1002)
+            });
+        };
+        ask(t0);
+        ask(t0 + Duration::from_secs(1));
+        assert_eq!(reads.get(), 1, "kept while the reset is ahead");
+        ask(t0 + Duration::from_secs(3));
+        assert_eq!(reads.get(), 2, "read again a second after the reset");
     }
 
     #[test]

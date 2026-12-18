@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use codex_rollouts::{age, write_rollout};
-use envai::core::recall::session::{self, Lookup, PREFIX_MIN};
+use envai::core::recall::session::{self, Homes, Lookup, PREFIX_MIN};
 use envai::core::talks;
 use serde_json::json;
 use support::*;
@@ -298,7 +298,11 @@ fn only_the_sessions_own_files_are_opened() {
     );
 
     let profiles = vec![f.world.home.join(".claude")];
-    let Lookup::Found(found) = session::find(&profiles, &[], MAIN).unwrap() else {
+    let homes = Homes {
+        claude: &profiles,
+        ..Homes::default()
+    };
+    let Lookup::Found(found) = session::find(homes, MAIN).unwrap() else {
         panic!("not found");
     };
     let files: Vec<String> = found
@@ -314,7 +318,7 @@ fn only_the_sessions_own_files_are_opened() {
         ]
     );
     assert_eq!(
-        session::find(&profiles, &[], WORK).unwrap(),
+        session::find(homes, WORK).unwrap(),
         Lookup::Missing,
         "a profile not given is not looked in"
     );
