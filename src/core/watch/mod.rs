@@ -11,6 +11,7 @@ pub mod reveal;
 pub mod service;
 pub mod state;
 pub mod sweep;
+pub mod told;
 pub mod unit;
 
 mod launchd;

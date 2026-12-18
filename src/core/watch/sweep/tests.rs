@@ -151,7 +151,7 @@ fn what_only_the_judge_finds_is_left_and_a_judge_not_had_is_a_caution() {
     assert_eq!(survey.held[&file], "the judge thinks this is dangerous");
     let done = apply(&here.config(), &survey, SystemTime::UNIX_EPOCH);
     assert!(file.exists());
-    let notice = crate::ui::watch::notice(&survey, &done, &here.home()).unwrap();
+    let notice = crate::ui::watch::notice(&survey, &done, &here.home(), |_| true).unwrap();
     assert!(notice.contains("the judge thinks this is dangerous"));
     assert_eq!(survey.unjudged, 0, "the judge saw it");
     let missing = |_: &Watched| Some(Err("no judge available".to_owned()));

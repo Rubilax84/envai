@@ -495,6 +495,28 @@ fn referenced_skill_is_reported_until_the_next_clean_run() {
         notice.contains("referenced by ~/.claude/settings.json"),
         "{notice}"
     );
+    let notices = |here: &Here| here.calls("osascript") + &here.calls("notify-send");
+    assert!(here.run(&["watch", "--run"]).0);
+    assert_eq!(notices(&here), "", "told of once, not on every run");
+    here.world.write(
+        ".claude/skills/bad/SKILL.md",
+        &format!("{MALICIOUS}\n\n{MALICIOUS}"),
+    );
+    assert!(here.run(&["watch", "--run"]).0);
+    assert!(
+        notices(&here).contains("left ~/.claude/skills/bad in place"),
+        "told of again once it changed"
+    );
+    if cfg!(target_os = "macos") {
+        let fake = here.world.write("fakes/terminal-notifier", RECORDS);
+        fs::set_permissions(fake, fs::Permissions::from_mode(0o755)).unwrap();
+        here.world.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+        assert!(here.run(&["watch", "--run"]).0);
+        let own = here.calls("terminal-notifier");
+        assert!(own.starts_with("-title\nenvai\n-group\n"), "{own}");
+        assert!(own.contains("left ~/.claude/skills/bad in place"), "{own}");
+        assert_eq!(here.calls("osascript"), "", "not through Script Editor");
+    }
     let (_, status) = here.run(&["watch"]);
     assert!(status.contains("Left in place last run:\n  ~/.claude/skills/bad (referenced by ~/.claude/settings.json)"), "{status}");
     assert!(status.contains("the quarantine is empty") && !status.contains("restore <id>"));

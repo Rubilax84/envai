@@ -417,12 +417,20 @@ where it is, and is told of.
 of, could not move and cautioned, and how long it took (`took 2.4 s`). Its last
 line is the last run `envai watch` and the dashboard show, with its time. A run that moved or
 found something also shows one notice (a macOS notification, `notify-send` on
-Linux); a run that finds nothing shows none. The notice names the first unit
+Linux); a run that finds nothing shows none. The system starts a run whenever
+a file an agent reads changes, so a unit left in place is told of once: again
+only when what is found in it, or why it was left, changes
+(`~/.config/envai/scan/watch-told.json` keeps a hash of that for each unit).
+`envai watch` and the dashboard still list it after every run. The notice names the first unit
 moved and the first left in place, with how many more and why it was left:
 `left ~/.claude-work/skills/x in place, dangerous; its real path lies outside
-the profile: envai watch`. On macOS the notification comes through
-`osascript`, so the system shows it as Script Editor's, and a click on it
-opens Script Editor: `envai watch` in a terminal says the rest.
+the profile: envai watch`. On macOS it goes through `terminal-notifier` where
+that is installed (`brew install terminal-notifier`): the notice is shown as
+its own, each takes the place of the one before, and a click opens Terminal
+with `envai watch` in it. The click runs a fixed command with nothing of the
+notice in it. Without it, or where it fails, the notice goes through
+`osascript`: the system shows that as Script Editor's, and a click on it
+opens Script Editor.
 
 **Putting back.** `envai watch restore <id>` shows what was found and asks.
 Only files whose bytes match the hashes noted when they were moved are

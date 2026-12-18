@@ -14,7 +14,7 @@ use crate::core::scan::choose::{self, Ground};
 use crate::core::scan::settings::{Choice, Settings};
 use crate::core::watch::state::State;
 use crate::core::watch::sweep::{self, Survey, Watched};
-use crate::core::watch::{lock, log, notify, quarantine};
+use crate::core::watch::{lock, log, notify, quarantine, told};
 use crate::ui::watch as said;
 
 mod setup;
@@ -104,12 +104,15 @@ fn watch_once(app: &App) -> Result<()> {
     let survey = surveyed(app, true)?;
     let done = sweep::apply(config_dir, &survey, SystemTime::now());
     let mut line = said::logged(&survey, &done, app.home(), started.elapsed());
-    if let Some(notice) = said::notice(&survey, &done, app.home())
+    let (before, now) = (told::before(config_dir), told::of(&survey, &done));
+    let new = |unit: &std::path::Path| told::is_new(&before, &now, unit);
+    if let Some(notice) = said::notice(&survey, &done, app.home(), new)
         && !notify::tell(&notice)
     {
         line.push_str("; no notice could be shown");
     }
     log::append(config_dir, SystemTime::now(), &line)?;
+    told::keep(config_dir, &now)?;
     sweep::remember(config_dir, &survey, &done)
 }
 
