@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Under a dialog the empty line kept for a message is shaded too, so the bright
+  foot is the line of keys alone.
+
 ## 0.29.0
 
 ### Features

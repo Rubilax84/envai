@@ -46,10 +46,21 @@ impl Screen<'_> {
         frame.render_widget(message, said);
         frame.render_widget(Paragraph::new(keys), footer);
         if self.has_dialog() {
-            // The message and the keys below speak of the dialog: they stay bright.
-            super::shade::behind(frame.buffer_mut(), header.union(body));
+            super::shade::behind(frame.buffer_mut(), self.behind_dialog(header, body, said));
         }
         self.draw_dialog(frame, body);
+    }
+
+    /// What a dialog shades. The keys below are the dialog's own and stay
+    /// bright, and so does a message, which speaks of it; the line kept for a
+    /// message that is not there is shaded, so the bright foot is the keys alone.
+    fn behind_dialog(&self, header: Rect, body: Rect, said: Rect) -> Rect {
+        let behind = header.union(body);
+        match self.message {
+            Some(Ok(text)) if text.trim().is_empty() => behind.union(said),
+            Some(_) => behind,
+            None => behind.union(said),
+        }
     }
 
     /// Anything but browsing stands over the screen.

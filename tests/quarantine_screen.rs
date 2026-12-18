@@ -647,3 +647,43 @@ fn the_screen_behind_an_open_dialog_is_shaded_and_comes_back_when_it_closes() {
     assert_eq!(board.press(Esc), None);
     assert_eq!(corner(&board), browsing);
 }
+
+/// The dashboard as a terminal of 120 by 40 shows it.
+fn drawn(board: &Dashboard) -> ratatui::buffer::Buffer {
+    let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
+    terminal.draw(|frame| board.draw(frame)).unwrap();
+    terminal.backend().buffer().clone()
+}
+
+fn foot_cell(board: &Dashboard, y: u16) -> ratatui::buffer::Cell {
+    drawn(board)[(0, y)].clone()
+}
+
+#[test]
+fn under_a_dialog_the_line_of_no_message_is_shaded_and_a_message_stays_bright() {
+    let mut board = open(Watching::On, two());
+    // The keys take the last row, the line kept for a message the one above.
+    let header = foot_cell(&board, 0);
+    let keys = foot_cell(&board, 39);
+    for message in [None, Some(Ok(String::new())), Some(Ok("  ".into()))] {
+        board.message = message.clone();
+        let blank = foot_cell(&board, 38);
+        assert_eq!(blank.bg, header.bg, "{message:?}: shaded like the screen");
+        assert_ne!(blank.bg, keys.bg, "{message:?}: unlike the keys");
+    }
+    for message in [Ok("Put back".to_string()), Err("cannot delete".to_string())] {
+        board.message = Some(message.clone());
+        let said = foot_cell(&board, 38);
+        assert_eq!(said.bg, keys.bg, "{message:?}: as bright as the keys");
+        let colour = match &message {
+            Ok(_) => role(Role::Green),
+            Err(_) => role(Role::Red),
+        };
+        let buffer = drawn(&board);
+        let text = (0..120)
+            .map(|x| &buffer[(x, 38)])
+            .find(|cell| !cell.symbol().trim().is_empty())
+            .unwrap();
+        assert_eq!(text.fg, colour, "{message:?}: in its own colour");
+    }
+}
