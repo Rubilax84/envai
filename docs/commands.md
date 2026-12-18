@@ -52,6 +52,7 @@ the usual one is the `claude` you install.
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
 | `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the git state and codeglance board of the folder it ran in; `--max-bytes` |
+| `room <verb> <name>` | let agents discuss a topic in turns in a named room until they agree: `open --topic`, `start`, `show --follow`, `say`; see [room.md](room.md) |
 | `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--stats`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `approval [ask\|usual] [profile]` | tell the profile's agent to ask you before it acts outside its sandbox (Codex), or go back to its own default; alone, what each profile says |
@@ -565,6 +566,22 @@ repository is another folder. When the transcript names no folder, or the
 folder is gone, the heading says so and the packet leaves git and the board
 out rather than show this folder's as the session's; files are then shown
 from `~`.
+
+### Discussion rooms
+
+`envai room` lets Claude, Codex and Antigravity discuss one topic in turns,
+through a small MCP server of envai's own, until every member agrees or the
+rounds run out; the first member then writes the summary. You can add a word
+of your own at any time with `envai room say`.
+
+```sh
+envai room open naming --topic "Pick a name for the new command"
+envai room start naming       # starts each member, follows until the summary
+envai room say naming "Keep it under five letters"
+```
+
+The rules, the one-time setup Antigravity needs, the limits and what keeps
+the agents from changing anything are in [room.md](room.md).
 
 ### Claude limits
 

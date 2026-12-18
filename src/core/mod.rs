@@ -53,6 +53,7 @@ pub mod release;
 pub mod release_key;
 pub mod remote;
 pub mod removal;
+pub mod room;
 pub mod sandbox;
 pub mod scan;
 pub mod secret_service;

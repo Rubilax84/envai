@@ -154,6 +154,7 @@ and the conversations of each, one key away. The same from the command line:
 | `envai add client` | a new profile, signed in |
 | `envai recall "the invoice bug"` | search what earlier sessions did, in Claude, Codex and Antigravity |
 | `envai handoff` | a short packet for the agent that goes on with a session |
+| `envai room open idea --topic "…"` | a room where Claude, Codex and Antigravity discuss in turns until they agree; `envai room start idea` starts them ([rooms](docs/room.md)) |
 | `envai doctor` | check that a profile works and nothing else can use its login |
 | `envai scan` | what the agent reads as instructions here, checked for what could make it harm you; the watch, on once `envai init` ran, keeps checking ([the scan and the watch](docs/scan.md)) |
 | `envai upgrade` | the newest envai |
@@ -185,6 +186,7 @@ exact answer is in [How it works](docs/how-it-works.md#what-it-is-not).
 
 - [Commands](docs/commands.md): each command, handing a session on, Claude limits.
 - [Codex, Antigravity and the skill for agents](docs/agents.md)
+- [Rooms](docs/room.md): agents discussing one topic in turns, and how.
 - [The scan and the watch](docs/scan.md): what is read before an agent
   starts, the second opinion, and the quarantine.
 - [The base and the settings](docs/settings.md): what several projects

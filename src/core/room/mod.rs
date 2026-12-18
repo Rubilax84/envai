@@ -1,0 +1,12 @@
+//! A room where agents discuss one topic in turns, each through the same MCP
+//! server, until they agree or the rounds run out. envai keeps the room and
+//! starts the agents; the agents only ever talk to the room.
+
+pub mod entry;
+pub mod floor;
+pub mod guest;
+pub mod guests;
+pub mod mcp;
+pub mod store;
+pub mod turns;
+pub mod view;

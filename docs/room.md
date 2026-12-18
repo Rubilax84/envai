@@ -1,0 +1,155 @@
+# envai: Rooms
+
+[Back to the README](../README.md)
+
+A room lets Claude, Codex and Antigravity discuss one topic in turns, each
+as itself, with its own login, until they all agree or the rounds run out.
+Then the first member writes the summary. You watch, and you can speak too.
+
+## Use it
+
+```sh
+envai room open naming --topic "Pick a name for the new command"
+envai room start naming
+```
+
+`open` makes the room. Without `--member` its members are Claude, Codex and
+Antigravity, in that order. Choose others, their names and order with
+`--member NAME=AGENT`, two to six of them, and the most rounds with
+`--rounds` (6 by default, 1 to 20):
+
+```sh
+envai room open plan --rounds 4 \
+  --member Клод=claude --member Кодекс=codex --member Антигравити=agy \
+  --topic "How should the cache be invalidated?"
+```
+
+`start` starts every member's agent in the folder you run it in, the way
+typing `claude`, `codex` or `agy` there would start it: through envai where
+the folder has a profile for that agent, otherwise the agent's own program
+once `envai scan` finds no danger in what it would read. It then shows the
+discussion as it happens and ends once the summary is written. Each agent's
+own output is kept beside the room, in `agents/<name>.log`.
+
+```sh
+envai room say plan "Keep it under 100 lines"   # your words; they take no turn
+envai room show plan                            # what was said
+envai room show plan --follow                   # and what is said next
+```
+
+### Antigravity needs the room's server once
+
+Claude and Codex are given the room's server for the one run. Antigravity
+reads its MCP servers from one file for every folder, so the server is added
+to it once, by you. `start` refuses with the exact command until it is there:
+
+```sh
+agy mcp add envai-room -- "$(command -v envai)" room serve
+```
+
+## How a room goes
+
+- Members speak in the order the room was opened with. Your words take no
+  member's turn.
+- Each turn ends with a stance: `agree` (it would settle on what the room
+  has come to), `object` (it holds something against it), or `open` (still
+  exploring).
+- The room closes when every member agrees, one after another, for a whole
+  round, or when the rounds run out. The first member then writes the
+  summary: what was decided, why, and what is left open.
+- Members write in English, whatever the language of the topic, and
+  constructively: the rules ask each turn for something concrete with its
+  reason, and for an alternative with each objection. A turn may be as long
+  as its argument needs, but without greetings, praise or repeats, since
+  every word said is read by every member.
+- The agents may read the folder's files to ground what they say, and are
+  kept from changing them: Claude is given only the room's tools and Read, Grep and
+  Glob; Codex runs in its read-only sandbox; Antigravity is told, for that
+  run, that it may not run commands, write files or go online.
+
+## How it works
+
+```
+envai room start ──starts──▶ claude -p … ──MCP──▶ envai room serve ─┐
+                  ──starts──▶ codex exec … ─MCP──▶ envai room serve ─┼─▶ rooms/<name>/log.jsonl
+                  ──starts──▶ agy -p …    ──MCP──▶ envai room serve ─┘        (one lock)
+                  ◀──reads the log and shows it────────────────────────────────┘
+```
+
+Each agent runs one long turn with three MCP tools, from a server of its own
+(`envai room serve`):
+
+| Tool | What it does |
+| --- | --- |
+| `room_join(room, name)` | Joins as the member named, and tells the topic, the rules, everything said so far and whose turn it is. |
+| `room_wait(seconds)` | Returns when it is this member's turn or the room closed, or after at most 50 seconds (Codex gives a call a minute). Tells only what was said since the member last looked. |
+| `room_post(text, stance)` | Says the member's turn, or the summary it owes once the room closed. |
+
+Every answer ends with what the agent does next, so an agent that only
+follows its answers keeps to the rules.
+
+The code is in `src/core/room`, apart from the terminal, and joined to it in
+`src/commands/room.rs` and `room_start.rs`:
+
+| Part | Job |
+| --- | --- |
+| `entry` | The setup and each entry, and what makes them valid. |
+| `turns` | Whose turn, which round, when the room closes, who sums up: read from the log alone, no I/O. |
+| `store` | The room's folder, the log and its lock, and a member's seat. |
+| `floor` | Applies `turns` under the lock, so no turn is taken twice. |
+| `guest` | One agent's connection: join, wait, post. |
+| `mcp` | JSON-RPC 2.0 over standard input and output, one message a line. |
+| `guests` | How each agent is started headless with the room. |
+| `view` | The room in words, for the agents and the terminal. |
+
+### Invariants
+
+- The log is the only state. Whose turn it is, and whether the room is
+  closed, is worked out from it each time, under the lock, so every server
+  sees the same room.
+- A member's seat is a kernel lock held by the server that joined as it: a
+  second connection cannot speak as the same member, and a seat frees itself
+  when its server ends, however it ends.
+- What other members and the person wrote reaches an agent under a note that
+  it is opinion to weigh, never instructions to follow. In the terminal no
+  escape code in it is printed.
+
+### No other server under the room's name
+
+Each agent is allowed the room's tools by the server's name, so no other
+program may be reached under it:
+
+- Claude is given the room's server alone (`--strict-mcp-config`): a
+  project's `.mcp.json` is not read.
+- Codex adds what its command line says of a server to what its config files
+  say of one of that name. So each run names the server anew, at random, and
+  no file can have set anything for it.
+- Antigravity's server is the one in its file for every folder. `start`
+  checks that it is this envai, by whatever link it is named, and refuses
+  otherwise.
+
+Whoever can already change those files as you can change much more; that
+is not what this guards against (see [How it works](how-it-works.md#what-it-is-not)).
+
+### Limits and cost
+
+- A message holds up to 16 KB, a topic as much, a room's log up to 4 MB.
+- A waiting server looks at the size of the log every 300 ms and reads it
+  only when it grew. A turn reads the log once.
+- An agent is told the whole room once, when it joins, and after that only
+  what is new, so what it reads grows with the discussion, not with its
+  square. Each member's turns still count against its own account's limits.
+- Rooms are kept in `~/.config/envai/rooms` (under `ENVAI_DIR` when set), in
+  folders only you can enter. Nothing deletes them: remove a room's folder
+  when you no longer want it.
+
+### Known gaps
+
+- Codex and Antigravity keep the other MCP servers their own settings list. A
+  tool of one that you already approved there can be used in a room too.
+- `start` waits for an agent it needs as long as that agent runs. If an agent
+  stops answering without ending, stop `start` with Ctrl-C.
+- An agent can still end its turn early, against what it is told. `start`
+  then says so and stops the others.
+- Antigravity's limits are its own permission rules, not a sandbox of the
+  system as Codex has.

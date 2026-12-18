@@ -30,6 +30,8 @@ mod recall_tune;
 mod recent_talks;
 mod remote;
 mod remove;
+mod room;
+mod room_start;
 mod run;
 mod scan;
 mod show;
@@ -272,6 +274,11 @@ enum Verb {
         #[arg(long, hide = true, requires = "run")]
         dry: bool,
     },
+    /// Let agents discuss a topic in turns in a room, until they agree
+    Room {
+        #[command(subcommand)]
+        verb: room::RoomVerb,
+    },
     /// Sign out and move a profile to the Trash
     #[command(visible_alias = "rm")]
     Remove {
@@ -473,6 +480,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             ..
         }) => scan::run(&app, agent, profile.as_deref(), &trust, judge),
         Some(Verb::Watch { what, run, dry }) => watch::run(&app, what, run, dry),
+        Some(Verb::Room { verb }) => room::run(&app, verb),
         Some(Verb::Recall(args)) => recall::run(&app, args),
         Some(Verb::Handoff(args)) => recall::handoff(&app, &args),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),
