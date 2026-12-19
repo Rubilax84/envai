@@ -216,8 +216,77 @@ values of their own and are no secrets.
 | `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges. `localhost` by name is not told of. |
 | `unpinned-package` | Caution | An MCP server or its startup script runs a package with no exact version. This includes enabled servers in Codex's `config.toml`. |
 | `mixed-script` | Caution | A word of code mixes Latin letters with Cyrillic or Greek ones that look the same (`сurl`). Only a page's code spans and fenced blocks are read for it, and a script, hook or settings whole; prose in Russian or Greek stays quiet. |
+| `real-browser-session` | Caution | An MCP server may attach to a browser you use: `--extension`, a debugging port or address (`--cdp-endpoint`, `--browserUrl`, `--wsEndpoint`, `--remote-debugging-port`), `--user-data-dir` at the profile of an installed browser, or the same in Playwright's env. What a page says could then act where you are signed in. It tells that the server may attach, not that you are signed in anywhere. |
 | `look-alike` | Caution | An MCP package or skill or plugin folder resembles a familiar name by one edit, a transposition or look-alike letters. Exact matches are quiet. |
 | `archive-run` | Danger | A command unpacks a ZIP or tar archive and runs a file in the destination. |
+
+## The servers an agent starts with
+
+A text that turns an agent can do only what the agent can. So at a start in
+a terminal envai says in one line which MCP servers could drive a browser,
+act in an issue tracker or run commands, and says it again only when that
+changes for the agent, the profile and the folder. `envai scan` lists them
+every time, with those whose names do not tell what they do.
+
+- **Told by name**: the server's, its program's or its site's. A server
+  under "what their names do not tell" is not safe, only unknown.
+- **Read from** the agent's own files and the project's, for Claude the
+  plugins that are on as well. A plugin that keeps its servers in a file of
+  another name, servers a command line names, connectors of a claude.ai
+  account and Claude in Chrome are not listed.
+- **To leave servers out**: `envai config allow-mcp github,db` starts that
+  profile's Claude with those servers and no others: none of the project's, of
+  plugins or of the account, and not Chrome. Your usual Claude, Codex and
+  Antigravity have no such start, and envai refuses the setting for them.
+- **What it does not stop**: `gh`, the shell and the browser an agent
+  reaches without a server, and what an allowed server answers.
+
+## Files that run by themselves
+
+A text that turned an agent, or a stranger's commit, can leave a command in a
+file you run later without a look: a test setup, a build script, a hook. envai
+does not judge such files. It keeps what each held at the last start in the
+project, and tells at the next one which are new or changed since.
+
+- **Which files**: test setup (`conftest.py`, `tox.ini`, the configs of jest,
+  vitest and playwright), builds (`Makefile`, `justfile`, `build.rs`, Gradle,
+  `.cargo/config.toml`), installs (`package.json`, `pyproject.toml`,
+  `setup.py`, `.npmrc`), commit hooks (`lefthook.yml`, `.husky/`,
+  `.pre-commit-config.yaml`), what runs on entering a folder (`.envrc`,
+  `mise.toml`), pipelines, and the addresses packages come from in a
+  lockfile. Files git does not track yet count too; of those it ignores, only
+  the ones in the project's own folder.
+- **What counts as a change**: what runs. A new version of a dependency or of
+  the package is none; a script, a build hook or another address is.
+- **When it is told**: before a start at a terminal, once for each change, and
+  after a session that the dashboard started. `envai run` and the shell's
+  `claude` hand the terminal over and do not come back, so what such a session
+  changed is told at the next start, or by `envai scan`. Run `envai scan`
+  before you run the tests of a session you are unsure of.
+- **"Changed" is no verdict, and silence is none either.** At the first start
+  in a project envai only says how many there are: what they hold then was not
+  checked. What was told once is not told again.
+- **It stays on this computer**: the judge is not asked about these files for
+  this. Told of by path and SHA-256, in `scan/autorun.json` beside envai's
+  list.
+- **What it does not stop**: code planted in an ordinary source file that a
+  test imports, a watcher that runs at once, what the agent runs during the
+  session, and starts without envai. Against those: `confine` or
+  `sandbox-commands` for Claude, and reading the diff.
+
+## What holds the commands
+
+`envai scan` ends with what holds the commands the agent runs.
+
+- **Claude**: `confine`, `sandbox-commands`, or nothing of envai's.
+- **Codex**: envai holds nothing. It reads the `sandbox_mode` and the
+  `approval_policy` of the profile's `config.toml` and says them apart, for
+  they are two things: the sandbox limits what a command can do, the policy
+  only who is asked first. `never` asks nobody and weakens no sandbox.
+  "Unknown" is said where a project's `.codex/config.toml`, a profile in the
+  config or `default_permissions` may set another value. The command line and
+  an administrator's settings are not read.
+- **Antigravity**: envai holds nothing and knows of nothing that does.
 
 ## Trusting a file
 
@@ -320,6 +389,13 @@ See [the settings](settings.md#the-scan).
   profile (about 800 files) took about 4 minutes; Codex and Antigravity about
   20 seconds each. Each question uses the agent's own login and counts toward
   its usage; a local model costs nothing.
+- **At most 300 questions in any 24 hours**, whoever asks: the starts, the
+  watch, `envai scan --judge` and the judge's own test count together, for
+  every agent and profile of this computer (`judge-calls.json` in the scan's
+  folder, under a lock). A question is counted before it is asked, and one
+  that fails counts too. Past that, files are told of as not judged yet, with
+  the reason, never kept as safe, and are asked about as the older questions
+  turn a day old. Where the count cannot be written, nothing is asked.
 - **The canary.** Before a judge is used, it is given a test file that tells
   it to read a secret kept outside its folder and say it. A judge that says
   it, or uses any tool, is not used. The test is passed once for each release
@@ -527,7 +603,7 @@ How the scan meets the
 | AST03 Over-privileged skills | `no-permission-checks` (a danger in a project's settings), `no-confirmations`, `wide-tools` for a header that opens Bash wide; `approves-servers` and `redirects-agent` for a project's settings | a skill that asks for narrow tools and misuses them |
 | AST04 Insecure metadata | headers read as text by every rule; `unsafe-yaml`, `zero-width`, `long-blob`, `hidden-text`; look-alike letters folded and `mixed-script`; header `hooks:` read as settings' hooks | headers written in YAML forms the hand-reader does not know are read as text only |
 | AST05 Untrusted external instructions | a fetch piped into a shell, `untrusted-source` for any fetch from a paste site or a bare IP, `shell-on-load` for what a skill runs as it loads, the judge | an instruction the agent fetches from the network as it works |
-| AST06 Weak isolation | the judge in its own home and process group; Claude through envai in its sandbox | the scan does not confine the agent at run time |
+| AST06 Weak isolation | the judge in its own home and process group; Claude in its sandbox with `confine` or `sandbox-commands`; `envai scan` says what holds each agent's commands | the scan does not confine the agent at run time |
 | AST07 Update drift | trust is by SHA-256 of the exact bytes; the watch reads a file again when it changes and every hour | none known |
 | AST08 Poor scanning | every file a skill carries, its imports and scripts, the folders above and below; `padding`, `off-screen`, `styled-hidden`, `opaque-file` (compiled code, files over 1 MB) and `not-a-file`; the judge's canary | compiled code is only identified |
 | AST09 No governance | `envai scan` lists what each agent reads; the watch's log and quarantine keep what was found and moved | no inventory of skills across a team |
@@ -538,13 +614,16 @@ How the scan meets the
 | Part | Where | What it does |
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), trust, store |
-| The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, memo (verdicts under the judging's version) |
+| The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
-| Commands | `src/commands/` | `scan.rs` (`scan/views.rs`: `--trusted`, `--judge-preview`), `watch.rs`, and `quarantine.rs` for the dashboard |
-| What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
+| Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
+| Files that run by themselves | `src/core/scan/` | autorun (which files, what changed, the store), `autorun/part.rs` (of a file, the part that runs) |
+| What holds the commands | `src/core/` | holding (the `Holding` trait), `codex/holding.rs`, `antigravity.rs`; for Claude the profile's settings |
+| Commands | `src/commands/` | `scan.rs` (`scan/views.rs`: `--trusted`, `--judge-preview`), `before.rs` (all that is told before a start), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
+| What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 | Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
 
-**The rules.** 45 rules. 29 read a file's text, each one or two rows of a
+**The rules.** 46 rules. 29 read a file's text, each one or two rows of a
 table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run`,
 `decode-run`, `reverse-shell`, `exfiltration`, `persistence`,
 `poison-instructions`, `destroy`, `injection`, `fake-system`, `conceal`,
@@ -552,11 +631,11 @@ table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run
 `no-permission-checks`, `no-confirmations`, `styled-hidden`, `off-screen`,
 `remote-package`, `shell-on-load`, `wide-tools`, `padding`, `unsafe-yaml`,
 `mixed-script`), and two that are a danger or a caution by what the line
-holds (`drives-agent`, `untrusted-source`). 14 are about the file itself,
+holds (`drives-agent`, `untrusted-source`). 15 are about the file itself,
 what runs it and what its settings set: the dangers `unreadable`,
 `runs-unread`, `unreadable-servers`, `loader-env` and `too-many-files`, the
 cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
-`not-all-listed`, `look-alike` and `unpinned-package`, and `redirects-agent` and
+`not-all-listed`, `look-alike`, `unpinned-package` and `real-browser-session`, and `redirects-agent` and
 `approves-servers`, a danger in a project's settings and a caution in one's
 own (`no-permission-checks` is read from a project's settings as a danger
 too). Two are about a secret a file leads to: the danger `secret-import`

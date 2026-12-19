@@ -28,6 +28,8 @@ pub struct Launch {
     pub shadowed: Vec<String>,
     /// MCP servers that were named and are not there.
     pub missing: Vec<String>,
+    /// What opens the sandbox of commands held alone, in words.
+    pub opened: Vec<String>,
     /// Set when the binary was restored from a backup and its stamp has to
     /// be remembered anew.
     pub moved: Option<Stamp>,
@@ -72,7 +74,7 @@ pub fn prepare(
     };
     let config = record.config.in_folder(cwd);
     let outer: Vec<(OsString, OsString)> = outer_env.into_iter().collect();
-    if config.confine {
+    if config.holds_commands() {
         sandbox::refuse_if_missing(paths.places.os, claudes_path(&outer, &config))?;
     }
     let shadowed = sync_base(nest, &config, paths)?;
@@ -90,6 +92,10 @@ pub fn prepare(
     if let Some(sources) = isolation::sources(cwd, paths) {
         command.arg("--setting-sources").arg(sources);
     }
+    let opened = match config.sandbox_commands && !config.confine {
+        true => confine::opened(nest, &config, cwd, args),
+        false => Vec::new(),
+    };
     let taken = servers::take(nest, &config, paths, cwd)?;
     forget_unused(&nest.settings_dir());
     command.args(taken.args);
@@ -105,6 +111,7 @@ pub fn prepare(
         command,
         shadowed,
         missing: taken.missing,
+        opened,
         moved,
     })
 }
@@ -143,6 +150,8 @@ fn write_settings(
     if config.confine {
         confine::tighten(&mut settings, config);
         confine::keep_notes(&mut settings, nest, config);
+    } else if config.sandbox_commands {
+        confine::tighten_sandbox(&mut settings, config);
     }
     isolation::merge(&mut settings, isolation::settings(nest, config, paths));
     let bytes = serde_json::to_vec_pretty(&settings)?;

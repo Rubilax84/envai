@@ -28,6 +28,9 @@ pub struct ShownEntry {
 pub struct Shown {
     pub entries: Vec<ShownEntry>,
     pub warnings: Vec<String>,
+    /// An address named no transcript at all of those given: it may be one
+    /// they leave out.
+    pub unknown: bool,
 }
 
 pub fn show(transcripts: &[TranscriptRef], raw_addresses: &[String]) -> Result<Shown> {
@@ -37,7 +40,13 @@ pub fn show(transcripts: &[TranscriptRef], raw_addresses: &[String]) -> Result<S
         .collect::<Result<Vec<_>>>()?;
     let mut shown = Shown::default();
     for (raw, (address, pick)) in asked {
-        match picked(transcripts, &address, pick, raw) {
+        let found = named(transcripts, &address, raw);
+        let Some(target) = found.transpose() else {
+            shown.warnings.push(format!("unknown address '{raw}'"));
+            shown.unknown = true;
+            continue;
+        };
+        match target.and_then(|target| picked(target, &address, pick)) {
             Ok((entries, missing)) => {
                 shown.entries.extend(entries);
                 shown.warnings.extend(missing);
@@ -48,15 +57,13 @@ pub fn show(transcripts: &[TranscriptRef], raw_addresses: &[String]) -> Result<S
     Ok(shown)
 }
 
-/// The entries `pick` finds in the transcript `address` names, and a
+/// The entries `pick` finds in `target`, which `address` names, and a
 /// warning for those it asks for past the end.
 fn picked(
-    transcripts: &[TranscriptRef],
+    target: &TranscriptRef,
     address: &Address,
     pick: Pick,
-    raw: &str,
 ) -> Result<(Vec<ShownEntry>, Option<String>)> {
-    let target = named(transcripts, address, raw)?;
     let entries = target.read_shown()?;
     let Picked { found, missing } = pick.among(entries.len());
     let missing = missing.map(|missing| {
@@ -73,12 +80,12 @@ fn picked(
     Ok((found.collect(), missing))
 }
 
-/// The one transcript `address` names (see the module's text).
+/// The one transcript `address` names (see the module's text), if any.
 fn named<'a>(
     transcripts: &'a [TranscriptRef],
     address: &Address,
     raw: &str,
-) -> Result<&'a TranscriptRef> {
+) -> Result<Option<&'a TranscriptRef>> {
     let listed: Vec<&TranscriptRef> = transcripts
         .iter()
         .filter(|t| t.address == *address)
@@ -91,8 +98,8 @@ fn named<'a>(
         false => listed,
     };
     match found.as_slice() {
-        [] => bail!("unknown address '{raw}'"),
-        [one] => Ok(one),
+        [] => Ok(None),
+        [one] => Ok(Some(one)),
         many => bail!("{}", render::named_by(raw, many)),
     }
 }
@@ -120,6 +127,7 @@ mod tests {
     fn named_path(transcripts: &[TranscriptRef], raw: &str) -> Result<String> {
         let (address, _) = parse_show_address(raw)?;
         Ok(named(transcripts, &address, raw)?
+            .expect("a transcript of that address")
             .path
             .display()
             .to_string())
@@ -156,7 +164,10 @@ mod tests {
             twins.contains("names 2 transcripts") && twins.contains("/f"),
             "{twins}"
         );
-        let unknown = named_path(&list, "1b2c3d4e#1").unwrap_err().to_string();
-        assert_eq!(unknown, "unknown address '1b2c3d4e#1'");
+        let shown = show(&list, &["1b2c3d4e#1".into()]).unwrap();
+        assert!(shown.unknown && shown.entries.is_empty());
+        assert_eq!(shown.warnings, ["unknown address '1b2c3d4e#1'"]);
+        let twins = show(&list, &["12345678#1".into()]).unwrap();
+        assert!(!twins.unknown && twins.warnings.len() == 1);
     }
 }

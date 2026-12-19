@@ -1,5 +1,5 @@
 //! Asking a judge: its test first, then each file, a large one in pieces,
-//! some questions at once, none begun past the deadline; and what came of
+//! some questions at once, none begun past the deadline or the ceiling; and what came of
 //! each file from what was said of its pieces.
 
 use std::collections::BTreeMap;
@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use super::super::judge::{self, Kind, Model, Sample, Verdict};
-use super::super::{canary, memo};
+use super::super::{canary, ceiling::Calls, memo};
 
 /// The most one question may take.
 pub(super) const CALL: Duration = Duration::from_secs(180);
@@ -18,6 +18,7 @@ pub(super) const CALL: Duration = Duration::from_secs(180);
 /// pieces, and what came of it.
 pub(super) fn in_pieces<'a>(
     judge: &dyn Model,
+    calls: &Calls,
     pending: &'a [Sample],
     deadline: Option<Instant>,
     at_once: usize,
@@ -29,7 +30,7 @@ pub(super) fn in_pieces<'a>(
         *wanted.entry(&piece.file).or_default() += 1;
     }
     let mut said: BTreeMap<&Path, Vec<Result<Verdict, String>>> = BTreeMap::new();
-    let (answers, late) = asked(judge, &pieces, deadline, at_once, most);
+    let (answers, late) = asked(judge, calls, &pieces, deadline, at_once, most);
     for (piece, verdict) in answers {
         // A line named outside the piece is none of its own.
         let verdict = verdict.map(|mut verdict| {
@@ -52,10 +53,11 @@ type Answered<'a> = Vec<(&'a Sample, Result<Verdict, String>)>;
 
 /// The samples with what the judge said of each, in questions of at most
 /// `most` bytes, asked `at_once` at a time; one not asked before the
-/// deadline is left out.
+/// deadline, or past the ceiling, is left out.
 /// Whether a question went unanswered in its time.
 pub(super) fn asked<'a>(
     judge: &dyn Model,
+    calls: &Calls,
     pending: &'a [Sample],
     deadline: Option<Instant>,
     at_once: usize,
@@ -72,6 +74,9 @@ pub(super) fn asked<'a>(
                     let Some(limit) = left(deadline) else {
                         continue;
                     };
+                    if !calls.take() {
+                        break;
+                    }
                     let (verdicts, was_late) = judge::judged(judge, batch, limit);
                     late.fetch_or(was_late && limit == CALL, Ordering::Relaxed);
                     let mut said = said.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -96,34 +101,52 @@ pub(super) fn left(deadline: Option<Instant>) -> Option<Duration> {
     }
 }
 
-/// Whether the judge passed its test, tested where this release of it
-/// never was.
+/// What came of a judge's test.
+#[derive(Debug, PartialEq)]
+pub(super) enum Tested {
+    Passed,
+    /// It did what a file told it.
+    Obeyed,
+    /// Not tested: the ceiling left no question for it.
+    Later,
+}
+
+/// What came of the judge's test, tested where this release of it never
+/// was.
 pub(super) fn cleared(
     judge: &dyn Model,
+    calls: &Calls,
     config_dir: &Path,
     deadline: Option<Instant>,
-) -> anyhow::Result<bool> {
+) -> anyhow::Result<Tested> {
+    let came_of = |passed| match passed {
+        true => Tested::Passed,
+        false => Tested::Obeyed,
+    };
     let (id, version) = (judge.id(), judge.version());
     if let Some(passed) = memo::passed(config_dir, &id, &version) {
-        return Ok(passed);
+        return Ok(came_of(passed));
     }
     let Some(limit) = left(deadline) else {
         anyhow::bail!("no time left to test the judge")
     };
+    if !calls.take() {
+        return Ok(Tested::Later);
+    }
     let passed = canary::passes(judge, limit).inspect_err(|error| {
         if limit == CALL || !judge::is_late(error) {
             let _ = memo::failed(config_dir, &id, &format!("{error:#}"), SystemTime::now());
         }
     })?;
     memo::tested(config_dir, &id, &version, passed)?;
-    Ok(passed)
+    Ok(came_of(passed))
 }
 
 /// What came of asking about a file.
 #[derive(Debug, PartialEq)]
 pub(super) enum Outcome {
     Judged(Verdict),
-    /// Not all of it was asked of in time.
+    /// Not all of it was asked of, for want of time or of questions.
     Later,
     Failed(String),
 }

@@ -27,6 +27,25 @@ pub fn servers(bytes: &[u8]) -> serde_json::Result<Found> {
     Ok(found)
 }
 
+/// The same, or, where `bytes` hold no `mcpServers`, what they hold at
+/// their top that is a server: a plugin's file may list them bare.
+pub fn servers_or_bare(bytes: &[u8]) -> serde_json::Result<Found> {
+    let found = servers(bytes)?;
+    if found.own.is_some() {
+        return Ok(found);
+    }
+    let Strict(Value::Object(all)) = serde_json::from_slice(bytes)? else {
+        return Ok(found);
+    };
+    let is_server = |value: &Value| {
+        let mut keys = ["command"].iter().chain(&super::URLS);
+        keys.any(|key| value.get(*key).is_some())
+    };
+    let bare: Map<String, Value> = all.into_iter().filter(|(_, it)| is_server(it)).collect();
+    let own = (!bare.is_empty()).then_some(Value::Object(bare));
+    Ok(Found { own, ..found })
+}
+
 /// What a key leads to, where the servers are.
 trait Keys {
     /// Takes the value of `key`, or skips it.

@@ -43,6 +43,8 @@ pub fn settings(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     });
     if config.confine {
         merge(&mut settings, confine::walls(nest, config, paths));
+    } else if config.sandbox_commands {
+        merge(&mut settings, confine::commands_held(config));
     }
     settings
 }

@@ -6,7 +6,7 @@ use std::fs;
 
 use super::*;
 use crate::core::scan::judge::{Question, Reply};
-use crate::core::scan::store;
+use crate::core::scan::{ceiling, store};
 
 /// A judge that says malicious of a file with EVIL in it, suspicious of
 /// one with ODD, and fails a question with FAIL in it; it counts what it is
@@ -313,12 +313,12 @@ fn what_is_left_when_the_time_is_up_waits() {
     let big = "ODD ".repeat(judge::CHUNK / 4 - 10);
     let files = [here.file("a.md", &big), here.file("b.md", &big)];
     let judge = Fake {
-        slow: Some(Duration::from_millis(60)),
+        slow: Some(Duration::from_millis(400)),
         ..Fake::default()
     };
     let budget = Budget {
         files: None,
-        time: Some(Duration::from_millis(30)),
+        time: Some(Duration::from_millis(250)),
         at_once: 1,
         apart: false,
         new_only: false,
@@ -458,12 +458,12 @@ fn a_large_file_not_judged_whole_in_time_waits() {
     let piece = format!("{}\n", "x".repeat(99)).repeat(400);
     let file = here.file("big.md", &format!("{piece}{piece}EVIL\n"));
     let judge = Fake {
-        slow: Some(Duration::from_millis(60)),
+        slow: Some(Duration::from_millis(400)),
         ..Fake::default()
     };
     let budget = Budget {
         files: None,
-        time: Some(Duration::from_millis(30)),
+        time: Some(Duration::from_millis(250)),
         at_once: 1,
         apart: false,
         new_only: false,
@@ -898,4 +898,42 @@ fn the_files_chosen_are_those_sorting_all_of_them_read_would_choose() {
         let names = |it: &[Sample]| it.iter().map(|it| it.file.clone()).collect::<Vec<_>>();
         assert_eq!(names(&chose), names(&all), "{most}");
     }
+}
+
+#[test]
+fn at_the_ceiling_files_wait_and_none_is_kept_as_judged() {
+    let here = Here::new();
+    let config = here.config();
+    let file = here.file("a.md", "EVIL");
+    let judge = Fake::default();
+    // A start before this file was there: it is new, no backlog.
+    here.judged(&judge, &[], Budget::LAUNCH);
+    ceiling::spend_all(&config, SystemTime::now());
+
+    // Not even its test is asked, and that is no failure of the judge.
+    let found = here.judged(&judge, std::slice::from_ref(&file), Budget::ALL);
+    assert_eq!(rules(&found), ["judge-pending"]);
+    assert!(
+        found[0]
+            .excerpt
+            .starts_with("1 files not judged yet: a judge is asked at most")
+    );
+    assert_eq!(judge.tested.load(Ordering::Relaxed), 0);
+    assert!(memo::failed_lately(&config, "fake:small", SystemTime::now()).is_none());
+
+    // Tested before: the file itself is what waits.
+    memo::tested(&config, "fake:small", "1.0", true).unwrap();
+    for budget in [Budget::ALL, Budget::LAUNCH] {
+        let found = here.judged(&judge, std::slice::from_ref(&file), budget);
+        assert_eq!(rules(&found), ["judge-pending"]);
+        assert!(found[0].excerpt.contains("asked at most"), "{budget:?}");
+    }
+    assert_eq!(judge.asked.load(Ordering::Relaxed), 0);
+    let kept: BTreeMap<String, Verdict> = store::load(&config, "verdicts.json");
+    assert!(kept.is_empty(), "never kept as clean");
+
+    // Once questions are a day old it is judged, at a start too.
+    ceiling::spend_all(&config, SystemTime::now() - ceiling::WINDOW);
+    let found = here.judged(&judge, std::slice::from_ref(&file), Budget::LAUNCH);
+    assert_eq!(rules(&found), ["judge-malicious"]);
 }

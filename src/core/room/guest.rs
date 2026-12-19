@@ -12,11 +12,15 @@ use super::floor;
 use super::store::{Room, Rooms, Seat};
 use super::turns::{State, state};
 use super::view::{self, UNTRUSTED};
+use crate::core::recall::mask::MASKED;
 
 /// How often a waiting agent looks at the room's log.
 const LOOK_EVERY: Duration = Duration::from_millis(300);
 /// The longest one wait: Codex gives an MCP call a minute by default.
 pub const MOST_WAIT: Duration = Duration::from_secs(50);
+
+/// Said to a member whose message was not kept word for word.
+const MASKED_NOTE: &str = " What looked like a secret in it was kept as [masked].";
 
 pub struct Guest {
     rooms: Rooms,
@@ -108,7 +112,12 @@ impl Guest {
         let now = state(&joined.room.setup, &entries);
         let told = joined.tell(&entries[..posted_at(&entries, &posted)], &now);
         joined.seen = joined.seen.max(posted.id);
-        Ok(format!("Posted as #{}.\n\n{told}", posted.id))
+        let masks = |text: &str| text.matches(MASKED).count();
+        let masked = match masks(&posted.text) > masks(text) {
+            true => MASKED_NOTE,
+            false => "",
+        };
+        Ok(format!("Posted as #{}.{masked}\n\n{told}", posted.id))
     }
 
     fn joined(&mut self) -> Result<&mut Joined> {
@@ -203,10 +212,12 @@ fn rules(room: &Room) -> String {
          your turn or when the room closes. Keep calling it until it says you are done.\n\
          - On your turn, answer the others: build on, challenge or improve what was said, then \
          call room_post(text, stance). Stance is agree when you would settle on what the room \
-         has come to as it is, object when you hold something against it (say what), open \
+         has come to as it is and add nothing to it, amend when you would settle on it with a \
+         change, a correction or a condition you say now, object when you hold something against it (say what), open \
          while you are still exploring.\n\
          - The room closes when every member agrees, one after another, for a whole round, or \
-         after {rounds} rounds. Then {scribe} writes the summary.\n\
+         after {rounds} rounds. After an amend the others are asked again, so nobody agrees to \
+         what it has not read. Then {scribe} writes the summary.\n\
          - Write in English only, whatever the language of the topic.\n\
          - Be constructive: every turn moves the room towards a decision. Propose something \
          concrete, give the reason or evidence (file paths, numbers, a case where it breaks), \
@@ -313,6 +324,21 @@ mod tests {
         assert!(waited.contains("It is your turn"), "{waited}");
         let again = b.wait(NO_WAIT).unwrap();
         assert!(!again.contains("use a map"), "{again}");
+    }
+
+    #[test]
+    fn a_member_is_told_when_a_secret_was_masked_and_only_then() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = rooms(dir.path());
+        let mut a = Guest::new(rooms.clone());
+        let mut b = Guest::new(rooms);
+        a.join("r", "a").unwrap();
+        b.join("r", "b").unwrap();
+        let plain = a.post("  use a map ", Stance::Open).unwrap();
+        assert!(!plain.contains("masked"), "{plain}");
+        let text = format!("found ghp_{}", "a1B2c3D4e5".repeat(4));
+        let told = b.post(&text, Stance::Open).unwrap();
+        assert!(told.contains("kept as [masked]"), "{told}");
     }
 
     #[test]

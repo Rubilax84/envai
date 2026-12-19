@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::json;
 
 use super::app::App;
-use super::{codeglance, scan, strict};
+use super::{before, codeglance, exposure, scan, strict};
 use crate::core::agent::{AgentKind, Outside, SignsIn};
 use crate::core::profile::{Kind, NAME_VAR, Profile};
 use crate::ui::{report, theme};
@@ -31,6 +31,13 @@ fn at_work(
         eprintln!("envai: codeglance's tools were left as they were: {error:#}");
     }
     scan::guard(app, &asked, agent, profile, cwd, args)?;
+    let start = exposure::Start {
+        agent,
+        profile,
+        cwd,
+        only: None,
+    };
+    before::tell(app, &start);
     let mut started = outside.at_work(profile, app.home(), cwd);
     started.env(NAME_VAR, app.profiles()?.name_at(profile));
     Ok(started)

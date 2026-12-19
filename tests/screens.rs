@@ -1035,6 +1035,27 @@ fn what_a_profile_may_touch_is_told_as_it_is() {
         facts.into_iter().find(|fact| fact.0 == "Files").unwrap().1
     };
     assert_eq!(files(true, &["/a"], false), "no limit");
+    let held = Record {
+        agent: AgentKind::Claude,
+        config: NestConfig {
+            sandbox_commands: true,
+            allow_read: vec!["/a".into()],
+            allow_edit: vec!["/b".into()],
+            allow_net: Some(vec!["example.com".into()]),
+            ..Default::default()
+        },
+        installed: None,
+    };
+    let facts = report::settings_facts(&held, Path::new(HOME));
+    let has = |label: &str, said: &str| facts.iter().any(|(l, v)| *l == label && v == said);
+    assert!(
+        has("Sites", "only example.com") && has("", "edit /b"),
+        "{facts:?}"
+    );
+    assert!(
+        !has("", "read /a"),
+        "it counts with confine only: {facts:?}"
+    );
     assert_eq!(files(false, &[], true), "only this folder");
     assert_eq!(files(true, &[], true), "only this folder and the base");
     assert_eq!(
@@ -1299,7 +1320,7 @@ fn sites_are_typed_and_shown_while_confined() {
 }
 
 #[test]
-fn servers_are_typed_and_shown_while_confined() {
+fn servers_are_typed_and_shown_where_named_or_confined() {
     let with = |confine: bool, allow_mcp: Option<Vec<String>>| {
         let mut board = on("work");
         let config = NestConfig {
@@ -1328,14 +1349,12 @@ fn servers_are_typed_and_shown_while_confined() {
         let page = screen(&board, 110, 70);
         assert!(page.contains(shown) && page.contains("m mcp"), "{page}");
         assert!(page.contains(report::meaning("MCP").unwrap()), "{page}");
-        assert!(!screen(&with(false, servers), 110, 70).contains("MCP"));
+        let open = screen(&with(false, servers.clone()), 110, 70);
+        assert_eq!(open.contains(shown), servers.is_some(), "{open}");
         assert_eq!(board.press(Char('m')), None);
         assert_eq!(board.mode, Mode::Type(Field::Servers, typed.into()));
         let dialog = screen(&board, 110, 70);
-        assert!(
-            dialog.contains("MCP servers of work while confined"),
-            "{dialog}"
-        );
+        assert!(dialog.contains("MCP servers of work "), "{dialog}");
         let saved = Action::Servers(home("work"), typed.into());
         assert_eq!(board.press(Enter), Some(saved));
     }

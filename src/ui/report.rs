@@ -82,16 +82,16 @@ pub fn settings_facts(record: &Record, home: &Path) -> Vec<(&'static str, String
         facts.push(("", BaseContents::read(base).summary()));
     }
     facts.push(("Files", files(config)));
-    if config.confine {
+    if config.holds_commands() {
         facts.extend(given(config, home));
-    }
-    if config.confine {
         let groups = config.groups.iter().enumerate();
         facts.extend(groups.map(|(n, (name, folders))| {
             let label = if n == 0 { "Groups" } else { "" };
             (label, group(name, folders, home))
         }));
         facts.push(("Sites", named::told(&config.allow_net)));
+    }
+    if config.confine || config.allow_mcp.is_some() {
         facts.push(("MCP", named::told(&config.allow_mcp)));
     }
     facts.push(("Parents", parents(config).into()));
@@ -109,10 +109,7 @@ pub fn meaning(label: &str) -> Option<&'static str> {
         ("Files", "What Claude may read and change."),
         ("Groups", "A session in a folder of one may use the others."),
         ("Sites", "What its commands may reach on the network."),
-        (
-            "MCP",
-            "The servers it takes along. They run outside the limits.",
-        ),
+        ("MCP", "The servers it takes along. No limit holds them."),
         ("Parents", "CLAUDE.md files of the folders above."),
     ];
     let found = MEANINGS.iter().find(|(of, _)| *of == label);
@@ -127,8 +124,10 @@ fn version(record: &Record) -> String {
 }
 
 pub fn files(config: &NestConfig) -> String {
-    if !config.confine {
-        return "no limit".into();
+    match (config.confine, config.sandbox_commands) {
+        (true, _) => {}
+        (false, true) => return "no limit, but commands change only this folder".into(),
+        (false, false) => return "no limit".into(),
     }
     let base = config.base.is_some().then(|| "the base".to_owned());
     let more = [
@@ -153,7 +152,11 @@ fn given(config: &NestConfig, home: &Path) -> Vec<(&'static str, String)> {
         let names = dirs.iter().map(|dir| tilde(dir, home));
         names.map(|name| ("", format!("{what} {name}"))).collect()
     };
-    let read = told("read", &config.allow_read);
+    // Commands held alone read as they would without it.
+    let read = match config.confine {
+        true => told("read", &config.allow_read),
+        false => Vec::new(),
+    };
     told("edit", &config.allow_edit)
         .into_iter()
         .chain(read)
@@ -390,6 +393,15 @@ pub fn ides_lacking(names: &[String]) -> String {
 /// What nothing limits has nothing to explain.
 pub fn unlimited(name: &str) -> String {
     format!("{name} is not confined: it may read and change whatever you may")
+}
+
+/// Where the sandbox holds the commands and nothing holds the rest.
+pub fn only_commands_held(name: &str) -> String {
+    format!(
+        "{}. Only its commands are held: they change the folder it starts in and what \
+         allow-edit gives",
+        unlimited(name)
+    )
 }
 
 pub fn why(name: &str, path: &Path, cwd: &Path, answer: &Answer, home: &Path) -> String {

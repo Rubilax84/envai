@@ -85,7 +85,7 @@ fn try_member(text: &str, i: usize, end: usize, column: usize, name: &str) -> Fo
                         masked_to(text, at, value + usize::from(quote), line_end)
                     }
                 };
-                let passed = mask_inline(&text[below..at]);
+                let passed = mask_inline(&text[below..at], super::line::try_named);
                 return Some((format!("{}{passed}{masked}", &text[i..below]), next));
             }
         }

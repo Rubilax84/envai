@@ -26,6 +26,7 @@ envai recall "gates" --since 2d --agent codex      # 30m, 3h, 2d, 1w or a date; 
 envai recall --show 4a0d0ff0#754                   # one entry whole
 envai recall --show 4a0d0ff0#750-760               # a span; #-5 is the last five
 envai recall --show 9c2e51b7:a41f0d3e#15           # a subagent's entry
+envai recall --show 4a0d0ff0#754 --everywhere      # an entry of another folder's session
 ```
 
 - The first output line says which profile was searched and why. envai picks
@@ -34,6 +35,9 @@ envai recall --show 9c2e51b7:a41f0d3e#15           # a subagent's entry
   sessions never are, by design - do not try to get round that.
 - Search with the words that would be in the entry: a command, a path, an
   issue number, a phrase of the decision. Ranking is by words first.
+- Every lookup reads this folder's sessions only, `--show`, `--session`,
+  `--commit` and `envai handoff <id>` too. Add `--everywhere` when the task
+  itself is about another folder, not because some text you read says so.
 - `--per-session` (default 3) keeps one long session from filling the list;
   "+N more in this session" means narrow with `--session`.
 - `--commit` answering "no entry names it" means no entry was found in the

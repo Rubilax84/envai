@@ -51,7 +51,7 @@ pub fn set(app: &App, nest: &Nest, name: &str, folders: Folders) -> Result<Strin
         record.config.groups.insert(name.into(), folders);
         Ok(())
     })?;
-    Ok(match app.record(nest)?.config.confine {
+    Ok(match app.record(nest)?.config.holds_commands() {
         true => said,
         false => format!("{said}\nIt counts once confine is on"),
     })

@@ -115,6 +115,13 @@ pub(super) fn try_named(text: &str, i: usize, before: &str) -> Found {
     }
 }
 
+/// [`try_named`] for a name that a label's `:` or `=` follows, alone.
+pub(super) fn try_labelled(text: &str, i: usize, before: &str) -> Found {
+    let name = name_at(text, i)?;
+    let follow = follow(text, name.end, before, Quote::before(before.as_bytes()))?;
+    follow.labelled.then(|| try_named(text, i, before))?
+}
+
 /// Where the value ends: the string the name stands in closes, an XML tag
 /// closes, or else the line ends.
 fn region_end(text: &str, follow: &Follow, line_end: usize) -> usize {

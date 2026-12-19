@@ -111,7 +111,7 @@ fn with_none_there_is_nothing_to_give() {
 }
 
 #[test]
-fn without_walls_or_without_names_claude_looks_for_itself() {
+fn named_servers_hold_without_walls_and_without_names_claude_looks_for_itself() {
     let world = World::new();
     let nest = profile(&world);
     let open = NestConfig {
@@ -122,10 +122,14 @@ fn without_walls_or_without_names_claude_looks_for_itself() {
         allow_mcp: None,
         ..named(&[])
     };
-    for config in [open, any.clone()] {
-        let taken = take(&nest, &config, &world.paths, nest.root()).unwrap();
-        assert!(taken.args.is_empty() && taken.missing.is_empty());
-    }
+    let taken = |config| take(&nest, config, &world.paths, nest.root()).unwrap();
+    assert_eq!(
+        taken(&open).args[..2],
+        ["--no-chrome", "--strict-mcp-config"]
+    );
+    assert_eq!(commands(&taken(&open).args), [("git".into(), "git".into())]);
+    let looks = taken(&any);
+    assert!(looks.args.is_empty() && looks.missing.is_empty());
     let connectors = |config: &NestConfig| {
         walls(&nest, config, &world.paths)["disableClaudeAiConnectors"].clone()
     };

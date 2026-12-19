@@ -5,12 +5,16 @@
 
 mod agent_call;
 mod archives;
+mod attached;
+pub mod autorun;
 mod canary;
+mod ceiling;
 mod checks;
 pub mod choose;
 pub mod cli;
-mod codex_config;
+pub(crate) mod codex_config;
 mod commands;
+pub mod exposure;
 mod fold;
 mod follow;
 mod frontmatter;
@@ -246,7 +250,7 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
             let text = read::decoded(&bytes);
             report
                 .findings
-                .extend(package_findings(path, text.lines(), &read::sha256(&bytes)));
+                .extend(command_findings(path, text.lines(), &read::sha256(&bytes)));
         }
     }
     // A hook can run a file of any name, even one already found as prose.
@@ -474,7 +478,7 @@ fn found_in(
             let mut found = checked(taken, &bytes, &sha256, bases);
             if codex_config::is_config(&taken.path) {
                 let commands = codex_commands.unwrap_or_else(|| mcp(&bytes));
-                found.extend(package_findings(
+                found.extend(command_findings(
                     &taken.path,
                     commands.iter().map(String::as_str),
                     &sha256,
@@ -502,7 +506,7 @@ fn found_in(
             }
             let loaders = servers.loaders.iter().take(HITS);
             found.extend(loaders.map(|set| whole(at(), &LOADER_ENV, set, Some(sha256.clone()))));
-            found.extend(package_findings(
+            found.extend(command_findings(
                 &taken.path,
                 servers.commands.iter().map(String::as_str),
                 &sha256,
@@ -691,13 +695,17 @@ fn mcp(bytes: &[u8]) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn package_findings<'a>(
+fn command_findings<'a>(
     path: &Path,
     lines: impl Iterator<Item = &'a str>,
     hash: &str,
 ) -> Vec<Finding> {
-    pinned::checks(lines)
-        .into_iter()
+    let lines: Vec<&str> = lines.collect();
+    let attached = attached::checks(lines.iter().copied()).into_iter();
+    let attached = attached.map(|setting| (&rules::REAL_BROWSER, setting));
+    let packages = pinned::checks(lines.iter().copied()).into_iter();
+    packages
+        .chain(attached)
         .map(|(r, s)| whole(path.to_owned(), r, &s, Some(hash.to_owned())))
         .collect()
 }

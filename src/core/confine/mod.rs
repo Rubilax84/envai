@@ -1,6 +1,7 @@
 //! The walls of a confined profile: what is open, what stays shut inside
 //! what is open, and what may not move them.
 
+use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
@@ -22,6 +23,7 @@ use super::isolation::{escape, merge};
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
 pub(super) use toolchains::{CREDENTIALS, builds};
+use widened::Widened;
 
 /// What others start without the walls: git, editors, the next Claude. It
 /// shuts these to commands itself, but only where the session is.
@@ -115,24 +117,45 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
             "deny": unchangeable(nest, config, &shared),
         },
         "sandbox": {
-            "enabled": true,
-            "failIfUnavailable": true,
-            "allowUnsandboxedCommands": false,
             "filesystem": {
                 "denyRead": unreadable,
                 "allowRead": readable,
-                "allowWrite": config.allow_edit,
                 "denyWrite": unwritable,
             },
         },
     });
-    if let Some(sites) = &config.allow_net {
-        merge(&mut walls, only(sites));
-    }
+    merge(&mut walls, commands_held(config));
     if config.allow_mcp.is_some() {
         merge(&mut walls, json!({ "disableClaudeAiConnectors": true }));
     }
     walls
+}
+
+/// The wall around commands alone: Claude runs them in its sandbox or not at
+/// all, there they change what it may change, and reach the sites named.
+/// What they read, and Claude's own tools, it does not hold.
+pub fn commands_held(config: &NestConfig) -> Value {
+    let mut held = json!({
+        "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "filesystem": { "allowWrite": config.allow_edit },
+        },
+    });
+    if let Some(sites) = &config.allow_net {
+        merge(&mut held, only(sites));
+    }
+    held
+}
+
+/// What opens the wall around commands besides: settings envai does not
+/// write, whose lists gather with it. Each in words.
+pub fn opened(nest: &Nest, config: &NestConfig, cwd: &Path, args: &[OsString]) -> Vec<String> {
+    let widened = Widened::of(nest, config, cwd, args);
+    let of_network = config.allow_net.is_some().then_some(widened.network);
+    let files = widened.files.into_iter();
+    files.chain(of_network.into_iter().flatten()).collect()
 }
 
 /// Of the sites, commands reach these. Claude's own tools go past the sandbox,
@@ -290,12 +313,10 @@ pub fn keep_notes(settings: &mut Value, nest: &Nest, config: &NestConfig) {
 /// walls. Of the sandbox they keep the sites it may reach and what is shut
 /// besides; of the permissions, whatever opens no other folder.
 pub fn tighten(settings: &mut Value, config: &NestConfig) {
+    tighten_sandbox(settings, config);
     let Some(settings) = settings.as_object_mut() else {
         return;
     };
-    if let Some(sandbox) = settings.get_mut("sandbox") {
-        *sandbox = kept_of_sandbox(sandbox, config);
-    }
     if let Some(permissions) = settings
         .get_mut("permissions")
         .and_then(Value::as_object_mut)
@@ -307,6 +328,14 @@ pub fn tighten(settings: &mut Value, config: &NestConfig) {
             };
             allow.retain(|rule| !rule.as_str().is_some_and(opens));
         }
+    }
+}
+
+/// The same for the sandbox alone: a command the settings let out of it, or
+/// a folder they open there, would be a door as well.
+pub fn tighten_sandbox(settings: &mut Value, config: &NestConfig) {
+    if let Some(sandbox) = settings.get_mut("sandbox") {
+        *sandbox = kept_of_sandbox(sandbox, config);
     }
 }
 

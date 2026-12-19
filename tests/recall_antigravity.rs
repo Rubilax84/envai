@@ -246,7 +246,12 @@ fn a_conversation_is_found_by_its_shown_or_whole_id_and_a_shared_prefix_lists_th
     // From another checkout the packet names the conversation's own folder.
     let other = world.home.join("other");
     std::fs::create_dir_all(other.join(".git")).unwrap();
-    let packet = stdout_of(&run_envai(&world, &other, &["handoff", "3a1b2c3d"], &[]));
+    let packet = stdout_of(&run_envai(
+        &world,
+        &other,
+        &["handoff", "3a1b2c3d", "--everywhere"],
+        &[],
+    ));
     assert!(
         packet.contains("It ran in `~/work/app/my app`, not in `~/other` where"),
         "{packet}"

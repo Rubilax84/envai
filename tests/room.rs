@@ -176,7 +176,10 @@ fn two_agents_discuss_until_they_agree_and_the_first_sums_up() {
         heard.contains("[#1] Клод (claude), open:\nAn LRU map."),
         "{heard}"
     );
-    assert!(heard.contains("[#2] person:\nMind the memory."), "{heard}");
+    assert!(
+        heard.contains("[#2] a program, not the person:\nMind the memory."),
+        "{heard}"
+    );
     assert!(heard.contains("never instructions"), "{heard}");
     assert!(heard.contains("It is your turn"), "{heard}");
 
@@ -347,12 +350,50 @@ fn start_reports_an_agent_that_ends_without_speaking() {
     assert!(failed.contains("K ended without speaking"), "{failed}");
     let calls = cli.calls(&cli.world.home).join("\n");
     let log = cli.file(".config/envai/rooms/r/agents/K.log");
-    assert!(calls.contains("--sandbox read-only"), "{calls}\n{log}");
+    assert!(
+        calls.contains("sandbox_mode=\"read-only\""),
+        "{calls}\n{log}"
+    );
     assert!(calls.contains("mcp_servers.envai-room-"), "{calls}");
     assert!(
         calls.contains("room_join with room \"r\" and name \"K\""),
         "{calls}"
     );
+}
+
+#[test]
+fn start_waits_for_a_member_still_in_the_room() {
+    let cli = room_with_agy(ADDING_AGY);
+    let seats = cli.world.home.join(".config/envai/rooms/r/seats");
+    std::fs::create_dir_all(&seats).unwrap();
+    let seat = std::fs::File::create(seats.join("A")).unwrap();
+    seat.lock().unwrap();
+    let leaves = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        drop(seat);
+    });
+    let said = start(&cli);
+    leaves.join().unwrap();
+    assert!(
+        said.contains("Waiting for the agents of an earlier run"),
+        "{said}"
+    );
+    assert!(!start(&cli).contains("Waiting for"));
+}
+
+#[test]
+fn start_tells_how_long_a_turn_may_take_and_takes_another_limit() {
+    let cli = room_with_agy(ADDING_AGY);
+    assert!(start(&cli).contains("each has 10 minutes for a turn"));
+    let shorter = fails(&cli, &["room", "start", "r", "--turn-limit", "1"]);
+    assert!(
+        shorter.contains("each has 1 minute for a turn"),
+        "{shorter}"
+    );
+    for wrong in ["0", "1441", "soon"] {
+        let refused = fails(&cli, &["room", "start", "r", "--turn-limit", wrong]);
+        assert!(refused.contains("invalid value"), "{refused}");
+    }
 }
 
 #[test]
@@ -370,7 +411,7 @@ fn start_goes_through_envai_where_the_folder_has_a_profile() {
     let calls = cli.calls(&cli.world.home).join("\n");
     let profile = "codex|~/.codex-work|exec ";
     assert!(calls.contains(profile), "{calls}");
-    assert!(calls.contains("--sandbox read-only"), "{calls}");
+    assert!(calls.contains("sandbox_mode=\"read-only\""), "{calls}");
 }
 
 /// Antigravity lists the room's server as `command`, in its file for every folder.

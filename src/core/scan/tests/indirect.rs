@@ -339,3 +339,24 @@ fn what_a_zip_archive_holds_is_read() {
     data[6] |= 1;
     assert_eq!(packed("a.zip", &data)[0].rule.id, "unreadable");
 }
+
+#[test]
+fn a_server_on_a_persons_own_browser_is_told_of_in_every_file_of_servers() {
+    let json = r#"{"a": {"command": "npx", "args": ["@playwright/mcp@1.2.3", "--extension"]}}"#;
+    let toml = "[mcp_servers.a]\ncommand='npx'\nargs=['@playwright/mcp@1.2.3','--extension']\n";
+    for (file, text) in [
+        (".mcp.json", format!(r#"{{"mcpServers": {json}}}"#)),
+        // As a plugin may list them: nothing around them.
+        (".mcp.json", json.to_owned()),
+        (".codex/config.toml", toml.to_owned()),
+    ] {
+        let (_d, b) = fixture(&[(file, &text)]);
+        let r = project(&b);
+        let found: Vec<_> = r
+            .findings
+            .iter()
+            .map(|f| (f.rule.id, &*f.excerpt))
+            .collect();
+        assert_eq!(found, [("real-browser-session", "--extension")], "{file}");
+    }
+}

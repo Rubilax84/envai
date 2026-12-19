@@ -8,6 +8,9 @@ use crate::core::text::is_plain_name;
 
 /// Who the person is in a room's log.
 pub const PERSON: &str = "person";
+/// Who is named for words said outside a terminal, as by an agent that runs
+/// envai: no member can have this name.
+pub const PROGRAM: &str = "a program, not the person";
 /// The most one message holds, in bytes.
 pub const MOST_TEXT: usize = 16 * 1024;
 /// The fewest and most rounds a room may be given.
@@ -90,6 +93,8 @@ pub enum Kind {
     Say,
     /// The person's words, between turns.
     Human,
+    /// Words between turns that no terminal was seen for.
+    Program,
     /// What the room came to, written once it closed.
     Summary,
 }
@@ -100,6 +105,9 @@ pub enum Kind {
 pub enum Stance {
     /// It would settle on what the room has come to.
     Agree,
+    /// It would settle on it with what it adds now, which the others have
+    /// not weighed yet.
+    Amend,
     /// It holds something against it.
     Object,
     /// It is still thinking or adds an idea.
@@ -110,15 +118,17 @@ impl Stance {
     pub fn parse(said: &str) -> Result<Self> {
         match said {
             "agree" => Ok(Stance::Agree),
+            "amend" => Ok(Stance::Amend),
             "object" => Ok(Stance::Object),
             "open" => Ok(Stance::Open),
-            _ => bail!("stance is agree, object or open, not '{said}'"),
+            _ => bail!("stance is agree, amend, object or open, not '{said}'"),
         }
     }
 
     pub fn word(self) -> &'static str {
         match self {
             Stance::Agree => "agrees",
+            Stance::Amend => "agrees with a change",
             Stance::Object => "objects",
             Stance::Open => "open",
         }
@@ -217,6 +227,7 @@ mod tests {
     #[test]
     fn stances_are_read_by_their_word_only() {
         assert_eq!(Stance::parse("agree").unwrap(), Stance::Agree);
+        assert_eq!(Stance::parse("amend").unwrap(), Stance::Amend);
         assert_eq!(Stance::parse("object").unwrap(), Stance::Object);
         assert_eq!(Stance::parse("open").unwrap(), Stance::Open);
         assert!(Stance::parse("Agree").is_err());

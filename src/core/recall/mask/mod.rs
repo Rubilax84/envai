@@ -67,7 +67,8 @@ type Found = Option<(String, usize)>;
 /// is what keeps masking twice from changing anything.
 type Matcher = fn(&str, usize, &str) -> Found;
 
-/// Tried in order at every position; the first to match wins.
+/// Tried in order at every position, then the rule for a secret's name,
+/// then `AFTER_NAMES`; the first to match wins.
 const MATCHERS: &[Matcher] = &[
     tokens::try_bearer,
     tokens::try_prefix_token,
@@ -80,10 +81,10 @@ const MATCHERS: &[Matcher] = &[
     flags::try_long_flag,
     flags::try_user_flag,
     switches::try_program_switch,
-    line::try_named,
-    // After a secret's name, which masks all its line holds.
-    url::try_bare_userinfo,
 ];
+
+/// After a secret's name, which masks all its line holds.
+const AFTER_NAMES: Matcher = url::try_bare_userinfo;
 
 const MAX_PASSES: usize = 4;
 
@@ -94,12 +95,24 @@ const MAX_PASSES: usize = 4;
 /// changes something masks more of it, and `MAX_PASSES` bounds the work on
 /// text built to keep it going.
 pub fn mask(text: &str) -> String {
+    mask_by(text, line::try_named)
+}
+
+/// The same for what people and agents say to each other, where a secret's
+/// name is mostly a word of the argument ("the token goes to the server"):
+/// it masks the rest of its line only as a label (`token: x`, `TOKEN=x`).
+/// The known shapes and what reads as random are masked as ever.
+pub fn mask_discussion(text: &str) -> String {
+    mask_by(text, line::try_labelled)
+}
+
+fn mask_by(text: &str, named: Matcher) -> String {
     let text = invisible::strip(text);
     let text = text.as_ref();
-    let mut masked = mask_once(text);
+    let mut masked = mask_once(text, named);
     let mut passes = 1;
     while passes < MAX_PASSES && masked != text {
-        let again = mask_once(&masked);
+        let again = mask_once(&masked, named);
         if again == masked {
             break;
         }
@@ -109,17 +122,18 @@ pub fn mask(text: &str) -> String {
     masked
 }
 
-fn mask_once(text: &str) -> String {
+fn mask_once(text: &str, named: Matcher) -> String {
     let without_pem = pem::mask_pem(text);
     let columns = csv::mask_columns(&table::mask_columns(&without_pem));
-    entropy::mask_random(&mask_inline(&columns))
+    entropy::mask_random(&mask_inline(&columns, named))
 }
 
-fn mask_inline(text: &str) -> String {
+fn mask_inline(text: &str, named: Matcher) -> String {
+    let matchers = || MATCHERS.iter().copied().chain([named, AFTER_NAMES]);
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
     while i < text.len() {
-        if let Some((emit, next)) = MATCHERS.iter().find_map(|matcher| matcher(text, i, &out)) {
+        if let Some((emit, next)) = matchers().find_map(|matcher| matcher(text, i, &out)) {
             out.push_str(&emit);
             i = next;
             continue;

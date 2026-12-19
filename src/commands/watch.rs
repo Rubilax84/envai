@@ -2,13 +2,13 @@
 //! itself changes, and moves eligible items flagged by rules. Turning it on and
 //! off, and putting back what it moved, is for a person at the terminal.
 
-use std::io::IsTerminal;
 use std::time::{Duration, Instant, SystemTime};
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use clap::Subcommand;
 
 use super::app::App;
+use super::ask::a_person;
 use crate::core::identity::SystemLogins;
 use crate::core::scan::choose::{self, Ground};
 use crate::core::scan::settings::{Choice, Settings};
@@ -50,13 +50,6 @@ pub fn run(app: &App, what: Option<WatchVerb>, run: bool, dry: bool) -> Result<(
         (Some(WatchVerb::Off), _) => off(app),
         (Some(WatchVerb::Restore { id }), _) => restore(app, &id),
         (Some(WatchVerb::Forget { id }), _) => forget(app, &id),
-    }
-}
-
-fn a_person() -> Result<()> {
-    match std::io::stdin().is_terminal() && std::io::stderr().is_terminal() {
-        true => Ok(()),
-        false => bail!(said::NOT_A_PERSON),
     }
 }
 
@@ -133,7 +126,7 @@ fn on_click(config_dir: &std::path::Path) -> Option<String> {
 }
 
 fn on(app: &App) -> Result<()> {
-    a_person()?;
+    a_person(said::NOT_A_PERSON)?;
     println!("{}", said::plan(&surveyed(app, false)?, app.home()));
     let yes = cliclack::confirm(said::QUESTION)
         .initial_value(false)
@@ -147,7 +140,7 @@ fn on(app: &App) -> Result<()> {
 }
 
 fn off(app: &App) -> Result<()> {
-    a_person()?;
+    a_person(said::NOT_A_PERSON)?;
     uninstall(app)?;
     println!("{}", said::OFF);
     Ok(())
@@ -178,7 +171,7 @@ fn status(app: &App) -> Result<()> {
 }
 
 fn restore(app: &App, id: &str) -> Result<()> {
-    a_person()?;
+    a_person(said::NOT_A_PERSON)?;
     let config_dir = &app.paths.config_dir;
     let home = app.home();
     let manifest = quarantine::load(config_dir, id)?;
@@ -204,7 +197,7 @@ fn restore(app: &App, id: &str) -> Result<()> {
 }
 
 fn forget(app: &App, id: &str) -> Result<()> {
-    a_person()?;
+    a_person(said::NOT_A_PERSON)?;
     let config_dir = &app.paths.config_dir;
     let home = app.home();
     let manifest = quarantine::load(config_dir, id)?;

@@ -1,4 +1,5 @@
-//! The MCP servers a confined Claude takes along. They run outside its walls.
+//! The MCP servers a Claude takes along where the person named them. They
+//! run outside its walls where it is confined.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -36,7 +37,7 @@ pub struct Taken {
 /// name. So it is given the servers themselves, as the person added them to the
 /// profile, and looks for no others.
 pub fn take(nest: &Nest, config: &NestConfig, paths: &Paths, cwd: &Path) -> Result<Taken> {
-    let Some(named) = config.allow_mcp.as_ref().filter(|_| config.confine) else {
+    let Some(named) = &config.allow_mcp else {
         return Ok(Taken::default());
     };
     let account = read(&nest.profile(), paths);

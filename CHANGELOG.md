@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.34.0
+
+### Changes
+
+- Rooms: a member can `amend` what the room has come to, and the room closes
+  only once every other member agreed after the last change.
+- Rooms: Claude reads only the folder the room was started in, Codex only the
+  repository and what lies outside your home. `envai room start` says what
+  each member can read and which provider is given it.
+- Rooms: a member has 10 minutes for a turn, or as `envai room start
+  --turn-limit` says. One that hangs is stopped, and the room can be gone on
+  with. Before, it held the room until Ctrl-C.
+- `envai recall --show`, `--session` and `--commit`, and `envai handoff <id>`
+  read this folder's sessions only, as a search does. Add `--everywhere` for
+  the account's other folders.
+- A start at a terminal says which MCP servers could drive a browser, act in
+  an issue tracker or run commands, and again only when that changes.
+  `envai scan` lists them.
+- `allow-mcp` holds without `confine` too: a profile that has it set starts
+  with the named servers and no others.
+- A new caution, `real-browser-session`: an MCP server that may attach to
+  your own browser.
+- `envai config sandbox-commands on`: Claude runs its commands in its sandbox
+  without the rest of `confine`. An envai before this one cannot read its
+  list while a profile has it on.
+- A start at a terminal says which files that run by themselves (test setup,
+  builds, hooks, pipelines, package addresses) are new or changed since the
+  last one; the dashboard says it after a session too.
+- `envai scan` says what holds the commands of each agent; for Codex its
+  sandbox and its asking apart.
+- The scan's judge is asked at most 300 questions in 24 hours, starts, the
+  watch and `envai scan --judge` together. Files past that wait, and are told
+  of as not judged yet.
+
+### Fixes
+
+- `envai room say` run without a terminal is marked as a program's words, not
+  the person's.
+- What looks like a secret in a room's topic or messages is masked.
+
 ## 0.33.0
 
 ### Changes

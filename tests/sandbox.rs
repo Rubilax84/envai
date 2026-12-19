@@ -85,6 +85,11 @@ fn a_confined_session_on_linux_starts_only_with_its_walls() {
     start(&world, &linux, &record, Some(&world.sandbox_path())).unwrap();
     let mac = world.paths_of(Os::Mac);
     start(&world, &mac, &record, None).expect("macOS has its own");
+    record.config.confine = false;
+    record.config.sandbox_commands = true;
+    let refused = start(&world, &linux, &record, None).unwrap_err();
+    assert!(refused.to_string().contains("Nothing was started"));
+    start(&world, &linux, &record, Some(&world.sandbox_path())).unwrap();
 }
 
 fn walls_finding(world: &World, record: &Record, os: Os, path: Option<OsString>) -> Finding {
@@ -110,7 +115,11 @@ fn the_doctor_says_whether_the_walls_can_stand() {
     let mut record = Record::default();
     let open = walls_finding(&world, &record, Os::Linux, None);
     assert_eq!(open.verdict, Verdict::Good);
-    assert!(open.detail.contains("not confined"), "{}", open.detail);
+    assert!(open.detail.contains("not needed"), "{}", open.detail);
+    record.config.sandbox_commands = true;
+    let held = walls_finding(&world, &record, Os::Linux, None);
+    assert_eq!(held.verdict, Verdict::Broken, "commands are held too");
+    record.config.sandbox_commands = false;
     record.config.confine = true;
     let mac = walls_finding(&world, &record, Os::Mac, None);
     assert_eq!(

@@ -60,7 +60,7 @@ pub struct Trusted {
 
 // Preserve ordinary JSON keys. Legacy keys containing U+FFFD could be
 // lossy, so require fresh trust for those too. NUL cannot start a path.
-fn path_key(file: &Path) -> std::borrow::Cow<'_, str> {
+pub(super) fn path_key(file: &Path) -> std::borrow::Cow<'_, str> {
     use std::borrow::Cow;
     match file.to_str() {
         Some(path) if !path.contains('\u{fffd}') => Cow::Borrowed(path),
@@ -72,7 +72,7 @@ fn path_key(file: &Path) -> std::borrow::Cow<'_, str> {
 }
 
 /// The path `path_key` made `key`; none where it is no key of one.
-fn path_of(key: &str) -> Option<PathBuf> {
+pub(super) fn path_of(key: &str) -> Option<PathBuf> {
     use std::os::unix::ffi::OsStringExt;
     match key.strip_prefix('\0') {
         None => Some(PathBuf::from(key)),

@@ -12,6 +12,7 @@ use std::process::Command;
 use anyhow::Result;
 
 use super::agent::{Account, Beside, Home, Installable, Instructions, Judging, McpHost, Outside};
+use super::holding::{Held, Holding};
 use super::identity::{self, Identity, Logins, SystemLogins};
 use super::outside_live::Watched;
 use super::programs::Getting;
@@ -155,6 +156,12 @@ impl Outside for Antigravity {
 
 /// Who signed in is written only inside the login, which envai never reads:
 /// that there is one is all it tells.
+impl Holding for Antigravity {
+    fn held(&self, _: &Path, _: &Path, _: &Path) -> Held {
+        Held::Untold
+    }
+}
+
 impl Account for Antigravity {
     fn identity(&self, _: &Path, home: &Path, logins: &dyn Logins) -> Identity {
         Identity {

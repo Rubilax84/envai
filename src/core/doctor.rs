@@ -168,11 +168,11 @@ fn guarantees_hold(e: &Examined) -> Finding {
 
 fn walls_can_stand(e: &Examined) -> Finding {
     const TITLE: &str = "Claude's sandbox can be built";
-    if !e.record.config.confine {
+    if !e.record.config.holds_commands() {
         return Finding::new(
             Verdict::Good,
             TITLE,
-            "not needed: this folder is not confined",
+            "not needed: the commands here are not held in it",
         );
     }
     let os = e.paths.places.os;

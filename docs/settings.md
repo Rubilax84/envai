@@ -29,10 +29,11 @@ the base disappears, Claude does not start without its requirements.
 | `base` | none | folder with shared skills, rules and settings |
 | `channel` | `usual` | `usual`, `stable`, `latest`, or a version such as `2.1.330` |
 | `confine` | `off` | keep Claude's file access inside the folder |
+| `sandbox-commands` | `off` | run Claude's commands in its sandbox, without the rest of `confine` ([how](how-it-works.md)) |
 | `allow-read` | none | extra folders readable while confined |
-| `allow-edit` | none | extra folders readable and writable while confined |
-| `allow-net` | any | sites its commands may reach while confined: `any`, `none`, or a list |
-| `allow-mcp` | any | MCP servers it takes while confined: `any`, `none`, or a list |
+| `allow-edit` | none | extra folders it may change while confined; with `sandbox-commands`, its commands |
+| `allow-net` | any | sites its commands may reach while confined or with `sandbox-commands`: `any`, `none`, or a list |
+| `allow-mcp` | any | MCP servers it takes: `any`, `none`, or a list |
 | `strict` | `off` | start an agent only where every guarantee holds ([how](how-it-works.md)) |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
 | `env` | none | `NAME=value` pairs for Claude |

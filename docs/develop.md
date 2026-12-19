@@ -28,7 +28,9 @@ envai does with one it only starts, it asks of the `Outside` trait, and of
 `SignsIn` where envai may sign its profiles in and out. Where
 Claude comes from, whether a binary is genuine and whether a login exists are
 traits (`ReleaseSource`, `SignatureCheck`, `Logins`, `Processes`), so the tests
-download nothing and ask no Keychain. A new `doctor` check is one function in the list.
+download nothing and ask no Keychain. What a command can send out of
+Claude's real sandbox is asked by `cargo test --test egress -- --ignored`: it
+needs a Claude signed in and the network, and no gate runs it. A new `doctor` check is one function in the list.
 On a Mac, `tests/dashboard_actions.rs` drives the dashboard itself in a terminal
 of its own through `/usr/bin/expect`, with fake installers and agents in a home
 of its own; elsewhere those tests are left out.

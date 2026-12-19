@@ -3,11 +3,16 @@
 //! its instructions, where its model providers are reached, and whether it
 //! turns the agent's asking off.
 
+use std::io;
 use std::path::Path;
 
 use toml::{Table, Value};
 
+use super::read::limited;
 use super::servers::quote;
+
+/// A config larger than this is nobody's.
+const MAX: u64 = 4 << 20;
 
 /// Whether `path` is Codex's config: `config.toml` in a `.codex` folder, a
 /// profile's (`~/.codex`, `~/.codex-work`) or a project's.
@@ -23,6 +28,17 @@ pub fn read(text: &str) -> Option<Table> {
     toml::from_str(text).ok()
 }
 
+/// The config at `path`; none where there is no such file, an error where
+/// it is no TOML, no plain file or too large.
+pub fn load(path: &Path) -> io::Result<Option<Table>> {
+    let bytes = match limited(path, MAX) {
+        Err(why) if why.kind() == io::ErrorKind::NotFound => return Ok(None),
+        bytes => bytes?,
+    };
+    let config = read(&String::from_utf8_lossy(&bytes));
+    config.map(Some).ok_or(io::ErrorKind::InvalidData.into())
+}
+
 /// The command `notify` runs after each turn, as a shell is given it.
 pub fn notify(config: &Table) -> Option<String> {
     match config.get("notify")? {
@@ -35,6 +51,23 @@ pub fn notify(config: &Table) -> Option<String> {
     }
 }
 
+/// Each enabled MCP server by its name, as JSON.
+pub fn listed(config: &Table) -> Vec<(String, serde_json::Value)> {
+    let servers = config.get("mcp_servers").and_then(Value::as_table);
+    let on = servers.into_iter().flatten().filter(|(_, it)| is_on(it));
+    on.map(|(name, server)| {
+        (
+            name.clone(),
+            serde_json::to_value(server).unwrap_or_default(),
+        )
+    })
+    .collect()
+}
+
+fn is_on(server: &Value) -> bool {
+    server.get("enabled").and_then(Value::as_bool) != Some(false)
+}
+
 /// Enabled local MCP servers, quoted like notify.
 pub fn servers(config: &Table) -> Vec<String> {
     let mut commands = Vec::new();
@@ -45,7 +78,7 @@ pub fn servers(config: &Table) -> Vec<String> {
 }
 
 fn server_command(server: &Value) -> Option<String> {
-    if server.get("enabled").and_then(Value::as_bool) == Some(false) {
+    if !is_on(server) {
         return None;
     }
     let command = server.get("command")?.as_str()?;

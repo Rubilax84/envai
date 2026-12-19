@@ -6,15 +6,16 @@ use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use clap::Subcommand;
 
 use super::app::App;
+use super::ask;
 use super::room_start;
 use crate::core::agent::AgentKind;
 use crate::core::paths::Paths;
 use crate::core::room::entry::{Entry, Member, Setup};
-use crate::core::room::floor;
+use crate::core::room::floor::{self, Voice};
 use crate::core::room::guest::Guest;
 use crate::core::room::mcp;
 use crate::core::room::store::{Room, Rooms};
@@ -45,7 +46,14 @@ pub enum RoomVerb {
     },
     /// Start every member's agent in this folder, read-only, and show the
     /// room until it closes
-    Start { name: String },
+    Start {
+        name: String,
+        /// How many minutes a member may take for a turn before the room is
+        /// stopped; what was said is kept
+        #[arg(long, value_name = "MINUTES", default_value_t = 10,
+              value_parser = clap::value_parser!(u32).range(1..=1440))]
+        turn_limit: u32,
+    },
     /// Show what was said in a room
     Show {
         name: String,
@@ -54,6 +62,9 @@ pub enum RoomVerb {
         follow: bool,
     },
     /// Say something in a room yourself; it takes no member's turn
+    ///
+    /// Said without a terminal, as when an agent runs it, it is marked as a
+    /// program's words, not yours.
     Say { name: String, text: String },
     /// The MCP server an agent reaches the rooms through
     #[command(hide = true)]
@@ -78,14 +89,26 @@ pub fn run(app: &App, verb: RoomVerb) -> Result<()> {
             members,
             rounds,
         } => open(&rooms, &name, topic, &members, rounds),
-        RoomVerb::Start { name } => room_start::run(app, &rooms, &rooms.room(&name)?),
+        RoomVerb::Start { name, turn_limit } => {
+            let limit = Duration::from_secs(u64::from(turn_limit) * 60);
+            room_start::run(app, &rooms, &rooms.room(&name)?, limit)
+        }
         RoomVerb::Show { name, follow } => show(&rooms.room(&name)?, follow),
         RoomVerb::Say { name, text } => {
-            let said = floor::interject(&rooms.room(&name)?, &text)?;
-            println!("Said in {name} as #{}", said.id);
+            let said = floor::interject(&rooms.room(&name)?, voice(), &text)?;
+            println!("Said in {name} as #{}, by {}", said.id, said.from);
             Ok(())
         }
         RoomVerb::Serve { dir } => serve(dir.map_or(rooms, Rooms::at)),
+    }
+}
+
+/// The person speaks at a terminal. An agent that runs envai has none, and
+/// its words are not to pass for the person's.
+fn voice() -> Voice {
+    match ask::at_terminal() {
+        true => Voice::Person,
+        false => Voice::Program,
     }
 }
 
@@ -199,20 +222,6 @@ impl Shown {
             }
         ))
     }
-}
-
-/// The member whose turn it is, or who owes the summary; none once all is said.
-pub fn awaited(room: &Room) -> Result<Option<usize>> {
-    let entries = room.entries().context("cannot read the room")?;
-    Ok(match state(&room.setup, &entries) {
-        State::Turn { speaker, .. } => Some(speaker),
-        State::Closed {
-            scribe,
-            summary_due: true,
-            ..
-        } => Some(scribe),
-        State::Closed { .. } => None,
-    })
 }
 
 #[cfg(test)]

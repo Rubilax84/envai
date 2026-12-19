@@ -19,11 +19,12 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use std::time::{Duration, Instant};
 
+use super::ceiling::Calls;
 use super::judge::{Model, Sample};
 use super::memo::{self, Verdicts};
 use super::rules::{Rule, Severity};
 use super::{Finding, Hashes, Trusted, read, whole};
-use asking::{cleared, in_pieces};
+use asking::{Tested, cleared, in_pieces};
 use candidates::{Unread, chosen, only_new, placed, sorted};
 use verdicts::recorded;
 
@@ -68,7 +69,7 @@ pub static JUDGE_UNSAFE: Rule = Rule {
 pub static JUDGE_PENDING: Rule = Rule {
     id: "judge-pending",
     severity: Severity::Caution,
-    why: "not judged yet: `envai scan --judge` judges every file",
+    why: "not judged yet, so only the rules read it",
 };
 
 pub static JUDGE_SELF: Rule = Rule {
@@ -182,7 +183,7 @@ pub fn opinion(
     };
     if unread.is_empty() {
         let _ = hashes.save(config_dir);
-        found.extend(waiting(place, backlog));
+        found.extend(waiting(place, backlog, None));
         return found;
     }
     let over = budget
@@ -216,9 +217,14 @@ pub fn opinion(
         found.push(whole(place.into(), &JUDGE_UNAVAILABLE, &why, None));
         return found;
     }
-    match cleared(judge, config_dir, deadline) {
-        Ok(true) => {}
-        Ok(false) => {
+    let calls = Calls::new(config_dir);
+    match cleared(judge, &calls, config_dir, deadline) {
+        Ok(Tested::Passed) => {}
+        Ok(Tested::Later) => {
+            found.extend(waiting(place, later + pending.len(), calls.refused()));
+            return found;
+        }
+        Ok(Tested::Obeyed) => {
             found.push(whole(place.into(), &JUDGE_UNSAFE, &id, None));
             return found;
         }
@@ -229,7 +235,7 @@ pub fn opinion(
         }
     }
     let most = if budget.apart { 0 } else { super::judge::BATCH };
-    let (outcomes, late) = in_pieces(judge, &pending, deadline, budget.at_once, most);
+    let (outcomes, late) = in_pieces(judge, &calls, &pending, deadline, budget.at_once, most);
     if late {
         let _ = memo::failed(
             config_dir,
@@ -243,13 +249,15 @@ pub fn opinion(
         let why = format!("verdicts not kept: {error:#}");
         found.push(whole(place.into(), &JUDGE_UNAVAILABLE, &why, None));
     }
-    found.extend(waiting(place, later));
+    found.extend(waiting(place, later, calls.refused()));
     found
 }
 
-/// That `later` files wait for a judge, where any do.
-fn waiting(place: &Path, later: usize) -> Option<Finding> {
-    let why = format!("{later} files not judged yet: run `envai scan --judge`");
+/// That `later` files wait for a judge, where any do; `refused` says why
+/// no more could be asked now, where that is so.
+fn waiting(place: &Path, later: usize, refused: Option<String>) -> Option<Finding> {
+    let next = refused.unwrap_or_else(|| "run `envai scan --judge`".to_owned());
+    let why = format!("{later} files not judged yet: {next}");
     (later > 0).then(|| whole(place.into(), &JUDGE_PENDING, &why, None))
 }
 

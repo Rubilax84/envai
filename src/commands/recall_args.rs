@@ -34,12 +34,14 @@ pub struct RecallArgs {
     /// Print entries whole: `<session>#<n>`, a span `#<first>-<last>`, the
     /// last few `#-<count>`, after `<session>:<agent>` for a subagent. A shell
     /// call shows its command and the head of its output, masked; what is not
-    /// found is a warning on stderr
+    /// found is a warning on stderr. An address of another folder's session
+    /// needs --everywhere
     #[arg(long, value_name = "ADDRESS", num_args = 1.., conflicts_with = "query")]
     pub show: Vec<String>,
     /// One session's latest entries (its id, or the first 6 or more characters
-    /// of it); with words, search that session only
-    #[arg(long, value_name = "ID", conflicts_with_all = ["show", "everywhere"])]
+    /// of it); with words, search that session only. Another folder's needs
+    /// --everywhere
+    #[arg(long, value_name = "ID", conflicts_with = "show")]
     pub session: Option<String>,
     /// The session that made a commit and the entries that explain why (its
     /// hash or 7 to 64 digits of it); no words, no --session

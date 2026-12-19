@@ -1,11 +1,11 @@
 //! `envai room start`: each member's agent started the way envai starts it in
 //! this folder (its profile, its checks), told to take part in the room, and
-//! watched until the room is summed up or an agent it waits for is gone.
+//! watched (`room_watch`) until the room is summed up or an agent fails it.
 
 use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::os::unix::fs::OpenOptionsExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -13,23 +13,29 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
-use super::room::{Shown, awaited};
 use super::room_server;
+use super::room_watch::{LOOK_EVERY, Party, follow, minutes};
 use super::scan;
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::{PRIVATE_FILE, private_dir, tilde};
 use crate::core::room::entry::Member;
+use crate::core::room::floor;
+use crate::core::room::guest::MOST_WAIT;
 use crate::core::room::guests::{self, Server};
+use crate::core::room::reach::{Reach, Reads};
 use crate::core::room::store::{Room, Rooms};
 
-const LOOK_EVERY: Duration = Duration::from_millis(500);
 /// How long the agents are given to end by themselves once all is said.
 const WIND_DOWN: Duration = Duration::from_secs(30);
 const LOGS: &str = "agents";
+/// How long the agents of a run that was stopped may still hold their seats:
+/// the server of each ends its wait before it sees that its agent is gone.
+const SEATS_FREE: Duration = Duration::from_secs(MOST_WAIT.as_secs() + 10);
 
-pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
+/// `limit` is how long a member may take for one turn.
+pub fn run(app: &App, rooms: &Rooms, room: &Room, limit: Duration) -> Result<()> {
     let envai = std::env::current_exe().context("cannot tell where envai is")?;
-    if awaited(room)?.is_none() {
+    if floor::stands(room)?.awaited().is_none() {
         bail!(
             "the room {name} is closed: read it with envai room show {name}",
             name = room.name
@@ -43,13 +49,18 @@ pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
     for member in &room.setup.members {
         room_server::connect(app, member.agent, &envai)?;
     }
+    let reach = Reach::of(&app.cwd, app.home());
+    for member in &room.setup.members {
+        println!("{}", disclosed(member, &reach));
+    }
     // Every check is made before any agent starts.
     let mut commands = Vec::new();
     for member in &room.setup.members {
         let guest = guests::of(member.agent);
-        let args = guest.args(&guests::prompt(&room.name, &member.name), &server);
+        let args = guest.args(&guests::prompt(&room.name, &member.name), &server, &reach);
         commands.push((member, agent_command(app, &envai, member.agent, &args)?));
     }
+    vacated(room, SEATS_FREE)?;
     let logs = room.dir.join(LOGS);
     private_dir(&logs)?;
     let mut party = Party::default();
@@ -58,17 +69,55 @@ pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
         party.add(member, started(command, member.agent, &app.cwd, &log)?, log);
     }
     println!(
-        "Started {} in {}; each agent's own output is in {}\n",
+        "Started {} in {}; each has {} for a turn; each agent's own output is in {}\n",
         party.names(),
         tilde(&app.cwd, app.home()),
+        minutes(limit),
         tilde(&logs, app.home())
     );
-    let ended = follow(room, &mut party);
+    let ended = follow(room, &mut party, limit);
     party.end(match ended {
         Ok(()) => WIND_DOWN,
         Err(_) => Duration::ZERO,
     });
     ended
+}
+
+/// Waits until no member is in the room from an earlier run, for `most` in
+/// all: an agent started sooner is refused its own seat and leaves.
+fn vacated(room: &Room, most: Duration) -> Result<()> {
+    let until = Instant::now() + most;
+    let mut told = false;
+    for member in &room.setup.members {
+        // The seat is let go at once, for the agent to take.
+        while let Err(taken) = room.take_seat(&member.name).map(drop) {
+            if Instant::now() >= until {
+                return Err(taken);
+            }
+            if !told {
+                println!("Waiting for the agents of an earlier run to leave the room");
+                told = true;
+            }
+            thread::sleep(LOOK_EVERY);
+        }
+    }
+    Ok(())
+}
+
+/// What a member can read and who is given it, told before it starts.
+fn disclosed(member: &Member, reach: &Reach) -> String {
+    let guest = guests::of(member.agent);
+    let tilde = |path: &Path| tilde(path, &reach.home);
+    let reads = match guest.reads(reach) {
+        Reads::Within(dir) => format!("only {}", tilde(&dir)),
+        Reads::WithinAtHome(dir) => format!("only {} of your home", tilde(&dir)),
+        Reads::Anything => "any file you can".into(),
+    };
+    format!(
+        "{} can read {reads}; what it reads goes to {}",
+        member.name,
+        guest.provider()
+    )
 }
 
 /// What starts the room's server for an agent that brings it along.
@@ -123,114 +172,71 @@ fn log_file(path: &Path) -> Result<File> {
         .with_context(|| format!("cannot write {}", path.display()))
 }
 
-/// Shows the room until it is summed up, or until the agent it waits for
-/// has ended without speaking.
-fn follow(room: &Room, party: &mut Party) -> Result<()> {
-    let mut shown = Shown::default();
-    loop {
-        if shown.more(room)? {
-            return Ok(());
-        }
-        if let Some(at) = awaited(room)?
-            && let Some(gone) = party.ended(&room.setup.members[at].name)
-        {
-            // It may have spoken just before it ended.
-            if shown.more(room)? {
-                return Ok(());
-            }
-            bail!(
-                "{} ended without speaking ({gone}); its output is in {}",
-                room.setup.members[at].name,
-                party.log_of(&room.setup.members[at].name).display()
-            )
-        }
-        thread::sleep(LOOK_EVERY);
-    }
-}
-
-/// The agents started for a room.
-#[derive(Default)]
-struct Party {
-    started: Vec<(String, Child, PathBuf)>,
-}
-
-impl Party {
-    fn add(&mut self, member: &Member, child: Child, log: PathBuf) {
-        self.started.push((member.name.clone(), child, log));
-    }
-
-    fn names(&self) -> String {
-        let names: Vec<&str> = self
-            .started
-            .iter()
-            .map(|(name, ..)| name.as_str())
-            .collect();
-        names.join(", ")
-    }
-
-    /// How the member's agent ended, if it has.
-    fn ended(&mut self, name: &str) -> Option<String> {
-        let (_, child, _) = self.started.iter_mut().find(|(n, ..)| n == name)?;
-        child
-            .try_wait()
-            .ok()
-            .flatten()
-            .map(|status| status.to_string())
-    }
-
-    fn log_of(&self, name: &str) -> PathBuf {
-        let found = self.started.iter().find(|(n, ..)| n == name);
-        found.map(|(.., log)| log.clone()).unwrap_or_default()
-    }
-
-    /// Lets the agents end by themselves for `grace`, then ends the rest.
-    fn end(&mut self, grace: Duration) {
-        let until = Instant::now() + grace;
-        for (name, child, _) in &mut self.started {
-            loop {
-                match child.try_wait() {
-                    Ok(Some(_)) | Err(_) => break,
-                    Ok(None) if Instant::now() >= until => {
-                        eprintln!("envai: {name} was still running and was stopped");
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        break;
-                    }
-                    Ok(None) => thread::sleep(LOOK_EVERY),
-                }
-            }
-        }
-    }
-}
-
-/// No agent outlives the command that started it, whichever way it ends.
-impl Drop for Party {
-    fn drop(&mut self) {
-        self.end(Duration::ZERO);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::room::entry::Setup;
 
-    #[test]
-    fn a_dropped_party_leaves_no_agent_running() {
-        let child = Command::new("sleep").arg("60").spawn().unwrap();
-        let pid = child.id().to_string();
-        let mut party = Party::default();
-        let member = Member {
-            name: "a".into(),
+    fn room_of_two(dir: &Path) -> Room {
+        let member = |name: &str| Member {
+            name: name.into(),
             agent: AgentKind::Codex,
         };
-        party.add(&member, child, PathBuf::new());
-        drop(party);
-        let alive = Command::new("kill")
-            .args(["-0", &pid])
-            .stderr(Stdio::null())
-            .status()
-            .unwrap();
-        assert!(!alive.success());
+        let setup = Setup {
+            topic: "t".into(),
+            members: vec![member("a"), member("b")],
+            rounds: 1,
+        };
+        Rooms::at(dir.join("rooms")).open_new("r", setup).unwrap()
+    }
+
+    #[test]
+    fn agents_wait_for_the_seats_of_an_earlier_run() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room_of_two(dir.path());
+        let seat = room.take_seat("b").unwrap();
+        let leaves = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(300));
+            drop(seat);
+        });
+        vacated(&room, Duration::from_secs(20)).unwrap();
+        leaves.join().unwrap();
+        // Left free for the agents.
+        assert!(room.take_seat("a").is_ok() && room.take_seat("b").is_ok());
+    }
+
+    #[test]
+    fn a_seat_that_stays_taken_stops_the_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room_of_two(dir.path());
+        let _seat = room.take_seat("b").unwrap();
+        let refused = vacated(&room, Duration::ZERO).unwrap_err().to_string();
+        assert!(refused.contains("b is in the room already"), "{refused}");
+    }
+
+    #[test]
+    fn what_a_member_reads_is_told_in_one_line() {
+        let reach = Reach {
+            folder: "/h/p/sub".into(),
+            project: "/h/p".into(),
+            home: "/h".into(),
+        };
+        let said = |agent| {
+            let name = "M".into();
+            disclosed(&Member { name, agent }, &reach)
+        };
+        assert_eq!(
+            said(AgentKind::Claude),
+            "M can read only ~/p/sub; what it reads goes to Anthropic"
+        );
+        assert_eq!(
+            said(AgentKind::Codex),
+            "M can read only ~/p of your home; what it reads goes to OpenAI"
+        );
+        assert_eq!(
+            said(AgentKind::Antigravity),
+            "M can read any file you can; what it reads goes to Google"
+        );
     }
 
     #[test]

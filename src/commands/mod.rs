@@ -1,6 +1,8 @@
 mod app;
 mod approval;
 mod ask;
+mod autorun;
+mod before;
 mod codeglance;
 mod codeglance_approval;
 mod codeglance_newer;
@@ -12,10 +14,12 @@ mod coordination_repo;
 mod dashboard;
 mod deadlines;
 mod doctor;
+mod exposure;
 mod gh_config;
 mod github;
 mod group;
 mod help;
+mod holding;
 mod ide;
 mod init;
 mod install;
@@ -33,6 +37,7 @@ mod remove;
 mod room;
 mod room_server;
 mod room_start;
+mod room_watch;
 mod run;
 mod scan;
 mod servers;
@@ -467,7 +472,18 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             guard: true,
             args,
             ..
-        }) => scan::guard_unmanaged(&app, agent.unwrap_or(AgentKind::Claude), &args),
+        }) => {
+            let agent = agent.unwrap_or(AgentKind::Claude);
+            let profile = scan::guard_unmanaged(&app, agent, &args)?;
+            let start = exposure::Start {
+                agent,
+                profile: &profile,
+                cwd: &app.cwd,
+                only: None,
+            };
+            before::tell(&app, &start);
+            Ok(())
+        }
         Some(Verb::Scan { trusted: true, .. }) => scan::list_trusted(&app),
         Some(Verb::Scan {
             agent,

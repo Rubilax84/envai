@@ -21,6 +21,8 @@ use super::scan::judge::{Question, Reply};
 use super::scan::{Named, Place, given, in_folders, under};
 use super::text::printable;
 
+mod holding;
+
 pub const USUAL_DIR: &str = ".codex";
 const PROFILE_PREFIX: &str = ".codex-";
 /// What moves everything Codex keeps into a profile.

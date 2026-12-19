@@ -1,7 +1,10 @@
 pub mod ago;
+pub mod autorun;
 pub mod checking;
 pub mod dashboard;
 pub mod ending;
+pub mod exposure;
+pub mod holding;
 pub mod limits;
 pub mod listing;
 pub mod palette;

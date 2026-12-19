@@ -16,6 +16,7 @@ use super::asking::{Policy, Seen};
 use super::identity::{Identity, Logins};
 use super::outside_live::Watched;
 use super::scan::cli::{Call, JudgeHome};
+use super::scan::exposure;
 use super::scan::judge::{Question, Reply};
 use super::scan::{Named, Place};
 
@@ -209,6 +210,10 @@ pub trait AskPolicy: Sync {
 /// starts the agent; not part of `Agent`, which other uses need not carry.
 pub trait Instructions: Sync {
     fn instructions(&self, profile: &Path, home: &Path, cwd: &Path) -> Vec<Place>;
+    /// The files of those that name the MCP servers it starts with.
+    fn server_files(&self, profile: &Path, home: &Path, cwd: &Path) -> Vec<PathBuf> {
+        exposure::among(self.instructions(profile, home, cwd))
+    }
     /// What its command line `args`, given in `cwd`, makes it read besides.
     fn named(&self, _args: &[OsString], _cwd: &Path) -> Named {
         Named::default()

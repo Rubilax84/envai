@@ -17,7 +17,7 @@ pub mod commit;
 pub mod cwd_book;
 pub mod entry;
 pub mod events;
-mod folder;
+pub mod folder;
 pub mod format;
 pub mod fuse;
 mod git_call;

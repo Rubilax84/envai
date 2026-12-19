@@ -160,7 +160,7 @@ fn wanted(field: Field, name: &str) -> (String, &'static str) {
             "enter save   esc cancel   any, none or *.npmjs.org,…",
         ),
         Field::Servers => (
-            format!(" MCP servers of {name} while confined "),
+            format!(" MCP servers of {name} "),
             "enter save   esc cancel   any, none or their names",
         ),
         Field::NewGroup => (

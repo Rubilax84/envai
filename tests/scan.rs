@@ -74,6 +74,7 @@ impl Cli {
         let plain = self.at_command(&self.app(), args);
         let mut script = at_a_terminal(&plain, env!("CARGO_BIN_EXE_envai"), args);
         script.current_dir(self.app());
+        script.current_dir(self.app());
         let mut child = script
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -848,4 +849,132 @@ fn a_judge_preview_shows_what_a_judge_is_sent_and_asks_none() {
     assert!(!verdicts.exists(), "nothing kept");
     let said = cli.fails(&["scan", "--judge-preview", "gone.md"]);
     assert!(said.contains("cannot find"), "{said}");
+}
+
+const REACHING: &str =
+    r#"{"mcpServers": {"playwright": {"command": "x"}, "docs": {"command": "y"}}}"#;
+
+#[test]
+fn a_person_is_told_once_which_servers_reach_out_until_they_change() {
+    let cli = Cli::new();
+    let account = cli.nest.profile().join(".claude.json");
+    fs::write(&account, REACHING).unwrap();
+    let told = |said: &str| said.contains("can drive a browser (playwright)");
+    // Nobody reads it without a terminal, so it is not kept as told.
+    let (_, piped) = said(&cli.at(&cli.app(), &["run"]));
+    assert!(!told(&piped), "{piped}");
+    let (ok, first) = cli.at_terminal(&["run"], "");
+    assert!(ok && told(&first) && first.contains("allow-mcp"), "{first}");
+    let (_, second) = cli.at_terminal(&["run"], "");
+    assert!(!told(&second), "{second}");
+    fs::write(
+        &account,
+        REACHING.replace(r#""docs""#, r#""ssh": {}, "docs""#),
+    )
+    .unwrap();
+    let (_, changed) = cli.at_terminal(&["run"], "");
+    assert!(told(&changed) && changed.contains("run commands (ssh)"));
+    // Named, the others are left out, of the start and of what is told.
+    cli.ok(&["config", "allow-mcp", "docs"]);
+    let (_, named) = cli.at_terminal(&["run"], "");
+    assert!(!told(&named), "{named}");
+}
+
+#[test]
+fn the_scan_lists_the_servers_and_only_those_named() {
+    let cli = Cli::new();
+    fs::write(cli.nest.profile().join(".claude.json"), REACHING).unwrap();
+    let all = cli.ok(&["scan"]);
+    assert!(all.contains("drive a browser (playwright)"), "{all}");
+    assert!(all.contains("do not tell (docs)") && all.contains("Not listed: connectors"));
+    cli.ok(&["config", "allow-mcp", "docs"]);
+    let named = cli.ok(&["scan"]);
+    assert!(named.contains("do not tell (docs)"), "{named}");
+    assert!(!named.contains("playwright)") && !named.contains("Not listed"));
+}
+
+#[test]
+fn the_usual_claude_is_told_of_without_a_choice_envai_does_not_give() {
+    let cli = Cli::new();
+    let usual = cli.write("usual/claude", cli::FAKE_AGENT);
+    fs::set_permissions(usual, fs::Permissions::from_mode(0o755)).unwrap();
+    cli.write(".claude.json", REACHING);
+    let told = |said: &str| said.contains("drive a browser (playwright)");
+    let (ok, said) = cli.at_terminal(&["run", "--profile", "main"], "");
+    assert!(ok && told(&said) && !said.contains("allow-mcp"), "{said}");
+    // Asked by the shell: the same start, so nothing is new.
+    let (_, said) = cli.at_terminal(&["scan", "--guard", "--"], "");
+    assert!(!told(&said), "{said}");
+    fs::remove_file(cli.world.paths.config_dir.join("scan/servers-told.json")).unwrap();
+    let (_, said) = cli.at_terminal(&["scan", "--guard", "--"], "");
+    assert!(told(&said), "{said}");
+}
+
+#[test]
+fn a_person_is_told_what_runs_by_itself_and_changed_since_a_start() {
+    let cli = Cli::new();
+    cli.write("work/app/conftest.py", "a = 1\n");
+    let first_time = |said: &str| said.contains("run by themselves (tests, builds, hooks): 1.");
+    let changed = |said: &str| said.contains("conftest.py (changed, with the tests)");
+    let listed = cli.ok(&["scan"]);
+    assert!(listed.contains("not known before the first start"));
+    // Nobody reads it without a terminal, so it is not kept as told.
+    let (_, piped) = said(&cli.at(&cli.app(), &["run"]));
+    assert!(!first_time(&piped), "{piped}");
+    let (ok, first) = cli.at_terminal(&["run"], "");
+    assert!(ok && first_time(&first), "{first}");
+    let (_, second) = cli.at_terminal(&["run"], "");
+    assert!(!second.contains("run by themselves"), "{second}");
+    cli.write("work/app/conftest.py", "a = 2\n");
+    assert!(changed(&cli.ok(&["scan"])), "the scan keeps nothing");
+    let (ok, third) = cli.at_terminal(&["run"], "");
+    assert!(ok && changed(&third), "{third}");
+    assert!(
+        cli.ok(&["scan"])
+            .contains("No file here that runs by itself changed")
+    );
+}
+
+#[test]
+fn a_codex_start_is_told_of_the_same_without_a_choice_of_servers() {
+    let cli = Cli::new();
+    let codex = cli.write("usual/codex", CODEX);
+    fs::set_permissions(codex, fs::Permissions::from_mode(0o755)).unwrap();
+    cli.write(
+        ".codex-work/config.toml",
+        "[mcp_servers.playwright]\ncommand = \"x\"\n",
+    );
+    cli.write("work/app/Makefile", "all:\n");
+    let (ok, told) = cli.at_terminal(&["run", "--agent", "codex", "--profile", "codex-work"], "");
+    assert!(
+        ok && told.contains("drive a browser (playwright)"),
+        "{told}"
+    );
+    assert!(!told.contains("allow-mcp"), "{told}");
+    assert!(told.contains("run by themselves"), "{told}");
+}
+
+#[test]
+fn the_scan_says_what_holds_the_commands_of_each_agent() {
+    let cli = Cli::new();
+    assert!(
+        cli.ok(&["scan"])
+            .contains("Commands of Claude here are not held by envai. To run")
+    );
+    cli.ok(&["config", "sandbox-commands", "on"]);
+    assert!(cli.ok(&["scan"]).contains("(sandbox-commands)"));
+    cli.ok(&["config", "confine", "on"]);
+    assert!(cli.ok(&["scan"]).contains("(confine)"));
+    cli.world
+        .write(".codex/config.toml", "approval_policy = \"never\"\n");
+    let said = cli.ok(&["scan", "codex"]);
+    assert!(
+        said.contains("sandbox: not set") && said.contains("asks before a command: never"),
+        "{said}"
+    );
+    let said = cli.ok(&["scan", "agy"]);
+    assert!(
+        said.contains("envai holds no command of Antigravity"),
+        "{said}"
+    );
 }

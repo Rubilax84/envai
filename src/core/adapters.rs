@@ -4,6 +4,7 @@ use super::agent::{Agent, AgentKind, AskPolicy, Instructions, Judging, Outside, 
 use super::antigravity::Antigravity;
 use super::claude::Claude;
 use super::codex::Codex;
+use super::holding::Holding;
 use super::recall::Format;
 use super::usage::{self, Reader};
 use super::usage_memo::{Stamper, unstamped};
@@ -13,6 +14,9 @@ pub struct Adapter {
     pub outside: Option<&'static dyn Outside>,
     pub login: Option<&'static dyn SignsIn>,
     pub policy: Option<&'static dyn AskPolicy>,
+    /// What its own settings say holds its commands; none where envai holds
+    /// them itself.
+    pub holding: Option<&'static dyn Holding>,
     /// What it reads as instructions, which envai reads before it starts.
     pub instructions: &'static dyn Instructions,
     /// How its own command judges what others would read.
@@ -34,6 +38,7 @@ impl AgentKind {
                 outside: None,
                 login: None,
                 policy: None,
+                holding: None,
                 instructions: &Claude,
                 judging: &Claude,
                 format: Format::Claude,
@@ -46,6 +51,7 @@ impl AgentKind {
                 outside: Some(&Codex),
                 login: Some(&Codex),
                 policy: Some(&Codex),
+                holding: Some(&Codex),
                 instructions: &Codex,
                 judging: &Codex,
                 format: Format::Codex,
@@ -58,6 +64,7 @@ impl AgentKind {
                 outside: Some(&Antigravity),
                 login: None,
                 policy: None,
+                holding: Some(&Antigravity),
                 instructions: &Antigravity,
                 judging: &Antigravity,
                 format: Format::Antigravity,

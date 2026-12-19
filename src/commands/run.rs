@@ -7,15 +7,17 @@ use anyhow::{Context, Result, bail};
 
 use super::app::App;
 use super::strict::{Asked, Started};
-use super::{codeglance, config, scan, strict, update};
+use super::{before, codeglance, config, exposure, scan, strict, update};
 use crate::core::agent::{AgentKind, Home};
 use crate::core::claude::{CONFIG_DIR_VAR, Claude, usual_profile};
+use crate::core::config::NestConfig;
 use crate::core::confine;
 use crate::core::fsutil::tilde;
 use crate::core::ide;
 use crate::core::launch::{self, Launch};
 use crate::core::nest::Nest;
 use crate::core::profile::NAME_VAR;
+use crate::core::scan::escaped;
 
 /// What a Claude is started with.
 pub struct Start<'a> {
@@ -59,6 +61,7 @@ pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     let asked = ask_strict(app, &nest, &app.cwd, start.args)?;
     let mut launch = ready(app, &asked, &nest, &app.cwd, start.args, start.told)?;
     warn_of(&launch);
+    tell_before(app, &nest, &app.cwd)?;
     Err(launch.command.exec()).context("cannot start Claude")
 }
 
@@ -71,6 +74,15 @@ pub fn profile_of(app: &App, name: Option<&str>) -> Result<PathBuf> {
     }
 }
 
+/// What the person set for the profile `profile_of` gives; none for the
+/// usual one, which is started as it is.
+pub fn config_of(app: &App, name: Option<&str>) -> Result<Option<NestConfig>> {
+    match app.wants_usual(name)? {
+        true => Ok(None),
+        false => Ok(Some(app.record(&app.target(name)?)?.config)),
+    }
+}
+
 /// What envai keeps up to date in the usual profile before its Claude starts
 /// in `cwd`, and what keeps it from starting: a strict folder, which the
 /// usual profile never holds, or instructions with a danger.
@@ -78,7 +90,15 @@ pub fn before_usual(app: &App, cwd: &Path, args: &[OsString]) -> Result<()> {
     let asked = strict::refuse_unheld(app, AgentKind::Claude, cwd, None)?;
     let profile = usual_profile(app.home());
     keep_codeglance_current(app, &profile);
-    scan::guard(app, &asked, AgentKind::Claude, &profile, cwd, args)
+    scan::guard(app, &asked, AgentKind::Claude, &profile, cwd, args)?;
+    let start = exposure::Start {
+        agent: AgentKind::Claude,
+        profile: &profile,
+        cwd,
+        only: None,
+    };
+    before::tell(app, &start);
+    Ok(())
 }
 
 /// codeglance's entries as this envai writes them; a Claude starts either way.
@@ -130,6 +150,7 @@ pub fn session(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<
     let asked = ask_strict(app, nest, cwd, args)?;
     let mut launch = ready(app, &asked, nest, cwd, args, &[])?;
     warn_of(&launch);
+    tell_before(app, nest, cwd)?;
     launch.command.status().context("cannot start Claude")
 }
 
@@ -141,6 +162,23 @@ fn warn_of(launch: &Launch) {
     for name in &launch.missing {
         eprintln!("envai: there is no MCP server {name} in this profile, it starts without");
     }
+    for what in &launch.opened {
+        let what = escaped(what);
+        eprintln!("envai: Claude's sandbox is wider than sandbox-commands sets it: {what}");
+    }
+}
+
+/// What it starts among: of the MCP servers, those it may have.
+fn tell_before(app: &App, nest: &Nest, cwd: &Path) -> Result<()> {
+    let named = app.record(nest)?.config.allow_mcp;
+    let start = exposure::Start {
+        agent: AgentKind::Claude,
+        profile: &nest.profile(),
+        cwd,
+        only: named.as_deref(),
+    };
+    before::tell(app, &start);
+    Ok(())
 }
 
 /// Runs the profile's Claude to sign in or out, and comes back.

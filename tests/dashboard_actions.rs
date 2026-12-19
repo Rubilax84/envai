@@ -527,3 +527,24 @@ fn the_usual_claude_started_from_its_row_is_told_its_name() {
     desk.drive(&[Step::Press("\\r"), Step::Until("told")]);
     assert_eq!(desk.read("told"), "main\n");
 }
+
+/// What a session left that runs by itself is told before the dashboard
+/// takes the screen again, and waits for the person.
+#[test]
+fn what_a_session_changed_that_runs_by_itself_is_told_as_it_ends() {
+    let desk = Desk::new();
+    fs::create_dir_all(desk.world.home.join(".claude")).unwrap();
+    desk.program(
+        "bin/claude",
+        "#!/bin/sh\necho x > Makefile\necho > \"$HOME/told\"\n",
+    );
+    desk.world.write("work/app/Makefile", "a\n");
+    let shown = desk.drive(&[
+        Step::Press("\\r"),
+        Step::Until("told"),
+        Step::Shows("Makefile (changed, with a build)"),
+        Step::Shows("Press Enter to go back"),
+        Step::Press("\\r"),
+    ]);
+    assert!(shows(&shown, "Back from main"), "{shown}");
+}

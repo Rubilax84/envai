@@ -584,3 +584,78 @@ fn a_github_login_of_its_own_shuts_out_the_shells() {
         assert!(with.contains(&wanted), "{wanted} in {with}");
     }
 }
+
+#[test]
+fn commands_held_alone_run_in_the_sandbox_and_nothing_else_is_walled() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    let free = settings_of(&ready(&world, &nest, &record, &[]).unwrap());
+    assert!(free.get("sandbox").is_none(), "{free}");
+    let more = world.home.join("more");
+    record.config.sandbox_commands = true;
+    record.config.allow_edit = vec![more.clone()];
+    let own = r#"{"sandbox":{"enabled":false,"allowUnsandboxedCommands":true,
+        "failIfUnavailable":false,"excludedCommands":["curl"],
+        "filesystem":{"allowWrite":["/"],"denyRead":["/x"]},
+        "network":{"allowedDomains":["example.com"],"allowAllUnixSockets":true}},
+        "permissions":{"additionalDirectories":["/y"]}}"#;
+    let launch = ready(&world, &nest, &record, &["--settings", own]).unwrap();
+    let settings = settings_of(&launch);
+    assert_eq!(
+        settings["sandbox"],
+        serde_json::json!({
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "filesystem": {"denyRead": ["/x"], "allowWrite": [more]},
+            "network": {"allowedDomains": ["example.com"]},
+        })
+    );
+    let permissions = &settings["permissions"];
+    assert!(
+        permissions
+            .get("blockReadsOutsideWorkingDirectories")
+            .is_none()
+    );
+    assert_eq!(
+        permissions["additionalDirectories"],
+        serde_json::json!(["/y"])
+    );
+    record.config.allow_net = Some(vec!["docs.example".into()]);
+    let launch = ready(&world, &nest, &record, &["--settings", own]).unwrap();
+    let settings = settings_of(&launch);
+    assert_eq!(
+        settings["sandbox"]["network"],
+        serde_json::json!({"strictAllowlist": true, "allowedDomains": ["docs.example"]})
+    );
+    let deny = settings["permissions"]["deny"].as_array().unwrap();
+    assert!(deny.contains(&"WebFetch".into()) && deny.contains(&"WebSearch".into()));
+}
+
+#[test]
+fn what_opens_the_sandbox_besides_is_told_where_it_is_the_only_wall() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    world.write(
+        "work/app/.claude/settings.json",
+        r#"{"sandbox":{"excludedCommands":["x"],"network":{"httpProxyPort":1}}}"#,
+    );
+    let opened =
+        |record: &Record, args: &[&str]| ready(&world, &nest, record, args).unwrap().opened;
+    assert!(opened(&record, &[]).is_empty(), "nothing is held");
+    record.config.sandbox_commands = true;
+    let files = opened(&record, &[]);
+    assert_eq!(files.len(), 1, "any site is open: {files:?}");
+    assert!(
+        files[0].ends_with("sets sandbox.excludedCommands"),
+        "{files:?}"
+    );
+    assert_eq!(opened(&record, &["--add-dir", "/x"]).len(), 2);
+    record.config.allow_net = Some(Vec::new());
+    assert!(opened(&record, &[])[1].ends_with("httpProxyPort"));
+    record.config.confine = true;
+    assert!(
+        opened(&record, &[]).is_empty(),
+        "the doctor tells of the walls"
+    );
+}

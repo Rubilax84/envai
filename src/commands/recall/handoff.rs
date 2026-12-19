@@ -28,6 +28,10 @@ pub struct HandoffArgs {
     /// The session to hand on (its id, or 6 or more characters of it); by
     /// default the newest of this folder other than the one asking
     pub session: Option<String>,
+    /// Look for the session named in every folder of this account, not only
+    /// this one
+    #[arg(long, requires = "session")]
+    pub everywhere: bool,
     /// At most this many bytes of packet; what is past it is cut and said so
     #[arg(long, value_name = "BYTES", default_value_t = packet::DEFAULT_BYTES)]
     pub max_bytes: usize,
@@ -38,7 +42,10 @@ pub fn run(app: &App, args: &HandoffArgs) -> Result<()> {
     let claude_config_dir = app.named_by_terminal();
     let homes = scope::homes_in_scope(app, &registry, claude_config_dir.as_deref());
     let (session, picked) = match args.session.as_deref() {
-        Some(id) => (named(&homes, id)?, "the session asked for"),
+        Some(id) => (
+            named(app, &homes, id, args.everywhere)?,
+            "the session asked for",
+        ),
         None => (
             newest(app, &homes)?,
             "the newest session of this folder other than the one asking",

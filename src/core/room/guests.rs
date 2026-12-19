@@ -4,8 +4,10 @@
 
 use std::collections::hash_map::RandomState;
 use std::hash::BuildHasher;
+use std::path::Path;
 
 use super::mcp::{SERVER, TOOLS};
+use super::reach::{Reach, Reads};
 use crate::core::agent::AgentKind;
 
 /// The room's server as one run of an agent is given it.
@@ -35,9 +37,14 @@ pub trait RoomGuest: Sync {
     /// cannot (Antigravity reads its servers from one file for every folder)
     /// has it added to that file, with `agy mcp add`.
     fn brings_server(&self) -> bool;
-    /// What follows the agent's command: `prompt` as its one turn, and
-    /// `server` where it brings it.
-    fn args(&self, prompt: &str, server: &Server) -> Vec<String>;
+    /// What follows the agent's command: `prompt` as its one turn, `server`
+    /// where it brings it, and what keeps it to [`Self::reads`].
+    fn args(&self, prompt: &str, server: &Server, reach: &Reach) -> Vec<String>;
+    /// What its own tools can read in a room. Other MCP servers its settings
+    /// list are not counted.
+    fn reads(&self, reach: &Reach) -> Reads;
+    /// Who is given what it reads.
+    fn provider(&self) -> &'static str;
 }
 
 pub fn of(kind: AgentKind) -> &'static dyn RoomGuest {
@@ -80,7 +87,18 @@ impl RoomGuest for ClaudeGuest {
         true
     }
 
-    fn args(&self, prompt: &str, server: &Server) -> Vec<String> {
+    fn reads(&self, reach: &Reach) -> Reads {
+        Reads::Within(reach.folder.clone())
+    }
+
+    fn provider(&self) -> &'static str {
+        "Anthropic"
+    }
+
+    fn args(&self, prompt: &str, server: &Server, _reach: &Reach) -> Vec<String> {
+        let settings = serde_json::json!({
+            "permissions": { "blockReadsOutsideWorkingDirectories": true }
+        });
         let config = serde_json::json!({
             "mcpServers": { &server.name: { "command": server.command[0], "args": &server.command[1..] } }
         });
@@ -100,6 +118,8 @@ impl RoomGuest for ClaudeGuest {
             claude_tools(&server.name),
             "--disallowedTools".into(),
             CLAUDE_DENIED.into(),
+            "--settings".into(),
+            settings.to_string(),
         ]
     }
 }
@@ -113,16 +133,30 @@ impl RoomGuest for CodexGuest {
         true
     }
 
-    fn args(&self, prompt: &str, server: &Server) -> Vec<String> {
+    fn reads(&self, reach: &Reach) -> Reads {
+        match reach.shuts_home() {
+            true => Reads::WithinAtHome(reach.project.clone()),
+            false => Reads::Anything,
+        }
+    }
+
+    fn provider(&self) -> &'static str {
+        "OpenAI"
+    }
+
+    fn args(&self, prompt: &str, server: &Server, reach: &Reach) -> Vec<String> {
         // Values in TOML: a JSON string or array of strings reads the same.
         let command = serde_json::to_string(&server.command[0]).unwrap_or_default();
         let args = serde_json::to_string(&server.command[1..]).unwrap_or_default();
         let key = format!("mcp_servers.{}", server.name);
-        vec![
+        let mut said: Vec<String> = vec![
             "exec".into(),
             "--skip-git-repo-check".into(),
-            "--sandbox".into(),
-            "read-only".into(),
+            // As a setting, not as `--sandbox`: that flag would put aside the
+            // narrower permissions below, and a Codex that does not know
+            // them is still kept from writing by this.
+            "-c".into(),
+            r#"sandbox_mode="read-only""#.into(),
             // exec turns down every approval it is asked for, the room's
             // tools included; the sandbox still keeps Codex from writing.
             "-c".into(),
@@ -135,9 +169,33 @@ impl RoomGuest for CodexGuest {
             format!("{key}.tool_timeout_sec={CODEX_TOOL_SECONDS}"),
             "-c".into(),
             format!(r#"{key}.default_tools_approval_mode="approve""#),
-            prompt.into(),
-        ]
+        ];
+        if reach.shuts_home() {
+            said.extend(codex_shut(reach));
+        }
+        said.push(prompt.into());
+        said
     }
+}
+
+/// The permissions Codex is given in a room, by name.
+const CODEX_PERMISSIONS: &str = "envai-room";
+
+/// Codex's sandbox with the home shut but for the project: its commands read
+/// no key, no other project and no session of any agent. The whole
+/// repository is open, as Codex reads its `AGENTS.md` inside the sandbox and
+/// does not start where it cannot.
+fn codex_shut(reach: &Reach) -> Vec<String> {
+    let key = |path: &Path| serde_json::to_string(&path.to_string_lossy()).unwrap_or_default();
+    let (home, project) = (key(&reach.home), key(&reach.project));
+    vec![
+        "-c".into(),
+        format!(r#"default_permissions="{CODEX_PERMISSIONS}""#),
+        "-c".into(),
+        format!(
+            r#"permissions.{CODEX_PERMISSIONS}.filesystem={{":root"="read",{home}="deny",{project}="read"}}"#
+        ),
+    ]
 }
 
 /// What Antigravity may never do in a room.
@@ -153,7 +211,15 @@ impl RoomGuest for AntigravityGuest {
         false
     }
 
-    fn args(&self, prompt: &str, _server: &Server) -> Vec<String> {
+    fn reads(&self, _reach: &Reach) -> Reads {
+        Reads::Anything
+    }
+
+    fn provider(&self) -> &'static str {
+        "Google"
+    }
+
+    fn args(&self, prompt: &str, _server: &Server, _reach: &Reach) -> Vec<String> {
         // For this run only: the room's tools allowed by name (it has no rule
         // for a whole server), and nothing that runs, writes or goes online.
         let allowed: Vec<String> = TOOLS.map(|tool| format!("mcp({SERVER}/{tool})")).into();
@@ -180,6 +246,50 @@ mod tests {
         }
     }
 
+    fn reach(project: &str) -> Reach {
+        Reach {
+            folder: format!("{project}/sub").into(),
+            project: project.into(),
+            home: "/h".into(),
+        }
+    }
+
+    #[test]
+    fn codex_reads_nothing_of_the_home_but_the_project() {
+        let codex = of(AgentKind::Codex);
+        let args = codex.args("hi", &server(), &reach("/h/p"));
+        assert!(args.contains(&r#"default_permissions="envai-room""#.to_owned()));
+        let files =
+            r#"permissions.envai-room.filesystem={":root"="read","/h"="deny","/h/p"="read"}"#;
+        assert!(args.contains(&files.to_owned()), "{args:?}");
+        let quoted = codex.args("hi", &server(), &reach(r#"/h/a"b"#));
+        let quoted = quoted.iter().find_map(|a| a.split_once("filesystem="));
+        let read: toml::Table = toml::from_str(&format!("x={}", quoted.unwrap().1)).unwrap();
+        assert_eq!(read["x"][r#"/h/a"b"#].as_str(), Some("read"));
+    }
+
+    #[test]
+    fn codex_is_only_kept_from_writing_where_the_home_is_in_the_project() {
+        let args = of(AgentKind::Codex).args("hi", &server(), &reach("/h"));
+        assert!(!args.iter().any(|a| a.contains("permissions")), "{args:?}");
+        assert!(args.contains(&r#"sandbox_mode="read-only""#.to_owned()));
+    }
+
+    #[test]
+    fn each_agent_says_what_it_reads_and_who_is_given_it() {
+        let said = |agent, project| {
+            let guest = of(agent);
+            (guest.reads(&reach(project)), guest.provider())
+        };
+        let within = Reads::Within("/h/p/sub".into());
+        assert_eq!(said(AgentKind::Claude, "/h/p"), (within, "Anthropic"));
+        let at_home = Reads::WithinAtHome("/h/p".into());
+        assert_eq!(said(AgentKind::Codex, "/h/p"), (at_home, "OpenAI"));
+        assert_eq!(said(AgentKind::Codex, "/h"), (Reads::Anything, "OpenAI"));
+        let agy = said(AgentKind::Antigravity, "/h/p");
+        assert_eq!(agy, (Reads::Anything, "Google"));
+    }
+
     #[test]
     fn each_run_names_its_server_anew() {
         let one = Server::for_one_run(Vec::new()).name;
@@ -189,8 +299,10 @@ mod tests {
 
     #[test]
     fn claude_gets_the_server_and_only_reading_tools() {
-        let args = of(AgentKind::Claude).args("hi", &server());
+        let args = of(AgentKind::Claude).args("hi", &server(), &reach("/h/p"));
         assert_eq!(&args[..2], ["-p", "hi"]);
+        let settings = &args[args.iter().position(|a| a == "--settings").unwrap() + 1];
+        assert!(settings.contains(r#""blockReadsOutsideWorkingDirectories":true"#));
         let config: serde_json::Value = serde_json::from_str(&args[3]).unwrap();
         assert_eq!(
             config["mcpServers"]["envai-room-1"]["command"],
@@ -211,9 +323,11 @@ mod tests {
 
     #[test]
     fn codex_gets_the_server_in_a_read_only_sandbox() {
-        let args = of(AgentKind::Codex).args("hi", &server());
+        let args = of(AgentKind::Codex).args("hi", &server(), &reach("/h/p"));
         assert_eq!(args[0], "exec");
-        assert!(args.windows(2).any(|w| w == ["--sandbox", "read-only"]));
+        assert!(args.contains(&r#"sandbox_mode="read-only""#.to_owned()));
+        // The flag would put the narrower permissions aside.
+        assert!(!args.contains(&"--sandbox".to_owned()));
         assert!(
             args.windows(2)
                 .any(|w| w == ["-c", r#"approval_policy="never""#])
@@ -229,7 +343,7 @@ mod tests {
     fn antigravity_brings_no_server_of_its_own() {
         let guest = of(AgentKind::Antigravity);
         assert!(!guest.brings_server());
-        let args = guest.args("hi", &server());
+        let args = guest.args("hi", &server(), &reach("/h/p"));
         assert_eq!(&args[..3], ["-p", "hi", "--settings"]);
         let settings: serde_json::Value = serde_json::from_str(&args[3]).unwrap();
         let allowed = &settings["permissions"]["allow"];

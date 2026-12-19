@@ -1507,6 +1507,42 @@ fn a_status_that_cannot_ask_claude_tells_what_it_sees() {
 
 /// Typing `claude` asks `which`: a no sends it past envai, and past the walls.
 #[test]
+fn commands_held_are_held_however_the_profile_is_started_and_what_opens_them_is_told() {
+    let cli = Cli::new();
+    cli.by_hand();
+    let dir = cli.dir("w");
+    let config = |key: &str, value: &str| {
+        let args = ["config", "--profile", "hand", key, value];
+        let (ok, said) = cli.run("w", &args);
+        assert!(ok, "{said}");
+    };
+    let which = || cli.with_envrc(&dir, &["which", "--quiet"]).0;
+    assert!(!which());
+    config("sandbox-commands", "on");
+    assert!(which(), "the terminal does not go past it");
+    let start = || cli.with_envrc(&dir, &["run", "where"]).1;
+    assert!(!start().contains("sandbox is wider"));
+    cli.world.write(
+        "w/.claude/settings.json",
+        r#"{"sandbox": {"excludedCommands": ["x"]}}"#,
+    );
+    let said = start();
+    assert!(
+        said.contains("sandbox is wider") && said.contains("sets sandbox.excludedCommands"),
+        "{said}"
+    );
+    let shown = cli.run("w", &["status", "hand"]).1;
+    assert!(
+        shown.contains("commands change only this folder"),
+        "{shown}"
+    );
+    let why = || cli.run("w", &["why", "--profile", "hand", "x"]).1;
+    assert!(why().contains("Only its commands are held"), "{}", why());
+    config("sandbox-commands", "off");
+    assert!(!why().contains("Only its commands"), "{}", why());
+}
+
+#[test]
 fn a_confined_profile_is_confined_however_it_is_started() {
     let cli = Cli::new();
     cli.by_hand();
@@ -1671,6 +1707,12 @@ fn a_group_is_made_shown_replaced_and_removed() {
     ok(
         &["back", "~/api", "--read", "~/docs"],
         "back: ~/api; to read ~/docs\nIt counts once confine is on\n",
+    );
+    let held = ["config", "--profile", "client", "sandbox-commands", "on"];
+    assert!(cli.run("w", &held).0);
+    ok(
+        &["back", "~/api", "--read", "~/docs"],
+        "back: ~/api; to read ~/docs\n",
     );
     assert!(
         cli.run("w", &["config", "--profile", "client", "confine", "on"])

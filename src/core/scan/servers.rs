@@ -47,6 +47,12 @@ const MASK: &str = "***";
 /// one named by a variable other than the home folder's).
 const SEARCHED: [&str; 3] = ["PATH", "PYTHONPATH", "NODE_PATH"];
 
+/// A project's servers and a plugin's, which may hold them with nothing
+/// around them.
+const BARE: &str = ".mcp.json";
+/// Where a server is reached, by the names agents give it.
+pub(super) const URLS: [&str; 3] = ["url", "serverUrl", "httpUrl"];
+
 pub fn is_config(path: &Path) -> bool {
     let name = path.file_name().and_then(|name| name.to_str());
     name.is_some_and(|name| NAMES.contains(&name))
@@ -69,9 +75,35 @@ pub struct Servers {
     pub sha256: String,
 }
 
-/// The servers `bytes` hold; why not where they cannot be read.
-pub fn read(bytes: &[u8]) -> Result<Servers, String> {
-    let found = parse::servers(bytes).map_err(|error| error.to_string())?;
+/// All the servers the bytes of `path` hold.
+fn found(path: &Path, bytes: &[u8]) -> Result<parse::Found, String> {
+    let found = match path.ends_with(BARE) {
+        true => parse::servers_or_bare(bytes),
+        false => parse::servers(bytes),
+    };
+    found.map_err(|error| error.to_string())
+}
+
+/// Each server of `path` an agent started in `cwd` takes, by its name: the
+/// file's own, and those of the projects `cwd` lies in.
+pub fn listed(path: &Path, bytes: &[u8], cwd: &Path) -> Result<Vec<(String, Value)>, String> {
+    let found = found(path, bytes)?;
+    let projects = found.projects.into_iter();
+    let here = projects.filter(|(dir, _)| cwd.starts_with(dir));
+    let all = found
+        .own
+        .into_iter()
+        .chain(here.map(|(_, servers)| servers));
+    let servers = all.filter_map(|servers| match servers {
+        Value::Object(servers) => Some(servers),
+        _ => None,
+    });
+    Ok(servers.flatten().collect())
+}
+
+/// The servers the bytes of `path` hold; why not where they cannot be read.
+pub fn read(path: &Path, bytes: &[u8]) -> Result<Servers, String> {
+    let found = found(path, bytes)?;
     let mut servers = Servers {
         sha256: sha256(&identity(&found)),
         ..Servers::default()
@@ -121,7 +153,7 @@ impl Servers {
             let quoted: Vec<String> = quoted.chain(words.iter().map(|word| quote(word))).collect();
             self.commands.push(quoted.join(" "));
         }
-        if let Some(url) = server.get("url") {
+        if let Some(url) = URLS.iter().find_map(|key| server.get(*key)) {
             let headers = pairs(server.get("headers"));
             let shown = headers.iter().map(|(name, _)| format!("{name}: {MASK}"));
             let at = masked_url(&text(url));

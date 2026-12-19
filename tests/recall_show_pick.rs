@@ -63,7 +63,26 @@ fn an_unknown_address_is_a_warning_beside_one_that_is_found() {
     let out = show(&world, &app, &["0bad0bad#1", "5a0e0001#2"]);
     assert_eq!(numbers(&stdout_of(&out)), [2]);
     let stderr = String::from_utf8_lossy(&out.stderr);
+    let mut lines = stderr.lines();
+    assert_eq!(lines.next(), Some("envai: unknown address '0bad0bad#1'"));
+    assert!(lines.next().unwrap().contains("--everywhere"), "{stderr}");
+    let out = show(&world, &app, &["0bad0bad#1", "5a0e0001#2", "--everywhere"]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(stderr.trim(), "envai: unknown address '0bad0bad#1'");
+}
+
+#[test]
+fn another_folders_entry_is_shown_only_with_everywhere() {
+    let (world, _) = session();
+    let other = world.home.join("work/other");
+    std::fs::create_dir_all(&other).unwrap();
+    let refused = stderr_of(&show(&world, &other, &["5a0e0001#2"]));
+    assert!(
+        refused.contains("unknown address") && refused.contains("--everywhere"),
+        "{refused}"
+    );
+    let out = show(&world, &other, &["5a0e0001#2", "--everywhere"]);
+    assert_eq!(numbers(&stdout_of(&out)), [2]);
 }
 
 #[test]

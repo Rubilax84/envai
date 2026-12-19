@@ -57,9 +57,9 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
 
     if !args.show.is_empty() {
         let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
-        let transcripts = scope::transcripts_of(app, &homes, true);
+        let transcripts = scope::transcripts_of(app, &homes, args.everywhere);
         let shown = recall::show(&transcripts, &args.show)?;
-        return print_shown(app, &homes, &shown);
+        return print_shown(app, &homes, &shown, args.everywhere);
     }
 
     let query = args.query.join(" ");
@@ -68,7 +68,7 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     }
     if let Some(id) = args.session.as_deref() {
         let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
-        return session::run(app, &homes, id, &query, args.limit);
+        return session::run(app, &homes, id, &query, args.limit, args.everywhere);
     }
     let narrow = narrow(&args)?;
     let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
@@ -94,12 +94,24 @@ fn narrow(args: &RecallArgs) -> Result<Narrow> {
 /// The entries `--show` found under the line that says what it searched,
 /// and on stderr a warning for each part of an address it did not find;
 /// an error when it found nothing at all.
-fn print_shown(app: &App, homes: &scope::Homes, shown: &recall::Shown) -> Result<()> {
+fn print_shown(
+    app: &App,
+    homes: &scope::Homes,
+    shown: &recall::Shown,
+    everywhere: bool,
+) -> Result<()> {
+    let only_here = match shown.unknown {
+        true => scope::only_here(everywhere),
+        false => "",
+    };
     for warning in &shown.warnings {
         eprintln!("envai: {}", printable_text(warning));
     }
     if shown.entries.is_empty() {
-        bail!("nothing to show; {}", homes.searched(app.home()));
+        bail!("nothing to show; {}{only_here}", homes.searched(app.home()));
+    }
+    if !only_here.is_empty() {
+        eprintln!("envai: not every address was found{only_here}");
     }
     println!("{}", homes.searched(app.home()));
     println!("{}", recall::render::shown(&shown.entries));

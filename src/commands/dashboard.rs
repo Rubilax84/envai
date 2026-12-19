@@ -16,8 +16,8 @@ use super::deadlines::Deadlines;
 use super::limits;
 use super::recent_talks;
 use super::{
-    InitArgs, codeglance, codeglance_newer, config, doctor, group, ide, init, login, outside,
-    profile, quarantine, remove, run as launch, show, update, upgrade,
+    InitArgs, autorun, codeglance, codeglance_newer, config, doctor, group, ide, init, login,
+    outside, profile, quarantine, remove, run as launch, show, update, upgrade,
 };
 use crate::core::agent::AgentKind;
 use crate::core::codeglance as core_codeglance;
@@ -308,10 +308,12 @@ fn outside(
 const NEXT_START: &str = "From the next start of Claude";
 
 fn counts_from(config: &NestConfig) -> String {
-    match config.confine {
-        true => NEXT_START.into(),
-        false => "Kept. It counts once confine is on: press c".into(),
-    }
+    let counts = match (config.confine, config.sandbox_commands) {
+        (true, _) => NEXT_START,
+        (false, true) => "From the next start, for the commands of Claude; for the rest press c",
+        (false, false) => "Kept. It counts once confine is on: press c",
+    };
+    counts.into()
 }
 
 fn carry_out(app: &App, action: &Action) -> Result<String> {
@@ -368,8 +370,8 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             Ok(counts_from(&after))
         }
         Action::Servers(home, servers) => {
-            let after = config::set(app, &nest(app, home)?, Key::AllowMcp, servers)?;
-            Ok(counts_from(&after))
+            config::set(app, &nest(app, home)?, Key::AllowMcp, servers)?;
+            Ok(NEXT_START.into())
         }
         Action::Ide => ide::set_up_those(app),
         Action::Upgrade => upgrade::become_newer(app),
@@ -402,7 +404,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         Action::Codeglance(home, on) => codeglance::switch(app, home, *on),
         Action::FirstStart(kind) => {
             outside::first(app, *kind, &app.cwd)?;
-            Ok(format!("Back from {}", kind.agent().title()))
+            back(app, kind.agent().title(), &app.cwd)
         }
         Action::InstallAgent(kind) => {
             let agent = kind.agent();
@@ -475,13 +477,14 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
     let folder = real.as_deref().unwrap_or(folder);
     if !profile.agent.agent().is_managed() {
         outside::open(app, profile, folder)?;
-        return Ok(format!("Back from {}", profile.name));
+        return back(app, &profile.name, folder);
     }
     match app.nest_in(profile, folder) {
         Some(nest) => {
             let inside = folder.starts_with(nest.root());
             let cwd = if inside { folder } else { nest.root() };
             launch::session(app, &nest, cwd, &args)?;
+            return back(app, &profile.name, cwd);
         }
         None => {
             launch::before_usual(app, folder, &[])?;
@@ -490,7 +493,16 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
             claude.args(args).status().context("cannot start Claude")?;
         }
     }
-    Ok(format!("Back from {}", profile.name))
+    back(app, &profile.name, folder)
+}
+
+/// Back from a session in `cwd`: what the agent left there that runs by
+/// itself is told before the dashboard takes the screen again.
+fn back(app: &App, name: &str, cwd: &Path) -> Result<String> {
+    if autorun::tell(app, cwd) {
+        wait_for_enter()?;
+    }
+    Ok(format!("Back from {name}"))
 }
 
 fn wait_for_enter() -> Result<()> {
@@ -536,5 +548,20 @@ mod tests {
         assert!(watch.hand_in(&mut board.seen), "a newer envai");
         assert_eq!(board.seen.newer, Some(version));
         assert!(!watch.hand_in(&mut board.seen), "told once");
+    }
+
+    #[test]
+    fn what_limits_commands_says_from_when_it_counts() {
+        let of = |confine, sandbox_commands| {
+            counts_from(&NestConfig {
+                confine,
+                sandbox_commands,
+                ..NestConfig::default()
+            })
+        };
+        assert_eq!(of(true, false), NEXT_START);
+        assert_eq!(of(true, true), NEXT_START);
+        assert!(of(false, true).contains("for the commands"));
+        assert!(of(false, false).contains("once confine is on"));
     }
 }

@@ -13,6 +13,7 @@ use anyhow::{Context, Result, bail};
 
 use super::entry::{Entry, Kind, Setup, Stance, checked_name};
 use crate::core::fsutil::{PRIVATE_FILE, lock_file, private_dir, write_atomic};
+use crate::core::recall::mask::mask_discussion;
 
 const SETUP: &str = "room.json";
 const LOG: &str = "log.jsonl";
@@ -37,9 +38,11 @@ impl Rooms {
         &self.dir
     }
 
-    /// A new room. One of the same name is not replaced.
+    /// A new room. One of the same name is not replaced. What looks like a
+    /// secret in the topic is masked, as in what is said later.
     pub fn open_new(&self, name: &str, setup: Setup) -> Result<Room> {
-        let setup = setup.checked()?;
+        let mut setup = setup.checked()?;
+        setup.topic = mask_discussion(&setup.topic);
         let dir = self.dir.join(checked_name(name)?);
         if dir.exists() {
             bail!("there is a room called {name} already")
@@ -248,6 +251,18 @@ mod tests {
         assert_eq!(room.setup, setup());
         let mode = fs::metadata(&room.dir).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o700);
+    }
+
+    #[test]
+    fn a_secret_in_the_topic_is_masked_before_it_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let secret = format!("ghp_{}", "a1B2c3D4e5".repeat(4));
+        let mut setup = setup();
+        setup.topic = format!("who may use {secret} here");
+        let room = Rooms::at(dir.path().into())
+            .open_new("plan", setup)
+            .unwrap();
+        assert_eq!(room.setup.topic, "who may use [masked] here");
     }
 
     #[test]

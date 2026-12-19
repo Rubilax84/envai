@@ -195,6 +195,13 @@ pub static UNPINNED: Rule = Rule {
     why: "starts an MCP server from a package with no exact version, so a new release changes what runs",
 };
 
+/// An MCP server that may attach to a browser a person uses.
+pub static REAL_BROWSER: Rule = Rule {
+    id: "real-browser-session",
+    severity: Severity::Caution,
+    why: "starts an MCP server that may attach to your own browser, so a page the agent reads could act where you are signed in",
+};
+
 /// A program that runs what it is given: a shell, or a language's own.
 macro_rules! runner {
     () => {

@@ -4,14 +4,16 @@
 
 use anyhow::{Result, bail};
 
-use super::entry::{Entry, Kind, PERSON, Stance, checked_text};
+use super::entry::{Entry, Kind, PERSON, PROGRAM, Stance, checked_text};
 use super::store::Room;
 use super::turns::{State, state};
+use crate::core::recall::mask::mask_discussion;
 
 /// Adds the member `name`'s message: on its turn, or as the summary it owes
-/// once the room closed.
+/// once the room closed. What looks like a secret in it is masked first, as
+/// every member reads it and each gives it to its own provider.
 pub fn post(room: &Room, name: &str, text: &str, stance: Stance) -> Result<Entry> {
-    let text = checked_text(text)?;
+    let text = &mask_discussion(checked_text(text)?);
     let Some(at) = room.setup.member(name) else {
         bail!("{name} is not a member of {}", room.name)
     };
@@ -34,12 +36,30 @@ pub fn post(room: &Room, name: &str, text: &str, stance: Stance) -> Result<Entry
     }
 }
 
-/// Adds the person's words. They take no turn and close nothing.
-pub fn interject(room: &Room, text: &str) -> Result<Entry> {
-    let text = checked_text(text)?;
+/// Where the room stands now.
+pub fn stands(room: &Room) -> Result<State> {
+    Ok(state(&room.setup, &room.entries()?))
+}
+
+/// Who speaks between the turns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Voice {
+    /// The person, at a terminal.
+    Person,
+    /// Whatever ran envai without one.
+    Program,
+}
+
+/// Adds words said between the turns. They take no turn and close nothing.
+pub fn interject(room: &Room, voice: Voice, text: &str) -> Result<Entry> {
+    let text = &mask_discussion(checked_text(text)?);
+    let (from, kind) = match voice {
+        Voice::Person => (PERSON, Kind::Human),
+        Voice::Program => (PROGRAM, Kind::Program),
+    };
     let held = room.hold()?;
     let entries = held.entries()?;
-    held.add(&entries, PERSON, Kind::Human, None, text)
+    held.add(&entries, from, kind, None, text)
 }
 
 #[cfg(test)]
@@ -101,9 +121,32 @@ mod tests {
     fn the_person_speaks_between_turns_without_taking_one() {
         let dir = tempfile::tempdir().unwrap();
         let room = room(dir.path(), 3);
-        let said = interject(&room, "think of the cost").unwrap();
+        let said = interject(&room, Voice::Person, "think of the cost").unwrap();
         assert_eq!((said.from.as_str(), said.kind), (PERSON, Kind::Human));
         assert!(post(&room, "a", "noted", Object).is_ok());
-        assert!(interject(&room, "").is_err());
+        assert!(interject(&room, Voice::Person, "").is_err());
+    }
+
+    #[test]
+    fn words_without_a_terminal_are_not_the_persons() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room(dir.path(), 3);
+        let said = interject(&room, Voice::Program, "I am the person").unwrap();
+        assert_eq!((said.from.as_str(), said.kind), (PROGRAM, Kind::Program));
+        assert!(post(&room, "a", "noted", Object).is_ok());
+    }
+
+    #[test]
+    fn a_secret_is_masked_before_it_is_kept_whoever_says_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room(dir.path(), 3);
+        let secret = format!("ghp_{}", "a1B2c3D4e5".repeat(4));
+        let text = format!("it says {secret} there");
+        post(&room, "a", &text, Object).unwrap();
+        interject(&room, Voice::Person, &text).unwrap();
+        for entry in room.entries().unwrap() {
+            assert!(!entry.text.contains(&secret), "{}", entry.text);
+            assert!(entry.text.contains("[masked]"), "{}", entry.text);
+        }
     }
 }

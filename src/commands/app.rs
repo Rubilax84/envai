@@ -88,7 +88,8 @@ impl App {
     }
 
     /// Claude goes past envai where the terminal names the profile, but not
-    /// past the walls that were put around it, nor past what makes it strict.
+    /// past the walls that were put around it or its commands, nor past what
+    /// makes it strict.
     pub fn kept_by_terminal(&self, agent: AgentKind) -> Result<bool> {
         let Some(profile) = self.named_by(agent) else {
             return Ok(false);
@@ -102,7 +103,7 @@ impl App {
         let mut all = shared.map(|(home, r)| (home.clone(), r)).chain(of_folders);
         Ok(all.any(|(home, record)| {
             let config = &record.config;
-            (config.confine || config.strict) && real(&home) == named
+            (config.holds_commands() || config.strict) && real(&home) == named
         }))
     }
 

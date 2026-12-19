@@ -91,7 +91,11 @@ envai config strict on
   (on Linux it needs `bubblewrap` and `socat`). `envai why <path>` says
   whether a path is open to it, and why.
 - **`allow-net`** names the sites its commands may reach; web fetch and search
-  are off then. `allow-mcp` names the MCP servers it takes.
+  are off then. `allow-mcp` names the MCP servers it takes,
+  confined or not.
+- **`sandbox-commands`** holds Claude's commands alone, where `confine` is too
+  much: a poisoned test or build changes only that folder, what `allow-edit`
+  names and temporary folders.
 - **`strict`** starts an agent there only where all of it holds: instructions
   read, files walled, network closed, envai's own settings out of its reach.
   Otherwise nothing starts, and envai says what is missing. `envai doctor`
@@ -120,7 +124,7 @@ Run it again to update. To choose the folder or the version:
 
 ```
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.33.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.34.0 sh
 ```
 
 With Homebrew on a Mac, `brew upgrade envai` then updates it:

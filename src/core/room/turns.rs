@@ -18,10 +18,27 @@ pub enum State {
     },
 }
 
+impl State {
+    /// The member whose turn it is, or who owes the summary; none once all
+    /// is said.
+    pub fn awaited(&self) -> Option<usize> {
+        match *self {
+            State::Turn { speaker, .. } => Some(speaker),
+            State::Closed {
+                scribe,
+                summary_due: true,
+                ..
+            } => Some(scribe),
+            State::Closed { .. } => None,
+        }
+    }
+}
+
 /// Why a room closed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ending {
-    /// Every member agreed, one after another, for a whole round.
+    /// Every member agreed, one after another, for a whole round, on what
+    /// all of them had read.
     Consensus,
     /// The rounds ran out first.
     OutOfRounds,
@@ -46,12 +63,7 @@ pub fn state(setup: &Setup, entries: &[Entry]) -> State {
         scribe: 0,
         summary_due,
     };
-    let last_round = said.iter().rev().take(members);
-    if said.len() >= members
-        && last_round
-            .into_iter()
-            .all(|e| e.stance == Some(Stance::Agree))
-    {
+    if settled(&said, members) {
         return closed(Ending::Consensus);
     }
     if said.len() >= members * setup.rounds as usize {
@@ -61,6 +73,18 @@ pub fn state(setup: &Setup, entries: &[Entry]) -> State {
         speaker: said.len() % members,
         round: (said.len() / members) as u32 + 1,
     }
+}
+
+/// Whether the last round settled it. The first of that round may have
+/// changed something as it agreed, since all the others agreed after it; a
+/// later one may not, since those before it never weighed the change.
+fn settled(said: &[&Entry], members: usize) -> bool {
+    let Some(at) = said.len().checked_sub(members) else {
+        return false;
+    };
+    let (first, rest) = (said[at].stance, &said[at + 1..]);
+    matches!(first, Some(Stance::Agree | Stance::Amend))
+        && rest.iter().all(|e| e.stance == Some(Stance::Agree))
 }
 
 #[cfg(test)]
@@ -107,7 +131,23 @@ mod tests {
         }
     }
 
-    use Stance::{Agree, Object, Open};
+    use Stance::{Agree, Amend, Object, Open};
+
+    #[test]
+    fn a_room_waits_for_the_speaker_then_for_the_scribe_then_for_nobody() {
+        let closed = |summary_due| State::Closed {
+            ending: Ending::Consensus,
+            scribe: 2,
+            summary_due,
+        };
+        let turn = State::Turn {
+            speaker: 1,
+            round: 1,
+        };
+        assert_eq!(turn.awaited(), Some(1));
+        assert_eq!(closed(true).awaited(), Some(2));
+        assert_eq!(closed(false).awaited(), None);
+    }
 
     #[test]
     fn the_first_member_opens_round_one() {
@@ -184,6 +224,29 @@ mod tests {
                 round: 2
             }
         );
+    }
+
+    #[test]
+    fn a_change_is_settled_only_once_every_other_member_agreed_after_it() {
+        let turn = |stances: &[Stance]| state(&setup(5), &said(stances));
+        let open = [
+            vec![Agree, Agree, Amend],
+            vec![Agree, Amend, Agree],
+            vec![Agree, Amend, Amend, Agree],
+            vec![Object, Agree, Agree, Amend, Agree],
+        ];
+        for stances in open {
+            assert!(matches!(turn(&stances), State::Turn { .. }), "{stances:?}");
+        }
+        for stances in [
+            vec![Amend, Agree, Agree],
+            vec![Agree, Agree, Amend, Agree, Agree],
+        ] {
+            assert!(
+                matches!(turn(&stances), State::Closed { .. }),
+                "{stances:?}"
+            );
+        }
     }
 
     #[test]

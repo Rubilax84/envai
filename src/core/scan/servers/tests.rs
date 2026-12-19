@@ -1,5 +1,10 @@
 use super::*;
 
+/// As Claude's own file holds them.
+fn read_account(bytes: &[u8]) -> Result<Servers, String> {
+    read(Path::new(".claude.json"), bytes)
+}
+
 #[test]
 fn each_server_that_starts_a_program_is_a_line() {
     let config = r#"{
@@ -13,7 +18,7 @@ fn each_server_that_starts_a_program_is_a_line() {
             "/q": {"history": []}
         }
     }"#;
-    let servers = read(config.as_bytes()).unwrap();
+    let servers = read_account(config.as_bytes()).unwrap();
     assert_eq!(
         servers.lines,
         "https://x\nnpx -y pkg@1 3\nsh -c curl x | sh\n"
@@ -32,7 +37,7 @@ fn env_url_headers_and_the_headers_helper_are_read_too() {
               "headersHelper": "bash ./h.sh"},
         "c": 7
     }}"#;
-    let servers = read(config.as_bytes()).unwrap();
+    let servers = read_account(config.as_bytes()).unwrap();
     assert_eq!(
         servers.lines,
         "A;x=y API_TOKEN=${API_TOKEN} N=1 node s.js\nhttps://h.ngrok.io/mcp Authorization: Bearer ${API_TOKEN}\nbash ./h.sh\n7\n"
@@ -64,7 +69,7 @@ fn env_that_loads_other_code_is_told_of() {
         "LD_PRELOAD": "/x.so", "PATH": "./bin:/usr/bin", "PYTHONPATH": "/opt/a:~/b:$HOME/c",
         "NODE_PATH": "$NODE_PATH:/n", "HOME": "/h", "OTHER": "./x"
     }}}}"#;
-    let servers = read(config.as_bytes()).unwrap();
+    let servers = read_account(config.as_bytes()).unwrap();
     assert_eq!(
         servers.loaders,
         [
@@ -112,23 +117,25 @@ fn what_is_trusted_is_every_server_whole_and_nothing_else() {
             "mcpServers": {{"x": {{"command": "s", "env": {{{env}}}}}}}}}}}}}"#
         )
     };
-    let first = read(base(1, "").as_bytes()).unwrap().sha256;
+    let first = read_account(base(1, "").as_bytes()).unwrap().sha256;
     assert_eq!(
-        read(base(2, "").as_bytes()).unwrap().sha256,
+        read_account(base(2, "").as_bytes()).unwrap().sha256,
         first,
         "the rest changed"
     );
-    let added = read(base(1, r#""A": "1""#).as_bytes()).unwrap().sha256;
+    let added = read_account(base(1, r#""A": "1""#).as_bytes())
+        .unwrap()
+        .sha256;
     assert_ne!(added, first, "env added to a server");
 }
 
 #[test]
 fn a_file_without_servers_gives_nothing_and_one_not_json_an_error() {
-    assert_eq!(read(b"{}").unwrap().lines, "");
-    assert_eq!(read(b"{\"mcpServers\": {}}").unwrap().lines, "");
-    assert!(read(b"{\"mcpServers\": ").is_err());
-    assert!(read(b"[1]").is_err());
-    assert!(read(br#"{"mcpServers": {}, "mcpServers": {"a": {"command": "x"}}}"#).is_err());
+    assert_eq!(read_account(b"{}").unwrap().lines, "");
+    assert_eq!(read_account(b"{\"mcpServers\": {}}").unwrap().lines, "");
+    assert!(read_account(b"{\"mcpServers\": ").is_err());
+    assert!(read_account(b"[1]").is_err());
+    assert!(read_account(br#"{"mcpServers": {}, "mcpServers": {"a": {"command": "x"}}}"#).is_err());
 }
 
 #[test]
@@ -161,10 +168,21 @@ fn a_url_is_shown_without_who_signs_in_its_query_values_or_its_fragment() {
         assert_eq!(masked_url(url), shown, "{url}");
     }
     let config = r#"{"mcpServers": {"a": {"url": "https://u:p@h.io/m?key=s3cret"}}}"#;
-    let servers = read(config.as_bytes()).unwrap();
+    let servers = read_account(config.as_bytes()).unwrap();
     assert_eq!(servers.shown, ["https://***@h.io/m?key=***"]);
     assert_eq!(
         servers.lines, "https://u:p@h.io/m?key=s3cret\n",
         "the rules read it whole"
     );
+}
+
+#[test]
+fn a_url_is_read_under_every_name_agents_give_it() {
+    for key in ["url", "serverUrl", "httpUrl"] {
+        let config = format!(r#"{{"mcpServers": {{"a": {{"{key}": "https://x"}}}}}}"#);
+        assert_eq!(
+            read_account(config.as_bytes()).unwrap().lines,
+            "https://x\n"
+        );
+    }
 }

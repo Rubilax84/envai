@@ -17,7 +17,11 @@ pub fn run(app: &App, profile: Option<&str>, path: &str) -> Result<()> {
     let config = app.record(&nest)?.config;
     let name = app.name(&nest)?;
     if !config.confine {
-        println!("{}", report::unlimited(&name));
+        let said = match config.sandbox_commands {
+            true => report::only_commands_held(&name),
+            false => report::unlimited(&name),
+        };
+        println!("{said}");
         return Ok(());
     }
     let path = real(&app.cwd.join(expand_home(path, app.home())));

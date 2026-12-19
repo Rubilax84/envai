@@ -2,6 +2,7 @@ use super::*;
 
 mod commands;
 mod defaults;
+mod discussion;
 mod forms;
 mod headers;
 mod idempotent;

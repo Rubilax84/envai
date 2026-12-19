@@ -11,8 +11,9 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
+use super::ask::a_person;
 use super::strict::Asked;
-use super::{outside, run, strict, watch};
+use super::{autorun, exposure, holding, outside, run, strict, watch};
 use crate::core::agent::AgentKind;
 use crate::core::git;
 use crate::core::identity::SystemLogins;
@@ -90,18 +91,20 @@ pub fn guard(
 
 /// `envai scan --guard`, asked by the shell before it starts an agent where
 /// envai uses no profile: the same check, on the profile the agent then
-/// takes by itself (the one the terminal names, or its usual one).
-pub fn guard_unmanaged(app: &App, agent: AgentKind, args: &[OsString]) -> Result<()> {
+/// takes by itself (the one the terminal names, or its usual one), which is
+/// given back.
+pub fn guard_unmanaged(app: &App, agent: AgentKind, args: &[OsString]) -> Result<PathBuf> {
     let usual = || agent.agent().usual_profile(app.home());
     let profile = app.named_by(agent).unwrap_or_else(usual);
     let asked = strict::refuse_unheld(app, agent, &app.cwd, None)?;
     if app.kept_by_terminal(agent)? {
         bail!(
-            "the profile this terminal names starts only through envai, which keeps it \
-             confined or strict: use envai run"
+            "the profile this terminal names starts only through envai, which holds it as \
+             it is set: use envai run"
         )
     }
-    guard(app, &asked, agent, &profile, &app.cwd, args)
+    guard(app, &asked, agent, &profile, &app.cwd, args)?;
+    Ok(profile)
 }
 
 /// `envai scan`: what the agent of the profile reads here, or, with files
@@ -149,6 +152,23 @@ pub fn run(
         said::listing(&report, title, app.home(), kept.unjudged)
     );
     println!("{}", said::coverage(&report, started.elapsed(), judging));
+    let config = match agent.agent().is_managed() {
+        true => run::config_of(app, name).unwrap_or_default(),
+        false => None,
+    };
+    let only = config
+        .as_ref()
+        .and_then(|config| config.allow_mcp.as_deref());
+    let start = exposure::Start {
+        agent,
+        profile: &profile,
+        cwd: &app.cwd,
+        only,
+    };
+    println!("{}", exposure::listing(app, &start));
+    let held = holding::listing(app, agent, &profile, config.as_ref());
+    println!("{held}");
+    println!("{}", autorun::listing(app, &app.cwd));
     match report.dangers().count() {
         0 => Ok(()),
         dangers => bail!(said::still(dangers)),
@@ -324,13 +344,6 @@ fn trust_files(app: &App, files: &[PathBuf]) -> Result<()> {
     a_person(said::NOT_A_PERSON)?;
     for file in files {
         trust_file(app, &app.cwd.join(file))?;
-    }
-    Ok(())
-}
-
-fn a_person(message: &str) -> Result<()> {
-    if !(std::io::stdin().is_terminal() && std::io::stderr().is_terminal()) {
-        bail!("{message}")
     }
     Ok(())
 }

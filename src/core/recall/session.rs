@@ -5,8 +5,9 @@
 //! `rollout-<time>-<session>.jsonl`; Antigravity keeps a conversation's
 //! transcript under `brain/<session>/`. So the id is matched against names
 //! only, and only the files of the one session found are ever opened.
-//! The profiles and homes given are the whole scope: a session anywhere
-//! else is not found, exactly as one that does not exist.
+//! The profiles and homes given are the whole scope, and within them the
+//! folder, where one is given: a session anywhere else is not found, exactly
+//! as one that does not exist.
 
 use std::fs;
 use std::io;
@@ -20,6 +21,7 @@ use super::antigravity_brain;
 use super::antigravity_scope::transcript_files;
 use super::codex_rollout;
 use super::codex_scope::rollout_files;
+use super::folder::ThisFolder;
 use super::format::Format;
 use super::scope::TranscriptRef;
 use super::show::ShownEntry;
@@ -68,7 +70,9 @@ pub enum Lookup {
 /// The session `raw` names, a whole id or a prefix of at least
 /// `PREFIX_MIN` characters, among the `homes` of each agent; a Codex
 /// session also by the end of its id, which recall shows as its address.
-pub fn find(homes: Homes<'_>, raw: &str) -> Result<Lookup> {
+/// With `within`, only what ran in that folder is found, by the folder each
+/// transcript records.
+pub fn find(homes: Homes<'_>, raw: &str, within: Option<&ThisFolder>) -> Result<Lookup> {
     let wanted = checked(raw)?;
     let mut found = Found::default();
     // Sessions cut to the same address are gathered too, to part them.
@@ -82,7 +86,7 @@ pub fn find(homes: Homes<'_>, raw: &str) -> Result<Lookup> {
     for home in homes.antigravity {
         found.antigravity(home, near);
     }
-    Ok(found.lookup(wanted))
+    Ok(found.lookup(wanted, within))
 }
 
 /// The newest `limit` entries of `session`, newest last, each under the
@@ -206,7 +210,7 @@ impl Found {
         }
     }
 
-    fn lookup(mut self, wanted: &str) -> Lookup {
+    fn lookup(mut self, wanted: &str, within: Option<&ThisFolder>) -> Lookup {
         for session in &mut self.sessions {
             session
                 .transcripts
@@ -215,6 +219,9 @@ impl Found {
         self.part_addresses();
         self.sessions
             .retain(|s| s.id.starts_with(wanted) || s.id.ends_with(wanted));
+        if let Some(folder) = within {
+            self.keep_run_in(folder);
+        }
         if let Some(exact) = self.sessions.iter().position(|s| s.id == wanted) {
             return Lookup::Found(self.sessions.swap_remove(exact));
         }
@@ -231,6 +238,18 @@ impl Found {
 }
 
 impl Found {
+    /// Leaves the transcripts that ran in `folder`, as a search of it would.
+    fn keep_run_in(&mut self, folder: &ThisFolder) {
+        self.sessions.retain_mut(|session| {
+            let ran_here =
+                |t: &TranscriptRef| folder.holds_transcript(t.format.cwd(&t.path).as_deref());
+            session.transcripts.retain(ran_here);
+            let last = session.transcripts.iter().map(|t| t.modified).max();
+            session.modified = last.unwrap_or(session.modified);
+            last.is_some()
+        });
+    }
+
     /// Every transcript gathered under an address none of the others has,
     /// as `recall --show` lists them.
     fn part_addresses(&mut self) {
@@ -311,24 +330,24 @@ mod tests {
         fs::create_dir_all(&inner).unwrap();
         fs::write(inner.join("agent-a1.jsonl"), "").unwrap();
         let profiles = vec![home.path().to_path_buf()];
-        let Ok(Lookup::Found(found)) = find(claude(&profiles), "abcdefg") else {
+        let Ok(Lookup::Found(found)) = find(claude(&profiles), "abcdefg", None) else {
             panic!("the whole id is one session");
         };
         assert_eq!(
             (found.id.as_str(), found.project.as_str()),
             ("abcdefg", "-w-app")
         );
-        let Ok(Lookup::Ambiguous(many)) = find(claude(&profiles), "abcdef") else {
+        let Ok(Lookup::Ambiguous(many)) = find(claude(&profiles), "abcdef", None) else {
             panic!("a prefix of three");
         };
         let ids: Vec<&str> = many.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(ids.len(), 3, "an id that only holds the prefix: {ids:?}");
         assert!(matches!(
-            find(claude(&profiles), "abcdefg1"),
+            find(claude(&profiles), "abcdefg1", None),
             Ok(Lookup::Found(_))
         ));
         assert!(matches!(
-            find(claude(&profiles), "abcdeg"),
+            find(claude(&profiles), "abcdeg", None),
             Ok(Lookup::Missing)
         ));
     }

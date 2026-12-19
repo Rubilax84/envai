@@ -111,17 +111,28 @@ impl std::fmt::Display for Short {
     }
 }
 
-/// The files called one of `names` in `folder` and the folders below it,
-/// committed or not but never ignored, as git lists them: at most `most`,
-/// as real paths, and why not all where git stopped short. None outside
-/// every repository (git is not asked), and nothing short there.
+/// The files called one of `names`, in whatever case, in `folder` and the
+/// folders below it, committed or not but never ignored, as git lists them:
+/// at most `most`, as real paths, and why not all where git stopped short.
+/// None outside every repository (git is not asked), and nothing short there.
 pub fn listed(
     folder: &Path,
     names: &[&str],
     most: usize,
     env: impl IntoIterator<Item = (OsString, OsString)>,
 ) -> Listed {
-    listing(folder, names, most, env, LIST_WAIT)
+    let real = |path: PathBuf| path.canonicalize().ok();
+    listing(folder, names, most, env, LIST_WAIT, real)
+}
+
+/// The same by the names they go by in the folder: a link by its own.
+pub fn listed_by_name(
+    folder: &Path,
+    names: &[&str],
+    most: usize,
+    env: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Listed {
+    listing(folder, names, most, env, LIST_WAIT, Some)
 }
 
 fn listing(
@@ -130,6 +141,7 @@ fn listing(
     most: usize,
     env: impl IntoIterator<Item = (OsString, OsString)>,
     wait: Duration,
+    taken_as: impl Fn(PathBuf) -> Option<PathBuf>,
 ) -> Listed {
     if !in_repository(folder) {
         return Listed::default();
@@ -147,7 +159,7 @@ fn listing(
         "--exclude-standard",
         "--",
     ]);
-    git.args(names.iter().map(|name| format!(":(glob)**/{name}")));
+    git.args(names.iter().map(|name| format!(":(glob,icase)**/{name}")));
     let said = match bounded::output(&mut git, wait, LIST_BYTES) {
         Ok(said) => said,
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
@@ -175,10 +187,10 @@ fn listing(
             listed.short = Some(Short::Most(most));
             break;
         }
-        if let Ok(real) = path.canonicalize()
-            && !listed.paths.contains(&real)
+        if let Some(path) = taken_as(path)
+            && !listed.paths.contains(&path)
         {
-            listed.paths.push(real);
+            listed.paths.push(path);
         }
     }
     if cut && listed.short.is_none() {
@@ -284,9 +296,14 @@ fn without_filters(git: &mut Command, drivers: &[String]) {
 }
 
 fn in_repository(folder: &Path) -> bool {
-    folder
-        .ancestors()
-        .any(|dir| dir.join(GIT_DIR).symlink_metadata().is_ok())
+    root_of(folder).is_some()
+}
+
+/// The folder of the repository `folder` lies in, told by its `.git`; git is
+/// not asked.
+pub fn root_of(folder: &Path) -> Option<&Path> {
+    let is_root = |dir: &&Path| dir.join(GIT_DIR).symlink_metadata().is_ok();
+    folder.ancestors().find(is_root)
 }
 
 /// git in `folder` with the repository's own settings kept from running
@@ -324,6 +341,20 @@ fn is_gits(name: &OsString) -> bool {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn a_file_is_found_in_any_case_and_a_link_is_listed_as_itself_or_as_what_it_is() {
+        let (dir, env) = repository();
+        let root = dir.path().canonicalize().unwrap();
+        fs::write(root.join("makefile"), "x").unwrap();
+        std::os::unix::fs::symlink("makefile", root.join("justfile")).unwrap();
+        let names = ["Makefile", "justfile"];
+        let real = listed(&root, &names, 300, env.clone());
+        assert_eq!(real.paths, [root.join("makefile")]);
+        let mut named = listed_by_name(&root, &names, 300, env).paths;
+        named.sort();
+        assert_eq!(named, [root.join("justfile"), root.join("makefile")]);
+    }
 
     #[test]
     fn the_files_named_below_are_listed_unless_ignored_and_up_to_most() {
@@ -390,17 +421,17 @@ mod tests {
         fs::write(&git, "#!/bin/sh\nexec /bin/sleep 5\n").unwrap();
         fs::set_permissions(&git, fs::Permissions::from_mode(0o755)).unwrap();
         let wait = Duration::from_millis(300);
-        let late = listing(&repo, &names, 300, env.clone(), wait);
+        let late = listing(&repo, &names, 300, env.clone(), wait, Some);
         assert_eq!(late.short, Some(Short::Late(wait)));
         assert!(late.paths.is_empty());
         fs::write(&git, "#!/bin/sh\necho 'fatal: broken' >&2\nexit 128\n").unwrap();
-        let failed = listing(&repo, &names, 300, env.clone(), wait);
+        let failed = listing(&repo, &names, 300, env.clone(), wait, Some);
         assert!(
             matches!(&failed.short, Some(Short::Failed(why)) if why.contains("fatal: broken")),
             "{failed:?}"
         );
         fs::remove_file(&git).unwrap();
-        let missing = listing(&repo, &names, 300, env, wait);
+        let missing = listing(&repo, &names, 300, env, wait, Some);
         assert!(
             matches!(missing.short, Some(Short::Failed(_))),
             "{missing:?}"

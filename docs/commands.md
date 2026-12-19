@@ -232,7 +232,8 @@ a span (`<address>#480-489`) and the last entries of a transcript
 (`<address>#-10`). An entry or a transcript it cannot find is a warning on
 stderr beside what it did find (`no entry #490 in e25cff4e: the transcript
 has 489`); it fails only when it finds nothing, or when an address does not
-parse. It searches only Claude profiles
+parse. An address of another folder's session is found only with
+`--everywhere`. It searches only Claude profiles
 signed in to the calling profile's account, the same email in the same
 organization (work sessions never appear in personal ones, even under one
 email; a profile whose email or organization is unknown is searched only as
@@ -390,9 +391,11 @@ lines and addresses `--show` takes. Six characters of the id are enough (the
 first eight are what the codeglance board shows); a prefix that starts more
 than one id lists them, with their project and last write, and stops. With
 words, `--session <id> <query>` searches that session alone. The id is found
-by file name in the same profiles as a search, and only that session's
-transcripts are opened; one from another account reads `no session <id> in
-this account's transcripts`, the same as one that never was. A Codex session
+by file name in the same profiles and folder as a search: a session of another
+folder needs `--everywhere`, and without it reads as one that never was. Of
+the sessions the id starts, only the first lines are read to tell their
+folder; one from another account reads `no session <id> in this account's
+transcripts` either way. A Codex session
 is named by the UUID its rollout file ends in, and found by its start or by
 the last eight characters recall shows as its address; only the newest 500
 Codex sessions are searched. An Antigravity conversation is named by the UUID
@@ -410,8 +413,9 @@ first resolved to the full hash. An entry names the commit when any prefix of
 its hash of 7 or more digits stands as a whole word in its text, the kept
 commit bracket included; where git cannot resolve it (no repository, or one without that
 commit), a longer hash that starts with the digits given names it too. It searches the same profiles and folders as a search, all of
-the account's folders with `--everywhere`, and automatically, with a one-line note, when this folder's sessions name nothing, and takes no words, `--session` or
-`--show`. Only transcripts whose bytes hold the first seven digits are opened as
+the account's folders with `--everywhere`. A commit is often made in a session
+of another folder: where none here made it, the last line says so and reads no
+other by itself. It takes no words, `--session` or `--show`. Only transcripts whose bytes hold the first seven digits are opened as
 entries. Secrets are masked as everywhere else.
 
 `envai recall --stats` counts how often agents looked something up: for each
@@ -537,6 +541,7 @@ whose only session is the one asking says so.
 ```sh
 envai handoff > handoff.md      # then give the new agent handoff.md
 envai handoff 4a0d0ff0 --max-bytes 30000
+envai handoff 4a0d0ff0 --everywhere    # a session of another folder
 ```
 
 It holds what the person asked last (their own prompts, never tool output),
@@ -559,8 +564,8 @@ The folder is the one the session ran in, as its transcript records it (an
 Antigravity conversation's database), not merely the one you run `envai
 handoff` in. When the two are in one checkout (the same repository root, or
 the very same folder outside any) the packet shows this folder, files by
-their paths from here. A session named by its id may have run in another
-folder of the account: then the heading names both, and the git state,
+their paths from here. A session named by its id with `--everywhere` may have
+run in another folder of the account: then the heading names both, and the git state,
 board and file paths are of the session's folder. Another worktree of the
 repository is another folder. When the transcript names no folder, or the
 folder is gone, the heading says so and the packet leaves git and the board

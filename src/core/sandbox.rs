@@ -1,5 +1,5 @@
-//! What Claude Code's own sandbox needs of the system before a confined
-//! session may start. macOS has its sandbox built in; on Linux the walls are
+//! What Claude Code's own sandbox needs of the system before a session whose
+//! commands are held in it may start. macOS has its sandbox built in; on Linux the walls are
 //! bubblewrap's, and socat carries the network through them. A confined
 //! session where they could not stand is refused, never started without
 //! them.
@@ -40,14 +40,14 @@ pub fn advice(missing: &[&str]) -> String {
     )
 }
 
-/// Nothing starts confined unless its walls can be built.
+/// Nothing starts with its commands held unless the sandbox can be built.
 pub fn refuse_if_missing(os: Os, path: Option<OsString>) -> Result<()> {
     let missing = missing(os, path);
     if missing.is_empty() {
         return Ok(());
     }
     bail!(
-        "this folder is confined, and Claude's sandbox cannot be built here: {}. \
+        "the commands here run in Claude's sandbox, and it cannot be built: {}. \
          Nothing was started",
         advice(&missing)
     )

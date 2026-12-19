@@ -135,7 +135,7 @@ fn read_file(taken: &Taken, hashes: &Hashes) -> io::Result<Content> {
         }
         let mut bytes = Vec::new();
         file.take(servers::LARGEST + 1).read_to_end(&mut bytes)?;
-        return Ok(match servers::read(&bytes) {
+        return Ok(match servers::read(path, &bytes) {
             Ok(servers) => Content::Servers(servers),
             Err(why) => Content::BrokenServers(bytes, why),
         });
@@ -246,7 +246,7 @@ fn opened_for_judge(path: &Path) -> Option<ForJudge> {
     file.take(servers::LARGEST + 1)
         .read_to_end(&mut bytes)
         .ok()?;
-    let servers = servers::read(&bytes).ok()?;
+    let servers = servers::read(path, &bytes).ok()?;
     let shown: String = servers
         .shown
         .iter()
@@ -593,7 +593,13 @@ mod tests {
         }}"#;
         let file = written(dir.path(), ".mcp.json", config);
         let (sha, text) = for_judge(&file, &hashes).unwrap();
-        assert_eq!(sha, servers::read(config).unwrap().sha256, "as trusted");
+        assert_eq!(
+            sha,
+            servers::read(Path::new(".claude.json"), config)
+                .unwrap()
+                .sha256,
+            "as trusted"
+        );
         let text = text.unwrap();
         assert_eq!(
             text,

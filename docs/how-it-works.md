@@ -95,12 +95,25 @@ profile gets no files.
   sites it names and no others: `github.com` is that one alone, `*.github.com`
   what is under it. WebFetch and WebSearch go past the sandbox, so they are off.
   Sites that the base, the project or your own `--settings` allow do not count,
-  those in the profile's own settings do. With `allow-mcp`, Claude is handed the
+  those in the profile's own settings do. With `allow-mcp`, confined or not, Claude is handed the
   servers it names, as you added them to the profile, and looks for no others:
   not those of the project, of plugins or agents, whatever they are called, nor
   your connectors and Chrome. An `--mcp-config` you pass counts too. Memory and
   plans of a profile inside the folder are kept in `.envai/memory` and
   `.claude/plans`.
+- **`sandbox-commands`** takes one part of `confine`: the commands Claude runs
+  go into its sandbox, so a poisoned test or build changes the folder it
+  started in, what `allow-edit` names and the temporary folders, and with
+  `allow-net` reaches only the sites named. No command may ask to run outside
+  it, and where the sandbox cannot be built nothing starts. It is the weaker
+  of the two: commands still read most of your home, Claude's own file tools are not
+  held, and MCP servers and hooks run outside as ever. The base and your own
+  `--settings` cannot loosen it. The settings files of the project and the
+  profile can, such as with `sandbox.excludedCommands`; a start says which of
+  them does, and only `strict` refuses it. With `confine` on it adds nothing.
+  A profile the terminal names starts through envai with it too. Started in
+  your home folder, commands may change what is there: start it in a project.
+  Codex, Antigravity and your usual Claude refuse the setting.
 - **`strict`** starts an agent in the folder only where every guarantee
   envai makes holds, and starts nothing where one does not: the start says
   which do not, why and what to change. There are four. *Instructions

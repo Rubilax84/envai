@@ -202,7 +202,7 @@ fn a_unique_prefix_finds_the_session_and_an_ambiguous_one_lists_the_candidates()
     let out = stdout_of(&run_envai(
         &f.world,
         &f.app,
-        &["recall", "--session", "5e55a0b2"],
+        &["recall", "--session", "5e55a0b2", "--everywhere"],
     ));
     assert!(
         out.starts_with(&format!(
@@ -211,10 +211,28 @@ fn a_unique_prefix_finds_the_session_and_an_ambiguous_one_lists_the_candidates()
         "{out}"
     );
 
+    // Without --everywhere the neighbour's folder is as if it held nothing.
     let err = stderr_of(&run_envai(
         &f.world,
         &f.app,
+        &["recall", "--session", NEIGHBOUR],
+    ));
+    assert!(err.contains(&format!("no session {NEIGHBOUR}")), "{err}");
+    assert!(
+        err.contains("--everywhere") && !err.contains("-elsewhere"),
+        "{err}"
+    );
+    let here = stdout_of(&run_envai(
+        &f.world,
+        &f.app,
         &["recall", "--session", "5e55a0"],
+    ));
+    assert!(here.starts_with(&format!("session {MAIN} · ")), "{here}");
+
+    let err = stderr_of(&run_envai(
+        &f.world,
+        &f.app,
+        &["recall", "--session", "5e55a0", "--everywhere"],
     ));
     assert!(
         err.contains("5e55a0 starts 2 session ids; give more of the one you mean:"),
@@ -288,7 +306,7 @@ fn only_the_sessions_own_files_are_opened() {
     let err = stderr_of(&run_envai(
         &f.world,
         &f.app,
-        &["recall", "--session", "5e55a0"],
+        &["recall", "--session", "5e55a0", "--everywhere"],
     ));
     assert!(err.contains(NEIGHBOUR), "named by its name alone: {err}");
     let out = run_envai(&f.world, &f.app, &["recall", "--session", NEIGHBOUR]);
@@ -302,7 +320,7 @@ fn only_the_sessions_own_files_are_opened() {
         claude: &profiles,
         ..Homes::default()
     };
-    let Lookup::Found(found) = session::find(homes, MAIN).unwrap() else {
+    let Lookup::Found(found) = session::find(homes, MAIN, None).unwrap() else {
         panic!("not found");
     };
     let files: Vec<String> = found
@@ -318,7 +336,7 @@ fn only_the_sessions_own_files_are_opened() {
         ]
     );
     assert_eq!(
-        session::find(homes, WORK).unwrap(),
+        session::find(homes, WORK, None).unwrap(),
         Lookup::Missing,
         "a profile not given is not looked in"
     );

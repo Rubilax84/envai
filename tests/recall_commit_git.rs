@@ -173,7 +173,7 @@ fn the_case_of_the_hash_given_does_not_matter() {
     assert!(out.starts_with("commit 1a2b3c4 "), "{out}");
 }
 
-const WIDENED: &str = "nothing in this folder's sessions; searched all of this account's folders";
+const ONLY_HERE: &str = "no session that made it; only this folder's sessions were read";
 
 fn elsewhere(world: &World) {
     write(
@@ -186,7 +186,7 @@ fn elsewhere(world: &World) {
 }
 
 #[test]
-fn when_this_folder_names_nothing_the_accounts_other_folders_are_read_and_it_says_so() {
+fn when_this_folder_names_nothing_it_says_so_and_reads_no_other_unless_asked() {
     let (world, app) = fixture();
     let slug = talks::slug(&app);
     for id in [MAKER, LATER] {
@@ -199,7 +199,13 @@ fn when_this_folder_names_nothing_the_accounts_other_folders_are_read_and_it_say
     }
     elsewhere(&world);
     let out = stdout_of(&run_envai(&world, &app, &["recall", "--commit", SHORT]));
-    assert_eq!(out.lines().next(), Some(WIDENED), "{out}");
+    assert!(out.contains("no entry names it"), "{out}");
+    assert!(out.contains(ONLY_HERE), "{out}");
+    assert!(!out.contains("c0de0009"), "{out}");
+
+    let asked = ["recall", "--commit", SHORT, "--everywhere"];
+    let out = stdout_of(&run_envai(&world, &app, &asked));
+    assert!(!out.contains(ONLY_HERE), "{out}");
     assert!(out.contains("made at c0de0009#1"), "{out}");
     assert!(
         !out.contains("work account"),
@@ -208,26 +214,29 @@ fn when_this_folder_names_nothing_the_accounts_other_folders_are_read_and_it_say
 
     let none = stdout_of(&run_envai(&world, &app, &["recall", "--commit", "abcdef0"]));
     assert!(
-        none.contains(WIDENED) && none.contains("no entry names it"),
+        none.contains(ONLY_HERE) && none.contains("no entry names it"),
         "{none}"
     );
 }
 
 #[test]
-fn a_folder_that_names_the_commit_is_not_widened() {
+fn a_folder_that_holds_the_maker_says_nothing_of_others() {
     let (world, app) = fixture();
     elsewhere(&world);
     let out = stdout_of(&run_envai(&world, &app, &["recall", "--commit", SHORT]));
-    assert!(!out.contains(WIDENED) && !out.contains("c0de0009"), "{out}");
+    assert!(
+        !out.contains(ONLY_HERE) && !out.contains("c0de0009"),
+        "{out}"
+    );
 }
 
 #[test]
-fn everywhere_given_there_is_no_second_pass() {
+fn everywhere_given_nothing_is_said_of_other_folders() {
     let (world, app) = fixture();
     let out = stdout_of(&run_envai(
         &world,
         &app,
         &["recall", "--commit", "abcdef0", "--everywhere"],
     ));
-    assert!(!out.contains(WIDENED), "{out}");
+    assert!(!out.contains(ONLY_HERE), "{out}");
 }

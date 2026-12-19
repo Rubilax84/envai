@@ -1,6 +1,8 @@
 //! What is particular to Claude Code: where it keeps a profile and how it
 //! remembers who signed in. Another assistant would be another such module.
 
+mod plugins;
+
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,6 +17,7 @@ use super::identity::{Identity, Login, Logins};
 use super::os::Os;
 use super::programs::{self, Getting};
 use super::scan::cli::{Call, JudgeHome};
+use super::scan::exposure;
 use super::scan::judge::{Question, Reply};
 use super::scan::{Named, Place, beyond, given, in_folders, managed, under};
 use super::servers;
@@ -295,6 +298,13 @@ impl Instructions for Claude {
         places.extend(beyond(cwd, home, &["CLAUDE.md", "CLAUDE.local.md"]));
         places.extend(managed());
         places
+    }
+
+    /// The files above, and those of the plugins that are on.
+    fn server_files(&self, profile: &Path, home: &Path, cwd: &Path) -> Vec<PathBuf> {
+        let mut files = exposure::among(self.instructions(profile, home, cwd));
+        files.extend(plugins::server_files(profile, cwd));
+        files
     }
 
     /// `--add-dir` folders are worked in as projects; `--settings` files

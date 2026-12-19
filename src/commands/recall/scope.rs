@@ -11,6 +11,18 @@ use crate::core::recall::session;
 use crate::core::recall::{self, CallerWhy, TranscriptRef};
 use crate::core::registry::Registry;
 
+/// What a lookup that found nothing adds when it kept to this folder. It is
+/// said whether or not another folder holds the session, so it tells nothing
+/// of one.
+pub(super) fn only_here(everywhere: bool) -> &'static str {
+    match everywhere {
+        true => "",
+        false => {
+            "; only this folder's sessions were read, --everywhere reads this account's other folders too"
+        }
+    }
+}
+
 /// The Claude profiles, Codex homes and Antigravity home this call may
 /// read, and the profile it speaks for.
 pub(super) struct Homes {

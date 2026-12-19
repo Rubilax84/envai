@@ -106,7 +106,7 @@ fn tools() -> Value {
                 "type": "object",
                 "properties": {
                     "text": { "type": "string", "description": "What you say, in English: concrete and constructive, no filler" },
-                    "stance": { "type": "string", "enum": ["agree", "object", "open"], "description": "agree: you would settle on what the room has come to; object: you hold something against it; open: still exploring" }
+                    "stance": { "type": "string", "enum": ["agree", "amend", "object", "open"], "description": "agree: you would settle on what the room has come to as it is, and add nothing to it; amend: you would settle on it with the change you say now, which the others then weigh; object: you hold something against it; open: still exploring" }
                 },
                 "required": ["text", "stance"]
             }
