@@ -34,7 +34,7 @@ envai is one layer over agents of different makers, on a Mac or Linux:
 ## Start
 
 ```
-curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh | sh
 ```
 
 or, on a Mac with Homebrew, `brew install rubilax84/tap/envai`. Then:
@@ -205,7 +205,7 @@ checked). It needs no sudo. Run it again to update. To choose the folder or
 the version:
 
 ```
-curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
+curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh |
   ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.34.0 sh
 ```
 
@@ -217,9 +217,9 @@ stops a copy downloaded in a browser. On an Intel Mac (macOS 15) the install
 script, `envai list`, `envai current` and `envai upgrade` have been tried;
 starting an agent through envai there has not.
 
-envai's home is [github.com/Rubilax84/envai](https://github.com/Rubilax84/envai);
-its releases, the downloads of the install script and CI stay on
-[GitLab](https://gitlab.com/dryaglin.andrei/envai).
+envai's home is [github.com/Rubilax84/envai](https://github.com/Rubilax84/envai).
+The programs the script downloads are built and released on
+[GitLab](https://gitlab.com/dryaglin.andrei/envai/-/releases).
 
 ## What it is not
 

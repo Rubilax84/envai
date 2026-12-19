@@ -546,6 +546,10 @@ fn the_readme_and_the_script_give_one_address() {
         readme.contains(line.trim_start_matches(['#', ' '])),
         "{line}"
     );
+    // The public home's own copy, not the one of where it is built.
+    let home = env!("CARGO_PKG_REPOSITORY").trim_start_matches("https://github.com/");
+    let address = format!("https://raw.githubusercontent.com/{home}/main/install.sh");
+    assert!(line.contains(&address), "{line}");
 }
 
 /// One public home: the formula's homepage, the one written and the one

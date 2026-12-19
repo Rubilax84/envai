@@ -2,7 +2,7 @@
 # Installs envai, a ready program for Apple silicon and Intel Macs, and for
 # Linux on x86-64 and ARM64 (one static program for any distribution).
 #
-#   curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh | sh
 #
 # ENVAI_INSTALL_DIR  where to put it, ~/.local/bin by default
 # ENVAI_VERSION      a version such as 0.1.0, the newest by default

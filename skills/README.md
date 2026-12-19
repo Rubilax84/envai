@@ -49,7 +49,7 @@ Without a clone:
 
 ```sh
 mkdir -p "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/envai"
-curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/skills/envai/SKILL.md \
+curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/skills/envai/SKILL.md \
   -o "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/envai/SKILL.md"
 ```
 
