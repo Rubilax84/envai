@@ -60,7 +60,6 @@ use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand};
 
 use crate::core::agent::AgentKind;
 use crate::core::asking;
-use crate::core::os::THIS_COMPUTER;
 use crate::core::shell::{CANNOT_TELL, Shell};
 use app::App;
 pub use recall_args::RecallArgs;
@@ -69,9 +68,7 @@ pub use recall_args::RecallArgs;
 #[command(
     name = "envai",
     version,
-    about = format!(
-        "Which Claude, Codex or Antigravity works in which folder: every login on {THIS_COMPUTER}, kept apart"
-    ),
+    about,
     after_help = "Run it without a command for the dashboard."
 )]
 pub struct Cli {

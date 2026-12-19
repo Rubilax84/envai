@@ -40,7 +40,7 @@ fails even when runner timing varies.
 - For each changed command, check its CLI help, README, docs/ and skills/ for outdated behavior, examples and defaults.
 
 Where the agents envai keeps changed, the one-line description changes in
-`Cargo.toml`, `scripts/formula.sh` and the GitLab and GitHub project
+`Cargo.toml` (`envai --help` shows it too), `scripts/formula.sh` and the GitLab and GitHub project
 descriptions too.
 
 Commit as `chore: X.Y.Z` and push `main`.
