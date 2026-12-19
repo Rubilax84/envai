@@ -120,7 +120,7 @@ Run it again to update. To choose the folder or the version:
 
 ```
 curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/raw/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.32.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.33.0 sh
 ```
 
 With Homebrew on a Mac, `brew upgrade envai` then updates it:
@@ -204,7 +204,7 @@ envai room open cache --topic "How should the cache be invalidated?"
 envai room start cache
 ```
 
-Antigravity needs the room's server added once; `start` says how. See
+The first room with Antigravity adds the room's server to its MCP servers. See
 [Rooms](docs/room.md).
 
 ## Not only Claude

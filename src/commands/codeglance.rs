@@ -3,18 +3,15 @@
 //! takes both out. Installing it is cargo's, at the terminal.
 
 use std::cell::OnceCell;
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
 use super::codeglance_approval as approval;
 use super::config;
-use super::outside;
-use super::run;
+use super::servers;
 use super::skills;
 use crate::core::agent::AgentKind;
 use crate::core::codeglance::hooks::{self, CLAUDE, HookFile, SETTINGS};
@@ -22,13 +19,11 @@ use crate::core::codeglance::instructions::{self, Done, State};
 use crate::core::codeglance::{self, NAME, codex_trust};
 use crate::core::config::Key;
 use crate::core::fsutil::{read_or_empty, refuse_dangling, rewrite, tilde};
-use crate::core::launch;
 use crate::core::named;
-use crate::core::profile::{Kind, Profile};
+use crate::core::profile::Profile;
 
 /// Codex runs a hook only once the person trusted it.
 const CODEX_TRUST: &str = ". Codex runs its hook once you trust it: /hooks in Codex";
-const NO_CLAUDE: &str = "this profile has no Claude of its own yet: start it once, then try again";
 
 /// `envai codeglance [on|off] [profile]`.
 pub fn run(app: &App, state: Option<&str>, name: Option<&str>) -> Result<()> {
@@ -149,7 +144,7 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
         let allowed = allow_server(app, profile, false)?;
         let asking = approval::switch(app, profile, None, false);
         if is_on(profile, app.home()) {
-            ask(app, profile, &agent.remove_server(NAME))?;
+            servers::take_out(app, profile, NAME)?;
         }
         set_hook(profile, None)?;
         let left = match still_read_with_codeglance(app, &profiles.list, profile, instructions_of) {
@@ -172,13 +167,9 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
     let serve = codeglance::serve(&program);
     match agent.server_command(&profile.home, app.home(), NAME) {
         Some(command) if command == serve[0] => {}
-        // One that starts another program, as one moved from cargo to
-        // Homebrew, is taken out first: the agent adds no name twice.
-        Some(_) => {
-            ask(app, profile, &agent.remove_server(NAME))?;
-            ask(app, profile, &agent.add_server(NAME, &serve))?;
-        }
-        None => ask(app, profile, &agent.add_server(NAME, &serve))?,
+        // None, or one that starts another program, as one moved from cargo
+        // to Homebrew.
+        _ => servers::put(app, profile, NAME, &serve)?,
     }
     set_hook(profile, Some(&program))?;
     let allowed =
@@ -238,50 +229,6 @@ fn renew_skills(app: &App) -> String {
         }
         Err(error) => format!(". codeglance's skill was not renewed: {error:#}"),
     }
-}
-
-/// The agent of the profile told `args`, its answer kept off the screen.
-fn ask(app: &App, profile: &Profile, args: &[String]) -> Result<()> {
-    let mut command = agent_command(app, profile, args)?;
-    let said = command
-        .stdin(Stdio::null())
-        .output()
-        .with_context(|| format!("cannot start {}", profile.agent.agent().command()))?;
-    if !said.status.success() {
-        let why = String::from_utf8_lossy(&said.stderr);
-        bail!("{} said: {}", profile.agent.agent().title(), why.trim())
-    }
-    Ok(())
-}
-
-/// The profile's own agent, the way envai starts it, with `args`. Asked
-/// from the home folder, as a login is: no folder's settings are read.
-fn agent_command(app: &App, profile: &Profile, args: &[String]) -> Result<Command> {
-    if profile.starts_own_command() {
-        outside::ready(profile.agent, app.home())?;
-    }
-    if let Some(outside) = profile.agent.outside() {
-        let mut command = outside.at_work(&profile.home, app.home(), app.home());
-        command.args(args);
-        return Ok(command);
-    }
-    if profile.kind == Kind::Usual {
-        let mut claude = run::usual(app.home());
-        claude.args(args);
-        return Ok(claude);
-    }
-    let nest = app.nest_in(profile, app.home()).context(NO_CLAUDE)?;
-    let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-    let record = app.record(&nest)?;
-    let ready = launch::prepare(
-        &nest,
-        &record,
-        &app.paths,
-        nest.root(),
-        &args,
-        std::env::vars_os(),
-    )?;
-    Ok(ready.command)
 }
 
 /// codeglance's hook in the hook file of the profile's agent, run as

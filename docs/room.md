@@ -37,15 +37,13 @@ envai room show plan                            # what was said
 envai room show plan --follow                   # and what is said next
 ```
 
-### Antigravity needs the room's server once
+### Antigravity lists the room's server for every folder
 
 Claude and Codex are given the room's server for the one run. Antigravity
-reads its MCP servers from one file for every folder, so the server is added
-to it once, by you. `start` refuses with the exact command until it is there:
-
-```sh
-agy mcp add envai-room -- "$(command -v envai)" room serve
-```
+reads its MCP servers from one file for every folder, so `start` adds the
+server there with `agy mcp add`, and says so. It stays there for the next
+room. Where envai has moved since, as from cargo to Homebrew, `start` puts
+the entry right by itself. To take it out: `agy mcp remove envai-room`.
 
 ## How a room goes
 
@@ -125,8 +123,12 @@ program may be reached under it:
   say of one of that name. So each run names the server anew, at random, and
   no file can have set anything for it.
 - Antigravity's server is the one in its file for every folder. `start`
-  checks that it is this envai, by whatever link it is named, and refuses
-  otherwise.
+  checks that it is this envai, by whatever link it is named. An entry whose
+  program is gone, or is another file named `envai`, is replaced and never
+  run; any other program under the name is left as it is, and the room does
+  not start. The entry is put right before the scan, which would otherwise
+  stop Antigravity for a server that is gone, and is read again after it was
+  written.
 
 Whoever can already change those files as you can change much more; that
 is not what this guards against (see [How it works](how-it-works.md#what-it-is-not)).

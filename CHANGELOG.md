@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.33.0
+
+### Changes
+
+- `envai room start` adds the room's server to Antigravity by itself, and
+  puts it right where envai has moved since, as from cargo to Homebrew.
+  Another program under the server's name is still refused.
+
 ## 0.32.0
 
 ### Features

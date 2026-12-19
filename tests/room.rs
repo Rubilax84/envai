@@ -5,6 +5,7 @@
 mod support;
 
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::process::{Child, ChildStdin, ChildStdout, Stdio};
 
 use serde_json::{Value, json};
@@ -229,22 +230,108 @@ fn a_member_cannot_be_joined_twice_at_once() {
     assert!(joined.is_some());
 }
 
-#[test]
-fn start_asks_for_antigravitys_server_before_starting_anyone() {
+/// An `agy` that adds and removes a server in its file, as the real one does.
+const ADDING_AGY: &str = r#"#!/bin/sh
+echo "agy||$*" >> "$HOME/calls"
+file="$HOME/.gemini/config/mcp_config.json"
+case "$*" in
+  "mcp add "*) mkdir -p "$(dirname "$file")"
+    [ -f "$file" ] && grep -q "\"$3\"" "$file" && { echo "already there" >&2; exit 1; }
+    printf '{"mcpServers":{"%s":{"command":"%s","args":["%s","%s"]}}}' "$3" "$5" "$6" "$7" > "$file" ;;
+  "mcp remove "*) echo '{"mcpServers":{}}' > "$file" ;;
+esac
+"#;
+
+/// A room of Antigravity and Codex, `agy` being `script`.
+fn room_with_agy(script: &str) -> Cli {
     let cli = Cli::new();
+    let agy = cli.world.write("usual/agy", script);
+    std::fs::set_permissions(agy, std::fs::Permissions::from_mode(0o755)).unwrap();
     ok(
         &cli,
         &[
             "room", "open", "r", "--topic", "t", "--member", "K=codex", "--member", "A=agy",
         ],
     );
-    let refused = fails(&cli, &["room", "start", "r"]);
-    assert!(refused.contains("agy mcp add envai-room --"), "{refused}");
-    assert!(refused.contains("room serve"), "{refused}");
+    cli
+}
+
+/// What Antigravity lists the room's server as.
+fn listed_now(cli: &Cli) -> Value {
+    let config = cli.file(".gemini/config/mcp_config.json");
+    serde_json::from_str::<Value>(&config).unwrap()["mcpServers"]["envai-room"].clone()
+}
+
+/// What `room start` printed, in a room where no agent speaks.
+fn start(cli: &Cli) -> String {
+    let said = fails(cli, &["room", "start", "r"]);
+    assert!(said.contains("ended without speaking"), "{said}");
+    said
+}
+
+#[test]
+fn start_gives_antigravity_the_rooms_server_once() {
+    let cli = room_with_agy(ADDING_AGY);
+    let said = start(&cli);
     assert!(
-        cli.calls(&cli.world.home).is_empty(),
-        "an agent was started"
+        said.contains("Antigravity now lists the room's server, envai-room"),
+        "{said}"
     );
+    let server = listed_now(&cli);
+    assert_eq!(server["args"], json!(["room", "serve"]));
+    let command = std::path::Path::new(server["command"].as_str().unwrap());
+    assert_eq!(
+        command.canonicalize().unwrap(),
+        std::path::Path::new(env!("CARGO_BIN_EXE_envai"))
+            .canonicalize()
+            .unwrap()
+    );
+
+    let again = start(&cli);
+    assert!(!again.contains("now lists"), "{again}");
+    let calls = cli.calls(&cli.world.home).join("\n");
+    assert_eq!(calls.matches("mcp add").count(), 1, "{calls}");
+    assert_eq!(calls.matches("mcp remove").count(), 0, "{calls}");
+}
+
+#[test]
+fn start_replaces_an_envai_that_is_gone_or_another_copy() {
+    let cli = room_with_agy(ADDING_AGY);
+    let gone = cli.world.home.join(".cargo/bin/gone");
+    let copy = cli.world.write(
+        ".cargo/bin/envai",
+        "#!/bin/sh\necho copy >> \"$HOME/calls\"\n",
+    );
+    std::fs::set_permissions(&copy, std::fs::Permissions::from_mode(0o755)).unwrap();
+    for old in [gone, copy] {
+        let old = old.to_str().unwrap();
+        listed(&cli, old);
+        let said = start(&cli);
+        assert!(
+            said.contains(&format!("listed the room's server as {old}; it is now ")),
+            "{said}"
+        );
+        assert_ne!(listed_now(&cli)["command"], old);
+    }
+    let calls = cli.calls(&cli.world.home);
+    assert!(!calls.contains(&"copy".to_owned()), "the old one was run");
+}
+
+#[test]
+fn start_says_how_to_add_the_server_where_antigravity_will_not() {
+    // One that refuses, and one that says yes and adds nothing.
+    for script in [
+        "#!/bin/sh\necho \"agy||$*\" >> \"$HOME/calls\"\necho \"not now\" >&2\nexit 3\n",
+        "#!/bin/sh\necho \"agy||$*\" >> \"$HOME/calls\"\n",
+    ] {
+        let cli = room_with_agy(script);
+        let refused = fails(&cli, &["room", "start", "r"]);
+        assert!(refused.contains("agy mcp add envai-room -- /"), "{refused}");
+        assert!(refused.contains(" room serve"), "{refused}");
+        assert_eq!(refused.contains("not now"), script.contains("not now"));
+        let calls = cli.calls(&cli.world.home);
+        assert_eq!(calls.len(), 1, "an agent was started: {calls:?}");
+    }
 }
 
 #[test]
@@ -305,7 +392,7 @@ fn start_refuses_a_server_of_the_rooms_name_that_is_not_envai() {
     listed(&cli, "/bin/sh");
     let refused = fails(&cli, &["room", "start", "r"]);
     assert!(
-        refused.contains("lists envai-room as /bin/sh, which is not this envai"),
+        refused.contains("lists envai-room as /bin/sh, which is not envai"),
         "{refused}"
     );
     assert!(refused.contains("agy mcp remove envai-room"), "{refused}");

@@ -14,12 +14,12 @@ use anyhow::{Context, Result, bail};
 
 use super::app::App;
 use super::room::{Shown, awaited};
+use super::room_server;
 use super::scan;
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::{PRIVATE_FILE, private_dir, tilde};
 use crate::core::room::entry::Member;
 use crate::core::room::guests::{self, Server};
-use crate::core::room::mcp::SERVER;
 use crate::core::room::store::{Room, Rooms};
 
 const LOOK_EVERY: Duration = Duration::from_millis(500);
@@ -37,7 +37,11 @@ pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
     }
     let server = Server::for_one_run(server_command(&envai, rooms.dir()));
     for member in &room.setup.members {
-        ready(app, member, &envai)?;
+        room_server::check(app, member.agent, &envai)?;
+    }
+    // Before the scan below, which stops an agent whose server is gone.
+    for member in &room.setup.members {
+        room_server::connect(app, member.agent, &envai)?;
     }
     // Every check is made before any agent starts.
     let mut commands = Vec::new();
@@ -78,36 +82,6 @@ fn server_command(envai: &Path, rooms: &Path) -> Vec<String> {
     ]
 }
 
-/// An agent that cannot be given the server for one run must list it already.
-fn ready(app: &App, member: &Member, envai: &Path) -> Result<()> {
-    if guests::of(member.agent).brings_server() {
-        return Ok(());
-    }
-    let agent = member.agent.agent();
-    let profile = agent.usual_profile(app.home());
-    // Its room tools are allowed by the server's name, so the server of that
-    // name must be envai itself, not any program listed under it.
-    match agent.server_command(&profile, app.home(), SERVER) {
-        Some(command) if is_envai(Path::new(&command), envai) => return Ok(()),
-        Some(command) => bail!(
-            "{title} lists {SERVER} as {command}, which is not this envai, so its room tools \
-             would reach that program. Take it out with {agent} mcp remove {SERVER}, then add \
-             it again:\n  {agent} mcp add {SERVER} -- {envai} room serve",
-            title = agent.title(),
-            agent = agent.command(),
-            envai = envai.display(),
-        ),
-        None => {}
-    }
-    bail!(
-        "{title} reads its MCP servers from one file for every folder, so the room's server \
-         is added to it once, by you:\n  {command} mcp add {SERVER} -- {envai} room serve",
-        title = agent.title(),
-        command = agent.command(),
-        envai = envai.display(),
-    )
-}
-
 /// The agent as `claude`, `codex` or `agy` typed in this folder starts it:
 /// through envai where the folder has a profile for it, else its own
 /// program, once envai's scan finds no danger in what it would read.
@@ -125,14 +99,6 @@ fn agent_command(app: &App, envai: &Path, agent: AgentKind, args: &[String]) -> 
     let mut command = Command::new(program);
     command.args(args);
     Ok(command)
-}
-
-/// Whether `command` is this very program, by whatever link it is named.
-fn is_envai(command: &Path, envai: &Path) -> bool {
-    match (command.canonicalize(), envai.canonicalize()) {
-        (Ok(command), Ok(envai)) => command == envai,
-        _ => false,
-    }
 }
 
 fn started(mut command: Command, agent: AgentKind, cwd: &Path, log: &Path) -> Result<Child> {
@@ -247,23 +213,6 @@ impl Drop for Party {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_this_envai_counts_as_envai() {
-        let dir = tempfile::tempdir().unwrap();
-        let envai = dir.path().join("envai");
-        std::fs::write(&envai, "").unwrap();
-        let link = dir.path().join("link");
-        std::os::unix::fs::symlink(&envai, &link).unwrap();
-        assert!(is_envai(&envai, &envai));
-        assert!(is_envai(&link, &envai));
-        assert!(!is_envai(Path::new("/bin/sh"), &envai));
-        assert!(
-            !is_envai(Path::new("envai"), &envai),
-            "a bare name is looked up nowhere"
-        );
-        assert!(!is_envai(&dir.path().join("gone"), &envai));
-    }
 
     #[test]
     fn a_dropped_party_leaves_no_agent_running() {

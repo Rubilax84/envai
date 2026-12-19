@@ -33,7 +33,7 @@ impl Server {
 pub trait RoomGuest: Sync {
     /// Whether the agent can be given the room's server for one run. One that
     /// cannot (Antigravity reads its servers from one file for every folder)
-    /// needs it added once, with `agy mcp add`.
+    /// has it added to that file, with `agy mcp add`.
     fn brings_server(&self) -> bool;
     /// What follows the agent's command: `prompt` as its one turn, and
     /// `server` where it brings it.

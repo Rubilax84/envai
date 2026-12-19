@@ -20,8 +20,8 @@ use crate::ui::watch as said;
 mod setup;
 
 pub use setup::{check, on_by_default, refresh, repoint, would_turn_on};
-use setup::{service, started, watched};
-pub(super) use setup::{turn_on, uninstall};
+use setup::{service, watched};
+pub(super) use setup::{started, turn_on, uninstall};
 
 /// The longest a run judges for.
 const JUDGING: Duration = Duration::from_secs(600);

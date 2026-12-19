@@ -41,7 +41,7 @@ pub fn check(app: &App) {
 }
 
 /// What the unit starts for this envai: the stable path that leads to it.
-pub(super) fn started(app: &App) -> Result<Started> {
+pub(in crate::commands) fn started(app: &App) -> Result<Started> {
     let program = std::env::current_exe().and_then(|program| program.canonicalize());
     let program = program.context("cannot tell where this envai is")?;
     Ok(started_as(app, &program))

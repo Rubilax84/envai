@@ -52,10 +52,12 @@ Green tests are not enough: they run envai as the tests set it up, not
 against the agents, the profiles and the terminal of a real Mac.
 
 ```bash
-cargo install --path . --locked
+cargo build --release --locked
 ```
 
-Then, with that binary:
+Not `cargo install`: it leaves a second envai on the Mac, before Homebrew's
+in the PATH, which no upgrade of the first one brings along. Then, with
+`target/release/envai`:
 
 - `envai list` and the dashboard (`envai`) show every profile as it is.
 - `envai doctor <profile>` on a profile of each agent: no finding that the
@@ -63,6 +65,9 @@ Then, with that binary:
 - `envai codeglance` lists who has it, when codeglance is installed.
 - Every feature the release brings, used by hand: the key, the command or
   the screen, on a real profile.
+- A room with Antigravity leaves this build in its MCP servers, and the scan
+  stops Antigravity for a program it cannot read: afterwards
+  `agy mcp remove envai-room`, and the next room adds the installed one.
 - A release that changes what envai does on Linux is also used there: the
   static build (`target-linux/dist`, made the way `build` makes it) run as
   a plain user in a fresh Ubuntu container.
