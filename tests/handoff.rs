@@ -110,7 +110,7 @@ fn fake_codeglance(bin: &Path) {
     );
     let file = bin.join("codeglance");
     fs::create_dir_all(bin).unwrap();
-    fs::write(&file, script).unwrap();
+    write_script(&file, &script);
     fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
@@ -325,7 +325,7 @@ fn a_named_session_is_handed_on_and_a_wrong_name_fails() {
 fn board_of_folder(f: &Fixture) {
     let script =
         "#!/bin/sh\n[ \"$1\" = board ] || exit 1\necho \"At the board now: asked in $(pwd -P)\"\n";
-    fs::write(f.world.home.join("bin/codeglance"), script).unwrap();
+    write_script(&f.world.home.join("bin/codeglance"), script);
 }
 
 /// Another checkout beside the fixture's, with a file of its own not yet added.
@@ -689,11 +689,10 @@ fn the_repositorys_filters_diff_and_pager_programs_do_not_run() {
     let marks = f.world.home.join("marks");
     fs::create_dir_all(&marks).unwrap();
     let program = f.world.home.join("program");
-    fs::write(
+    write_script(
         &program,
-        format!("#!/bin/sh\ntouch {}/\"$1\"\ncat\n", marks.display()),
-    )
-    .unwrap();
+        &format!("#!/bin/sh\ntouch {}/\"$1\"\ncat\n", marks.display()),
+    );
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
     let run_as = |kind: &str| format!("{} {kind}", program.display());
     for (key, kind) in [
@@ -737,7 +736,7 @@ fn claims(f: &Fixture, rows: &str) {
         "#!/bin/sh\n[ \"$1\" = board ] || exit 1\ncat <<'END'\nYou are envai on this board.\nClaimed:\n{rows}\nEND\n"
     );
     let file = f.world.home.join("bin/codeglance");
-    fs::write(&file, script).unwrap();
+    write_script(&file, &script);
 }
 
 #[test]

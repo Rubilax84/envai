@@ -373,7 +373,7 @@ fn a_path_the_shell_would_misread_is_quoted_and_still_known() {
     let ran = world.home.join("ran");
     let program = dir.join("codeglance");
     let script = format!("#!/bin/sh\necho \"$*\" > '{}'\n", ran.display());
-    fs::write(&program, script).unwrap();
+    write_script(&program, &script);
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
     let program = program.to_string_lossy().into_owned();
     let with = hooks::CLAUDE.with("{}", &program).unwrap();
@@ -843,7 +843,7 @@ fn the_guard_is_silent_without_the_program_and_transparent_with_it() {
     let gone = shell(&command, "{}");
     assert_eq!(gone.status.code(), Some(0), "missing: no failure");
     assert!(gone.stdout.is_empty() && gone.stderr.is_empty(), "silent");
-    fs::write(&program, "#!/bin/sh\necho \"got:$(cat) $*\"\nexit 2\n").unwrap();
+    write_script(&program, "#!/bin/sh\necho \"got:$(cat) $*\"\nexit 2\n");
     // A file there but not executable is left to the shell: macOS's sh
     // passes over it, dash (Linux) finds it and exec answers 126. A package
     // manager never leaves one so, it swaps a whole program for another.

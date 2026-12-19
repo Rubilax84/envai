@@ -5,10 +5,10 @@ pub mod cli;
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::fs;
-use std::io::{Cursor, Read};
+use std::io::{Cursor, Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use std::sync::OnceLock;
 
 use anyhow::{Result, bail};
@@ -85,6 +85,23 @@ impl Drop for World {
     fn drop(&mut self) {
         let _ = fs::remove_dir(passing(&Nest::at(&self.root())));
     }
+}
+
+/// Writes a script that a test starts right after. Another program writes
+/// it: a file this one held open for writing would be held by every child
+/// that the tests beside it fork meanwhile, and Linux starts no program
+/// that is still open for writing.
+pub fn write_script(file: &Path, text: &str) {
+    let mut writer = Command::new("/bin/sh")
+        .args(["-c", "cat > \"$1\"", "sh"])
+        .arg(file)
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut script = writer.stdin.take().unwrap();
+    script.write_all(text.as_bytes()).unwrap();
+    drop(script);
+    assert!(writer.wait().unwrap().success(), "{}", file.display());
 }
 
 impl World {
@@ -181,7 +198,10 @@ impl World {
     pub fn write(&self, path: &str, text: &str) -> PathBuf {
         let file = self.home.join(path);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(&file, text).unwrap();
+        match text.starts_with("#!") {
+            true => write_script(&file, text),
+            false => fs::write(&file, text).unwrap(),
+        }
         file
     }
 

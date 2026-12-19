@@ -1,12 +1,15 @@
 //! Asking git whether a folder commits envai's files: only inside a
 //! repository, and a git that cannot answer is never taken for a "no".
 
+mod support;
+
 use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use envai::core::git::{commit_of, now, tracks};
+use support::write_script;
 
 /// A `git` that leaves a mark when it runs, says `said` and ends with `code`.
 fn fake_git(bin: &Path, said: &str, code: i32) {
@@ -17,7 +20,7 @@ fn fake_git(bin: &Path, said: &str, code: i32) {
         mark.display()
     );
     let file = bin.join("git");
-    fs::write(&file, script).unwrap();
+    write_script(&file, &script);
     fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
@@ -69,7 +72,7 @@ fn scripted_git(dir: &Path, body: &str) -> (std::path::PathBuf, Vec<(OsString, O
     let bin = dir.join("bin");
     fs::create_dir_all(&bin).unwrap();
     let file = bin.join("git");
-    fs::write(&file, format!("#!/bin/sh\n{body}\n")).unwrap();
+    write_script(&file, &format!("#!/bin/sh\n{body}\n"));
     fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
     let folder = dir.join("work/app");
     fs::create_dir_all(folder.join(".git")).unwrap();
