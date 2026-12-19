@@ -11,7 +11,7 @@ use envai::core::agent::Outside;
 use envai::core::antigravity::Antigravity;
 use envai::core::codex::Codex;
 use envai::core::outside_live::{
-    Opened, Processes, Running, Watched, lasted, live, opened, running,
+    Opened, Processes, Running, Watched, lasted, live, opened, running, servers,
 };
 use envai::core::sessions::Session;
 
@@ -50,6 +50,7 @@ fn ps_names_the_codexes_somebody_works_in() {
         ],
         "the daemon, servers, sign-ins and other programs are nobody at work"
     );
+    assert_eq!(servers(said, &Codex.watched()), [104]);
 }
 
 #[test]
@@ -85,6 +86,7 @@ struct Fake {
     opened: BTreeMap<u32, Opened>,
     listed: Cell<Option<Watched>>,
     asked: Cell<bool>,
+    servers: Vec<u32>,
 }
 
 impl Fake {
@@ -114,6 +116,7 @@ impl Fake {
             opened,
             listed: Cell::new(None),
             asked: Cell::new(false),
+            servers: Vec::new(),
         }
     }
 }
@@ -124,9 +127,15 @@ impl Processes for Fake {
         self.running.clone()
     }
 
-    fn opened(&self, _: &[u32]) -> BTreeMap<u32, Opened> {
+    fn servers(&self, _: &Watched) -> Vec<u32> {
+        self.servers.clone()
+    }
+
+    fn opened(&self, numbers: &[u32]) -> BTreeMap<u32, Opened> {
         self.asked.set(true);
-        self.opened.clone()
+        let mut opened = self.opened.clone();
+        opened.retain(|number, _| numbers.contains(number));
+        opened
     }
 }
 
@@ -347,6 +356,7 @@ fn ps_names_the_antigravity_sessions_and_not_its_servers_or_quick_answers() {
         "its servers, daemon and commands that only answer are nobody at work"
     );
     assert_eq!(running(said, &Codex.watched()), [told(209, 9)]);
+    assert!(servers(said, &Antigravity.watched()).is_empty());
 }
 
 #[test]
@@ -412,4 +422,136 @@ fn codex_only_identifies_a_single_thread_in_its_own_profile() {
         .map(|s| s.id.as_str())
         .collect();
     assert_eq!(ids, ["12345678-1234-1234-1234-123456789abc", "", "red"]);
+}
+
+const RED: &str = "11111111-1111-1111-1111-111111111111";
+const BLUE: &str = "22222222-2222-2222-2222-222222222222";
+const SERVER: u32 = 99;
+
+/// A Codex home whose server holds `threads`: the folder each began in and
+/// what began it, or no rollout yet.
+struct Served {
+    dir: tempfile::TempDir,
+    files: Vec<String>,
+}
+
+impl Served {
+    fn new(threads: &[(&str, Option<(&str, &str)>)]) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().canonicalize().unwrap();
+        let day = home.join("sessions/2026/01/02");
+        std::fs::create_dir_all(&day).unwrap();
+        let mut files = Vec::new();
+        for (id, begun) in threads {
+            files.push(format!("{}/thread-writer-locks/{id}.lock", home.display()));
+            if let Some((folder, source)) = begun {
+                let meta = format!(
+                    r#"{{"type":"session_meta","payload":{{"id":"{id}","cwd":"{folder}","source":{source}}}}}"#
+                );
+                std::fs::write(day.join(format!("rollout-t-{id}.jsonl")), meta + "\n{}").unwrap();
+            }
+        }
+        Self { dir, files }
+    }
+
+    /// The folder and the conversation told of each window, oldest first.
+    /// A window holds its own lock where one is named.
+    fn told(&self, windows: &[(&str, &[&str])]) -> Vec<(String, String)> {
+        let home = self.dir.path().canonicalize().unwrap();
+        let held = |locks: &[&str]| {
+            let locks = locks
+                .iter()
+                .map(|id| format!("thread-writer-locks/{id}.lock"));
+            let all = locks.chain(["state_5.sqlite".into()]);
+            all.map(|name| home.join(name)).collect()
+        };
+        let mut fake = Fake::new(&[], &[]);
+        for (at, (folder, locks)) in windows.iter().enumerate() {
+            let number = u32::try_from(at).unwrap();
+            let lasted = 100 - u64::from(number);
+            fake.running.push(Running { number, lasted });
+            let folder = Some(PathBuf::from(folder));
+            let files = held(locks);
+            fake.opened.insert(number, Opened { folder, files });
+        }
+        fake.servers.push(SERVER);
+        let files = self.files.iter().map(PathBuf::from).collect();
+        let folder = Some("/".into());
+        fake.opened.insert(SERVER, Opened { folder, files });
+        let live = live(std::slice::from_ref(&home), &Codex.watched(), &fake, at());
+        let told = live[&home].iter();
+        told.map(|s| (s.folder.display().to_string(), s.id.clone()))
+            .collect()
+    }
+}
+
+fn pairs(told: &[(&str, &str)]) -> Vec<(String, String)> {
+    let owned = told.iter().map(|(a, b)| (a.to_string(), b.to_string()));
+    owned.collect()
+}
+
+#[test]
+fn a_window_is_in_the_one_thread_its_server_holds_in_its_folder() {
+    let served = Served::new(&[
+        (RED, Some(("/w/fern", "\"vscode\""))),
+        (BLUE, Some(("/w/moss", "\"vscode\""))),
+    ]);
+    assert_eq!(
+        served.told(&[("/w/moss", &[]), ("/w/fern", &[]), ("/w/reed", &[])]),
+        pairs(&[("/w/moss", BLUE), ("/w/fern", RED), ("/w/reed", "")])
+    );
+}
+
+#[test]
+fn two_windows_or_two_threads_in_a_folder_are_not_guessed_between() {
+    let one = Served::new(&[(RED, Some(("/w/fern", "\"vscode\"")))]);
+    assert_eq!(
+        one.told(&[("/w/fern", &[]), ("/w/fern", &[])]),
+        pairs(&[("/w/fern", ""), ("/w/fern", "")])
+    );
+    let two = Served::new(&[
+        (RED, Some(("/w/fern", "\"vscode\""))),
+        (BLUE, Some(("/w/fern", "\"vscode\""))),
+    ]);
+    assert_eq!(two.told(&[("/w/fern", &[])]), pairs(&[("/w/fern", "")]));
+}
+
+#[test]
+fn a_thread_with_nothing_said_in_it_may_be_any_window_s() {
+    let served = Served::new(&[(RED, Some(("/w/fern", "\"vscode\""))), (BLUE, None)]);
+    assert_eq!(served.told(&[("/w/fern", &[])]), pairs(&[("/w/fern", "")]));
+}
+
+#[test]
+fn a_subagent_s_thread_is_no_window_s() {
+    let served = Served::new(&[
+        (RED, Some(("/w/fern", "\"vscode\""))),
+        (BLUE, Some(("/w/fern", r#"{"subagent":{}}"#))),
+    ]);
+    assert_eq!(served.told(&[("/w/fern", &[])]), pairs(&[("/w/fern", RED)]));
+}
+
+#[test]
+fn a_window_that_holds_threads_itself_is_not_given_the_server_s() {
+    let served = Served::new(&[(RED, Some(("/w/fern", "\"vscode\"")))]);
+    assert_eq!(
+        served.told(&[
+            ("/w/fern", &["own"]),
+            ("/w/fern", &["a", "b"]),
+            ("/w/fern", &[])
+        ]),
+        pairs(&[("/w/fern", "own"), ("/w/fern", ""), ("/w/fern", RED)])
+    );
+}
+
+#[test]
+fn a_thread_s_folder_is_compared_by_its_real_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let real = dir.path().canonicalize().unwrap().join("real");
+    std::fs::create_dir(&real).unwrap();
+    let link = dir.path().join("link");
+    symlink(&real, &link).unwrap();
+    let served = Served::new(&[(RED, Some((link.to_str().unwrap(), "\"vscode\"")))]);
+    let real = real.to_str().unwrap();
+    assert_eq!(served.told(&[(real, &[])]), pairs(&[(real, RED)]));
 }

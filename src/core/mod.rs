@@ -10,6 +10,7 @@ pub mod bounded;
 pub mod claude;
 pub mod codeglance;
 pub mod codex;
+pub mod codex_threads;
 pub mod config;
 pub mod confine;
 pub mod copies;

@@ -114,6 +114,19 @@ pub(crate) struct MetaPayload {
     pub originator: Option<String>,
 }
 
+impl MetaPayload {
+    pub(crate) fn is_a_subagent(&self) -> bool {
+        let source = self.source.as_ref();
+        source.is_some_and(|s| s == "subagent" || s.get("subagent").is_some())
+    }
+
+    /// Begun by `codex exec`, with nobody talking.
+    pub(crate) fn is_an_exec(&self) -> bool {
+        self.source.as_ref().is_some_and(|s| s == "exec")
+            || self.originator.as_deref() == Some("codex_exec")
+    }
+}
+
 /// The folder the session ran in, from its first line (`session_meta`).
 pub fn session_cwd(path: &Path) -> Option<PathBuf> {
     let mut first = Vec::new();

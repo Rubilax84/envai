@@ -19,8 +19,11 @@ login by its `auth.json` or its Keychain entry without opening either, and
 
 `envai list` and the dashboard show each Codex at work under its profile, with
 its folder and how long it has run. envai asks `ps` and `lsof` which processes
-hold a profile's files open. A single thread identified by a writer lock or
-open rollout lets the dashboard show its title. Otherwise it shows the folder.
+hold a profile's files open. A window that holds one thread open is shown by
+its title. Where Codex's background server holds the threads instead, as from
+Codex 0.179 on, a window is shown by the thread begun in its folder, when it is
+the only window and the only thread there and something was said in each thread
+the server holds. Otherwise the dashboard shows the folder.
 
 The list shows the five-hour share when Codex reports it. The card shows
 each current window and how old the local report is. A dash means the share

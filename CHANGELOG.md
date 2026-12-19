@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- A Codex at work is shown by the title of its conversation where Codex's
+  background server holds it, as from Codex 0.179 on.
+
 ## 0.36.0
 
 ### Changes

@@ -145,6 +145,7 @@ impl Outside for Codex {
         Watched {
             program: self.command(),
             nobody_at_work: &NOBODY_AT_WORK,
+            server: Some("app-server"),
         }
     }
 

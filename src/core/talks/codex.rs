@@ -80,11 +80,7 @@ fn read(home: &Path, path: &Path) -> Option<Head> {
     let file = codex_scope::open_in(home, path)?;
     let mut lines = BufReader::new(file.take(HEAD)).split(b'\n');
     let meta = codex_rollout::metadata(&lines.next()?.ok()?)?;
-    if meta
-        .source
-        .is_some_and(|s| s == "exec" || s == "subagent" || s.get("subagent").is_some())
-        || meta.originator.as_deref() == Some("codex_exec")
-    {
+    if meta.is_an_exec() || meta.is_a_subagent() {
         return Some(Head::Excluded);
     }
     let id = meta.id.filter(|id| is_an_id(id))?;

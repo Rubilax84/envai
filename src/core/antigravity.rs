@@ -146,6 +146,7 @@ impl Outside for Antigravity {
         Watched {
             program: COMMAND,
             nobody_at_work: &NOBODY_AT_WORK,
+            server: None,
         }
     }
 
