@@ -51,8 +51,8 @@ like a secret masked (`--password,[masked]`), the same masking `envai recall`
 uses, wherever they are shown, `envai status --json` included; Claude is
 still started with them as set.
 
-An envai older than `allow-recall` cannot read its list of profiles while the
-setting is on in one; turn it off before going back to such a version.
+An envai before 0.35.0 cannot read its list of profiles while the
+setting is on in one; turn it off before going back to one.
 
 `allow-edit` and `allow-read` are for every session of the profile. A group is
 for the sessions in it:
