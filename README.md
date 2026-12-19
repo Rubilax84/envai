@@ -130,8 +130,9 @@ brew install rubilax84/tap/envai
 ```
 
 The program is not notarized by Apple: installed this way it runs, but macOS
-stops a copy downloaded in a browser. The Intel half is built and not yet
-tried on an Intel Mac.
+stops a copy downloaded in a browser. On an Intel Mac (macOS 15) the install
+script, `envai list`, `envai current` and `envai upgrade` have been tried;
+starting an agent through envai there has not.
 
 To build it yourself from crates.io you need [Rust](https://rustup.rs) 1.89 or newer:
 
