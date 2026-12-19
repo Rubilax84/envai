@@ -7,11 +7,15 @@ use std::path::Path;
 
 pub fn named(path: &Path) -> bool {
     let name = path.to_string_lossy().to_ascii_lowercase();
-    [
-        ".zip", ".tar", ".tgz", ".tar.gz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst",
-    ]
-    .iter()
-    .any(|ext| name.ends_with(ext))
+    let packed = [
+        ".tar", ".tgz", ".tar.gz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst",
+    ];
+    is_zip(&name) || packed.iter().any(|ext| name.ends_with(ext))
+}
+
+/// A ZIP by its name in small letters, also as a skill is handed around.
+pub fn is_zip(name: &str) -> bool {
+    name.ends_with(".zip") || name.ends_with(".skill")
 }
 
 pub struct Unpacked;

@@ -8,9 +8,10 @@ use std::path::Path;
 use super::cli::Cli;
 use super::judge::Model;
 use super::local::Local;
+use super::read;
 use super::settings::{Choice, Settings};
 use crate::core::agent::AgentKind;
-use crate::core::identity::{Login, Logins};
+use crate::core::identity::{Identity, Login, Logins};
 
 /// What there is to ask with.
 pub struct Ground<'a> {
@@ -103,7 +104,24 @@ fn ready(
         profile: (profile != usual).then(|| profile.to_path_buf()),
         home: ground.home.to_path_buf(),
         model: agent.judging().small_model().to_owned(),
+        payer: payer(agent, &identity, profile),
     })
+}
+
+/// Whose allowance `profile` spends, the same for every profile signed in
+/// to one account: one address signs in to a company's account and to a
+/// person's own. Where the account is not known, the profile's own. Made
+/// a digest, so that what keeps it holds no address.
+fn payer(agent: AgentKind, identity: &Identity, profile: &Path) -> String {
+    let mut parts = vec![agent.agent().command().to_owned()];
+    match &identity.email {
+        Some(email) => {
+            parts.push(email.to_lowercase());
+            parts.extend(identity.company.clone());
+        }
+        None => parts.push(profile.to_string_lossy().into_owned()),
+    }
+    read::sha256(parts.join("\0").as_bytes())[..16].to_owned()
 }
 
 #[cfg(test)]

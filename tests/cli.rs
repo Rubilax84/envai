@@ -2323,3 +2323,46 @@ fn github_gives_the_profile_a_login_of_its_own() {
             .contains("has no GitHub login of its own")
     );
 }
+
+/// The whole way: a start of a confined profile makes the copies, one
+/// without the setting takes them away, and neither is kept from starting.
+#[test]
+fn a_confined_start_copies_the_folders_earlier_sessions_where_it_was_told_to() {
+    let cli = Cli::new();
+    let nest = cli.made("client");
+    let here = cli.dir("w");
+    let there = Nest::on_profile(&here, &nest.profile(), &cli.world.paths);
+    let slug = envai::core::talks::slug(&here);
+    let kept = nest.profile().join("projects").join(slug);
+    fs::create_dir_all(&kept).unwrap();
+    let line = serde_json::json!({"type": "user", "cwd": here,
+        "timestamp": "2026-12-03T10:00:00Z",
+        "message": {"role": "user", "content": "why does the invoice round twice"}});
+    fs::write(kept.join("1a2b3c4d.jsonl"), format!("{line}\n")).unwrap();
+    let place = envai::core::recall::earlier::place(&cli.world.paths, &here, &nest.profile());
+    let config = |key: &str, value: &str| {
+        let args = ["config", "--profile", "client", key, value];
+        assert!(cli.run("w", &args).0, "{key} {value}");
+    };
+    let start = || cli.run("w", &["run", "--profile", "client", "where"]);
+    config("allow-recall", "on");
+    assert!(start().0 && !place.exists(), "no walls, no copies");
+    config("confine", "on");
+    let (ok, said) = start();
+    assert!(ok && !said.contains("were not copied"), "{said}");
+    let copy = fs::read_to_string(place.join("1a2b3c4d.md")).unwrap();
+    assert!(copy.contains("the invoice round twice"), "{copy}");
+
+    fs::remove_dir_all(&place).unwrap();
+    fs::write(&place, "in the way").unwrap();
+    let (ok, said) = start();
+    assert!(
+        ok && said.contains("were not copied for this one"),
+        "{said}"
+    );
+    fs::remove_file(&place).unwrap();
+    assert!(start().0 && place.exists());
+    config("allow-recall", "off");
+    assert!(start().0 && !place.exists());
+    let _ = fs::remove_dir(passing(&there));
+}

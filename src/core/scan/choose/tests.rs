@@ -154,3 +154,27 @@ fn the_profile_that_starts_is_named_to_its_judge_where_it_is_not_the_usual_one()
         "another agent's judge uses its usual profile"
     );
 }
+
+#[test]
+fn a_payer_is_the_account_whichever_profile_it_is_in() {
+    let of = |email: Option<&str>, company: Option<&str>, profile: &str| {
+        let identity = Identity {
+            email: email.map(String::from),
+            company: company.map(String::from),
+            ..Identity::default()
+        };
+        payer(AgentKind::Claude, &identity, Path::new(profile))
+    };
+    let mine = of(Some("a@example.com"), None, "/one");
+    assert_eq!(mine, of(Some("A@Example.com"), None, "/two"));
+    assert_ne!(mine, of(Some("b@example.com"), None, "/one"));
+    assert_ne!(mine, of(Some("a@example.com"), Some("Company"), "/one"));
+    assert!(!mine.contains("example"), "{mine}");
+    // Not known: each profile on its own.
+    assert_ne!(of(None, None, "/one"), of(None, None, "/two"));
+    let known = Identity {
+        email: Some("a@example.com".into()),
+        ..Identity::default()
+    };
+    assert_ne!(mine, payer(AgentKind::Codex, &known, Path::new("/one")));
+}

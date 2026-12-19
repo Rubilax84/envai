@@ -8,6 +8,19 @@
   shows what it changed, `take` brings it into the project once you agree, and
   `drop` moves the copy to the Trash. `take` never writes over a file you
   changed meanwhile.
+- The judge's ceiling is an account's own, 300 questions and 10 MB in 24
+  hours, so one account at its ceiling leaves the others free.
+- `envai config allow-recall on` gives a confined Claude masked copies of the
+  folder's earlier sessions to read. Off by default. An older envai cannot
+  read its list of profiles while the setting is on.
+- The scan reads `.skill` files and an archive inside an archive.
+
+### Fixes
+
+- The scan finds a downloaded file that is run on a later line, with flags
+  before it, or under the name its address gives it.
+- A confined Claude is no longer sent to `envai recall`, which cannot answer
+  inside the walls, and its subagents are given nothing of other sessions.
 
 ## 0.34.0
 

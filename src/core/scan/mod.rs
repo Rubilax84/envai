@@ -15,6 +15,7 @@ pub mod cli;
 pub(crate) mod codex_config;
 mod commands;
 pub mod exposure;
+mod fetched;
 mod fold;
 mod follow;
 mod frontmatter;

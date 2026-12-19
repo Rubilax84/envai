@@ -111,7 +111,7 @@ fn holds(guarantee: Guarantee, walls: Option<&Walls>, doors: &Doors) -> (bool, S
         (_, None) => (false, NO_WALLS.into()),
         (Guarantee::FilesWalled, Some(walls)) => unless(
             walls.widened.files.clone(),
-            "confined to the folder and what allow-read and allow-edit give",
+            "confined to the folder and what allow-read, allow-edit and allow-recall give",
         ),
         (Guarantee::NetworkClosed, Some(walls)) => {
             let any = walls.config.allow_net.is_none();

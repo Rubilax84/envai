@@ -17,7 +17,7 @@ use std::path::Path;
 use super::excerpt;
 use super::store::SessionDir;
 use crate::core::recall::cache::{Cache, CachedEntry, Stamp};
-use crate::core::recall::entry::{Entry, EntryKind, cut_bytes};
+use crate::core::recall::entry::{Entry, cut_bytes};
 
 /// The cache key of the bags in the session's folder.
 const BAGS_KEY: &str = "pool";
@@ -41,23 +41,15 @@ pub(super) fn build(
 ) -> (Vec<CachedEntry>, Vec<Option<String>>) {
     entries
         .iter()
-        .map(|entry| {
-            let may = match entry.kind {
-                EntryKind::User => true,
-                EntryKind::Assistant => tainted.binary_search(&entry.number).is_err(),
-                EntryKind::Tool(_) => false,
-            };
-            let cleaned = may.then(|| excerpt::clean(&entry.text));
-            match cleaned.filter(|text| excerpt::says_anything(text)) {
-                Some(cleaned) => {
-                    let clean = Entry {
-                        text: cut_bytes(&cleaned, TEXT_BYTES).to_owned(),
-                        ..entry.clone()
-                    };
-                    (CachedEntry::from_entry(&clean), Some(clean.text))
-                }
-                None => (CachedEntry::from_entry(entry), None),
+        .map(|entry| match excerpt::unasked(entry, tainted) {
+            Some(cleaned) => {
+                let clean = Entry {
+                    text: cut_bytes(&cleaned, TEXT_BYTES).to_owned(),
+                    ..entry.clone()
+                };
+                (CachedEntry::from_entry(&clean), Some(clean.text))
             }
+            None => (CachedEntry::from_entry(entry), None),
         })
         .unzip()
 }
@@ -108,6 +100,7 @@ impl Pool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::recall::entry::EntryKind;
 
     fn entry(number: usize, kind: EntryKind, text: &str) -> Entry {
         Entry {

@@ -8,6 +8,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use envai::core::recall::earlier::{VAR, place};
 use envai::core::talks;
 use serde_json::{Value, json};
 use support::*;
@@ -33,6 +34,10 @@ fn event_reply_under(world: &World, config_dir: Option<&str>, event: &Value) -> 
     if let Some(dir) = config_dir {
         command.env("CLAUDE_CONFIG_DIR", world.home.join(dir));
     }
+    answered(command, event)
+}
+
+fn answered(mut command: Command, event: &Value) -> Output {
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -272,4 +277,26 @@ fn set_on_adds_the_subagent_start_entry() {
         "{entry}"
     );
     assert_eq!(entry["timeout"], 10);
+}
+
+/// What the copies leave out, or the person did not give, no hook hands it.
+#[test]
+fn behind_walls_a_subagent_gets_nothing_of_other_sessions() {
+    let world = World::new();
+    two_accounts(&world);
+    let event = start(&parent(&world, ".claude", TASK));
+    let copies = place(&world.paths, &world.root(), &world.home.join(".claude"));
+    std::fs::create_dir_all(&copies).unwrap();
+    for told in [Path::new(""), &copies] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_envai"));
+        command
+            .args(["recall", "--event"])
+            .current_dir(world.root())
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", &world.home)
+            .env(VAR, told);
+        assert_eq!(context(&answered(command, &event)), None, "{told:?}");
+    }
+    assert!(context(&event_reply(&world, &event)).is_some());
 }

@@ -19,7 +19,7 @@
 
 mod block;
 mod choose;
-mod excerpt;
+pub(super) mod excerpt;
 mod gate;
 pub(crate) mod knee_log;
 mod last_turn;

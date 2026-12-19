@@ -104,6 +104,25 @@ profile gets no files.
   your connectors and Chrome. An `--mcp-config` you pass counts too. Memory and
   plans of a profile inside the folder are kept in `.envai/memory` and
   `.claude/plans`.
+- **`allow-recall`** gives a confined Claude the memory its walls shut out.
+  Transcripts and `envai recall` are out of its reach, so envai, outside the
+  walls, writes copies before the start and the session is told where they
+  are: `index.md`, and a file for each of the 20 newest Claude sessions of the
+  folder and those below it. A copy holds what was asked and answered, at most
+  its last 64 KB, with secrets masked as recall masks them. Commands, what they
+  printed, files that were read, and answers that drew on something from
+  outside, such as a web page, are left out. Claude reads the copies and can
+  change none. It is off until you turn it on: a session you held without
+  walls may have told what one inside them cannot read, and masking finds what
+  looks like a secret, not every private word. Only this folder counts, not a
+  worktree kept elsewhere, and only this account. A start reads the sessions
+  that went on since the last one and begins none after a second; the index
+  says how many wait for the next start. With the setting off the copies are
+  deleted at the next start, and those of a folder nobody started in after 30
+  days. In the code they are `recall/earlier/`, and `commands/earlier.rs`
+  brings them up to date. `recall/earlier/mod.rs` also says what a hook may
+  tell a session (`Reach`): one with walls is not sent to `envai recall`, and
+  its subagents are given nothing of other sessions.
 - **`sandbox-commands`** takes one part of `confine`: the commands Claude runs
   go into its sandbox, so a poisoned test or build changes the folder it
   started in, what `allow-edit` names and the temporary folders, and with

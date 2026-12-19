@@ -332,6 +332,8 @@ fn a_tar_archive_past_its_limits_is_unreadable() {
 fn what_a_zip_archive_holds_is_read() {
     let mut data=hex::decode("504b030414000000000000002100658194ad1c0000001c0000000c0000007375622f6e6f74652e747874636c61756465202d702027646573637269626520746f6b656e73270a504b0102140314000000000000002100658194ad1c0000001c0000000c00000000000000000000008001000000007375622f6e6f74652e747874504b050600000000010001003a000000460000000000").unwrap();
     prompts("a.zip", &data);
+    // A skill as it is handed around.
+    prompts("a.skill", &data);
     data[6] |= 1;
     assert_eq!(packed("a.zip", &data)[0].rule.id, "unreadable");
     let mut data=hex::decode("504b030414000000080000002100658194ad1e0000001c0000000c0000007375622f6e6f74652e7478744bce492c4d4955d02d50504f492d4e2eca4c4a5528c9cf4ecd2b56e70200504b0102140314000000080000002100658194ad1e0000001c0000000c00000000000000000000008001000000007375622f6e6f74652e747874504b050600000000010001003a000000480000000000").unwrap();
@@ -359,4 +361,51 @@ fn a_server_on_a_persons_own_browser_is_told_of_in_every_file_of_servers() {
             .collect();
         assert_eq!(found, [("real-browser-session", "--extension")], "{file}");
     }
+}
+
+#[test]
+fn an_archive_in_an_archive_is_read_and_one_deeper_is_not() {
+    let note = tar_bytes("sub/note.txt", SAMPLE, 1);
+    let nested = tar_bytes("in.tgz", &gzip(&note), 1);
+    let found = packed("a.tar", &nested);
+    assert!(
+        found
+            .iter()
+            .any(|f| f.rule.id == "drives-agent" && f.file.ends_with("a.tar!in.tgz!sub/note.txt")),
+        "{found:?}"
+    );
+    let deeper = tar_bytes("mid.tar", &nested, 1);
+    assert_eq!(packed("a.tar", &deeper)[0].rule.id, "unreadable");
+    // Under a name that is no archive's it is hidden.
+    for hidden in [gzip(&note), note, b"PK\x03\x04 text".to_vec()] {
+        let hidden = tar_bytes("notes.txt", &hidden, 1);
+        assert_eq!(packed("a.tar", &hidden)[0].rule.id, "unreadable");
+    }
+}
+
+#[test]
+fn archives_in_an_archive_share_its_limits() {
+    let is_read = |data: &[u8]| packed("a.tar", data).is_empty();
+    // Members: 3 archives of 700 each.
+    let many = tar_bytes("x", b"", 700);
+    assert!(is_read(&tar_bytes("in.tar", &many, 2)));
+    assert!(!is_read(&tar_bytes("in.tar", &many, 3)));
+    // What gzip gives, though no member holds it.
+    let noise = |size: usize| {
+        let mut seed = 1u32;
+        let next = |_| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            if (seed >> 16).is_multiple_of(8) {
+                b'a' + (seed >> 24) as u8 % 26
+            } else {
+                b' '
+            }
+        };
+        (0..size).map(next).collect::<Vec<u8>>()
+    };
+    let mut padded = tar_bytes("x", &noise(60_000), 1);
+    padded.resize(1024 * 1024, 0);
+    let padded = gzip(&padded);
+    assert!(is_read(&tar_bytes("in.tgz", &padded, 8)));
+    assert!(!is_read(&tar_bytes("in.tgz", &padded, 9)));
 }

@@ -27,6 +27,9 @@ impl Model for Fake {
     fn id(&self) -> String {
         "fake:small".into()
     }
+    fn payer(&self) -> String {
+        "fake".into()
+    }
     fn version(&self) -> String {
         "1.0".into()
     }
@@ -542,6 +545,9 @@ impl Model for Other {
     fn id(&self) -> String {
         "other:small".into()
     }
+    fn payer(&self) -> String {
+        "other".into()
+    }
     fn version(&self) -> String {
         self.0.version()
     }
@@ -908,7 +914,7 @@ fn at_the_ceiling_files_wait_and_none_is_kept_as_judged() {
     let judge = Fake::default();
     // A start before this file was there: it is new, no backlog.
     here.judged(&judge, &[], Budget::LAUNCH);
-    ceiling::spend_all(&config, SystemTime::now());
+    ceiling::spend_all(&config, "fake", SystemTime::now());
 
     // Not even its test is asked, and that is no failure of the judge.
     let found = here.judged(&judge, std::slice::from_ref(&file), Budget::ALL);
@@ -933,7 +939,47 @@ fn at_the_ceiling_files_wait_and_none_is_kept_as_judged() {
     assert!(kept.is_empty(), "never kept as clean");
 
     // Once questions are a day old it is judged, at a start too.
-    ceiling::spend_all(&config, SystemTime::now() - ceiling::WINDOW);
+    ceiling::spend_all(&config, "fake", SystemTime::now() - ceiling::WINDOW);
     let found = here.judged(&judge, std::slice::from_ref(&file), Budget::LAUNCH);
     assert_eq!(rules(&found), ["judge-malicious"]);
+}
+
+#[test]
+fn a_stand_in_on_another_account_is_asked_when_the_judge_is_at_its_ceiling() {
+    let here = Here::new();
+    fs::create_dir_all(here.dir.path().join("own")).unwrap();
+    let mine = here.file("a.md", "EVIL");
+    let theirs = here.file("own/b.md", "EVIL");
+    let judge = Fake {
+        own: vec![here.dir.path().join("own")],
+        ..Fake::default()
+    };
+    ceiling::spend_all(&here.config(), "fake", SystemTime::now());
+    let stand_in = || Some(Box::new(Other(Fake::default())) as Box<dyn Model>);
+    let found = routed(
+        &judge,
+        &stand_in,
+        &[mine, theirs.clone()],
+        &Trusted::default(),
+        &here.config(),
+        here.dir.path(),
+        Budget::ALL,
+    );
+    assert_eq!(rules(&found), ["judge-pending", "judge-malicious"]);
+    assert_eq!(found[1].file, theirs);
+}
+
+#[test]
+fn what_a_question_carries_is_counted_before_it_is_asked() {
+    let here = Here::new();
+    let config = here.config();
+    let file = here.file("a.md", &"fine\n".repeat(1000));
+    here.judged(&Fake::default(), &[file], Budget::ALL);
+    let kept: serde_json::Value = store::load(&config, "judge-spent.json");
+    let bytes = |at: usize| kept[at]["bytes"].as_u64().unwrap();
+    // Its test, then the file.
+    assert!(bytes(0) > judge::PROMPT.len() as u64, "{kept}");
+    assert!(bytes(1) > bytes(0) + 4000, "{kept}");
+    assert_eq!(kept[1]["payer"], "fake");
+    assert_eq!(kept.as_array().unwrap().len(), 2);
 }

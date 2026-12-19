@@ -15,6 +15,7 @@ mod copy;
 mod dashboard;
 mod deadlines;
 mod doctor;
+mod earlier;
 mod exposure;
 mod gh_config;
 mod github;

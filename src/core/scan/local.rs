@@ -42,6 +42,10 @@ impl Model for Local {
         format!("local:{}", self.model)
     }
 
+    fn payer(&self) -> String {
+        "local".to_owned()
+    }
+
     fn version(&self) -> String {
         self.url.clone()
     }

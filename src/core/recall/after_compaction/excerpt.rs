@@ -7,6 +7,8 @@
 //! Second-person imperatives stay: an assistant in a code session writes
 //! "run the tests" and "leave that file alone" as its own valid words.
 
+use crate::core::recall::entry::{Entry, EntryKind};
+
 /// A fence of up to this many lines inside is a command or a snippet the
 /// work was about; a longer one is pasted output, a file or a page.
 pub(super) const FENCE_MAX_LINES: usize = 8;
@@ -17,7 +19,7 @@ const NEUTRAL_LT: char = '\u{2039}';
 
 /// `text` without its blockquotes and long fenced blocks, each run of them
 /// said in one line; a fence never closed runs to the end.
-pub(super) fn clean(text: &str) -> String {
+pub(in crate::core::recall) fn clean(text: &str) -> String {
     let lines: Vec<&str> = text.lines().collect();
     let mut out: Vec<&str> = Vec::with_capacity(lines.len());
     let mut at = 0;
@@ -51,15 +53,29 @@ pub(super) fn clean(text: &str) -> String {
     out.join("\n").trim().to_owned()
 }
 
+/// What of `entry` may be put before an agent unasked: the person's text and
+/// the assistant's that quotes nothing from outside (`tainted` sorted, by
+/// number), cleaned; never a tool's call or output. None where that says
+/// nothing.
+pub(in crate::core::recall) fn unasked(entry: &Entry, tainted: &[usize]) -> Option<String> {
+    let may = match entry.kind {
+        EntryKind::User => true,
+        EntryKind::Assistant => tainted.binary_search(&entry.number).is_err(),
+        EntryKind::Tool(_) => false,
+    };
+    let cleaned = may.then(|| clean(&entry.text))?;
+    says_anything(&cleaned).then_some(cleaned)
+}
+
 /// Whether `cleaned` holds a word of its own beside what `clean` left out.
-pub(super) fn says_anything(cleaned: &str) -> bool {
+pub(in crate::core::recall) fn says_anything(cleaned: &str) -> bool {
     cleaned
         .lines()
         .any(|line| !line.trim().is_empty() && line != QUOTE_LEFT_OUT && line != CODE_LEFT_OUT)
 }
 
 /// Every `<` that would start a tag (`<x`, `</`, `<!`, `<?`) as a look-alike.
-pub(super) fn neutralise(text: &str) -> String {
+pub(in crate::core::recall) fn neutralise(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {

@@ -22,6 +22,7 @@ use super::github::Login;
 use super::isolation::{escape, merge};
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
+use super::recall::earlier;
 pub(super) use toolchains::{CREDENTIALS, builds};
 use widened::Widened;
 
@@ -88,9 +89,14 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let own = own(nest, config);
     let open = config.allow_read.iter();
     shared.extend(open.flat_map(|dir| besides(dir, &own)));
+    let earlier = config
+        .gives_earlier()
+        .then(|| earlier::place(paths, nest.root(), &nest.profile()));
+    shared.extend(earlier.clone());
     let mut readable: Vec<PathBuf> = own.iter().map(|dir| dir.to_path_buf()).collect();
     readable.extend(config.base.iter().cloned());
     readable.extend(config.allow_read.iter().cloned());
+    readable.extend(earlier);
     readable.extend(builds(paths));
     let os = paths.places.os;
     readable.push(passing(nest));

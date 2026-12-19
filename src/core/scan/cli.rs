@@ -69,6 +69,8 @@ pub struct Cli {
     pub profile: Option<PathBuf>,
     pub home: PathBuf,
     pub model: String,
+    /// Whose login it asks with (`payer`).
+    pub payer: String,
 }
 
 impl Cli {
@@ -106,6 +108,10 @@ impl Model for Cli {
 
     fn id(&self) -> String {
         format!("{}:{}", self.agent.agent().command(), self.model)
+    }
+
+    fn payer(&self) -> String {
+        self.payer.clone()
     }
 
     fn version(&self) -> String {
@@ -204,6 +210,7 @@ mod tests {
             profile,
             home: dir.join("home"),
             model: "small".into(),
+            payer: "p".into(),
         }
     }
 

@@ -510,7 +510,7 @@ pub static TEXT: [Checked; 31] = [
     danger(
         "fetch-then-run",
         "downloads a file and runs it",
-        &FETCH_THEN_RUN,
+        &AnyOf(&[&FETCH_THEN_RUN, &super::fetched::FetchedThenRun]),
     ),
     danger(
         "archive-run",

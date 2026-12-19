@@ -187,7 +187,9 @@ fn run_event(app: &App) {
     let profiles = [hook_profile(app)];
     let scope = |profile: &std::path::Path| in_scope(app, &registry, Some(profile), false);
     let cache_dir = app.paths.recall_cache_dir();
-    if let Some(reply) = recall::events::answer(&event, &profiles, &cache_dir, &scope) {
+    let said = std::env::var_os(recall::earlier::VAR);
+    let reach = recall::earlier::Reach::of(said.as_deref(), &app.paths);
+    if let Some(reply) = recall::events::answer(&event, &profiles, &cache_dir, &scope, &reach) {
         println!("{reply}");
     }
 }

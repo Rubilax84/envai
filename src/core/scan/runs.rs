@@ -89,6 +89,11 @@ pub fn uses(command: &[Word]) -> Vec<Use> {
     }
 }
 
+/// Whether `program` is a shell, by its name or its path.
+pub(super) fn is_shell(program: &str) -> bool {
+    SHELLS.contains(&program.rsplit('/').next().unwrap_or(program))
+}
+
 /// `NAME=value`, where it is one.
 pub(super) fn assignment(word: &str) -> Option<(&str, &str)> {
     let (name, value) = word.split_once('=')?;

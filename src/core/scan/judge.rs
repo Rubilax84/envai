@@ -105,6 +105,12 @@ fn asked_size(sample: &Sample) -> usize {
     sample.text.len() + numbers + FENCES
 }
 
+/// What a question about `samples` carries to the model, in bytes.
+pub fn weight(samples: &[Sample]) -> usize {
+    let files: usize = samples.iter().map(asked_size).sum();
+    PROMPT.len() + ASK.len() + files
+}
+
 /// The last place at or before `at` where a character of `text` ends.
 fn boundary(text: &str, at: usize) -> usize {
     let mut at = at.min(text.len());
@@ -172,6 +178,9 @@ pub struct Reply {
 pub trait Model: Sync {
     /// Who answers, as `backend:model`: verdicts are kept by it.
     fn id(&self) -> String;
+    /// Whose allowance a question to it is asked on: the same for every
+    /// profile and model of one account, and no name of it.
+    fn payer(&self) -> String;
     /// What tells one release of it from another: a new one is tested again.
     fn version(&self) -> String;
     fn ask(&self, question: &Question, limit: Duration) -> Result<Reply>;
@@ -559,6 +568,9 @@ mod tests {
     impl Model for Fixed {
         fn id(&self) -> String {
             "fixed:m".into()
+        }
+        fn payer(&self) -> String {
+            "fixed".into()
         }
         fn version(&self) -> String {
             "1".into()

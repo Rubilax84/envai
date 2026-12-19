@@ -1,9 +1,8 @@
 //! Caches recall no longer reads and must not keep. Term bags, passage
-//! vectors, waiting compaction summaries and the pools kept after a
-//! compaction made under an older
-//! `MASK_VERSION` may hold what that mask let through, so the first run
-//! under a newer one deletes them; a tuned model's
-//! vectors go when the model itself is pruned. Nothing here follows a link:
+//! vectors, waiting compaction summaries, the copies for walled sessions and
+//! the pools kept after a compaction, made under an older `MASK_VERSION`, may
+//! hold what that mask let through, so the first run under a newer one
+//! deletes them; a tuned model's vectors go when the model itself is pruned. Nothing here follows a link:
 //! one found where a cache folder should be is removed, never entered.
 
 use std::fs;
@@ -16,6 +15,7 @@ use super::active_model::TUNED_PREFIX;
 use super::after_compaction::store::DIR_NAME as AFTER_COMPACTION_DIR;
 use super::cache::is_outdated_file;
 use super::cwd_book::RETIRED_BOOKS;
+use super::earlier::DIR_NAME as EARLIER_DIR;
 use super::handoff::DIR_NAME as HANDOFF_DIR;
 use super::mask::MASK_VERSION;
 use super::model;
@@ -26,8 +26,8 @@ use crate::core::paths::Paths;
 /// In the recall cache folder: the mask version its caches were last swept for.
 const SWEPT: &str = "mask-version";
 
-/// Once per mask version: deletes the term caches, the passage vectors and
-/// the waiting summaries made under an older one, and the retired folder books. Later calls read one small file. The mark is
+/// Once per mask version: deletes what was made under an older one and the
+/// retired folder books. Later calls read one small file. The mark is
 /// written only once everything is gone, so a failed sweep is tried again.
 /// Only older is ever deleted, and a mark is never lowered: an older envai
 /// run after a newer one (a release beside a build of the next) sweeps
@@ -46,6 +46,7 @@ pub fn forget_older_masks(paths: &Paths) -> Result<()> {
     }
     remove(&cache_dir.join(HANDOFF_DIR))?;
     remove(&cache_dir.join(AFTER_COMPACTION_DIR))?;
+    remove(&cache_dir.join(EARLIER_DIR))?;
     for book in RETIRED_BOOKS {
         remove(&cache_dir.join(book))?;
     }

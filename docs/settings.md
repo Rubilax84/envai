@@ -34,6 +34,7 @@ the base disappears, Claude does not start without its requirements.
 | `allow-edit` | none | extra folders it may change while confined; with `sandbox-commands`, its commands |
 | `allow-net` | any | sites its commands may reach while confined or with `sandbox-commands`: `any`, `none`, or a list |
 | `allow-mcp` | any | MCP servers it takes: `any`, `none`, or a list |
+| `allow-recall` | `off` | while confined, masked copies of the folder's earlier Claude sessions to read ([how](how-it-works.md)) |
 | `strict` | `off` | start an agent only where every guarantee holds ([how](how-it-works.md)) |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
 | `env` | none | `NAME=value` pairs for Claude |
@@ -49,6 +50,9 @@ values; `envai config env` tells them. Arguments are shown with what looks
 like a secret masked (`--password,[masked]`), the same masking `envai recall`
 uses, wherever they are shown, `envai status --json` included; Claude is
 still started with them as set.
+
+An envai older than `allow-recall` cannot read its list of profiles while the
+setting is on in one; turn it off before going back to such a version.
 
 `allow-edit` and `allow-read` are for every session of the profile. A group is
 for the sessions in it:

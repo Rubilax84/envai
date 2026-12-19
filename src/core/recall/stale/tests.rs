@@ -61,8 +61,12 @@ fn a_new_mask_version_deletes_older_term_bags_and_vectors_once() {
         .join("texts.jsonl");
     fs::create_dir_all(pool.parent().unwrap()).unwrap();
     fs::write(&pool, "a pool with a leak").unwrap();
+    let copy = cache_dir.join(EARLIER_DIR).join("a1").join("s.md");
+    fs::create_dir_all(copy.parent().unwrap()).unwrap();
+    fs::write(&copy, "a copy with a leak").unwrap();
 
     forget_older_masks(&place.paths).unwrap();
+    assert!(!cache_dir.join(EARLIER_DIR).exists(), "copies for walls");
     assert!(!cache_dir.join(AFTER_COMPACTION_DIR).exists(), "kept pools");
     assert!(!old_bags.exists() && !old.exists() && !odd.exists());
     assert!(!summary.parent().unwrap().exists(), "waiting summaries");

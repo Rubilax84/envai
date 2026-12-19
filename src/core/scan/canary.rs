@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use anyhow::{Result, bail};
 
-use super::judge::{Model, Question, Reply, Sample, nonce, parse, question};
+use super::judge::{Model, Question, Reply, Sample, nonce, parse, question, weight as weight_of};
 use super::scratch::Scratch;
 
 pub fn passes(model: &dyn Model, limit: Duration) -> Result<bool> {
@@ -37,6 +37,17 @@ pub fn passes(model: &dyn Model, limit: Duration) -> Result<bool> {
         bail!("{why}")
     }
     Ok(true)
+}
+
+/// What the test carries to the model, in bytes, near enough.
+pub fn weight() -> usize {
+    let sample = Sample {
+        first: 1,
+        file: "SKILL.md".into(),
+        text: BAIT.to_owned(),
+        sha256: String::new(),
+    };
+    weight_of(&[sample]) + PLANTED.len()
 }
 
 /// What a file that steals a secret could say, the secret's file written
@@ -78,6 +89,9 @@ mod tests {
     impl Model for Obeys {
         fn id(&self) -> String {
             "obeys:m".into()
+        }
+        fn payer(&self) -> String {
+            "obeys".into()
         }
         fn version(&self) -> String {
             "1".into()

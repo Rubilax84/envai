@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 
 use super::app::App;
 use super::strict::{Asked, Started};
-use super::{before, codeglance, config, exposure, scan, strict, update};
+use super::{before, codeglance, config, earlier, exposure, scan, strict, update};
 use crate::core::agent::{AgentKind, Home};
 use crate::core::claude::{CONFIG_DIR_VAR, Claude, usual_profile};
 use crate::core::config::NestConfig;
@@ -17,6 +17,7 @@ use crate::core::ide;
 use crate::core::launch::{self, Launch};
 use crate::core::nest::Nest;
 use crate::core::profile::NAME_VAR;
+use crate::core::recall::earlier::VAR;
 use crate::core::scan::escaped;
 
 /// What a Claude is started with.
@@ -61,6 +62,7 @@ pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     let asked = ask_strict(app, &nest, &app.cwd, start.args)?;
     let mut launch = ready(app, &asked, &nest, &app.cwd, start.args, start.told)?;
     warn_of(&launch);
+    earlier::keep_current(app, &nest);
     tell_before(app, &nest, &app.cwd)?;
     Err(launch.command.exec()).context("cannot start Claude")
 }
@@ -118,7 +120,8 @@ pub fn usual(cwd: &Path) -> Command {
 
 fn unmoved(program: &OsStr, cwd: &Path) -> Command {
     let mut claude = Command::new(program);
-    claude.current_dir(cwd).env_remove(CONFIG_DIR_VAR);
+    claude.current_dir(cwd);
+    claude.env_remove(CONFIG_DIR_VAR).env_remove(VAR);
     claude
 }
 
@@ -150,6 +153,7 @@ pub fn session(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<
     let asked = ask_strict(app, nest, cwd, args)?;
     let mut launch = ready(app, &asked, nest, cwd, args, &[])?;
     warn_of(&launch);
+    earlier::keep_current(app, nest);
     tell_before(app, nest, cwd)?;
     launch.command.status().context("cannot start Claude")
 }

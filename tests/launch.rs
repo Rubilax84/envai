@@ -9,6 +9,7 @@ use envai::core::confine::passing;
 use envai::core::folders::Folders;
 use envai::core::launch::{Launch, passes, prepare};
 use envai::core::nest::Nest;
+use envai::core::recall::earlier::{VAR, place};
 use envai::core::registry::Record;
 use serde_json::Value;
 use support::*;
@@ -658,4 +659,27 @@ fn what_opens_the_sandbox_besides_is_told_where_it_is_the_only_wall() {
         opened(&record, &[]).is_empty(),
         "the doctor tells of the walls"
     );
+}
+
+/// What a session's hooks are told, whatever the one around it was told.
+#[test]
+fn a_start_says_where_the_earlier_sessions_are_only_behind_walls() {
+    let world = World::new();
+    let (nest, mut record) = world.installed(PRINT_ENV);
+    let copies = place(&world.paths, nest.root(), &nest.profile());
+    let mut started = |confine: bool, allow_recall: bool| {
+        record.config.confine = confine;
+        record.config.allow_recall = allow_recall;
+        let outer = env(&[("PATH", &world.sandbox_path()), (VAR, "/outer")]);
+        let launch = prepare(&nest, &record, &world.paths, nest.root(), &[], outer).unwrap();
+        let said = launch.command.get_envs().find(|(name, _)| *name == VAR);
+        let said = said.and_then(|(_, value)| value.map(|value| value.to_owned()));
+        let hooked = settings_of(&launch)["hooks"]["SessionStart"].is_array();
+        (said, hooked)
+    };
+    assert_eq!(started(false, false), (None, false));
+    assert_eq!(started(false, true), (None, false));
+    assert_eq!(started(true, false), (Some("".into()), false));
+    assert_eq!(started(true, true), (Some(copies.into()), true));
+    let _ = fs::remove_dir(passing(&nest));
 }

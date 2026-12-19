@@ -18,6 +18,7 @@ use super::install::{Installed, Integrity, Stamp, verify};
 use super::isolation;
 use super::nest::Nest;
 use super::paths::Paths;
+use super::recall::earlier;
 use super::registry::Record;
 use super::sandbox;
 use super::servers;
@@ -102,7 +103,12 @@ pub fn prepare(
     command.args(rest);
     command.current_dir(cwd);
     apply_env(&mut command, nest, &config, outer);
+    command.env_remove(earlier::VAR);
     if config.confine {
+        let copies = config
+            .gives_earlier()
+            .then(|| earlier::place(paths, nest.root(), &nest.profile()));
+        command.env(earlier::VAR, copies.unwrap_or_default());
         let place = confine::passing(nest);
         own_dir(&place, fs::metadata(&paths.home)?.uid())?;
         command.env(TEMP_DIR_VAR, place);
@@ -154,6 +160,9 @@ fn write_settings(
         confine::tighten_sandbox(&mut settings, config);
     }
     isolation::merge(&mut settings, isolation::settings(nest, config, paths));
+    if config.gives_earlier() {
+        isolation::merge(&mut settings, earlier::hook(&this_envai()?)?);
+    }
     let bytes = serde_json::to_vec_pretty(&settings)?;
     private_dir(&nest.settings_dir())?;
     let file = nest
@@ -169,6 +178,12 @@ fn write_settings(
     }
     write_atomic(&file, &bytes)?;
     Ok(file)
+}
+
+fn this_envai() -> Result<String> {
+    let program = std::env::current_exe().and_then(std::path::absolute);
+    let program = program.context("cannot tell where this envai is")?;
+    Ok(program.to_string_lossy().into_owned())
 }
 
 /// Each change of the settings writes a file of its own, and the servers of

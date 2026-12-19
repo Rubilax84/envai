@@ -179,7 +179,9 @@ fn settings(key: &str) -> Offer {
     match Key::parse(key) {
         Ok(Key::Base | Key::AllowRead | Key::AllowEdit) => one(DIRS),
         Ok(Key::Channel) => several(&CHANNELS),
-        Ok(Key::Confine | Key::Strict | Key::SandboxCommands | Key::Inherit) => several(&STATES),
+        Ok(Key::Confine | Key::Strict | Key::SandboxCommands | Key::AllowRecall | Key::Inherit) => {
+            several(&STATES)
+        }
         Ok(Key::AllowNet | Key::AllowMcp) => several(&["any", "none"]),
         _ => Vec::new(),
     }

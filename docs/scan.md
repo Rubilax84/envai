@@ -389,10 +389,12 @@ See [the settings](settings.md#the-scan).
   profile (about 800 files) took about 4 minutes; Codex and Antigravity about
   20 seconds each. Each question uses the agent's own login and counts toward
   its usage; a local model costs nothing.
-- **At most 300 questions in any 24 hours**, whoever asks: the starts, the
-  watch, `envai scan --judge` and the judge's own test count together, for
-  every agent and profile of this computer (`judge-calls.json` in the scan's
-  folder, under a lock). A question is counted before it is asked, and one
+- **At most 300 questions and 10 MB in any 24 hours on one account**, whoever
+  asks: the starts, the watch, `envai scan --judge` and the judge's own test
+  count together (`judge-spent.json` in the scan's folder, under a lock; an
+  account is kept there as a digest, never its address). Profiles signed in to
+  one account share its ceiling, and one account at its ceiling leaves the
+  others free. A question is counted before it is asked, and one
   that fails counts too. Past that, files are told of as not judged yet, with
   the reason, never kept as safe, and are asked about as the older questions
   turn a day old. Where the count cannot be written, nothing is asked.
@@ -664,11 +666,17 @@ addresses, continued pipelines and code passed to interpreters. The scan
 also follows assignments from local project scripts a file sources, and
 variables expanded inside `eval`.
 
-The text rules read ZIP, tar, tar.gz and tgz members in memory. A finding
+A file a command downloads is followed by its name (`fetched.rs`): run on
+the same line or a later one, with flags before it, under `sudo` or `env`, it
+is a `fetch-then-run`. `bash -n`, which only reads a script, is not.
+
+The text rules read ZIP (`.skill` too), tar, tar.gz and tgz members in
+memory, and those of an archive inside one. A finding
 names the member as `archive.zip!member/path`. The scan allows 8 MB per
 archive before and after decompression, 2,000 members, 1 MB per member
-and a compression ratio of 200 to 1. Exceeding a limit, encryption, nesting
-or unreadable content gives the danger `unreadable`.
+and a compression ratio of 200 to 1; an archive inside shares what is left of
+them. Exceeding a limit, encryption, a third archive within, bzip2, xz or
+zstd, or unreadable content gives the danger `unreadable`.
 
 **What always holds.**
 

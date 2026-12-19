@@ -189,6 +189,7 @@ fn every_setting_reads_back_as_it_was_set() {
         ("confine", "on"),
         ("allow-read", "~/docs,~/media"),
         ("allow-edit", "~/media,~/docs"),
+        ("allow-recall", "on"),
         ("inherit", "on"),
         ("env", "A=1,B=x=y"),
         ("env-keep", "ANTHROPIC_BASE_URL"),
@@ -713,6 +714,10 @@ fn a_signature_that_cannot_be_checked_is_not_called_broken() {
     assert_eq!(verdict(&look(true), "Claude is the one"), Verdict::Broken);
 }
 
+fn json_of(config: &NestConfig) -> serde_json::Value {
+    serde_json::to_value(config).unwrap()
+}
+
 /// A list kept before there was a second one is still read, and one that does
 /// not use it is read by what does not know it.
 #[test]
@@ -721,6 +726,12 @@ fn the_folders_to_edit_are_kept_only_when_there_are_some() {
     let json = serde_json::to_value(&config).unwrap();
     assert!(json.get("allow_edit").is_none() && json.get("allow_read").is_some());
     assert_eq!(serde_json::from_value::<NestConfig>(json).unwrap(), config);
+    assert!(
+        json_of(&NestConfig::default())
+            .get("allow_recall")
+            .is_none()
+    );
+    config.allow_recall = true;
     config.allow_edit = vec!["/a".into()];
     let json = serde_json::to_value(&config).unwrap();
     assert_eq!(serde_json::from_value::<NestConfig>(json).unwrap(), config);

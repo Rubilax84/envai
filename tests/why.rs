@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use envai::core::config::NestConfig;
 use envai::core::confine::passing;
 use envai::core::nest::Nest;
+use envai::core::recall::earlier::place;
 use envai::core::why::{Answer, Reason, covers, explain};
 use support::*;
 
@@ -318,4 +319,32 @@ fn the_profiles_github_login_is_named() {
     let answer = session.of(&file);
     assert_eq!(rights(&answer), COMMANDS_READ);
     assert_eq!(reasons(answer)[2..], [GitHub, GitHub]);
+}
+
+#[test]
+fn the_copies_of_earlier_sessions_are_read_only_where_they_were_given() {
+    let mut session = Session::new();
+    let place = place(
+        &session.world.paths,
+        session.nest.root(),
+        &session.nest.profile(),
+    );
+    let copy = place.join("1a2b3c4d.md");
+    let may = |session: &Session| {
+        let of = session.of(&copy);
+        [
+            of.tools_read,
+            of.tools_change,
+            of.commands_read,
+            of.commands_change,
+        ]
+        .map(|verdict| verdict.may)
+    };
+    assert_eq!(may(&session), NOTHING);
+    session.config.allow_recall = true;
+    assert_eq!(may(&session), ONLY_READ);
+    assert_eq!(session.of(&copy).tools_read.why, Reason::Earlier);
+    let beside = place.with_file_name("another").join("1a2b3c4d.md");
+    assert!(!session.of(&beside).tools_read.may);
+    assert!(!session.of(&beside).commands_read.may);
 }

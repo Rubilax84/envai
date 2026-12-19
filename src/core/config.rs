@@ -36,6 +36,10 @@ pub struct NestConfig {
     pub allow_net: Named,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allow_mcp: Named,
+    /// Masked copies of the folder's earlier sessions for a confined one.
+    /// Not written while off, as `strict`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub allow_recall: bool,
     #[serde(skip_serializing_if = "Groups::is_empty")]
     pub groups: Groups,
     pub inherit: bool,
@@ -60,6 +64,7 @@ impl Default for NestConfig {
             allow_edit: Vec::new(),
             allow_net: None,
             allow_mcp: None,
+            allow_recall: false,
             groups: Groups::new(),
             inherit: false,
             env: BTreeMap::new(),
@@ -81,6 +86,7 @@ pub enum Key {
     AllowEdit,
     AllowNet,
     AllowMcp,
+    AllowRecall,
     Inherit,
     Env,
     EnvKeep,
@@ -89,7 +95,7 @@ pub enum Key {
 }
 
 impl Key {
-    pub const ALL: [Key; 14] = [
+    pub const ALL: [Key; 15] = [
         Key::Base,
         Key::Channel,
         Key::Confine,
@@ -99,6 +105,7 @@ impl Key {
         Key::AllowEdit,
         Key::AllowNet,
         Key::AllowMcp,
+        Key::AllowRecall,
         Key::Inherit,
         Key::Env,
         Key::EnvKeep,
@@ -117,6 +124,7 @@ impl Key {
             Key::AllowEdit => "allow-edit",
             Key::AllowNet => "allow-net",
             Key::AllowMcp => "allow-mcp",
+            Key::AllowRecall => "allow-recall",
             Key::Inherit => "inherit",
             Key::Env => "env",
             Key::EnvKeep => "env-keep",
@@ -140,6 +148,7 @@ impl Key {
             }
             Key::AllowNet => "sites it may reach while confined or sandboxed: any, none, or a list",
             Key::AllowMcp => "MCP servers it takes: any, none, or a list",
+            Key::AllowRecall => "masked copies of the folder's earlier sessions while confined",
             Key::Inherit => "read CLAUDE.md of the parent folders too",
             Key::Env => "NAME=value pairs for Claude, comma separated",
             Key::EnvKeep => "ANTHROPIC_* and CLAUDE_* variables let through",
@@ -168,6 +177,12 @@ impl NestConfig {
         self.confine || self.sandbox_commands
     }
 
+    /// Whether a session gets copies of the folder's earlier ones: without
+    /// walls it needs none.
+    pub fn gives_earlier(&self) -> bool {
+        self.confine && self.allow_recall
+    }
+
     pub fn get(&self, key: Key, home: &Path) -> String {
         match key {
             Key::Base => self
@@ -182,6 +197,7 @@ impl NestConfig {
             Key::AllowEdit => join(self.allow_edit.iter().map(|path| tilde(path, home))),
             Key::AllowNet => named::show(&self.allow_net),
             Key::AllowMcp => named::show(&self.allow_mcp),
+            Key::AllowRecall => on_off(self.allow_recall).into(),
             Key::Inherit => on_off(self.inherit).into(),
             Key::Env => join(
                 self.env
@@ -239,6 +255,7 @@ impl NestConfig {
             }
             Key::AllowNet => self.allow_net = named::parse(raw, sites::checked)?,
             Key::AllowMcp => self.allow_mcp = named::parse(raw, servers::checked)?,
+            Key::AllowRecall => self.allow_recall = parse_bool(raw)?,
             Key::Inherit => self.inherit = parse_bool(raw)?,
             Key::Env => self.env = split(raw).map(parse_env).collect::<Result<_>>()?,
             Key::EnvKeep => {

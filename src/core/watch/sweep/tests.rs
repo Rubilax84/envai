@@ -16,6 +16,9 @@ impl Model for Fake {
     fn id(&self) -> String {
         "fake:small".into()
     }
+    fn payer(&self) -> String {
+        "fake".into()
+    }
     fn version(&self) -> String {
         "1".into()
     }

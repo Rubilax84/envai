@@ -74,7 +74,7 @@ pub(super) fn asked<'a>(
                     let Some(limit) = left(deadline) else {
                         continue;
                     };
-                    if !calls.take() {
+                    if !calls.take(judge::weight(batch)) {
                         break;
                     }
                     let (verdicts, was_late) = judge::judged(judge, batch, limit);
@@ -130,7 +130,7 @@ pub(super) fn cleared(
     let Some(limit) = left(deadline) else {
         anyhow::bail!("no time left to test the judge")
     };
-    if !calls.take() {
+    if !calls.take(canary::weight()) {
         return Ok(Tested::Later);
     }
     let passed = canary::passes(judge, limit).inspect_err(|error| {

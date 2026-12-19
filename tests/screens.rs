@@ -1058,6 +1058,16 @@ fn what_a_profile_may_touch_is_told_as_it_is() {
     );
     assert_eq!(files(false, &[], true), "only this folder");
     assert_eq!(files(true, &[], true), "only this folder and the base");
+    let recalling = |confine| {
+        let config = NestConfig {
+            confine,
+            allow_recall: true,
+            ..Default::default()
+        };
+        report::files(&config)
+    };
+    assert_eq!(recalling(true), "only this folder and its earlier sessions");
+    assert_eq!(recalling(false), "no limit");
     assert_eq!(
         files(false, &["/a"], true),
         "only this folder and 1 to read"

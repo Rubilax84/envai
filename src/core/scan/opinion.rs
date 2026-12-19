@@ -217,7 +217,7 @@ pub fn opinion(
         found.push(whole(place.into(), &JUDGE_UNAVAILABLE, &why, None));
         return found;
     }
-    let calls = Calls::new(config_dir);
+    let calls = Calls::new(config_dir, judge.payer());
     match cleared(judge, &calls, config_dir, deadline) {
         Ok(Tested::Passed) => {}
         Ok(Tested::Later) => {

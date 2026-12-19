@@ -16,9 +16,9 @@ folder up it is yours again. No logging out and in, no personal account in a
 client's code, no work limit spent on a hobby. You sign in to an account once
 and use it in as many folders as you like.
 
-![The dashboard: three profiles with their logins and plans, who is at work and
-in which folders, the conversations of one profile, and a group of its
-folders](docs/dashboard.gif)
+![The dashboard: four profiles with their plans and how much of each limit is
+used, the sessions of one profile with the current one marked, and a group of
+its folders](docs/dashboard.gif)
 
 envai is one layer over agents of different makers, on a Mac or Linux:
 
@@ -120,6 +120,8 @@ envai config strict on
   whether a path is open to it, and why.
 - **`allow-net`** names the sites its commands may reach; web fetch and search
   are off then. `allow-mcp` names the MCP servers it takes, confined or not.
+- **`allow-recall`** gives it masked copies of the folder's earlier sessions to
+  read, which its walls shut out otherwise.
 - **`sandbox-commands`** holds its commands alone, where `confine` is too
   much: a poisoned test or build changes only that folder, what `allow-edit`
   names and temporary folders.

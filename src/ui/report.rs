@@ -138,7 +138,8 @@ pub fn files(config: &NestConfig) -> String {
     .filter(|(dirs, _)| !dirs.is_empty())
     .map(|(dirs, what)| format!("{} {what}", dirs.len()));
     let groups = (!config.groups.is_empty()).then(|| "its groups".into());
-    let parts = base.into_iter().chain(more).chain(groups);
+    let earlier = config.allow_recall.then(|| "its earlier sessions".into());
+    let parts = base.into_iter().chain(more).chain(groups).chain(earlier);
     let mut parts: Vec<_> = parts.collect();
     match parts.pop() {
         None => "only this folder".into(),
@@ -447,6 +448,7 @@ fn reason(why: &Reason, may: bool, home: &Path) -> String {
         Reason::AllowRead(dir) => return format!("allow-read {}", tilde(dir, home)),
         Reason::Group(name, dir) => return format!("{}, in group {name}", tilde(dir, home)),
         Reason::Base => "the base, which profiles share",
+        Reason::Earlier => "allow-recall: copies of earlier sessions, only to read",
         Reason::Profile => "a profile is shut, login and settings",
         Reason::GitHub => "the profile's own GitHub login, which commands only read",
         Reason::Started => "git, editors or Claude start it later, without the limits",

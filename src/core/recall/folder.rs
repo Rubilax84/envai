@@ -29,9 +29,20 @@ impl ThisFolder {
             roots.push(real);
         }
         roots.extend(worktrees(cwd));
+        Self::of(roots)
+    }
+
+    fn of(mut roots: Vec<PathBuf>) -> Self {
         roots.dedup();
         let slugs = roots.iter().map(|root| talks::slug(root)).collect();
         Self { roots, slugs }
+    }
+
+    /// The folder without its repository's worktrees elsewhere.
+    pub fn alone(dir: &Path) -> Self {
+        let mut roots = vec![dir.to_path_buf()];
+        roots.extend(fs::canonicalize(dir));
+        Self::of(roots)
     }
 
     /// `dir` is one of the roots or under one.

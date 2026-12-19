@@ -23,8 +23,26 @@ pub fn transcripts_in_scope(
     everywhere: bool,
     cache_dir: &Path,
 ) -> Vec<TranscriptRef> {
-    let mut here =
-        (!everywhere).then(|| (ThisFolder::new(cwd), CwdBook::open(cache_dir, CLAUDE_BOOK)));
+    let here = (!everywhere).then(|| ThisFolder::new(cwd));
+    transcripts_of(profiles, here, cache_dir)
+}
+
+/// The same of `dir` and what is under it alone: no worktree elsewhere.
+pub fn transcripts_inside(
+    profiles: &[PathBuf],
+    dir: &Path,
+    cache_dir: &Path,
+) -> Vec<TranscriptRef> {
+    transcripts_of(profiles, Some(ThisFolder::alone(dir)), cache_dir)
+}
+
+/// Those run in `here`, or anywhere where it is not said.
+fn transcripts_of(
+    profiles: &[PathBuf],
+    here: Option<ThisFolder>,
+    cache_dir: &Path,
+) -> Vec<TranscriptRef> {
+    let mut here = here.map(|folder| (folder, CwdBook::open(cache_dir, CLAUDE_BOOK)));
     let mut found = Vec::new();
     for profile in profiles {
         let Ok(projects) = fs::read_dir(profile.join(talks::KEPT_IN)) else {

@@ -12,6 +12,7 @@ use super::github;
 use super::isolation;
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
+use super::recall::earlier;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reason {
@@ -22,6 +23,8 @@ pub enum Reason {
     /// A group the session is in gives the folder.
     Group(String, PathBuf),
     Base,
+    /// The copies of the folder's earlier sessions.
+    Earlier,
     Profile,
     /// The profile's own GitHub login, for its commands.
     GitHub,
@@ -156,6 +159,8 @@ impl Judge<'_> {
             .any(|name| is(&self.paths.home.join(name)))
         {
             Reason::Credentials
+        } else if is(&earlier::place(self.paths, self.nest.root(), &profile)) {
+            Reason::Earlier
         } else if is(&confine::passing(self.nest)) {
             Reason::Passing
         } else {

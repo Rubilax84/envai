@@ -37,6 +37,10 @@ impl Model for Noting<'_> {
         self.judge.id()
     }
 
+    fn payer(&self) -> String {
+        self.judge.payer()
+    }
+
     fn version(&self) -> String {
         self.judge.version()
     }
@@ -71,6 +75,9 @@ mod tests {
         fn id(&self) -> String {
             "codex:small".into()
         }
+        fn payer(&self) -> String {
+            "codex".into()
+        }
         fn version(&self) -> String {
             "1".into()
         }
@@ -89,6 +96,7 @@ mod tests {
             (noting.id(), noting.version()),
             ("codex:small".into(), "1".into())
         );
+        assert_eq!(noting.payer(), "codex");
         assert_eq!(noting.own(), [std::path::PathBuf::from("/h/.gemini")]);
         assert!(!noting.was_asked());
         noting
