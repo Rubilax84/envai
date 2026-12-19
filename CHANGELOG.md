@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- With `ENVAI_DIR` set, envai no longer removes or rewrites the `gh` script in
+  `~/.local/bin` and the watch that belong to your usual list, and `envai init`
+  does not turn the watch on. If you use `ENVAI_DIR` all the time, delete
+  `~/.local/bin/gh` once and run `envai config gh-config` again.
+
 ## 0.35.0
 
 ### Changes

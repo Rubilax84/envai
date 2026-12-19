@@ -57,17 +57,7 @@ impl Here {
         let command = self.command(&[]);
         let mut script = at_a_terminal(&command, env!("CARGO_BIN_EXE_envai"), args);
         script.current_dir(folder);
-        let mut child = script
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let mut stdin = child.stdin.take().unwrap();
-        std::thread::sleep(std::time::Duration::from_millis(1500));
-        let _ = stdin.write_all(keys.as_bytes());
-        drop(stdin);
-        said(&child.wait_with_output().unwrap())
+        typed(&mut script, keys)
     }
 
     fn calls(&self, tool: &str) -> String {
@@ -113,6 +103,21 @@ impl Here {
         self.world.write(".claude/skills/bad/SKILL.md", MALICIOUS);
         self.world.home.join(".claude/skills/bad")
     }
+}
+
+/// `script` run, with `keys` typed once it asks.
+fn typed(script: &mut Command, keys: &str) -> (bool, String) {
+    let mut child = script
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    let _ = stdin.write_all(keys.as_bytes());
+    drop(stdin);
+    said(&child.wait_with_output().unwrap())
 }
 
 fn said(output: &Output) -> (bool, String) {
@@ -569,4 +574,134 @@ fn referenced_skill_is_reported_until_the_next_clean_run() {
     here.world.write(".claude/skills/bad/SKILL.md", "safe");
     assert!(here.run(&["watch", "--run"]).0);
     assert!(!here.run(&["watch"]).1.contains("Left in place"));
+}
+
+impl Here {
+    fn moved(&self) -> PathBuf {
+        let dir = self.world.home.join("try");
+        self.world
+            .write("try/config/scan/settings.json", r#"{"judge": "off"}"#);
+        dir
+    }
+
+    /// At a terminal with the list moved to `dir`.
+    fn at_terminal_moved(&self, dir: &Path, args: &[&str], keys: &str) -> (bool, String) {
+        let mut command = self.command(&[]);
+        command.env("ENVAI_DIR", dir);
+        let mut script = at_a_terminal(&command, env!("CARGO_BIN_EXE_envai"), args);
+        let script = script.current_dir(&self.world.home);
+        typed(script, keys)
+    }
+
+    fn unit_text(&self) -> String {
+        fs::read_to_string(self.unit()).unwrap()
+    }
+}
+
+#[test]
+fn a_moved_list_leaves_the_usual_lists_watch_as_it_is() {
+    let here = Here::new();
+    let (went, said) = here.at_terminal(&["watch", "on"], "y");
+    assert!(went, "{said}");
+    let (usual, _) = (here.unit_text(), here.system_calls());
+    let dir = here.moved();
+
+    here.world.write(".codex-work/config.toml", "");
+    let init = |args: &[&str]| {
+        let mut command = here.command(&[&["init", "--profile", "codex-work"], args].concat());
+        let folder = here.world.home.join("work/app");
+        let command = command.current_dir(folder).env("ENVAI_DIR", &dir);
+        self::said(&command.stdin(Stdio::null()).output().unwrap())
+    };
+    let (went, said) = init(&["--preview"]);
+    assert!(went && !said.contains("turns the watch on"), "{said}");
+    let (went, said) = init(&["--yes"]);
+    assert!(
+        went && said.contains("The watch is left as it is"),
+        "{said}"
+    );
+
+    let (went, said) = here.at_terminal_moved(&dir, &["watch", "on"], "y");
+    assert!(
+        !went
+            && said.contains("your usual list of profiles")
+            && !said.contains("Turn the watch on?"),
+        "refused before it asks: {said}"
+    );
+    let (went, said) = here.at_terminal_moved(&dir, &["watch"], "");
+    assert!(went && !said.contains("it starts this envai"), "{said}");
+    let (went, said) = here.at_terminal_moved(&dir, &["watch", "off"], "");
+    assert!(went && said.contains("left as it is"), "{said}");
+    let (went, said) = init(&["--yes"]);
+    assert!(went && !said.contains("The watch"), "turned off: {said}");
+    assert_eq!(here.unit_text(), usual);
+    assert_eq!(here.system_calls(), "", "the system was asked nothing");
+    let (_, status) = here.run(&["watch"]);
+    assert!(status.contains("it starts this envai"), "{status}");
+}
+
+#[test]
+fn a_moved_list_has_the_watch_once_asked_and_then_the_usual_one_leaves_it() {
+    let here = Here::new();
+    here.never_set();
+    let dir = here.moved();
+    let (went, said) = here.at_terminal_moved(&dir, &["watch", "on"], "y");
+    assert!(went && said.contains("The watch is on"), "{said}");
+    let (theirs, _) = (here.unit_text(), here.system_calls());
+    let (_, status) = here.at_terminal_moved(&dir, &["watch"], "");
+    assert!(status.contains("it starts this envai"), "{status}");
+
+    let (went, said) = here.init(&["--preview"]);
+    assert!(went && !said.contains("turns the watch on"), "{said}");
+    let (went, said) = here.init(&["--yes"]);
+    assert!(
+        went && said.contains("The watch was not turned on") && said.contains("envai watch off"),
+        "{said}"
+    );
+    let (went, said) = here.at_terminal(&["watch", "on"], "y");
+    assert!(!went && said.contains("ENVAI_DIR='"), "{said}");
+    assert_eq!(here.unit_text(), theirs);
+    assert_eq!(here.system_calls(), "");
+
+    // Its folder gone, nobody could turn it off there: it is free.
+    fs::remove_dir_all(&dir).unwrap();
+    let (went, said) = here.at_terminal(&["watch", "on"], "y");
+    assert!(went, "{said}");
+    assert!(!here.unit_text().contains("ENVAI_DIR"));
+}
+
+#[test]
+fn a_moved_list_turns_its_own_watch_off() {
+    let here = Here::new();
+    let dir = here.moved();
+    let (went, said) = here.at_terminal_moved(&dir, &["watch", "on"], "y");
+    assert!(went, "{said}");
+    let (went, said) = here.at_terminal_moved(&dir, &["watch", "off"], "");
+    assert!(went && said.contains("nothing reads"), "{said}");
+    assert!(!here.unit().exists());
+}
+
+/// As an older envai left it: the usual list's watch is noted as on, and a
+/// moved list put its own in its place.
+#[test]
+fn a_watch_another_list_took_over_is_not_taken_back_by_itself() {
+    let here = Here::new();
+    let (went, said) = here.at_terminal(&["watch", "on"], "y");
+    assert!(went, "{said}");
+    fs::remove_file(here.unit()).unwrap();
+    let dir = here.moved();
+    let (went, said) = here.at_terminal_moved(&dir, &["watch", "on"], "y");
+    assert!(went, "{said}");
+    let (theirs, _) = (here.unit_text(), here.system_calls());
+    let (_, said) = here.run(&["add", "other", "--agent", "codex", "--no-login"]);
+    assert!(
+        said.contains("could not be set up again") && said.contains("ENVAI_DIR='"),
+        "{said}"
+    );
+    let (_, status) = here.run(&["watch"]);
+    assert!(status.contains("it is not installed"), "{status}");
+    let (went, said) = here.at_terminal(&["watch", "off"], "");
+    assert!(went && said.contains("left as it is"), "{said}");
+    assert_eq!(here.unit_text(), theirs);
+    assert_eq!(here.system_calls(), "");
 }

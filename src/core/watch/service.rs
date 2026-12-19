@@ -42,6 +42,9 @@ pub trait Service {
     fn unit_file(&self) -> PathBuf;
     /// The envai it starts, as written; none where it is not there.
     fn installed_binary(&self) -> Option<PathBuf>;
+    /// What the variable `name` is in its environment, as written; none
+    /// where it is not set there.
+    fn installed_env(&self, name: &str) -> Option<String>;
 }
 
 /// This system's, with `tool` its command (`launchctl` or `systemctl`)

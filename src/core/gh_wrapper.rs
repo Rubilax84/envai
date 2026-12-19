@@ -2,7 +2,8 @@
 //! terminal): a small sh script ahead of the real gh on `PATH` that picks the
 //! folder of the GitHub login by the folder it is run in, then runs the real
 //! gh. envai writes it, rewrites it and takes it away. A `gh` in its place
-//! that is not envai's own is never touched. No token passes through it: it
+//! that is not envai's own is never touched, nor one made for another list
+//! of profiles (`ENVAI_DIR`). No token passes through it: it
 //! only names the folder gh reads.
 
 use std::env;
@@ -16,11 +17,17 @@ use anyhow::{Context, Result};
 
 use super::fsutil::write_program;
 use super::github::CONFIG_DIR_VAR;
+use super::paths::Paths;
 use super::profile::Profiles;
 use super::text::single_quoted;
 
 /// The line that tells envai's own wrapper from any other `gh`.
 pub const MARKER: &str = "# envai: gh with the GitHub login of the folder's profile";
+/// What the line under the wrapper's head says where it was made for a
+/// moved list, before that list's folder. The usual list's has no such line.
+const LIST: &str = "# for the list in ";
+/// Where that line is.
+const LIST_LINE: usize = 3;
 const NAME: &str = "gh";
 /// How much of a program is read to tell whether it is the wrapper.
 const PEEK: u64 = 512;
@@ -54,7 +61,8 @@ pub fn routes(profiles: &Profiles) -> Vec<Route> {
 /// The wrapper's text. A folder inside another goes first, so the nearer one
 /// wins; the match is on a whole folder name, `"$PWD/"` against `folder/`,
 /// so `~/work/app` does not take in `~/work/apple`. Every path is quoted.
-pub fn script(routes: &[Route], real: &Path) -> String {
+/// `list` is the moved list it is made for.
+pub fn script(routes: &[Route], real: &Path, list: Option<&Path>) -> String {
     let mut routes: Vec<&Route> = routes.iter().collect();
     routes.sort_by(|a, b| {
         let depth = |route: &Route| route.folder.components().count();
@@ -64,6 +72,9 @@ pub fn script(routes: &[Route], real: &Path) -> String {
     let mut text = format!(
         "#!/bin/sh\n{MARKER}\n# envai writes and removes this file; see envai config gh-config.\n"
     );
+    if let Some(list) = list {
+        text.push_str(&format!("{}\n", list_line(list)));
+    }
     if !routes.is_empty() {
         text.push_str("case \"$PWD/\" in\n");
         for route in routes {
@@ -85,6 +96,20 @@ pub fn is_ours(text: &[u8]) -> bool {
     text.lines().nth(1) == Some(MARKER)
 }
 
+/// The line naming `list`, with a line break in it escaped, so nothing in a
+/// folder's name ends the comment and is run.
+fn list_line(list: &Path) -> String {
+    format!("{LIST}{list:?}")
+}
+
+/// Whose file is in the wrapper's place.
+enum Holder {
+    Nobody,
+    ThisList,
+    AnotherList,
+    Stranger,
+}
+
 /// What became of the wrapper.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -95,6 +120,8 @@ pub enum Outcome {
     NotNeeded,
     /// A `gh` that is not envai's own is in its place.
     Foreign,
+    /// One envai made for another list of profiles is in its place.
+    AnotherLists,
     /// No gh on `PATH` but the wrapper.
     NoGh,
     /// Its folder is not on `PATH` ahead of the real gh, so nothing would
@@ -107,34 +134,33 @@ pub enum Outcome {
 /// The wrapper's place, a folder of the person's on `PATH`.
 pub struct Wrapper {
     pub file: PathBuf,
+    /// The moved list it is for; none for the usual one.
+    list: Option<PathBuf>,
 }
 
 impl Wrapper {
     /// `~/.local/bin/gh`, where the installers of Claude and others put
     /// their programs and which a Mac set up for them has first on `PATH`.
-    pub fn in_home(home: &Path) -> Self {
+    pub fn of(paths: &Paths) -> Self {
         Self {
-            file: home.join(".local/bin").join(NAME),
+            file: paths.home.join(".local/bin").join(NAME),
+            list: paths.moved_list(),
         }
     }
 
     /// The wrapper as `routes` want it, with `path` the `PATH` it is run on.
     pub fn sync(&self, routes: &[Route], path: Option<&OsStr>) -> Result<Outcome> {
         let found = self.found()?;
-        let ours = found.as_deref().is_some_and(is_ours);
-        if found.is_some() && !ours {
-            return Ok(match routes.is_empty() {
-                true => Outcome::NotNeeded,
-                false => Outcome::Foreign,
-            });
-        }
-        if routes.is_empty() {
-            if !ours {
-                return Ok(Outcome::NotNeeded);
+        match (self.holder(found.as_deref()), routes.is_empty()) {
+            (Holder::ThisList, true) => {
+                fs::remove_file(&self.file)
+                    .with_context(|| format!("cannot remove {}", self.file.display()))?;
+                return Ok(Outcome::Removed);
             }
-            fs::remove_file(&self.file)
-                .with_context(|| format!("cannot remove {}", self.file.display()))?;
-            return Ok(Outcome::Removed);
+            (_, true) => return Ok(Outcome::NotNeeded),
+            (Holder::Stranger, false) => return Ok(Outcome::Foreign),
+            (Holder::AnotherList, false) => return Ok(Outcome::AnotherLists),
+            (Holder::Nobody | Holder::ThisList, false) => {}
         }
         let Some(real) = self.real_gh(path) else {
             return Ok(Outcome::NoGh);
@@ -142,7 +168,7 @@ impl Wrapper {
         if !self.comes_first(path, &real) {
             return Ok(Outcome::NotFirst { real });
         }
-        let text = script(routes, &real);
+        let text = script(routes, &real, self.list.as_deref());
         if found.as_deref() == Some(text.as_bytes()) {
             return Ok(Outcome::Unchanged);
         }
@@ -151,6 +177,22 @@ impl Wrapper {
         }
         write_program(&self.file, text.as_bytes())?;
         Ok(Outcome::Written)
+    }
+
+    fn holder(&self, found: Option<&[u8]>) -> Holder {
+        let Some(text) = found else {
+            return Holder::Nobody;
+        };
+        if !is_ours(text) {
+            return Holder::Stranger;
+        }
+        let text = String::from_utf8_lossy(text);
+        let named = text.lines().nth(LIST_LINE);
+        let named = named.filter(|line| line.starts_with(LIST));
+        match named == self.list.as_deref().map(list_line).as_deref() {
+            true => Holder::ThisList,
+            false => Holder::AnotherList,
+        }
     }
 
     /// What is in the wrapper's place: a link counts as somebody else's and

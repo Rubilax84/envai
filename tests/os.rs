@@ -312,3 +312,18 @@ fn the_system_is_the_one_envai_was_built_for() {
     let mac = std::env::consts::OS == "macos";
     assert_eq!(Os::here() == Os::Mac, mac);
 }
+
+#[test]
+fn a_moved_list_is_known_by_its_folder_however_it_is_named() {
+    let world = World::new();
+    let dir = world.home.join("try");
+    let link = world.home.join("link");
+    fs::create_dir_all(&dir).unwrap();
+    std::os::unix::fs::symlink(&dir, &link).unwrap();
+    let usual = Paths::new(&world.home, None);
+    let moved = Paths::new(&world.home, Some(&link));
+    assert!(usual.is_list_in(None) && !usual.is_list_in(Some(&dir)));
+    assert!(moved.is_list_in(Some(&dir)) && moved.is_list_in(Some(&link)));
+    assert!(!moved.is_list_in(None) && !moved.is_list_in(Some(&world.home)));
+    assert_eq!((usual.moved_list(), moved.moved_list()), (None, Some(dir)));
+}

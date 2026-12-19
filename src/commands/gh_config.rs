@@ -88,11 +88,11 @@ pub fn with_wrapper_news(app: &App, message: String) -> String {
 fn refresh(app: &App) -> Result<Outcome> {
     let routes = gh_wrapper::routes(&app.profiles()?);
     let path = std::env::var_os("PATH");
-    Wrapper::in_home(app.home()).sync(&routes, path.as_deref())
+    Wrapper::of(&app.paths).sync(&routes, path.as_deref())
 }
 
 fn said(app: &App, outcome: &Outcome) -> Option<String> {
-    let wrapper = Wrapper::in_home(app.home()).file;
+    let wrapper = Wrapper::of(&app.paths).file;
     let shown = tilde(&wrapper, app.home());
     let bin = wrapper.parent().map(|dir| tilde(dir, app.home()));
     let bin = bin.unwrap_or_default();
@@ -110,6 +110,11 @@ fn said(app: &App, outcome: &Outcome) -> Option<String> {
         Outcome::Foreign => format!(
             "{shown} is not envai's, so Codex, Antigravity and terminals keep gh's own login. \
              Move it away and run envai config gh-config again"
+        ),
+        Outcome::AnotherLists => format!(
+            "{shown} was made for another list of profiles (ENVAI_DIR), so it is left as it is and \
+             does not know this list's folders. Where that list is of no use any more, delete the \
+             file and run envai config gh-config again"
         ),
         Outcome::NoGh => {
             "gh is not installed, so there is no gh to send to this login: brew install gh".into()

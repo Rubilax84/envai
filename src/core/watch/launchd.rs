@@ -69,11 +69,23 @@ impl Service for Launchd {
 
     fn installed_binary(&self) -> Option<PathBuf> {
         let text = fs::read_to_string(&self.plist).ok()?;
-        let (_, after) = text.split_once("<key>ProgramArguments</key>")?;
-        let (_, after) = after.split_once("<string>")?;
-        let (first, _) = after.split_once("</string>")?;
-        Some(PathBuf::from(unescaped(first)))
+        string_after(&text, "ProgramArguments").map(PathBuf::from)
     }
+
+    fn installed_env(&self, name: &str) -> Option<String> {
+        let text = fs::read_to_string(&self.plist).ok()?;
+        let (_, env) = text.split_once("<key>EnvironmentVariables</key>")?;
+        let (env, _) = env.split_once("</dict>")?;
+        string_after(env, name)
+    }
+}
+
+/// The first string after the key `name` in a plist written by `plist`.
+fn string_after(text: &str, name: &str) -> Option<String> {
+    let (_, after) = text.split_once(&format!("<key>{}</key>", escaped(name)))?;
+    let (_, after) = after.split_once("<string>")?;
+    let (first, _) = after.split_once("</string>")?;
+    Some(unescaped(first))
 }
 
 /// The LaunchAgent for `plan`, every string escaped as XML.
@@ -164,7 +176,10 @@ mod tests {
         Plan {
             binary: "/opt/a&b/envai".into(),
             paths: vec!["/u/me/.claude/skills".into(), "/u/me/<odd>\"'".into()],
-            env: vec![("PATH".into(), "/usr/bin:/x&y".into())],
+            env: vec![
+                ("PATH".into(), "/usr/bin:/x&y".into()),
+                ("ENVAI_DIR".into(), "/t&ry".into()),
+            ],
         }
     }
 
@@ -209,7 +224,21 @@ mod tests {
         fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).unwrap();
         let service = Launchd::new(dir.path(), tool.clone().into());
         assert_eq!(service.installed_binary(), None);
+        assert_eq!(service.installed_env("PATH"), None, "nothing there");
+        let bare = Plan {
+            env: vec![],
+            ..plan()
+        };
+        fs::create_dir_all(service.unit_file().parent().unwrap()).unwrap();
+        fs::write(service.unit_file(), super::plist(&bare).unwrap()).unwrap();
+        assert_eq!(service.installed_env("PATH"), None, "no environment");
         service.install(&plan()).unwrap();
+        let env = |name| service.installed_env(name);
+        assert_eq!(env("PATH").as_deref(), Some("/usr/bin:/x&y"));
+        assert_eq!(env("ENVAI_DIR").as_deref(), Some("/t&ry"));
+        for outside in ["ProgramArguments", "WatchPaths"] {
+            assert_eq!(env(outside), None, "outside the environment");
+        }
         let plist = dir
             .path()
             .join("Library/LaunchAgents/dev.envai.watch.plist");

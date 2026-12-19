@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use crate::core::fsutil::tilde;
 use crate::core::scan::escaped;
+use crate::core::text::single_quoted;
 use crate::core::watch::binary::Started;
 use crate::core::watch::notifier::Got;
 use crate::core::watch::notify::Shown;
@@ -29,6 +30,12 @@ pub const QUESTION: &str =
     "Turn the watch on? What is listed to be moved is moved at its first run";
 pub const NOTHING_INSTALLED: &str = "The watch was not turned on: nothing was installed";
 pub const OFF: &str = "The watch is off: nothing reads the agents' instructions until they start";
+/// Said where the watch there is belongs to another list of profiles.
+pub const OFF_BUT_ANOTHERS: &str = "The watch is off for this list of profiles. The one on this computer was set up for another \
+     list and is left as it is";
+/// Said once envai is set up with `ENVAI_DIR`.
+pub const NOT_FOR_A_MOVED_LIST: &str = "The watch is left as it is, as ENVAI_DIR is set and a computer has one watch: \
+     envai watch on turns it on for this list";
 
 fn shown(path: &Path, home: &Path) -> String {
     escaped(&tilde(path, home))
@@ -110,6 +117,33 @@ pub fn on_by_default(started: &Started, home: &Path) -> String {
 pub fn not_on(why: &str) -> String {
     format!(
         "The watch is off, as the system would not start it ({why}): envai watch on tries again"
+    )
+}
+
+/// Said once envai is set up where the watch was not asked of the system.
+pub fn not_turned_on(why: &str) -> String {
+    format!("The watch was not turned on: {why}")
+}
+
+/// Why the watch there is cannot be set up for this list: it is the one
+/// moved to `moved`, or the usual one's.
+pub fn anothers(moved: Option<&Path>) -> String {
+    let (whose, off) = match moved {
+        Some(dir) => {
+            let dir = escaped(&single_quoted(&dir.to_string_lossy()));
+            (
+                format!("the list of profiles in {dir}"),
+                format!("ENVAI_DIR={dir} envai watch off"),
+            )
+        }
+        None => (
+            "your usual list of profiles".to_owned(),
+            "envai watch off, without ENVAI_DIR".to_owned(),
+        ),
+    };
+    format!(
+        "a computer has one watch, and it is set up for {whose}. To have it for this list, turn \
+         it off there first: {off}"
     )
 }
 

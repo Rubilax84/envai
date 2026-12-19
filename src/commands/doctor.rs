@@ -93,7 +93,7 @@ fn gh_account(app: &App, named: Option<&Path>) -> Finding {
         || default_dir(home, std::env::var_os("XDG_CONFIG_HOME")),
         Path::to_path_buf,
     );
-    let gh = Wrapper::in_home(home).real_gh(std::env::var_os("PATH").as_deref());
+    let gh = Wrapper::of(&app.paths).real_gh(std::env::var_os("PATH").as_deref());
     let account = ask(gh.as_deref(), &dir, WAIT);
     finding(&account, &dir, named.is_none(), home)
 }

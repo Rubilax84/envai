@@ -7,6 +7,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
+use super::whose;
 use crate::commands::app::App;
 use crate::core::watch::binary::{self, Started};
 use crate::core::watch::service::{self, Plan, Service};
@@ -16,7 +17,7 @@ use crate::core::watch::{log, notifier};
 use crate::ui::watch as said;
 
 /// What the watch's runs are given of the environment they were set up in.
-const KEPT: [&str; 2] = ["PATH", "ENVAI_DIR"];
+const KEPT: [&str; 2] = ["PATH", whose::LIST];
 
 /// Where the watch was turned on, set up again for the profiles there are
 /// now; said, not failed, where it cannot be.
@@ -70,8 +71,10 @@ pub(in crate::commands) fn install(app: &App) -> Result<usize> {
     install_as(app, &started(app)?.path)
 }
 
-/// The same, the unit starting `binary`.
+/// The same, the unit starting `binary`. Another list's watch is not
+/// replaced.
 fn install_as(app: &App, binary: &Path) -> Result<usize> {
+    whose::refuse_anothers(app)?;
     let binary = binary.to_path_buf();
     let paths = sweep::watch_paths(&watched(app)?, app.home());
     let env = KEPT
@@ -105,28 +108,54 @@ pub(in crate::commands) fn turn_on(app: &App) -> Result<String> {
 }
 
 /// The watch's unit removed, and noted as turned off by a person: setting
-/// envai up does not turn it on again.
-pub(in crate::commands) fn uninstall(app: &App) -> Result<()> {
-    service(app).remove()?;
-    State::turned_off(&app.paths.config_dir)
+/// envai up does not turn it on again. Another list's unit stays; what to
+/// say of it.
+pub(in crate::commands) fn turn_off(app: &App) -> Result<&'static str> {
+    let anothers = whose::another(app).is_some();
+    if !anothers {
+        service(app).remove()?;
+    }
+    State::turned_off(&app.paths.config_dir)?;
+    Ok(match anothers {
+        true => said::OFF_BUT_ANOTHERS,
+        false => said::OFF,
+    })
 }
 
 /// Whether setting envai up turns the watch on: it is not on, no person
 /// turned it off, and it never ran. One that ran and is not on was turned
-/// off by an envai that kept no note of it.
+/// off by an envai that kept no note of it. Nor where `held_back` says why.
 pub fn would_turn_on(app: &App) -> bool {
+    never_set(app) && held_back(app).is_none()
+}
+
+fn never_set(app: &App) -> bool {
     let config_dir = &app.paths.config_dir;
     State::load(config_dir).is_none()
         && !State::is_turned_off(config_dir)
         && !log::has_run(config_dir)
 }
 
+/// Why the watch is not turned on without being asked for: a moved list is
+/// for trying envai, and the watch is the whole computer's; or it is
+/// another list's already.
+fn held_back(app: &App) -> Option<String> {
+    if app.paths.moved.is_some() {
+        return Some(said::NOT_FOR_A_MOVED_LIST.into());
+    }
+    let refused = whose::refuse_anothers(app).err()?;
+    Some(said::not_turned_on(&format!("{refused:#}")))
+}
+
 /// At the end of setting envai up: the watch turned on where it would be,
 /// with no question, as it only makes things safer; what to say of it.
 /// Where the system will not have it, envai is set up all the same.
 pub fn on_by_default(app: &App) -> Option<String> {
-    if !would_turn_on(app) {
+    if !never_set(app) {
         return None;
+    }
+    if let Some(why) = held_back(app) {
+        return Some(why);
     }
     let started = match started(app) {
         Ok(started) => started,

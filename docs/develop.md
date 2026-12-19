@@ -4,8 +4,23 @@
 
 ## Try it without touching your setup
 
-`ENVAI_DIR=/tmp/try envai init ~/some/folder` keeps the list and
-the download cache in `/tmp/try`.
+`ENVAI_DIR=/tmp/try envai init ~/some/folder` keeps the list,
+the download cache and the working copies in `/tmp/try`.
+
+The home folder stays yours, and some things in it there is one of on a
+computer. Each belongs to the list of profiles it was made for, and another
+list leaves it as it is:
+
+| What | With `ENVAI_DIR` set |
+| --- | --- |
+| the `gh` script in `~/.local/bin` | never changed or removed where your usual list made it; made for the moved list only where the place is free and one of its profiles names a gh folder |
+| the watch | `envai init` does not turn it on; `envai watch on` does, unless it is another list's; `envai watch off` leaves another list's |
+| an editor's setting | `envai ide` changes only one that names no program yet, and `--undo` only its own |
+
+What you ask for by name is still done where it is: `envai config`, `envai
+codeglance on` or `envai login` on a profile in your home folder, such as
+`~/.claude-work`, change that profile. For a trial that cannot reach your home
+folder, set `HOME` to another folder too, or use a container.
 
 ## Develop
 

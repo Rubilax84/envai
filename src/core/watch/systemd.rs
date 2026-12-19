@@ -75,6 +75,13 @@ impl Service for Systemd {
             .find_map(|line| line.strip_prefix("ExecStart="))?;
         Some(PathBuf::from(first_quoted(line)?))
     }
+
+    fn installed_env(&self, name: &str) -> Option<String> {
+        let text = fs::read_to_string(self.file("service")).ok()?;
+        text.lines()
+            .filter_map(|line| first_quoted(line.strip_prefix("Environment=")?))
+            .find_map(|pair| Some(pair.strip_prefix(name)?.strip_prefix('=')?.to_owned()))
+    }
 }
 
 pub struct Units {
@@ -187,7 +194,10 @@ mod tests {
         Plan {
             binary: "/opt/my \"envai\"/50%/$HOME\\bin".into(),
             paths: vec!["/u/me/.claude/skills".into(), "/u/me/100% odd".into()],
-            env: vec![("PATH".into(), "/usr/bin:/a b".into())],
+            env: vec![
+                ("PATH".into(), "/usr/bin:/a b".into()),
+                ("ENVAI_DIR".into(), "/t 5%".into()),
+            ],
         }
     }
 
@@ -231,11 +241,16 @@ mod tests {
         fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).unwrap();
         let service = Systemd::new(dir.path(), tool.into());
         assert_eq!(service.installed_binary(), None);
+        assert_eq!(service.installed_env("PATH"), None, "nothing there");
         service.install(&plan()).unwrap();
         let user = dir.path().join(".config/systemd/user");
         assert!(user.join("envai-watch.path").exists() && user.join("envai-watch.timer").exists());
         assert_eq!(service.unit_file(), user.join("envai-watch.service"));
         assert_eq!(service.installed_binary(), Some(plan().binary));
+        let env = |name| service.installed_env(name);
+        assert_eq!(env("PATH").as_deref(), Some("/usr/bin:/a b"));
+        assert_eq!(env("ENVAI_DIR").as_deref(), Some("/t 5%"));
+        assert_eq!(env("ENVAI"), None, "a whole name");
         let said = fs::read_to_string(&calls).unwrap();
         let wanted = "--user daemon-reload\n--user enable --now envai-watch.path envai-watch.timer\n--user start --no-block envai-watch.service\n";
         assert_eq!(said, wanted);

@@ -16,11 +16,16 @@ pub struct Paths {
     pub copies_dir: PathBuf,
     /// Where the system keeps what is not envai's own.
     pub places: Places,
+    /// Where `ENVAI_DIR` moved the list of profiles; none for the person's
+    /// usual list.
+    pub moved: Option<PathBuf>,
 }
 
 impl Paths {
-    /// `ENVAI_DIR` moves both directories, for tests and for trying
-    /// the tool without touching the real registry.
+    /// `ENVAI_DIR` moves every folder of envai's own, for tests and for
+    /// trying the tool without touching the real list. The home folder stays
+    /// the person's: what there is one of on a computer (the gh wrapper, the
+    /// watch) belongs to the list it was made for, see `is_list_in`.
     pub fn from_env() -> Result<Self> {
         let home = std::env::var_os("HOME").context("HOME is not set")?;
         let home = PathBuf::from(home);
@@ -50,7 +55,19 @@ impl Paths {
             cache_dir,
             copies_dir,
             places,
+            moved: moved.map(Path::to_path_buf),
         }
+    }
+
+    /// Whether this is the list `moved` names, as `ENVAI_DIR` does: what was
+    /// made for another is left as it is.
+    pub fn is_list_in(&self, moved: Option<&Path>) -> bool {
+        self.moved.as_deref().map(real) == moved.map(real)
+    }
+
+    /// The moved list's folder by its real path; none for the usual list.
+    pub fn moved_list(&self) -> Option<PathBuf> {
+        self.moved.as_deref().map(real)
     }
 
     pub fn registry_file(&self) -> PathBuf {
@@ -100,6 +117,11 @@ impl Paths {
         let target = std::fs::read_link(self.home.join(".local/bin/claude")).ok()?;
         target.file_name()?.to_str()?.parse().ok()
     }
+}
+
+/// One folder by one name, however it was written, where it is there.
+fn real(dir: &Path) -> PathBuf {
+    dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf())
 }
 
 fn path_hash(path: &Path) -> String {

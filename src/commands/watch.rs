@@ -18,10 +18,11 @@ use crate::core::watch::{click, lock, log, notify, quarantine, refused, told};
 use crate::ui::watch as said;
 
 mod setup;
+mod whose;
 
+use setup::watched;
 pub use setup::{check, on_by_default, refresh, repoint, would_turn_on};
-use setup::{service, watched};
-pub(super) use setup::{started, turn_on, uninstall};
+pub(super) use setup::{started, turn_off, turn_on};
 
 /// The longest a run judges for.
 const JUDGING: Duration = Duration::from_secs(600);
@@ -127,6 +128,7 @@ fn on_click(config_dir: &std::path::Path) -> Option<String> {
 
 fn on(app: &App) -> Result<()> {
     a_person(said::NOT_A_PERSON)?;
+    whose::refuse_anothers(app)?;
     println!("{}", said::plan(&surveyed(app, false)?, app.home()));
     let yes = cliclack::confirm(said::QUESTION)
         .initial_value(false)
@@ -141,15 +143,14 @@ fn on(app: &App) -> Result<()> {
 
 fn off(app: &App) -> Result<()> {
     a_person(said::NOT_A_PERSON)?;
-    uninstall(app)?;
-    println!("{}", said::OFF);
+    println!("{}", turn_off(app)?);
     Ok(())
 }
 
 fn status(app: &App) -> Result<()> {
     let config_dir = &app.paths.config_dir;
     let on = State::load(config_dir).is_some();
-    let installed = service(app).installed_binary();
+    let installed = whose::installed(app);
     let same = installed.map(|binary| started(app).is_ok_and(|this| this.path == binary));
     let last = log::last(config_dir);
     let kept = quarantine::list(config_dir);

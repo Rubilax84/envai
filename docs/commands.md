@@ -132,7 +132,9 @@ GH_CONFIG_DIR=~/.config/gh-work gh auth login     # once, if it holds no login y
   envai writes the script, rewrites it when `use`, `unuse` or `rm` change a
   profile's folders, and removes it when no profile names a gh folder. It
   recognises its own file by a marker line and never writes over a `gh` there
-  that is not its own: it says so, and the setting is kept all the same.
+  that is not its own: it says so, and the setting is kept all the same. The
+  same goes for a script made for another list of profiles (`ENVAI_DIR`): a
+  comment in it names that list.
 - envai never signs in, and never reads, copies or keeps a token: it only names
   the folder. `gh-config none` takes the variable out of the settings (one you
   pointed elsewhere by hand stays) and the folders out of the script.

@@ -433,6 +433,13 @@ older envai kept no note of turning it off. Where the
 system will not start it (no launchd or systemd session), envai is set up all
 the same and the line says why the watch is off.
 
+**One on a computer.** The watch belongs to the list of profiles it was set up
+for. With `ENVAI_DIR` set, `init` does not turn it on, and no list replaces or
+turns off another's: `envai watch on` says whose it is and how to turn it off
+there. Only when that list's folder is gone is the watch free to take. The
+list is read from the unit's own environment, so a watch set up by an older
+envai is known too.
+
 ```
 envai watch on
 ```

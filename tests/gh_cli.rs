@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use envai::core::nest::Nest;
+use envai::core::paths::Paths;
 use envai::core::registry::{Registry, RegistryStore};
 use serde_json::Value;
 use support::*;
@@ -438,4 +439,51 @@ fn another_setting_leaves_the_gh_folder_settings_and_wrapper_alone() {
     assert!(ok && said == "inherit is on\n", "{said}");
     assert_eq!(fs::read_to_string(gh.settings()).unwrap(), hand);
     assert!(!gh.wrapper().exists());
+}
+
+/// What it is with `ENVAI_DIR`: the list is another, the home the same.
+#[test]
+fn a_moved_list_leaves_the_usual_lists_wrapper_and_the_other_way_round() {
+    let gh = Gh::new();
+    gh.set("~/.config/gh-work");
+    let usual = fs::read_to_string(gh.wrapper()).unwrap();
+    let dir = gh.world.home.join("try");
+    let moved = |cwd: &Path, args: &[&str]| {
+        let mut command = gh.command(cwd, args);
+        let output = fresh(command.env("ENVAI_DIR", &dir));
+        let said = [&output.stdout[..], &output.stderr].concat();
+        (output.status.success(), String::from_utf8(said).unwrap())
+    };
+    let paths = Paths::new(&gh.world.home, Some(&dir));
+    RegistryStore::new(paths.registry_file())
+        .update(|registry| {
+            registry.clone_from(&gh.registry());
+            registry
+                .profiles
+                .get_mut(&gh.work)
+                .unwrap()
+                .config
+                .gh_config = None;
+            Ok(())
+        })
+        .unwrap();
+
+    let (ok, said) = moved(&gh.folder, &["unuse"]);
+    assert!(ok && !said.contains("gh"), "{said}");
+    assert_eq!(fs::read_to_string(gh.wrapper()).unwrap(), usual);
+
+    let set = ["config", "--profile", "work", "gh-config", "~/.config/two"];
+    let (ok, said) = moved(&gh.folder, &["use", "work"]);
+    assert!(ok, "{said}");
+    let (ok, said) = moved(&gh.folder, &set);
+    assert!(ok && said.contains("made for another list"), "{said}");
+    assert_eq!(fs::read_to_string(gh.wrapper()).unwrap(), usual);
+
+    fs::remove_file(gh.wrapper()).unwrap();
+    let (ok, said) = moved(&gh.folder, &set);
+    assert!(ok && said.contains("terminals too"), "{said}");
+    let theirs = fs::read_to_string(gh.wrapper()).unwrap();
+    let (ok, said) = gh.run_in(&gh.folder, &["unuse"]);
+    assert!(ok && !said.contains("is gone"), "{said}");
+    assert_eq!(fs::read_to_string(gh.wrapper()).unwrap(), theirs);
 }
