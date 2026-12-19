@@ -11,6 +11,7 @@ use std::time::SystemTime;
 use anyhow::{Context, Result};
 
 use super::fsutil::private_dir;
+use super::staged::move_exclusive;
 use super::utc;
 
 /// What tells the local time, the zone of the person included.
@@ -41,12 +42,14 @@ impl Trash {
 
 fn into_mac(trash: &Path, from: &Path, name: &str) -> Result<PathBuf> {
     fs::create_dir_all(trash).with_context(|| format!("cannot open {}", trash.display()))?;
-    let target = names(name)
-        .map(|name| trash.join(name))
-        .find(|path| !path.exists())
-        .expect("an unused name exists");
-    moved(from, &target)?;
-    Ok(target)
+    for name in names(name) {
+        let target = trash.join(name);
+        match move_exclusive(from, &target) {
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
+            done => return done.with_context(|| cannot_move(from)).map(|()| target),
+        }
+    }
+    unreachable!("the names never run out")
 }
 
 /// Into a freedesktop.org Trash at `trash`, said to be deleted at `when`
@@ -89,7 +92,11 @@ pub fn put_dated(trash: &Path, from: &Path, name: &str, when: &str) -> Result<Pa
 }
 
 fn moved(from: &Path, to: &Path) -> Result<()> {
-    fs::rename(from, to).with_context(|| format!("cannot move {} to the Trash", from.display()))
+    fs::rename(from, to).with_context(|| cannot_move(from))
+}
+
+fn cannot_move(from: &Path) -> String {
+    format!("cannot move {} to the Trash", from.display())
 }
 
 /// `name`, `name 2`, `name 3` and on.
@@ -133,4 +140,45 @@ pub fn local_now(date: &Path) -> String {
 /// `YYYY-MM-DDThh:mm:ss`, digits where digits go.
 fn is_moment(text: &str) -> bool {
     super::local_time::fits(text, "dddd-dd-ddTdd:dd:dd")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::os::unix::fs::symlink;
+
+    use super::*;
+
+    #[test]
+    fn what_is_in_the_trash_stays_a_link_that_leads_nowhere_too() {
+        let dir = tempfile::tempdir().unwrap();
+        let (trash, from) = (dir.path().join("trash"), dir.path().join("a"));
+        fs::create_dir(&trash).unwrap();
+        symlink("/nowhere/at/all", trash.join("a")).unwrap();
+        for (bytes, name) in [("1", "a 2"), ("2", "a 3")] {
+            fs::write(&from, bytes).unwrap();
+            let at = Trash::Mac(trash.clone()).put(&from, "a").unwrap();
+            assert_eq!(at, trash.join(name));
+            assert_eq!(fs::read_to_string(at).unwrap(), bytes);
+        }
+        assert!(trash.join("a").is_symlink());
+        let error = Trash::Mac(trash).put(&from, "a").unwrap_err();
+        assert!(error.to_string().contains("to the Trash"), "{error}");
+    }
+
+    #[test]
+    fn folders_put_in_at_once_each_get_a_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let trash = Trash::Mac(dir.path().join("trash"));
+        let put = |n: i32| {
+            let from = dir.path().join(format!("from-{n}"));
+            fs::create_dir(&from).unwrap();
+            trash.put(&from, "app").unwrap()
+        };
+        let put = &put;
+        let places: std::collections::HashSet<PathBuf> = std::thread::scope(|scope| {
+            let all: Vec<_> = (0..8).map(|n| scope.spawn(move || put(n))).collect();
+            all.into_iter().map(|one| one.join().unwrap()).collect()
+        });
+        assert_eq!(places.len(), 8);
+    }
 }

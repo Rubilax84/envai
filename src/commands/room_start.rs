@@ -6,7 +6,7 @@ use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -14,6 +14,7 @@ use anyhow::{Context, Result, bail};
 
 use super::app::App;
 use super::room_server;
+use super::room_signals::CalledOff;
 use super::room_watch::{LOOK_EVERY, Party, follow, minutes};
 use super::scan;
 use crate::core::agent::AgentKind;
@@ -63,10 +64,12 @@ pub fn run(app: &App, rooms: &Rooms, room: &Room, limit: Duration) -> Result<()>
     vacated(room, SEATS_FREE)?;
     let logs = room.dir.join(LOGS);
     private_dir(&logs)?;
-    let mut party = Party::default();
-    for (member, command) in commands {
+    // Before the first agent, which nothing else would end.
+    let mut party = Party::new(CalledOff::by_signal()?);
+    for (member, mut command) in commands {
         let log = logs.join(format!("{}.log", member.name));
-        party.add(member, started(command, member.agent, &app.cwd, &log)?, log);
+        with_output_in(&mut command, &log)?.current_dir(&app.cwd);
+        party.start(member, &mut command, log)?;
     }
     println!(
         "Started {} in {}; each has {} for a turn; each agent's own output is in {}\n",
@@ -150,16 +153,11 @@ fn agent_command(app: &App, envai: &Path, agent: AgentKind, args: &[String]) -> 
     Ok(command)
 }
 
-fn started(mut command: Command, agent: AgentKind, cwd: &Path, log: &Path) -> Result<Child> {
+/// `command` given nothing to read, and all it prints kept in `log`.
+fn with_output_in<'a>(command: &'a mut Command, log: &Path) -> Result<&'a mut Command> {
     let out = log_file(log)?;
     let err = out.try_clone()?;
-    command
-        .current_dir(cwd)
-        .stdin(Stdio::null())
-        .stdout(out)
-        .stderr(err)
-        .spawn()
-        .with_context(|| format!("cannot start {}", agent.agent().title()))
+    Ok(command.stdin(Stdio::null()).stdout(out).stderr(err))
 }
 
 fn log_file(path: &Path) -> Result<File> {

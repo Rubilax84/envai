@@ -216,8 +216,8 @@ fn rules(room: &Room) -> String {
          change, a correction or a condition you say now, object when you hold something against it (say what), open \
          while you are still exploring.\n\
          - The room closes when every member agrees, one after another, for a whole round, or \
-         after {rounds} rounds. After an amend the others are asked again, so nobody agrees to \
-         what it has not read. Then {scribe} writes the summary.\n\
+         after {rounds} rounds. After an amend the others are asked again, and so are those who \
+         spoke before the person did in that round, so nobody agrees to what it has not read. Then {scribe} writes the summary.\n\
          - Write in English only, whatever the language of the topic.\n\
          - Be constructive: every turn moves the room towards a decision. Propose something \
          concrete, give the reason or evidence (file paths, numbers, a case where it breaks), \

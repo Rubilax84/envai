@@ -332,6 +332,10 @@ envai config scan-judge off
 `http://127.0.0.1:11434/v1`; only an address on this computer is taken).
 Turning the judge off or setting its URL or model requires a person at
 the terminal. Reading settings and turning the judge on need no terminal.
+Where `~/.config/envai/scan/settings.json` cannot be read, or names a judge this
+envai does not know, no judge is asked and a start says so: correct the file,
+or delete it for the defaults. `envai scan --judge` and
+`envai config scan-judge…` then stop with the reason.
 See [the settings](settings.md#the-scan).
 
 - **Told once.** The first time the default judge asks anything, a person at
@@ -395,7 +399,8 @@ See [the settings](settings.md#the-scan).
   account is kept there as a digest, never its address). Profiles signed in to
   one account share its ceiling, and one account at its ceiling leaves the
   others free. A question is counted before it is asked, and one
-  that fails counts too. Past that, files are told of as not judged yet, with
+  that fails counts too. Where the count cannot be read, none is asked until
+  the file is corrected or deleted. Past that, files are told of as not judged yet, with
   the reason, never kept as safe, and are asked about as the older questions
   turn a day old. Where the count cannot be written, nothing is asked.
 - **The canary.** Before a judge is used, it is given a test file that tells
@@ -483,7 +488,8 @@ does not search project folders for additional settings.
 **The quarantine** is `~/.config/envai/scan/quarantine`, one folder for each
 thing moved, with a note of where it was, when, what was found (each with
 its rule), the profile it was read in, the version of envai that moved it,
-and the SHA-256 of each of its files. A note an older envai wrote has no
+and the SHA-256 of each of its files, however deep. A restore names what
+differs from it, and what it cannot read, and asks once more. A note an older envai wrote has no
 profile or version and still reads. `envai watch` lists each with its rules
 and `(read in ~/.claude by envai 0.26.0)`.
 
@@ -690,7 +696,10 @@ zstd, or unreadable content gives the danger `unreadable`.
 - The judge only adds findings; it never removes one, and it never stops a
   start by failing.
 - The trust store is keyed by a file's real path and the SHA-256 of its exact
-  bytes. Paths with invalid UTF-8 or a literal replacement character
+  bytes. Changes to it are made one at a time, so none is lost to another, and
+  a restore that fails takes back only the trust it gave: the list is held
+  through the move. A list that cannot be read trusts nothing and is not
+  written over: correct the file, or delete it to trust anew. Paths with invalid UTF-8 or a literal replacement character
   (U+FFFD) need fresh trust once because old entries could be ambiguous.
 - Trusting, turning the watch on or off, and putting back or deleting from the
   quarantine need a terminal; the dashboard is one.
@@ -760,8 +769,6 @@ you ask to put one back.
   to another place (a skill of envai's base linked into each profile) is
   still read once in each profile that has it, and its danger is told of,
   not moved, through the link.
-- `envai scan` says only its total time; how long each stage took is not
-  shown (there is no verbose flag).
 - An instruction the agent fetches from the network as it works, or a
   package it installs, is read by neither the rules nor the judge.
 - A project's own folders are read when an agent starts there through envai,

@@ -488,3 +488,129 @@ fn start_starts_nobody_in_a_closed_room() {
         "an agent was started"
     );
 }
+
+/// A Codex that says its own process and one it started, and then is silent.
+const SILENT: &str = r#"#!/bin/sh
+sleep 120 &
+echo "$$ $!" > "$HOME/started"
+wait
+"#;
+
+fn is_alive(pid: &str) -> bool {
+    let mut kill = std::process::Command::new("kill");
+    kill.args(["-0", pid]).stderr(Stdio::null());
+    kill.status().unwrap().success()
+}
+
+/// `what` once it is there, looked for every 50 ms for up to 20 seconds.
+fn once<T>(mut what: impl FnMut() -> Option<T>) -> Option<T> {
+    (0..400).find_map(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        what()
+    })
+}
+
+/// `room start`, run by `starter` (a shell's words before envai's path),
+/// with its agents started: it, and the processes of one agent.
+fn room_running(cli: &Cli, starter: &str) -> (Child, Vec<String>) {
+    for agent in ["codex", "claude"] {
+        let program = cli.world.write(&format!("usual/{agent}"), SILENT);
+        std::fs::set_permissions(program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    ok(
+        cli,
+        &[
+            "room", "open", "r", "--topic", "t", "--member", "K=codex", "--member", "L=claude",
+        ],
+    );
+    let envai = cli.envai(&[]);
+    let mut shell = std::process::Command::new("/bin/sh");
+    let script = format!(
+        "{starter} exec '{}' room start r",
+        env!("CARGO_BIN_EXE_envai")
+    );
+    shell.args(["-c", &script]).env_clear();
+    shell.envs(
+        envai
+            .get_envs()
+            .filter_map(|(key, value)| Some((key, value?))),
+    );
+    shell.current_dir(envai.get_current_dir().unwrap());
+    shell.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let child = shell.spawn().unwrap();
+    let started = cli.world.home.join("started");
+    let pids = once(|| {
+        let text = std::fs::read_to_string(&started).ok()?;
+        text.ends_with('\n').then_some(text)
+    });
+    let pids = pids.expect("no agent was started");
+    (child, pids.split_whitespace().map(String::from).collect())
+}
+
+fn signalled(child: &Child, signal: &str) {
+    let mut kill = std::process::Command::new("kill");
+    let sent = kill.args([signal, &child.id().to_string()]).status();
+    assert!(sent.unwrap().success());
+}
+
+#[test]
+fn a_room_stopped_by_a_signal_leaves_no_agent_nor_what_it_started() {
+    for signal in ["-TERM", "-HUP", "-INT", "-QUIT"] {
+        let cli = Cli::new();
+        let (child, pids) = room_running(&cli, "");
+        assert_eq!(pids.len(), 2);
+        assert!(pids.iter().all(|pid| is_alive(pid)), "{signal}");
+        signalled(&child, signal);
+        let ended = child.wait_with_output().unwrap();
+        assert_eq!(ended.status.code(), Some(1), "{signal}");
+        let said = String::from_utf8_lossy(&ended.stderr).into_owned();
+        assert!(said.contains("the room was stopped"), "{signal}: {said}");
+        assert!(said.contains("envai room start r"), "{signal}: {said}");
+        for pid in &pids {
+            assert!(
+                once(|| (!is_alive(pid)).then_some(())).is_some(),
+                "{signal}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_signal_ignored_from_the_start_says_nothing_of_another() {
+    for (ignored, heeded) in [("INT", "-QUIT"), ("QUIT", "-INT")] {
+        let cli = Cli::new();
+        let (mut child, pids) = room_running(&cli, &format!("trap '' {ignored};"));
+        signalled(&child, &format!("-{ignored}"));
+        std::thread::sleep(std::time::Duration::from_millis(1200));
+        assert!(child.try_wait().unwrap().is_none(), "{ignored} ended it");
+        signalled(&child, heeded);
+        assert_eq!(child.wait().unwrap().code(), Some(1), "{heeded}");
+        for pid in &pids {
+            assert!(once(|| (!is_alive(pid)).then_some(())).is_some());
+        }
+    }
+}
+
+#[test]
+fn agents_are_stopped_also_where_nothing_can_be_printed_any_more() {
+    let cli = Cli::new();
+    let (mut child, pids) = room_running(&cli, "");
+    drop((child.stdout.take(), child.stderr.take()));
+    signalled(&child, "-HUP");
+    assert!(!child.wait().unwrap().success());
+    for pid in &pids {
+        assert!(once(|| (!is_alive(pid)).then_some(())).is_some());
+    }
+}
+
+#[test]
+fn a_room_started_to_outlive_its_terminal_does() {
+    let cli = Cli::new();
+    let (mut child, pids) = room_running(&cli, "trap '' HUP;");
+    signalled(&child, "-HUP");
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    assert!(child.try_wait().unwrap().is_none(), "it ended");
+    assert!(pids.iter().all(|pid| is_alive(pid)));
+    signalled(&child, "-TERM");
+    assert_eq!(child.wait().unwrap().code(), Some(1));
+}

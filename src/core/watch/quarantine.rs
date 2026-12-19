@@ -3,7 +3,7 @@
 //! its files' SHA-256 and what was found, and put back on a person's word.
 //! Nothing is copied: what cannot be renamed stays where it is.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -13,21 +13,15 @@ use serde::{Deserialize, Serialize};
 
 use super::lock;
 use crate::core::fsutil::{private_dir, write_atomic};
-use crate::core::scan::{Finding, Trusted, sha256_of_file, store};
+use crate::core::scan::{Finding, Trusted, path_key, path_of, sha256_of_file, store};
+use crate::core::staged::move_exclusive;
 use crate::core::{local_time, utc};
-
-fn move_exclusive(from: &Path, to: &Path) -> std::io::Result<()> {
-    use rustix::fs::{CWD, RenameFlags, renameat_with};
-    Ok(renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE)?)
-}
 
 /// The quarantine, in the scan's folder.
 const DIR: &str = "quarantine";
 /// What was moved, in its own folder there.
 const ITEM: &str = "item";
 const MANIFEST: &str = "manifest.json";
-/// How deep a folder is looked into.
-const DEPTH: usize = 8;
 /// The most characters of a name kept in an id.
 const SLUG: usize = 24;
 /// How long a person's restore or forget waits for a run to end.
@@ -101,7 +95,7 @@ pub fn put(
     let manifest = Manifest {
         original: unit.into(),
         time: utc::written(now),
-        files: hashes(unit),
+        files: look_into(unit).files,
         findings: findings.to_vec(),
         profile: Some(profile.into()),
         envai: Some(env!("CARGO_PKG_VERSION").into()),
@@ -165,13 +159,20 @@ pub fn forget(config_dir: &Path, id: &str) -> Result<()> {
 }
 
 /// The files whose bytes are not those noted when moved: changed, gone or
-/// new.
+/// new, and whatever cannot be read, which may be any of these. By their
+/// path in what was moved, or the name it had where it is one file.
 pub fn changed(config_dir: &Path, id: &str, manifest: &Manifest) -> Vec<String> {
-    let now = hashes(&root(config_dir).join(id).join(ITEM));
-    let names: std::collections::BTreeSet<&String> =
-        now.keys().chain(manifest.files.keys()).collect();
-    let differ = |name: &&String| now.get(*name) != manifest.files.get(*name);
-    names.into_iter().filter(differ).cloned().collect()
+    let now = look_into(&root(config_dir).join(id).join(ITEM));
+    let differ = |name: &&String| now.files.get(*name) != manifest.files.get(*name);
+    let known = now.files.keys().chain(manifest.files.keys());
+    let names: BTreeSet<&String> = known.filter(differ).chain(&now.unread).collect();
+    let shown = |name: &String| match name.is_empty() {
+        true => manifest.original.file_name().map(PathBuf::from),
+        false => path_of(name),
+    };
+    let shown = |name| shown(name).unwrap_or_else(|| PathBuf::from(name));
+    let names = names.into_iter().map(shown);
+    names.map(|name| name.to_string_lossy().into()).collect()
 }
 
 /// Put back where it was, refused where something is there now; each of
@@ -197,13 +198,10 @@ pub fn restore(config_dir: &Path, id: &str) -> Result<PathBuf> {
     let item = root(config_dir).join(id).join(ITEM);
     let back = parent.canonicalize()?.join(name);
     let files = approved(&item, &back, &manifest.files);
-    let before = Trusted::trust_all(config_dir, &files)?;
-    let moved = move_exclusive(&item, original);
-    if let Err(error) = moved {
-        Trusted::put_back(config_dir, &before)?;
-        let error = anyhow::Error::from(error);
-        return Err(error.context(format!("cannot move back to {}", original.display())));
-    }
+    Trusted::trust_for(config_dir, &files, || {
+        move_exclusive(&item, original)
+            .with_context(|| format!("cannot move back to {}", original.display()))
+    })?;
     let dir = root(config_dir).join(id);
     fs::remove_file(dir.join(MANIFEST))?;
     fs::remove_dir(&dir)?;
@@ -214,20 +212,23 @@ pub fn restore(config_dir: &Path, id: &str) -> Result<PathBuf> {
 /// the SHA-256 noted: only a plain file reached from `item` by no link and
 /// no step outside it.
 fn approved(item: &Path, back: &Path, noted: &BTreeMap<String, String>) -> Vec<(PathBuf, String)> {
-    let at = |name: &str| match name.is_empty() {
-        true => back.to_path_buf(),
-        false => back.join(name),
-    };
-    let kept = noted.iter().filter(|(name, _)| reached_plainly(item, name));
-    kept.map(|(name, sha)| (at(name), sha.clone())).collect()
+    let kept = noted.iter().filter_map(|(name, sha)| {
+        let inside = path_of(name)?;
+        let file = match name.is_empty() {
+            true => back.to_path_buf(),
+            false => back.join(&inside),
+        };
+        reached_plainly(item, &inside).then(|| (file, sha.clone()))
+    });
+    kept.collect()
 }
 
 /// Whether `name` in `item` is a plain file, each folder on the way a
 /// folder and none a link.
-fn reached_plainly(item: &Path, name: &str) -> bool {
+fn reached_plainly(item: &Path, name: &Path) -> bool {
     let mut at = item.to_path_buf();
     let mut found = fs::symlink_metadata(&at);
-    for step in Path::new(name).components() {
+    for step in name.components() {
         let Component::Normal(step) = step else {
             return false;
         };
@@ -240,30 +241,49 @@ fn reached_plainly(item: &Path, name: &str) -> bool {
     found.is_ok_and(|kind| kind.is_file())
 }
 
-/// The SHA-256 of each plain file in `root`, never through a link: a link
-/// is no file of its own.
-fn hashes(root: &Path) -> BTreeMap<String, String> {
-    let mut found = BTreeMap::new();
-    hash_into(root, root, 0, &mut found);
-    found
+/// What is in a folder, or the one file it is, each by its path inside as
+/// `path_key` writes it: two names never read as one.
+#[derive(Default)]
+struct Inside {
+    /// The SHA-256 of each plain file.
+    files: BTreeMap<String, String>,
+    /// What is there and cannot be read, a folder or a file.
+    unread: BTreeSet<String>,
 }
 
-fn hash_into(root: &Path, path: &Path, depth: usize, found: &mut BTreeMap<String, String>) {
-    let Ok(kind) = fs::symlink_metadata(path) else {
-        return;
-    };
-    if kind.is_file() {
-        if let Ok(sha) = sha256_of_file(path) {
-            let name = path.strip_prefix(root).unwrap_or(path).to_string_lossy();
-            found.insert(name.into_owned(), sha);
+/// However deep, never through a link: a link is no file of its own, so
+/// nothing is gone through twice.
+fn look_into(root: &Path) -> Inside {
+    let mut inside = Inside::default();
+    let mut ahead = vec![root.to_path_buf()];
+    while let Some(path) = ahead.pop() {
+        let name = path_key(path.strip_prefix(root).unwrap_or(&path)).into_owned();
+        match look_at(&path) {
+            Ok(Found::Folder(entries)) => ahead.extend(entries),
+            Ok(Found::File(sha)) => drop(inside.files.insert(name, sha)),
+            Ok(Found::Other) => {}
+            Err(_) => drop(inside.unread.insert(name)),
         }
-        return;
     }
-    if !kind.is_dir() || depth > DEPTH {
-        return;
+    inside
+}
+
+enum Found {
+    Folder(Vec<PathBuf>),
+    File(String),
+    /// A link, a socket and the like.
+    Other,
+}
+
+fn look_at(path: &Path) -> Result<Found> {
+    let kind = fs::symlink_metadata(path)?;
+    if kind.is_dir() {
+        let entries = fs::read_dir(path)?.map(|entry| Ok(entry?.path()));
+        return Ok(Found::Folder(entries.collect::<Result<_>>()?));
     }
-    for entry in fs::read_dir(path).into_iter().flatten().flatten() {
-        hash_into(root, &entry.path(), depth + 1, found);
+    match kind.is_file() {
+        true => Ok(Found::File(sha256_of_file(path)?)),
+        false => Ok(Found::Other),
     }
 }
 

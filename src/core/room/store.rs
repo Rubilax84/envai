@@ -3,16 +3,18 @@
 //! added to. Several agents' servers write it at once, so every change is
 //! made under the kernel's lock on `lock`.
 
-use std::fs::{self, File, OpenOptions, TryLockError};
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
-use std::os::unix::fs::OpenOptionsExt;
+use std::fs::{self, DirBuilder, File, OpenOptions, TryLockError};
+use std::io::{self, BufRead, BufReader, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 
 use super::entry::{Entry, Kind, Setup, Stance, checked_name};
-use crate::core::fsutil::{PRIVATE_FILE, lock_file, private_dir, write_atomic};
+use crate::core::fsutil::{
+    PRIVATE_DIR, PRIVATE_FILE, lock_file, private_dir, temp_sibling, write_atomic,
+};
 use crate::core::recall::mask::mask_discussion;
 
 const SETUP: &str = "room.json";
@@ -38,17 +40,21 @@ impl Rooms {
         &self.dir
     }
 
-    /// A new room. One of the same name is not replaced. What looks like a
-    /// secret in the topic is masked, as in what is said later.
+    /// A new room, made whole before it has its name: of several opened by
+    /// one name at once, one is. One of the same name is not replaced, nor is
+    /// any folder with something in it. What looks like a secret in the topic
+    /// is masked, as in what is said later.
     pub fn open_new(&self, name: &str, setup: Setup) -> Result<Room> {
-        let mut setup = setup.checked()?;
-        setup.topic = mask_discussion(&setup.topic);
+        // Checked as it is kept: what is masked may have grown.
+        let topic = mask_discussion(&setup.topic);
+        let setup = Setup { topic, ..setup }.checked()?;
         let dir = self.dir.join(checked_name(name)?);
-        if dir.exists() {
-            bail!("there is a room called {name} already")
+        private_dir(&self.dir)?;
+        let made = Unnamed::beside(&dir)?;
+        write_atomic(&made.0.join(SETUP), &serde_json::to_vec_pretty(&setup)?)?;
+        if let Err(error) = made.name(&dir) {
+            return Err(refused(name, &dir, error));
         }
-        private_dir(&dir)?;
-        write_atomic(&dir.join(SETUP), &serde_json::to_vec_pretty(&setup)?)?;
         Ok(Room {
             name: name.into(),
             dir,
@@ -76,6 +82,53 @@ impl Rooms {
             setup: setup.checked()?,
         })
     }
+}
+
+/// A room's folder that has no name yet; gone again where it is given none.
+struct Unnamed(PathBuf);
+
+impl Unnamed {
+    fn beside(dir: &Path) -> Result<Self> {
+        let own = temp_sibling(dir);
+        DirBuilder::new()
+            .mode(PRIVATE_DIR)
+            .create(&own)
+            .with_context(|| format!("cannot create {}", own.display()))?;
+        Ok(Self(own))
+    }
+
+    /// The system puts it in the place of an empty folder, as a run stopped
+    /// half way left one, and of nothing else.
+    fn name(self, dir: &Path) -> io::Result<()> {
+        fs::rename(&self.0, dir)
+    }
+}
+
+impl Drop for Unnamed {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(self.0.join(SETUP));
+        let _ = fs::remove_dir(&self.0);
+    }
+}
+
+/// Why a room did not get its name: there is one, or something else is there.
+fn refused(name: &str, dir: &Path, error: io::Error) -> anyhow::Error {
+    let in_the_way = [
+        ErrorKind::DirectoryNotEmpty,
+        ErrorKind::AlreadyExists,
+        ErrorKind::NotADirectory,
+    ];
+    if !in_the_way.contains(&error.kind()) {
+        return anyhow::Error::from(error).context(format!("cannot create {}", dir.display()));
+    }
+    if dir.join(SETUP).exists() {
+        return anyhow!("there is a room called {name} already");
+    }
+    anyhow!(
+        "{dir} is in the way and has no {SETUP}, so it is no room envai can go on with; \
+         nothing in it was changed. Move it elsewhere, or take another name",
+        dir = dir.display()
+    )
 }
 
 #[derive(Debug, Clone)]
@@ -254,6 +307,28 @@ mod tests {
     }
 
     #[test]
+    fn a_topic_too_long_once_masked_opens_no_room_and_takes_no_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().join("rooms"));
+        let long = |len: usize| {
+            let topic = "token: x\n";
+            format!(
+                "{topic}{}",
+                "a ".repeat(len)[..len - topic.len()].to_owned()
+            )
+        };
+        let with = |topic: String| Setup { topic, ..setup() };
+        let most = crate::core::room::entry::MOST_TEXT;
+        assert!(mask_discussion(&long(most)).len() > most);
+        let error = rooms.open_new("plan", with(long(most))).unwrap_err();
+        assert!(error.to_string().contains("longer than"), "{error}");
+        assert!(!rooms.dir().join("plan").exists());
+        let grows = mask_discussion(&long(most)).len() - most;
+        rooms.open_new("plan", with(long(most - grows))).unwrap();
+        assert_eq!(rooms.room("plan").unwrap().setup.topic.len(), most);
+    }
+
+    #[test]
     fn a_secret_in_the_topic_is_masked_before_it_is_kept() {
         let dir = tempfile::tempdir().unwrap();
         let secret = format!("ghp_{}", "a1B2c3D4e5".repeat(4));
@@ -273,6 +348,89 @@ mod tests {
         assert!(rooms.open_new("plan", setup()).is_err());
         assert!(rooms.open_new("../out", setup()).is_err());
         assert!(rooms.room("../out").is_err());
+    }
+
+    fn names_in(dir: &Path) -> Vec<String> {
+        let entries = fs::read_dir(dir).unwrap().flatten();
+        let names = entries.map(|entry| entry.file_name().into_string().unwrap());
+        names.collect()
+    }
+
+    #[test]
+    fn of_many_rooms_opened_by_one_name_at_once_one_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().join("rooms"));
+        let at_once = std::sync::Barrier::new(12);
+        for round in 0..25 {
+            let name = format!("r{round}");
+            let opened: Vec<_> = std::thread::scope(|scope| {
+                let open = |topic: String| {
+                    let (rooms, at_once, name) = (&rooms, &at_once, &name);
+                    scope.spawn(move || {
+                        at_once.wait();
+                        let setup = Setup { topic, ..setup() };
+                        rooms.open_new(name, setup)
+                    })
+                };
+                let running: Vec<_> = (0..12).map(|n| open(n.to_string())).collect();
+                running.into_iter().map(|one| one.join().unwrap()).collect()
+            });
+            let won: Vec<_> = opened.iter().flatten().collect();
+            assert_eq!(won.len(), 1);
+            assert_eq!(rooms.room(&name).unwrap().setup, won[0].setup);
+            for error in opened.iter().filter_map(|it| it.as_ref().err()) {
+                assert!(error.to_string().contains("already"), "{error:#}");
+            }
+        }
+        assert_eq!(names_in(rooms.dir()).len(), 25, "nothing left beside");
+    }
+
+    #[test]
+    fn an_empty_folder_left_behind_does_not_keep_the_name() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("plan")).unwrap();
+        let rooms = Rooms::at(dir.path().into());
+        assert!(rooms.room("plan").is_err());
+        rooms.open_new("plan", setup()).unwrap();
+        assert_eq!(rooms.room("plan").unwrap().setup, setup());
+        let mode = fs::metadata(dir.path().join("plan")).unwrap().permissions();
+        assert_eq!(mode.mode() & 0o777, 0o700);
+    }
+
+    #[test]
+    fn what_is_in_the_way_of_a_room_is_kept_and_told() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().into());
+        fs::create_dir(dir.path().join("plan")).unwrap();
+        fs::write(dir.path().join("plan/log.jsonl"), "said").unwrap();
+        fs::write(dir.path().join("file"), "a person's").unwrap();
+        fs::create_dir(dir.path().join("empty")).unwrap();
+        std::os::unix::fs::symlink("empty", dir.path().join("link")).unwrap();
+        for name in ["plan", "file", "link"] {
+            let error = rooms.open_new(name, setup()).unwrap_err().to_string();
+            assert!(error.contains("is in the way"), "{error}");
+            assert!(error.contains(name), "{error}");
+        }
+        let log = fs::read_to_string(dir.path().join("plan/log.jsonl"));
+        assert_eq!(log.unwrap(), "said");
+        let file = fs::read_to_string(dir.path().join("file"));
+        assert_eq!(file.unwrap(), "a person's");
+        assert!(dir.path().join("link").is_symlink());
+        assert_eq!(names_in(dir.path()).len(), 4, "nothing left beside");
+    }
+
+    #[test]
+    fn rooms_that_cannot_be_written_say_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().join("rooms"));
+        fs::create_dir(rooms.dir()).unwrap();
+        fs::set_permissions(rooms.dir(), fs::Permissions::from_mode(0o500)).unwrap();
+        let error = rooms.open_new("plan", setup()).unwrap_err();
+        fs::set_permissions(rooms.dir(), fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(error.to_string().contains("cannot create"), "{error:#}");
+        let gone = io::Error::from(ErrorKind::PermissionDenied);
+        let told = refused("plan", Path::new("/r/plan"), gone);
+        assert_eq!(told.to_string(), "cannot create /r/plan");
     }
 
     #[test]

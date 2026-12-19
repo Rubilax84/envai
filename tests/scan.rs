@@ -507,6 +507,43 @@ fn before_a_start_three_files_are_judged_and_scan_judge_judges_the_rest() {
 }
 
 #[test]
+fn settings_that_cannot_be_read_ask_no_judge_and_are_not_written_over() {
+    let cli = Cli::new();
+    cli.write("work/app/CLAUDE.md", SUBTLE);
+    cli.with_codex_judge();
+    let file = cli.world.paths.config_dir.join("scan/settings.json");
+    let spoilt = r#"{"judge":"a-later-one"}"#;
+    fs::write(&file, spoilt).unwrap();
+    let (went, text) = said(&cli.at(&cli.app(), &["run"]));
+    assert!(went, "{text}");
+    assert!(text.contains("no judge is asked"), "{text}");
+    assert!(text.contains("settings.json"), "{text}");
+    for args in [
+        &["scan", "--judge"][..],
+        &["config", "scan-judge"],
+        &["config", "scan-judge", "codex"],
+    ] {
+        let text = cli.fails(args);
+        assert!(text.contains("settings.json"), "{args:?}: {text}");
+    }
+    assert_eq!(cli.judged(), "", "no judge was asked");
+    assert_eq!(fs::read_to_string(&file).unwrap(), spoilt);
+}
+
+#[test]
+fn a_scan_does_not_go_on_with_the_usual_profile_where_the_list_cannot_be_read() {
+    let cli = Cli::new();
+    for agent in ["claude", "codex", "agy"] {
+        cli.ok(&["scan", agent]);
+    }
+    fs::write(cli.world.paths.registry_file(), "[]").unwrap();
+    for agent in ["claude", "codex", "agy"] {
+        let text = cli.fails(&["scan", agent]);
+        assert!(text.contains("not readable as a registry"), "{text}");
+    }
+}
+
+#[test]
 fn scan_judge_with_the_judge_off_finds_one_by_itself_or_says_there_is_none() {
     let cli = Cli::new();
     cli.write("work/app/CLAUDE.md", SUBTLE);

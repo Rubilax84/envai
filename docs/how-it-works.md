@@ -109,7 +109,7 @@ profile gets no files.
   walls, writes copies before the start and the session is told where they
   are: `index.md`, and a file for each of the 20 newest Claude sessions of the
   folder and those below it. A copy holds what was asked and answered, at most
-  its last 64 KB, with secrets masked as recall masks them. Commands, what they
+  64 KB with its heading, the newest kept, with secrets masked as recall masks them. Commands, what they
   printed, files that were read, and answers that drew on something from
   outside, such as a web page, are left out. Claude reads the copies and can
   change none. It is off until you turn it on: a session you held without

@@ -123,6 +123,10 @@ impl Keeper for CodexKeeper {
             "--yolo",
             "--full-auto",
             "--dangerously-bypass-approvals-and-sandbox",
+            // These work somewhere else than in the copy.
+            "--remote",
+            "--cloud",
+            "--worktree",
         ]
     }
 
@@ -227,6 +231,11 @@ mod tests {
         assert_eq!(loose(codex, &["exec", "-cx=1"]).unwrap(), "-cx=1");
         assert_eq!(loose(codex, &["--yolo"]).unwrap(), "--yolo");
         assert_eq!(loose(codex, &["--model", "x"]), None);
+        for elsewhere in ["--remote", "--remote=unix:/s", "--cloud", "--worktree"] {
+            assert_eq!(loose(codex, &["exec", elsewhere]).unwrap(), elsewhere);
+            assert_eq!(loose(codex, &["--", elsewhere]), None);
+        }
+        assert_eq!(loose(codex, &["--remotely"]), None);
         assert_eq!(loose(codex, &["--color", "x"]), None);
     }
 }

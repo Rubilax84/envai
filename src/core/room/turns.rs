@@ -53,21 +53,28 @@ impl Ending {
     }
 }
 
-/// The room as `entries` leave it. A person's words take no turn.
+/// The room as `entries` leave it. A person's words take no turn, and a round
+/// they came in the middle of settles nothing: who spoke before them agreed
+/// without them. A room summed up already stays closed as it was.
 pub fn state(setup: &Setup, entries: &[Entry]) -> State {
     let members = setup.members.len().max(1);
-    let said: Vec<&Entry> = entries.iter().filter(|e| e.kind == Kind::Say).collect();
     let summary_due = !entries.iter().any(|e| e.kind == Kind::Summary);
     let closed = |ending| State::Closed {
         ending,
         scribe: 0,
         summary_due,
     };
-    if settled(&said, members) {
+    let said: Vec<&Entry> = entries.iter().filter(|e| e.kind == Kind::Say).collect();
+    let settled = settled(&said, members);
+    if settled && !interrupted(entries, members) {
         return closed(Ending::Consensus);
     }
     if said.len() >= members * setup.rounds as usize {
         return closed(Ending::OutOfRounds);
+    }
+    // An older envai, which did not mind the interruption, closed it.
+    if settled && !summary_due {
+        return closed(Ending::Consensus);
     }
     State::Turn {
         speaker: said.len() % members,
@@ -85,6 +92,23 @@ fn settled(said: &[&Entry], members: usize) -> bool {
     let (first, rest) = (said[at].stance, &said[at + 1..]);
     matches!(first, Some(Stance::Agree | Stance::Amend))
         && rest.iter().all(|e| e.stance == Some(Stance::Agree))
+}
+
+/// Whether the person spoke between the first and the last turn of the last
+/// round. A program's words do not count: it is not asked to be agreed with.
+fn interrupted(entries: &[Entry], members: usize) -> bool {
+    let mut turns = 0;
+    for entry in entries.iter().rev() {
+        match entry.kind {
+            Kind::Say => turns += 1,
+            Kind::Human if turns > 0 => return true,
+            _ => {}
+        }
+        if turns == members {
+            break;
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -198,6 +222,76 @@ mod tests {
             summary_due: true,
         };
         assert_eq!(closed, want);
+    }
+
+    /// `stances` said in turn, with an entry of `kind` after the first `at`.
+    fn with(stances: &[Stance], at: usize, kind: Kind) -> Vec<Entry> {
+        let mut entries = said(stances);
+        entries.insert(at, entry(kind));
+        entries
+    }
+
+    fn consensus(summary_due: bool) -> State {
+        State::Closed {
+            ending: Ending::Consensus,
+            scribe: 0,
+            summary_due,
+        }
+    }
+
+    #[test]
+    fn a_round_the_person_spoke_in_the_middle_of_settles_nothing() {
+        let agreed = [Object, Agree, Agree, Agree];
+        for at in [2, 3] {
+            let entries = with(&agreed, at, Kind::Human);
+            let next = State::Turn {
+                speaker: 1,
+                round: 2,
+            };
+            assert_eq!(state(&setup(5), &entries), next, "{at}");
+            let program = with(&agreed, at, Kind::Program);
+            assert_eq!(state(&setup(5), &program), consensus(true), "{at}");
+        }
+        for at in [0, 1, 4] {
+            let entries = with(&agreed, at, Kind::Human);
+            assert_eq!(state(&setup(5), &entries), consensus(true), "{at}");
+        }
+    }
+
+    #[test]
+    fn once_every_member_agreed_after_the_persons_words_it_is_settled() {
+        let turn = |more: &[Stance]| {
+            let stances = [&[Agree, Agree, Agree], more].concat();
+            state(&setup(5), &with(&stances, 1, Kind::Human))
+        };
+        assert!(matches!(turn(&[]), State::Turn { speaker: 0, .. }));
+        assert_eq!(turn(&[Agree]), consensus(true));
+        assert!(matches!(turn(&[Object]), State::Turn { speaker: 1, .. }));
+    }
+
+    #[test]
+    fn the_rounds_run_out_whatever_the_person_says() {
+        let entries = with(&[Agree, Agree, Agree], 1, Kind::Human);
+        let closed = State::Closed {
+            ending: Ending::OutOfRounds,
+            scribe: 0,
+            summary_due: true,
+        };
+        assert_eq!(state(&setup(1), &entries), closed);
+        let summed_up = [entries, vec![entry(Kind::Summary)]].concat();
+        let closed = State::Closed {
+            ending: Ending::OutOfRounds,
+            scribe: 0,
+            summary_due: false,
+        };
+        assert_eq!(state(&setup(1), &summed_up), closed, "for the same reason");
+    }
+
+    #[test]
+    fn a_room_summed_up_before_the_person_was_waited_for_stays_closed() {
+        let mut entries = with(&[Agree, Agree, Agree], 2, Kind::Human);
+        entries.push(entry(Kind::Summary));
+        assert_eq!(state(&setup(5), &entries), consensus(false));
     }
 
     #[test]

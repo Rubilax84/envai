@@ -50,7 +50,7 @@ pub enum CopyVerb {
     },
     /// Show every copy
     List,
-    /// Show what changed in a copy since it was made
+    /// Show what changed in a copy and is not taken yet
     Diff {
         /// The copy, by default this project's only one
         name: Option<String>,

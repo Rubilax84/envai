@@ -65,6 +65,7 @@ pub mod shell;
 pub mod signed;
 pub mod sites;
 pub mod skill;
+pub mod staged;
 pub mod talks;
 pub mod text;
 pub mod toml_lines;

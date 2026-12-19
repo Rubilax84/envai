@@ -35,6 +35,8 @@ own output is kept beside the room, in `agents/<name>.log`.
 
 A member has 10 minutes for a turn, and the first as long again for the
 summary. One that stays silent longer is stopped, and the others with it.
+An agent that is to stop has 2 seconds to leave before it is killed. What an
+agent left running is killed once the agent itself has ended.
 What was said is kept: run `envai room start` again and the room goes on from
 there. Give more or less time with `--turn-limit`, in minutes (1 to 1440):
 
@@ -69,7 +71,9 @@ the entry right by itself. To take it out: `agy mcp remove envai-room`.
   exploring).
 - The room closes when every member agrees, one after another, for a whole
   round, or when the rounds run out. An `amend` starts that round anew: the
-  others are asked again, so nobody has agreed to a change it never read. The first member then writes the
+  others are asked again, so nobody has agreed to a change it never read. Your
+  words in the middle of a round do the same: whoever agreed before them is
+  asked again. The first member then writes the
   summary: what was decided, why, and what is left open.
 - Members write in English, whatever the language of the topic, and
   constructively: the rules ask each turn for something concrete with its
@@ -129,7 +133,8 @@ follows its answers keeps to the rules.
 
 The code is in `src/core/room`, apart from the terminal, and joined to it in
 `src/commands/room.rs`, `room_start.rs` (checks and starts the agents) and
-`room_watch.rs` (shows the room, times each turn, stops the agents):
+`room_watch.rs` (shows the room, times each turn, stops the agents), with
+`room_signals.rs` (the signals that end a room):
 
 | Part | Job |
 | --- | --- |
@@ -192,8 +197,16 @@ is not what this guards against (see [How it works](how-it-works.md#what-it-is-n
   folders only you can enter. Nothing deletes them: remove a room's folder
   when you no longer want it.
 
+- A room gets its name only once it is whole, so of two opened by one name at
+  once one is, and an empty folder left by a run that was cut off does not
+  hold the name. A folder with something in it is never taken over.
+
 ### Known gaps
 
+- `envai room start` ends its agents, and what they started, when it is
+  stopped by Ctrl-C, by `kill` or by its terminal closing (under `nohup` it
+  goes on). Killed outright with `kill -9`, it cannot. Nor does it end what an
+  agent started in a process group of its own.
 - Codex and Antigravity keep the other MCP servers their own settings list. A
   tool of one that you already approved there can be used in a room too.
 - A room started again right after it was stopped may wait up to a minute for

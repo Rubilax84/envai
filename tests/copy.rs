@@ -273,6 +273,8 @@ fn a_copy_is_opened_again_and_refuses_what_would_let_its_agent_out() {
         here.fails(&["copy", "open", "app", "--", "--add-dir", "/"])
             .contains("--add-dir")
     );
+    let elsewhere = here.fails(&["copy", "open", "app", "--", "--cloud"]);
+    assert!(elsewhere.contains("--cloud"), "{elsewhere}");
     fs::remove_dir_all(here.copy("app")).unwrap();
     assert!(here.fails(&["copy", "open"]).contains("is gone"));
     assert!(here.ok(&["copy", "list"]).contains("its folder is gone"));
@@ -392,4 +394,18 @@ fn a_copy_is_dropped_into_the_trash_once_a_person_agrees() {
         "{text}"
     );
     assert!(here.ok(&["copy", "list"]).contains("no copies"));
+}
+
+#[test]
+fn a_copy_that_cannot_be_read_is_listed_with_why() {
+    let here = Here::new();
+    here.ok(&["copy", "start", "--agent", "codex"]);
+    here.ok(&["copy", "start", "--agent", "codex"]);
+    let kept = here.cli.world.paths.copies_kept_dir();
+    fs::write(kept.join("app/about.json"), "{").unwrap();
+    let text = here.ok(&["copy", "list"]);
+    assert!(text.contains("app  cannot read"), "{text}");
+    assert!(text.contains("app-2  of "), "{text}");
+    here.ok(&["copy", "diff", "app-2"]);
+    assert!(here.fails(&["copy", "diff", "app"]).contains("cannot read"));
 }

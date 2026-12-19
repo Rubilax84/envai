@@ -205,7 +205,7 @@ fn a_copy_is_found_by_name_or_as_the_only_one_of_the_project() {
     let here = Here::new();
     let copies = here.copies();
     let fails = |name: Option<&str>, root: &Path| copies.one(name, root).err().unwrap().to_string();
-    assert!(copies.list().unwrap().is_empty());
+    assert!(copies.list().unwrap().copies.is_empty());
     assert!(fails(None, &here.root).contains("envai copy start"));
     here.copy();
     assert_eq!(copies.one(None, &here.root).unwrap().name, "app");
@@ -215,7 +215,7 @@ fn a_copy_is_found_by_name_or_as_the_only_one_of_the_project() {
     assert_eq!(copies.one(Some("app-2"), &here.root).unwrap().name, "app-2");
     assert!(fails(Some("x"), &here.root).contains("called x"));
     fs::create_dir(here.world.paths.copies_kept_dir().join("half")).unwrap();
-    assert_eq!(copies.list().unwrap().len(), 2);
+    assert_eq!(copies.list().unwrap().copies.len(), 2);
 }
 
 #[test]
@@ -355,6 +355,22 @@ fn a_file_taken_away_goes_with_the_folders_it_alone_held() {
     copy.take(&changes.list).unwrap();
     assert_eq!(here.has("src").unwrap(), "a file now\n");
     assert!(copy.changes().unwrap().list.is_empty());
+}
+
+#[test]
+fn a_file_of_the_longest_name_is_taken_with_the_rest() {
+    let here = Here::new();
+    let mut copy = here.copy();
+    let name = "a".repeat(250);
+    put(&copy.work, &name, "new");
+    let gone = here.has("old.txt").is_some();
+    assert!(gone, "there to be deleted");
+    fs::remove_file(copy.work.join("old.txt")).unwrap();
+    let changes = copy.changes().unwrap();
+    assert_eq!(changes.list.len(), 2);
+    copy.take(&changes.list).unwrap();
+    assert_eq!(here.has(&name).as_deref(), Some("new"));
+    assert_eq!(here.has("old.txt"), None);
 }
 
 #[test]
@@ -517,12 +533,180 @@ fn a_dropped_copy_is_in_the_trash_and_forgotten() {
     put(&copy.work, "x", "1");
     let moved = copy.drop(here.world.trash()).unwrap().unwrap();
     assert!(moved.join("x").is_file());
-    assert!(here.copies().list().unwrap().is_empty());
+    assert!(here.copies().list().unwrap().copies.is_empty());
     let copy = here.copy();
     fs::remove_dir_all(&copy.work).unwrap();
     let copy = here.copies().one(None, &here.root).unwrap();
     let error = copy.changes().err().unwrap().to_string();
     assert!(error.contains("is gone"), "{error}");
     assert_eq!(copy.drop(here.world.trash()).unwrap(), None);
-    assert!(here.copies().list().unwrap().is_empty());
+    assert!(here.copies().list().unwrap().copies.is_empty());
+}
+
+/// The file of what envai remembers of a copy.
+fn about_of(here: &Here, copy: &Copy) -> PathBuf {
+    here.world
+        .paths
+        .copies_kept_dir()
+        .join(&copy.name)
+        .join("about.json")
+}
+
+#[test]
+fn a_diff_that_ends_after_a_take_does_not_undo_what_the_take_noted() {
+    let here = Here::new();
+    let mut copy = here.copy();
+    put(&copy.work, "old.txt", "agent\n");
+    let mut other = here.copies().one(None, &here.root).unwrap();
+    let shown = other.changes().unwrap();
+    copy.take(&shown.list).unwrap();
+    other.saw(&shown).unwrap();
+    put(&copy.work, "old.txt", "old\n");
+    let now = here.copies().one(None, &here.root).unwrap();
+    assert_eq!(names(&now.changes().unwrap()), ["old.txt"]);
+    assert!(now.is_seen(&shown), "what was shown is noted all the same");
+}
+
+#[test]
+fn what_was_looked_at_before_another_take_is_not_taken_after_it() {
+    let here = Here::new();
+    let mut copy = here.copy();
+    put(&copy.work, "a", "agent\n");
+    put(&copy.work, "b", "agent\n");
+    let mut other = here.copies().one(None, &here.root).unwrap();
+    let list = copy.changes().unwrap().list;
+    copy.take(&list[..1]).unwrap();
+    let error = other.take(&list[1..]).unwrap_err().to_string();
+    assert!(error.contains("look again"), "{error}");
+    assert_eq!(here.has("b"), None);
+    let mut again = here.copies().one(None, &here.root).unwrap();
+    let list = again.changes().unwrap().list;
+    again.take(&list).unwrap();
+    assert!(again.changes().unwrap().list.is_empty());
+    assert_eq!(here.has("b").unwrap(), "agent\n");
+}
+
+#[test]
+fn what_was_asked_of_a_dropped_copy_leaves_a_new_one_of_its_name_alone() {
+    let here = Here::new();
+    let first = here.copy();
+    let again = || here.copies().one(None, &here.root).unwrap();
+    let (stale, mut late, mut seen) = (again(), again(), again());
+    put(&first.work, "a", "agent\n");
+    let changes = first.changes().unwrap();
+    first.drop(here.world.trash()).unwrap();
+    let error = late.take(&changes.list).unwrap_err().to_string();
+    assert!(error.contains("was dropped meanwhile"), "{error}");
+    let next = here.copy();
+    assert_eq!(next.name, stale.name);
+    assert!(stale.drop(here.world.trash()).is_err());
+    assert!(late.take(&changes.list).is_err());
+    assert!(seen.saw(&changes).is_err());
+    assert!(next.is_there());
+    assert!(next.changes().unwrap().list.is_empty());
+    assert_eq!(here.has("a"), None);
+}
+
+#[test]
+fn one_copy_envai_cannot_read_keeps_none_of_the_others_from_being_used() {
+    let here = Here::new();
+    let (good, bad) = (here.copy(), here.copy());
+    fs::write(about_of(&here, &bad), "{").unwrap();
+    let copies = here.copies();
+    let listed = copies.list().unwrap();
+    assert_eq!(listed.copies.len(), 1);
+    assert_eq!(listed.unread[0].0, bad.name);
+    assert!(copies.one(Some(&good.name), &here.root).is_ok());
+    assert_eq!(copies.one(None, &here.root).unwrap().name, good.name);
+    let error = format!(
+        "{:#}",
+        copies.one(Some(&bad.name), &here.root).err().unwrap()
+    );
+    assert!(error.contains("about.json"), "{error}");
+    good.drop(here.world.trash()).unwrap();
+    let error = format!("{:#}", copies.one(None, &here.root).err().unwrap());
+    assert!(error.contains(&bad.name) && error.contains("about.json"));
+    let up = format!("../copies/{}", bad.name);
+    let error = format!("{:#}", copies.one(Some(&up), &here.root).err().unwrap());
+    assert!(error.contains("there is no copy called"), "{error}");
+}
+
+#[test]
+fn a_name_the_project_had_already_is_not_said_to_be_taken() {
+    let here = Here::new();
+    let mut copy = here.copy();
+    put(&copy.work, "a", "same\n");
+    put(&copy.work, "b", "agent\n");
+    here.put("a", "same\n");
+    let list = copy.changes().unwrap().list;
+    here.put("b", "mine\n");
+    let error = format!("{:#}", copy.take(&list).unwrap_err());
+    assert!(error.contains("nothing was taken"), "{error}");
+}
+
+#[test]
+fn no_link_is_taken_that_goes_through_another() {
+    let here = Here::new();
+    symlink("/usr", here.root.join("ext")).unwrap();
+    let copy = here.copy();
+    symlink("ext/bin", copy.work.join("by-theirs")).unwrap();
+    symlink(".", copy.work.join("here")).unwrap();
+    symlink("Here/old.txt", copy.work.join("by-new")).unwrap();
+    symlink("here/../out", copy.work.join("up")).unwrap();
+    for path in ["by-theirs", "by-new", "up"] {
+        let said = verdict(&copy, path);
+        assert_eq!(said, Verdict::Refused(Why::LinkOut), "{path}");
+    }
+    assert_eq!(verdict(&copy, "here"), Verdict::Ready);
+}
+
+#[test]
+fn a_copy_taken_from_meanwhile_is_not_dropped_on_an_older_answer() {
+    let here = Here::new();
+    let mut copy = here.copy();
+    let asked = here.copies().one(None, &here.root).unwrap();
+    put(&copy.work, "a", "agent\n");
+    copy.take(&copy.changes().unwrap().list).unwrap();
+    let error = asked.drop(here.world.trash()).unwrap_err().to_string();
+    assert!(error.contains("look again"), "{error}");
+    assert!(copy.is_there());
+    copy.drop(here.world.trash()).unwrap();
+}
+
+#[test]
+fn a_look_at_a_dropped_copy_makes_nothing_again_where_it_was() {
+    let here = Here::new();
+    let copy = here.copy();
+    let late = here.copies().one(None, &here.root).unwrap();
+    let name = copy.name.clone();
+    let kept = here.world.paths.copies_kept_dir().join(&name);
+    fs::rename(&kept, kept.with_file_name("aside")).unwrap();
+    assert!(late.changes().is_err());
+    assert!(!kept.exists());
+    fs::rename(kept.with_file_name("aside"), &kept).unwrap();
+    copy.drop(here.world.trash()).unwrap();
+    assert_eq!(here.copy().name, name);
+}
+
+#[test]
+fn a_copy_whose_record_or_folder_cannot_be_looked_at_is_not_said_to_be_gone() {
+    let here = Here::new();
+    let copy = here.copy();
+    let about = about_of(&here, &copy);
+    let bytes = fs::read(&about).unwrap();
+    fs::remove_file(&about).unwrap();
+    symlink("/nowhere/at/all", &about).unwrap();
+    let listed = here.copies().list().unwrap();
+    assert_eq!(listed.unread[0].0, copy.name);
+    fs::remove_file(&about).unwrap();
+    fs::write(&about, bytes).unwrap();
+
+    let above = copy.work.parent().unwrap().to_path_buf();
+    let closed = |mode| fs::set_permissions(&above, fs::Permissions::from_mode(mode)).unwrap();
+    let late = here.copies().one(None, &here.root).unwrap();
+    closed(0o000);
+    let dropped = late.drop(here.world.trash());
+    closed(0o700);
+    assert!(dropped.is_err());
+    assert!(copy.is_there() && about.is_file());
 }

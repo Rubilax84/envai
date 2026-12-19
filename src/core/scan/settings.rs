@@ -6,8 +6,9 @@ use std::fmt;
 use std::path::Path;
 use std::str::FromStr;
 
-use anyhow::{Error, Result, bail};
+use anyhow::{Context, Error, Result, bail};
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 use super::store;
 use crate::core::agent::AgentKind;
@@ -103,8 +104,29 @@ pub struct Settings {
 }
 
 impl Settings {
-    pub fn load(config_dir: &Path) -> Self {
-        store::load(config_dir, FILE)
+    /// What a person set, or the defaults where nothing is set. A file that
+    /// cannot be read is an error, never the defaults: they ask a judge, and
+    /// the person may have said `off`.
+    pub fn read(config_dir: &Path) -> Result<Self> {
+        // As an object first: a list would pass for settings left unset.
+        let set: Option<Map<String, Value>> = store::read(config_dir, FILE)?;
+        let set = serde_json::from_value(Value::Object(set.unwrap_or_default()));
+        set.with_context(|| store::unreadable(config_dir, FILE))
+    }
+
+    /// The same for a run that goes on either way: with no judge where they
+    /// cannot be read, and why.
+    pub fn or_off(config_dir: &Path) -> (Self, Option<Error>) {
+        match Self::read(config_dir) {
+            Ok(settings) => (settings, None),
+            Err(error) => {
+                let off = Self {
+                    judge: Choice::Off,
+                    ..Self::default()
+                };
+                (off, Some(error))
+            }
+        }
     }
 
     pub fn save(&self, config_dir: &Path) -> Result<()> {
@@ -201,12 +223,16 @@ mod tests {
     #[test]
     fn the_judge_is_auto_until_a_person_turns_it_off_and_off_stays() {
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(Settings::load(dir.path()).judge, Choice::Auto, "unset");
+        assert_eq!(
+            Settings::read(dir.path()).unwrap().judge,
+            Choice::Auto,
+            "unset"
+        );
         let mut off = Settings::default();
         off.set(Key::Judge, "off").unwrap();
         off.save(dir.path()).unwrap();
         assert_eq!(
-            Settings::load(dir.path()).judge,
+            Settings::read(dir.path()).unwrap().judge,
             Choice::Off,
             "a person's off stays"
         );
@@ -218,12 +244,12 @@ mod tests {
             !written.contains("judge\""),
             "the default is not written: {written}"
         );
-        assert_eq!(Settings::load(dir.path()).judge, Choice::Auto);
+        assert_eq!(Settings::read(dir.path()).unwrap().judge, Choice::Auto);
         let mut settings = Settings::default();
         settings.set(Key::Judge, "auto").unwrap();
         settings.set(Key::JudgeModel, "small-1").unwrap();
         settings.save(dir.path()).unwrap();
-        let loaded = Settings::load(dir.path());
+        let loaded = Settings::read(dir.path()).unwrap();
         assert_eq!(loaded.get(Key::Judge), "auto");
         assert_eq!(loaded.get(Key::JudgeModel), "small-1");
         assert_eq!(loaded.get(Key::JudgeUrl), LOCAL_URL);
@@ -240,6 +266,34 @@ mod tests {
         }
         assert_eq!(Choice::Codex.agent(), Some(AgentKind::Codex));
         assert_eq!(Choice::Local.agent(), None);
+    }
+
+    #[test]
+    fn settings_that_cannot_be_read_ask_no_judge_and_stay_as_they_are() {
+        let dir = tempfile::tempdir().unwrap();
+        Settings::default().save(dir.path()).unwrap();
+        let file = store::file(dir.path(), FILE);
+        for spoilt in [
+            r#"{"judge":"off""#,
+            r#"{"judge":"a-later-one"}"#,
+            r#"{"judge":"local","model":7}"#,
+            "[]",
+            "null",
+            "",
+        ] {
+            std::fs::write(&file, spoilt).unwrap();
+            let (settings, why) = Settings::or_off(dir.path());
+            assert_eq!(settings.judge, Choice::Off, "{spoilt}");
+            assert!(why.unwrap().to_string().contains("settings.json"));
+            assert_eq!(std::fs::read_to_string(&file).unwrap(), spoilt);
+        }
+        // What a later envai adds beside it takes nothing away.
+        std::fs::write(&file, r#"{"judge":"local","later":1}"#).unwrap();
+        let (settings, why) = Settings::or_off(dir.path());
+        assert_eq!((settings.judge, why.is_none()), (Choice::Local, true));
+        std::fs::remove_file(&file).unwrap();
+        let (settings, why) = Settings::or_off(dir.path());
+        assert_eq!((settings.judge, why.is_none()), (Choice::Auto, true));
     }
 
     #[test]

@@ -17,7 +17,7 @@ envai copy start --agent codex -- exec "Update the parser"
 When the agent ends, envai says how many files changed and what you can do:
 
 ```sh
-envai copy diff               # every change, as a list and as text
+envai copy diff               # every change not taken yet, as a list and as text
 envai copy take               # into your project; asks first
 envai copy take --only src    # these files or folders alone
 envai copy open               # go on in the same copy
@@ -26,7 +26,8 @@ envai copy list               # every copy, its project and its agent
 ```
 
 With one copy of the project no name is needed. With several, name it:
-`envai copy diff app-2`.
+`envai copy diff app-2`. A copy whose record envai cannot read is listed with
+the reason, and the others go on working.
 
 ### What is in the copy
 
@@ -53,7 +54,8 @@ from. If any of the chosen changes cannot be taken, none is: name the others
 with `--only`. These cannot:
 
 - a file you changed too since the copy was made;
-- a link that leads out of the project, or into `.git`;
+- a link that leads out of the project or into `.git`, or that goes through
+  another link: where that one leads can change later;
 - a repository made inside the copy. New files git ignores are not taken
   either; both are named.
 
@@ -70,7 +72,9 @@ Nothing is committed. Look at it with `git diff`, as at any other change.
 `start` says the same in a line. Not held for any of them: MCP servers and
 hooks, which run outside the sandboxes, and the network. Settings of the
 project or the profile that open more to Claude are named before it starts.
-Arguments that would loosen the above, such as `--add-dir`, are refused.
+Arguments that would loosen the above, such as `--add-dir`, are refused, and
+so are those that have Codex work elsewhere: `--remote`, `--cloud` and
+`--worktree`.
 
 A login kept in the project's own `.envai` does not start in a copy: name
 another with `--profile`. In a [strict](settings.md) folder only its own
@@ -86,13 +90,20 @@ git runs.
 - `core/copies/mod.rs`: making, finding and dropping copies. The copy is a
   clone through git's own transport, never a worktree, whose `.git` would be
   the project's. Files are copied from the working tree by git's list.
+- `core/copies/record.rs`: what envai remembers of a copy, in `about.json`. A
+  change of it, a `take` and a `drop` hold one lock for all copies, taken after
+  the person's answer, and read the record again under it. A copy has an `id`,
+  so a command that began before the copy was dropped leaves a new one of the
+  same name alone; a `take` is refused where another came between.
 - `core/copies/base.rs`: what the copy held, in a bare git store of envai's
   own. No question is put to the copy's `.git`; attributes, filters, hooks and
   the person's git settings take no part. Every file is read again each time:
   a kept index would believe times an agent can set.
 - `core/copies/take.rs` and `place.rs`: which change can be taken, looked at
-  once for the list and again right before each write; no path is followed
-  through a link.
+  once for the list, again right before each write, and once more when the new
+  file lies ready beside its place; no path is followed through a link.
+- `core/staged.rs`: a file made whole beside its place and put there in one
+  step. Where nothing was, it takes the place of nothing.
 - `core/copies/holds.rs`: one `Keeper` per agent, with its arguments, those it
   refuses and what a person is told.
 - `core/copies/marks.rs`: which files get a mark.
@@ -107,4 +118,6 @@ the question `drop` asks, read every listed file once. Nothing runs in the
 background.
 
 Known gaps: Antigravity is not held; a take that fails half way says which
-files it took and does not undo them.
+files it took and does not undo them; a file you save in the very instant the
+new one takes its place, or the old one is taken away, is lost, as no system
+offers a replace that looks first.

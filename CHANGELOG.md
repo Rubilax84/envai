@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- `envai copy take` keeps a file you save while its new text is being written.
+  Only a save in the very instant of the replacement is still lost. 0.35.0 said
+  it never was.
+- `envai copy take` takes no link that goes through another link.
+- `envai copy take` and `drop` look at the copy again after you answer. A copy
+  dropped meanwhile, or taken from in another terminal, is left alone, and a
+  new copy of the same name too.
+- `envai copy take` that stops half way names only the files it wrote.
+- One copy envai cannot read no longer stops `list`, `diff`, `take` and `drop`
+  for the others.
+- `envai copy` refuses `--remote`, `--cloud` and `--worktree` for Codex: they
+  work elsewhere than in the copy.
+- Where the scan's settings cannot be read, or name a judge this envai does not
+  know, no judge is asked. Before, the default one was.
+- Where the count of a judge's questions cannot be read, none is asked. Before,
+  the count began again.
+- A list of profiles that is not one is no longer taken for an empty list, and
+  `envai scan` stops where the list cannot be read. Before, it read the usual
+  profile, which may not be the folder's.
+- A room's topic that is too long once its secrets are masked is refused at
+  once. Before, the room opened and could not be read.
+- On a Mac, what goes to the Trash never takes the place of something there.
+- `envai room start` stopped by `kill` or by its terminal closing ends its
+  agents too, with what they started.
+- A room does not close on an agreement you spoke in the middle of: whoever
+  agreed before your words is asked again.
+- Of two rooms opened by one name at once, one is. An empty folder left by a
+  run that was cut off no longer holds the name.
+- Files trusted in two terminals at once are both kept, and a restore from the
+  quarantine that fails takes back only the trust it gave.
+- Where the list of trusted files cannot be read, trusting one more stops with
+  the reason. Before, the list was written anew with that file alone.
+- `envai watch restore` names changed and new files however deep they are, and
+  what cannot be read too.
+- A file with a name near the longest the disk takes can be written.
+- A session's copy for a confined Claude is never over 64 KB.
+
 ## 0.35.1
 
 ### Fixes

@@ -9,6 +9,7 @@ use clap::Subcommand;
 
 use super::app::App;
 use super::ask::a_person;
+use super::scan;
 use crate::core::identity::SystemLogins;
 use crate::core::scan::choose::{self, Ground};
 use crate::core::scan::settings::{Choice, Settings};
@@ -59,16 +60,16 @@ pub fn run(app: &App, what: Option<WatchVerb>, run: bool, dry: bool) -> Result<(
 /// watch's own run in the background waits for it, since judging a backlog
 /// can take minutes and a person waits on everything else.
 pub(super) fn surveyed(app: &App, judged: bool) -> Result<Survey> {
-    let settings = Settings::load(&app.paths.config_dir);
+    let settings = settings_for(judged, || scan::settings(app));
     let logins = SystemLogins::here(app.home());
     let ground = Ground {
         home: app.home(),
         path: std::env::var_os("PATH"),
         logins: &logins,
     };
-    let judges = |each: &Watched| match asks_judge(judged, &settings.judge) {
-        true => choose::judge(&settings, each.agent, &each.profile, &ground),
-        false => None,
+    let judges = |each: &Watched| {
+        let settings = settings.as_ref()?;
+        choose::judge(settings, each.agent, &each.profile, &ground)
     };
     let until = Instant::now() + JUDGING;
     let config_dir = &app.paths.config_dir;
@@ -82,10 +83,13 @@ pub(super) fn surveyed(app: &App, judged: bool) -> Result<Survey> {
     ))
 }
 
-/// Whether a survey asks the judge: only one that may wait for it, and only
-/// when the judge is not off.
-fn asks_judge(judged: bool, choice: &Choice) -> bool {
-    judged && *choice != Choice::Off
+/// The settings a survey asks a judge by: none where it may not wait for one,
+/// or the judge is off. They are read only where it may: the dashboard's screen
+/// is no place for what is said of those that cannot be.
+fn settings_for(judged: bool, read: impl FnOnce() -> Settings) -> Option<Settings> {
+    judged
+        .then(read)
+        .filter(|settings| settings.judge != Choice::Off)
 }
 
 /// `envai watch --run`, as the system starts it.
@@ -223,11 +227,16 @@ mod tests {
 
     #[test]
     fn only_the_watch_run_waits_for_the_judge() {
-        assert!(asks_judge(true, &Choice::Auto), "the run judges");
-        assert!(!asks_judge(true, &Choice::Off), "a judge that is off");
-        assert!(
-            !asks_judge(false, &Choice::Auto),
-            "watch on and the dashboard never wait for a backlog"
-        );
+        let set = |judge: Choice| Settings {
+            judge,
+            ..Settings::default()
+        };
+        let run = settings_for(true, || set(Choice::Auto));
+        assert_eq!(run.unwrap().judge, Choice::Auto, "the run judges");
+        let off = settings_for(true, || set(Choice::Off));
+        assert!(off.is_none(), "a judge that is off");
+        // Watch on and the dashboard never wait for a backlog.
+        let screen = settings_for(false, || panic!("the settings were read"));
+        assert!(screen.is_none());
     }
 }

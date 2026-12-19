@@ -1,12 +1,14 @@
 use std::fs;
-use std::io::{self, ErrorKind, Write};
+use std::io::{self, ErrorKind};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
+use super::staged::Staged;
 use super::text::{printable, single_quoted};
 
 pub const PRIVATE_DIR: u32 = 0o700;
@@ -177,38 +179,36 @@ fn write_checked(
     staged: impl FnOnce(),
     ready: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
-    let tmp = temp_sibling(path);
     let cannot = || format!("cannot write {}", path.display());
-    let written = (|| -> Result<()> {
-        let staged_io = (|| -> std::io::Result<()> {
-            let mut file = fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(PRIVATE_FILE)
-                .open(&tmp)?;
-            // Set, not asked for: the umask would take bits off.
-            file.set_permissions(fs::Permissions::from_mode(mode))?;
-            file.write_all(bytes)?;
-            file.sync_all()
-        })();
-        staged_io.with_context(cannot)?;
-        staged();
-        ready()?;
-        fs::rename(&tmp, path).with_context(cannot)
-    })();
-    if written.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    written
+    let new = Staged::file(path, bytes, mode).with_context(cannot)?;
+    staged();
+    ready()?;
+    new.replace(path).with_context(cannot)
 }
 
-/// A name beside `path` that no other process is using.
+/// The longest name a disk takes, in bytes.
+const MOST_NAME: usize = 255;
+
+/// A name beside `path` that nothing else is using: no other process, and no
+/// other thread of this one within the same tick of the clock. Of a name too
+/// long for what is added to it, the end is kept.
 pub fn temp_sibling(path: &Path) -> PathBuf {
+    static MADE: AtomicU64 = AtomicU64::new(0);
+    let made = MADE.fetch_add(1, Ordering::Relaxed);
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    path.with_file_name(format!(".{name}.{}-{nanos}.tmp", std::process::id()))
+    let ending = format!(".{}-{nanos}-{made}.tmp", std::process::id());
+    let name = end_of(&name, MOST_NAME - 1 - ending.len());
+    path.with_file_name(format!(".{name}{ending}"))
+}
+
+/// The end of `text`, at most `most` bytes of it and only whole characters.
+fn end_of(text: &str, most: usize) -> &str {
+    let cut = text.len().saturating_sub(most);
+    let whole = (cut..=text.len()).find(|&at| text.is_char_boundary(at));
+    &text[whole.unwrap_or(text.len())..]
 }
 
 /// `~/x` and `~` as a shell would read them; anything else as it is.
@@ -266,6 +266,54 @@ mod tests {
 
     /// An agent that saves in the milliseconds between envai's write of the
     /// new text and its replacing the file is not written over.
+    #[test]
+    fn a_name_beside_is_new_each_time_and_never_too_long() {
+        let dir = tempfile::tempdir().unwrap();
+        let names = [
+            "a.json".to_owned(),
+            "b".repeat(255),
+            format!("{}.erc", "\u{436}".repeat(125)),
+            format!("x{}.erc", "\u{436}".repeat(125)),
+        ];
+        for name in names {
+            let beside = |_| temp_sibling(&dir.path().join(&name));
+            let made: std::collections::BTreeSet<_> = (0..200).map(beside).collect();
+            assert_eq!(made.len(), 200);
+            for path in made.iter().take(3) {
+                let own = path.file_name().unwrap().to_str().unwrap();
+                assert!(own.len() <= MOST_NAME, "{}", own.len());
+                assert!(own.starts_with('.') && own.ends_with(".tmp"));
+                let end = &name[name.len() - 4..];
+                assert!(own.contains(&format!("{end}.")), "{own}");
+                fs::write(path, "x").unwrap();
+            }
+            write_atomic(&dir.path().join(&name), b"whole").unwrap();
+        }
+        assert!(
+            temp_sibling(Path::new("/d/a.json"))
+                .to_str()
+                .unwrap()
+                .starts_with("/d/.a.json.")
+        );
+    }
+
+    #[test]
+    fn the_end_of_a_text_is_whole_characters() {
+        let text = "a\u{436}\u{436}b";
+        let cut: Vec<&str> = (0..=7).map(|most| end_of(text, most)).collect();
+        let want = [
+            "",
+            "b",
+            "b",
+            "\u{436}b",
+            "\u{436}b",
+            "\u{436}\u{436}b",
+            text,
+            text,
+        ];
+        assert_eq!(cut, want);
+    }
+
     #[test]
     fn a_save_while_the_new_text_is_being_written_is_not_overwritten() {
         let dir = tempfile::tempdir().unwrap();

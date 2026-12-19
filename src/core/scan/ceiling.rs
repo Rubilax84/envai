@@ -6,16 +6,15 @@
 //! is counted before it is asked and the lock let go at once: the model
 //! answers with nothing held, and one that fails still counts.
 
-use std::fs::{File, TryLockError};
+use std::fs::File;
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use super::store;
-use crate::core::fsutil::{lock_file, private_dir};
 
 /// The questions asked, by whom they were paid for.
 const CALLS: &str = "judge-spent.json";
@@ -33,7 +32,6 @@ pub const WINDOW: Duration = Duration::from_secs(24 * 60 * 60);
 /// How long another run's count is waited for: it takes milliseconds, and
 /// a start must not hang on one that does not let go.
 const WAIT: Duration = Duration::from_secs(2);
-const STEP: Duration = Duration::from_millis(5);
 
 /// A question asked.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -92,7 +90,7 @@ fn reserve(
 ) -> Result<Option<String>> {
     let _held = held(config_dir)?;
     let now = now.duration_since(UNIX_EPOCH)?.as_secs();
-    let mut calls: Vec<Asked> = store::load(config_dir, CALLS);
+    let mut calls: Vec<Asked> = store::read(config_dir, CALLS)?.unwrap_or_default();
     // One later than now was counted before the clock was set back: it
     // counts from now, not until the clock is there again.
     for call in &mut calls {
@@ -126,22 +124,7 @@ fn full<'a>(own: impl Iterator<Item = &'a Asked>, bytes: usize) -> Option<String
 }
 
 fn held(config_dir: &Path) -> Result<File> {
-    let path = store::file(config_dir, LOCK);
-    if let Some(dir) = path.parent() {
-        private_dir(dir)?;
-    }
-    let file = lock_file(&path)?;
-    let until = Instant::now() + WAIT;
-    loop {
-        match file.try_lock() {
-            Ok(()) => return Ok(file),
-            Err(TryLockError::Error(error)) => return Err(error.into()),
-            Err(TryLockError::WouldBlock) if Instant::now() >= until => {
-                bail!("another run holds the count")
-            }
-            Err(TryLockError::WouldBlock) => std::thread::sleep(STEP),
-        }
-    }
+    store::lock(config_dir, LOCK, WAIT)?.context("another run holds the count")
 }
 
 /// `MOST` questions of `payer`'s counted as asked at `at`.
@@ -229,6 +212,22 @@ mod tests {
             all.into_iter().map(|run| run.join().unwrap()).sum()
         });
         assert_eq!(taken, MOST);
+    }
+
+    #[test]
+    fn a_count_that_cannot_be_read_is_not_taken_for_none() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(Calls::new(dir.path(), "a".into()).take(1));
+        for spoilt in ["[{", "{}", ""] {
+            std::fs::write(store::file(dir.path(), CALLS), spoilt).unwrap();
+            let calls = Calls::new(dir.path(), "a".into());
+            assert!(!calls.take(1), "{spoilt}");
+            assert!(calls.refused().unwrap().contains("judge-spent.json"));
+            let left = std::fs::read_to_string(store::file(dir.path(), CALLS));
+            assert_eq!(left.unwrap(), spoilt);
+        }
+        std::fs::remove_file(store::file(dir.path(), CALLS)).unwrap();
+        assert!(Calls::new(dir.path(), "a".into()).take(1));
     }
 
     #[test]

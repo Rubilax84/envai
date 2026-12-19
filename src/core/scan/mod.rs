@@ -64,7 +64,7 @@ pub use rules::{
     STOPPED, Severity, TEXT, UNOPENED, UNREADABLE,
 };
 pub use shown::{escaped, shown};
-pub use trust::{AsTrusted, Listed, Trusted};
+pub use trust::{AsTrusted, Listed, Trusted, path_key, path_of};
 
 use checks::{Hit, Text};
 use follow::{Followed, Lead};

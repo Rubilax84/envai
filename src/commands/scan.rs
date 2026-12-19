@@ -45,7 +45,7 @@ pub fn guard(
     watch::check(app);
     let title = agent.agent().title();
     let checking = Checking::start(title);
-    let settings = Settings::load(&app.paths.config_dir);
+    let settings = settings(app);
     let report = untrusted(app, agent, profile, cwd, args);
     let auto = settings.judge == Choice::Auto;
     let asking = Asking {
@@ -126,7 +126,7 @@ pub fn run(
     let config_dir = &app.paths.config_dir;
     let mut judging = None;
     if judge {
-        let mut settings = Settings::load(config_dir);
+        let mut settings = Settings::read(config_dir)?;
         let tell = settings.judge == Choice::Auto;
         // Asked for by name, a judge that is off is found as on `auto`.
         if settings.judge == Choice::Off {
@@ -185,14 +185,18 @@ fn agent_of(app: &App, agent: Option<AgentKind>, name: Option<&str>) -> Result<A
 }
 
 /// The profile named, or the one used here; where envai uses none, the one
-/// the agent takes by itself, as the shell then starts it without envai.
+/// the agent takes by itself, as the shell then starts it without envai. A
+/// list that cannot be read is an error: the folder may have another.
 fn profile_of(app: &App, agent: AgentKind, name: Option<&str>) -> Result<PathBuf> {
     let found = match agent.agent().is_managed() {
         true => run::profile_of(app, name),
         false => outside::profile_of(app, agent, name),
     };
     match (found, name) {
-        (Err(_), None) => Ok(agent.agent().usual_profile(app.home())),
+        (Err(_), None) => {
+            app.store.load()?;
+            Ok(agent.agent().usual_profile(app.home()))
+        }
         (found, _) => found,
     }
 }
@@ -303,6 +307,16 @@ fn tell_once(config_dir: &Path, noting: &Noting) {
     }
 }
 
+/// The scan's settings for a run that goes on whatever they are: where they
+/// cannot be read no judge is asked, and the person is told.
+pub(super) fn settings(app: &App) -> Settings {
+    let (settings, why) = Settings::or_off(&app.paths.config_dir);
+    if let Some(why) = why {
+        eprintln!("envai: no judge is asked, as its settings are not known: {why:#}");
+    }
+    settings
+}
+
 /// `envai config scan-judge…`: the scan's own settings, the same for every
 /// profile; false where `key` is none of them.
 pub fn configure(app: &App, key: Option<&str>, value: Option<&str>) -> Result<bool> {
@@ -310,7 +324,7 @@ pub fn configure(app: &App, key: Option<&str>, value: Option<&str>) -> Result<bo
         return Ok(false);
     };
     let config_dir = &app.paths.config_dir;
-    let mut settings = Settings::load(config_dir);
+    let mut settings = Settings::read(config_dir)?;
     match value {
         None => println!("{}", settings.get(key)),
         Some(value) => {

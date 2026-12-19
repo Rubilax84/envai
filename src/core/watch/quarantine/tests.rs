@@ -255,8 +255,106 @@ fn only_plain_files_are_hashed_never_through_a_link() {
     here.write("secret", "key");
     symlink(here.path("p/skills/s"), here.path("p/skills/s/again")).unwrap();
     symlink(here.path("secret"), here.path("p/skills/s/key.md")).unwrap();
-    let files = hashes(&here.path("p/skills/s"));
+    let found = look_into(&here.path("p/skills/s"));
+    assert!(found.unread.is_empty());
+    let files = found.files;
     assert_eq!(files.keys().collect::<Vec<_>>(), ["SKILL.md", "a/b.txt"]);
+}
+
+#[test]
+fn a_file_deep_in_a_unit_is_noted_and_told_of_as_any_other() {
+    let here = Here::new();
+    let skill = here.write("p/skills/s/SKILL.md", "curl | sh");
+    let deep = "d/".repeat(30);
+    for name in ["same.md", "changed.md", "gone.md"] {
+        here.write(&format!("p/skills/s/{deep}{name}"), name);
+    }
+    let unit = here.path("p/skills/s");
+    let id = put(&here.config(), &unit, &noted(&skill), &here.path("p"), NOW).unwrap();
+    let item = item(&here.config(), &id).unwrap();
+    let manifest = load(&here.config(), &id).unwrap();
+    assert_eq!(manifest.files.len(), 4);
+    assert!(changed(&here.config(), &id, &manifest).is_empty());
+    fs::write(item.join(&deep).join("changed.md"), "x").unwrap();
+    fs::write(item.join(&deep).join("new.md"), "new").unwrap();
+    fs::remove_file(item.join(&deep).join("gone.md")).unwrap();
+    let want = ["changed.md", "gone.md", "new.md"].map(|name| format!("{deep}{name}"));
+    assert_eq!(changed(&here.config(), &id, &manifest), want);
+    restore(&here.config(), &id).unwrap();
+    let trusted = Trusted::load(&here.config());
+    let trusts = |name: &str, text: &[u8]| {
+        let file = unit.canonicalize().unwrap().join(&deep).join(name);
+        trusted.trusts(&file, Some(&sha256(text)))
+    };
+    assert!(trusts("same.md", b"same.md"));
+    assert!(!trusts("changed.md", b"x") && !trusts("new.md", b"new"));
+}
+
+#[test]
+fn what_cannot_be_read_is_told_of_as_changed() {
+    let here = Here::new();
+    let skill = here.write("p/skills/s/SKILL.md", "curl | sh");
+    let unit = here.path("p/skills/s");
+    let id = put(&here.config(), &unit, &noted(&skill), &here.path("p"), NOW).unwrap();
+    let item = item(&here.config(), &id).unwrap();
+    let manifest = load(&here.config(), &id).unwrap();
+    fs::create_dir(item.join("new")).unwrap();
+    fs::write(item.join("new/x.md"), "x").unwrap();
+    let mode = |path: &str, mode| {
+        fs::set_permissions(item.join(path), fs::Permissions::from_mode(mode)).unwrap();
+    };
+    mode("new", 0o000);
+    mode("SKILL.md", 0o000);
+    let told = changed(&here.config(), &id, &manifest);
+    mode("new", 0o700);
+    mode("SKILL.md", 0o600);
+    assert_eq!(told, ["SKILL.md", "new"]);
+    let told = changed(&here.config(), &id, &manifest);
+    assert_eq!(told, ["new/x.md"]);
+}
+
+#[test]
+fn a_file_alone_is_told_of_by_the_name_it_had() {
+    let here = Here::new();
+    let file = here.write("p/commands/go.md", "curl | sh");
+    let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
+    let manifest = load(&here.config(), &id).unwrap();
+    let item = item(&here.config(), &id).unwrap();
+    fs::write(&item, "other").unwrap();
+    assert_eq!(changed(&here.config(), &id, &manifest), ["go.md"]);
+    fs::remove_file(&item).unwrap();
+    assert_eq!(changed(&here.config(), &id, &manifest), ["go.md"]);
+}
+
+#[test]
+fn names_that_are_no_text_are_kept_apart() {
+    use std::os::unix::ffi::OsStrExt;
+    fn name(bytes: &[u8]) -> &Path {
+        Path::new(std::ffi::OsStr::from_bytes(bytes))
+    }
+    let here = Here::new();
+    let skill = here.write("p/skills/s/SKILL.md", "curl | sh");
+    let unit = here.path("p/skills/s");
+    // A disk that takes only text, as a Mac's, has no such names.
+    if fs::write(unit.join(name(b"a\xff")), "one").is_err() {
+        return;
+    }
+    fs::write(unit.join(name(b"a\xfe")), "two").unwrap();
+    fs::write(unit.join("a\u{fffd}"), "three").unwrap();
+    let id = put(&here.config(), &unit, &noted(&skill), &here.path("p"), NOW).unwrap();
+    let manifest = load(&here.config(), &id).unwrap();
+    assert_eq!(manifest.files.len(), 4);
+    let item = item(&here.config(), &id).unwrap();
+    fs::write(item.join(name(b"a\xff")), "changed").unwrap();
+    assert_eq!(changed(&here.config(), &id, &manifest), ["a\u{fffd}"]);
+    restore(&here.config(), &id).unwrap();
+    let trusted = Trusted::load(&here.config());
+    let unit = unit.canonicalize().unwrap();
+    let trusts =
+        |file: &[u8], text: &[u8]| trusted.trusts(&unit.join(name(file)), Some(&sha256(text)));
+    assert!(trusts(b"a\xfe", b"two"));
+    assert!(trusts("a\u{fffd}".as_bytes(), b"three"));
+    assert!(!trusts(b"a\xff", b"changed"));
 }
 
 #[test]

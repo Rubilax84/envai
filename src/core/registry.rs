@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::agent::AgentKind;
 use super::config::NestConfig;
-use super::fsutil::{lock_file, private_dir, write_atomic};
+use super::fsutil::{is_dangling, lock_file, private_dir, write_atomic};
 use super::install::Installed;
 use super::nest::Nest;
 use super::paths::Paths;
@@ -299,11 +299,18 @@ impl RegistryStore {
 
     pub fn load(&self) -> Result<Registry> {
         match fs::read(&self.file) {
-            Ok(bytes) => serde_json::from_slice(&bytes)
-                .map(without_retired)
-                .and_then(serde_json::from_value)
-                .map_err(|error| self.unread(error)),
-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(Registry::default()),
+            Ok(bytes) => {
+                let list: Value =
+                    serde_json::from_slice(&bytes).map_err(|error| self.unread(error))?;
+                // Anything else would pass for a list with nothing in it.
+                if !list.is_object() {
+                    bail!(self.unreadable())
+                }
+                serde_json::from_value(without_retired(list)).map_err(|error| self.unread(error))
+            }
+            Err(error) if error.kind() == ErrorKind::NotFound && !is_dangling(&self.file) => {
+                Ok(Registry::default())
+            }
             Err(error) if error.kind() == ErrorKind::PermissionDenied => bail!(
                 "envai may not read its list from here. A Claude that is confined may not: \
                  use a terminal of your own"
@@ -324,11 +331,12 @@ impl RegistryStore {
                 "this envai is {} and the list was written by a newer one. Run envai upgrade",
                 Version::of_envai()
             )),
-            false => error.context(format!(
-                "{} is not readable as a registry",
-                self.file.display()
-            )),
+            false => error.context(self.unreadable()),
         }
+    }
+
+    fn unreadable(&self) -> String {
+        format!("{} is not readable as a registry", self.file.display())
     }
 
     /// Reads, changes and writes under a lock: two terminals may be nesting
@@ -350,5 +358,35 @@ impl RegistryStore {
         file.lock()
             .with_context(|| format!("cannot lock {}", path.display()))?;
         Ok(file)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_no_list_is_not_taken_for_an_empty_one_and_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("nests.json");
+        let store = RegistryStore::new(file.clone());
+        for (spoilt, says) in [
+            ("[]", "not readable as a registry"),
+            ("null", "not readable as a registry"),
+            ("{", "not readable as a registry"),
+            ("", "not readable as a registry"),
+            (r#"{"later": 1}"#, "a newer one"),
+        ] {
+            fs::write(&file, spoilt).unwrap();
+            let error = store.update(|_| Ok(())).unwrap_err().to_string();
+            assert!(error.contains(says), "{spoilt}: {error}");
+            assert_eq!(fs::read_to_string(&file).unwrap(), spoilt);
+        }
+        fs::write(&file, "{}").unwrap();
+        store.update(|_| Ok(())).unwrap();
+        fs::remove_file(&file).unwrap();
+        std::os::unix::fs::symlink("/nowhere/at/all", &file).unwrap();
+        assert!(store.update(|_| Ok(())).is_err());
+        assert!(file.is_symlink(), "a link whose file is away stays");
     }
 }

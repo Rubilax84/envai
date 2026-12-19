@@ -38,6 +38,7 @@ mod remote;
 mod remove;
 mod room;
 mod room_server;
+mod room_signals;
 mod room_start;
 mod room_watch;
 mod run;

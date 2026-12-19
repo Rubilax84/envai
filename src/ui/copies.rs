@@ -4,12 +4,14 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use anyhow::Error;
+
 use super::ago;
 use super::autorun::runs;
 use crate::core::copies::base::Change;
 use crate::core::copies::marks::{Mark, mark_of};
 use crate::core::copies::take::{Verdict, Why};
-use crate::core::copies::{Changes, Copy, Left};
+use crate::core::copies::{Changes, Copy, Left, Listed};
 use crate::core::fsutil::tilde;
 use crate::core::scan::escaped;
 use crate::core::utc;
@@ -78,8 +80,9 @@ pub fn after(copy: &Copy, changes: &Changes) -> String {
     }
 }
 
-pub fn list(copies: &[Copy], home: &Path, now: SystemTime) -> String {
-    if copies.is_empty() {
+pub fn list(listed: &Listed, home: &Path, now: SystemTime) -> String {
+    let Listed { copies, unread } = listed;
+    if copies.is_empty() && unread.is_empty() {
         return "There are no copies. Make one in a project with envai copy start".into();
     }
     let line = |copy: &Copy| {
@@ -99,8 +102,11 @@ pub fn list(copies: &[Copy], home: &Path, now: SystemTime) -> String {
             escaped(&about.profile)
         )
     };
-    let lines: Vec<_> = copies.iter().map(line).collect();
-    lines.join("\n")
+    let spoilt = |(name, error): &(String, Error)| {
+        format!("{}  {}", escaped(name), escaped(&format!("{error:#}")))
+    };
+    let lines = copies.iter().map(line).chain(unread.iter().map(spoilt));
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 /// Every change, what is special about it, and what keeps it from the project.
@@ -148,7 +154,9 @@ fn standing(verdict: Verdict) -> Option<&'static str> {
         Verdict::There => Some("your project has it already"),
         Verdict::Differs => Some("changed in your project too"),
         Verdict::Refused(Why::Repository) => Some("a repository of its own, not taken"),
-        Verdict::Refused(Why::LinkOut) => Some("a link out of the project, not taken"),
+        Verdict::Refused(Why::LinkOut) => {
+            Some("a link out of the project or through another link, not taken")
+        }
         Verdict::Refused(Why::Outside) => Some("not a file of the project, not taken"),
     }
 }

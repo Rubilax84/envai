@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -17,7 +18,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 
 use crate::core::bounded;
-use crate::core::fsutil::{private_dir, temp_sibling};
+use crate::core::fsutil::{PRIVATE_DIR, temp_sibling};
 
 const WAIT: Duration = Duration::from_secs(600);
 const MOST: usize = 1024 * 1024 * 1024;
@@ -352,7 +353,12 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn in_dir(dir: &Path) -> Result<Self> {
         let own = temp_sibling(&dir.join("asked"));
-        private_dir(&own)?;
+        // Only in a store that is there: of a copy dropped meanwhile nothing
+        // is made again.
+        fs::DirBuilder::new()
+            .mode(PRIVATE_DIR)
+            .create(&own)
+            .with_context(|| format!("cannot look at the copy in {}", dir.display()))?;
         Ok(Self(own))
     }
 

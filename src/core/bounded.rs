@@ -11,6 +11,8 @@ use std::sync::mpsc::{self, Receiver};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use rustix::process::{Pid, Signal, kill_process_group};
+
 use super::fsutil::when_not_busy;
 
 const POLL: Duration = Duration::from_millis(10);
@@ -46,16 +48,13 @@ pub fn output_grouped(
     run(command, input, limit, most, kill_group)
 }
 
-/// Every process of the group `child` leads (std has no `killpg`, and
-/// envai no `unsafe`).
 fn kill_group(child: &mut Child) {
-    let group = format!("-{}", child.id());
-    let mut kill = Command::new("/bin/kill");
-    kill.args(["-KILL", "--", &group]);
-    kill.stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    let _ = kill.status();
+    signal_group(child, Signal::KILL);
+}
+
+/// `signal` to every process of the group `child` was started to lead.
+pub fn signal_group(child: &Child, signal: Signal) {
+    let _ = kill_process_group(Pid::from_child(child), signal);
 }
 
 fn run(

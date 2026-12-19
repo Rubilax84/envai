@@ -14,7 +14,7 @@ use super::super::store;
 const FILE: &str = "trusted-times.json";
 
 /// Seconds since 1970, by the key a file is trusted under.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct Times(BTreeMap<String, u64>);
 
 impl Times {
@@ -32,12 +32,9 @@ impl Times {
         Some(UNIX_EPOCH + Duration::from_secs(*secs))
     }
 
-    /// `key` trusted at `secs`, or with no time; what it was before.
-    pub(super) fn set(&mut self, key: &str, secs: Option<u64>) -> Option<u64> {
-        match secs {
-            Some(secs) => self.0.insert(key.to_owned(), secs),
-            None => self.0.remove(key),
-        }
+    /// `key` trusted at `secs`.
+    pub(super) fn set(&mut self, key: &str, secs: u64) {
+        self.0.insert(key.to_owned(), secs);
     }
 }
 

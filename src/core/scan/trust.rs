@@ -7,20 +7,28 @@
 mod times;
 
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use super::{sha256_of_file, store};
 use times::{Times, seconds};
 
 const FILE: &str = "trusted.json";
 
-/// What files were trusted as before they were trusted anew, and since
-/// when: none where they were not.
-#[derive(Debug)]
-pub struct Before(Vec<(String, Option<String>, Option<u64>)>);
+const LOCK: &str = "trusted.lock";
+/// How long a change waits for another to end: each is two small files read
+/// and written.
+const WAIT: Duration = Duration::from_secs(5);
+
+/// The store held for one change: it is read and written by nobody else
+/// meanwhile, so no change is lost to another.
+fn held(config_dir: &Path) -> Result<File> {
+    store::lock(config_dir, LOCK, WAIT)?
+        .context("another envai is changing what is trusted: try again in a moment")
+}
 
 /// A trusted file, as a person is shown it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,14 +61,17 @@ impl Listed {
     }
 }
 
+/// The SHA-256 each file is trusted as, by its key.
+type Files = BTreeMap<String, String>;
+
 #[derive(Debug, Default)]
 pub struct Trusted {
-    files: BTreeMap<String, String>,
+    files: Files,
 }
 
 // Preserve ordinary JSON keys. Legacy keys containing U+FFFD could be
 // lossy, so require fresh trust for those too. NUL cannot start a path.
-pub(super) fn path_key(file: &Path) -> std::borrow::Cow<'_, str> {
+pub fn path_key(file: &Path) -> std::borrow::Cow<'_, str> {
     use std::borrow::Cow;
     match file.to_str() {
         Some(path) if !path.contains('\u{fffd}') => Cow::Borrowed(path),
@@ -72,7 +83,7 @@ pub(super) fn path_key(file: &Path) -> std::borrow::Cow<'_, str> {
 }
 
 /// The path `path_key` made `key`; none where it is no key of one.
-pub(super) fn path_of(key: &str) -> Option<PathBuf> {
+pub fn path_of(key: &str) -> Option<PathBuf> {
     use std::os::unix::ffi::OsStringExt;
     match key.strip_prefix('\0') {
         None => Some(PathBuf::from(key)),
@@ -103,42 +114,39 @@ impl Trusted {
 
     /// Trusts `file` as it hashed to `sha256`, beside what was trusted.
     pub fn trust(config_dir: &Path, file: &Path, sha256: &str) -> Result<()> {
-        Self::trust_all(config_dir, &[(file.to_path_buf(), sha256.to_owned())]).map(drop)
+        let files = [(file.to_path_buf(), sha256.to_owned())];
+        Self::trust_for(config_dir, &files, || Ok(()))
     }
 
-    /// Each file as it hashed, saved once, trusted from now; what each was
-    /// trusted as before, for `put_back`.
-    pub fn trust_all(config_dir: &Path, files: &[(PathBuf, String)]) -> Result<Before> {
-        let mut trusted = Self::load(config_dir);
-        let mut times = Times::load(config_dir);
+    /// Each file trusted as it hashed, from before `act` on; where `act`
+    /// fails, what was trusted is as it was. The store is held through it
+    /// all, so `act` is short, and nobody else's decision is taken back with
+    /// this one. A store that cannot be read is left for a person to look
+    /// at, not written over.
+    pub fn trust_for<T>(
+        config_dir: &Path,
+        files: &[(PathBuf, String)],
+        act: impl FnOnce() -> Result<T>,
+    ) -> Result<T> {
+        let _held = held(config_dir)?;
+        let before = store::read::<Files>(config_dir, FILE)?.unwrap_or_default();
+        let times_before = Times::load(config_dir);
+        let (mut trusted, mut times) = (before.clone(), times_before.clone());
         let now = seconds(SystemTime::now());
-        let mut before = Vec::new();
         for (file, sha256) in files {
-            let file = path_key(file).into_owned();
-            let was = trusted.files.insert(file.clone(), sha256.clone());
-            let since = times.set(&file, Some(now));
-            before.push((file, was, since));
+            let key = path_key(file).into_owned();
+            times.set(&key, now);
+            trusted.insert(key, sha256.clone());
         }
-        store::save(config_dir, FILE, &trusted.files)?;
+        store::save(config_dir, FILE, &trusted)?;
         // Only a note: a file trusted without it is listed with no date.
         let _ = times.save(config_dir);
-        Ok(Before(before))
-    }
-
-    /// The files trusted as they were before `trust_all`.
-    pub fn put_back(config_dir: &Path, before: &Before) -> Result<()> {
-        let mut trusted = Self::load(config_dir);
-        let mut times = Times::load(config_dir);
-        for (file, was, since) in before.0.iter().rev() {
-            match was {
-                Some(sha256) => trusted.files.insert(file.clone(), sha256.clone()),
-                None => trusted.files.remove(file),
-            };
-            times.set(file, *since);
-        }
-        store::save(config_dir, FILE, &trusted.files)?;
-        let _ = times.save(config_dir);
-        Ok(())
+        act().or_else(|error| {
+            store::save(config_dir, FILE, &before)
+                .with_context(|| format!("{error:#}; and the trust given for it stays"))?;
+            let _ = times_before.save(config_dir);
+            Err(error)
+        })
     }
 
     /// Every trusted file, by its path, with when it was trusted where
@@ -227,7 +235,12 @@ mod tests {
                 !Trusted::load(dir.path()).trusts(file, Some("aa")),
                 "{broken}"
             );
+            let error = Trusted::trust(dir.path(), file, "aa").unwrap_err();
+            assert!(error.to_string().contains("trusted.json"), "{error}");
+            let kept = fs::read_to_string(Trusted::file(dir.path())).unwrap();
+            assert_eq!(kept, broken, "left for a person to look at");
         }
+        fs::remove_file(Trusted::file(dir.path())).unwrap();
         Trusted::trust(dir.path(), file, "aa").unwrap();
         assert!(Trusted::load(dir.path()).trusts(file, Some("aa")));
     }
@@ -262,7 +275,7 @@ mod tests {
             (changed.clone(), sha("two")),
             (odd.clone(), sha("three")),
         ];
-        Trusted::trust_all(&config, &files).unwrap();
+        Trusted::trust_for(&config, &files, || Ok(())).unwrap();
         fs::write(&changed, "two, edited").unwrap();
         let listed = Trusted::listed(&config);
         let shown: Vec<_> = listed
@@ -284,20 +297,25 @@ mod tests {
     }
 
     #[test]
-    fn a_trust_put_back_takes_its_time_back_too() {
+    fn a_trust_for_what_failed_is_taken_back_with_its_time() {
         let dir = tempfile::tempdir().unwrap();
         let file = PathBuf::from("/p/a.md");
         let never = PathBuf::from("/p/b.md");
         let mut times = Times::default();
-        times.set(&path_key(&file), Some(5));
+        times.set(&path_key(&file), 5);
         times.save(dir.path()).unwrap();
         store::save(dir.path(), FILE, &BTreeMap::from([("/p/a.md", "aa")])).unwrap();
-        let before = Trusted::trust_all(
-            dir.path(),
-            &[(file.clone(), "bb".into()), (never.clone(), "cc".into())],
-        )
-        .unwrap();
-        Trusted::put_back(dir.path(), &before).unwrap();
+        let files = [
+            (file.clone(), "bb".into()),
+            (file.clone(), "dd".into()),
+            (never.clone(), "cc".into()),
+        ];
+        let failed = Trusted::trust_for(dir.path(), &files, || -> Result<()> {
+            let meanwhile = Trusted::load(dir.path());
+            assert!(meanwhile.trusts(&file, Some("dd")) && meanwhile.trusts(&never, Some("cc")));
+            anyhow::bail!("not moved")
+        });
+        assert_eq!(failed.unwrap_err().to_string(), "not moved");
         let listed = Trusted::listed(dir.path());
         let five = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(5);
         assert_eq!(
@@ -309,6 +327,64 @@ mod tests {
             }]
         );
         assert_eq!(Times::load(dir.path()).at(&path_key(&never)), None);
+    }
+
+    #[test]
+    fn a_trust_that_cannot_be_taken_back_is_told_with_what_failed() {
+        let dir = tempfile::tempdir().unwrap();
+        let files = [(PathBuf::from("/p/a.md"), "aa".to_owned())];
+        let failed = Trusted::trust_for(dir.path(), &files, || -> Result<()> {
+            let store = Trusted::file(dir.path());
+            fs::remove_file(&store).unwrap();
+            fs::create_dir_all(store.join("in-the-way")).unwrap();
+            anyhow::bail!("not moved")
+        });
+        let told = failed.unwrap_err().to_string();
+        assert!(
+            told.contains("not moved") && told.contains("stays"),
+            "{told}"
+        );
+    }
+
+    #[test]
+    fn of_files_trusted_at_once_none_is_lost() {
+        let dir = tempfile::tempdir().unwrap();
+        let at_once = std::sync::Barrier::new(8);
+        std::thread::scope(|scope| {
+            for thread in 0..8 {
+                let (dir, at_once) = (dir.path(), &at_once);
+                scope.spawn(move || {
+                    at_once.wait();
+                    for n in 0..5 {
+                        let file = PathBuf::from(format!("/p/{thread}-{n}.md"));
+                        Trusted::trust(dir, &file, "aa").unwrap();
+                    }
+                });
+            }
+        });
+        let listed = Trusted::listed(dir.path());
+        assert_eq!(listed.len(), 40);
+        assert!(listed.iter().all(|it| it.since.is_some()));
+    }
+
+    #[test]
+    fn what_another_trusts_meanwhile_waits_and_is_not_taken_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = PathBuf::from("/p/a.md");
+        let files = [(file.clone(), "aa".to_owned())];
+        std::thread::scope(|scope| {
+            let mut other = None;
+            let failed = Trusted::trust_for(dir.path(), &files, || -> Result<()> {
+                // The same file as the same bytes, by a person elsewhere.
+                other = Some(scope.spawn(|| Trusted::trust(dir.path(), &file, "aa")));
+                std::thread::sleep(Duration::from_millis(200));
+                assert!(!other.as_ref().unwrap().is_finished());
+                anyhow::bail!("not moved")
+            });
+            assert!(failed.is_err());
+            other.unwrap().join().unwrap().unwrap();
+        });
+        assert!(Trusted::load(dir.path()).trusts(&file, Some("aa")));
     }
 
     #[test]
