@@ -74,6 +74,7 @@ Agents differ in what they let a program outside them do, so envai does too:
 | Instructions and MCP servers checked before a start | yes | yes | yes |
 | Kept to its folder | yes, when you turn it on | by its own sandbox; envai shows how it is set | no; envai says so |
 | `strict` folders | yes | not started there | not started there |
+| Dashboard history and resume | yes | yes | no |
 | Sessions searched and handed on | yes | yes | yes |
 
 ## Checked before it starts

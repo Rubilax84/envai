@@ -15,11 +15,8 @@ use super::view::{label, moss, straw, tail};
 use super::{Action, Mode};
 use crate::core::fsutil::tilde;
 use crate::core::sessions::Session;
-use crate::core::talks::{Talk, recent};
+use crate::core::talks::{HISTORY, Talk, recent};
 use crate::ui::ago::since;
-
-/// What is older is found faster by Claude's own search.
-const MOST: usize = 50;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Talks {
@@ -53,7 +50,7 @@ enum Told {
 
 impl Talks {
     /// None where there were none.
-    fn of(home: &Path, live: &[Session]) -> Option<Self> {
+    fn of(talks: Vec<Talk>, live: &[Session]) -> Option<Self> {
         let state = |talk: &Talk| match live.iter().any(|session| session.id == talk.id) {
             true => State::Open,
             false if talk.folder.is_dir() => State::Closed,
@@ -63,7 +60,7 @@ impl Talks {
             state: state(&talk),
             talk,
         };
-        let list: Vec<_> = recent(home, MOST).into_iter().map(known).collect();
+        let list: Vec<_> = talks.into_iter().map(known).collect();
         (!list.is_empty()).then_some(Self { list, selected: 0 })
     }
 
@@ -126,7 +123,12 @@ impl Talks {
 
 /// The selected profile's conversations, or word that it had none.
 pub(super) fn looking_back(facts: &Facts, home: &Path) -> Next {
-    match Talks::of(home, facts.seen.running(home)) {
+    let talks = if facts.rows.current().is_some_and(|p| p.agent.is_claude()) {
+        recent(home, HISTORY)
+    } else {
+        facts.seen.recent.get(home).cloned().unwrap_or_default()
+    };
+    match Talks::of(talks, facts.seen.running(home)) {
         Some(talks) => Next::to(Mode::Talk(talks)),
         None => Next::default().shown(Ok("It has no conversations to go on with".into())),
     }

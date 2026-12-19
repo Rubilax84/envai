@@ -124,11 +124,16 @@ pub fn live(
         let Some(opened) = opened.get(&process.number) else {
             continue;
         };
-        let (Some(folder), Some(home)) = (&opened.folder, whose(&real, &opened.files)) else {
+        let (Some(folder), Some((home, root))) = (&opened.folder, whose(&real, &opened.files))
+        else {
             continue;
         };
         let session = Session {
-            id: String::new(),
+            id: if watched.program == "codex" {
+                thread_id(root, &opened.files).unwrap_or_default()
+            } else {
+                String::new()
+            },
             folder: folder.clone(),
             since: now.saturating_sub(process.lasted.saturating_mul(1000)),
             status: None,
@@ -144,6 +149,24 @@ pub fn live(
     live
 }
 
+/// Only a single thread held by this process identifies its conversation.
+fn thread_id(home: &Path, files: &[PathBuf]) -> Option<String> {
+    let mut ids = files.iter().filter_map(|file| {
+        let path = file.strip_prefix(home).ok()?;
+        if path.parent() == Some(Path::new("thread-writer-locks")) {
+            let name = path.file_name()?.to_str()?;
+            let id = name.strip_suffix(".lock").unwrap_or(name);
+            return super::talks::is_an_id(id).then_some(id);
+        }
+        if path.starts_with("sessions") && path.extension()? == "jsonl" {
+            return super::recall::codex_rollout::session_id(path);
+        }
+        None
+    });
+    let id = ids.next()?;
+    ids.all(|other| other == id).then(|| id.to_owned())
+}
+
 /// A session tells when it began in milliseconds of the Unix time.
 fn millis(time: SystemTime) -> u64 {
     let since = time.duration_since(UNIX_EPOCH).unwrap_or_default();
@@ -155,12 +178,15 @@ fn real(home: &Path) -> PathBuf {
     home.canonicalize().unwrap_or_else(|_| home.to_path_buf())
 }
 
-fn whose<'a>(homes: &[(&'a PathBuf, PathBuf)], files: &[PathBuf]) -> Option<&'a PathBuf> {
+fn whose<'a>(
+    homes: &'a [(&PathBuf, PathBuf)],
+    files: &[PathBuf],
+) -> Option<(&'a PathBuf, &'a Path)> {
     homes
         .iter()
         .filter(|(_, real)| files.iter().any(|file| file.starts_with(real)))
         .max_by_key(|(_, real)| real.components().count())
-        .map(|(home, _)| *home)
+        .map(|(home, root)| (*home, root.as_path()))
 }
 
 /// The processes of the `watched` agent somebody works in, from

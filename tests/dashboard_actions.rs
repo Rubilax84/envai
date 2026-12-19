@@ -548,3 +548,38 @@ fn what_a_session_changed_that_runs_by_itself_is_told_as_it_ends() {
     ]);
     assert!(shows(&shown, "Back from main"), "{shown}");
 }
+
+#[test]
+fn codex_history_resumes_in_the_selected_home_and_folder() {
+    let desk = Desk::new();
+    let meta =
+        serde_json::json!({"type":"session_meta","payload":{"id":"green-2","cwd":desk.app()}});
+    desk.world.write(
+        ".codex-fern/sessions/2026/01/02/rollout-t-green-2.jsonl",
+        &meta.to_string(),
+    );
+    desk.world.write(
+        ".codex-fern/session_index.jsonl",
+        r#"{"id":"green-2","thread_name":"Garden notes"}"#,
+    );
+    desk.program(
+        "bin/codex",
+        r#"#!/bin/sh
+printf '%s\n' "$CODEX_HOME" "$PWD" "$#" "$@" > "$HOME/resumed"
+"#,
+    );
+    desk.drive(&[
+        Step::Press("j"),
+        Step::Press("h"),
+        Step::Press("\\r"),
+        Step::Until("resumed"),
+    ]);
+    assert_eq!(
+        desk.read("resumed"),
+        format!(
+            "{}\n{}\n2\nresume\ngreen-2\n",
+            desk.world.home.join(".codex-fern").display(),
+            desk.app().display()
+        )
+    );
+}

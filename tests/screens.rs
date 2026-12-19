@@ -1762,10 +1762,11 @@ fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
         shown.contains("a codeglance"),
         "every agent can have it\n{shown}"
     );
-    for claude_only in ["h history", "v update", "d doctor", "b base"] {
+    assert!(shown.contains("h history"));
+    for claude_only in ["v update", "d doctor", "b base"] {
         assert!(!shown.contains(claude_only), "{claude_only}\n{shown}");
     }
-    for key in "vdcfgbwmh".chars() {
+    for key in "vdcfgbwm".chars() {
         let mut board = codex("new");
         assert_eq!(board.press(Char(key)), None, "{key}");
         assert!(

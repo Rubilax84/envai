@@ -1,8 +1,6 @@
-//! The limits of the selected profile: a gauge for the five hours and one
-//! for the week, each with its share, its tokens and when it resets. The
-//! colour follows `level`; the numbers say the same in words.
+//! The selected profile's windows, their shares and when they reset.
 
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -12,8 +10,10 @@ use ratatui::widgets::{LineGauge, Paragraph, Wrap};
 
 use super::colours::{Role, role};
 use super::level::{self, Level};
+use super::limits_display::Display;
 use super::section::{self, heading};
-use crate::core::limits::{Limits, Window};
+use crate::core::limits::Window;
+use crate::ui::ago;
 use crate::ui::limits::{resets_in, tokens};
 
 const LIMITS: &str = "limits";
@@ -25,83 +25,74 @@ const GAP: u16 = 2;
 /// in a terminal with no colour too.
 const FILLED: &str = "━";
 const EMPTY: &str = "─";
-/// What a share of a window is a share of; said where one is.
-const ABOUT_SHARE: &str = "an estimate from the last time the account was refused";
-/// Said where Anthropic told both shares.
-const ABOUT_TOLD: &str = "Anthropic's own count, the share Claude's /usage shows";
-/// Said where no window was ever refused, so no share is known.
-const ABOUT_DASH: &str = "— no refusal seen yet, so the share is not known";
-const NO_DATA: &str = "no limit data for this agent";
 const NO_MESSAGE: &str = "no message in it";
 const RESET_UNKNOWN: &str = "reset unknown";
 const REACHED: &str = "reached";
-
-/// The sentence under the gauges, where one is needed.
-pub(super) fn about(limits: &Limits) -> Option<&'static str> {
-    if limits.is_reported() {
-        return Some(ABOUT_TOLD);
-    }
-    let shares = [limits.five_hours.percent(), limits.week.percent()];
-    let measured = |window: &Window| window.percent().is_some() && !window.reached;
-    if shares.iter().all(Option::is_none) {
-        return Some(ABOUT_DASH);
-    }
-    [limits.five_hours, limits.week]
-        .iter()
-        .any(measured)
-        .then_some(ABOUT_SHARE)
-}
-
-/// Lines the section takes at a width, label and note included.
-pub(super) fn height(limits: Option<&Limits>, width: u16, with_note: bool) -> u16 {
-    let Some(limits) = limits else {
-        return section::HEIGHT + 1;
-    };
-    let note = about(limits).filter(|_| with_note).map_or(0, |note| {
+pub(super) fn height(limits: &Display, width: u16, with_note: bool) -> u16 {
+    let note = limits.note(with_note).map_or(0, |note| {
         Paragraph::new(note)
             .wrap(Wrap { trim: true })
             .line_count(width) as u16
     });
-    section::HEIGHT + 2 + note
+    section::HEIGHT + limits.rows() + note
 }
 
 pub(super) fn draw(
     frame: &mut Frame,
     area: Rect,
-    limits: Option<&Limits>,
+    limits: &Display,
     now: SystemTime,
     with_note: bool,
 ) {
     let label = Style::new().fg(role(Role::Label));
-    let Some(limits) = limits else {
-        let parts = [Constraint::Length(section::HEIGHT), Constraint::Length(1)];
-        let rows = Layout::vertical(parts).split(area);
-        frame.render_widget(heading(LIMITS, rows[0].width), rows[0]);
-        frame.render_widget(Paragraph::new(NO_DATA).style(label), rows[1]);
-        return;
-    };
-    let note = about(limits).filter(|_| with_note).unwrap_or_default();
-    let note_height =
-        height(Some(limits), area.width, with_note).saturating_sub(section::HEIGHT + 2);
-    let parts = [
+    let [head, body, foot] = Layout::vertical([
         Constraint::Length(section::HEIGHT),
-        Constraint::Length(1),
-        Constraint::Length(1),
-        Constraint::Length(note_height),
-    ];
-    let rows = Layout::vertical(parts).split(area);
-    frame.render_widget(heading(LIMITS, rows[0].width), rows[0]);
-    window_row(
-        frame,
-        rows[1],
-        "5 h",
-        &limits.five_hours,
-        now,
-        Unknown::NoMessage,
-    );
-    window_row(frame, rows[2], "week", &limits.week, now, Unknown::Reset);
-    let note = Paragraph::new(note).style(label).wrap(Wrap { trim: true });
-    frame.render_widget(note, rows[3]);
+        Constraint::Length(limits.rows()),
+        Constraint::Fill(1),
+    ])
+    .areas(area);
+    frame.render_widget(heading(LIMITS, head.width), head);
+    let mut rows = body.rows();
+    match limits {
+        Display::Empty(text) => frame.render_widget(Paragraph::new(*text).style(label), body),
+        Display::Claude(l) => {
+            for ((name, w, unknown), row) in [
+                ("5 h", &l.five_hours, Unknown::NoMessage),
+                ("week", &l.week, Unknown::Reset),
+            ]
+            .into_iter()
+            .zip(rows)
+            {
+                window_row(frame, row, name, w.percent(), |room| {
+                    rest(w, now, unknown, room)
+                });
+            }
+        }
+        Display::Codex(windows, _) => {
+            for (w, row) in windows.iter().zip(&mut rows) {
+                let name = match w.minutes {
+                    Some(300) => "5 h".into(),
+                    Some(10080) => "week".into(),
+                    Some(m) => format!("{m} min"),
+                    None => "unknown".into(),
+                };
+                let reset = w
+                    .resets
+                    .and_then(|t| SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(t)))
+                    .map_or_else(
+                        || RESET_UNKNOWN.into(),
+                        |at| format!("resets in {}", ago::since(now, at)),
+                    );
+                window_row(frame, row, &name, Some(w.percent.round() as u8), |_| reset);
+            }
+        }
+    }
+    if let Some(note) = limits.note(with_note) {
+        frame.render_widget(
+            Paragraph::new(note).style(label).wrap(Wrap { trim: true }),
+            foot,
+        );
+    }
 }
 
 /// What a window with no reset says in place of one.
@@ -115,14 +106,20 @@ fn window_row(
     frame: &mut Frame,
     area: Rect,
     name: &str,
-    window: &Window,
-    now: SystemTime,
-    unknown: Unknown,
+    percent: Option<u8>,
+    detail: impl FnOnce(usize) -> String,
 ) {
-    let percent = window.percent();
+    let name_width = NAME.max(name.len() as u16);
+    if area.width < name_width + SHARE + 3 * GAP + 4 {
+        frame.render_widget(
+            Paragraph::new(format!("{} {name}", level::said(percent))),
+            area,
+        );
+        return;
+    }
     let level = Level::of(percent);
     let parts = [
-        Constraint::Length(NAME),
+        Constraint::Length(name_width),
         Constraint::Max(GAUGE),
         Constraint::Length(SHARE),
         Constraint::Fill(1),
@@ -141,7 +138,7 @@ fn window_row(
     frame.render_widget(gauge, gauge_area);
     let share = Span::raw(level::said(percent)).fg(level.colour()).bold();
     frame.render_widget(Paragraph::new(share).right_aligned(), share_area);
-    let said = rest(window, now, unknown, rest_area.width.into());
+    let said = detail(rest_area.width.into());
     let said = Paragraph::new(said).style(label);
     frame.render_widget(said, rest_area);
 }
@@ -217,6 +214,7 @@ fn fitting(options: impl IntoIterator<Item = String>, room: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::core::limits::Limits;
     use std::time::Duration;
 
     use super::*;
@@ -292,22 +290,6 @@ mod tests {
     }
 
     #[test]
-    fn the_note_tells_where_a_share_comes_from_or_why_there_is_none() {
-        let none = Limits::default();
-        assert_eq!(about(&none), Some(ABOUT_DASH));
-        let capped = Limits {
-            five_hours: window(60, None, Some(100), false),
-            week: Window::default(),
-        };
-        assert_eq!(about(&capped), Some(ABOUT_SHARE));
-        let refused = Limits {
-            five_hours: window(60, None, None, true),
-            week: Window::default(),
-        };
-        assert_eq!(about(&refused), None, "a refusal needs no explaining");
-    }
-
-    #[test]
     fn a_told_window_says_its_reset_and_state_but_no_tokens() {
         let soon = Some(NOW as i64 + 2 * 3600);
         let told = |resets, reached| Window {
@@ -325,29 +307,19 @@ mod tests {
         assert_eq!(text(told(soon, true), 13), "reached · 2\u{a0}h");
         assert_eq!(text(told(soon, true), 8), "reached");
         assert_eq!(text(told(None, false), WIDE), RESET_UNKNOWN);
-        let both = Limits {
-            five_hours: told(soon, false),
-            week: told(None, true),
-        };
-        assert_eq!(about(&both), Some(ABOUT_TOLD));
-        let half = Limits {
-            week: window(60, None, Some(100), false),
-            ..both
-        };
-        assert_eq!(about(&half), Some(ABOUT_SHARE), "half told is an estimate");
     }
 
     #[test]
     fn the_section_is_its_heading_and_one_line_where_there_is_no_data_and_grows_with_its_note() {
-        assert_eq!(height(None, 60, true), 3);
-        assert_eq!(height(Some(&Limits::default()), 80, true), 5);
+        assert_eq!(height(&Display::Empty("none"), 60, true), 3);
+        assert_eq!(height(&Display::Claude(&Limits::default()), 80, true), 5);
         assert_eq!(
-            height(Some(&Limits::default()), 20, true),
+            height(&Display::Claude(&Limits::default()), 20, true),
             7,
             "the note wraps"
         );
         assert_eq!(
-            height(Some(&Limits::default()), 20, false),
+            height(&Display::Claude(&Limits::default()), 20, false),
             4,
             "or is left out"
         );

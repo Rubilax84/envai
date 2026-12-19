@@ -10,6 +10,7 @@ use super::footer::{Pair, Row, groups, lay_out, rows_of};
 use super::screen::Screen;
 use super::view::label;
 use crate::core::profile::Kind;
+use crate::core::talks::has_history;
 
 const PICKING: [Pair; 5] = [
     ("space", "edit, read or neither"),
@@ -129,7 +130,7 @@ impl Screen<'_> {
         if self
             .rows
             .current()
-            .is_some_and(|profile| profile.agent.is_claude())
+            .is_some_and(|profile| has_history(profile.agent))
         {
             does.push(("h", "history"));
         }

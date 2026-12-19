@@ -9,13 +9,24 @@ use std::time::SystemTime;
 
 use serde_json::Value;
 
+use super::agent::AgentKind;
 use super::text::printable;
+
+mod codex;
+pub(crate) use codex::History as CodexHistory;
+
+/// Does envai read this agent's conversation history?
+pub(crate) fn has_history(agent: AgentKind) -> bool {
+    matches!(agent, AgentKind::Claude | AgentKind::Codex)
+}
 
 pub(crate) const KEPT_IN: &str = "projects";
 const END: u64 = 64 * 1024;
 /// So many are looked into for one that can be gone on with.
 const LOOKED_AT: usize = 8;
 const TITLE: usize = 120;
+/// Conversations kept for the history screen.
+pub(crate) const HISTORY: usize = 50;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Talk {
@@ -101,17 +112,32 @@ fn talk(path: &Path, when: SystemTime) -> Option<Talk> {
         return None;
     }
     let title = read.custom.or(read.own).or(read.last).or(read.first)?;
-    let title: String = title.split_whitespace().collect::<Vec<_>>().join(" ");
+
     Some(Talk {
         id: id.into(),
         folder: read.folder.or(read.any_folder)?,
-        title: printable(&title.chars().take(TITLE).collect::<String>()),
+        title: clean(&title),
         when,
     })
 }
 
-/// It goes to Claude as an argument.
-fn is_an_id(text: &str) -> bool {
+pub(crate) fn label(folder: &Path, id: &str) -> String {
+    let project = folder
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Codex");
+    let short: String = id.chars().take(8).collect();
+    let project: String = project.chars().take(TITLE - 9).collect();
+    clean(&format!("{project} {short}"))
+}
+
+fn clean(title: &str) -> String {
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    printable(&title.chars().take(TITLE).collect::<String>())
+}
+
+/// It goes to the agent as an argument.
+pub(crate) fn is_an_id(text: &str) -> bool {
     let plain = text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
     plain && text.starts_with(|c: char| c.is_ascii_alphanumeric())
 }

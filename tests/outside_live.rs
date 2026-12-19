@@ -377,3 +377,39 @@ fn an_antigravity_session_is_told_in_its_one_profile() {
         "the shared servers' file is not its profile"
     );
 }
+
+#[test]
+fn codex_only_identifies_a_single_thread_in_its_own_profile() {
+    let fake = Fake::new(
+        &[(1, 1), (2, 2), (3, 3)],
+        &[
+            (
+                1,
+                Some("/work"),
+                &[
+                    "/h/a/thread-writer-locks/red.lock",
+                    "/h/b/thread-writer-locks/blue.lock",
+                ],
+            ),
+            (
+                2,
+                Some("/work"),
+                &[
+                    "/h/a/thread-writer-locks/red.lock",
+                    "/h/a/thread-writer-locks/green.lock",
+                ],
+            ),
+            (
+                3,
+                Some("/work"),
+                &["/h/a/sessions/2026/01/02/rollout-t-12345678-1234-1234-1234-123456789abc.jsonl"],
+            ),
+        ],
+    );
+    let found = live(&homes(&["/h/a"]), &Codex.watched(), &fake, at());
+    let ids: Vec<_> = found[&PathBuf::from("/h/a")]
+        .iter()
+        .map(|s| s.id.as_str())
+        .collect();
+    assert_eq!(ids, ["12345678-1234-1234-1234-123456789abc", "", "red"]);
+}

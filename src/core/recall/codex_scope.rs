@@ -8,7 +8,7 @@
 //! home, and any call from a folder bound to another Claude profile (a work
 //! account, say), searches no Codex rollout at all.
 
-use std::fs;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use super::codex_rollout::session_cwd;
@@ -67,6 +67,47 @@ const ROLLOUTS: Sessions = Sessions {
     files: rollout_files,
     cwd_of: session_cwd,
 };
+
+/// The rollouts of a Codex home, the most recently written first.
+pub(crate) fn rollouts(home: &Path) -> Option<Vec<PathBuf>> {
+    let sessions = home.join(SESSIONS_DIR);
+    match sessions.symlink_metadata() {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
+        Ok(meta) if meta.is_dir() => {
+            fs::read_dir(&sessions).ok()?;
+        }
+        _ => return None,
+    }
+    let mut files = rollout_files(home);
+    files.retain(|file| {
+        file.file_name()
+            .is_some_and(|s| s.as_encoded_bytes().starts_with(b"rollout-"))
+    });
+    files.sort_by_cached_key(|p| {
+        std::cmp::Reverse(p.symlink_metadata().and_then(|m| m.modified()).ok())
+    });
+    Some(files)
+}
+
+/// Open only regular files below this profile, refusing links at every step.
+pub(crate) fn open_in(home: &Path, path: &Path) -> Option<File> {
+    use rustix::fs::{Mode, OFlags, openat};
+    let mut file = File::open(home).ok()?;
+    for part in path.strip_prefix(home).ok()?.components() {
+        let std::path::Component::Normal(name) = part else {
+            return None;
+        };
+        file = openat(
+            &file,
+            name,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .ok()?
+        .into();
+    }
+    file.metadata().ok()?.is_file().then_some(file)
+}
 
 /// The newest `ROLLOUTS_WALKED` rollouts of the Codex home `home`, by
 /// their names only: nothing is opened.

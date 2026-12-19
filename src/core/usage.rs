@@ -1,12 +1,12 @@
 //! Aggregate counters only. No message strings; Claude's windows are asked
 //! of its account's server with the profile's login (`limits::server`).
-use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use super::limits::{self, Limits};
-use super::recall::{antigravity_scope, codex_scope};
+use super::recall::antigravity_scope;
+use super::recall::codex_scope::{open_in, rollouts};
 use super::usage_memo::Stamp;
 use super::utc;
 use serde::{Deserialize, Serialize};
@@ -97,46 +97,29 @@ pub fn antigravity(home: &Path, _: &Path, now: SystemTime) -> Usage {
     activity(&antigravity_scope::transcript_files(home), now)
 }
 
-/// The rollouts of a Codex home, the most recently written first.
-fn rollouts(home: &Path) -> Vec<PathBuf> {
-    let mut files = codex_scope::rollout_files(home);
-    files.retain(|file| {
-        file.file_name()
-            .is_some_and(|s| s.as_encoded_bytes().starts_with(b"rollout-"))
-    });
-    files.sort_by_cached_key(|p| {
-        std::cmp::Reverse(p.symlink_metadata().and_then(|m| m.modified()).ok())
-    });
-    files
-}
-
 /// The newest rollout of a Codex home as the disk tells it: what changes
 /// whenever a rollout is written, resumed ones included.
 pub fn codex_stamp(home: &Path) -> Option<Stamp> {
-    if !real_dir(&home.join("sessions")) {
-        return None;
-    }
-    Stamp::of(rollouts(home).first()?)
+    Stamp::of(rollouts(home)?.first()?)
 }
 
 pub fn codex(home: &Path, _: &Path, now: SystemTime) -> Usage {
-    if !real_dir(&home.join("sessions")) {
+    let Some(files) = rollouts(home) else {
         return Usage::Unavailable;
-    }
-    let files = rollouts(home);
+    };
     files
         .iter()
         .take(16)
-        .filter_map(|path| latest(path, now))
+        .filter_map(|path| latest(home, path, now))
         .max_by_key(|(time, _)| *time)
         .map_or_else(|| activity(&files, now), |(_, usage)| usage)
 }
 
 // A resumed conversation can be newer than the date in its name. Bound I/O
 // to the last 512 KiB of each candidate and ignore a partial opening line.
-fn latest(path: &Path, now: SystemTime) -> Option<(SystemTime, Usage)> {
+fn latest(home: &Path, path: &Path, now: SystemTime) -> Option<(SystemTime, Usage)> {
     const TAIL: u64 = 512 * 1024;
-    let mut file = File::open(path).ok()?;
+    let mut file = open_in(home, path)?;
     let start = file.metadata().ok()?.len().saturating_sub(TAIL);
     file.seek(SeekFrom::Start(start)).ok()?;
     let mut bytes = Vec::new();

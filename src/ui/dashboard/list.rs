@@ -12,6 +12,7 @@ use ratatui::widgets::{
 
 use super::colours::{Role, hue, role};
 use super::level::{Level, said};
+use super::limits_display::display;
 use super::screen::Screen;
 use super::view::{COMPACT, clay, straw};
 use crate::core::identity::Login;
@@ -58,8 +59,7 @@ impl Screen<'_> {
 
     /// The five hours' share is `—` where the agent has no limit data.
     fn five_hour_percent(&self, profile: &Profile) -> Option<u8> {
-        let limits = self.seen.limits.get(&profile.home)?;
-        limits.five_hours.percent()
+        display(self.seen, profile).five_hours()
     }
 
     fn list_lines(
@@ -80,13 +80,15 @@ impl Screen<'_> {
             true => " ● ".fg(colour),
             false => " ○ ".fg(role(Role::Label)),
         };
-        let name = match selected {
-            true => profile.name.clone().fg(colour).bold(),
-            false => profile.name.clone().fg(colour),
-        };
         let percent = self.five_hour_percent(profile);
         let level = Level::of(percent);
         let share = said(percent);
+        let room = width.saturating_sub(1 + dot.width() + share.len() + 2);
+        let name = super::talks::head(&profile.name, room);
+        let name = match selected {
+            true => name.fg(colour).bold(),
+            false => name.fg(colour),
+        };
         let under = match profile.identity.login {
             Login::Absent => Span::raw(NOT_SIGNED_IN).fg(role(Role::Red)),
             Login::Unseen => Span::raw(NOT_SEEN).fg(role(Role::Label)),

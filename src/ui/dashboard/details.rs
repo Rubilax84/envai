@@ -10,6 +10,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use super::colours::{Role, role};
 use super::facts::{CODEGLANCE, SETUP, WHERE};
+use super::limits_display::display;
 use super::screen::Screen;
 use super::section::{self, heading};
 use super::view::{clay, label, straw};
@@ -54,24 +55,27 @@ impl Screen<'_> {
         let title = Paragraph::new(self.title(profile, colour, area.width.into()))
             .wrap(Wrap { trim: false });
         let title_height = title.line_count(area.width) as u16;
-        let limits = self.seen.limits.get(&profile.home);
+        let limits = display(self.seen, profile);
         let rows = session_rows::of(self.seen, profile, self.home);
         let restarts = session_rows::restarts(self.seen, profile);
         let at_least = (rows.len().min(MIN_ROWS) as u16).max(1);
         // The note under the gauges is the first thing a short screen gives up:
         // the sessions come before it.
-        let sections =
-            title_height + 1 + limits_view::height(limits, area.width, false) + 1 + section::HEIGHT;
+        let sections = title_height
+            + 1
+            + limits_view::height(&limits, area.width, false)
+            + 1
+            + section::HEIGHT;
         let needed = sections + at_least + restarts.len() as u16 + 1;
-        let with_note = limits_view::height(limits, area.width, true)
-            != limits_view::height(limits, area.width, false)
+        let with_note = limits_view::height(&limits, area.width, true)
+            != limits_view::height(&limits, area.width, false)
             && area.height >= needed + NOTE_ROOM;
         let head = carve(&mut area, title_height);
         frame.render_widget(title, head);
         carve(&mut area, 1);
-        let wanted = limits_view::height(limits, area.width, with_note);
+        let wanted = limits_view::height(&limits, area.width, with_note);
         let limits_area = carve(&mut area, wanted);
-        limits_view::draw(frame, limits_area, limits, self.seen.now, with_note);
+        limits_view::draw(frame, limits_area, &limits, self.seen.now, with_note);
         carve(&mut area, 1);
         let line = carve(&mut area, section::HEIGHT);
         frame.render_widget(heading(SESSIONS, line.width), line);

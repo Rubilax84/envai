@@ -468,7 +468,20 @@ fn open(app: &App, home: &Path) -> Result<String> {
 fn resume(app: &App, home: &Path, talk: &Talk) -> Result<String> {
     let profiles = app.profiles()?;
     let profile = profiles.at(home).context("that profile is gone")?;
-    start(app, profile, &talk.folder, &["--resume", &talk.id])
+    let args = resume_args(profile.agent, &talk.id)?;
+    start(app, profile, &talk.folder, &args)
+}
+
+fn resume_args(agent: AgentKind, id: &str) -> Result<[&str; 2]> {
+    if !crate::core::talks::is_an_id(id) {
+        bail!("invalid session id")
+    }
+    let command = match agent {
+        AgentKind::Codex => "resume",
+        AgentKind::Claude => "--resume",
+        AgentKind::Antigravity => bail!("this agent has no history"),
+    };
+    Ok([command, id])
 }
 
 fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<String> {
@@ -476,7 +489,7 @@ fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<S
     let real = folder.canonicalize();
     let folder = real.as_deref().unwrap_or(folder);
     if !profile.agent.agent().is_managed() {
-        outside::open(app, profile, folder)?;
+        outside::open(app, profile, folder, &args)?;
         return back(app, &profile.name, folder);
     }
     match app.nest_in(profile, folder) {
@@ -519,6 +532,22 @@ mod tests {
     use std::sync::mpsc::channel;
 
     use super::*;
+
+    #[test]
+    fn codex_resume_accepts_only_plain_ids() {
+        for id in ["", "-x", "a b", "a/b", "é"] {
+            assert!(resume_args(AgentKind::Codex, id).is_err());
+        }
+        assert_eq!(
+            resume_args(AgentKind::Claude, "a-9").unwrap(),
+            ["--resume", "a-9"]
+        );
+        assert_eq!(
+            resume_args(AgentKind::Codex, "a-9").unwrap(),
+            ["resume", "a-9"]
+        );
+        assert!(resume_args(AgentKind::Antigravity, "a-9").is_err());
+    }
 
     #[test]
     fn only_news_from_beside_the_screen_says_it_changed() {

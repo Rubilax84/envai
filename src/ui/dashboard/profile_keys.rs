@@ -12,6 +12,7 @@ use crate::core::folders::Folders;
 use crate::core::fsutil::tilde;
 use crate::core::named;
 use crate::core::profile::Kind;
+use crate::core::talks::has_history;
 
 /// What every profile can do, the usual one included.
 pub(super) fn press(facts: &Facts, key: KeyCode) -> Next {
@@ -26,7 +27,7 @@ pub(super) fn press(facts: &Facts, key: KeyCode) -> Next {
     let glance = &facts.seen.codeglance;
     match key {
         KeyCode::Enter => Next::act(Action::Open(home)),
-        KeyCode::Char('h') if profile.agent.is_claude() => talks::looking_back(facts, &home),
+        KeyCode::Char('h') if has_history(profile.agent) => talks::looking_back(facts, &home),
         KeyCode::Char('u') if facts.rows.is_told_here() => Next::act(Action::Unuse),
         KeyCode::Char('u') if facts.rows.can_be_used_here() => Next::act(Action::Use(home)),
         KeyCode::Char('r') => Next::to(Mode::Type(Field::Name, profile.name.clone())),

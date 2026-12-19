@@ -22,7 +22,7 @@ const PS_STEP: Duration = Duration::from_secs(1);
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
-    /// Empty for a Codex: which of its threads it is, it does not say.
+    /// Empty when the running thread cannot be identified.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub id: String,
     pub folder: PathBuf,

@@ -11,6 +11,7 @@ mod glance;
 mod groups;
 mod keys;
 mod level;
+mod limits_display;
 mod limits_view;
 mod list;
 mod next;

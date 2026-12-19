@@ -1,13 +1,14 @@
-//! Each Claude profile's newest conversations, for the dashboard's table of
-//! sessions: read away from the screen, since each is the end of a file.
+//! Each profile's newest conversations, for the dashboard's table of
+//! sessions: read away from the screen, from the ends of transcripts.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use crate::core::agent::AgentKind;
 use crate::core::aside::Aside;
 use crate::core::profile::Profile;
-use crate::core::talks::{self, Talk};
+use crate::core::talks::{self, CodexHistory, Talk};
 
 /// A conversation begun in another window is listed within this.
 const AGAIN: Duration = Duration::from_secs(10);
@@ -18,8 +19,12 @@ pub const MOST: usize = 6;
 /// The profile's home, and its newest conversations.
 pub type Recent = (PathBuf, Vec<Talk>);
 
+type Job = (AgentKind, PathBuf, CodexHistory);
+
 pub struct Watch {
-    aside: Aside<PathBuf, Recent>,
+    aside: Aside<Job, (Recent, CodexHistory)>,
+    /// Each profile's cache goes to the worker and returns with its answer.
+    histories: HashMap<PathBuf, CodexHistory>,
     asked: Option<Instant>,
     /// Jobs given and not yet answered: while there are any, nothing more
     /// is asked, so a slow pass never leaves a queue behind it.
@@ -28,14 +33,19 @@ pub struct Watch {
 
 impl Watch {
     pub fn start() -> Self {
-        Self::working(|home: PathBuf| {
-            let found = talks::recent(&home, MOST);
-            (home, found)
+        Self::working(|(agent, home, mut history)| {
+            let found = match agent {
+                AgentKind::Claude => talks::recent(&home, MOST),
+                AgentKind::Codex => history.recent(&home, talks::HISTORY),
+                AgentKind::Antigravity => Vec::new(),
+            };
+            ((home, found), history)
         })
     }
 
-    fn working(work: impl Fn(PathBuf) -> Recent + Send + 'static) -> Self {
+    fn working(work: impl Fn(Job) -> (Recent, CodexHistory) + Send + 'static) -> Self {
         Self {
+            histories: HashMap::new(),
             aside: Aside::start(work),
             asked: None,
             outstanding: 0,
@@ -43,11 +53,14 @@ impl Watch {
     }
 
     pub fn ask(&mut self, profiles: &[Profile]) {
-        let claudes = profiles.iter().filter(|p| p.agent == AgentKind::Claude);
-        for profile in claudes {
-            self.aside.give(profile.home.clone());
+        for profile in profiles.iter().filter(|p| talks::has_history(p.agent)) {
+            let history = self.histories.remove(&profile.home).unwrap_or_default();
+            self.aside
+                .give((profile.agent, profile.home.clone(), history));
             self.outstanding += 1;
         }
+        // Drop profiles that are no longer on the board.
+        self.histories.clear();
         self.asked = Some(Instant::now());
     }
 
@@ -59,6 +72,12 @@ impl Watch {
         let answers = self.aside.done();
         self.outstanding = self.outstanding.saturating_sub(answers.len());
         answers
+            .into_iter()
+            .map(|(recent, history)| {
+                self.histories.insert(recent.0.clone(), history);
+                recent
+            })
+            .collect()
     }
 }
 
@@ -89,9 +108,9 @@ mod tests {
     fn held() -> (Watch, Sender<()>) {
         let (go, gone) = channel::<()>();
         let gone = Arc::new(Mutex::new(gone));
-        let watch = Watch::working(move |home| {
+        let watch = Watch::working(move |(_, home, history)| {
             let _ = gone.lock().unwrap().recv();
-            (home, Vec::new())
+            ((home, Vec::new()), history)
         });
         (watch, go)
     }
@@ -128,10 +147,47 @@ mod tests {
     }
 
     #[test]
-    fn answered_but_asked_a_moment_ago_is_not_due_and_a_non_claude_profile_is_no_job() {
-        let mut watch = Watch::working(|home| (home, Vec::new()));
+    fn the_watch_keeps_only_current_profiles_and_reuses_their_rollouts() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut profile = claude("fern");
+        profile.agent = AgentKind::Codex;
+        profile.home = tmp.path().to_owned();
+        let day = profile.home.join("sessions/2026/01/01");
+        std::fs::create_dir_all(&day).unwrap();
+        let file = day.join("rollout-fern.jsonl");
+        std::fs::write(
+            &file,
+            r#"{"type":"session_meta","payload":{"id":"fern","cwd":"/garden"}}
+{"type":"event_msg","payload":{"type":"user_message","message":"Plant trees"}}"#,
+        )
+        .unwrap();
+        let mut watch = Watch::start();
+        let mut read = || {
+            watch.ask(std::slice::from_ref(&profile));
+            for _ in 0..500 {
+                if let Some((_, talks)) = watch.done().pop() {
+                    return talks;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            panic!("no answer")
+        };
+        assert_eq!(read()[0].title, "Plant trees");
+        std::fs::write(&file, "").unwrap();
+        assert_eq!(read()[0].title, "Plant trees");
+        watch.ask(&[]);
+        assert!(watch.histories.is_empty());
+    }
+
+    #[test]
+    fn answered_but_asked_a_moment_ago_is_not_due_and_antigravity_is_no_job() {
+        let mut watch = Watch::working(|(_, home, history)| ((home, Vec::new()), history));
         let mut codex = claude("/c");
         codex.agent = AgentKind::Codex;
+        watch.ask(std::slice::from_ref(&codex));
+        assert_eq!(watch.outstanding, 1);
+        assert_eq!(collect(&mut watch, 1), 1);
+        codex.agent = AgentKind::Antigravity;
         watch.ask(&[codex]);
         assert_eq!(watch.outstanding, 0, "nothing was given");
         assert!(!watch.is_due(), "asked a moment ago");

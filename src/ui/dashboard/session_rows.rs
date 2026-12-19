@@ -63,7 +63,13 @@ pub(super) fn of(seen: &Seen, profile: &Profile, home: &Path) -> Vec<SessionRow>
             let row = SessionRow {
                 running: true,
                 age: ago::short(at, seen.now),
-                title: talk.map_or(UNTITLED, |talk| talk.title.as_str()).into(),
+                title: match talk {
+                    Some(talk) => talk.title.clone(),
+                    None if profile.agent == crate::core::agent::AgentKind::Codex => {
+                        crate::core::talks::label(&session.folder, &session.id)
+                    }
+                    None => UNTITLED.into(),
+                },
                 folder: tilde(&session.folder, home),
                 app: session.from.unwrap_or(TERMINAL),
                 current: is_current(&session.id),

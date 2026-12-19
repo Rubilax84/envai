@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- The dashboard shows Codex's reported limits and recent conversations.
+  Press `h` on a Codex profile and Enter to resume a conversation in its folder.
+
 ## 0.35.2
 
 ### Fixes

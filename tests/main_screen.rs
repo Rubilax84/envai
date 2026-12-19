@@ -464,7 +464,9 @@ fn an_agent_without_titles_still_lists_what_runs() {
     board.rows.selected = 2;
     let shown = screen(&board, 140, 40);
     assert!(
-        shown.contains("untitled") && shown.contains("~/work/api"),
+        !shown.contains("untitled")
+            && shown.matches("api").count() >= 2
+            && shown.contains("~/work/api"),
         "{shown}"
     );
     board.rows.selected = 3;
@@ -677,4 +679,143 @@ fn usage_panel_scrolls_profiles_and_closes_without_changing_selection() {
     press(&mut dashboard, KeyCode::Esc);
     assert!(!screen(&dashboard, 120, 38).contains("Usage and limits"));
     assert_eq!(dashboard.rows.selected, selected);
+}
+
+#[test]
+fn codex_windows_follow_duration_and_expire_separately() {
+    use envai::core::{
+        usage::{Reported, Usage},
+        utc,
+    };
+    let mut board = board();
+    board.rows.selected = 2;
+    let report = |windows| Usage::Reported {
+        observed: utc::written(now() - Duration::from_secs(120)),
+        windows,
+    };
+    let week = Reported {
+        name: "primary",
+        minutes: Some(10080),
+        percent: 42.0,
+        resets: None,
+    };
+    let five = Reported {
+        name: "secondary",
+        minutes: Some(300),
+        percent: 78.0,
+        resets: Some(NOW + 60),
+    };
+    board
+        .seen
+        .usage
+        .insert(home("codex"), report(vec![week.clone(), five.clone()]));
+    let page = screen(&board, 130, 40);
+    assert_eq!(page.matches("78%").count(), 2, "{page}");
+    assert!(
+        page.contains("week")
+            && page.contains("42%")
+            && page.contains("reset unknown")
+            && page.contains("Codex's own report")
+            && page.contains("2\u{a0}min ago")
+            && page.contains("resets in 1"),
+        "{page}"
+    );
+    board.rows.profiles[2].name = "codex-extra-long-profile".into();
+    let narrow = screen(&board, 22, 40);
+    assert!(
+        narrow.contains("42%") && narrow.matches("78%").count() == 2,
+        "{narrow}"
+    );
+    board.seen.now += Duration::from_secs(60);
+    let page = screen(&board, 130, 40);
+    assert!(!page.contains("78%") && page.contains("42%"), "{page}");
+    board
+        .seen
+        .usage
+        .insert(home("codex"), report(vec![week.clone()]));
+    let page = screen(&board, 130, 40);
+    assert!(
+        list_of(&page)
+            .iter()
+            .any(|l| l.contains("codex") && l.trim_end().ends_with('—'))
+            && page.contains("42%")
+    );
+    board.seen.usage.insert(home("codex"), report(vec![five]));
+    assert!(screen(&board, 130, 40).contains("out of date"));
+    board.seen.usage.insert(
+        home("codex"),
+        report(vec![
+            Reported {
+                minutes: None,
+                ..week.clone()
+            },
+            Reported {
+                minutes: Some(81),
+                ..week
+            },
+        ]),
+    );
+    let page = screen(&board, 130, 40);
+    assert!(
+        page.contains("unknown") && page.contains("81 min") && page.matches("42%").count() == 2,
+        "{page}"
+    );
+    board.seen.now += Duration::from_secs(7 * 86400);
+    assert!(screen(&board, 130, 40).contains("out of date"));
+}
+
+#[test]
+fn codex_missing_reports_do_not_replace_neighbours() {
+    use envai::core::usage::Usage;
+    let mut board = board();
+    board.rows.selected = 2;
+    assert!(screen(&board, 130, 40).contains("reading Codex usage"));
+    let tmp = tempfile::tempdir().unwrap();
+    let read = || envai::core::usage::codex(tmp.path(), tmp.path(), now());
+    let new = read();
+    std::fs::write(tmp.path().join("sessions"), "invalid").unwrap();
+    for (usage, text) in [
+        (new, "no Codex report yet"),
+        (Usage::Activity { recent_files: 1 }, "no Codex report yet"),
+        (read(), "cannot read Codex usage"),
+    ] {
+        board.seen.usage.insert(home("codex"), usage);
+        let page = screen(&board, 130, 40);
+        assert!(page.contains(text) && !page.contains(" 0%"), "{page}");
+    }
+    board.rows.selected = 1;
+    let page = screen(&board, 130, 40);
+    assert!(page.contains("an estimate") && page.contains("300k tokens"));
+    board.rows.selected = 3;
+    assert!(screen(&board, 130, 40).contains("no limit data for this agent"));
+    board.press(KeyCode::Char('h'));
+    assert!(board.message.is_none() && board.mode == envai::ui::dashboard::Mode::Browse);
+}
+
+#[test]
+fn codex_history_matches_by_id_and_blocks_open_or_missing_folders() {
+    let mut board = board();
+    board.rows.selected = 2;
+    board.seen.live.insert(
+        home("codex"),
+        vec![session("a", SHOP, 10, None), session("", SHOP, 4, None)],
+    );
+    board.seen.remember(
+        home("codex"),
+        vec![
+            talk("a", "First thread", SHOP, 10),
+            talk("b", "Second thread", SHOP, 80),
+        ],
+    );
+    let page = screen(&board, 130, 40);
+    for name in ["First thread", "Second thread"] {
+        assert_eq!(page.matches(name).count(), 1, "{page}");
+    }
+    assert!(!page.contains("untitled"));
+    board.press(KeyCode::Char('h'));
+    assert!(screen(&board, 130, 40).contains("open now"));
+    assert!(board.press(KeyCode::Enter).is_none());
+    board.press(KeyCode::Down);
+    assert!(board.press(KeyCode::Enter).is_none());
+    assert!(screen(&board, 130, 40).contains("folder"));
 }

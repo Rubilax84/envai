@@ -107,8 +107,11 @@ struct MetaLine {
 }
 
 #[derive(Deserialize)]
-struct MetaPayload {
-    cwd: Option<PathBuf>,
+pub(crate) struct MetaPayload {
+    pub cwd: Option<PathBuf>,
+    pub id: Option<String>,
+    pub source: Option<Value>,
+    pub originator: Option<String>,
 }
 
 /// The folder the session ran in, from its first line (`session_meta`).
@@ -117,8 +120,12 @@ pub fn session_cwd(path: &Path) -> Option<PathBuf> {
     BufReader::new(File::open(path).ok()?)
         .read_until(b'\n', &mut first)
         .ok()?;
-    let meta: MetaLine = serde_json::from_slice(&first).ok()?;
-    (meta.kind == "session_meta").then_some(meta.payload.cwd)?
+    metadata(&first)?.cwd
+}
+
+pub(crate) fn metadata(first: &[u8]) -> Option<MetaPayload> {
+    let meta: MetaLine = serde_json::from_slice(first).ok()?;
+    (meta.kind == "session_meta").then_some(meta.payload)
 }
 
 fn item(log: &mut EntryLog, event: &Value) {
@@ -169,14 +176,33 @@ fn message(log: &mut EntryLog, time: &str, payload: &Value) {
     for block in blocks {
         let text = block["text"].as_str().unwrap_or_default();
         if kind == EntryKind::User {
-            if text.trim_start().starts_with(AGENTS_HEADING) {
-                continue;
+            if let Some(text) = user_text(text) {
+                log.text(time, kind.clone(), &text);
             }
-            log.text(time, kind.clone(), &strip_tags(text, INJECTED_TAGS));
         } else {
             log.text(time, kind.clone(), text);
         }
     }
+}
+
+fn user_text(text: &str) -> Option<String> {
+    (!text.trim_start().starts_with(AGENTS_HEADING)).then(|| strip_tags(text, INJECTED_TAGS))
+}
+
+pub(crate) fn prompt(event: &Value) -> Option<String> {
+    let payload = &event["payload"];
+    if event["type"] == "event_msg" && payload["type"] == "user_message" {
+        return user_text(payload["message"].as_str()?).filter(|s| !s.trim().is_empty());
+    }
+    if event["type"] != "response_item" || payload["type"] != "message" || payload["role"] != "user"
+    {
+        return None;
+    }
+    payload["content"]
+        .as_array()?
+        .iter()
+        .filter_map(|block| user_text(block["text"].as_str()?))
+        .find(|s| !s.trim().is_empty())
 }
 
 fn output_text(output: &Value) -> String {

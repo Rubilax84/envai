@@ -5,8 +5,9 @@
 ## Commands
 
 `envai` alone opens the dashboard, where all of this is one key away. It shows
-which Claudes are at work, where and for how long, and `h` lists the
-conversations of a profile: Enter goes on with one in its folder. Esc closes
+which agents are at work, where and for how long. On a Claude or Codex
+profile, `h` lists recent conversations. Enter resumes one in its folder
+with the selected profile. Esc closes
 what is open in it, and only `q` leaves it. Opened in your home folder, it
 offers the profile's own folders to start Claude in: Claude asks to trust the
 home folder at every start, and any other folder once. A confined profile does
