@@ -113,7 +113,7 @@ when the user asks for exactly that, in their own words:
 
 `envai use`, `unuse`, `add`, `login`, `logout`, `remove`, `default`, `alias`,
 `config`, `group`, `github`, `ide`, `init`, `install`, `uninstall`, `update`,
-`upgrade`, `codeglance on|off`, `recall --set`, `recall --get-model`.
+`upgrade`, `copy take|drop`, `codeglance on|off`, `recall --set`, `recall --get-model`.
 
 `envai run` starts another agent under the folder's login: use it only where
 the user's own instructions have the session start agents that way.

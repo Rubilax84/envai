@@ -1,6 +1,7 @@
 pub mod ago;
 pub mod autorun;
 pub mod checking;
+pub mod copies;
 pub mod dashboard;
 pub mod ending;
 pub mod exposure;

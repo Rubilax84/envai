@@ -73,6 +73,23 @@ pub fn refuse_unheld(
     )
 }
 
+/// Where the folder is strict, only its own Claude may start in a copy of it:
+/// the copy lies outside the folder, where its strictness is not asked.
+pub fn refuse_stranger(app: &App, agent: AgentKind, profile: &Path) -> Result<()> {
+    let Some(said) = strict_by(app, &app.cwd, None)? else {
+        return Ok(());
+    };
+    let own = app.profiles()?.named(&said.name)?.home == profile;
+    if agent == AgentKind::Claude && own {
+        return Ok(());
+    }
+    bail!(
+        "{what} is strict: in a copy of it only the Claude of {name} starts",
+        what = said.what,
+        name = said.name
+    )
+}
+
 /// What can be done besides turning strict off.
 fn fix(app: &App, agent: AgentKind, started: Option<&Started>) -> Result<String> {
     if agent != AgentKind::Claude {

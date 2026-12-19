@@ -572,6 +572,21 @@ folder is gone, the heading says so and the packet leaves git and the board
 out rather than show this folder's as the session's; files are then shown
 from `~`.
 
+### Working in a copy
+
+`envai copy` starts an agent in a copy of the project, and only what you
+looked at and took gets into the project itself.
+
+```sh
+envai copy start --agent codex   # copies the project, starts the agent there
+envai copy diff                  # what it changed
+envai copy take                  # into the project; asks at the terminal
+envai copy drop                  # the copy goes to the Trash
+```
+
+What is copied, what can be taken and what keeps each agent in are in
+[copy.md](copy.md).
+
 ### Discussion rooms
 
 `envai room` lets Claude, Codex and Antigravity discuss one topic in turns,

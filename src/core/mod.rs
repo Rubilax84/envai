@@ -12,6 +12,7 @@ pub mod codeglance;
 pub mod codex;
 pub mod config;
 pub mod confine;
+pub mod copies;
 pub mod direnv;
 pub mod doctor;
 pub mod doors;

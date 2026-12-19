@@ -126,6 +126,10 @@ envai config strict on
 - **`strict`** starts an agent there only where all of it holds. Otherwise
   nothing starts, and envai says what is missing.
 
+For a task you do not trust with the project itself, `envai copy start` runs
+the agent in a copy of it. You look at what it changed, then take it or drop
+it. See [Working in a copy](docs/copy.md).
+
 MCP servers and hooks run outside the walls. Codex has a sandbox of its own:
 `envai approval ask` has it ask you before it acts outside it. Details:
 [how it works](docs/how-it-works.md).
@@ -234,6 +238,8 @@ can reach, and narrows that where the agent allows it. The longer, exact answer 
 - [Commands](docs/commands.md): each command, handing a session on, Claude limits.
 - [Codex, Antigravity and the skill for agents](docs/agents.md)
 - [Working with several agents](docs/agent-workflows.md)
+- [Working in a copy](docs/copy.md): an agent in a copy of the project, and
+  what of its work you take.
 - [Rooms](docs/room.md): agents discussing one topic in turns, and how.
 - [The scan and the watch](docs/scan.md): what is read before an agent
   starts, the second opinion, and the quarantine.

@@ -11,6 +11,9 @@
     home/          login, history, skills of its own
     settings/      what each launch is given
 
+~/.config/envai/copies/              what each working copy held (copy.md)
+~/.local/share/envai/copies/         the working copies themselves
+
 ~/work/shop/.envai/                  the same, for a folder with its own login
 ```
 

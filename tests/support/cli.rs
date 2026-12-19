@@ -83,11 +83,16 @@ impl Cli {
 
     /// A profile made by `envai add`, with a Claude of its own.
     pub fn made(&self, name: &str) -> PathBuf {
+        self.made_as(name, INSTALLED_CLAUDE)
+    }
+
+    /// The same with a Claude of another make.
+    pub fn made_as(&self, name: &str, script: &str) -> PathBuf {
         let home = self.world.paths.profiles_dir().join(name).join("home");
         fs::create_dir_all(&home).unwrap();
         let nest = Nest::on_profile(&self.world.home, &home, &self.world.paths);
         nest.create().unwrap();
-        let mut record = self.world.install(&nest, INSTALLED_CLAUDE);
+        let mut record = self.world.install(&nest, script);
         record.config.channel = "2.1.330".parse().unwrap();
         let store = RegistryStore::new(self.world.paths.registry_file());
         store

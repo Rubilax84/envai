@@ -162,7 +162,8 @@ pub fn read_or_empty(path: &Path) -> Result<String> {
     }
 }
 
-fn write_with_mode(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
+/// The same with the mode the caller knows the file had or is to have.
+pub fn write_with_mode(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
     write_checked(path, bytes, mode, || {}, || Ok(()))
 }
 

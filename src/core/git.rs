@@ -199,6 +199,112 @@ fn listing(
     listed
 }
 
+/// How long git has to list a whole project, or to clone it.
+const WHOLE_WAIT: Duration = Duration::from_secs(600);
+/// Room for the paths of a very large project.
+const WHOLE_BYTES: usize = 256 * 1024 * 1024;
+
+/// Every file of the repository at `root`, committed or not but never
+/// ignored, by its path there. One that was deleted but is still committed
+/// is among them; a repository inside is named as its folder.
+pub fn files(
+    root: &Path,
+    env: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Result<Vec<PathBuf>> {
+    let mut git = asking(root, env);
+    git.args([
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    ]);
+    let said = whole(&mut git, "list the files of the project")?;
+    let mut paths: Vec<PathBuf> = said
+        .split(|&b| b == 0)
+        .filter(|path| !path.is_empty())
+        .map(|path| PathBuf::from(OsStr::from_bytes(path)))
+        .collect();
+    paths.sort();
+    paths.dedup();
+    Ok(paths)
+}
+
+/// The repository at `root` cloned into the new folder `to`: the commits of
+/// the branch it is on and no files. Nothing is shared with it: no object,
+/// no hook, no setting, and no remote leads back.
+pub fn clone_apart(
+    root: &Path,
+    to: &Path,
+    env: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Result<()> {
+    let env: Vec<(OsString, OsString)> = env.into_iter().collect();
+    let mut clone = asking(root, env.iter().cloned());
+    clone.args([
+        "clone",
+        "--quiet",
+        // Through git's own transport: by the file it would link or copy
+        // every object, those no commit holds any more included.
+        "--no-local",
+        "--no-checkout",
+        "--single-branch",
+        "--no-tags",
+        "--template=",
+        "--",
+    ]);
+    clone.arg(root).arg(to);
+    whole(&mut clone, "clone the project")?;
+    for args in [&["remote", "remove", "origin"][..], &["reset", "--quiet"]] {
+        let mut git = asking(to, env.iter().cloned());
+        git.args(args);
+        whole(&mut git, "make the clone stand alone")?;
+    }
+    Ok(())
+}
+
+/// What the person has git ignore without the project's own files saying so:
+/// their own list, and the one in the repository's `info/exclude`.
+pub fn ignored_by_person(
+    root: &Path,
+    env: impl IntoIterator<Item = (OsString, OsString)>,
+) -> String {
+    let env: Vec<(OsString, OsString)> = env.into_iter().collect();
+    let said = |args: &[&str]| -> Option<PathBuf> {
+        let mut git = asking(root, env.iter().cloned());
+        git.args(args);
+        let said = bounded::output(&mut git, NOW_WAIT, ANSWER_BYTES).ok()?;
+        let path = said.stdout.trim_ascii_end();
+        (said.status.success() && !path.is_empty()).then(|| root.join(OsStr::from_bytes(path)))
+    };
+    let of = |name: &str| env.iter().find(|(var, _)| var == name).map(|(_, v)| v);
+    let usual = of("XDG_CONFIG_HOME")
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| of("HOME").map(|home| Path::new(home).join(".config")))
+        .map(|dir| dir.join("git/ignore"));
+    let own = said(&["config", "--type=path", "core.excludesFile"]).or(usual);
+    let of_repository = said(&["rev-parse", "--git-path", "info/exclude"]);
+    let lists = own.into_iter().chain(of_repository);
+    lists
+        .filter_map(|list| std::fs::read_to_string(list).ok())
+        .map(|list| list + "\n")
+        .collect()
+}
+
+/// All git printed, or an error that says what it could not do and why.
+fn whole(git: &mut Command, what: &str) -> Result<Vec<u8>> {
+    let said = bounded::output(git, WHOLE_WAIT, WHOLE_BYTES)
+        .with_context(|| format!("git could not {what}"))?;
+    if !said.status.success() {
+        let why = String::from_utf8_lossy(&said.stderr);
+        bail!("git could not {what}: {}", why.trim())
+    }
+    if said.stdout.len() >= WHOLE_BYTES {
+        bail!("git could not {what}: it is too large")
+    }
+    Ok(said.stdout)
+}
+
 /// How long each of git's answers about the folder now may take.
 const NOW_WAIT: Duration = Duration::from_secs(5);
 

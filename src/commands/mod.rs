@@ -11,6 +11,7 @@ mod complete;
 mod config;
 mod coordination;
 mod coordination_repo;
+mod copy;
 mod dashboard;
 mod deadlines;
 mod doctor;
@@ -279,6 +280,12 @@ enum Verb {
         #[arg(long, hide = true, requires = "run")]
         dry: bool,
     },
+    /// Let an agent work in a copy of the project, then look at what it changed
+    /// and take it or drop it
+    Copy {
+        #[command(subcommand)]
+        verb: copy::CopyVerb,
+    },
     /// Let agents discuss a topic in turns in a room, until they agree
     Room {
         #[command(subcommand)]
@@ -496,6 +503,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             ..
         }) => scan::run(&app, agent, profile.as_deref(), &trust, judge),
         Some(Verb::Watch { what, run, dry }) => watch::run(&app, what, run, dry),
+        Some(Verb::Copy { verb }) => copy::run(&app, verb),
         Some(Verb::Room { verb }) => room::run(&app, verb),
         Some(Verb::Recall(args)) => recall::run(&app, args),
         Some(Verb::Handoff(args)) => recall::handoff(&app, &args),

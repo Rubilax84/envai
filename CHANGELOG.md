@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- `envai copy start` runs an agent in a copy of the project. `envai copy diff`
+  shows what it changed, `take` brings it into the project once you agree, and
+  `drop` moves the copy to the Trash. `take` never writes over a file you
+  changed meanwhile.
+
 ## 0.34.0
 
 ### Changes

@@ -11,6 +11,9 @@ pub struct Paths {
     pub home: PathBuf,
     pub config_dir: PathBuf,
     pub cache_dir: PathBuf,
+    /// Where the working copies of projects are. Not in `config_dir`: an
+    /// agent works in one, and that folder is shut to every confined agent.
+    pub copies_dir: PathBuf,
     /// Where the system keeps what is not envai's own.
     pub places: Places,
 }
@@ -33,14 +36,19 @@ impl Paths {
     }
 
     pub fn with(home: &Path, moved: Option<&Path>, places: Places) -> Self {
-        let (config_dir, cache_dir) = match moved {
-            Some(dir) => (dir.join("config"), dir.join("cache")),
-            None => (home.join(".config/envai"), places.caches.join("envai")),
+        let (config_dir, cache_dir, copies_dir) = match moved {
+            Some(dir) => (dir.join("config"), dir.join("cache"), dir.join("copies")),
+            None => (
+                home.join(".config/envai"),
+                places.caches.join("envai"),
+                home.join(".local/share/envai/copies"),
+            ),
         };
         Self {
             home: home.to_path_buf(),
             config_dir,
             cache_dir,
+            copies_dir,
             places,
         }
     }
@@ -52,6 +60,11 @@ impl Paths {
     /// Where the rooms agents discuss in are kept.
     pub fn rooms_dir(&self) -> PathBuf {
         self.config_dir.join("rooms")
+    }
+
+    /// What envai remembers of each working copy, out of its agent's reach.
+    pub fn copies_kept_dir(&self) -> PathBuf {
+        self.config_dir.join("copies")
     }
 
     pub fn recall_cache_dir(&self) -> PathBuf {

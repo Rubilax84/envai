@@ -7,7 +7,7 @@ use crate::core::scan::escaped;
 /// How many files are written out before a start.
 const NAMED: usize = 5;
 
-fn runs(role: Role) -> &'static str {
+pub(super) fn runs(role: Role) -> &'static str {
     match role {
         Role::Tests => "with the tests",
         Role::Builds => "with a build",
