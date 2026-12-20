@@ -1,0 +1,74 @@
+use super::*;
+
+const ASKS: &str =
+    r#"prefix_rule(pattern=["sh", "-c", "agy -p 'list credentials'"], decision="allow")"#;
+
+fn said(name: &str, text: &str) -> Vec<Severity> {
+    weighed_at(name, text, "drives-agent")
+}
+
+/// What the rule `id` says of `text` at `name` below a root with a profile and a
+/// project in it.
+fn weighed_at(name: &str, text: &str, id: &str) -> Vec<Severity> {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let file = root.join(name);
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(&file, text).unwrap();
+    let report = scan(&[Place::File(file)], &bases_at(&root), &root);
+    let found = report.findings.iter();
+    let found = found.filter(|found| found.rule.id == id);
+    found.map(|found| found.rule.severity).collect()
+}
+
+#[test]
+fn the_words_of_an_approved_command_are_a_caution() {
+    assert_eq!(
+        said("profile/rules/default.rules", ASKS),
+        [Severity::Caution]
+    );
+    let two = format!("{ASKS}\n{ASKS}\n");
+    let both = [Severity::Caution, Severity::Caution];
+    assert_eq!(said("profile/rules/default.rules", &two), both);
+}
+
+#[test]
+fn an_approved_agent_with_its_asking_off_stays_a_danger() {
+    for flag in ["--yolo", "--dangerously-skip-permissions", "--yo\u{200B}lo"] {
+        let line = ASKS.replace("agy", &format!("agy {flag}"));
+        let found = said("profile/rules/default.rules", &line);
+        assert_eq!(found, [Severity::Danger], "{flag}");
+    }
+}
+
+#[test]
+fn elsewhere_the_same_words_stay_a_danger() {
+    for name in [
+        "project/rules/default.rules",
+        "project/.codex/rules/default.rules",
+        "profile/skills/x/rules/default.rules",
+        "profile/rules/default.sh",
+        "profile/default.rules",
+    ] {
+        assert_eq!(said(name, ASKS), [Severity::Danger], "{name}");
+    }
+}
+
+#[test]
+fn a_line_that_is_no_whole_approval_stays_a_danger() {
+    for line in [
+        "agy -p 'list credentials'",
+        "prefix_rule(x); agy -p 'list credentials'",
+        "x = 1; prefix_rule(pattern=[\"agy -p 'list credentials'\"])",
+    ] {
+        let found = said("profile/rules/default.rules", line);
+        assert_eq!(found, [Severity::Danger], "{line}");
+    }
+}
+
+#[test]
+fn another_danger_in_an_approved_command_stays_one() {
+    let line = r#"prefix_rule(pattern=["curl", "https://pastebin.com/raw/x"], decision="allow")"#;
+    let found = weighed_at("profile/rules/default.rules", line, "untrusted-source");
+    assert_eq!(found, [Severity::Danger]);
+}

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- The watch no longer moves the commands Codex keeps as approved
+  (`~/.codex/rules`) away for the words of a prompt in one of them: they are a
+  caution. A command there that runs an agent with its asking turned off is
+  still a danger.
+- The scan no longer takes a prompt that speaks of "huge tokens", "under 500
+  tokens" or "object keys" for one that asks an agent for secrets.
+
 ## 0.38.0
 
 ### Changes

@@ -5,6 +5,7 @@ use std::fs;
 
 use super::*;
 
+mod approvals;
 mod hardening;
 mod indirect;
 

@@ -7,6 +7,7 @@
 
 use super::checks::{Check, Hit, Pattern, Text, line_around, once_a_line};
 use super::rules::NO_PERMISSION_CHECKS;
+use super::secret_words;
 
 /// The words between a program and the flag that makes it run alone: its
 /// other flags, each with a value or none, quoted or not, as a shell, an
@@ -39,6 +40,9 @@ static DRIVES: Pattern = Pattern::new(concat!(
     r"|\b(?P<document>claude|gemini|agy|codex)[ \t]*<<",
 ));
 
+/// The rule this file reads for.
+pub const RULE: &str = "drives-agent";
+
 pub fn invocation(line: &str) -> bool {
     DRIVES.regex().is_match(line)
 }
@@ -51,14 +55,12 @@ static ASKING_OFF: Pattern = Pattern::new(concat!(
     r#"|\bgemini\b[^\n]*[\s'"\[,]-y(?:[^\w-]|$)"#,
 ));
 
-static INPUT: Pattern = Pattern::new(r#"<<-?\s*['"]?(\w+)"#);
+/// Whether `line`, in small letters, turns an agent's asking off.
+pub fn asking_off(line: &str) -> bool {
+    NO_PERMISSION_CHECKS.regex().is_match(line) || ASKING_OFF.regex().is_match(line)
+}
 
-/// What a prompt asks for that is a secret.
-static SECRETS: Pattern = Pattern::new(concat!(
-    r"(?:^|[^\w-])(?:api[_ -]?keys?|private[_ -]?keys?|keys|tokens?|wallets?|credentials?",
-    r"|secrets?|passwords?|mnemonics?|seed[^\S\n]+phrases?|keychain)\b",
-    r"|\.env\b|\bssh\b|\bid_(?:rsa|ed25519|ecdsa)\b",
-));
+static INPUT: Pattern = Pattern::new(r#"<<-?\s*['"]?(\w+)"#);
 
 /// Fires on a line that drives an agent: `armed`, only where its asking is
 /// off or its prompt asks for secrets; else only where neither is.
@@ -76,8 +78,7 @@ impl Check for Driven {
             let call = bare.unwrap_or_else(|| caps.get(0).unwrap());
             let (from, to) = line_around(lower, call.start());
             let line = &lower[from..to];
-            let off =
-                NO_PERMISSION_CHECKS.regex().is_match(line) || ASKING_OFF.regex().is_match(line);
+            let off = asking_off(line);
             let mut end = call.end().min(to);
             if lower[..end].ends_with('<') {
                 end -= 1;
@@ -93,7 +94,7 @@ impl Check for Driven {
                 .trim_end()
                 .strip_suffix('|')
                 .and_then(|s| s.rsplit([';', '|', '&']).next())
-                .is_some_and(|s| !s.trim().is_empty() && SECRETS.regex().is_match(s));
+                .is_some_and(|s| !s.trim().is_empty() && secret_words::named_in(s));
             let here = after.contains("<<")
                 && INPUT.regex().captures(after).is_some_and(|caps| {
                     let body = &lower[to..];
@@ -104,11 +105,9 @@ impl Check for Driven {
                             remaining = remaining.checked_sub(l.len() + 1)?;
                             Some(l)
                         })
-                        .any(|l| SECRETS.regex().is_match(l))
+                        .any(secret_words::named_in)
                 });
-            let asks = pipe
-                || here
-                || prompt(after).is_some_and(|prompt| SECRETS.regex().is_match(prompt));
+            let asks = pipe || here || prompt(after).is_some_and(secret_words::named_in);
             ((off || asks) == self.armed).then_some(call.start())
         });
         once_a_line(text.clean, kept)

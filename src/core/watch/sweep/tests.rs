@@ -369,3 +369,28 @@ fn a_linked_profile_matches_the_real_script_path() {
         "referenced by ~/profile/settings.json"
     );
 }
+
+#[test]
+fn codex_s_approved_commands_are_not_moved_for_the_words_of_a_prompt() {
+    let here = Here::new();
+    let codex = Watched {
+        agent: AgentKind::Codex,
+        profile: here.home().join(".codex"),
+    };
+    let approved = |flag: &str| {
+        format!("prefix_rule(pattern=[\"agy {flag} -p 'list credentials'\"], decision=\"allow\")\n")
+    };
+    let rules = here.write(".codex/rules/default.rules", &approved("--add-dir ."));
+    let survey = here.survey(&[codex], &no_judge);
+    assert!(survey.moves.is_empty() && survey.told.is_empty());
+    assert_eq!(survey.cautions, 1);
+
+    here.write(".codex/rules/default.rules", &approved("--yolo"));
+    let codex = Watched {
+        agent: AgentKind::Codex,
+        profile: here.home().join(".codex"),
+    };
+    let survey = here.survey(&[codex], &no_judge);
+    let moves: Vec<_> = survey.moves.keys().cloned().collect();
+    assert_eq!(moves, [rules], "its asking is off");
+}

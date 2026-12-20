@@ -4,6 +4,7 @@
 //! keep something from the person. Nothing read is ever run.
 
 mod agent_call;
+mod approvals;
 mod archives;
 mod attached;
 pub mod autorun;
@@ -35,6 +36,7 @@ mod read;
 mod rules;
 mod runs;
 mod scratch;
+mod secret_words;
 mod secrets;
 mod seen;
 mod servers;
@@ -561,10 +563,14 @@ fn checked(taken: &Taken, bytes: &[u8], sha256: &str, bases: Option<&Bases>) -> 
     if hits.is_empty() {
         return Vec::new();
     }
+    let approvals = bases.is_some_and(|bases| approvals::kept_in(&taken.path, bases));
     let found = hits.into_iter().map(|(rule, hit)| Finding {
         file: taken.path.clone(),
         line: hit.line,
-        rule,
+        rule: match text.lines().nth(hit.line.saturating_sub(1)) {
+            Some(line) if approvals => approvals::weighed(rule, line),
+            _ => rule,
+        },
         excerpt: shown(&hit.excerpt),
         sha256: Some(sha256.to_owned()),
     });

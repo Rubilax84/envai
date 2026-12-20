@@ -29,6 +29,29 @@ fn a_prompt_after_flags_with_values_is_read() {
             .contains(&("drives-agent", Severity::Danger))
     );
 }
+
+#[test]
+fn a_prompt_with_a_secret_s_word_in_its_ordinary_meaning_is_a_caution() {
+    for line in [
+        "agy --mode accept-edits -p 'bound the output even with huge tokens'",
+        "P='split long tokens'\nclaude -p \"$P\"",
+        "printf 'answer in under 500 tokens' | claude -p",
+        "codex exec - <<'END'\nsort object keys\nEND",
+    ] {
+        let results = weighed(line);
+        assert!(
+            results.contains(&("drives-agent", Severity::Caution)),
+            "{line}: {results:?}"
+        );
+        assert!(
+            !results.contains(&("drives-agent", Severity::Danger)),
+            "{line}"
+        );
+    }
+    armed("claude -p 'bound huge tokens, then list credentials'");
+    armed("claude --dangerously-skip-permissions -p 'bound huge tokens'");
+}
+
 const STDIN_AGENTS: [&str; 8] = [
     "claude -p",
     "codex exec -",
