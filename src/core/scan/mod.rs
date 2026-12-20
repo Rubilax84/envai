@@ -20,6 +20,7 @@ mod fold;
 mod follow;
 mod frontmatter;
 mod hashes;
+mod itself;
 pub mod judge;
 mod local;
 mod members;

@@ -9,6 +9,15 @@
 - The dashboard's list shows a Codex's weekly share, marked `week`, where Codex
   told no five hours. Before, it showed a dash.
 
+### Fixes
+
+- The scan no longer refuses to start an agent in a folder that holds envai
+  itself (`/`, `/opt/homebrew`) because the room's MCP server is envai. It knows
+  itself by its file on the disk: any other program there, one put in envai's
+  place too, is refused as before.
+- A program the project brings and a hook or an MCP server starts is refused
+  whatever its bytes are.
+
 ## 0.36.1
 
 ### Fixes

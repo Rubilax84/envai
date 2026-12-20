@@ -98,6 +98,26 @@ fn what_runs_and_cannot_be_read_is_told_and_what_is_no_script_left_out() {
 }
 
 #[test]
+fn of_the_programs_in_the_project_only_the_running_envai_is_left_alone() {
+    let Here { _dir, root, .. } = here();
+    let running = std::env::current_exe().unwrap().canonicalize().unwrap();
+    let bin = running.parent().unwrap();
+    let bases = |project: &Path| Bases {
+        home: root.join("home"),
+        project: Some(project.to_path_buf()),
+        dirs: vec![project.to_path_buf()],
+    };
+    let command = format!("{} room serve", running.display());
+    let found = of(&command, &root, &bases(bin));
+    assert_eq!(found, Named::default(), "neither read nor told of");
+    let copy = root.join("project").join(running.file_name().unwrap());
+    fs::copy(&running, &copy).unwrap();
+    let command = format!("{} room serve", copy.display());
+    let found = of(&command, &root, &bases(&root.join("project")));
+    assert_eq!(found.files, [(copy, true)], "another file of that name");
+}
+
+#[test]
 fn a_file_an_interpreter_runs_must_be_found_even_without_a_slash() {
     let Here { _dir, root, bases } = here();
     let guard = file(&root.join("project/guard.sh"), b"echo\n");

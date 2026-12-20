@@ -100,11 +100,11 @@ impl Content {
     }
 
     /// Whether an interpreter given the file would run what no rule read
-    /// as text: what only shows, an archive or compiled code, a pipe, or
-    /// bytes that are not text in a file named as text.
+    /// as text: what only shows, an archive or compiled code, a pipe, or,
+    /// in a file named as text, bytes that are not text or a program's.
     pub fn runs_unread(&self) -> bool {
         match self {
-            Self::Text(bytes) => !is_text(bytes),
+            Self::Text(bytes) => !is_text(bytes) || is_program(bytes),
             Self::UnreadableArchive
             | Self::Archive(_)
             | Self::Opaque(_)
@@ -386,6 +386,18 @@ mod tests {
             read_as(&mz, Kind::Other, true),
             Content::Program(_)
         ));
+    }
+
+    #[test]
+    fn what_runs_must_be_text_and_no_program_even_where_its_bytes_are_text() {
+        let dir = tempfile::tempdir().unwrap();
+        let runs_unread = |name: &str, bytes: &[u8]| {
+            let file = written(dir.path(), name, bytes);
+            read_as(&file, Kind::Code, false).runs_unread()
+        };
+        assert!(!runs_unread("a.sh", b"echo\n"));
+        assert!(runs_unread("b.sh", b"echo \xFF\n"));
+        assert!(runs_unread("tool", b"\x7fELF program"));
     }
 
     #[test]

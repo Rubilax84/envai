@@ -47,7 +47,14 @@ it:
   it `source`s or gives an interpreter, up to 5 steps (`$(dirname "$0")` is
   its own folder). A program (Mach-O, ELF) installed outside the project is
   the person's own tool and is not read; one the project brings is, and is
-  found to be no text.
+  found to be no text. The project is the folder the agent starts in: one
+  started in `/` has every program on the computer in its project, and each
+  that a hook or an MCP server starts keeps it from starting. Start it in a
+  folder that holds no such program rather than trust them: trust is for the
+  bytes at a path, and Homebrew changes both with every version. Only the
+  envai that scans is left alone there, since the room's server is envai. It
+  is told by its file on the disk, not its name or path: another program put
+  in its place, and another copy of envai, are refused.
 - **Settings, read as data.** Claude's settings (a project's
   `.claude/settings.json` and `settings.local.json`, the profile's
   `settings.json`, the managed ones) are read as JSON and Codex's

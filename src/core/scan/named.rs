@@ -14,6 +14,7 @@
 
 use std::path::{Path, PathBuf};
 
+use super::itself;
 use super::read;
 use super::runs::{self, Use};
 use super::shell::{self, Word};
@@ -224,11 +225,12 @@ fn found(word: &Word, cwd: &Cwd, at: &At, runs: bool) -> Found {
             continue;
         }
         // A program installed is left alone; one the project brings is
-        // read, and found to be no text.
+        // read, and found to be no text. Started in `/`, an agent has every
+        // program in its project, the envai that reads this among them.
         let brought = project
             .as_ref()
             .is_some_and(|project| real.starts_with(project));
-        match read::is_program_file(&real) && !brought {
+        match read::is_program_file(&real) && (!brought || itself::is(&real)) {
             true => program = true,
             false if !files.contains(&real) => files.push(real),
             false => {}
