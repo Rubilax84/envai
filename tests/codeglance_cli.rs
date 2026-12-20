@@ -1094,28 +1094,35 @@ fn a_listing_that_failed_is_not_kept_and_is_asked_again() {
 
 #[test]
 fn navigation_guide_is_opt_in_and_survives_status_checks() {
-    let cli = Cli::new();
-    cli.installed_as(&format!(
-        r#"{FAKE_CODEGLANCE}
-if [ "$*" = "instructions --agent codex" ]; then echo "For definitions use find."; fi
+    for (profile, agent, file) in [
+        ("codex-work", "codex", ".codex-work/AGENTS.md"),
+        ("main", "claude", ".claude/CLAUDE.md"),
+        ("antigravity", "agy", ".gemini/GEMINI.md"),
+    ] {
+        let guide = format!("For {agent} use find.");
+        let cli = Cli::new();
+        cli.installed_as(&format!(
+            r#"{FAKE_CODEGLANCE}
+if [ "$1 $2" = "instructions --agent" ]; then echo "For $3 use find."; fi
 "#
-    ));
-    let path = cli.world.write(".codex-work/AGENTS.md", "mine\n");
-    cli.ok(&["on", "codex-work"]);
-    let base = fs::read_to_string(&path).unwrap();
-    assert!(!base.contains("For definitions"));
-    for _ in 0..2 {
-        let result = cli
-            .command(&["on", "codex-work"])
-            .env("ENVAI_CODEGLANCE_NAVIGATION", "1")
-            .output()
-            .unwrap();
-        assert!(result.status.success(), "{result:?}");
+        ));
+        let path = cli.world.write(file, "mine\n");
+        cli.ok(&["on", profile]);
+        let base = fs::read_to_string(&path).unwrap();
+        assert!(!base.contains(&guide));
+        for _ in 0..2 {
+            let result = cli
+                .command(&["on", profile])
+                .env("ENVAI_CODEGLANCE_NAVIGATION", "1")
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "{result:?}");
+        }
+        cli.ok(&[]);
+        let guided = fs::read_to_string(&path).unwrap();
+        assert_eq!(guided.matches(&guide).count(), 1);
+        assert_eq!(instructions::state(&path), instructions::State::Written);
+        cli.ok(&["on", profile]);
+        assert_eq!(fs::read_to_string(path).unwrap(), base);
     }
-    cli.ok(&[]);
-    let guided = fs::read_to_string(&path).unwrap();
-    assert_eq!(guided.matches("For definitions use find.").count(), 1);
-    assert_eq!(instructions::state(&path), instructions::State::Written);
-    cli.ok(&["on", "codex-work"]);
-    assert_eq!(fs::read_to_string(path).unwrap(), base);
 }
