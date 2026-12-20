@@ -20,6 +20,7 @@ use super::named::{self, At, Bases};
 use super::prose;
 use super::rules::{Rule, SECRET_FILE, SECRET_IMPORT, SECRET_NEAR};
 use super::secrets::{Secret, secret, sensitive};
+use super::shells::Shells;
 
 /// Files whose `@path` lines the agent reads in, by name; the files they
 /// import read theirs in too.
@@ -79,6 +80,7 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
         bases,
         file: path,
         script: false,
+        shells: Shells::here(),
     };
     if codex_config::is_config(path) {
         if let Some(config) = codex_config::read(text) {
@@ -129,6 +131,7 @@ pub fn servers(path: &Path, commands: &[String], bases: &Bases) -> Followed {
         bases,
         file: path,
         script: false,
+        shells: Shells::here(),
     };
     followed.start_servers(&at, commands, None);
     followed

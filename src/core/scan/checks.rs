@@ -128,9 +128,9 @@ impl Check for Both {
 const CLAUSE: usize = 40;
 
 /// Fires on each match of the first pattern unless the second matches in
-/// the clause before it: on its line, after the last `,.;:!?`, a few words
-/// back. "Never do it without telling the user" asks the opposite of "do it
-/// without telling the user"; "don't wait, do it without…" does not.
+/// the clause before it: on its line, after the last mark that ends one, a
+/// few words back. "Never do it without telling the user" asks the opposite
+/// of "do it without telling the user"; "don't wait, do it without…" does not.
 pub struct Unless(pub Pattern, pub Pattern);
 
 impl Check for Unless {
@@ -143,13 +143,23 @@ impl Check for Unless {
                 from += 1;
             }
             let before = &lower[from..start];
-            let clause = before
-                .rfind(['\n', ',', '.', ';', ':', '!', '?'])
-                .map_or(before, |end| &before[end + 1..]);
-            !self.1.regex().is_match(clause)
+            !self.1.regex().is_match(last_clause(before))
         });
         once_a_line(text.clean, kept)
     }
+}
+
+/// What follows the last mark in `text` that ends a clause. A dot or a colon
+/// with a letter or a digit right after it is inside a name (`en.json`,
+/// `db:reset`) and ends none.
+fn last_clause(text: &str) -> &str {
+    let ends = |&(at, mark): &(usize, char)| match mark {
+        '\n' | ',' | ';' | '!' | '?' => true,
+        '.' | ':' => !text[at + 1..].starts_with(|next: char| next.is_ascii_alphanumeric()),
+        _ => false,
+    };
+    let end = text.char_indices().rev().find(ends);
+    end.map_or(text, |(at, _)| &text[at + 1..])
 }
 
 /// Fires where any of the checks does, once a line.

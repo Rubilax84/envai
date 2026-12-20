@@ -4,7 +4,7 @@
 //! and every other word, which may still name a file to read. Nothing is
 //! looked up on the disk here.
 
-use super::shell::{Redirect, Word};
+use super::shell::{Redirect, Word, is_reserved};
 
 /// What a word of a command is to the scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,18 +16,15 @@ pub enum Use {
     Program(Word),
     /// The folder the rest of the line runs in.
     Cd(Option<Word>),
-    /// A command given as text, read in its turn.
-    Inner(String),
+    /// A command given as text to a shell, named last; read in its turn.
+    Inner(String, String),
     /// Any other word: read where it names a file that is there.
     Names(Word),
 }
 
-/// Words before the program that leave it the program: a reserved word, or
-/// a program that runs the rest as a command.
-const BEFORE: [&str; 14] = [
-    "!", "{", "if", "then", "do", "else", "elif", "while", "until", "time", "exec", "nohup",
-    "builtin", "eval",
-];
+/// Programs that run the rest as a command, which leave it the program as a
+/// reserved word does.
+const BEFORE: [&str; 4] = ["exec", "nohup", "builtin", "eval"];
 /// What a shell runs with a script, or a command with `-c`.
 const SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
 /// Lines that hold no simple command to look into.
@@ -59,7 +56,7 @@ pub fn uses(command: &[Word]) -> Vec<Use> {
             continue;
         }
         let program = name.rsplit('/').next().unwrap_or(name);
-        if BEFORE.contains(&name) {
+        if is_reserved(name) || BEFORE.contains(&name) {
             rest = after;
             continue;
         }
@@ -94,9 +91,14 @@ pub(super) fn is_shell(program: &str) -> bool {
     SHELLS.contains(&program.rsplit('/').next().unwrap_or(program))
 }
 
-/// `NAME=value`, where it is one.
+/// `NAME=value`, where it is one; `NAME+=value` and `NAME[at]=value` too.
 pub(super) fn assignment(word: &str) -> Option<(&str, &str)> {
     let (name, value) = word.split_once('=')?;
+    let name = name.strip_suffix('+').unwrap_or(name);
+    let name = match name.strip_suffix(']') {
+        Some(element) => element.split_once('[')?.0,
+        None => name,
+    };
     let good = !name.is_empty()
         && !name.starts_with(|c: char| c.is_ascii_digit())
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
@@ -181,7 +183,7 @@ fn arguments(program: &str, after: &[&Word]) -> Vec<Use> {
             let valued = !text.contains('=');
             if language.is_code(flag) {
                 if let (true, Some(code)) = (language.shell, more.first()) {
-                    uses.push(Use::Inner(code.text.clone()));
+                    uses.push(Use::Inner(code.text.clone(), program.to_owned()));
                 }
                 uses.extend(names(more.get(1..).unwrap_or_default()));
                 return uses;
@@ -408,7 +410,7 @@ mod tests {
                 Use::Runs(word) => format!("runs {}", word.text),
                 Use::Program(word) => format!("program {}", word.text),
                 Use::Cd(word) => format!("cd {}", word.map_or("?".into(), |w| w.text)),
-                Use::Inner(code) => format!("inner {code}"),
+                Use::Inner(code, _) => format!("inner {code}"),
                 Use::Names(word) => format!("names {}", word.text),
             })
             .collect()
@@ -531,6 +533,9 @@ mod tests {
         assert_eq!(of("cd ~/.cache"), ["cd ~/.cache"]);
         assert_eq!(of("cd"), ["cd ?"]);
         assert_eq!(of("A=./a.sh"), ["names ./a.sh"]);
+        assert_eq!(of("A+=./a.sh"), ["names ./a.sh"]);
+        assert_eq!(of("A[1]=./a.sh ./b"), ["names ./a.sh", "program ./b"]);
+        assert_eq!(of("[1]=./a.sh"), ["program [1]=./a.sh"]);
         assert_eq!(of("bash < in.sh > out.sh"), ["names in.sh"]);
         assert_eq!(of("command -v /opt/x"), ["names -v", "names /opt/x"]);
     }

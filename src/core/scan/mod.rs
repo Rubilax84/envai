@@ -41,6 +41,7 @@ mod servers;
 pub mod settings;
 mod settings_keys;
 mod shell;
+mod shells;
 mod shown;
 mod similar;
 mod source;
@@ -70,6 +71,7 @@ pub use trust::{AsTrusted, Listed, Trusted, path_key, path_of};
 use checks::{Hit, Text};
 use follow::{Followed, Lead};
 use read::Content;
+use shells::Shells;
 
 use walk::{Kind, LIMITS, Limits, Taken};
 
@@ -553,6 +555,7 @@ fn checked(taken: &Taken, bytes: &[u8], sha256: &str, bases: Option<&Bases>) -> 
         bases,
         file: &taken.path,
         script: true,
+        shells: Shells::here(),
     });
     let hits = contextual(&text, taken.kind == Kind::Markup, at);
     if hits.is_empty() {

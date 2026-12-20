@@ -2,6 +2,12 @@ use std::fs;
 
 use super::*;
 
+/// Every shell knows conditions, as on a Mac.
+const KNOWING: Shells = Shells {
+    now: true,
+    sh: true,
+};
+
 struct Here {
     _dir: tempfile::TempDir,
     root: PathBuf,
@@ -45,6 +51,7 @@ fn of(command: &str, root: &Path, bases: &Bases) -> Named {
         bases,
         file: &settings,
         script: false,
+        shells: KNOWING,
     };
     named(command, &at)
 }
@@ -174,6 +181,7 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
         bases: &bases,
         file: &hooks,
         script: false,
+        shells: KNOWING,
     };
     let found = named(
         "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/h.sh\" && sh $CLAUDE_PLUGIN_ROOT/hooks/gone.sh",
@@ -186,6 +194,7 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
         bases: &bases,
         file: &outside,
         script: false,
+        shells: KNOWING,
     };
     assert_eq!(
         named("bash ${CLAUDE_PLUGIN_ROOT}/hooks/h.sh", &at).unread,
@@ -197,11 +206,13 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
         bases: &bases,
         file: &hook,
         script: true,
+        shells: KNOWING,
     };
     let found = named("source \"$(dirname \"$0\")/lib.sh\"; . lib.sh", &at);
     assert_eq!(found.files, [(lib, true)]);
     let not_a_script = At {
         script: false,
+        shells: KNOWING,
         ..at
     };
     assert_eq!(
@@ -274,6 +285,7 @@ fn the_settings_of_another_project_name_no_project_of_this_start() {
             bases: &here.bases,
             file: &holder,
             script: false,
+            shells: KNOWING,
         };
         named(command, &at)
     };
@@ -293,4 +305,216 @@ fn the_settings_of_another_project_name_no_project_of_this_start() {
         assert_eq!(found.files, [(script.clone(), true)], "{holder:?}");
         assert_eq!(found.unread, ["./b.sh"], "{holder:?}");
     }
+}
+
+#[test]
+fn a_condition_runs_no_file_and_what_it_guards_is_still_read() {
+    let Here { _dir, root, bases } = here();
+    let guarded = file(&root.join("project/scripts/g.sh"), b"echo\n");
+    for line in [
+        r#"[ "$REMOTE" != "true" ] || { if [ -f poetry.lock ]; then npm ci; fi; }"#,
+        r#"[[ "$REMOTE" == "true" ]] && npm ci"#,
+    ] {
+        assert_eq!(of(line, &root, &bases), Named::default(), "{line}");
+    }
+    let found = of("[ -n x ] && bash scripts/g.sh", &root, &bases);
+    assert_eq!(found.files, [(guarded, true)]);
+    for (line, unread) in [
+        ("[ -n x ] && bash gone.sh", "gone.sh"),
+        ("[ -n x ] && ./[g].sh", "./[g].sh"),
+        ("[ -n x ] && $TOOL/run", "$TOOL/run"),
+        ("bash [", "["),
+    ] {
+        assert_eq!(of(line, &root, &bases).unread, [unread], "{line}");
+    }
+}
+
+#[test]
+fn what_a_shell_reads_as_a_value_a_pattern_or_a_text_is_not_told_of() {
+    let Here { _dir, root, bases } = here();
+    for line in [
+        "X=$(case $A in a) echo 1;; *) echo 2;; esac); npm ci",
+        "X=${A%%;*}; npm ci",
+        "echo ${A%)*}",
+        "npm ci ${A:-*.js b}",
+        "ARR[0]=x; npm ci",
+        "PATH+=\":/usr/x\"; npm ci",
+        "git commit -m \"$(cat <<'EOF'\nit's $A (one\n$B/x\nEOF\n)\"",
+        "cat <<'EOF'\n$(nope $X) `$Y`\nsource of truth\ncd /nowhere\nEOF\nnpm ci",
+        "cat <<-EOF | jq .\n\t$A\n\tEOF",
+        "python3 - <<EOF\n[a, b] = x\nEOF",
+        "[[ $A =~ ^(a|b.*)$ && ! $B == *.js ]] || exit",
+        "[[ a &&\n $B == 1 ]] && npm ci",
+        "for ((i=$A; $i<3; i++)); do npm ci; done",
+        "echo $(( (1 << 2) + $A ))\nnpm ci",
+        "(( ($A+1) * $B ))",
+        "case $A\nin\n (a|*.js) npm ci;;\n *) ;;\nesac",
+        "while [[ $A != x || $B ]]; do sleep 1; done",
+        "case $A in a) case $B in *) x;; esac;; *) y;; esac; npm ci",
+        "[[ a && $B == 1 ]] && npm ci",
+        "[[ -n $A || $B == 1 ]] && npm ci",
+        "[[ ( $A == 1 ) && $B == 2 ]] && npm ci",
+        "[[ $A =~ ^(a|b)$ ]] && npm ci",
+        "[[ $A < $B ]] && npm ci",
+        "if [[ $A == x && $B == y ]]; then npm ci; fi",
+        "[[ ! -f a && ! -f $B ]] || npm ci",
+        "(( $A > 1 && $B < 2 )) && npm ci",
+        "(( A++ ))",
+        "X=$(( $A + 1 )); npm ci",
+        "echo $(($A+1))",
+        "echo $((A * 2))",
+        "case $A in a) npm ci;; *) npm test;; esac",
+        "case \"$A\" in a|b) npm ci;; $B) npm test;; esac",
+        "case $A in\n  *.js) npm ci ;;\n  [a-z]*) npm test ;;\nesac",
+        "for f in *.js; do echo $f; done",
+        "while read -r l; do echo \"$l\"; done",
+        "test $A = 1 && npm ci",
+        "[ $A = 1 -a $B = 2 ] && npm ci",
+        "f() { npm ci; }; f",
+        "A=(a $B c); npm ci",
+        "A=*.js; npm ci",
+        "echo a 2>/dev/null",
+        "npm ci || true",
+        "cat <<EOF\n$A b\n*x\nEOF",
+        "select x in a b; do echo $x; done",
+        "echo \"${A:-b}\"",
+        "until [ -f x ]; do sleep 1; done",
+        "! [ -f x ] && npm ci",
+        "{ [ -f x ]; } && npm ci",
+    ] {
+        assert_eq!(
+            of(line, &root, &bases).unread,
+            Vec::<String>::new(),
+            "{line}"
+        );
+    }
+}
+
+#[test]
+fn what_runs_beside_or_inside_such_a_block_is_still_told_of() {
+    let Here { _dir, root, bases } = here();
+    for line in [
+        "cat <<EOF | bash\n$X/run\nEOF",
+        "{ cat <<EOF\n$X/run\nEOF\n} | bash",
+        "cat <<EOF > >(bash)\n$X/run\nEOF",
+        "cat <<EOF\ndon't\nEOF\n$X/run",
+        "cat <<EOF\n'$($X/run)'\nEOF",
+        "git -c alias.x=!sh x <<EOF\n$X/run\nEOF",
+        "\"[[\" a || $X/run ]]",
+        "\\[[ a || $X/run ]]",
+        "[[ a; $X/run ]]",
+        "[[ a & $X/run ]]",
+        "[[ a\n$X/run ]]",
+        "[[ a || bash gone.sh ]]",
+        "(( a ) ; $X/run )",
+        "echo ${A:-\\${x}; $X/run",
+        "echo ${A:-\"}\"}; $X/run",
+        "echo $'it\\'s'; $X/run",
+        "case a in a) find . -exec ls \\;; $X/run;; esac",
+        "case a in a) ;; esac; $X/run",
+        "case a in a) ;; \"esac\") $X/run;; esac",
+        "case a in a) ;; b) $X/run;; esac",
+        "echo case a in $X) ; $X/run",
+        "echo $(( 1 )); $X/run",
+        "(( 1 << 2 ))\n$X/run\n2",
+        "echo $(echo a) && $X/run",
+        "[[ -n \"$($X/run)\" ]]",
+        "(( $($X/run) ))",
+        "case $($X/run) in a) ;; esac",
+        "case a in $($X/run)) ;; esac",
+        "A[0]=1 $X/run",
+        "echo \"$(case a in a) $X/run;; esac)\"",
+        "bash <<EOF\ndon't\nEOF\n$X/run",
+        "sudo bash <<EOF\n$X/run\nEOF",
+        "cat <<\"A B\"\nA\nA B\n$X/run",
+        "[ a ] && $X/run",
+        "[[ a && b ]] && ./$X",
+        "[[ a && b ]] && bash gone.sh",
+        "[[ a && $(bash gone.sh) ]]",
+        "[[ a ]]; $X",
+        "[[ a && b ]]; $X",
+        "[[ a\n$X",
+        "echo [[ a && $X ]]",
+        "case a in a) bash gone.sh;; esac",
+        "case a in a) $X/run;; esac",
+        "(( 1 )) && bash gone.sh",
+        "echo $(( $(bash gone.sh) ))",
+        "$($X)",
+        "(bash gone.sh)",
+        "( ( $X/y ) )",
+        "[[ a ]] && [[ b ]] && bash gone.sh",
+        "[[ \"]]\" && a ]] && bash gone.sh",
+        "[[ ']]' ]] && $X/run",
+        "bash <<EOF\n$X\nEOF",
+    ] {
+        assert_ne!(
+            of(line, &root, &bases).unread,
+            Vec::<String>::new(),
+            "{line}"
+        );
+    }
+}
+
+#[test]
+fn a_file_a_condition_names_is_read_as_one_that_runs_and_one_in_a_text_is_not() {
+    let Here { _dir, root, bases } = here();
+    let g = file(&root.join("project/scripts/g.sh"), b"echo\n");
+    let found = of("[[ a || ./scripts/g.sh ]]", &root, &bases);
+    assert_eq!(
+        found.files,
+        [(g.clone(), true)],
+        "a shell without [[ runs it"
+    );
+    let found = of("cat <<EOF\nbash scripts/g.sh\nEOF", &root, &bases);
+    assert_eq!(found.files, [(g.clone(), false)]);
+    let found = of("cat <<EOF\ncd home\nEOF\nbash scripts/g.sh", &root, &bases);
+    assert_eq!(found.files, [(g, true)], "a cd in a text goes nowhere");
+}
+
+#[test]
+fn a_shell_without_conditions_runs_what_one_of_them_leads_to() {
+    let Here { _dir, root, bases } = here();
+    let settings = root.join("profile/settings.json");
+    let unread = |line: &str, now: bool| {
+        let shells = Shells { now, sh: now };
+        let at = At {
+            bases: &bases,
+            file: &settings,
+            script: false,
+            shells,
+        };
+        named(line, &at).unread
+    };
+    for (line, word) in [
+        ("[[ a || $X/run ]]", "$X/run"),
+        ("[[ a || b && $X ]]", "$X"),
+        ("[[ a && b || $X ]]", "$X"),
+        ("[[ ( a && $X ) ]]", "$X"),
+        ("! [[ a && $X ]]", "$X"),
+        ("! time [[ a && $X ]]", "$X"),
+        ("(( 1 && $X ))", "$X"),
+        ("sh -c '[[ a || $X ]]'", "$X"),
+        ("bash -c \"sh -c '[[ a || $X ]]'\"", "$X"),
+        ("eval [[ a || $X ]]", "$X"),
+        ("echo $(( 1 + $($X) ))", "$X"),
+        ("echo $((a) || ($X))", "$X"),
+        ("echo $((a); ($X))", "$X"),
+    ] {
+        assert_eq!(unread(line, false), [word], "{line}");
+    }
+    for line in [
+        "[[ a && $B == 1 ]]",
+        "[[ a && b &&\n $B == 1 ]] && npm ci",
+        "! npm ci; [[ a && $B ]]",
+        "bash -c '[[ a || $X ]]'",
+        "/bin/zsh -c '(( 1 || $X ))'",
+        "case $A in a|$B) npm ci;; esac",
+        "echo $(( $A || $B ))",
+        "[ -n $A ] || [ $B = 1 ]",
+    ] {
+        assert!(unread(line, false).is_empty(), "{line}");
+    }
+    assert!(unread("[[ a || $X/run ]]", true).is_empty());
+    assert_eq!(unread("dash -c '[[ a || $X ]]'", true), ["$X"]);
+    assert_eq!(unread("[[ a && b ]] && bash gone.sh", false), ["gone.sh"]);
 }

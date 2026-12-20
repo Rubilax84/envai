@@ -3,6 +3,19 @@
 //! targets of its redirections, and the commands it runs inside `$(...)`,
 //! backticks and `<(...)`. Nothing is expanded or run.
 
+mod blocks;
+mod documents;
+
+use blocks::{Blocks, Mark};
+pub use blocks::{Part, is_reserved};
+use documents::Documents;
+
+/// The commands that test a condition: words of their own, no patterns.
+const TESTS: [&str; 2] = ["[", "[["];
+/// How deep `$(...)` and here documents inside one another are told apart;
+/// past it a line is still read, with less care for where they end.
+const DEPTH: usize = 8;
+
 /// A word of a command, its quotes and escapes taken off.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Word {
@@ -27,8 +40,11 @@ pub enum Redirect {
 /// What a command line holds.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Parsed {
-    /// Each simple command's words, in order.
+    /// Each simple command's words, in order; what stands between two
+    /// separators of a condition, a pattern or a here document among them.
     pub commands: Vec<Vec<Word>>,
+    /// What each of `commands` is.
+    pub parts: Vec<Part>,
     /// The commands it runs inside `$(...)`, backticks and `<(...)`, as
     /// written, to be read in their turn.
     pub inner: Vec<String>,
@@ -36,45 +52,108 @@ pub struct Parsed {
 
 /// The simple commands of `line` and the commands inside them.
 pub fn parse(line: &str) -> Parsed {
-    let mut reader = Reader {
-        chars: line.chars().collect(),
-        at: 0,
-        parsed: Parsed::default(),
-        command: Vec::new(),
-        word: None,
-        globbed: false,
-        redirect: None,
-    };
-    reader.run();
-    reader.parsed
+    parse_at(line, 0)
 }
 
-struct Reader {
-    chars: Vec<char>,
+fn parse_at(line: &str, depth: usize) -> Parsed {
+    let chars: Vec<char> = line.chars().collect();
+    let mut reader = Reader::new(&chars, 0, depth);
+    reader.run(false);
+    reader.finish()
+}
+
+/// What the text of a here document runs as it is put in: `$(...)` and
+/// backticks, whatever quotes are around them.
+fn expansions(text: &str, depth: usize) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut reader = Reader::new(&chars, 0, depth);
+    while let Some(c) = reader.next() {
+        match c {
+            '\\' => reader.at += 1,
+            '`' => reader.backticks(),
+            '$' if reader.peek() == Some('(') => reader.substitution('$'),
+            _ => {}
+        }
+    }
+    reader.inner
+}
+
+struct Reader<'a> {
+    chars: &'a [char],
     at: usize,
-    parsed: Parsed,
+    /// How many `$(...)` and here documents this is inside.
+    depth: usize,
+    commands: Vec<Vec<Word>>,
+    inner: Vec<String>,
     command: Vec<Word>,
     word: Option<String>,
     globbed: bool,
-    redirect: Option<Redirect>,
+    /// The word has a quote or an escape in it, so it is no keyword.
+    quoted: bool,
+    redirect: Option<Target>,
+    blocks: Blocks,
+    documents: Documents,
+    /// The last separator, and where it was.
+    marked: Option<(usize, char)>,
+    /// The commands something is piped to, each by its place.
+    fed: Vec<usize>,
 }
 
-impl Reader {
-    fn run(&mut self) {
+/// A redirection whose target is the next word.
+struct Target {
+    way: Redirect,
+    /// It starts a here document, in which tabs may not count.
+    document: Option<bool>,
+}
+
+impl<'a> Reader<'a> {
+    fn new(chars: &'a [char], at: usize, depth: usize) -> Self {
+        Self {
+            chars,
+            at,
+            depth,
+            commands: Vec::new(),
+            inner: Vec::new(),
+            command: Vec::new(),
+            word: None,
+            globbed: false,
+            quoted: false,
+            redirect: None,
+            blocks: Blocks::new(),
+            documents: Documents::default(),
+            marked: None,
+            fed: Vec::new(),
+        }
+    }
+
+    /// Reads to the end, or, where `one`, to the `)` that closes the `(` it
+    /// starts at. Whether it got there.
+    fn run(&mut self, one: bool) -> bool {
         while let Some(c) = self.next() {
             match c {
-                '#' if self.word.is_none() => self.comment(),
+                '#' if self.word.is_none() && !self.blocks.in_sum() => self.comment(),
                 '\\' => match self.next() {
                     Some('\n') | None => {}
-                    Some(c) => self.push(c),
+                    Some(c) => {
+                        self.quoted = true;
+                        self.push(c);
+                    }
                 },
                 '\'' => self.single_quoted(),
                 '"' => self.double_quoted(),
                 '`' => self.backticks(),
                 '$' if self.peek() == Some('(') => self.substitution('$'),
+                '$' if self.peek() == Some('{') => self.parameter(),
+                '$' if self.peek() == Some('\'') => self.escaped_quoted(),
                 '<' | '>' if self.peek() == Some('(') => self.substitution(c),
+                '<' | '>' if self.blocks.in_sum() => self.push(c),
                 '<' | '>' => self.redirection(c),
-                ';' | '&' | '|' | '\n' | '(' | ')' => self.end_command(),
+                ';' | '&' | '|' | '\n' | '(' | ')' => {
+                    self.separator(c);
+                    if one && c == ')' && self.blocks.is_closed() {
+                        return true;
+                    }
+                }
                 c if c.is_whitespace() => self.end_word(),
                 '*' | '?' | '[' => {
                     self.globbed = true;
@@ -84,6 +163,35 @@ impl Reader {
             }
         }
         self.end_command();
+        !one
+    }
+
+    /// What was read, with the here documents put where their texts stood:
+    /// commands, unless all that gets them only reads them.
+    fn finish(self) -> Parsed {
+        // What is fed a text may be a shell, unless it is known to be none.
+        let fed = self.fed.iter().map(|&at| self.commands.get(at));
+        let kept = { fed }.all(|command| command.is_some_and(|words| documents::only_reads(words)));
+        let mut parsed = Parsed {
+            commands: self.commands,
+            parts: self.blocks.finish(),
+            inner: self.inner,
+        };
+        for document in self.documents.found.into_iter().rev() {
+            let mut text = parse_at(&document.text, self.depth + 1);
+            if document.read && kept {
+                text.parts.fill(Part::Text);
+                text.inner = match document.quoted {
+                    true => Vec::new(),
+                    false => expansions(&document.text, self.depth + 1),
+                };
+            }
+            let at = document.at..document.at;
+            parsed.commands.splice(at.clone(), text.commands);
+            parsed.parts.splice(at, text.parts);
+            parsed.inner.extend(text.inner);
+        }
+        parsed
     }
 
     fn next(&mut self) -> Option<char> {
@@ -111,6 +219,7 @@ impl Reader {
     }
 
     fn single_quoted(&mut self) {
+        self.quoted = true;
         self.push_str("");
         while let Some(c) = self.next() {
             if c == '\'' {
@@ -123,6 +232,7 @@ impl Reader {
     /// Inside double quotes a `\` keeps only `"`, `\`, `$` and a backtick
     /// as themselves; `$(...)` and backticks still run.
     fn double_quoted(&mut self) {
+        self.quoted = true;
         self.push_str("");
         while let Some(c) = self.next() {
             match c {
@@ -158,40 +268,121 @@ impl Reader {
         }
         let inner: String = self.chars[start..end.max(start)].iter().collect();
         self.push_str(&format!("`{inner}`"));
-        self.parsed.inner.push(inner);
+        self.inner.push(inner);
+    }
+
+    /// `${...}`: one word, whatever it holds (`${A%%;*}`, `${A:-b c}`).
+    fn parameter(&mut self) {
+        self.at += 1;
+        self.push_str("${");
+        let mut open = 1;
+        while let Some(c) = self.next() {
+            match c {
+                '\\' => {
+                    if let Some(c) = self.next() {
+                        self.push(c);
+                    }
+                }
+                '"' => self.double_quoted(),
+                '\'' => self.single_quoted(),
+                '`' => self.backticks(),
+                '$' if self.peek() == Some('(') => self.substitution('$'),
+                '$' if self.peek() == Some('{') => {
+                    self.at += 1;
+                    self.push_str("${");
+                    open += 1;
+                }
+                '}' => {
+                    self.push(c);
+                    open -= 1;
+                    if open == 0 {
+                        return;
+                    }
+                }
+                c => self.push(c),
+            }
+        }
+    }
+
+    /// `$'...'`, in which a `\'` ends nothing.
+    fn escaped_quoted(&mut self) {
+        self.at += 1;
+        self.quoted = true;
+        self.push_str("");
+        while let Some(c) = self.next() {
+            match c {
+                '\'' => return,
+                '\\' => {
+                    self.push(c);
+                    if let Some(c) = self.next() {
+                        self.push(c);
+                    }
+                }
+                c => self.push(c),
+            }
+        }
     }
 
     /// `$(...)`, `<(...)` or `>(...)` from the `(` on: kept in the word as
-    /// written, its command read too.
+    /// written, its command read too. A sum, `$((...))`, which every shell
+    /// knows, runs only what stands in `$(...)` inside it.
     fn substitution(&mut self, mark: char) {
-        self.at += 1;
-        let start = self.at;
+        if mark == '>' {
+            // Fed as by a pipe, to a command kept apart.
+            self.fed.push(usize::MAX);
+        }
+        let start = self.at + 1;
+        let (end, sum) = match self.depth < DEPTH {
+            true => {
+                let mut inside = Reader::new(self.chars, self.at, self.depth + 1);
+                let end = inside.run(true).then(|| inside.at - 1);
+                (end, inside.sum().filter(|_| mark == '$'))
+            }
+            false => (self.closing(start), None),
+        };
+        let end = end.unwrap_or(self.chars.len()).max(start);
+        self.at = end + 1;
+        let inner: String = self.chars[start.min(end)..end.min(self.chars.len())]
+            .iter()
+            .collect();
+        self.push_str(&format!("{mark}({inner})"));
+        match sum {
+            Some(run) => self.inner.extend(run),
+            None => self.inner.push(inner),
+        }
+    }
+
+    /// What runs inside, where all that was read is a sum; `((a); (b))` only
+    /// starts and ends as one.
+    fn sum(self) -> Option<Vec<String>> {
+        let parts = self.blocks.finish();
+        let sum = parts.iter().all(|part| *part == Part::Condition);
+        sum.then_some(self.inner)
+    }
+
+    /// Where the `(` before `start` is closed, by its quotes and brackets.
+    fn closing(&self, start: usize) -> Option<usize> {
         let mut depth = 1;
         let mut quote: Option<char> = None;
-        while let Some(c) = self.next() {
+        let mut at = start;
+        while let Some(&c) = self.chars.get(at) {
             match (quote, c) {
                 (Some(q), c) if c == q => quote = None,
-                (Some('"'), '\\') => self.at += 1,
+                (None | Some('"'), '\\') => at += 1,
                 (Some(_), _) => {}
                 (None, '\'' | '"') => quote = Some(c),
-                (None, '\\') => self.at += 1,
                 (None, '(') => depth += 1,
                 (None, ')') => {
                     depth -= 1;
                     if depth == 0 {
-                        break;
+                        return Some(at);
                     }
                 }
                 _ => {}
             }
+            at += 1;
         }
-        let end = match depth {
-            0 => self.at - 1,
-            _ => self.chars.len(),
-        };
-        let inner: String = self.chars[start..end.max(start)].iter().collect();
-        self.push_str(&format!("{mark}({inner})"));
-        self.parsed.inner.push(inner);
+        None
     }
 
     /// `<`, `>` and what follows them: a descriptor before (`2>`) is no
@@ -213,30 +404,61 @@ impl Reader {
             operator.push(c);
             self.at += 1;
         }
-        self.redirect = Some(match operator.as_str() {
-            "<" | "<>" => Redirect::In,
-            ">" | ">>" | ">|" | "&>" | "&>>" => Redirect::Out,
-            _ => Redirect::Other,
+        self.redirect = Some(Target {
+            way: match operator.as_str() {
+                "<" | "<>" => Redirect::In,
+                ">" | ">>" | ">|" | "&>" | "&>>" => Redirect::Out,
+                _ => Redirect::Other,
+            },
+            document: documents::starts(&operator),
         });
     }
 
     fn end_word(&mut self) {
+        let quoted = std::mem::take(&mut self.quoted);
         let Some(text) = self.word.take() else {
             return;
         };
+        let target = self.redirect.take();
+        if let Some(tabs) = target.as_ref().and_then(|target| target.document) {
+            self.documents.name(&text, tabs, quoted);
+        }
+        let plain = !quoted && target.is_none();
+        self.blocks.word(&text, self.command.is_empty(), plain);
+        let globbed = std::mem::take(&mut self.globbed) && !TESTS.contains(&text.as_str());
         self.command.push(Word {
             text,
-            globbed: std::mem::take(&mut self.globbed),
-            redirect: self.redirect.take(),
+            globbed,
+            redirect: target.map(|target| target.way),
         });
     }
 
     fn end_command(&mut self) {
         self.end_word();
         self.redirect = None;
+        self.documents.ended(&self.command);
         if !self.command.is_empty() {
-            let command = std::mem::take(&mut self.command);
-            self.parsed.commands.push(command);
+            self.commands.push(std::mem::take(&mut self.command));
+            self.blocks.ended();
+        }
+    }
+
+    fn separator(&mut self, c: char) {
+        self.end_command();
+        let at = self.at;
+        let before = self.marked.filter(|(last, _)| last + 1 == at);
+        let mark = Mark {
+            c,
+            before: before.map(|(_, c)| c),
+            next: self.peek(),
+        };
+        if c == '|' && mark.before != Some('|') && mark.next != Some('|') {
+            self.fed.push(self.commands.len());
+        }
+        self.marked = Some((at, c));
+        self.blocks.mark(mark);
+        if c == '\n' && self.depth < DEPTH {
+            self.at = self.documents.take(self.chars, at, self.commands.len());
         }
     }
 }
@@ -327,10 +549,79 @@ b"#
     }
 
     #[test]
+    fn a_test_of_a_condition_is_no_pattern_and_what_only_starts_like_one_is() {
+        let globbed = |line: &str| -> Vec<bool> {
+            let parsed = parse(line);
+            parsed.commands[0].iter().map(|w| w.globbed).collect()
+        };
+        assert_eq!(globbed("[ -f x ]"), [false; 4]);
+        assert_eq!(globbed("[[ -f x ]]"), [false; 4]);
+        assert_eq!(globbed("[ -f *.sh ]"), [false, false, true, false]);
+        assert_eq!(globbed("[g].sh [[g]].sh [g]"), [true; 3]);
+    }
+
+    #[test]
     fn an_unclosed_quote_or_substitution_ends_with_the_line() {
         assert_eq!(words("sh 'a b"), [vec!["sh", "a b"]]);
         let parsed = parse("x $(y");
         assert_eq!(parsed.inner, ["y"]);
         assert_eq!(parse("x `y").inner, ["y"]);
+    }
+
+    #[test]
+    fn each_command_is_told_from_the_parts_of_a_block() {
+        use Part::{Command, Condition, Guarded, Text};
+        let parts = |line: &str| parse(line).parts;
+        assert_eq!(parts("[[ a && b ]] && c"), [Command, Guarded, Command]);
+        assert_eq!(parts("[[ a || b && c ]]"), [Command, Condition, Condition]);
+        assert_eq!(parts("[[ a && b; c"), [Command; 3], "never closed");
+        assert_eq!(parts("(( a | b )); c"), [Condition, Condition, Command]);
+        assert_eq!(
+            parts("case x in a|b) c;; esac; d"),
+            [Command, Text, Command, Text, Command]
+        );
+        assert_eq!(parts("cat <<E\na\nb\nE\nc"), [Command, Text, Text, Command]);
+        assert_eq!(parts("sh <<E\na\nE\nc"), [Command; 3]);
+    }
+
+    #[test]
+    fn a_substitution_ends_where_a_shell_ends_it() {
+        for (line, inner) in [
+            ("x $(case a in a) b;; esac) c", "case a in a) b;; esac"),
+            ("x $(cat <<'E'\nit's (\nE\n) c", "cat <<'E'\nit's (\nE\n"),
+            ("x $(a # it's )\n) c", "a # it's )\n"),
+            ("x $((1 << $(y z))) c", "y z"),
+            ("x $((a); (b)) c", "(a); (b)"),
+            ("x <((a)) c", "(a)"),
+        ] {
+            let parsed = parse(line);
+            assert_eq!(parsed.inner, [inner], "{line}");
+            assert_eq!(parsed.commands[0].len(), 3, "{line}");
+        }
+    }
+
+    #[test]
+    fn a_parameter_and_an_escaped_quote_are_one_word() {
+        assert_eq!(
+            words(r#"x ${A%%;*} ${A:-b ${C:-d e}} ${A:-"}"f} $'it\'s' y"#)[0].len(),
+            6
+        );
+        assert_eq!(parse("${A:-$(b)} ${A:-`c`}").inner, ["b", "c"]);
+    }
+
+    #[test]
+    fn blocks_nested_without_end_are_read_to_the_end() {
+        for open in [
+            "$(",
+            "((",
+            "[[ a || ",
+            "case a in a) ",
+            "a <<E\n",
+            "${a:-",
+            "<(",
+        ] {
+            let parsed = parse(&open.repeat(20_000));
+            assert_eq!(parsed.commands.len(), parsed.parts.len(), "{open}");
+        }
     }
 }

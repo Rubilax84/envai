@@ -17,7 +17,8 @@ use std::path::{Path, PathBuf};
 use super::itself;
 use super::read;
 use super::runs::{self, Use};
-use super::shell::{self, Word};
+use super::shell::{self, Part, Word};
+use super::shells::Shells;
 
 /// Where a command's paths start from: `~` is the home folder; a path that
 /// does not start at `/` is looked for in each folder of `dirs` (the
@@ -38,6 +39,8 @@ pub struct At<'a> {
     /// The file is a script, whose own folder `$0` names, and whose own
     /// lines lead only to the files it sources or gives an interpreter.
     pub script: bool,
+    /// What the shell that reads it knows.
+    pub shells: Shells,
 }
 
 /// What a command names.
@@ -113,7 +116,7 @@ impl Named {
         }
         let parsed = shell::parse(command);
         let mut cwd = Cwd::Usual;
-        for words in &parsed.commands {
+        for (words, part) in parsed.commands.iter().zip(&parsed.parts) {
             for each in runs::uses(words) {
                 // A script's own lines lead only to what it sources or gives
                 // an interpreter: its other words are of its own work.
@@ -121,13 +124,25 @@ impl Named {
                     continue;
                 }
                 match each {
-                    Use::Cd(dir) => cwd = gone_to(dir.as_ref(), &cwd, at),
-                    Use::Inner(code) => self.line(&code, at, depth + 1),
-                    Use::Runs(word) | Use::Program(word) => match found(&word, &cwd, at, true) {
-                        Found::Files(files) => self.add(files, true),
-                        Found::Missing | Found::Unknown => self.unread(word.text),
-                        Found::Program | Found::Nothing => {}
-                    },
+                    Use::Cd(dir) if *part != Part::Text => {
+                        cwd = gone_to(dir.as_ref(), &cwd, at);
+                    }
+                    Use::Inner(code, shell) if *part != Part::Text => {
+                        let shells = at.shells.given_to(&shell);
+                        self.line(&code, &At { shells, ..*at }, depth + 1);
+                    }
+                    Use::Cd(_) | Use::Inner(..) => {}
+                    Use::Runs(ref word) | Use::Program(ref word) => {
+                        match found(word, &cwd, at, true) {
+                            Found::Files(files) => self.add(files, *part != Part::Text),
+                            Found::Missing | Found::Unknown
+                                if must_be_read(&each, *part, at.shells) =>
+                            {
+                                self.unread(word.text.clone());
+                            }
+                            _ => {}
+                        }
+                    }
                     Use::Names(word) => {
                         if let Found::Files(files) = found(&word, &cwd, at, false) {
                             self.add(files, false);
@@ -154,6 +169,18 @@ impl Named {
         if !self.unread.contains(&word) {
             self.unread.push(word);
         }
+    }
+}
+
+/// Whether what `each` names has to be found, in a part of a line: a
+/// condition's first word is a value to a shell that knows conditions, and a
+/// text runs nothing.
+fn must_be_read(each: &Use, part: Part, shells: Shells) -> bool {
+    match part {
+        Part::Command => true,
+        Part::Condition if !shells.now => true,
+        Part::Condition | Part::Guarded => matches!(each, Use::Runs(_)),
+        Part::Text => false,
     }
 }
 

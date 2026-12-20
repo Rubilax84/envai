@@ -35,8 +35,13 @@ it:
   hooks are), and those a skill or command runs as it loads (`` !`...` ``).
   The command is read as a shell reads it: each command of a line (`;`,
   `&&`, `|`, `$(...)`, `sh -c '...'`), past `env`, `sudo`, `nohup` and the
-  like. A word with a `/` that names a file is read; a file given to an
-  interpreter (`sh`, `bash`, `zsh`, `python`, `node`, `ruby`, `perl`, `deno`,
+  like. A value in a condition or a sum (`[[ a && $B == 1 ]]`,
+  `(( $A > 1 ))`), a pattern of a `case` and the text of a here document
+  given to a program that only reads it (`cat`, `jq`, `python`, unless piped
+  on to another) are no commands. Where the `sh` of the computer, or your own
+  shell, does not know `[[ ]]` and `(( ))`, as Debian's does not, what it
+  would run of them (`[[ a || $B ]]`) is told of. A word with a `/` that
+  names a file is read; a file given to an interpreter (`sh`, `bash`, `zsh`, `python`, `node`, `ruby`, `perl`, `deno`,
   `bun`, `source`, `.`) is read without one too (`bash guard.sh`), past the
   interpreter's own flags. A relative path is looked for after a `cd` of the
   same line where there is one; otherwise in the folder of the file that

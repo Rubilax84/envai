@@ -63,7 +63,7 @@ fn runs_one(command: &[Word], saved: &[String]) -> bool {
     }
     runs::uses(command).into_iter().any(|used| match used {
         Use::Runs(word) | Use::Program(word) => saved.iter().any(|file| is_same(file, &word.text)),
-        Use::Cd(_) | Use::Inner(_) | Use::Names(_) => false,
+        Use::Cd(_) | Use::Inner(..) | Use::Names(_) => false,
     })
 }
 
