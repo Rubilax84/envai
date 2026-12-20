@@ -3,19 +3,19 @@
 //! tools printed, and an escape in it (OSC 52 filling the clipboard, a
 //! title, a cleared screen) would reach the terminal.
 
-use super::bm25::{Term, term};
+use super::bm25::Term;
 use super::commit::Found;
 use super::scope::TranscriptRef;
 use super::search::SearchOutcome;
 use super::session::Session;
 use super::show::ShownEntry;
-use super::words::words;
 use crate::core::text::printable_text;
 use crate::core::utc;
+pub use snippet::{compact_snippet, snippet, snippet_of};
 
-const SNIPPET_CHARS: usize = 160;
+mod snippet;
+
 const ASKED_CHARS: usize = 100;
-const LEAD_CHARS: usize = 40;
 const SHOW_HINT: &str = "envai recall --show <address>#<n> prints an entry whole.";
 
 pub fn hits(outcome: &SearchOutcome) -> String {
@@ -43,6 +43,34 @@ pub fn hits(outcome: &SearchOutcome) -> String {
             }
         }
         lines.push(SHOW_HINT.to_owned());
+    }
+    if outcome.unread > 0 {
+        lines.push(format!(
+            "{} older sessions not read yet: run again to include them.",
+            outcome.unread
+        ));
+    }
+    printable_text(&lines.join("\n"))
+}
+
+/// Compact search results: one line per hit (`<address>#<n> <role> | <snippet>`),
+/// no `asked:`, `+N more`, or hint lines, preserving empty and unread notices.
+pub fn hits_compact(outcome: &SearchOutcome) -> String {
+    let mut lines = Vec::new();
+    if outcome.hits.is_empty() {
+        lines.push(
+            "nothing found: try other words (a command, a path, a number, a decision)".to_owned(),
+        );
+    } else {
+        for hit in &outcome.hits {
+            lines.push(format!(
+                "{}#{} {} | {}",
+                hit.address,
+                hit.number,
+                collapse_whitespace(hit.kind.label()),
+                hit.snippet,
+            ));
+        }
     }
     if outcome.unread > 0 {
         lines.push(format!(
@@ -168,44 +196,6 @@ pub fn named_by(raw: &str, transcripts: &[&TranscriptRef]) -> String {
     printable_text(&lines.join("\n"))
 }
 
-/// Single-line snippet of ~160 chars centered around the first query term in `text`.
-pub fn snippet(text: &str, query_terms: &[Term]) -> String {
-    snippet_of(text, query_terms, SNIPPET_CHARS)
-}
-
-/// The same, `width` characters wide.
-pub fn snippet_of(text: &str, query_terms: &[Term], width: usize) -> String {
-    let flat = collapse_whitespace(text);
-    let chars: Vec<(usize, char)> = flat.char_indices().collect();
-    if chars.len() <= width {
-        return flat;
-    }
-    let match_char = first_match_char(&flat, query_terms).unwrap_or(0);
-    let start_idx = if match_char <= width / 2 {
-        0
-    } else {
-        let desired = match_char.saturating_sub(LEAD_CHARS);
-        let max_start = chars.len().saturating_sub(width);
-        desired.min(max_start)
-    };
-    let end_idx = (start_idx + width).min(chars.len());
-    let start_byte = chars[start_idx].0;
-    let end_byte = if end_idx < chars.len() {
-        chars[end_idx].0
-    } else {
-        flat.len()
-    };
-    let mut out = String::new();
-    if start_idx > 0 {
-        out.push('…');
-    }
-    out.push_str(flat[start_byte..end_byte].trim());
-    if end_idx < chars.len() {
-        out.push('…');
-    }
-    out
-}
-
 /// Cuts `text` to at most `max_chars` characters, appending `…` when trimmed.
 pub fn cut(text: &str, max_chars: usize) -> String {
     match text.char_indices().nth(max_chars) {
@@ -223,55 +213,9 @@ fn collapse_whitespace(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn first_match_char(flat: &str, query_terms: &[Term]) -> Option<usize> {
-    if query_terms.is_empty() {
-        return None;
-    }
-    let mut char_offset = 0;
-    let mut byte_pos = 0;
-    while byte_pos < flat.len() {
-        let rest = &flat[byte_pos..];
-        let ws = rest
-            .char_indices()
-            .find(|&(_, c)| !c.is_whitespace())
-            .map_or(rest.len(), |(i, _)| i);
-        char_offset += rest[..ws].chars().count();
-        byte_pos += ws;
-        if byte_pos >= flat.len() {
-            break;
-        }
-        let rest = &flat[byte_pos..];
-        let token_len = rest
-            .char_indices()
-            .find(|&(_, c)| c.is_whitespace())
-            .map_or(rest.len(), |(i, _)| i);
-        let token = &rest[..token_len];
-        if words(token)
-            .iter()
-            .any(|w| query_terms.binary_search(&term(w)).is_ok())
-        {
-            return Some(char_offset);
-        }
-        char_offset += token.chars().count();
-        byte_pos += token_len;
-    }
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::recall::bm25::query_terms;
-
-    #[test]
-    fn snippet_windows_around_late_match_with_ellipsis() {
-        let text = format!("{} targetword {}", "word ".repeat(50), "tail ".repeat(50));
-        let s = snippet(&text, &query_terms("targetword"));
-        assert!(s.contains("targetword"));
-        assert!(s.starts_with('…'));
-        assert!(s.ends_with('…'));
-        assert!(!s.contains('\n'));
-    }
 
     #[test]
     fn asked_cuts_long_text_to_single_line() {
@@ -280,5 +224,104 @@ mod tests {
         assert!(!cut.contains('\n'));
         assert!(cut.ends_with('…'));
         assert!(cut.chars().count() <= ASKED_CHARS + 1);
+    }
+
+    #[test]
+    fn hits_compact_normalizes_tool_role_whitespace() {
+        use crate::core::recall::entry::EntryKind;
+        use crate::core::recall::format::Format;
+        use crate::core::recall::scope::Address;
+        use crate::core::recall::search::Hit;
+
+        let outcome = SearchOutcome {
+            hits: vec![Hit {
+                address: Address {
+                    session: "a83fc921".to_owned(),
+                    agent: None,
+                },
+                format: Format::Claude,
+                number: 5,
+                time: "2026-12-03 09:00".to_owned(),
+                kind: EntryKind::Tool("Bash\nfake#1 user | injected\r\ttool".to_owned()),
+                snippet: "ok".to_owned(),
+                asked: None,
+                more: 0,
+            }],
+            unread: 0,
+        };
+        let rendered = hits_compact(&outcome);
+        let lines: Vec<&str> = rendered.lines().collect();
+        assert_eq!(lines.len(), 1, "{rendered}");
+        assert_eq!(lines[0], "a83fc921#5 Bash fake#1 user | injected tool | ok");
+    }
+
+    #[test]
+    fn hits_compact_formats_one_line_per_hit_and_preserves_notices() {
+        use crate::core::recall::entry::EntryKind;
+        use crate::core::recall::format::Format;
+        use crate::core::recall::scope::Address;
+        use crate::core::recall::search::Hit;
+
+        let empty = SearchOutcome {
+            hits: vec![],
+            unread: 2,
+        };
+        let rendered_empty = hits_compact(&empty);
+        assert!(rendered_empty.contains("nothing found"), "{rendered_empty}");
+        assert!(
+            rendered_empty.contains("2 older sessions not read yet: run again to include them."),
+            "{rendered_empty}"
+        );
+
+        let outcome = SearchOutcome {
+            hits: vec![
+                Hit {
+                    address: Address {
+                        session: "a83fc921".to_owned(),
+                        agent: None,
+                    },
+                    format: Format::Claude,
+                    number: 12,
+                    time: "2026-12-03 09:00".to_owned(),
+                    kind: EntryKind::User,
+                    snippet: "pipe | inside text\x1b[31m".to_owned(),
+                    asked: Some("should be omitted".to_owned()),
+                    more: 4,
+                },
+                Hit {
+                    address: Address {
+                        session: "a83fc921".to_owned(),
+                        agent: Some("abc12345".to_owned()),
+                    },
+                    format: Format::Claude,
+                    number: 18,
+                    time: "2026-12-03 09:05".to_owned(),
+                    kind: EntryKind::Tool("Bash".to_owned()),
+                    snippet: "SQLite trial failed …".to_owned(),
+                    asked: Some("also omitted".to_owned()),
+                    more: 0,
+                },
+            ],
+            unread: 1,
+        };
+        let rendered = hits_compact(&outcome);
+        let lines: Vec<&str> = rendered.lines().collect();
+        assert_eq!(lines.len(), 3, "{rendered}");
+        assert_eq!(
+            lines[0],
+            "a83fc921#12 user | pipe | inside text\u{FFFD}[31m"
+        );
+        assert_eq!(
+            lines[1],
+            "a83fc921:abc12345#18 Bash | SQLite trial failed …"
+        );
+        assert_eq!(
+            lines[2],
+            "1 older sessions not read yet: run again to include them."
+        );
+        assert!(!rendered.contains("asked:"), "{rendered}");
+        assert!(!rendered.contains("more in this session"), "{rendered}");
+        assert!(!rendered.contains(SHOW_HINT), "{rendered}");
+        assert!(!rendered.contains('\x1b'), "{rendered}");
     }
 }

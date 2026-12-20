@@ -24,6 +24,9 @@ pub const TEXT: &str = "\
 envai picks which login (profile) the agent uses in each folder.
 - `envai recall \"<query>\"` searches this account's earlier Claude, Codex and Antigravity \
 sessions; it picks this folder's profile by itself.
+- Use `envai recall --compact \"<query>\"` to find earlier messages. Each hit starts with an \
+address. Copy it intact into `envai recall --show <address>` to check the source. An ellipsis \
+marks omitted text. Verify truncated excerpts before acting.
 - `envai recall --show <session>#<n>` prints one entry whole, by the address a search prints.
 
 codeglance is connected as an MCP server; its own instructions say when to use its tools \

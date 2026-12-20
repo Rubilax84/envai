@@ -20,7 +20,9 @@ use super::app::{App, refuse_unmanaged};
 use crate::core::claude;
 use crate::core::fsutil::rewrite;
 use crate::core::profile::Profile;
-use crate::core::recall::{self, Cache, Narrow, SearchOptions, Since, TranscriptRef};
+use crate::core::recall::{
+    self, Cache, Narrow, Reranker, SearchOptions, SearchOutcome, Since, TranscriptRef,
+};
 use crate::core::text::printable_text;
 pub(super) use handoff::{HandoffArgs, run as handoff};
 pub(super) use scope::in_scope;
@@ -68,13 +70,20 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     }
     if let Some(id) = args.session.as_deref() {
         let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
-        return session::run(app, &homes, id, &query, args.limit, args.everywhere);
+        return session::run(app, &homes, id, &query, args.output.limit, args.everywhere);
     }
     let narrow = narrow(&args)?;
     let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
     let transcripts = scope::transcripts_of(app, &homes, args.everywhere);
     println!("{}", homes.searched(app.home()));
-    search(app, &transcripts, &query, args.limit, &narrow)
+    search_mode(
+        app,
+        &transcripts,
+        &query,
+        args.output.limit,
+        &narrow,
+        args.output.compact,
+    )
 }
 
 /// What a search is narrowed to: `--since`, `--agent`, `--per-session`.
@@ -125,13 +134,38 @@ fn search(
     limit: usize,
     narrow: &Narrow,
 ) -> Result<()> {
+    search_mode(app, transcripts, query, limit, narrow, false)
+}
+
+fn search_mode(
+    app: &App,
+    transcripts: &[TranscriptRef],
+    query: &str,
+    limit: usize,
+    narrow: &Narrow,
+    compact: bool,
+) -> Result<()> {
     let cache = Cache::new(app.paths.recall_cache_dir());
     let opts = SearchOptions {
         limit,
         ..Default::default()
     };
     let reranker = build_reranker(app);
-    let outcome = recall::search_narrowed(
+    type SearchFn = fn(
+        &[TranscriptRef],
+        &Cache,
+        &str,
+        SearchOptions,
+        &Narrow,
+        Option<&dyn Reranker>,
+    ) -> Result<SearchOutcome>;
+    type RenderFn = fn(&SearchOutcome) -> String;
+    let (search_fn, render_fn): (SearchFn, RenderFn) = if compact {
+        (recall::search_compact, recall::render::hits_compact)
+    } else {
+        (recall::search_narrowed, recall::render::hits)
+    };
+    let outcome = search_fn(
         transcripts,
         &cache,
         query,
@@ -139,7 +173,7 @@ fn search(
         narrow,
         reranker.as_deref(),
     )?;
-    println!("{}", recall::render::hits(&outcome));
+    println!("{}", render_fn(&outcome));
     Ok(())
 }
 

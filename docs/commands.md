@@ -291,6 +291,17 @@ c1a0de03  #40  2026-12-08 09:30  assistant  deploy runs…
 `--session` searches its one session uncapped, and none of the three goes
 with `--show`, `--session` or `--commit`.
 
+`envai recall --compact <query>` prints one hit per line as
+`<address>#<n> <role> | <snippet>`, omitting `asked:` lines, `+N more in this
+session`, and the trailing hint while keeping the `searched:` scope line and
+any unread-sessions warning. Snippets aim for 160 characters, cut at word
+boundaries, flatten line breaks to spaces, and mark omitted sides with `…`.
+Copy the address intact into `envai recall --show <address>` to inspect the
+full entry, and verify truncated excerpts before acting. Default output and
+`--show` are unchanged. `--compact` conflicts with `--show`, `--session`,
+`--commit`, `--stats`, `--set`, `--tune`, `--untune`, `--get-model` and
+`--event`.
+
 Of a session recall keeps the user's and the assistant's messages, and of each
 tool call only what names it: a shell command's description, or without one
 its program and the words after it up to the first flag, assignment or quoted

@@ -37,7 +37,7 @@ pub(super) fn run(
         None => Wanted::given(&given),
     };
     let transcripts = in_scope(app, registry, claude_config_dir, args.everywhere);
-    let found = commit::find(&transcripts, &wanted, args.limit);
+    let found = commit::find(&transcripts, &wanted, args.output.limit);
     println!("{}", render::committed(wanted.hash(), &found));
     if found.made.is_none() && !args.everywhere {
         println!("no session that made it{}", only_here(false));

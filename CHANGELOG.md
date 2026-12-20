@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changes
+
+- `envai recall --compact "<query>"` prints one line a hit, `<address> <role> |
+  <snippet>`, without the question before it and the hints, for an agent that
+  pays for every token. The profile searched and the sessions not read yet are
+  still told. Without it nothing changes. The agents' instructions envai writes
+  name it.
+
 ### Fixes
 
 - The watch no longer moves the commands Codex keeps as approved

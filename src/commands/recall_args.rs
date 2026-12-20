@@ -5,12 +5,27 @@ use clap::Args;
 use crate::core::agent::AgentKind;
 
 #[derive(Args)]
-pub struct RecallArgs {
-    /// Words to search for: a command, a path, a number, a decision
-    pub query: Vec<String>,
+pub struct OutputArgs {
     /// Maximum number of hits to show
     #[arg(long, default_value_t = crate::core::recall::DEFAULT_LIMIT, value_parser = at_least_one)]
     pub limit: usize,
+    /// Compact results, one hit per line: `<address> <role> | <snippet>`
+    #[arg(
+        long,
+        long_help = "Compact results, one hit per line: `<address> <role> | <snippet>`. Use `envai recall --compact \"<query>\"` to find earlier messages. Each hit starts with an address. Copy it intact into `envai recall --show <address>` to check the source. An ellipsis marks omitted text. Verify truncated excerpts before acting.",
+        conflicts_with_all = [
+            "show", "session", "commit", "stats", "set", "tune", "untune", "get_model", "event"
+        ]
+    )]
+    pub compact: bool,
+}
+
+#[derive(Args)]
+pub struct RecallArgs {
+    /// Words to search for: a command, a path, a number, a decision
+    pub query: Vec<String>,
+    #[command(flatten)]
+    pub output: OutputArgs,
     /// Search every project folder of this account, not only this folder
     #[arg(long)]
     pub everywhere: bool,
@@ -89,6 +104,7 @@ pub struct RecallArgs {
 // another supplied argument conflicts with it.
 const NON_SETTINGS_ARGS: &[&str] = &[
     "query",
+    "compact",
     "show",
     "session",
     "commit",

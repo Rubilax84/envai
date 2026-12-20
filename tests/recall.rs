@@ -701,6 +701,194 @@ fn budget_line_empty_query_and_no_hit() {
 }
 
 #[test]
+fn a_compact_hit_is_cut_between_words_and_a_plain_one_where_the_width_ends() {
+    let world = World::new();
+    let app_dir = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    let text = format!(
+        "{}cut_marker{}",
+        "before ".repeat(30),
+        " afterwards".repeat(30)
+    );
+    write_transcript(
+        &world,
+        ".claude",
+        &app_dir,
+        "1a2b3c4dffff.jsonl",
+        5,
+        &[user_line("2026-12-03T11:00:00Z", &text)],
+    );
+    let whole_words = |args: &[&str]| {
+        let out = run_envai(&world, &app_dir, args, &[]);
+        assert!(out.status.success(), "{out:?}");
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        let hit = stdout.lines().find(|l| l.contains("cut_marker")).unwrap();
+        let cut = &hit[hit.find('…').unwrap()..];
+        cut.trim_matches('…')
+            .split_whitespace()
+            .all(|word| ["before", "cut_marker", "afterwards"].contains(&word))
+    };
+    assert!(whole_words(&["recall", "--compact", "cut_marker"]));
+    assert!(!whole_words(&["recall", "cut_marker"]));
+}
+
+#[test]
+fn compact_flag_formats_hits_preserves_scope_masking_and_help() {
+    let world = World::new();
+    let app_dir = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+
+    let repeated_prompt = "repeated compact_prompt_marker check pipe | and\nline break";
+    let secret = "sk-ant-api03-1234567890abcdefghijklmnop1234567890abcdefgh";
+
+    write_transcript(
+        &world,
+        ".claude",
+        &app_dir,
+        "1a2b3c4dffff.jsonl",
+        5,
+        &[
+            user_line("2026-12-03T11:00:00Z", repeated_prompt),
+            assistant_line(
+                "2026-12-03T11:01:00Z",
+                &format!("compact_prompt_marker saw {secret}"),
+            ),
+            assistant_line("2026-12-03T11:02:00Z", "compact_prompt_marker third"),
+            assistant_line("2026-12-03T11:03:00Z", "compact_prompt_marker fourth"),
+        ],
+    );
+    write_transcript(
+        &world,
+        ".claude",
+        &app_dir,
+        "2b3c4d5effff.jsonl",
+        6,
+        &[
+            user_line("2026-12-03T11:04:00Z", repeated_prompt),
+            assistant_line("2026-12-03T11:05:00Z", "compact_prompt_marker other"),
+        ],
+    );
+    write_transcript(
+        &world,
+        ".claude",
+        &app_dir,
+        "1a2b3c4dffff/subagents/agent-a0b1c2d39999.jsonl",
+        7,
+        &[subagent_user_line(
+            "2026-12-03T11:06:00Z",
+            "compact_subagent_marker failed",
+        )],
+    );
+
+    let out = run_envai(
+        &world,
+        &app_dir,
+        &[
+            "recall",
+            "--compact",
+            "--per-session",
+            "5",
+            "compact_prompt_marker",
+        ],
+        &[],
+    );
+    assert!(out.status.success(), "{:?}", out);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert!(
+        lines[0].starts_with("searched:"),
+        "expected scope line: {stdout}"
+    );
+    assert!(!stdout.contains("  asked:"), "{stdout}");
+    assert!(!stdout.contains("more in this session"), "{stdout}");
+    assert!(!stdout.contains("prints an entry whole"), "{stdout}");
+    assert!(!stdout.contains(secret), "secret leaked: {stdout}");
+    assert!(
+        stdout.contains("[masked]"),
+        "expected masked token: {stdout}"
+    );
+    assert!(
+        lines.iter().any(|l| l.starts_with(
+            "1a2b3c4d#1 user | repeated compact_prompt_marker check pipe | and line break"
+        )),
+        "{stdout}"
+    );
+    assert!(
+        lines.iter().any(|l| l.starts_with(
+            "2b3c4d5e#1 user | repeated compact_prompt_marker check pipe | and line break"
+        )),
+        "{stdout}"
+    );
+    for line in &lines[1..] {
+        let (meta, _text) = line.split_once(" | ").expect("compact separator");
+        assert!(meta.contains('#'), "missing entry number in {meta}");
+    }
+
+    // Default per-session cap still applies, and "+N more in this session" is omitted.
+    let capped = run_envai(
+        &world,
+        &app_dir,
+        &["recall", "--compact", "compact_prompt_marker"],
+        &[],
+    );
+    assert!(capped.status.success());
+    let capped_stdout = String::from_utf8_lossy(&capped.stdout);
+    assert!(
+        !capped_stdout.contains("more in this session"),
+        "{capped_stdout}"
+    );
+    assert_eq!(capped_stdout.lines().count(), 6, "{capped_stdout}");
+
+    // Subagent address is copyable intact into --show.
+    let out = run_envai(
+        &world,
+        &app_dir,
+        &["recall", "--compact", "compact_subagent_marker"],
+        &[],
+    );
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let hit = stdout.lines().nth(1).unwrap();
+    let addr = hit.split_whitespace().next().unwrap();
+    assert_eq!(addr, "1a2b3c4d:a0b1c2d3#1", "{stdout}");
+    let shown = run_envai(&world, &app_dir, &["recall", "--show", addr], &[]);
+    assert!(shown.status.success());
+    assert!(String::from_utf8_lossy(&shown.stdout).contains("compact_subagent_marker failed"));
+
+    // Help carries the agreed guidance.
+    let help = run_envai(&world, &app_dir, &["recall", "--help"], &[]);
+    assert!(help.status.success());
+    let help_text = String::from_utf8_lossy(&help.stdout)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for phrase in [
+        "Use `envai recall --compact \"<query>\"` to find earlier messages.",
+        "Each hit starts with an address.",
+        "Copy it intact into `envai recall --show <address>` to check the source.",
+        "An ellipsis marks omitted text.",
+        "Verify truncated excerpts before acting.",
+    ] {
+        assert!(
+            help_text.contains(phrase),
+            "missing {phrase:?} in {help_text}"
+        );
+    }
+
+    // Conflicts with non-search modes.
+    for args in [
+        vec!["recall", "--compact", "--show", "1a2b3c4d#1"],
+        vec!["recall", "--compact", "--session", "1a2b3c4d"],
+        vec!["recall", "--compact", "--commit", "abcdef1"],
+        vec!["recall", "--compact", "--stats"],
+        vec!["recall", "--compact", "--set", "on"],
+    ] {
+        let out = run_envai(&world, &app_dir, &args, &[]);
+        assert!(!out.status.success(), "expected conflict for {args:?}");
+    }
+}
+
+#[test]
 fn get_model_flag_handles_installed_or_non_macos() {
     let world = World::new();
     let app_dir = world.root();

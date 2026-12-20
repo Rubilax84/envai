@@ -65,7 +65,7 @@ pub use format::Format;
 pub use scope::{Address, CallerWhy, TranscriptRef, caller_of, caller_profile_of, scoped_profiles};
 pub use search::{
     DEFAULT_BUDGET, DEFAULT_LIMIT, Hit, Narrow, PER_SESSION, Passage, RECENT_ALWAYS, Reranker,
-    SearchOptions, SearchOutcome, Texts, search, search_narrowed,
+    SearchOptions, SearchOutcome, Texts, search, search_compact, search_narrowed,
 };
 pub use show::{Shown, ShownEntry, show};
 pub use since::Since;

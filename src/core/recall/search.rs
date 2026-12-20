@@ -119,6 +119,12 @@ pub fn search(
     )
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SnippetStyle {
+    Default,
+    Compact,
+}
+
 /// `search`, narrowed (see `Narrow`).
 pub fn search_narrowed(
     transcripts: &[TranscriptRef],
@@ -128,14 +134,56 @@ pub fn search_narrowed(
     narrow: &Narrow,
     reranker: Option<&dyn Reranker>,
 ) -> Result<SearchOutcome> {
+    search_styled(
+        transcripts,
+        cache,
+        query,
+        opts,
+        narrow,
+        reranker,
+        SnippetStyle::Default,
+    )
+}
+
+/// `search_narrowed`, with compact word-boundary snippets for `--compact`.
+pub fn search_compact(
+    transcripts: &[TranscriptRef],
+    cache: &Cache,
+    query: &str,
+    opts: SearchOptions,
+    narrow: &Narrow,
+    reranker: Option<&dyn Reranker>,
+) -> Result<SearchOutcome> {
+    search_styled(
+        transcripts,
+        cache,
+        query,
+        opts,
+        narrow,
+        reranker,
+        SnippetStyle::Compact,
+    )
+}
+
+fn search_styled(
+    transcripts: &[TranscriptRef],
+    cache: &Cache,
+    query: &str,
+    opts: SearchOptions,
+    narrow: &Narrow,
+    reranker: Option<&dyn Reranker>,
+    style: SnippetStyle,
+) -> Result<SearchOutcome> {
     let admitted: Vec<TranscriptRef> = transcripts
         .iter()
         .filter(|transcript| narrow.admits(transcript))
         .cloned()
         .collect();
-    run_search(&admitted, cache, query, opts, narrow, reranker).map(|(outcome, _)| outcome)
+    run_search_styled(&admitted, cache, query, opts, narrow, reranker, style)
+        .map(|(outcome, _)| outcome)
 }
 
+#[cfg(test)]
 fn run_search(
     transcripts: &[TranscriptRef],
     cache: &Cache,
@@ -143,6 +191,26 @@ fn run_search(
     opts: SearchOptions,
     narrow: &Narrow,
     reranker: Option<&dyn Reranker>,
+) -> Result<(SearchOutcome, Vec<Option<Loaded>>)> {
+    run_search_styled(
+        transcripts,
+        cache,
+        query,
+        opts,
+        narrow,
+        reranker,
+        SnippetStyle::Default,
+    )
+}
+
+fn run_search_styled(
+    transcripts: &[TranscriptRef],
+    cache: &Cache,
+    query: &str,
+    opts: SearchOptions,
+    narrow: &Narrow,
+    reranker: Option<&dyn Reranker>,
+    style: SnippetStyle,
 ) -> Result<(SearchOutcome, Vec<Option<Loaded>>)> {
     let query = query.trim();
     if query.is_empty() {
@@ -182,7 +250,7 @@ fn run_search(
         Some(_) => per_session::grouped(&chosen, &matched, session),
         None => chosen.into_iter().map(|pick| (pick, 0)).collect(),
     };
-    let hits = hits_of(&chosen, &slots, transcripts, &q_terms);
+    let hits = hits_of(&chosen, &slots, transcripts, &q_terms, style);
     Ok((SearchOutcome { hits, unread }, slots))
 }
 
@@ -212,11 +280,18 @@ fn hits_of(
     slots: &[Option<Loaded>],
     transcripts: &[TranscriptRef],
     q_terms: &[bm25::Term],
+    style: SnippetStyle,
 ) -> Vec<Hit> {
     chosen
         .iter()
         .filter_map(|&((slot_idx, entry_idx), more)| {
-            let hit = build_hit(&slots[slot_idx], &transcripts[slot_idx], entry_idx, q_terms)?;
+            let hit = build_hit_styled(
+                &slots[slot_idx],
+                &transcripts[slot_idx],
+                entry_idx,
+                q_terms,
+                style,
+            )?;
             Some(Hit { more, ..hit })
         })
         .collect()
@@ -326,15 +401,32 @@ pub(super) fn build_hit(
     entry_idx: usize,
     q_terms: &[bm25::Term],
 ) -> Option<Hit> {
+    build_hit_styled(slot, item, entry_idx, q_terms, SnippetStyle::Default)
+}
+
+fn build_hit_styled(
+    slot: &Option<Loaded>,
+    item: &TranscriptRef,
+    entry_idx: usize,
+    q_terms: &[bm25::Term],
+    style: SnippetStyle,
+) -> Option<Hit> {
     let entries = slot.as_ref()?.entries.as_ref()?;
     let entry = entries.get(entry_idx)?;
-    let asked = match entry.kind {
-        EntryKind::User => None,
-        EntryKind::Assistant | EntryKind::Tool(_) => entries[..entry_idx]
-            .iter()
-            .rev()
-            .find(|prev| prev.kind == EntryKind::User)
-            .map(|prev| render::asked(&prev.text)),
+    let asked = match style {
+        SnippetStyle::Compact => None,
+        SnippetStyle::Default => match entry.kind {
+            EntryKind::User => None,
+            EntryKind::Assistant | EntryKind::Tool(_) => entries[..entry_idx]
+                .iter()
+                .rev()
+                .find(|prev| prev.kind == EntryKind::User)
+                .map(|prev| render::asked(&prev.text)),
+        },
+    };
+    let snippet = match style {
+        SnippetStyle::Compact => render::compact_snippet(&entry.text, q_terms),
+        SnippetStyle::Default => render::snippet(&entry.text, q_terms),
     };
     Some(Hit {
         address: item.address.clone(),
@@ -342,7 +434,7 @@ pub(super) fn build_hit(
         number: entry.number,
         time: entry.time.clone(),
         kind: entry.kind.clone(),
-        snippet: render::snippet(&entry.text, q_terms),
+        snippet,
         asked,
         more: 0,
     })
