@@ -2,12 +2,13 @@
 //! read while it runs, so a long answer never fills the pipe and stalls it,
 //! and kept only up to a size; one that runs past its time is killed. A
 //! program that leaves a child of its own holding the pipe open is not
-//! waited on past the time either.
+//! waited on past the time either; what was printed until then is kept.
 
 use std::io::{self, ErrorKind, Read};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -86,8 +87,8 @@ fn run(
     // What it left running would hold the pipes past the time.
     kill(&mut child);
     let left = || deadline.saturating_duration_since(Instant::now());
-    let stdout = stdout.recv_timeout(left()).unwrap_or_default();
-    let stderr = stderr.recv_timeout(left()).unwrap_or_default();
+    let stdout = stdout.within(left());
+    let stderr = stderr.within(left());
     Ok(Output {
         status,
         stdout,
@@ -105,21 +106,48 @@ fn ended(child: &mut Child, deadline: Instant) -> Option<std::process::ExitStatu
     }
 }
 
-/// The first `most` bytes of a stream, read on a thread of its own; the
-/// rest is read and dropped, so the program is never left waiting to write.
-fn reading(stream: Option<impl Read + Send + 'static>, most: usize) -> Receiver<Vec<u8>> {
-    let (tell, read) = mpsc::channel();
-    let Some(mut stream) = stream else {
-        let _ = tell.send(Vec::new());
-        return read;
-    };
-    thread::spawn(move || {
-        let mut kept = Vec::new();
-        let _ = stream.by_ref().take(most as u64).read_to_end(&mut kept);
-        let _ = io::copy(&mut stream, &mut io::sink());
-        let _ = tell.send(kept);
-    });
-    read
+/// A stream being read on a thread of its own.
+struct Reading {
+    kept: Arc<Mutex<Vec<u8>>>,
+    ended: Receiver<()>,
+}
+
+impl Reading {
+    /// What was read by the stream's end, or by the end of `left`: another
+    /// program may hold the pipe open long after the answer came.
+    fn within(self, left: Duration) -> Vec<u8> {
+        let _ = self.ended.recv_timeout(left);
+        std::mem::take(&mut *self.kept.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+}
+
+/// Reads a stream and keeps its first `most` bytes; the rest is read and
+/// dropped, so the program is never left waiting to write.
+fn reading(stream: Option<impl Read + Send + 'static>, most: usize) -> Reading {
+    let (tell, ended) = mpsc::channel();
+    let kept = Arc::new(Mutex::new(Vec::new()));
+    let keep = Arc::clone(&kept);
+    if let Some(mut stream) = stream {
+        thread::spawn(move || {
+            let mut piece = [0; 8192];
+            let mut room = most;
+            loop {
+                let read = match stream.read(&mut piece) {
+                    Ok(0) => break,
+                    Ok(read) => read,
+                    Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+                    Err(_) => break,
+                };
+                let taken = read.min(room);
+                room -= taken;
+                keep.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .extend_from_slice(&piece[..taken]);
+            }
+            let _ = tell.send(());
+        });
+    }
+    Reading { kept, ended }
 }
 
 #[cfg(test)]
@@ -183,13 +211,25 @@ mod tests {
     fn a_child_left_holding_the_pipe_is_not_waited_for() {
         let started = Instant::now();
         let said = output(
-            &mut sh("printf ok; sleep 5 &"),
-            Duration::from_millis(300),
+            &mut sh("printf ok; printf no >&2; sleep 5 &"),
+            Duration::from_millis(500),
             16,
         )
         .unwrap();
         assert!(said.status.success());
+        assert_eq!((said.stdout, said.stderr), (b"ok".into(), b"no".into()));
         assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn what_comes_after_it_ended_is_waited_for_within_the_time() {
+        let said = output(
+            &mut sh("(sleep 0.3; printf late) &"),
+            Duration::from_secs(10),
+            16,
+        )
+        .unwrap();
+        assert_eq!(said.stdout, b"late");
     }
 
     /// Whether process `pid` is gone, waited for up to two seconds.
