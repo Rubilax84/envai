@@ -5,6 +5,7 @@
 
 use super::bm25::Term;
 use super::commit::Found;
+use super::format::Format;
 use super::scope::TranscriptRef;
 use super::search::SearchOutcome;
 use super::session::Session;
@@ -53,7 +54,23 @@ pub fn hits(outcome: &SearchOutcome) -> String {
     printable_text(&lines.join("\n"))
 }
 
-/// Compact search results: one line per hit (`<address>#<n> <role> | <snippet>`),
+fn compact_day(time: &str) -> &str {
+    let day = time
+        .split_once(char::is_whitespace)
+        .map_or(time, |(day, _)| day);
+    if day.len() == 10
+        && day.bytes().enumerate().all(|(i, b)| match i {
+            4 | 7 => b == b'-',
+            _ => b.is_ascii_digit(),
+        })
+    {
+        day
+    } else {
+        "?"
+    }
+}
+
+/// Compact search results: one line per hit (`<address>#<n> <agent> <YYYY-MM-DD> <role> | <snippet>`),
 /// no `asked:`, `+N more`, or hint lines, preserving empty and unread notices.
 pub fn hits_compact(outcome: &SearchOutcome) -> String {
     let mut lines = Vec::new();
@@ -64,9 +81,15 @@ pub fn hits_compact(outcome: &SearchOutcome) -> String {
     } else {
         for hit in &outcome.hits {
             lines.push(format!(
-                "{}#{} {} | {}",
+                "{}#{} {} {} {} | {}",
                 hit.address,
                 hit.number,
+                match hit.format {
+                    Format::Claude => "claude",
+                    Format::Codex => "codex",
+                    Format::Antigravity => "agy",
+                },
+                compact_day(&hit.time),
                 collapse_whitespace(hit.kind.label()),
                 hit.snippet,
             ));
@@ -227,6 +250,24 @@ mod tests {
     }
 
     #[test]
+    fn compact_day_checks_shape_and_boundary() {
+        assert_eq!(compact_day("2026-12-03"), "2026-12-03");
+        assert_eq!(compact_day("2026-12-03\tmore"), "2026-12-03");
+        for bad in [
+            "",
+            "2026-12-3",
+            "2026/12-03",
+            "2026-12/03",
+            "2026-1x-03",
+            " 2026-12-03",
+            "2026-12-03X",
+            "2026-12-é",
+        ] {
+            assert_eq!(compact_day(bad), "?", "{bad:?}");
+        }
+    }
+
+    #[test]
     fn hits_compact_normalizes_tool_role_whitespace() {
         use crate::core::recall::entry::EntryKind;
         use crate::core::recall::format::Format;
@@ -252,7 +293,10 @@ mod tests {
         let rendered = hits_compact(&outcome);
         let lines: Vec<&str> = rendered.lines().collect();
         assert_eq!(lines.len(), 1, "{rendered}");
-        assert_eq!(lines[0], "a83fc921#5 Bash fake#1 user | injected tool | ok");
+        assert_eq!(
+            lines[0],
+            "a83fc921#5 claude 2026-12-03 Bash fake#1 user | injected tool | ok"
+        );
     }
 
     #[test]
@@ -280,7 +324,7 @@ mod tests {
                         session: "a83fc921".to_owned(),
                         agent: None,
                     },
-                    format: Format::Claude,
+                    format: Format::Codex,
                     number: 12,
                     time: "2026-12-03 09:00".to_owned(),
                     kind: EntryKind::User,
@@ -293,9 +337,9 @@ mod tests {
                         session: "a83fc921".to_owned(),
                         agent: Some("abc12345".to_owned()),
                     },
-                    format: Format::Claude,
+                    format: Format::Antigravity,
                     number: 18,
-                    time: "2026-12-03 09:05".to_owned(),
+                    time: "2026-12-03fake injected".to_owned(),
                     kind: EntryKind::Tool("Bash".to_owned()),
                     snippet: "SQLite trial failed …".to_owned(),
                     asked: Some("also omitted".to_owned()),
@@ -309,11 +353,11 @@ mod tests {
         assert_eq!(lines.len(), 3, "{rendered}");
         assert_eq!(
             lines[0],
-            "a83fc921#12 user | pipe | inside text\u{FFFD}[31m"
+            "a83fc921#12 codex 2026-12-03 user | pipe | inside text\u{FFFD}[31m"
         );
         assert_eq!(
             lines[1],
-            "a83fc921:abc12345#18 Bash | SQLite trial failed …"
+            "a83fc921:abc12345#18 agy ? Bash | SQLite trial failed …"
         );
         assert_eq!(
             lines[2],

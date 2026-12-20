@@ -292,13 +292,22 @@ c1a0de03  #40  2026-12-08 09:30  assistant  deploy runs…
 with `--show`, `--session` or `--commit`.
 
 `envai recall --compact <query>` prints one hit per line as
-`<address>#<n> <role> | <snippet>`, omitting `asked:` lines, `+N more in this
-session`, and the trailing hint while keeping the `searched:` scope line and
-any unread-sessions warning. Snippets aim for 160 characters, cut at word
-boundaries, flatten line breaks to spaces, and mark omitted sides with `…`.
+`<address>#<n> <agent> <YYYY-MM-DD> <role> | <snippet>`. It omits `asked:`
+lines, `+N more in this session`, and the trailing hint while keeping the
+`searched:` scope line and any unread-sessions warning. Snippets aim for 160
+characters, cut at word boundaries, flatten line breaks to spaces, and mark
+omitted sides with `…`.
 Copy the address intact into `envai recall --show <address>` to inspect the
-full entry, and verify truncated excerpts before acting. Default output and
-`--show` are unchanged. `--compact` conflicts with `--show`, `--session`,
+full entry, and verify truncated excerpts before acting.
+
+Only the first three whitespace-separated fields are safe to parse.
+The agent is `claude`, `codex` or `agy`. The date is
+the entry’s UTC day, or `?` if unavailable or malformed. Tool labels and
+snippets can both contain ` | `.
+
+`envai recall --compact --session <ID> <query>` requires search words and
+returns that session’s hits in rank order, with only `--limit` applied.
+Default output and `--show` are unchanged. `--compact` conflicts with `--show`,
 `--commit`, `--stats`, `--set`, `--tune`, `--untune`, `--get-model` and
 `--event`.
 

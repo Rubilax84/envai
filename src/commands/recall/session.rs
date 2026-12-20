@@ -19,10 +19,22 @@ pub(super) fn run(
     query: &str,
     limit: usize,
     everywhere: bool,
+    compact: bool,
 ) -> Result<()> {
+    let has_words = !query.trim().is_empty();
+    if compact && !has_words {
+        bail!("--compact --session requires search words");
+    }
     let session = named(app, homes, id, everywhere)?;
-    if !query.trim().is_empty() {
-        return super::search(app, &session.transcripts, query, limit, &Narrow::default());
+    if has_words {
+        return super::search_mode(
+            app,
+            &session.transcripts,
+            query,
+            limit,
+            &Narrow::default(),
+            compact,
+        );
     }
     let (entries, total) = session::last_entries(&session, limit)?;
     println!("{}", recall::render::listed(&session, &entries, total));
