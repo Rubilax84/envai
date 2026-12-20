@@ -213,7 +213,7 @@ the version:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.37.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.37.1 sh
 ```
 
 With Homebrew, `brew upgrade envai` updates it. To build it yourself you need

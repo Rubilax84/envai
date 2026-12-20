@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.37.1
+
+### Fixes
+
+- The scan no longer takes "never reset `en.json` without telling the user" for
+  a request to hide something: a dot or a colon inside a name does not end the
+  phrase.
+- A hook is no longer refused as one that runs a file envai could not read for
+  a condition (`[ ... ]`, `[[ ... && ... ]]`), a sum (`(( ... ))`), a pattern of
+  a `case`, the text of a here document or a `NAME[0]=value`. What runs beside
+  or inside them is told of as before, and so is a condition where the
+  computer's `sh` does not know them, as on Debian.
+- Where a quoted text or a `$(...)` ends is found as a shell finds it.
+- The answer of a program envai asks (`gh`, `git`, `sqlite3`) is no longer lost
+  when another program holds its output open.
+
 ## 0.37.0
 
 ### Changes
