@@ -1,8 +1,8 @@
 class Codeglance < Formula
   desc "Shows an AI coding agent the shape of a repository, and a board agents share"
   homepage "https://github.com/Rubilax84/codeglance"
-  url "https://gitlab.com/dryaglin.andrei/codeglance/-/releases/v0.11.2/downloads/codeglance-macos"
-  sha256 "96c83dca09b89183817646f2a4ac754b9e24ecf539b2520abce511d90d4ce508"
+  url "https://gitlab.com/dryaglin.andrei/codeglance/-/releases/v0.12.0/downloads/codeglance-macos"
+  sha256 "a7d102d63542573864777bbd51d643b433e95ce0ddebc8fd32b402f30fed9db4"
   license "MIT"
 
   depends_on :macos
