@@ -192,7 +192,11 @@ and codeglance's board, claims and code tools are for, to note a full build or
 test suite on the board while it runs in a checkout other agents work in, and
 to check a failure against other agents' edits before taking it for one's
 own; the rest of the file
-stays as written, and `off` takes them out. Each agent also gets two skills
+stays as written, and `off` takes them out. With `ENVAI_CODEGLANCE_NAVIGATION=1`
+in the environment, `envai codeglance on <profile>` also adds the line
+`codeglance instructions` prints for that agent, on how to look code up
+(codeglance 0.12.0 or later; an older one adds nothing). It is an experiment,
+off by default: `on` run again without the variable takes the line out. Each agent also gets two skills
 in its skills folder, envai's own and codeglance's, as described under
 [A skill for the agent](agents.md#a-skill-for-the-agent). Marker lines count only as lines
 of their own outside a code fence; a file whose markers do not make one

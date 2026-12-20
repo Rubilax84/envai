@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.38.0
+
+### Changes
+
+- With `ENVAI_CODEGLANCE_NAVIGATION=1`, `envai codeglance on <profile>` adds a
+  line to the agent's instructions on how to look code up with codeglance, in
+  the words of the codeglance installed (0.12.0 or later). Without it nothing
+  changes, and `on` run again without it takes the line out.
+
 ## 0.37.1
 
 ### Fixes
