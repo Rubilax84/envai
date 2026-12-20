@@ -6,7 +6,7 @@ use anyhow::{Result, bail};
 
 use super::entry::{Entry, Kind, PERSON, PROGRAM, Stance, checked_text};
 use super::store::Room;
-use super::turns::{State, state};
+use super::turns::{State, dropped, state};
 use crate::core::recall::mask::mask_discussion;
 
 /// Adds the member `name`'s message: on its turn, or as the summary it owes
@@ -19,6 +19,9 @@ pub fn post(room: &Room, name: &str, text: &str, stance: Stance) -> Result<Entry
     };
     let held = room.hold()?;
     let entries = held.entries()?;
+    if dropped(&entries, name) {
+        bail!("{name} was dropped from this room and can no longer post")
+    }
     match state(&room.setup, &entries) {
         State::Turn { speaker, .. } if speaker == at => {
             held.add(&entries, name, Kind::Say, Some(stance), text)
@@ -36,9 +39,27 @@ pub fn post(room: &Room, name: &str, text: &str, stance: Stance) -> Result<Entry
     }
 }
 
-/// Where the room stands now.
-pub fn stands(room: &Room) -> Result<State> {
-    Ok(state(&room.setup, &room.entries()?))
+/// Drop only the turn we timed. A post can win the lock after the last
+/// poll, even leaving the same member to write the summary.
+pub fn drop_awaited(room: &Room, expected: &State, reason: &str) -> Result<bool> {
+    let held = room.hold()?;
+    let entries = held.entries()?;
+    let now = state(&room.setup, &entries);
+    let Some(at) = now.awaited() else {
+        return Ok(false);
+    };
+    if &now != expected {
+        return Ok(false);
+    }
+    let reason = mask_discussion(checked_text(reason)?);
+    held.add(
+        &entries,
+        &room.setup.members[at].name,
+        Kind::Dropped,
+        None,
+        &reason,
+    )?;
+    Ok(true)
 }
 
 /// Who speaks between the turns.
@@ -76,6 +97,7 @@ mod tests {
             agent: AgentKind::Claude,
         };
         let setup = Setup {
+            turn_limit: 5,
             topic: "t".into(),
             members: vec![member("a"), member("b")],
             rounds,
@@ -148,5 +170,37 @@ mod tests {
             assert!(!entry.text.contains(&secret), "{}", entry.text);
             assert!(entry.text.contains("[masked]"), "{}", entry.text);
         }
+    }
+
+    #[test]
+    fn drop_is_masked_and_final_for_that_member_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room(dir.path(), 3);
+        let turn = state(&room.setup, &[]);
+        let secret = format!("ghp_{}", "a1B2c3D4e5".repeat(4));
+        assert!(drop_awaited(&room, &turn, &secret).unwrap());
+        assert!(!drop_awaited(&room, &turn, "twice").unwrap());
+        let entries = room.entries().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].kind, Kind::Dropped);
+        assert_eq!(entries[0].from, "a");
+        assert_eq!(entries[0].text, "[masked]");
+        let error = post(&room, "a", "late", Agree).unwrap_err();
+        assert!(error.to_string().contains("was dropped"));
+        interject(&room, Voice::Person, "still here").unwrap();
+        assert_eq!(post(&room, "b", "done", Agree).unwrap().kind, Kind::Summary);
+    }
+
+    #[test]
+    fn last_second_post_can_make_the_speaker_the_scribe() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room(dir.path(), 3);
+        post(&room, "a", "first", Object).unwrap();
+        post(&room, "b", "yes", Agree).unwrap();
+        let turn = state(&room.setup, &room.entries().unwrap());
+        post(&room, "a", "yes", Agree).unwrap();
+        assert!(!drop_awaited(&room, &turn, "late").unwrap());
+        post(&room, "a", "summary", Agree).unwrap();
+        assert!(!drop_awaited(&room, &turn, "later").unwrap());
     }
 }

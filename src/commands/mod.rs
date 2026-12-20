@@ -41,6 +41,7 @@ mod room_server;
 mod room_signals;
 mod room_start;
 mod room_watch;
+mod rooms_watch;
 mod run;
 mod scan;
 mod servers;

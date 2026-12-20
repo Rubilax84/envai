@@ -47,10 +47,17 @@ impl Dashboard {
     }
 
     pub fn press(&mut self, key: KeyCode) -> Option<Action> {
+        let in_rooms = matches!(self.mode, Mode::Rooms(_));
         let next = match std::mem::take(&mut self.mode) {
             Mode::Browse => return self.browse(key),
             mode => step(&Facts::of(self), mode, key),
         };
+        if in_rooms {
+            self.seen.rooms.select(match &next.mode {
+                Mode::Rooms(view) => view.open_room(),
+                _ => None,
+            });
+        }
         self.apply(next)
     }
 
@@ -69,6 +76,7 @@ impl Dashboard {
         let rows = &mut self.rows;
         match key {
             KeyCode::Char('q') => return Some(Action::Quit),
+            KeyCode::Char('R') => self.mode = Mode::Rooms(super::RoomsView::new(&self.seen)),
             KeyCode::Char('L') => self.mode = Mode::Usage(0),
             KeyCode::Char(quarantine::KEY) => self.mode = Mode::Quarantine(Quarantine::default()),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
@@ -124,6 +132,7 @@ fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
             _ => Next::to(Mode::Usage(first)),
         },
         Mode::Offer(offer) => offer.press(key),
+        Mode::Rooms(view) => view.press(facts.seen, key),
         Mode::Quarantine(open) => open.press(facts, key),
     }
 }

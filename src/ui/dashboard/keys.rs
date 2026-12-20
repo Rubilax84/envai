@@ -72,6 +72,20 @@ impl Screen<'_> {
             Mode::Groups(_) => inner(&GROUPING),
             Mode::Talk(_) => inner(&TALKING),
             Mode::Board(_) => inner(&BOARD),
+            Mode::Rooms(view) if view.reading() => inner(&[
+                ("↑↓", "scroll"),
+                ("PgUp/PgDn", "page"),
+                ("Home/End", "jump"),
+                ("s", "summary"),
+                ("esc", "list"),
+            ]),
+            Mode::Rooms(_) => inner(&[
+                ("↑↓", "move"),
+                ("enter", "read"),
+                ("→", "expand"),
+                ("←", "collapse"),
+                ("esc", "close"),
+            ]),
             Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
             Mode::Quarantine(open) if open.asking.is_some() => inner(&ASKED),
             Mode::Quarantine(_) if self.seen.quarantine.items.is_empty() => {
@@ -106,7 +120,7 @@ impl Screen<'_> {
         let rest: Vec<Pair> = also
             .into_iter()
             .chain(envai)
-            .chain([QUARANTINED, ("L", "limits")])
+            .chain([QUARANTINED, ("L", "limits"), ("R", "rooms")])
             .collect();
         if !rest.is_empty() {
             let row = Row {

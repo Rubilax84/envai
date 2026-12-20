@@ -42,31 +42,56 @@ pub enum Ending {
     Consensus,
     /// The rounds ran out first.
     OutOfRounds,
+    TooFewLeft,
 }
 
 impl Ending {
     pub fn said(self) -> &'static str {
         match self {
             Ending::Consensus => "every member agreed",
+            Ending::TooFewLeft => "too few members were left",
             Ending::OutOfRounds => "the rounds ran out without full agreement",
         }
     }
+}
+
+pub fn dropped(entries: &[Entry], name: &str) -> bool {
+    entries
+        .iter()
+        .any(|e| e.kind == Kind::Dropped && e.from == name)
 }
 
 /// The room as `entries` leave it. A person's words take no turn, and a round
 /// they came in the middle of settles nothing: who spoke before them agreed
 /// without them. A room summed up already stays closed as it was.
 pub fn state(setup: &Setup, entries: &[Entry]) -> State {
-    let members = setup.members.len().max(1);
+    // Project the rotation onto those still in it. Removing a member's
+    // earlier turns also removes one slot per completed round.
+    let active: Vec<usize> = setup
+        .members
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| !dropped(entries, &m.name))
+        .map(|(i, _)| i)
+        .collect();
+    let members = active.len();
     let summary_due = !entries.iter().any(|e| e.kind == Kind::Summary);
     let closed = |ending| State::Closed {
         ending,
-        scribe: 0,
-        summary_due,
+        scribe: active.first().copied().unwrap_or_default(),
+        summary_due: summary_due && members > 0,
     };
-    let said: Vec<&Entry> = entries.iter().filter(|e| e.kind == Kind::Say).collect();
+    if members < 2 {
+        return closed(Ending::TooFewLeft);
+    }
+    let still_in = |e: &Entry| {
+        e.kind == Kind::Say
+            && (members == setup.members.len()
+                || active.iter().any(|&i| setup.members[i].name == e.from))
+    };
+    let said: Vec<&Entry> = entries.iter().filter(|e| still_in(e)).collect();
     let settled = settled(&said, members);
-    if settled && !interrupted(entries, members) {
+    if settled && !interrupted(entries, members, still_in) {
         return closed(Ending::Consensus);
     }
     if said.len() >= members * setup.rounds as usize {
@@ -77,7 +102,7 @@ pub fn state(setup: &Setup, entries: &[Entry]) -> State {
         return closed(Ending::Consensus);
     }
     State::Turn {
-        speaker: said.len() % members,
+        speaker: active[said.len() % members],
         round: (said.len() / members) as u32 + 1,
     }
 }
@@ -96,11 +121,11 @@ fn settled(said: &[&Entry], members: usize) -> bool {
 
 /// Whether the person spoke between the first and the last turn of the last
 /// round. A program's words do not count: it is not asked to be agreed with.
-fn interrupted(entries: &[Entry], members: usize) -> bool {
+fn interrupted(entries: &[Entry], members: usize, still_in: impl Fn(&Entry) -> bool) -> bool {
     let mut turns = 0;
     for entry in entries.iter().rev() {
         match entry.kind {
-            Kind::Say => turns += 1,
+            Kind::Say if still_in(entry) => turns += 1,
             Kind::Human if turns > 0 => return true,
             _ => {}
         }
@@ -123,6 +148,7 @@ mod tests {
             agent: AgentKind::Claude,
         };
         Setup {
+            turn_limit: 5,
             topic: "t".into(),
             members: vec![member("a"), member("b"), member("c")],
             rounds,
@@ -379,5 +405,82 @@ mod tests {
             summary_due: false,
         };
         assert_eq!(closed, want);
+    }
+
+    fn removed(name: &str) -> Entry {
+        Entry {
+            from: name.into(),
+            ..entry(Kind::Dropped)
+        }
+    }
+
+    #[test]
+    fn mid_round_drop_skips_the_seat_and_earlier_votes() {
+        let setup = setup(3);
+        let mut log = said(&[Open, Object, Open, Agree]);
+        log.push(removed("b"));
+        assert_eq!(
+            state(&setup, &log),
+            State::Turn {
+                speaker: 2,
+                round: 2
+            }
+        );
+        log.push(Entry {
+            from: "c".into(),
+            ..said(&[Agree]).remove(0)
+        });
+        assert_eq!(state(&setup, &log), consensus(true));
+        log.insert(5, entry(Kind::Human));
+        assert_eq!(
+            state(&setup, &log),
+            State::Turn {
+                speaker: 0,
+                round: 3
+            }
+        );
+    }
+
+    #[test]
+    fn first_remaining_member_writes_even_an_overdue_summary() {
+        let setup = setup(2);
+        let mut log = vec![removed("a")];
+        assert_eq!(
+            state(&setup, &log),
+            State::Turn {
+                speaker: 1,
+                round: 1
+            }
+        );
+        log.extend(said(&[Open, Agree, Agree]).into_iter().skip(1));
+        let due = State::Closed {
+            ending: Ending::Consensus,
+            scribe: 1,
+            summary_due: true,
+        };
+        assert_eq!(state(&setup, &log), due);
+        let mut agreed = said(&[Agree, Agree, Agree]);
+        assert_eq!(state(&setup, &agreed), consensus(true));
+        agreed.push(removed("a"));
+        assert_eq!(state(&setup, &agreed), due);
+        agreed.push(removed("b"));
+        assert_eq!(
+            state(&setup, &agreed),
+            State::Closed {
+                ending: Ending::TooFewLeft,
+                scribe: 2,
+                summary_due: true
+            }
+        );
+        agreed.push(removed("c"));
+        let over = state(&setup, &agreed);
+        assert_eq!(over.awaited(), None);
+        assert!(matches!(
+            over,
+            State::Closed {
+                ending: Ending::TooFewLeft,
+                ..
+            }
+        ));
     }
 }

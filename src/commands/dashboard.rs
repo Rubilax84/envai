@@ -15,6 +15,7 @@ use super::coordination_repo::Repo;
 use super::deadlines::Deadlines;
 use super::limits;
 use super::recent_talks;
+use super::rooms_watch;
 use super::{
     InitArgs, autorun, codeglance, codeglance_newer, config, doctor, group, ide, init, login,
     outside, profile, quarantine, remove, run as launch, show, update, upgrade,
@@ -65,6 +66,7 @@ pub fn run(app: &App) -> Result<()> {
         deadlines: &mut deadlines,
         limits: &mut limit_watch,
         recent: &mut recent_watch,
+        rooms: rooms_watch::Watch::start(super::room::rooms_of(&app.paths)),
     };
     let result = session(app, &mut terminal, &mut board, watch);
     ratatui::restore();
@@ -90,6 +92,7 @@ struct Watch<'a> {
     deadlines: &'a mut Deadlines,
     limits: &'a mut limits::Watch,
     recent: &'a mut recent_talks::Watch,
+    rooms: rooms_watch::Watch,
 }
 
 impl Watch<'_> {
@@ -140,6 +143,9 @@ impl Watch<'_> {
             seen.remember(home, talks);
             heard = true;
         }
+        if let Some(snapshot) = self.rooms.done() {
+            heard |= seen.rooms.receive(snapshot);
+        }
         heard
     }
 }
@@ -156,6 +162,8 @@ fn session(
     let mut changed = true;
     loop {
         watch.ask_due(app, &board.rows.profiles, &board.seen.usage);
+        let (open, mark) = board.seen.rooms.request();
+        watch.rooms.ask_due(open, mark, LOOK);
         changed |= watch.hand_in(&mut board.seen);
         let stale = looked.is_none_or(|at| at.elapsed() >= LOOK);
         if let Some(dir) = board.board_due(stale) {
@@ -565,6 +573,7 @@ mod tests {
             deadlines: &mut deadlines,
             limits: &mut limits,
             recent: &mut recent,
+            rooms: rooms_watch::Watch::start(crate::core::room::store::Rooms::at(PathBuf::new())),
         };
         let here = Here {
             dir: PathBuf::new(),

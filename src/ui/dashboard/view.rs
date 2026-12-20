@@ -85,6 +85,9 @@ impl Screen<'_> {
         if let Some(hint) = self.seen.quarantine.hint() {
             title.push(format!("  {hint}").fg(clay()));
         }
+        if let Some(badge) = super::rooms::badge(self.seen.rooms.rows.as_deref()) {
+            title.push(format!("  {badge}").fg(clay()));
+        }
         let title = Line::from(title);
         let halves = [Constraint::Length(title.width() as u16), Constraint::Min(0)];
         let [left, right] = Layout::horizontal(halves).areas(area);

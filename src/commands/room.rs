@@ -1,37 +1,48 @@
 //! `envai room`: open a room, start its agents, watch it, speak in it, and
 //! the MCP server the agents reach it through.
 
-use std::io::{self, BufReader};
+use std::io::{self, BufReader, IsTerminal};
 use std::path::PathBuf;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use anyhow::{Result, bail};
 use clap::Subcommand;
+use console::measure_text_width;
 
 use super::app::App;
 use super::ask;
 use super::room_start;
 use crate::core::agent::AgentKind;
 use crate::core::paths::Paths;
-use crate::core::room::entry::{Entry, Member, Setup};
+use crate::core::room::entry::{Entry, Member, Setup, checked_turn_limit, default_turn_limit};
 use crate::core::room::floor::{self, Voice};
 use crate::core::room::guest::Guest;
+use crate::core::room::list::{List, RoomSummary};
 use crate::core::room::mcp;
 use crate::core::room::store::{Room, Rooms};
+use crate::core::room::tail::Tail;
 use crate::core::room::turns::{State, state};
 use crate::core::room::view;
 use crate::core::text::printable_text;
+use crate::ui::ago;
+use crate::ui::dashboard::fit_words;
 
 /// How often a watched room is looked at.
 const LOOK_EVERY: Duration = Duration::from_millis(500);
 
+fn parse_limit(value: &str) -> Result<u32, &'static str> {
+    checked_turn_limit(value.parse().unwrap_or_default())
+}
+
 #[derive(Subcommand)]
 pub enum RoomVerb {
+    /// List rooms with their latest activity, open rooms first (R in the dashboard)
+    List,
     /// Open a room on a topic, for agents that speak in turns
     ///
     /// Without --member the room has Claude, Codex and Antigravity, in that
-    /// order. The first member writes the summary.
+    /// order. The first remaining member writes the summary.
     Open {
         name: String,
         /// What the members discuss
@@ -43,16 +54,20 @@ pub enum RoomVerb {
         /// How many rounds at most, if they do not all agree sooner
         #[arg(long, default_value_t = 6)]
         rounds: u32,
+        /// Minutes per turn (1 to 20). A member over the limit is dropped and the room goes on
+        #[arg(long, value_name = "MINUTES", default_value_t = default_turn_limit(),
+              value_parser = parse_limit, allow_negative_numbers = true)]
+        turn_limit: u32,
     },
-    /// Start every member's agent in this folder, read-only, and show the
+    /// Start each remaining member's agent in this folder, read-only, and show the
     /// room until it closes
     Start {
         name: String,
-        /// How many minutes a member may take for a turn before the room is
-        /// stopped; what was said is kept
-        #[arg(long, value_name = "MINUTES", default_value_t = 10,
-              value_parser = clap::value_parser!(u32).range(1..=1440))]
-        turn_limit: u32,
+        /// Override the room's own limit for this run (1 to 20 minutes).
+        /// Omit to use the room's limit. A member over it is dropped and the room goes on
+        #[arg(long, value_name = "MINUTES", value_parser = parse_limit,
+              allow_negative_numbers = true)]
+        turn_limit: Option<u32>,
     },
     /// Show what was said in a room
     Show {
@@ -83,15 +98,35 @@ pub fn rooms_of(paths: &Paths) -> Rooms {
 pub fn run(app: &App, verb: RoomVerb) -> Result<()> {
     let rooms = rooms_of(&app.paths);
     match verb {
+        RoomVerb::List => {
+            let mut rows = List::default().scan(&rooms, None, None).rows;
+            rows.sort_by_key(RoomSummary::order);
+            let now = SystemTime::now();
+            let width = if io::stdout().is_terminal() {
+                ratatui::crossterm::terminal::size().map_or(80, |(w, _)| usize::from(w))
+            } else {
+                80
+            };
+            for row in rows {
+                println!("{}", list_line(&row, now, width));
+            }
+            Ok(())
+        }
         RoomVerb::Open {
             name,
             topic,
             members,
             rounds,
-        } => open(&rooms, &name, topic, &members, rounds),
+            turn_limit,
+        } => open(&rooms, &name, topic, &members, rounds, turn_limit),
         RoomVerb::Start { name, turn_limit } => {
-            let limit = Duration::from_secs(u64::from(turn_limit) * 60);
-            room_start::run(app, &rooms, &rooms.room(&name)?, limit)
+            let mut room = rooms.room(&name)?;
+            // An override belongs to this run only. The timer, invitations
+            // and header all use the same effective limit.
+            if let Some(limit) = turn_limit {
+                room.setup.turn_limit = limit;
+            }
+            room_start::run(app, &rooms, &room)
         }
         RoomVerb::Show { name, follow } => show(&rooms.room(&name)?, follow),
         RoomVerb::Say { name, text } => {
@@ -101,6 +136,31 @@ pub fn run(app: &App, verb: RoomVerb) -> Result<()> {
         }
         RoomVerb::Serve { dir } => serve(dir.map_or(rooms, Rooms::at)),
     }
+}
+
+fn list_line(row: &RoomSummary, now: SystemTime, width: usize) -> String {
+    let details = match &row.details {
+        Ok(details) => details,
+        Err(error) => return fit_words(&format!("{}  unreadable · {error}", row.name), width),
+    };
+    let state = format!("{}  {}", row.name, details.status());
+    let last = ago::last_message(details.last_at, now);
+    let time = format!("{} min a turn  {last}", details.turn_limit);
+    let names = details.members_with_status().collect::<Vec<_>>().join(", ");
+    let topic = details.topic.trim();
+    let full = format!("{state}  {names}  {time}  {topic}");
+    if measure_text_width(&full) <= width && topic != "…" {
+        return full.trim_end().to_owned();
+    }
+
+    // Omit the entire roster before shortening the topic.
+    let fields = format!("{state}  {time}");
+    let left = width.saturating_sub(measure_text_width(&fields) + 2);
+    let topic = fit_words(topic, left);
+    if topic.is_empty() || topic == "…" {
+        return fit_words(&fields, width);
+    }
+    format!("{fields}  {topic}")
 }
 
 /// The person speaks at a terminal. An agent that runs envai has none, and
@@ -122,7 +182,14 @@ pub fn serve(rooms: Rooms) -> Result<()> {
     )
 }
 
-fn open(rooms: &Rooms, name: &str, topic: String, members: &[String], rounds: u32) -> Result<()> {
+fn open(
+    rooms: &Rooms,
+    name: &str,
+    topic: String,
+    members: &[String],
+    rounds: u32,
+    turn_limit: u32,
+) -> Result<()> {
     let members = match members.is_empty() {
         true => usual_members(),
         false => members.iter().map(|m| member(m)).collect::<Result<_>>()?,
@@ -131,6 +198,7 @@ fn open(rooms: &Rooms, name: &str, topic: String, members: &[String], rounds: u3
         topic,
         members,
         rounds,
+        turn_limit,
     };
     let room = rooms.open_new(name, setup)?;
     let names: Vec<String> = room
@@ -140,7 +208,7 @@ fn open(rooms: &Rooms, name: &str, topic: String, members: &[String], rounds: u3
         .map(|m| format!("{} ({})", m.name, m.agent.agent().command()))
         .collect();
     println!(
-        "Opened {name} with {}, {rounds} rounds at most.\nStart its agents here: envai room start {name}",
+        "Opened {name} with {}, {rounds} rounds at most, {turn_limit} min a turn.\nStart its agents here: envai room start {name}",
         names.join(", ")
     );
     Ok(())
@@ -170,7 +238,7 @@ fn member(said: &str) -> Result<Member> {
 fn show(room: &Room, follow: bool) -> Result<()> {
     let mut shown = Shown::default();
     loop {
-        let over = shown.more(room)?;
+        let over = shown.more(room)?.awaited().is_none();
         if over || !follow {
             return Ok(());
         }
@@ -181,24 +249,26 @@ fn show(room: &Room, follow: bool) -> Result<()> {
 /// What of a room the terminal has been shown.
 #[derive(Default)]
 pub struct Shown {
+    tail: Tail,
     seen: u64,
     status: String,
     topic: bool,
 }
 
 impl Shown {
-    /// Prints what is new and where the room stands when that changed. True
-    /// once the room is closed and summed up: there will be nothing more.
-    pub fn more(&mut self, room: &Room) -> Result<bool> {
+    /// Show and time the same snapshot, even if a post arrives while printing.
+    pub fn more(&mut self, room: &Room) -> Result<State> {
         if !self.topic {
             println!(
-                "Room {}: {}\n",
+                "Room {} · {} min a turn: {}\n",
                 room.name,
+                room.setup.turn_limit,
                 printable_text(&room.setup.topic)
             );
             self.topic = true;
         }
-        let entries = room.entries()?;
+        self.tail.refresh(room)?;
+        let entries = &self.tail.entries;
         let new: Vec<Entry> = entries
             .iter()
             .filter(|e| e.id > self.seen)
@@ -208,25 +278,46 @@ impl Shown {
             self.seen = last.id;
             println!("{}\n", printable_text(&view::entries(&room.setup, &new)));
         }
-        let now = state(&room.setup, &entries);
-        let status = view::status(&room.setup, &now);
+        let now = state(&room.setup, entries);
+        let status = view::status(&room.setup, &now, entries);
         if status != self.status {
             println!("— {status}");
             self.status = status;
         }
-        Ok(matches!(
-            now,
-            State::Closed {
-                summary_due: false,
-                ..
-            }
-        ))
+        Ok(now)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn room_list_prioritizes_the_topic_over_the_whole_roster() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().into());
+        let topic = "Choose a name for the command that searches our discussion history";
+        let setup = Setup {
+            topic: topic.into(),
+            members: usual_members(),
+            ..crate::core::room::list::setup()
+        };
+        rooms.open_new("t1", setup).unwrap();
+        let mut row = List::default().scan(&rooms, None, None).rows.pop().unwrap();
+        let now = SystemTime::UNIX_EPOCH;
+        let narrow = list_line(&row, now, 80);
+        assert!(narrow.ends_with("  Choose a name for…"), "{narrow}");
+        assert!(!narrow.contains("Codex") && measure_text_width(&narrow) <= 80);
+        let wide = list_line(&row, now, 200);
+        assert!(
+            wide.contains("Claude, Codex, Antigravity") && wide.ends_with(topic),
+            "{wide}"
+        );
+        row.details.as_mut().unwrap().topic = "Choose a name".into();
+        assert!(list_line(&row, now, 80).ends_with("Choose a name"));
+        row.details.as_mut().unwrap().topic = "unbreakable".repeat(10);
+        assert!(list_line(&row, now, 80).ends_with("no messages"));
+    }
 
     #[test]
     fn a_member_is_read_from_name_and_agent() {
@@ -250,5 +341,21 @@ mod tests {
         assert_eq!(names[0].1, AgentKind::Claude);
         assert_eq!(names[2].1, AgentKind::Antigravity);
         assert!(names.iter().all(|(name, _)| !name.contains(' ')));
+    }
+
+    #[test]
+    fn showing_and_timing_share_the_tail() {
+        use crate::core::room::{list::setup, tail::BYTES};
+        let dir = tempfile::tempdir().unwrap();
+        let room = Rooms::at(dir.path().into()).open_new("r", setup()).unwrap();
+        floor::interject(&room, Voice::Person, "first").unwrap();
+        let mut shown = Shown::default();
+        shown.more(&room).unwrap();
+        let first = room.mark();
+        floor::interject(&room, Voice::Person, "second").unwrap();
+        BYTES.set(0);
+        shown.more(&room).unwrap();
+        shown.more(&room).unwrap();
+        assert_eq!(BYTES.get() as u64, room.mark() - first);
     }
 }

@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use super::rooms_seen::RoomsSeen;
 use super::{Glance, Shelf};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance::week::Week;
@@ -17,6 +18,7 @@ use crate::core::talks::Talk;
 use crate::ui::ending::Ending;
 
 pub struct Seen {
+    pub rooms: RoomsSeen,
     /// The envai that is out and not here.
     pub newer: Option<Version>,
     /// Another envai than this one, put on disk while it ran.
@@ -50,6 +52,7 @@ impl Seen {
     /// Nothing is known until the loop looks.
     pub(super) fn new() -> Self {
         Self {
+            rooms: RoomsSeen::default(),
             newer: None,
             installed: None,
             ides: Vec::new(),

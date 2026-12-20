@@ -1,6 +1,6 @@
 //! `envai room start`: each member's agent started the way envai starts it in
 //! this folder (its profile, its checks), told to take part in the room, and
-//! watched (`room_watch`) until the room is summed up or an agent fails it.
+//! watched (`room_watch`) until the room ends or is called off.
 
 use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
@@ -20,11 +20,11 @@ use super::scan;
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::{PRIVATE_FILE, private_dir, tilde};
 use crate::core::room::entry::Member;
-use crate::core::room::floor;
 use crate::core::room::guest::MOST_WAIT;
 use crate::core::room::guests::{self, Server};
 use crate::core::room::reach::{Reach, Reads};
 use crate::core::room::store::{Room, Rooms};
+use crate::core::room::turns::{dropped, state};
 
 /// How long the agents are given to end by themselves once all is said.
 const WIND_DOWN: Duration = Duration::from_secs(30);
@@ -33,35 +33,47 @@ const LOGS: &str = "agents";
 /// the server of each ends its wait before it sees that its agent is gone.
 const SEATS_FREE: Duration = Duration::from_secs(MOST_WAIT.as_secs() + 10);
 
-/// `limit` is how long a member may take for one turn.
-pub fn run(app: &App, rooms: &Rooms, room: &Room, limit: Duration) -> Result<()> {
+pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
+    let limit = Duration::from_secs(u64::from(room.setup.turn_limit) * 60);
     let envai = std::env::current_exe().context("cannot tell where envai is")?;
-    if floor::stands(room)?.awaited().is_none() {
+    let entries = room.entries()?;
+    if state(&room.setup, &entries).awaited().is_none() {
         bail!(
             "the room {name} is closed: read it with envai room show {name}",
             name = room.name
         )
     }
+    let members: Vec<_> = room
+        .setup
+        .members
+        .iter()
+        .filter(|m| !dropped(&entries, &m.name))
+        .collect();
+    drop(entries);
     let server = Server::for_one_run(server_command(&envai, rooms.dir()));
-    for member in &room.setup.members {
+    for &member in &members {
         room_server::check(app, member.agent, &envai)?;
     }
     // Before the scan below, which stops an agent whose server is gone.
-    for member in &room.setup.members {
+    for &member in &members {
         room_server::connect(app, member.agent, &envai)?;
     }
     let reach = Reach::of(&app.cwd, app.home());
-    for member in &room.setup.members {
+    for &member in &members {
         println!("{}", disclosed(member, &reach));
     }
     // Every check is made before any agent starts.
     let mut commands = Vec::new();
-    for member in &room.setup.members {
+    for &member in &members {
         let guest = guests::of(member.agent);
-        let args = guest.args(&guests::prompt(&room.name, &member.name), &server, &reach);
+        let args = guest.args(
+            &guests::prompt(&room.name, &member.name, room.setup.turn_limit),
+            &server,
+            &reach,
+        );
         commands.push((member, agent_command(app, &envai, member.agent, &args)?));
     }
-    vacated(room, SEATS_FREE)?;
+    vacated(room, members, SEATS_FREE)?;
     let logs = room.dir.join(LOGS);
     private_dir(&logs)?;
     // Before the first agent, which nothing else would end.
@@ -88,10 +100,14 @@ pub fn run(app: &App, rooms: &Rooms, room: &Room, limit: Duration) -> Result<()>
 
 /// Waits until no member is in the room from an earlier run, for `most` in
 /// all: an agent started sooner is refused its own seat and leaves.
-fn vacated(room: &Room, most: Duration) -> Result<()> {
+fn vacated<'a>(
+    room: &Room,
+    members: impl IntoIterator<Item = &'a Member>,
+    most: Duration,
+) -> Result<()> {
     let until = Instant::now() + most;
     let mut told = false;
-    for member in &room.setup.members {
+    for member in members {
         // The seat is let go at once, for the agent to take.
         while let Err(taken) = room.take_seat(&member.name).map(drop) {
             if Instant::now() >= until {
@@ -181,6 +197,7 @@ mod tests {
             agent: AgentKind::Codex,
         };
         let setup = Setup {
+            turn_limit: 5,
             topic: "t".into(),
             members: vec![member("a"), member("b")],
             rounds: 1,
@@ -197,7 +214,7 @@ mod tests {
             thread::sleep(Duration::from_millis(300));
             drop(seat);
         });
-        vacated(&room, Duration::from_secs(20)).unwrap();
+        vacated(&room, &room.setup.members, Duration::from_secs(20)).unwrap();
         leaves.join().unwrap();
         // Left free for the agents.
         assert!(room.take_seat("a").is_ok() && room.take_seat("b").is_ok());
@@ -208,7 +225,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let room = room_of_two(dir.path());
         let _seat = room.take_seat("b").unwrap();
-        let refused = vacated(&room, Duration::ZERO).unwrap_err().to_string();
+        let refused = vacated(&room, &room.setup.members, Duration::ZERO)
+            .unwrap_err()
+            .to_string();
         assert!(refused.contains("b is in the room already"), "{refused}");
     }
 

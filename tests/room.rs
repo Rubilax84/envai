@@ -124,7 +124,10 @@ fn a_room_opens_with_the_three_agents_unless_told_otherwise() {
     );
     assert!(opened.contains("envai room start idea"), "{opened}");
     let shown = ok(&cli, &["room", "show", "idea"]);
-    assert!(shown.contains("Room idea: Name the app"), "{shown}");
+    assert!(
+        shown.contains("Room idea · 5 min a turn: Name the app"),
+        "{shown}"
+    );
     assert!(shown.contains("round 1 of 6, Claude's turn"), "{shown}");
 }
 
@@ -250,13 +253,17 @@ fn room_with_agy(script: &str) -> Cli {
     let cli = Cli::new();
     let agy = cli.world.write("usual/agy", script);
     std::fs::set_permissions(agy, std::fs::Permissions::from_mode(0o755)).unwrap();
+    open_with_agy(&cli, "r");
+    cli
+}
+
+fn open_with_agy(cli: &Cli, name: &str) {
     ok(
-        &cli,
+        cli,
         &[
-            "room", "open", "r", "--topic", "t", "--member", "K=codex", "--member", "A=agy",
+            "room", "open", name, "--topic", "t", "--member", "K=codex", "--member", "A=agy",
         ],
     );
-    cli
 }
 
 /// What Antigravity lists the room's server as.
@@ -266,8 +273,8 @@ fn listed_now(cli: &Cli) -> Value {
 }
 
 /// What `room start` printed, in a room where no agent speaks.
-fn start(cli: &Cli) -> String {
-    let said = fails(cli, &["room", "start", "r"]);
+fn start(cli: &Cli, name: &str) -> String {
+    let said = ok(cli, &["room", "start", name]);
     assert!(said.contains("ended without speaking"), "{said}");
     said
 }
@@ -275,7 +282,7 @@ fn start(cli: &Cli) -> String {
 #[test]
 fn start_gives_antigravity_the_rooms_server_once() {
     let cli = room_with_agy(ADDING_AGY);
-    let said = start(&cli);
+    let said = start(&cli, "r");
     assert!(
         said.contains("Antigravity now lists the room's server, envai-room"),
         "{said}"
@@ -290,7 +297,8 @@ fn start_gives_antigravity_the_rooms_server_once() {
             .unwrap()
     );
 
-    let again = start(&cli);
+    open_with_agy(&cli, "again");
+    let again = start(&cli, "again");
     assert!(!again.contains("now lists"), "{again}");
     let calls = cli.calls(&cli.world.home).join("\n");
     assert_eq!(calls.matches("mcp add").count(), 1, "{calls}");
@@ -306,10 +314,11 @@ fn start_replaces_an_envai_that_is_gone_or_another_copy() {
         "#!/bin/sh\necho copy >> \"$HOME/calls\"\n",
     );
     std::fs::set_permissions(&copy, std::fs::Permissions::from_mode(0o755)).unwrap();
-    for old in [gone, copy] {
+    open_with_agy(&cli, "copy");
+    for (old, name) in [(gone, "r"), (copy, "copy")] {
         let old = old.to_str().unwrap();
         listed(&cli, old);
-        let said = start(&cli);
+        let said = start(&cli, name);
         assert!(
             said.contains(&format!("listed the room's server as {old}; it is now ")),
             "{said}"
@@ -346,9 +355,21 @@ fn start_reports_an_agent_that_ends_without_speaking() {
             "room", "open", "r", "--topic", "t", "--member", "K=codex", "--member", "L=claude",
         ],
     );
-    let failed = fails(&cli, &["room", "start", "r"]);
-    assert!(failed.contains("K ended without speaking"), "{failed}");
+    let shown = start(&cli, "r");
+    assert!(
+        shown.contains("K dropped: ended without speaking"),
+        "{shown}"
+    );
     let calls = cli.calls(&cli.world.home).join("\n");
+    let history = ok(&cli, &["room", "show", "r"]);
+    assert!(
+        history.contains("K dropped: ended without speaking (exit status: 0)"),
+        "{history}"
+    );
+    assert!(
+        history.contains("too few members were left; nobody left to write the summary"),
+        "{history}"
+    );
     let log = cli.file(".config/envai/rooms/r/agents/K.log");
     assert!(
         calls.contains("sandbox_mode=\"read-only\""),
@@ -372,28 +393,103 @@ fn start_waits_for_a_member_still_in_the_room() {
         std::thread::sleep(std::time::Duration::from_secs(2));
         drop(seat);
     });
-    let said = start(&cli);
+    let said = start(&cli, "r");
     leaves.join().unwrap();
     assert!(
         said.contains("Waiting for the agents of an earlier run"),
         "{said}"
     );
-    assert!(!start(&cli).contains("Waiting for"));
+    open_with_agy(&cli, "again");
+    assert!(!start(&cli, "again").contains("Waiting for"));
 }
 
 #[test]
 fn start_tells_how_long_a_turn_may_take_and_takes_another_limit() {
     let cli = room_with_agy(ADDING_AGY);
-    assert!(start(&cli).contains("each has 10 minutes for a turn"));
-    let shorter = fails(&cli, &["room", "start", "r", "--turn-limit", "1"]);
+    assert!(start(&cli, "r").contains("each has 5 minutes for a turn"));
+    open_with_agy(&cli, "short");
+    let shorter = ok(&cli, &["room", "start", "short", "--turn-limit", "1"]);
     assert!(
         shorter.contains("each has 1 minute for a turn"),
         "{shorter}"
     );
-    for wrong in ["0", "1441", "soon"] {
-        let refused = fails(&cli, &["room", "start", "r", "--turn-limit", wrong]);
-        assert!(refused.contains("invalid value"), "{refused}");
+    assert!(
+        cli.calls(&cli.world.home)
+            .join("\n")
+            .contains("You have 1 minute per turn")
+    );
+    assert!(ok(&cli, &["room", "show", "short"]).contains("5 min a turn"));
+}
+
+#[test]
+fn room_turn_limits_apply_to_open_start_and_the_stored_setup() {
+    let cli = Cli::new();
+    for wrong in ["0", "21", "-1", "soon"] {
+        for args in [
+            vec!["room", "open", "bad", "--topic", "t", "--turn-limit", wrong],
+            vec!["room", "start", "bad", "--turn-limit", wrong],
+        ] {
+            let refused = fails(&cli, &args);
+            assert!(refused.contains("1 to 20 minutes"), "{refused}");
+        }
     }
+    for n in ["1", "20"] {
+        let opened = ok(
+            &cli,
+            &[
+                "room",
+                "open",
+                n,
+                "--topic",
+                "t",
+                "--member",
+                "A=claude",
+                "--member",
+                "B=codex",
+                "--turn-limit",
+                n,
+            ],
+        );
+        assert!(
+            opened.contains(&format!(", 6 rounds at most, {n} min a turn.")),
+            "{opened}"
+        );
+        let header = format!("{n} min a turn");
+        assert!(ok(&cli, &["room", "show", n]).contains(&header));
+        assert!(
+            ok(&cli, &["room", "list"])
+                .lines()
+                .any(|l| l.starts_with(n) && l.contains(&header))
+        );
+    }
+    let own = start(&cli, "20");
+    assert!(own.contains("each has 20 minutes for a turn"), "{own}");
+    assert!(
+        cli.calls(&cli.world.home)
+            .join("\n")
+            .contains("You have 20 minutes per turn")
+    );
+    let run = ok(&cli, &["room", "start", "1", "--turn-limit", "20"]);
+    assert!(
+        run.contains("each has 20 minutes for a turn") && run.contains("Room 1 · 20 min a turn"),
+        "{run}"
+    );
+    assert!(ok(&cli, &["room", "show", "1"]).contains("Room 1 · 1 min a turn"));
+    let file = cli.world.home.join(".config/envai/rooms/1/room.json");
+    let mut setup: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!(
+        setup.as_object_mut().unwrap().remove("turn_limit"),
+        Some(json!(1))
+    );
+    std::fs::write(&file, setup.to_string()).unwrap();
+    assert!(ok(&cli, &["room", "show", "1"]).contains("5 min a turn"));
+    for invalid in [0, 21, -1] {
+        setup["turn_limit"] = json!(invalid);
+        std::fs::write(&file, setup.to_string()).unwrap();
+        assert!(fails(&cli, &["room", "show", "1"]).contains("1 to 20 minutes"));
+    }
+    let help = ok(&cli, &["room", "start", "--help"]);
+    assert!(help.contains("use the room's limit"), "{help}");
 }
 
 #[test]
@@ -406,8 +502,11 @@ fn start_goes_through_envai_where_the_folder_has_a_profile() {
             "room", "open", "r", "--topic", "t", "--member", "K=codex", "--member", "L=claude",
         ],
     );
-    let failed = fails(&cli, &["room", "start", "r"]);
-    assert!(failed.contains("K ended without speaking"), "{failed}");
+    let shown = start(&cli, "r");
+    assert!(
+        shown.contains("K dropped: ended without speaking"),
+        "{shown}"
+    );
     let calls = cli.calls(&cli.world.home).join("\n");
     let profile = "codex|~/.codex-work|exec ";
     assert!(calls.contains(profile), "{calls}");
@@ -453,11 +552,34 @@ fn start_takes_antigravity_listing_this_envai() {
         ],
     );
     listed(&cli, env!("CARGO_BIN_EXE_envai"));
-    let failed = fails(&cli, &["room", "start", "r"]);
-    assert!(failed.contains("A ended without speaking"), "{failed}");
+    let shown = start(&cli, "r");
+    assert!(
+        shown.contains("A dropped: ended without speaking"),
+        "{shown}"
+    );
     let calls = cli.calls(&cli.world.home).join("\n");
     assert!(calls.contains("agy||-p "), "{calls}");
     assert!(calls.contains("mcp(envai-room/room_post)"), "{calls}");
+}
+
+#[test]
+fn restarting_skips_the_dropped_agent_even_for_server_checks() {
+    let cli = Cli::new();
+    ok(
+        &cli,
+        &[
+            "room", "open", "r", "--topic", "t", "--member", "A=agy", "--member", "K=codex",
+            "--member", "L=claude",
+        ],
+    );
+    let log = cli.world.home.join(".config/envai/rooms/r/log.jsonl");
+    let dropped = json!({ "id": 1, "at": 1, "from": "A", "kind": "dropped", "text": "timeout" });
+    std::fs::write(log, format!("{dropped}\n")).unwrap();
+    listed(&cli, "/bin/sh");
+    let shown = start(&cli, "r");
+    assert!(shown.contains("Started K, L in"), "{shown}");
+    assert!(shown.contains("A dropped: timeout"), "{shown}");
+    assert!(shown.contains("L writes the summary"), "{shown}");
 }
 
 #[test]
@@ -489,11 +611,13 @@ fn start_starts_nobody_in_a_closed_room() {
     );
 }
 
-/// A Codex that says its own process and one it started, and then is silent.
+/// Both stand-ins report readiness separately. Neither can finish on its
+/// own while a loaded test runner is getting ready to send a signal.
 const SILENT: &str = r#"#!/bin/sh
-sleep 120 &
-echo "$$ $!" > "$HOME/started"
-wait
+(while :; do sleep 10; done) &
+child=$!
+echo "$$ $child" > "$HOME/started-${0##*/}"
+wait "$child"
 "#;
 
 fn is_alive(pid: &str) -> bool {
@@ -511,7 +635,7 @@ fn once<T>(mut what: impl FnMut() -> Option<T>) -> Option<T> {
 }
 
 /// `room start`, run by `starter` (a shell's words before envai's path),
-/// with its agents started: it, and the processes of one agent.
+/// after both agents have reported their own and their child’s PID.
 fn room_running(cli: &Cli, starter: &str) -> (Child, Vec<String>) {
     for agent in ["codex", "claude"] {
         let program = cli.world.write(&format!("usual/{agent}"), SILENT);
@@ -538,13 +662,17 @@ fn room_running(cli: &Cli, starter: &str) -> (Child, Vec<String>) {
     shell.current_dir(envai.get_current_dir().unwrap());
     shell.stdout(Stdio::piped()).stderr(Stdio::piped());
     let child = shell.spawn().unwrap();
-    let started = cli.world.home.join("started");
-    let pids = once(|| {
-        let text = std::fs::read_to_string(&started).ok()?;
-        text.ends_with('\n').then_some(text)
-    });
-    let pids = pids.expect("no agent was started");
-    (child, pids.split_whitespace().map(String::from).collect())
+    let mut pids = Vec::new();
+    for agent in ["codex", "claude"] {
+        let started = cli.world.home.join(format!("started-{agent}"));
+        let text = once(|| {
+            let text = std::fs::read_to_string(&started).ok()?;
+            text.ends_with('\n').then_some(text)
+        })
+        .expect("agent did not report its child");
+        pids.extend(text.split_whitespace().map(String::from));
+    }
+    (child, pids)
 }
 
 fn signalled(child: &Child, signal: &str) {
@@ -557,10 +685,15 @@ fn signalled(child: &Child, signal: &str) {
 fn a_room_stopped_by_a_signal_leaves_no_agent_nor_what_it_started() {
     for signal in ["-TERM", "-HUP", "-INT", "-QUIT"] {
         let cli = Cli::new();
-        let (child, pids) = room_running(&cli, "");
-        assert_eq!(pids.len(), 2);
+        let (mut child, pids) = room_running(&cli, "");
+        assert_eq!(pids.len(), 4);
         assert!(pids.iter().all(|pid| is_alive(pid)), "{signal}");
         signalled(&child, signal);
+        if once(|| child.try_wait().unwrap()).is_none() {
+            signalled(&child, "-TERM");
+            let _ = child.wait();
+            panic!("room ignored {signal}");
+        }
         let ended = child.wait_with_output().unwrap();
         assert_eq!(ended.status.code(), Some(1), "{signal}");
         let said = String::from_utf8_lossy(&ended.stderr).into_owned();
@@ -613,4 +746,64 @@ fn a_room_started_to_outlive_its_terminal_does() {
     assert!(pids.iter().all(|pid| is_alive(pid)));
     signalled(&child, "-TERM");
     assert_eq!(child.wait().unwrap().code(), Some(1));
+}
+
+#[test]
+fn room_list_orders_activity_and_keeps_one_safe_line_per_room() {
+    let cli = Cli::new();
+    let codes = "\x1b]52;c;aGk=\x07\x1b[2J\u{009b}\u{202e}";
+    for name in ["a-closed", "b-due", "z", "y-quiet"] {
+        ok(
+            &cli,
+            &[
+                "room", "open", name, "--topic", "Title", "--member", "A=claude", "--member",
+                "B=codex",
+            ],
+        );
+        let log = cli
+            .world
+            .home
+            .join(format!(".config/envai/rooms/{name}/log.jsonl"));
+        // The writer strips bidi controls. Exercise the reader with all of them.
+        let setup = log.with_file_name("room.json");
+        let mut raw: Value = serde_json::from_slice(&std::fs::read(&setup).unwrap()).unwrap();
+        if name == "z" {
+            raw["topic"] = json!(format!(
+                "{codes} followedbyaverylongunbrokenwordthatwillnotfit\nsecond line"
+            ));
+        }
+        std::fs::write(setup, raw.to_string()).unwrap();
+        let line = |id: u64, kind: &str, from: &str| {
+            json!({"id":id,"from":from,"at":10,"kind":kind,"text":"text"}).to_string() + "\n"
+        };
+        let entries = match name {
+            "a-closed" => line(1, "dropped", "A") + &line(2, "summary", "B"),
+            "b-due" => line(1, "dropped", "A"),
+            "z" => line(1, "human", codes),
+            _ => continue,
+        };
+        std::fs::write(log, entries).unwrap();
+    }
+    let listing = ok(&cli, &["room", "list"]);
+    let rows = listing.lines().collect::<Vec<_>>();
+    assert_eq!(rows.len(), 4, "{listing}");
+    for (line, name) in rows.iter().zip(["z", "y-quiet", "b-due", "a-closed"]) {
+        assert!(
+            line.starts_with(name)
+                && console::measure_text_width(line) <= 80
+                && !line.ends_with("  …"),
+            "{line}"
+        );
+    }
+    assert!(
+        rows[0].contains("waiting on A · round 1  5 min a turn")
+            && rows[0].contains(" ago")
+            && rows[0].ends_with("�]52;c;aGk=��[2J��…"),
+        "{listing}"
+    );
+    assert!(rows[1].contains("no messages"));
+    assert!(rows[2].contains("summary owed by B  A (dropped), B"));
+    assert!(rows[3].contains("too few left  A (dropped), B"));
+    assert!(!listing.contains(['\x1b', '\x07', '\u{009b}', '\u{202e}']));
+    assert!(ok(&cli, &["room", "--help"]).contains("List rooms"));
 }

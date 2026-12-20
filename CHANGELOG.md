@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Press **R** in the dashboard to browse discussion rooms, follow new
+  messages and jump to a summary. The header counts open rooms and
+  outstanding summaries. `envai room list` shows one line per room.
+
+- Choose 1 to 20 minutes per turn with `envai room open --turn-limit`
+  (default 5). `envai room start` uses the room’s limit unless you override
+  it for that run. If a member runs out of time or exits without speaking,
+  envai drops that member and the room goes on. `envai room show` reports
+  who was dropped and why.
+
 ## 0.39.0
 
 ### Changes

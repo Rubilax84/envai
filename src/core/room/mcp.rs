@@ -163,6 +163,7 @@ mod tests {
             agent: AgentKind::Codex,
         };
         let setup = Setup {
+            turn_limit: 5,
             topic: "t".into(),
             members: vec![member("a"), member("b")],
             rounds: 2,

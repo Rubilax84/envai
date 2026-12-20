@@ -1,6 +1,5 @@
 //! The agents of a room while it goes on: what they say is shown, and they
-//! are stopped once it is over or called off, or once the one it waits for
-//! ended or went silent.
+//! a silent member leaves, and the others go on until the room ends.
 
 use std::io::{self, Write};
 use std::os::unix::process::CommandExt;
@@ -26,41 +25,31 @@ const STEP: Duration = Duration::from_millis(50);
 /// How long an agent told to end has to do so before it is killed.
 const TO_LEAVE: Duration = Duration::from_secs(2);
 
-/// Shows the room until it is summed up, or until it is called off or the
-/// agent it waits for has ended without speaking or has been silent for `limit`.
+/// A member gets the full limit each time the room waits for it.
 pub fn follow(room: &Room, party: &mut Party, limit: Duration) -> Result<()> {
     let mut shown = Shown::default();
     let mut turn = Turn::default();
     loop {
-        if shown.more(room)? {
-            return Ok(());
-        }
+        let state = shown.more(room)?;
         if party.called_off.came() {
             bail!("the room was stopped. {}", go_on(room))
         }
-        let state = floor::stands(room)?;
-        if let Some(at) = state.awaited() {
-            let name = &room.setup.members[at].name;
-            if let Some(gone) = party.ended(name) {
-                // It may have spoken just before it ended.
-                if shown.more(room)? {
-                    return Ok(());
-                }
-                bail!(
-                    "{name} ended without speaking ({gone}); its output is in {}",
-                    party.log_of(name).display()
-                )
-            }
-            if turn.lasts(&state, Instant::now()) >= limit {
-                bail!(
-                    "{name} did not speak within {}; its output is in {}\n{}",
-                    minutes(limit),
-                    party.log_of(name).display(),
-                    go_on(room)
-                )
-            }
+        let Some(at) = state.awaited() else {
+            return Ok(());
+        };
+        let name = &room.setup.members[at].name;
+        let reason = if let Some(gone) = party.ended(name) {
+            format!("ended without speaking ({gone})")
+        } else if turn.lasts(&state, Instant::now()) >= limit {
+            format!("did not speak within {}", minutes(limit))
+        } else {
+            thread::sleep(LOOK_EVERY);
+            continue;
+        };
+        if floor::drop_awaited(room, &state, &reason)? {
+            party.stop(name);
+            turn = Turn::default();
         }
-        thread::sleep(LOOK_EVERY);
     }
 }
 
@@ -165,9 +154,15 @@ impl Party {
         agent.ended().map(|status| status.to_string())
     }
 
-    fn log_of(&self, name: &str) -> PathBuf {
-        let found = self.started.iter().find(|it| it.name == name);
-        found.map(|it| it.log.clone()).unwrap_or_default()
+    fn stop(&mut self, name: &str) {
+        if let Some(agent) = self.started.iter_mut().find(|it| it.name == name) {
+            agent.kill();
+            let _ = writeln!(
+                io::stderr(),
+                "envai: {name} was dropped. Its output is in {}",
+                agent.log.display()
+            );
+        }
     }
 
     /// Lets the agents end by themselves for `grace`, or until the room is
@@ -357,66 +352,68 @@ mod tests {
         assert_eq!(party.names(), "");
     }
 
-    /// A room of two whose agents are both `program`.
-    fn followed(program: &[&str], limit: Duration) -> (String, Duration) {
-        followed_until(program, limit, CalledOff::default())
-    }
-
-    fn followed_until(
-        program: &[&str],
-        limit: Duration,
-        called_off: CalledOff,
-    ) -> (String, Duration) {
-        let dir = tempfile::tempdir().unwrap();
+    fn three(dir: &Path, program: &[&str]) -> (Room, Party) {
         let setup = Setup {
+            turn_limit: 5,
             topic: "t".into(),
-            members: vec![member("a"), member("b")],
+            members: vec![member("a"), member("b"), member("c")],
             rounds: 2,
         };
-        let room = Rooms::at(dir.path().join("rooms"))
-            .open_new("r", setup)
-            .unwrap();
-        let mut party = Party::new(called_off);
+        let room = Rooms::at(dir.join("rooms")).open_new("r", setup).unwrap();
+        let mut party = Party::new(CalledOff::default());
         for member in &room.setup.members {
-            let log = format!("/logs/{}.log", member.name).into();
-            let started = party.start(member, &mut command(program), log);
-            started.unwrap();
+            party
+                .start(member, &mut command(program), PathBuf::new())
+                .unwrap();
         }
-        let started = Instant::now();
-        let failed = follow(&room, &mut party, limit).unwrap_err();
-        (failed.to_string(), started.elapsed())
+        (room, party)
     }
 
     #[test]
-    fn a_member_that_stays_silent_is_not_waited_for_past_the_limit() {
-        let limit = Duration::from_millis(700);
-        let (said, took) = followed(&["sleep", "60"], limit);
-        assert!(said.starts_with("a did not speak within"), "{said}");
-        assert!(said.contains("/logs/a.log"), "{said}");
-        assert!(said.ends_with("envai room start r"), "{said}");
-        assert!(took >= limit && took < Duration::from_secs(20), "{took:?}");
+    fn silent_agents_each_get_a_turn_then_stop() {
+        use crate::core::room::entry::Kind;
+        let dir = tempfile::tempdir().unwrap();
+        let (room, mut party) = three(dir.path(), &["sleep", "60"]);
+        let limit = Duration::from_millis(200);
+        let started = Instant::now();
+        follow(&room, &mut party, limit).unwrap();
+        assert!(started.elapsed() >= limit * 3);
+        assert!(!party.any_runs());
+        let log = room.entries().unwrap();
+        assert_eq!(
+            log.iter().map(|e| e.from.as_str()).collect::<Vec<_>>(),
+            ["a", "b", "c"]
+        );
+        assert!(
+            log.iter()
+                .all(|e| e.kind == Kind::Dropped && e.text.starts_with("did not speak within"))
+        );
     }
 
     #[test]
     fn a_room_called_off_is_followed_no_further() {
-        let called_off = CalledOff::default();
-        let calls = called_off.clone();
-        let caller = thread::spawn(move || {
-            thread::sleep(Duration::from_millis(300));
-            calls.call();
-        });
-        let limit = Duration::from_secs(60);
-        let (said, took) = followed_until(&["sleep", "60"], limit, called_off);
-        caller.join().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let (room, mut party) = three(dir.path(), &["sleep", "60"]);
+        party.called_off.call();
+        let said = follow(&room, &mut party, Duration::ZERO)
+            .unwrap_err()
+            .to_string();
         assert!(said.starts_with("the room was stopped"), "{said}");
         assert!(said.ends_with("envai room start r"), "{said}");
-        assert!(took < Duration::from_secs(20), "{took:?}");
+        assert!(room.entries().unwrap().is_empty());
     }
 
     #[test]
-    fn a_member_that_ended_is_told_as_ended_whatever_the_limit() {
-        let (said, _) = followed(&["true"], Duration::from_secs(60));
-        assert!(said.starts_with("a ended without speaking"), "{said}");
+    fn ended_members_pass_the_turn_and_the_summary_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let (room, mut party) = three(dir.path(), &["true"]);
+        follow(&room, &mut party, Duration::from_secs(3)).unwrap();
+        let log = room.entries().unwrap();
+        assert_eq!(log.len(), 3);
+        assert!(
+            log.iter()
+                .all(|e| e.text == "ended without speaking (exit status: 0)")
+        );
     }
 
     #[test]

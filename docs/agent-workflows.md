@@ -20,6 +20,13 @@ A private Claude login belongs to its own folder. For a new Codex login,
 use `envai add team --agent codex` first. Antigravity has one local login.
 Without an interactive terminal, the default remains a private Claude setup.
 
+## Read a discussion
+
+Press **R** on the dashboard to [browse rooms](room.md#rooms-in-the-dashboard).
+Select a room with ↑ or ↓ and press Enter. Press **s** for the summary,
+End to follow new messages or Esc to return to the list. For a snapshot
+of all rooms, run `envai room list`.
+
 ## Compare usage
 
 Press **L** on the dashboard, scroll with the arrow keys or j/k, and press

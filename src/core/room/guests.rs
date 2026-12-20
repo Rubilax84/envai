@@ -56,13 +56,15 @@ pub fn of(kind: AgentKind) -> &'static dyn RoomGuest {
 }
 
 /// What every agent is asked.
-pub fn prompt(room: &str, name: &str) -> String {
+pub fn prompt(room: &str, name: &str, minutes: u32) -> String {
+    let unit = if minutes == 1 { "minute" } else { "minutes" };
     format!(
         "You are {name}, a member of the discussion room \"{room}\". Use the {SERVER} tools: \
          call room_join with room \"{room}\" and name \"{name}\", then do exactly what each \
          answer says next (room_wait for your turn, room_post on it) until an answer says you \
          are done. Do not stop before that. Write nothing outside the tool calls. Do not change \
-         any file."
+         any file. You have {minutes} {unit} per turn; answer from what you already know or \
+         read quickly; do not run builds or long jobs."
     )
 }
 
@@ -355,7 +357,9 @@ mod tests {
 
     #[test]
     fn the_prompt_names_the_room_and_member() {
-        let said = prompt("plan", "Кодекс");
+        let said = prompt("plan", "Кодекс", 12);
+        assert!(said.contains("You have 12 minutes per turn; answer from what you already know or read quickly; do not run builds or long jobs"));
+        assert!(prompt("plan", "Lin", 1).contains("You have 1 minute per turn;"));
         assert!(said.contains("room_join with room \"plan\" and name \"Кодекс\""));
     }
 }

@@ -33,6 +33,27 @@ pub struct Setup {
     /// In the order they speak in. The first writes the summary.
     pub members: Vec<Member>,
     pub rounds: u32,
+    /// Minutes per turn, including the summary.
+    #[serde(default = "default_turn_limit", deserialize_with = "read_minutes")]
+    pub turn_limit: u32,
+}
+
+pub fn default_turn_limit() -> u32 {
+    5
+}
+
+const LIMIT_ERROR: &str = "turn limit must be 1 to 20 minutes";
+
+// Give negative or oversized numbers the same range error as 0 and 21.
+fn read_minutes<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    u32::deserialize(d).map_err(|_| serde::de::Error::custom(LIMIT_ERROR))
+}
+
+pub fn checked_turn_limit(minutes: u32) -> Result<u32, &'static str> {
+    match minutes {
+        1..=20 => Ok(minutes),
+        _ => Err(LIMIT_ERROR),
+    }
 }
 
 impl Setup {
@@ -53,6 +74,7 @@ impl Setup {
         if !ROUNDS.contains(&self.rounds) {
             bail!("a room has {} to {} rounds", ROUNDS.start(), ROUNDS.end())
         }
+        checked_turn_limit(self.turn_limit).map_err(anyhow::Error::msg)?;
         for (at, member) in self.members.iter().enumerate() {
             checked_name(&member.name)?;
             // Files named after members must differ on a disk that ignores case.
@@ -97,6 +119,8 @@ pub enum Kind {
     Program,
     /// What the room came to, written once it closed.
     Summary,
+    /// A member removed by the watcher, with the reason in text.
+    Dropped,
 }
 
 /// Where a member stands after its turn.
@@ -176,10 +200,19 @@ mod tests {
 
     fn setup(members: Vec<Member>, rounds: u32) -> Setup {
         Setup {
+            turn_limit: 5,
             topic: "topic".into(),
             members,
             rounds,
         }
+    }
+
+    #[test]
+    fn turn_limit_includes_both_endpoints() {
+        assert!(checked_turn_limit(0).is_err());
+        assert_eq!(checked_turn_limit(1), Ok(1));
+        assert_eq!(checked_turn_limit(20), Ok(20));
+        assert!(checked_turn_limit(21).is_err());
     }
 
     #[test]

@@ -7,8 +7,8 @@
 `envai` alone opens the dashboard, where all of this is one key away. It shows
 which agents are at work, where and for how long. On a Claude or Codex
 profile, `h` lists recent conversations. Enter resumes one in its folder
-with the selected profile. Esc closes
-what is open in it, and only `q` leaves it. Opened in your home folder, it
+with the selected profile. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
+Esc closes the current view. Press `q` on the main screen to leave envai. Opened in your home folder, it
 offers the profile's own folders to start Claude in: Claude asks to trust the
 home folder at every start, and any other folder once. A confined profile does
 not start in the home folder, which holds everything else, nor where it could
@@ -53,7 +53,8 @@ the usual one is the `claude` you install.
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
 | `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the git state and codeglance board of the folder it ran in; `--max-bytes` |
-| `room <verb> <name>` | let agents discuss a topic in turns in a named room until they agree: `open --topic`, `start`, `show --follow`, `say`; see [room.md](room.md) |
+| `room list` | List rooms with their latest activity, open rooms first. Press **R** in the dashboard to browse their history. |
+| `room <verb> <name>` | Discuss a topic in turns with `open --topic`, `start`, `show --follow` and `say`. `open --turn-limit MINUTES` sets 1 to 20 minutes per turn (default 5). `start --turn-limit MINUTES` overrides it for one run. A member over the limit is dropped and the room goes on. See [room.md](room.md). |
 | `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--stats`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
 | `approval [ask\|usual] [profile]` | tell the profile's agent to ask you before it acts outside its sandbox (Codex), or go back to its own default; alone, what each profile says |
@@ -608,15 +609,22 @@ What is copied, what can be taken and what keeps each agent in are in
 ### Discussion rooms
 
 `envai room` lets Claude, Codex and Antigravity discuss one topic in turns,
-through a small MCP server of envai's own, until every member agrees or the
-rounds run out; the first member then writes the summary. You can add a word
-of your own at any time with `envai room say`.
+through a small MCP server of envai's own. Discussion ends on agreement,
+when the rounds run out or when fewer than two members remain. The first
+remaining member writes the summary. You can add a word of your own at
+any time with `envai room say`. Press **R** in the dashboard to read a room
+or run `envai room list` for one line per room.
 
 ```sh
-envai room open naming --topic "Pick a name for the new command"
-envai room start naming       # starts each member, follows until the summary
+envai room open naming --topic "Pick a name for the new command" --turn-limit 3
+envai room start naming       # uses the room's 3 minutes per turn
+envai room list               # status, members, limit, activity and topic
 envai room say naming "Keep it under five letters"
 ```
+
+Choose 1 to 20 minutes per turn when opening the room. If you omit
+`--turn-limit`, the room gets 5 minutes per turn. A limit passed to
+`room start` applies to that run only and accepts the same range.
 
 The rules, the one-time setup Antigravity needs, the limits and what keeps
 the agents from changing anything are in [room.md](room.md).

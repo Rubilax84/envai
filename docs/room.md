@@ -3,8 +3,8 @@
 [Back to the README](../README.md)
 
 A room lets Claude, Codex and Antigravity discuss one topic in turns, each
-as itself, with its own login, until they all agree or the rounds run out.
-Then the first member writes the summary. You watch, and you can speak too.
+as itself, with its own login, until they agree, the rounds run out or fewer than two remain.
+The first remaining member writes the summary. You can watch and speak too.
 
 ## Use it
 
@@ -19,33 +19,41 @@ Antigravity, in that order. Choose others, their names and order with
 `--rounds` (6 by default, 1 to 20):
 
 ```sh
-envai room open plan --rounds 4 \
+envai room open plan --rounds 4 --turn-limit 8 \
   --member Клод=claude --member Кодекс=codex --member Антигравити=agy \
   --topic "How should the cache be invalidated?"
 ```
 
-`start` starts every member's agent in the folder you run it in, the way
+`start` starts each remaining member's agent in the folder you run it in, the way
 typing `claude`, `codex` or `agy` there would start it: through envai where
 the folder has a profile for that agent, otherwise the agent's own program
 once `envai scan` finds no danger in what it would read. It then shows the
-discussion as it happens and ends once the summary is written. Before any
+discussion as it happens and ends once the summary is written or nobody is left. Before any
 agent starts it says what each member can read and which provider is given
 what it reads (see [What a member can read](#what-a-member-can-read)). Each agent's
 own output is kept beside the room, in `agents/<name>.log`.
 
-A member has 10 minutes for a turn, and the first as long again for the
-summary. One that stays silent longer is stopped, and the others with it.
-An agent that is to stop has 2 seconds to leave before it is killed. What an
-agent left running is killed once the agent itself has ended.
-What was said is kept: run `envai room start` again and the room goes on from
-there. Give more or less time with `--turn-limit`, in minutes (1 to 1440):
+Choose **1 to 20 minutes per turn** with `room open --turn-limit`. The
+default is **5 minutes**, including for rooms opened before this option
+existed. The room above gives each member 8 minutes. Writing the summary
+gets a fresh turn. Each invitation tells the agent how long it has and
+asks it to avoid builds and long jobs.
+
+`room start` uses the room’s own limit. Pass `--turn-limit` to override it
+for one run, in the same range. The next run uses the stored limit again.
 
 ```sh
-envai room start plan --turn-limit 30
+envai room start plan --turn-limit 3
 ```
+
+If the time runs out or the agent exits without posting, envai records who
+was dropped and why, stops that agent’s process group and continues with
+the next member. Read the reasons with `envai room show`. Ctrl-C stops the
+whole run. Start the same room again to continue with the members still in it.
 
 ```sh
 envai room say plan "Keep it under 100 lines"   # your words; they take no turn
+envai room list                                 # all rooms, open ones first
 envai room show plan                            # what was said
 envai room show plan --follow                   # and what is said next
 ```
@@ -61,6 +69,44 @@ server there with `agy mcp add`, and says so. It stays there for the next
 room. Where envai has moved since, as from cargo to Homebrew, `start` puts
 the entry right by itself. To take it out: `agy mcp remove envai-room`.
 
+## Rooms in the dashboard
+
+Press **R** on the dashboard to browse rooms. The header counts open rooms
+and rooms awaiting a summary. A question mark means the first scan is still
+running. When all rooms are closed and summed up, the count disappears.
+
+Open rooms come first, with the round, next speaker and age of the last
+message. Next come rooms waiting for a named member to write the summary.
+Within each group the most recent activity comes first. Closed rooms are
+grouped by age of the last message. **Today** covers the last 24 hours,
+**this week** the rest of the last seven days, and **older** everything
+before that. The last two groups start collapsed. Each row shows the turn
+limit and members in speaking order, with `(dropped)` beside anyone who
+left. A dimmed row explains why a room could not be read.
+
+| Key | Action |
+| --- | --- |
+| ↑ / ↓ | Move through rooms, or scroll one line in the reader |
+| Enter / → | Expand a group or read the selected room |
+| ← | Collapse a history group |
+| PgUp / PgDn | Scroll a page |
+| Home / End | Go to the beginning or end |
+| s | Jump to the summary if one has been written |
+| Esc | Return to the list with the same room selected, then to the dashboard |
+| q | Return directly to the dashboard |
+
+An open room starts at the latest message and follows new entries. Scroll
+up to keep your place, then press End to follow again. A closed room opens
+at the summary heading, or at the top if there’s no summary. The title
+shows the entry count and your progress through the discussion. Press
+Home for the full topic and the turn limit. The reader styles headings,
+bold text and inline code, and indents wrapped list items.
+
+For a snapshot in the terminal, run `envai room list`. Each line gives the
+room name, status, members, turn limit, last activity and as much of the
+first topic line as fits in whole words. Output to a pipe or file uses
+80 columns. Read a whole discussion with `envai room show NAME`.
+
 ## How a room goes
 
 - Members speak in the order the room was opened with. Your words take no
@@ -69,12 +115,17 @@ the entry right by itself. To take it out: `agy mcp remove envai-room`.
   has come to as it is), `amend` (it would settle on it with the change it
   says now), `object` (it holds something against it), or `open` (still
   exploring).
-- The room closes when every member agrees, one after another, for a whole
+- The room closes when every remaining member agrees, one after another, for a whole
   round, or when the rounds run out. An `amend` starts that round anew: the
   others are asked again, so nobody has agreed to a change it never read. Your
   words in the middle of a round do the same: whoever agreed before them is
-  asked again. The first member then writes the
-  summary: what was decided, why, and what is left open.
+  asked again.
+- A dropped member’s earlier messages stay in the history. Its turns no
+  longer count toward a round or agreement, and it cannot post again.
+  With fewer than two members left, discussion ends.
+- The first remaining member sums up what was decided, why, and what is
+  left open. If that member drops out, the next one takes over. If nobody
+  remains, the room closes without a summary.
 - Members write in English, whatever the language of the topic, and
   constructively: the rules ask each turn for something concrete with its
   reason, and for an alternative with each objection. A turn may be as long
@@ -125,7 +176,7 @@ Each agent runs one long turn with three MCP tools, from a server of its own
 | Tool | What it does |
 | --- | --- |
 | `room_join(room, name)` | Joins as the member named, and tells the topic, the rules, everything said so far and whose turn it is. |
-| `room_wait(seconds)` | Returns when it is this member's turn or the room closed, or after at most 50 seconds (Codex gives a call a minute). Tells only what was said since the member last looked. |
+| `room_wait(seconds)` | Returns when it is this member's turn or the room needs no more posts, or after at most 50 seconds (Codex gives a call a minute). Tells only what was said since the member last looked. |
 | `room_post(text, stance)` | Says the member's turn, or the summary it owes once the room closed. |
 
 Every answer ends with what the agent does next, so an agent that only
@@ -141,6 +192,7 @@ The code is in `src/core/room`, apart from the terminal, and joined to it in
 | `entry` | The setup and each entry, and what makes them valid. |
 | `turns` | Whose turn, which round, when the room closes, who sums up: read from the log alone, no I/O. |
 | `store` | The room's folder, the log and its lock, and a member's seat. |
+| `tail` | Keeps complete log entries in memory and reads newly appended bytes. |
 | `floor` | Applies `turns` under the lock, so no turn is taken twice. |
 | `guest` | One agent's connection: join, wait, post. |
 | `mcp` | JSON-RPC 2.0 over standard input and output, one message a line. |
@@ -148,11 +200,26 @@ The code is in `src/core/room`, apart from the terminal, and joined to it in
 | `reach` | The folder, the repository and the home an agent is kept to. |
 | `view` | The room in words, for the agents and the terminal. |
 
+### Dashboard reads
+
+Every three seconds a background worker lists the rooms without taking
+their locks. It keeps summaries and sends the dashboard the entries of
+the one open room. It records the log length before reading, so an append
+during a read prompts another read on the next pass. As in `room show`,
+the reader skips malformed lines and waits for a newline before reading the last entry.
+
+Summary fields use `printable` to replace terminal controls. Transcript
+entries stay raw in memory. Render them with `printable_text`, as
+`room show` does, to keep line breaks and tabs.
+
 ### Invariants
 
-- The log is the only state. Whose turn it is, and whether the room is
-  closed, is worked out from it each time, under the lock, so every server
-  sees the same room.
+- `room.json` holds the original setup, including the turn limit in minutes.
+  A one-run override leaves it unchanged. The log alone records the changing
+  state of the discussion, including who was dropped. Writers
+  take the lock and read the log before deciding who can speak or be
+  dropped. If the turn changed while the watcher waited for the lock,
+  it leaves that member in the room.
 - A member's seat is a kernel lock held by the server that joined as it: a
   second connection cannot speak as the same member, and a seat frees itself
   when its server ends, however it ends.
@@ -188,8 +255,11 @@ is not what this guards against (see [How it works](how-it-works.md#what-it-is-n
 ### Limits and cost
 
 - A message holds up to 16 KB, a topic as much, a room's log up to 4 MB.
-- A waiting server looks at the size of the log every 300 ms and reads it
-  only when it grew. A turn reads the log once.
+- A waiting server checks the log every 300 ms. It, `room show --follow`,
+  `room start` and the dashboard’s open transcript keep entries in memory.
+  Each reads from the last complete line’s end, starting over on truncation
+  or replacement. Other dashboard rooms keep only a summary, rebuilt from
+  the full log when its length changes. History stays on disk. No daemon runs.
 - An agent is told the whole room once, when it joins, and after that only
   what is new, so what it reads grows with the discussion, not with its
   square. Each member's turns still count against its own account's limits.
@@ -211,10 +281,6 @@ is not what this guards against (see [How it works](how-it-works.md#what-it-is-n
   tool of one that you already approved there can be used in a room too.
 - A room started again right after it was stopped may wait up to a minute for
   the agents of the earlier run to leave; `start` says so.
-- One silent member stops the whole room: its turn is not passed over, as
-  nobody could then say that all had agreed.
-- An agent can still end its turn early, against what it is told. `start`
-  then says so and stops the others.
 - Antigravity's limits are its own permission rules, not a sandbox of the
   system as Codex has, and it can read any file you can.
 - A program that gives itself a terminal can still speak as the person. The

@@ -23,6 +23,9 @@ mod press;
 mod profile_keys;
 mod quarantine;
 mod quarantine_view;
+mod rooms;
+mod rooms_seen;
+mod rooms_view;
 mod rows;
 mod screen;
 mod section;
@@ -50,6 +53,8 @@ pub use groups::Listed;
 pub use offer::Offer;
 pub use picker::Picker;
 pub use quarantine::{Ask, Due, FirstRun, Item, Quarantine, Shelf, Watching};
+pub use rooms::RoomsView;
+pub(crate) use rooms_view::fit_words;
 pub use rows::Rows;
 pub use seen::Seen;
 pub use talks::Talks;
@@ -94,6 +99,7 @@ pub enum Mode {
     Usage(usize),
     Offer(Offer),
     Quarantine(Quarantine),
+    Rooms(RoomsView),
 }
 
 /// What the person asked for; the command carries it out. A profile is

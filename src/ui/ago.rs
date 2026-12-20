@@ -48,6 +48,22 @@ pub fn short(then: SystemTime, now: SystemTime) -> String {
     }
 }
 
+/// A single amount for the last message in a room.
+pub fn last_message(at: Option<u64>, now: SystemTime) -> String {
+    let Some(at) = at else {
+        return "no messages".into();
+    };
+    let then = SystemTime::UNIX_EPOCH
+        .checked_add(Duration::from_secs(at))
+        .unwrap_or(now);
+    let age = short(then, now);
+    if age == "now" {
+        age
+    } else {
+        format!("{} ago", age.replace(GLUE, " "))
+    }
+}
+
 /// How long a piece of work took: `180 ms`, `2.4 s`, `4 min 5 s`. Plain
 /// spaces, as it goes in a log line too.
 pub fn took(took: Duration) -> String {

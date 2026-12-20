@@ -4,7 +4,7 @@
 //! made under the kernel's lock on `lock`.
 
 use std::fs::{self, DirBuilder, File, OpenOptions, TryLockError};
-use std::io::{self, BufRead, BufReader, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -12,13 +12,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result, anyhow, bail};
 
 use super::entry::{Entry, Kind, Setup, Stance, checked_name};
+use super::tail::Tail;
 use crate::core::fsutil::{
     PRIVATE_DIR, PRIVATE_FILE, lock_file, private_dir, temp_sibling, write_atomic,
 };
 use crate::core::recall::mask::mask_discussion;
 
 const SETUP: &str = "room.json";
-const LOG: &str = "log.jsonl";
+pub(super) const LOG: &str = "log.jsonl";
 const LOCK: &str = "lock";
 const SEATS: &str = "seats";
 /// What a room's log may grow to. Far more than twenty rounds of six
@@ -154,12 +155,12 @@ impl Room {
     /// Everything said so far. A line that is not an entry (one cut short
     /// by a full disk) is passed over.
     pub fn entries(&self) -> Result<Vec<Entry>> {
-        read_log(&self.dir.join(LOG))
+        read_log(self).map(|log| log.entries)
     }
 
     /// How far the log has grown: it changes whenever something is said.
     pub fn mark(&self) -> u64 {
-        fs::metadata(self.dir.join(LOG)).map_or(0, |found| found.len())
+        log_mark(&self.dir.join(LOG)).unwrap_or_default()
     }
 
     pub fn hold(&self) -> Result<Held<'_>> {
@@ -238,20 +239,18 @@ impl Held<'_> {
     }
 }
 
-fn read_log(path: &Path) -> Result<Vec<Entry>> {
-    let file = match File::open(path) {
-        Ok(file) => file,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(error).with_context(|| format!("cannot read {}", path.display())),
-    };
-    // Split as bytes: a line cut inside a letter is not text, and must not
-    // hide the lines after it.
-    let mut entries = Vec::new();
-    for line in BufReader::new(file.take(MOST_LOG)).split(b'\n') {
-        let line = line.with_context(|| format!("cannot read {}", path.display()))?;
-        entries.extend(serde_json::from_slice::<Entry>(&line).ok());
+pub(super) fn log_mark(path: &Path) -> io::Result<u64> {
+    match fs::metadata(path) {
+        Ok(found) => Ok(found.len()),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(0),
+        Err(e) => Err(e),
     }
-    Ok(entries)
+}
+
+pub(super) fn read_log(room: &Room) -> Result<Tail> {
+    let mut log = Tail::default();
+    log.refresh(room)?;
+    Ok(log)
 }
 
 /// Whether the log ends inside a line, as a full disk leaves it.
@@ -289,6 +288,7 @@ mod tests {
             agent: AgentKind::Claude,
         };
         Setup {
+            turn_limit: 5,
             topic: "topic".into(),
             members: vec![member("a"), member("b")],
             rounds: 3,

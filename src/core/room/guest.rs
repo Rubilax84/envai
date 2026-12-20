@@ -10,7 +10,8 @@ use anyhow::{Result, bail};
 use super::entry::{Entry, Stance};
 use super::floor;
 use super::store::{Room, Rooms, Seat};
-use super::turns::{State, state};
+use super::tail::Tail;
+use super::turns::{State, dropped, state};
 use super::view::{self, UNTRUSTED};
 use crate::core::recall::mask::MASKED;
 
@@ -33,6 +34,7 @@ struct Joined {
     at: usize,
     /// The newest entry this agent was shown.
     seen: u64,
+    tail: Tail,
     _seat: Seat,
 }
 
@@ -59,46 +61,44 @@ impl Guest {
             )
         };
         let seat = room.take_seat(name)?;
-        let entries = room.entries()?;
-        let now = state(&room.setup, &entries);
+        let mut tail = Tail::default();
+        tail.refresh(&room)?;
+        let entries = &tail.entries;
+        let now = state(&room.setup, entries);
         let text = format!(
             "{intro}\n\nTopic:\n{topic}\n\n{rules}\n\nNow: {status}.\n\n{said}\n\n{next}",
             intro = introduction(&room, at),
             topic = room.setup.topic,
             rules = rules(&room),
-            status = view::status(&room.setup, &now),
-            said = shown(&room, &entries),
-            next = next_step(&now, at),
+            status = view::status(&room.setup, &now, entries),
+            said = shown(&room, entries),
+            next = next_step(&now, at, dropped(entries, name)),
         );
         self.joined = Some(Joined {
             seen: entries.last().map_or(0, |last| last.id),
             room,
             name: name.into(),
             at,
+            tail,
             _seat: seat,
         });
         Ok(text)
     }
 
-    /// Waits up to `most` for this member's turn or the room's end, and
+    /// Waits up to `most` for this member’s turn or the final summary, and
     /// tells what was said meanwhile.
     pub fn wait(&mut self, most: Duration) -> Result<String> {
         let joined = self.joined()?;
         let until = Instant::now() + most.min(MOST_WAIT);
-        let mut mark = None;
         loop {
-            let now_mark = joined.room.mark();
-            if mark != Some(now_mark) {
-                mark = Some(now_mark);
-                let entries = joined.room.entries()?;
-                let now = state(&joined.room.setup, &entries);
-                if is_for(&now, joined.at) || Instant::now() >= until {
-                    return Ok(joined.tell(&entries, &now));
-                }
-            } else if Instant::now() >= until {
-                let entries = joined.room.entries()?;
-                let now = state(&joined.room.setup, &entries);
-                return Ok(joined.tell(&entries, &now));
+            joined.tail.refresh(&joined.room)?;
+            let entries = &joined.tail.entries;
+            let now = state(&joined.room.setup, entries);
+            if now.awaited().is_none_or(|at| at == joined.at)
+                || dropped(entries, &joined.name)
+                || Instant::now() >= until
+            {
+                return Ok(joined.tell(entries.len(), &now));
             }
             thread::sleep(LOOK_EVERY.min(until.saturating_duration_since(Instant::now())));
         }
@@ -108,9 +108,10 @@ impl Guest {
     pub fn post(&mut self, text: &str, stance: Stance) -> Result<String> {
         let joined = self.joined()?;
         let posted = floor::post(&joined.room, &joined.name, text, stance)?;
-        let entries = joined.room.entries()?;
-        let now = state(&joined.room.setup, &entries);
-        let told = joined.tell(&entries[..posted_at(&entries, &posted)], &now);
+        joined.tail.refresh(&joined.room)?;
+        let entries = &joined.tail.entries;
+        let now = state(&joined.room.setup, entries);
+        let told = joined.tell(posted_at(entries, &posted), &now);
         joined.seen = joined.seen.max(posted.id);
         let masks = |text: &str| text.matches(MASKED).count();
         let masked = match masks(&posted.text) > masks(text) {
@@ -131,7 +132,8 @@ impl Guest {
 impl Joined {
     /// What is new since this agent last looked, where the room stands, and
     /// what to do next.
-    fn tell(&mut self, entries: &[Entry], now: &State) -> String {
+    fn tell(&mut self, end: usize, now: &State) -> String {
+        let entries = &self.tail.entries[..end];
         let new: Vec<Entry> = entries
             .iter()
             .filter(|entry| entry.id > self.seen && entry.from != self.name)
@@ -146,8 +148,8 @@ impl Joined {
         };
         format!(
             "Now: {}.\n\n{said}\n\n{}",
-            view::status(&self.room.setup, now),
-            next_step(now, self.at)
+            view::status(&self.room.setup, now, &self.tail.entries),
+            next_step(now, self.at, dropped(&self.tail.entries, &self.name))
         )
     }
 }
@@ -161,15 +163,10 @@ fn posted_at(entries: &[Entry], posted: &Entry) -> usize {
         .unwrap_or(entries.len())
 }
 
-/// Whether a wait ends for the member at `at`: its turn, or the room's end.
-fn is_for(now: &State, at: usize) -> bool {
-    match now {
-        State::Turn { speaker, .. } => *speaker == at,
-        State::Closed { .. } => true,
+fn next_step(now: &State, at: usize, removed: bool) -> &'static str {
+    if removed {
+        return "You were dropped from the room. Stop here.";
     }
-}
-
-fn next_step(now: &State, at: usize) -> &'static str {
     match now {
         State::Turn { speaker, .. } if *speaker == at => {
             "It is your turn: answer the others with room_post(text, stance)."
@@ -183,6 +180,9 @@ fn next_step(now: &State, at: usize) -> &'static str {
             "The room is closed and you write the summary: post it now with room_post \
              (what was decided, why, and what is left open). Then you are done."
         }
+        State::Closed {
+            summary_due: true, ..
+        } => "Call room_wait until the summary is written. You may have to take over.",
         State::Closed { .. } => "The room is closed: you are done. Stop here.",
     }
 }
@@ -209,15 +209,17 @@ fn rules(room: &Room) -> String {
     format!(
         "Rules:\n\
          - Members speak in turns, in the order {order}. Call room_wait: it returns when it is \
-         your turn or when the room closes. Keep calling it until it says you are done.\n\
+         your turn or when the summary is written. Keep calling it until you are done.\n\
          - On your turn, answer the others: build on, challenge or improve what was said, then \
          call room_post(text, stance). Stance is agree when you would settle on what the room \
          has come to as it is and add nothing to it, amend when you would settle on it with a \
          change, a correction or a condition you say now, object when you hold something against it (say what), open \
          while you are still exploring.\n\
-         - The room closes when every member agrees, one after another, for a whole round, or \
-         after {rounds} rounds. After an amend the others are asked again, and so are those who \
-         spoke before the person did in that round, so nobody agrees to what it has not read. Then {scribe} writes the summary.\n\
+         - The room closes when all remaining members agree for a whole round, or \
+         after {rounds} rounds, or when fewer than two remain. After an amend the others \
+         are asked again, and so are those who \
+         spoke before the person did in that round, so nobody agrees to what it has not read. \
+         The first remaining member writes the summary. Keep waiting until it is written.\n\
          - Write in English only, whatever the language of the topic.\n\
          - Be constructive: every turn moves the room towards a decision. Propose something \
          concrete, give the reason or evidence (file paths, numbers, a case where it breaks), \
@@ -232,7 +234,6 @@ fn rules(room: &Room) -> String {
             .collect::<Vec<_>>()
             .join(", "),
         rounds = room.setup.rounds,
-        scribe = room.setup.members[0].name,
     )
 }
 
@@ -255,6 +256,7 @@ mod tests {
             agent: AgentKind::Claude,
         };
         let setup = Setup {
+            turn_limit: 5,
             topic: "how to cache".into(),
             members: vec![member("a"), member("b")],
             rounds: 2,
@@ -381,7 +383,7 @@ mod tests {
         b.join("r", "b").unwrap();
         a.post("map", Stance::Agree).unwrap();
         let closing = b.post("fine", Stance::Agree).unwrap();
-        assert!(closing.contains("you are done"), "{closing}");
+        assert!(closing.contains("Call room_wait"), "{closing}");
         let told = a.wait(NO_WAIT).unwrap();
         assert!(told.contains("you write the summary"), "{told}");
         a.post("we use a map", Stance::Agree).unwrap();
@@ -390,5 +392,41 @@ mod tests {
         assert!(done.contains("you are done"), "{done}");
         let shown = b.wait(NO_WAIT).unwrap();
         assert!(shown.contains("summary:\nwe use a map"), "{shown}");
+    }
+
+    #[test]
+    fn guest_waits_for_handover_and_reads_only_new_bytes() {
+        use super::super::tail::BYTES;
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = rooms(dir.path());
+        let room = rooms.room("r").unwrap();
+        let mut a = Guest::new(rooms.clone());
+        let mut b = Guest::new(rooms);
+        a.join("r", "a").unwrap();
+        a.post("yes", Stance::Agree).unwrap();
+        BYTES.set(0);
+        b.join("r", "b").unwrap();
+        b.wait(NO_WAIT).unwrap();
+        assert_eq!(BYTES.get(), room.mark() as usize);
+        let first = room.mark();
+        BYTES.set(0);
+        let reply = b.post("yes", Stance::Agree).unwrap();
+        assert!(reply.contains("Call room_wait"));
+        // The locked post reads the old log. Only the suffix is read for the reply.
+        assert_eq!(BYTES.get(), room.mark() as usize);
+        assert!(room.mark() > first);
+        let due = state(&room.setup, &room.entries().unwrap());
+        let before = room.mark();
+        floor::drop_awaited(&room, &due, "timeout").unwrap();
+        BYTES.set(0);
+        assert!(b.wait(NO_WAIT).unwrap().contains("you write the summary"));
+        assert_eq!(BYTES.get() as u64, room.mark() - before);
+        assert!(
+            a.post("late", Stance::Agree)
+                .unwrap_err()
+                .to_string()
+                .contains("dropped")
+        );
+        b.post("summary", Stance::Agree).unwrap();
     }
 }

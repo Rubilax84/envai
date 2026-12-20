@@ -40,6 +40,7 @@ impl Screen<'_> {
                 };
                 return list.draw(&around, frame, body);
             }
+            Mode::Rooms(view) => return view.draw(self.seen, frame, body),
             Mode::Usage(first) => return self.draw_usage(*first, frame, body),
             Mode::Board(board) => return self.draw_board(board, frame, body),
             Mode::Quarantine(open) => {
