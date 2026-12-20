@@ -70,7 +70,15 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
     }
     if let Some(id) = args.session.as_deref() {
         let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
-        return session::run(app, &homes, id, &query, args.output.limit, args.everywhere);
+        return session::run(
+            app,
+            &homes,
+            id,
+            &query,
+            args.output.limit,
+            args.everywhere,
+            args.output.compact,
+        );
     }
     let narrow = narrow(&args)?;
     let homes = scope::homes_in_scope(app, &registry, claude_config_dir);
@@ -125,16 +133,6 @@ fn print_shown(
     println!("{}", homes.searched(app.home()));
     println!("{}", recall::render::shown(&shown.entries));
     Ok(())
-}
-
-fn search(
-    app: &App,
-    transcripts: &[TranscriptRef],
-    query: &str,
-    limit: usize,
-    narrow: &Narrow,
-) -> Result<()> {
-    search_mode(app, transcripts, query, limit, narrow, false)
 }
 
 fn search_mode(

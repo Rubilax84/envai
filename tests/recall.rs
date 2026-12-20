@@ -776,7 +776,7 @@ fn compact_flag_formats_hits_preserves_scope_masking_and_help() {
         7,
         &[subagent_user_line(
             "2026-12-03T11:06:00Z",
-            "compact_subagent_marker failed",
+            "sideprobe failed",
         )],
     );
 
@@ -809,13 +809,13 @@ fn compact_flag_formats_hits_preserves_scope_masking_and_help() {
     );
     assert!(
         lines.iter().any(|l| l.starts_with(
-            "1a2b3c4d#1 user | repeated compact_prompt_marker check pipe | and line break"
+            "1a2b3c4d#1 claude 2026-12-03 user | repeated compact_prompt_marker check pipe | and line break"
         )),
         "{stdout}"
     );
     assert!(
         lines.iter().any(|l| l.starts_with(
-            "2b3c4d5e#1 user | repeated compact_prompt_marker check pipe | and line break"
+            "2b3c4d5e#1 claude 2026-12-03 user | repeated compact_prompt_marker check pipe | and line break"
         )),
         "{stdout}"
     );
@@ -839,13 +839,54 @@ fn compact_flag_formats_hits_preserves_scope_masking_and_help() {
     );
     assert_eq!(capped_stdout.lines().count(), 6, "{capped_stdout}");
 
-    // Subagent address is copyable intact into --show.
-    let out = run_envai(
-        &world,
-        &app_dir,
-        &["recall", "--compact", "compact_subagent_marker"],
-        &[],
+    let in_session = |limit: &str| {
+        let out = run_envai(
+            &world,
+            &app_dir,
+            &[
+                "recall",
+                "--compact",
+                "--session",
+                "1a2b3c4d",
+                "--limit",
+                limit,
+                "compact_prompt_marker",
+            ],
+            &[],
+        );
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let all = in_session("10");
+    let hits: Vec<_> = all.lines().collect();
+    assert_eq!(hits.len(), 4, "{all}");
+    let addresses: Vec<_> = hits
+        .iter()
+        .map(|line| line.split_whitespace().next().unwrap())
+        .collect();
+    assert_eq!(
+        addresses,
+        ["1a2b3c4d#3", "1a2b3c4d#4", "1a2b3c4d#2", "1a2b3c4d#1"]
     );
+    assert!(
+        hits.iter().all(|hit| hit.contains(" claude 2026-12-03 ")),
+        "{all}"
+    );
+    assert_eq!(in_session("2").lines().collect::<Vec<_>>(), &hits[..2]);
+    for words in [None, Some(" \t ")] {
+        let mut args = vec!["recall", "--compact", "--session", "deadbeef"];
+        args.extend(words);
+        let out = run_envai(&world, &app_dir, &args, &[]);
+        assert!(!out.status.success());
+        assert!(
+            String::from_utf8_lossy(&out.stderr)
+                .contains("--compact --session requires search words"),
+            "{out:?}"
+        );
+    }
+
+    // Subagent address is copyable intact into --show.
+    let out = run_envai(&world, &app_dir, &["recall", "--compact", "sideprobe"], &[]);
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
     let hit = stdout.lines().nth(1).unwrap();
@@ -853,7 +894,12 @@ fn compact_flag_formats_hits_preserves_scope_masking_and_help() {
     assert_eq!(addr, "1a2b3c4d:a0b1c2d3#1", "{stdout}");
     let shown = run_envai(&world, &app_dir, &["recall", "--show", addr], &[]);
     assert!(shown.status.success());
-    assert!(String::from_utf8_lossy(&shown.stdout).contains("compact_subagent_marker failed"));
+    assert!(String::from_utf8_lossy(&shown.stdout).contains("sideprobe failed"));
+
+    let format = "<address>#<n> <agent> <YYYY-MM-DD> <role> | <snippet>";
+    let short = run_envai(&world, &app_dir, &["recall", "-h"], &[]);
+    assert!(short.status.success());
+    assert!(String::from_utf8_lossy(&short.stdout).contains(format));
 
     // Help carries the agreed guidance.
     let help = run_envai(&world, &app_dir, &["recall", "--help"], &[]);
@@ -863,6 +909,7 @@ fn compact_flag_formats_hits_preserves_scope_masking_and_help() {
         .collect::<Vec<_>>()
         .join(" ");
     for phrase in [
+        format,
         "Use `envai recall --compact \"<query>\"` to find earlier messages.",
         "Each hit starts with an address.",
         "Copy it intact into `envai recall --show <address>` to check the source.",
@@ -878,13 +925,12 @@ fn compact_flag_formats_hits_preserves_scope_masking_and_help() {
     // Conflicts with non-search modes.
     for args in [
         vec!["recall", "--compact", "--show", "1a2b3c4d#1"],
-        vec!["recall", "--compact", "--session", "1a2b3c4d"],
         vec!["recall", "--compact", "--commit", "abcdef1"],
         vec!["recall", "--compact", "--stats"],
         vec!["recall", "--compact", "--set", "on"],
     ] {
         let out = run_envai(&world, &app_dir, &args, &[]);
-        assert!(!out.status.success(), "expected conflict for {args:?}");
+        assert_eq!(out.status.code(), Some(2), "expected conflict for {args:?}");
     }
 }
 

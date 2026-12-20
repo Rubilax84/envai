@@ -2,15 +2,19 @@
 
 ## Unreleased
 
+### Changes
+
 - Press **R** in the dashboard to browse discussion rooms, follow new
   messages and jump to a summary. The header counts open rooms and
   outstanding summaries. `envai room list` shows one line per room.
-
 - Choose 1 to 20 minutes per turn with `envai room open --turn-limit`
   (default 5). `envai room start` uses the room’s limit unless you override
   it for that run. If a member runs out of time or exits without speaking,
   envai drops that member and the room goes on. `envai room show` reports
   who was dropped and why.
+- `envai recall --compact` shows the agent and UTC day after each hit’s address.
+- `envai recall --compact --session <ID> <query>` searches one session in rank
+  order without a per-session cap. `--limit` still applies.
 
 ## 0.39.0
 

@@ -11,9 +11,11 @@ An agent looking through earlier sessions should be able to tell what the user a
 Opt in with `envai recall --compact "<query>"`. Leave the default output and `--show` unchanged.
 
 ```text
-<address> <role> | <snippet>
+<address>#<n> <agent> <YYYY-MM-DD> <role> | <snippet>
 ```
 
+- Parse only the first three whitespace-separated fields. The agent is `claude`, `codex` or `agy`. The date is the entry’s UTC day, or `?` for missing or malformed dates.
+- Use `envai recall --compact --session <ID> <query>` to search one session in rank order without a per-session cap. Search words are required and `--limit` still applies.
 - Emit one line per hit in search order. Keep the full copyable address, including any subagent ID. Use the existing role label or tool name.
 - Quote the masked source around the match in its original language. Aim for 160 characters, cut at word boundaries and flatten line breaks to spaces. Mark each omitted side with `…`. An ellipsis signals that a qualification could be missing. Open the entry before relying on a cut excerpt.
 - Omit auxiliary `asked:` lines. Keep matching user messages in their own positions even when sessions interleave. Preserve the profile and scope information.
@@ -22,8 +24,8 @@ Opt in with `envai recall --compact "<query>"`. Leave the default output and `--
 ## Reading exercise
 
 ```text
-a83fc921#12 user | Consider SQLite, do not migrate yet.
-a83fc921:abc12345#18 assistant | SQLite trial failed …
+a83fc921#12 claude 2026-12-03 user | Consider SQLite, do not migrate yet.
+a83fc921:abc12345#18 claude 2026-12-03 assistant | SQLite trial failed …
 ```
 
 All three agents identified the prohibition and selected the same subagent address in the room exercise.
@@ -64,4 +66,4 @@ These checks extend the room exercise.
 | Parent and subagent both have entry 18 | The agent opens the address with the correct subagent ID. |
 | Two sessions interleave and repeat a long prompt | Hit order and matching user messages survive without auxiliary prompt lines. |
 | Search leaves older sessions unread | The existing warning remains visible even with zero hits. |
-| A snippet contains a pipe or a line break | Only the first field separator divides metadata from text. Each hit occupies one line. |
+| A tool label or snippet contains a pipe or a line break | Treat everything after the date as display text. Each hit occupies one line. |

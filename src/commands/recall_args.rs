@@ -9,12 +9,12 @@ pub struct OutputArgs {
     /// Maximum number of hits to show
     #[arg(long, default_value_t = crate::core::recall::DEFAULT_LIMIT, value_parser = at_least_one)]
     pub limit: usize,
-    /// Compact results, one hit per line: `<address> <role> | <snippet>`
+    /// Compact results, one hit per line: `<address>#<n> <agent> <YYYY-MM-DD> <role> | <snippet>`
     #[arg(
         long,
-        long_help = "Compact results, one hit per line: `<address> <role> | <snippet>`. Use `envai recall --compact \"<query>\"` to find earlier messages. Each hit starts with an address. Copy it intact into `envai recall --show <address>` to check the source. An ellipsis marks omitted text. Verify truncated excerpts before acting.",
+        long_help = "Compact results, one hit per line: `<address>#<n> <agent> <YYYY-MM-DD> <role> | <snippet>`. Use `envai recall --compact \"<query>\"` to find earlier messages. Each hit starts with an address. Copy it intact into `envai recall --show <address>` to check the source. An ellipsis marks omitted text. Verify truncated excerpts before acting.",
         conflicts_with_all = [
-            "show", "session", "commit", "stats", "set", "tune", "untune", "get_model", "event"
+            "show", "commit", "stats", "set", "tune", "untune", "get_model", "event"
         ]
     )]
     pub compact: bool,

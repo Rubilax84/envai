@@ -20,6 +20,7 @@ which a grep does not.
 envai recall "serialization retry"                 # this folder's sessions
 envai recall "serialization retry" --everywhere    # every folder of this account
 envai recall --compact "serialization retry"       # one short line a hit; `…` marks cut text, --show the entry before acting on it
+envai recall --compact --session 4a0d0ff0 "retry"  # ranked hits in one session, up to --limit
 envai recall --commit 3f9c2ab                      # the session that made a commit, and why
 envai recall --session 4a0d0ff0                    # one session's latest entries
 envai recall "promote" --session 4a0d0ff0          # search inside one session
@@ -34,6 +35,10 @@ envai recall --show 4a0d0ff0#754 --everywhere      # an entry of another folder'
   the folder's profile by itself, so no `CLAUDE_CONFIG_DIR` prefix is needed.
   Other profiles of the same account are searched with it; another account's
   sessions never are, by design - do not try to get round that.
+- Compact hits start with a copyable address, agent (`claude`, `codex`, `agy`)
+  and UTC day (`YYYY-MM-DD` or `?`). Parse only those three fields. Tool labels
+  and snippets can both contain ` | `. With `--session`, compact mode requires
+  search words and skips the per-session cap.
 - Search with the words that would be in the entry: a command, a path, an
   issue number, a phrase of the decision. Ranking is by words first.
 - Every lookup reads this folder's sessions only, `--show`, `--session`,
