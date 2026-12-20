@@ -1091,3 +1091,31 @@ fn a_listing_that_failed_is_not_kept_and_is_asked_again() {
     start_antigravity(&cli);
     assert_eq!(listings(&cli), 2);
 }
+
+#[test]
+fn navigation_guide_is_opt_in_and_survives_status_checks() {
+    let cli = Cli::new();
+    cli.installed_as(&format!(
+        r#"{FAKE_CODEGLANCE}
+if [ "$*" = "instructions --agent codex" ]; then echo "For definitions use find."; fi
+"#
+    ));
+    let path = cli.world.write(".codex-work/AGENTS.md", "mine\n");
+    cli.ok(&["on", "codex-work"]);
+    let base = fs::read_to_string(&path).unwrap();
+    assert!(!base.contains("For definitions"));
+    for _ in 0..2 {
+        let result = cli
+            .command(&["on", "codex-work"])
+            .env("ENVAI_CODEGLANCE_NAVIGATION", "1")
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "{result:?}");
+    }
+    cli.ok(&[]);
+    let guided = fs::read_to_string(&path).unwrap();
+    assert_eq!(guided.matches("For definitions use find.").count(), 1);
+    assert_eq!(instructions::state(&path), instructions::State::Written);
+    cli.ok(&["on", "codex-work"]);
+    assert_eq!(fs::read_to_string(path).unwrap(), base);
+}

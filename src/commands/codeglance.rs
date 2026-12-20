@@ -292,6 +292,12 @@ fn same_file(path: &Path) -> PathBuf {
 fn set_instructions(app: &App, profile: &Profile, on: bool) -> String {
     let file = instructions_of(app, profile);
     let done = match on {
+        true if std::env::var_os("ENVAI_CODEGLANCE_NAVIGATION").as_deref()
+            == Some(std::ffi::OsStr::new("1")) =>
+        {
+            let guide = program(app).and_then(|path| instructions::guide(&path, profile.agent));
+            instructions::write_with(&file, guide.as_deref())
+        }
         true => instructions::write(&file),
         false => instructions::remove(&file),
     };

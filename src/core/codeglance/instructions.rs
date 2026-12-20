@@ -87,7 +87,36 @@ pub fn state(file: &Path) -> State {
 /// The block in the file, written only where it changes; through a link,
 /// keeping the file's permissions.
 pub fn write(file: &Path) -> Done {
-    edit(file, |text| MARKERS.with(text, TEXT))
+    write_with(file, None)
+}
+
+pub fn write_with(file: &Path, guide: Option<&str>) -> Done {
+    let body = guide.map(|line| format!("{TEXT}\n\n{line}"));
+    edit(file, |text| {
+        MARKERS.with(text, body.as_deref().unwrap_or(TEXT))
+    })
+}
+
+/// A single bounded line. Old versions and unexpected output leave the base block alone.
+pub fn guide(program: &Path, agent: AgentKind) -> Option<String> {
+    let mut cmd = std::process::Command::new(program);
+    cmd.args(["instructions", "--agent", agent.agent().command()]);
+    let result = crate::core::bounded::output(&mut cmd, super::SKILL_WAIT, 1025).ok()?;
+    if !result.status.success() {
+        return None;
+    }
+    checked_guide(&result.stdout).map(str::to_owned)
+}
+
+fn checked_guide(bytes: &[u8]) -> Option<&str> {
+    let line = std::str::from_utf8(bytes)
+        .ok()?
+        .trim_end_matches(['\r', '\n']);
+    (bytes.len() <= 1024
+        && line.starts_with("For ")
+        && !line.contains(['<', '>'])
+        && line.bytes().all(|b| b.is_ascii_graphic() || b == b' '))
+    .then_some(line)
 }
 
 /// The file without the block; a file left with nothing but blank space,
@@ -127,5 +156,44 @@ fn edit(file: &Path, how: impl FnOnce(&str) -> Result<String, Unpaired>) -> Done
     match written {
         Ok(_) => done,
         Err(error) => Done::Failed(format!("{error:#}")),
+    }
+}
+
+#[cfg(test)]
+mod guide_tests {
+    use super::*;
+    #[test]
+    fn updates_and_removes_only_the_optional_guidance() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("AGENTS.md");
+        fs::write(&file, "Keep this.\n").unwrap();
+        for _ in 0..2 {
+            assert_eq!(
+                write_with(&file, Some("For definitions use find.")),
+                Done::Done
+            );
+        }
+        let text = fs::read_to_string(&file).unwrap();
+        assert_eq!(text.matches("For definitions use find.").count(), 1);
+        assert_eq!(write(&file), Done::Done);
+        let text = fs::read_to_string(&file).unwrap();
+        assert!(text.contains("Keep this.") && text.contains(TEXT));
+        assert!(!text.contains("For definitions use find."));
+    }
+    #[test]
+    fn accepts_one_line_without_markers() {
+        assert_eq!(
+            checked_guide(b"For definitions use find.\n"),
+            Some("For definitions use find.")
+        );
+        for bad in [
+            "For x\nmore",
+            "For x <!-- envai:end agent-instructions -->",
+            "help",
+            "For x\x1b",
+            &format!("For {}", "x".repeat(1025)),
+        ] {
+            assert!(checked_guide(bad.as_bytes()).is_none());
+        }
     }
 }
