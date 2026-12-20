@@ -1,5 +1,5 @@
 //! Which windows the dashboard can show and where their shares came from.
-use super::Seen;
+use super::{Seen, level};
 use crate::core::agent::AgentKind;
 use crate::core::limits::{Limits, Window};
 use crate::core::profile::Profile;
@@ -31,29 +31,57 @@ fn about(limits: &Limits) -> Option<&'static str> {
         .then_some(ABOUT_SHARE)
 }
 
+/// The one share the list has room for. Only the week's is named: the five
+/// hours' is what stands there for every other profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Headline {
+    FiveHours(Option<u8>),
+    Week(u8),
+}
+
+impl Headline {
+    pub(super) fn percent(self) -> Option<u8> {
+        match self {
+            Self::FiveHours(percent) => percent,
+            Self::Week(percent) => Some(percent),
+        }
+    }
+
+    pub(super) fn said(self) -> String {
+        match self {
+            Self::FiveHours(percent) => level::said(percent),
+            Self::Week(percent) => format!("week {}", level::said(Some(percent))),
+        }
+    }
+}
+
 /// Keep the source with its windows so estimates stay labelled.
 pub(super) enum Display<'a> {
     Claude(&'a Limits),
-    Codex(Vec<&'a Reported>, String),
-    Empty(&'static str),
+    /// The windows the agent told, and the line on where they come from.
+    Reported(Vec<&'a Reported>, String),
+    Empty(String),
 }
 
 pub(super) fn display<'a>(seen: &'a Seen, profile: &Profile) -> Display<'a> {
     match profile.agent {
-        AgentKind::Claude => {
-            return seen
-                .limits
-                .get(&profile.home)
-                .map_or(Display::Empty(NO_DATA), Display::Claude);
+        AgentKind::Claude => seen
+            .limits
+            .get(&profile.home)
+            .map_or_else(|| Display::Empty(NO_DATA.into()), Display::Claude),
+        AgentKind::Codex | AgentKind::Antigravity => {
+            reported(seen, profile, profile.agent.agent().title())
         }
-        AgentKind::Antigravity => return Display::Empty(NO_DATA),
-        AgentKind::Codex => {}
     }
+}
+
+/// What the agent called `title` last told of itself, or why there is nothing.
+fn reported<'a>(seen: &'a Seen, profile: &Profile, title: &str) -> Display<'a> {
     let (observed, windows) = match seen.usage.get(&profile.home) {
         Some(Usage::Reported { observed, windows }) => (observed, windows),
-        Some(Usage::Unavailable) => return Display::Empty("cannot read Codex usage"),
-        None => return Display::Empty("reading Codex usage…"),
-        _ => return Display::Empty("no Codex report yet"),
+        Some(Usage::Unavailable) => return Display::Empty(format!("cannot read {title} usage")),
+        None => return Display::Empty(format!("reading {title} usage…")),
+        _ => return Display::Empty(format!("no {title} report yet")),
     };
     let now = utc::unix_seconds(seen.now) as u64;
     let current: Vec<_> = windows
@@ -68,31 +96,42 @@ pub(super) fn display<'a>(seen: &'a Seen, profile: &Profile) -> Display<'a> {
                 .is_ok_and(|d| d.as_secs() >= 7 * 86400)
         })
     {
-        return Display::Empty("Codex report out of date");
+        return Display::Empty(format!("{title} report out of date"));
     }
     let age = at.map_or_else(
         || "age unknown".into(),
         |t| format!("{} ago", ago::since(t, seen.now)),
     );
-    Display::Codex(current, format!("Codex's own report · {age}"))
+    Display::Reported(current, format!("{title}'s own report · {age}"))
 }
 
 impl Display<'_> {
-    pub(super) fn five_hours(&self) -> Option<u8> {
+    /// The share said beside the profile's name: the five hours', or the
+    /// week's where the agent told no five hours. Of several groups of
+    /// models, the one that is used most.
+    pub(super) fn headline(&self) -> Headline {
         match self {
-            Self::Claude(l) => l.five_hours.percent(),
-            Self::Codex(rows, _) => rows
-                .iter()
-                .find(|w| w.minutes == Some(300))
-                .map(|w| w.percent.round() as u8),
-            Self::Empty(_) => None,
+            Self::Claude(l) => Headline::FiveHours(l.five_hours.percent()),
+            Self::Reported(rows, _) => {
+                let fullest = |minutes| {
+                    rows.iter()
+                        .filter(|w| w.minutes == Some(minutes))
+                        .map(|w| w.percent.round() as u8)
+                        .max()
+                };
+                match (fullest(300), fullest(10080)) {
+                    (None, Some(week)) => Headline::Week(week),
+                    (five_hours, _) => Headline::FiveHours(five_hours),
+                }
+            }
+            Self::Empty(_) => Headline::FiveHours(None),
         }
     }
 
     pub(super) fn rows(&self) -> u16 {
         match self {
             Self::Claude(_) => 2,
-            Self::Codex(rows, _) => rows.len() as u16,
+            Self::Reported(rows, _) => rows.len() as u16,
             Self::Empty(_) => 1,
         }
     }
@@ -100,7 +139,7 @@ impl Display<'_> {
     pub(super) fn note(&self, with_note: bool) -> Option<&str> {
         match self {
             Self::Claude(l) if with_note => about(l),
-            Self::Codex(_, note) => Some(note),
+            Self::Reported(_, note) => Some(note),
             _ => None,
         }
     }

@@ -654,6 +654,29 @@ reads the week once (about two seconds for 1.4 GB of transcripts), after that it
 a tenth of a second, and an answer is reused for a minute. The dashboard
 works it out away from the screen. envai never switches accounts for you.
 
+### Antigravity limits
+
+`envai limits` and the dashboard show what `agy usage` tells: for each group
+of models (Gemini; Claude and GPT) the share used of its five hours and its
+week, and when each resets. `agy` says what is left, envai what is used, as
+for the other agents. A share reads 100% only when nothing is left.
+
+envai starts `agy usage --json`, which asks Google with its own login; envai
+never reads that login. It is started in `/`, so no project's rules or
+servers are loaded, without a log file, and is killed after ten seconds. That
+start takes two or three seconds, so an answer is kept for five minutes, or
+until a window it told of resets, in a file only you can read in envai's cache
+(`quota/`): shares, resets and names of windows. While `agy` does not answer,
+its last answer stands for up to a week, with its age.
+
+`agy` is asked only where it keeps its login in a file, as it does since 1.5,
+so it never opens a sign-in by itself. Elsewhere only recent session files are
+counted.
+
+In the dashboard's list the share beside a name is that of the five hours; of
+several groups, the fullest. Where an agent told no five hours, as Codex on
+some plans, the week's stands there, marked `week`.
+
 ### The scan and the watch
 
 Before an agent starts through envai, what it will read as instructions is

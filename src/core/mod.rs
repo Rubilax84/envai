@@ -2,6 +2,7 @@ pub mod account;
 pub mod adapters;
 pub mod agent;
 pub mod antigravity;
+pub mod antigravity_quota;
 pub mod approval;
 pub mod aside;
 pub mod asking;

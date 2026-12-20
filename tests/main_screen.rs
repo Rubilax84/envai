@@ -322,12 +322,12 @@ fn a_limit_is_amber_from_60_and_red_from_85_and_the_number_says_so_too() {
 }
 
 #[test]
-fn no_limit_data_is_a_dash_in_the_muted_colour_and_an_empty_gauge() {
+fn an_unread_limit_is_a_dash_in_the_muted_colour() {
     let mut board = board();
     board.rows.selected = 3;
     let buffer = drawn(&board, 120, 40);
     let shown = text_of(&buffer);
-    assert!(shown.contains("no limit data for this agent"), "{shown}");
+    assert!(shown.contains("reading Antigravity usage…"), "{shown}");
     let list = list_of(&shown);
     let list_dash = list.iter().find(|l| l.contains("antigravity")).unwrap();
     assert!(list_dash.trim_end().ends_with('—'));
@@ -694,13 +694,15 @@ fn codex_windows_follow_duration_and_expire_separately() {
         windows,
     };
     let week = Reported {
-        name: "primary",
+        group: None,
+        name: "primary".into(),
         minutes: Some(10080),
         percent: 42.0,
         resets: None,
     };
     let five = Reported {
-        name: "secondary",
+        group: None,
+        name: "secondary".into(),
         minutes: Some(300),
         percent: 78.0,
         resets: Some(NOW + 60),
@@ -737,8 +739,9 @@ fn codex_windows_follow_duration_and_expire_separately() {
     assert!(
         list_of(&page)
             .iter()
-            .any(|l| l.contains("codex") && l.trim_end().ends_with('—'))
-            && page.contains("42%")
+            .any(|l| l.contains("codex") && l.trim_end().ends_with("week 42%"))
+            && page.matches("42%").count() == 2,
+        "the week stands in the list, and is said to be it: {page}"
     );
     board.seen.usage.insert(home("codex"), report(vec![five]));
     assert!(screen(&board, 130, 40).contains("out of date"));
@@ -765,6 +768,63 @@ fn codex_windows_follow_duration_and_expire_separately() {
 }
 
 #[test]
+fn antigravitys_groups_of_models_have_their_own_windows() {
+    use envai::core::{
+        usage::{Reported, Usage},
+        utc,
+    };
+    let mut board = board();
+    board.rows.selected = 3;
+    let window = |group: &str, minutes, percent, resets| Reported {
+        group: Some(group.into()),
+        name: "named".into(),
+        minutes,
+        percent,
+        resets,
+    };
+    let mut told = |windows| {
+        let usage = Usage::Reported {
+            observed: utc::written(now() - Duration::from_secs(120)),
+            windows,
+        };
+        board.seen.usage.insert(home("antigravity"), usage);
+        let page = screen(&board, 130, 40);
+        let list = list_of(&page);
+        let row = list.iter().skip(2).find(|l| l.contains("antigravity"));
+        let row = row.unwrap().trim_end().to_owned();
+        (page, row)
+    };
+    let five = window("Gemini", Some(300), 12.0, Some(NOW + 2 * HOUR));
+    let week = window("Gemini", Some(10080), 99.0, Some(NOW + 3 * HOUR));
+    let other = window("Claude and GPT", Some(300), 34.0, None);
+    let unused = window("Claude and GPT", Some(10080), 0.0, None);
+    let (page, row) = told(vec![five, week.clone(), other, unused.clone()]);
+    assert!(row.ends_with(" 34%"), "the fullest five hours: {row}");
+    let line = |name: &str| {
+        let found = page.lines().find(|l| l.contains(name));
+        found.unwrap_or_else(|| panic!("{name}\n{page}")).to_owned()
+    };
+    assert!(line("Gemini 5 h").contains("resets in 2\u{a0}h"));
+    assert!(line("Gemini week").contains("99%") && line("Gemini week").contains("resets in 3"));
+    assert!(line("Claude and GPT 5 h").contains("reset unknown"));
+    assert!(line("Claude and GPT week").contains("not used yet"));
+    assert!(page.contains("Antigravity's own report · 2\u{a0}min ago"));
+    let gauge = |name: &str| {
+        let line = line(name);
+        line.chars().position(|c| "━─".contains(c)).unwrap()
+    };
+    assert_eq!(gauge("Gemini 5 h"), gauge("Claude and GPT week"), "{page}");
+
+    let (_, row) = told(vec![unused, week]);
+    assert!(row.ends_with("week 99%"), "the fullest week: {row}");
+    let (page, row) = told(vec![window("Gemini", None, 50.0, None)]);
+    assert!(
+        page.contains("Gemini named") && row.ends_with('—'),
+        "{page}"
+    );
+}
+
+#[test]
 fn codex_missing_reports_do_not_replace_neighbours() {
     use envai::core::usage::Usage;
     let mut board = board();
@@ -787,7 +847,16 @@ fn codex_missing_reports_do_not_replace_neighbours() {
     let page = screen(&board, 130, 40);
     assert!(page.contains("an estimate") && page.contains("300k tokens"));
     board.rows.selected = 3;
-    assert!(screen(&board, 130, 40).contains("no limit data for this agent"));
+    for (usage, text) in [
+        (
+            Usage::Activity { recent_files: 1 },
+            "no Antigravity report yet",
+        ),
+        (Usage::Unavailable, "cannot read Antigravity usage"),
+    ] {
+        board.seen.usage.insert(home("antigravity"), usage);
+        assert!(screen(&board, 130, 40).contains(text));
+    }
     board.press(KeyCode::Char('h'));
     assert!(board.message.is_none() && board.mode == envai::ui::dashboard::Mode::Browse);
 }

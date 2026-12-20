@@ -1,9 +1,12 @@
 //! Aggregate counters only. No message strings; Claude's windows are asked
-//! of its account's server with the profile's login (`limits::server`).
+//! of its account's server with the profile's login (`limits::server`), and
+//! Antigravity's of `agy` itself (`antigravity_quota`).
+use std::borrow::Cow;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use super::antigravity_quota;
 use super::limits::{self, Limits};
 use super::recall::antigravity_scope;
 use super::recall::codex_scope::{open_in, rollouts};
@@ -24,6 +27,7 @@ pub enum Usage {
     Server {
         windows: Limits,
     },
+    /// The windows as the agent itself told them, and when.
     Reported {
         observed: String,
         windows: Vec<Reported>,
@@ -34,12 +38,28 @@ pub enum Usage {
     Unavailable,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Reported {
-    pub name: &'static str,
+    /// The models it holds for, where the agent has limits of several.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    pub name: Cow<'static, str>,
     pub percent: f64,
     pub minutes: Option<u64>,
     pub resets: Option<u64>,
+}
+
+impl Reported {
+    /// Whether it has reset by `now`, in seconds of the Unix time.
+    pub fn has_reset_at(&self, now: i64) -> bool {
+        self.resets
+            .is_some_and(|resets| i64::try_from(resets).is_ok_and(|t| t <= now))
+    }
+
+    /// Nothing of it was used, so there is nothing to reset yet.
+    pub fn is_untouched(&self) -> bool {
+        self.percent == 0.0 && self.resets.is_none()
+    }
 }
 
 impl Usage {
@@ -56,11 +76,9 @@ impl Usage {
     pub fn outdated_at(&self, now: i64) -> bool {
         match self {
             Usage::Estimated { windows } | Usage::Server { windows } => windows.outdated_at(now),
-            Usage::Reported { windows, .. } => windows.iter().any(|window| {
-                window
-                    .resets
-                    .is_some_and(|resets| i64::try_from(resets).is_ok_and(|t| t <= now))
-            }),
+            Usage::Reported { windows, .. } => {
+                windows.iter().any(|window| window.has_reset_at(now))
+            }
             Usage::Activity { .. } | Usage::Unavailable => false,
         }
     }
@@ -90,7 +108,10 @@ fn activity(files: &[PathBuf], now: SystemTime) -> Usage {
     Usage::Activity { recent_files }
 }
 
-pub fn antigravity(home: &Path, _: &Path, now: SystemTime) -> Usage {
+pub fn antigravity(home: &Path, cache: &Path, now: SystemTime) -> Usage {
+    if let Some(told) = antigravity_quota::of(home, cache, now) {
+        return told;
+    }
     if !real_dir(&home.join("brain")) {
         return Usage::Unavailable;
     }
@@ -182,7 +203,8 @@ fn report(line: &[u8], now: SystemTime) -> Option<(SystemTime, Usage)> {
                 return None;
             }
             Some(Reported {
-                name,
+                group: None,
+                name: name.into(),
                 percent,
                 resets,
                 minutes: w.window_minutes,
@@ -211,13 +233,15 @@ mod tests {
             observed: String::new(),
             windows: vec![
                 Reported {
-                    name: "primary",
+                    group: None,
+                    name: "primary".into(),
                     percent: 10.0,
                     minutes: None,
                     resets: Some(5_000),
                 },
                 Reported {
-                    name: "secondary",
+                    group: None,
+                    name: "secondary".into(),
                     percent: 10.0,
                     minutes: None,
                     resets,

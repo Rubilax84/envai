@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use super::ago;
 use crate::core::limits::{Limits, Window};
-use crate::core::{usage::Usage, utc};
+use crate::core::{text::printable, usage::Usage, utc};
 
 pub const LABEL: &str = "Limits";
 /// Said once after both windows.
@@ -92,12 +92,19 @@ pub fn describe(usage: &Usage, now: SystemTime) -> String {
             let descriptions: Vec<_> = windows
                 .iter()
                 .map(|w| {
-                    let name = match w.minutes {
+                    let length = match w.minutes {
                         Some(n) if n > 0 && n % 1440 == 0 => format!("{}d", n / 1440),
                         Some(n) if n > 0 && n % 60 == 0 => format!("{}h", n / 60),
                         Some(n) => format!("{n}m"),
-                        None => w.name.into(),
+                        None => w.name.to_string(),
                     };
+                    let name = match &w.group {
+                        Some(group) => format!("{group} {length}"),
+                        None => length,
+                    };
+                    if w.is_untouched() {
+                        return format!("{name} 0% used");
+                    }
                     let reset = w
                         .resets
                         .filter(|n| *n < 253402300800)
@@ -109,7 +116,10 @@ pub fn describe(usage: &Usage, now: SystemTime) -> String {
                     )
                 })
                 .collect();
-            format!("{} · observed {observed}", descriptions.join(" · "))
+            format!(
+                "{} · observed {observed}",
+                printable(&descriptions.join(" · "))
+            )
         }
     }
 }

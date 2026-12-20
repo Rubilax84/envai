@@ -1,6 +1,7 @@
 //! Each profile's usage: Claude's five hours and week as Anthropic counts
 //! them, asked with the profile's login, or estimated from its transcripts
-//! (`core::limits`); other agents' read from their local files. Side by side
+//! (`core::limits`); Antigravity's asked of `agy`; Codex's read from its
+//! local files. Side by side
 //! for a list, and away from the screen for the dashboard, which asks again
 //! once an answer is stale or a reset it shows has passed.
 

@@ -145,7 +145,8 @@ mod tests {
         Usage::Reported {
             observed: String::new(),
             windows: vec![crate::core::usage::Reported {
-                name: "primary",
+                group: None,
+                name: "primary".into(),
                 percent: 100.0,
                 minutes: Some(300),
                 resets: Some(resets),

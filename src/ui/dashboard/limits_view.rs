@@ -13,6 +13,8 @@ use super::level::{self, Level};
 use super::limits_display::Display;
 use super::section::{self, heading};
 use crate::core::limits::Window;
+use crate::core::text::printable;
+use crate::core::usage::Reported;
 use crate::ui::ago;
 use crate::ui::limits::{resets_in, tokens};
 
@@ -27,6 +29,7 @@ const FILLED: &str = "━";
 const EMPTY: &str = "─";
 const NO_MESSAGE: &str = "no message in it";
 const RESET_UNKNOWN: &str = "reset unknown";
+const UNTOUCHED: &str = "not used yet";
 const REACHED: &str = "reached";
 pub(super) fn height(limits: &Display, width: u16, with_note: bool) -> u16 {
     let note = limits.note(with_note).map_or(0, |note| {
@@ -54,7 +57,9 @@ pub(super) fn draw(
     frame.render_widget(heading(LIMITS, head.width), head);
     let mut rows = body.rows();
     match limits {
-        Display::Empty(text) => frame.render_widget(Paragraph::new(*text).style(label), body),
+        Display::Empty(text) => {
+            frame.render_widget(Paragraph::new(text.as_str()).style(label), body)
+        }
         Display::Claude(l) => {
             for ((name, w, unknown), row) in [
                 ("5 h", &l.five_hours, Unknown::NoMessage),
@@ -68,22 +73,14 @@ pub(super) fn draw(
                 });
             }
         }
-        Display::Codex(windows, _) => {
-            for (w, row) in windows.iter().zip(&mut rows) {
-                let name = match w.minutes {
-                    Some(300) => "5 h".into(),
-                    Some(10080) => "week".into(),
-                    Some(m) => format!("{m} min"),
-                    None => "unknown".into(),
-                };
-                let reset = w
-                    .resets
-                    .and_then(|t| SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(t)))
-                    .map_or_else(
-                        || RESET_UNKNOWN.into(),
-                        |at| format!("resets in {}", ago::since(now, at)),
-                    );
-                window_row(frame, row, &name, Some(w.percent.round() as u8), |_| reset);
+        Display::Reported(windows, _) => {
+            let names: Vec<_> = windows.iter().map(|w| named(w)).collect();
+            let widest = names.iter().map(|n| n.chars().count()).max().unwrap_or(0);
+            for ((w, name), row) in windows.iter().zip(names).zip(&mut rows) {
+                let name = format!("{name:widest$}");
+                window_row(frame, row, &name, Some(w.percent.round() as u8), |room| {
+                    reset(w, now, room)
+                });
             }
         }
     }
@@ -93,6 +90,36 @@ pub(super) fn draw(
             foot,
         );
     }
+}
+
+/// `Gemini 5 h`, or `5 h` where the agent has limits of one kind.
+fn named(window: &Reported) -> String {
+    let length = match window.minutes {
+        Some(300) => "5 h".into(),
+        Some(10080) => "week".into(),
+        Some(minutes) => format!("{minutes} min"),
+        None if window.group.is_some() => printable(&window.name),
+        None => "unknown".into(),
+    };
+    match &window.group {
+        Some(group) => format!("{} {length}", printable(group)),
+        None => length,
+    }
+}
+
+/// When a window the agent itself told resets, cut as `rest` cuts.
+fn reset(window: &Reported, now: SystemTime, room: usize) -> String {
+    if window.is_untouched() {
+        return fitting([UNTOUCHED.to_owned()], room);
+    }
+    let at = window
+        .resets
+        .and_then(|t| SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(t)));
+    let Some(at) = at else {
+        return fitting([RESET_UNKNOWN.to_owned()], room);
+    };
+    let left = ago::since(now, at);
+    fitting([format!("{RESETS_IN}{left}"), left], room)
 }
 
 /// What a window with no reset says in place of one.
@@ -109,7 +136,7 @@ fn window_row(
     percent: Option<u8>,
     detail: impl FnOnce(usize) -> String,
 ) {
-    let name_width = NAME.max(name.len() as u16);
+    let name_width = NAME.max(name.chars().count() as u16);
     if area.width < name_width + SHARE + 3 * GAP + 4 {
         frame.render_widget(
             Paragraph::new(format!("{} {name}", level::said(percent))),
@@ -311,7 +338,7 @@ mod tests {
 
     #[test]
     fn the_section_is_its_heading_and_one_line_where_there_is_no_data_and_grows_with_its_note() {
-        assert_eq!(height(&Display::Empty("none"), 60, true), 3);
+        assert_eq!(height(&Display::Empty("none".into()), 60, true), 3);
         assert_eq!(height(&Display::Claude(&Limits::default()), 80, true), 5);
         assert_eq!(
             height(&Display::Claude(&Limits::default()), 20, true),

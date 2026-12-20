@@ -165,7 +165,7 @@ envai room start cache
 | --- | --- |
 | `envai` | the dashboard: every profile, who is at work and where, their conversations |
 | `envai current` | what `claude` starts here, and why |
-| `envai limits` | usage across profiles. Claude's limits are asked of Anthropic with the profile's login; other agents' usage is read from local files |
+| `envai limits` | usage across profiles. Claude's limits are asked of Anthropic with the profile's login; Antigravity's of `agy` itself; Codex's are read from local files |
 | `envai doctor` | whether a profile works and nothing else can use its login |
 | `envai scan` | what the agent reads as instructions here, checked |
 | `envai config` | the settings of this folder's profile, the walls among them ([settings](docs/settings.md)) |

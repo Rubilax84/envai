@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- The dashboard and `envai limits` show Antigravity's limits, as `agy usage`
+  tells them, for each group of models.
+- The dashboard's list shows a Codex's weekly share, marked `week`, where Codex
+  told no five hours. Before, it showed a dash.
+
 ## 0.36.1
 
 ### Fixes

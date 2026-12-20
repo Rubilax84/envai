@@ -11,7 +11,7 @@ use ratatui::widgets::{
 };
 
 use super::colours::{Role, hue, role};
-use super::level::{Level, said};
+use super::level::Level;
 use super::limits_display::display;
 use super::screen::Screen;
 use super::view::{COMPACT, clay, straw};
@@ -57,11 +57,6 @@ impl Screen<'_> {
         }
     }
 
-    /// The five hours' share is `—` where the agent has no limit data.
-    fn five_hour_percent(&self, profile: &Profile) -> Option<u8> {
-        display(self.seen, profile).five_hours()
-    }
-
     fn list_lines(
         &self,
         n: usize,
@@ -80,9 +75,9 @@ impl Screen<'_> {
             true => " ● ".fg(colour),
             false => " ○ ".fg(role(Role::Label)),
         };
-        let percent = self.five_hour_percent(profile);
-        let level = Level::of(percent);
-        let share = said(percent);
+        let headline = display(self.seen, profile).headline();
+        let level = Level::of(headline.percent());
+        let share = headline.said();
         let room = width.saturating_sub(1 + dot.width() + share.len() + 2);
         let name = super::talks::head(&profile.name, room);
         let name = match selected {

@@ -118,7 +118,8 @@ enum Verb {
         agent: Option<AgentKind>,
     },
     /// Compare usage and limits for all profiles: Claude's asked of
-    /// Anthropic with each profile's login, other agents' read from local files
+    /// Anthropic with each profile's login, Antigravity's of agy itself,
+    /// Codex's read from local files
     Limits {
         #[arg(long)]
         json: bool,

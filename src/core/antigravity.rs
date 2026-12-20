@@ -42,9 +42,13 @@ const MARKS: [&str; 4] = [
     "conversations",
 ];
 const BY_GOOGLE: &str = "Google account";
+/// What envai starts `agy` with to ask of its limits, so that it keeps no log.
+pub const NO_LOG: &str = "--log-file=/dev/null";
 /// What `agy` is asked to do with nobody at work in it: its servers and
-/// daemon, and commands that end as soon as they have answered.
-const NOBODY_AT_WORK: [&str; 15] = [
+/// daemon, commands that end as soon as they have answered, and envai's own
+/// question of its limits.
+const NOBODY_AT_WORK: [&str; 16] = [
+    NO_LOG,
     "acp",
     "agent",
     "agents",
@@ -73,12 +77,16 @@ pub fn usual_profile(home: &Path) -> PathBuf {
     home.join(USUAL_DIR)
 }
 
+/// Whether the login of 1.5 and later lies in `profile`.
+pub fn has_token(profile: &Path) -> bool {
+    std::fs::metadata(profile.join(TOKEN_FILE)).is_ok_and(|kept| kept.is_file() && kept.len() > 0)
+}
+
 /// Whether it holds a login; the login itself is never read. A token file
 /// with something in it is one; without it, the Keychain entry of the
 /// versions before 1.5 is asked.
 fn login(home: &Path, logins: &dyn Logins) -> identity::Login {
-    let file = usual_profile(home).join(TOKEN_FILE);
-    if std::fs::metadata(file).is_ok_and(|kept| kept.is_file() && kept.len() > 0) {
+    if has_token(&usual_profile(home)) {
         return identity::Login::Held;
     }
     logins.find(KEYCHAIN_SERVICE, Some(KEYCHAIN_ACCOUNT))
@@ -426,5 +434,20 @@ mod judging {
                 .contains("quota")
         );
         assert!(Antigravity.judge_reply(b"{\"event\":\"init\"}", d).is_err());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::outside_live::running;
+
+    #[test]
+    fn envais_own_question_of_the_limits_is_nobody_at_work() {
+        let watched = Antigravity.watched();
+        let asked = format!("7 00:01 /Users/me/.local/bin/agy {NO_LOG} usage --json");
+        assert!(running(&asked, &watched).is_empty());
+        let typed = "7 00:01 /Users/me/.local/bin/agy --continue";
+        assert_eq!(running(typed, &watched).len(), 1);
     }
 }
