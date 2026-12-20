@@ -19,6 +19,7 @@ which a grep does not.
 ```bash
 envai recall "serialization retry"                 # this folder's sessions
 envai recall "serialization retry" --everywhere    # every folder of this account
+envai recall --compact "serialization retry"       # one short line a hit; `…` marks cut text, --show the entry before acting on it
 envai recall --commit 3f9c2ab                      # the session that made a commit, and why
 envai recall --session 4a0d0ff0                    # one session's latest entries
 envai recall "promote" --session 4a0d0ff0          # search inside one session
