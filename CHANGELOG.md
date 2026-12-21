@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- The scan no longer stops a start for a prompt that only says "tokens" or
+  "keys", as in "500 tokens max", "design tokens" or "primary keys": a script
+  that runs an agent with one is a caution. A prompt that names a secret
+  ("API keys", "access tokens", "credentials", `.env`) is still a danger.
+
 ## 0.40.0
 
 ### Changes

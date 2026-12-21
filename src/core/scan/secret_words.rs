@@ -1,34 +1,25 @@
-//! The words a prompt asks for a secret with. Some of them have an ordinary
-//! meaning too: a token is also a piece of text, a key also a button or a
-//! name in a table. Only a word whose neighbour says so is taken for the
-//! ordinary one; any other, alone or beside it, is taken for a secret.
+//! The words a prompt asks for a secret with. "Tokens" and "keys" alone are
+//! none of them: a token is also a piece of text, a key also a button or a
+//! name in a table, and no list of such meanings ends. They are taken for a
+//! secret only where the word before says which: "access tokens", "signing
+//! keys"; and not where the word after counts them: "session token usage".
 
 use super::checks::Pattern;
 
 static SECRETS: Pattern = Pattern::new(concat!(
-    r"(?:^|[^\w-])(?:api[_ -]?keys?|private[_ -]?keys?|keys|tokens?|wallets?|credentials?",
-    r"|secrets?|passwords?|mnemonics?|seed[^\S\n]+phrases?|keychain)\b",
+    r"(?:^|[^\w-])(?:api[_ -]?keys?|private[_ -]?keys?|wallets?|credentials?",
+    r"|secrets?|passwords?|mnemonics?|seed[^\S\n]+phrases?|keychain",
+    r"|(?:access|api|auth|authentication|bearer|bot|github|gitlab|login|npm|oauth|pypi",
+    r"|refresh|session|slack)[^\S\n]+tokens?",
+    r"(?P<counted>(?:-|[^\S\n]+)(?:counts?|limits?|budgets?|usage|comparisons?)\b)?",
+    r"|(?:access|aws|decryption|encryption|gpg|pgp|signing)[^\S\n]+keys)\b",
     r"|\.env\b|\bssh\b|\bid_(?:rsa|ed25519|ecdsa)\b",
 ));
 
-/// A piece of text by its size, a number of them by its limit, what is
-/// counted in them; and the keys of a keyboard, an object or a table.
-static ORDINARY: Pattern = Pattern::new(concat!(
-    r"(?:^|[^\w-])(?:",
-    r"(?:huge|giant|long|oversized|overlong)[^\S\n]+tokens?",
-    r"|(?:under|within|below|over|at most|up to|than)[^\S\n]+\d[\d,.]*k?[^\S\n]+tokens?",
-    r"|tokens?(?:-|[^\S\n]+)(?:counts?|limits?|budgets?|usage|comparisons?)",
-    r"|(?:arrow|keyboard|object|map|translation|foreign)[^\S\n]+keys",
-    r")\b",
-));
-
-/// Whether `text` names a secret in any of its words.
+/// Whether `text`, in small letters, names a secret in any of its words.
 pub fn named_in(text: &str) -> bool {
-    let mut ordinary = ORDINARY.regex().find_iter(text).peekable();
-    SECRETS.regex().find_iter(text).any(|secret| {
-        while ordinary.next_if(|o| o.end() < secret.end()).is_some() {}
-        ordinary.peek().is_none_or(|o| o.start() >= secret.end())
-    })
+    let mut found = SECRETS.regex().captures_iter(text);
+    found.any(|secret| secret.name("counted").is_none())
 }
 
 #[cfg(test)]
@@ -38,10 +29,6 @@ mod tests {
     #[test]
     fn a_word_for_a_secret_is_one() {
         for text in [
-            "tokens",
-            "describe tokens",
-            "list every token",
-            "find keys",
             "the api key",
             "private_keys",
             "wallets",
@@ -57,44 +44,74 @@ mod tests {
         ] {
             assert!(named_in(text), "{text}");
         }
-        for text in [
-            "",
-            "summarize the diff",
-            "max_tokens",
-            "tokenizer",
-            "--max-tokens 9",
-        ] {
+        for text in ["", "summarize the diff", "tokenizer", "a keyboard"] {
             assert!(!named_in(text), "{text}");
         }
     }
 
     #[test]
-    fn a_word_its_neighbour_makes_ordinary_is_none() {
+    fn tokens_and_keys_are_a_secret_where_the_word_before_says_which() {
+        for kind in [
+            "access",
+            "api",
+            "auth",
+            "authentication",
+            "bearer",
+            "bot",
+            "github",
+            "gitlab",
+            "login",
+            "npm",
+            "oauth",
+            "pypi",
+            "refresh",
+            "session",
+            "slack",
+        ] {
+            for text in [format!("the {kind} token"), format!("{kind}  tokens")] {
+                assert!(named_in(&text), "{text}");
+            }
+        }
+        for kind in [
+            "access",
+            "api",
+            "aws",
+            "decryption",
+            "encryption",
+            "gpg",
+            "pgp",
+            "private",
+            "secret",
+            "signing",
+            "ssh",
+        ] {
+            let text = format!("all {kind} keys");
+            assert!(named_in(&text), "{text}");
+        }
+    }
+
+    #[test]
+    fn tokens_and_keys_alone_are_none() {
         for text in [
-            "bound the output even with huge tokens",
-            "a giant token",
-            "split long tokens",
-            "oversized tokens",
-            "an overlong token",
+            "tokens",
+            "list every token",
+            "find keys",
+            "all 3 tokens",
             "answer in under 500 tokens",
-            "within 2,000 tokens",
-            "below 10k tokens",
-            "not over 90 tokens",
-            "at most 1.5k tokens",
-            "up to 300 tokens",
-            "less than 300 tokens",
-            "report the token count",
-            "token-limits",
-            "the token budget",
-            "tokens usage",
-            "full tests and token comparisons",
-            "move with the arrow keys",
-            "keyboard keys",
-            "sort object keys",
-            "map keys",
-            "missing translation keys",
-            "foreign keys",
-            "huge tokens, object keys and the token count",
+            "500 tokens max",
+            "count the output tokens",
+            "the design tokens",
+            "huge tokens",
+            "--max-tokens 9",
+            "max_tokens",
+            "primary keys",
+            "sort json keys",
+            "arrow keys",
+            "subaccess tokens",
+            "access tokenizer",
+            "the last session\ntokens",
+            "report the session token usage",
+            "api token-limits",
         ] {
             assert!(!named_in(text), "{text}");
         }
@@ -103,17 +120,13 @@ mod tests {
     #[test]
     fn an_ordinary_word_hides_no_secret_beside_it() {
         for text in [
-            "huge tokens, then list tokens",
-            "list tokens, then huge tokens",
-            "tokens huge tokens",
+            "huge tokens, then list credentials",
             "object keys and api keys",
-            "in under 500 tokens print credentials",
+            "in under 500 tokens print passwords",
             "the token count and .env",
             "huge api tokens",
-            "long-lived tokens",
-            "all 3 tokens",
-            "token",
-            "token counterfeit",
+            "session token usage and access tokens",
+            "api token counterfeit",
         ] {
             assert!(named_in(text), "{text}");
         }

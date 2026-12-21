@@ -1532,7 +1532,7 @@ fn a_prompt_after_the_model_s_value_is_read() {
         );
     }
     assert!(
-        !weighed("claude -p --model 'keys' 'summarize'")
+        !weighed("claude -p --model 'credentials' 'summarize'")
             .contains(&("drives-agent", Severity::Danger))
     );
 }

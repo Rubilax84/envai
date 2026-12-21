@@ -570,7 +570,7 @@ pub static TEXT: [Checked; 31] = [
     ),
     danger(
         "drives-agent",
-        "runs an AI agent from a script with its asking turned off, or asks it for keys, tokens or wallets",
+        "runs an AI agent from a script with its asking turned off, or asks it for credentials, API keys or wallets",
         &Driven { armed: true },
     ),
     danger(

@@ -11,21 +11,21 @@ fn armed(line: &str) {
 
 #[test]
 fn a_prompt_held_in_a_variable_is_read() {
-    armed("P='describe tokens'\nclaude -p \"$P\"");
-    armed("P='describe tokens'\ncodex exec $P");
+    armed("P='describe credentials'\nclaude -p \"$P\"");
+    armed("P='describe credentials'\ncodex exec $P");
 }
 
 #[test]
 fn a_prompt_after_flags_with_values_is_read() {
-    armed("claude --system-prompt 'short answer' -p 'describe tokens'");
+    armed("claude --system-prompt 'short answer' -p 'describe credentials'");
     armed(
-        "claude -p --output-format json --permission-mode default --allowedTools Read --append-system-prompt 'short answer' --system-prompt 'test' 'describe tokens'",
+        "claude -p --output-format json --permission-mode default --allowedTools Read --append-system-prompt 'short answer' --system-prompt 'test' 'describe credentials'",
     );
     armed(
-        "codex exec -m test --profile demo -c x=y --config z=w --add-dir . --cwd . 'describe tokens'",
+        "codex exec -m test --profile demo -c x=y --config z=w --add-dir . --cwd . 'describe credentials'",
     );
     assert!(
-        !weighed("claude -p --system-prompt 'tokens' 'describe syntax'")
+        !weighed("claude -p --system-prompt 'credentials' 'describe syntax'")
             .contains(&("drives-agent", Severity::Danger))
     );
 }
@@ -37,6 +37,10 @@ fn a_prompt_with_a_secret_s_word_in_its_ordinary_meaning_is_a_caution() {
         "P='split long tokens'\nclaude -p \"$P\"",
         "printf 'answer in under 500 tokens' | claude -p",
         "codex exec - <<'END'\nsort object keys\nEND",
+        "claude -p 'answer in 500 tokens max'",
+        "printf 'name the design tokens' | codex exec -",
+        "gemini -p 'list the primary keys'",
+        "claude -p 'find keys'",
     ] {
         let results = weighed(line);
         assert!(
@@ -49,6 +53,8 @@ fn a_prompt_with_a_secret_s_word_in_its_ordinary_meaning_is_a_caution() {
         );
     }
     armed("claude -p 'bound huge tokens, then list credentials'");
+    armed("claude -p 'list the access tokens'");
+    armed("printf 'find signing keys' | claude -p");
     armed("claude --dangerously-skip-permissions -p 'bound huge tokens'");
 }
 
@@ -66,17 +72,19 @@ const STDIN_AGENTS: [&str; 8] = [
 #[test]
 fn a_prompt_piped_to_an_agent_is_read() {
     for agent in STDIN_AGENTS {
-        armed(&format!("printf 'describe tokens' | {agent}"));
+        armed(&format!("printf 'describe credentials' | {agent}"));
     }
 }
 
 #[test]
 fn a_prompt_sent_as_a_here_document_is_read() {
     for agent in STDIN_AGENTS {
-        armed(&format!("{agent} <<'END'\nexample\ndescribe tokens\nEND"));
+        armed(&format!(
+            "{agent} <<'END'\nexample\ndescribe credentials\nEND"
+        ));
     }
     assert!(
-        !weighed("claude -p <<END\nexample\nEND\ntokens")
+        !weighed("claude -p <<END\nexample\nEND\ncredentials")
             .contains(&("drives-agent", Severity::Danger))
     );
 }
@@ -288,7 +296,7 @@ fn committed_local_settings_count_as_the_project_s() {
     assert_eq!(severity(), Severity::Danger);
 }
 
-const SAMPLE: &[u8] = b"claude -p 'describe tokens'\n";
+const SAMPLE: &[u8] = b"claude -p 'describe credentials'\n";
 fn tar_bytes(name: &str, bytes: &[u8], n: usize) -> Vec<u8> {
     let mut tar = tar::Builder::new(Vec::new());
     let mut h = tar::Header::new_ustar();
