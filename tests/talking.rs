@@ -229,8 +229,40 @@ fn a_conversation_is_gone_on_with_where_it_was() {
     assert_eq!(board.press(Char('h')), None);
     let shown = screen(&board, 100, 24);
     assert!(shown.contains(" Conversations of work "), "{shown}");
-    assert!(shown.contains("▌  first") && shown.contains("1\u{a0}h ago  ~/work/app"));
-    assert!(shown.contains("1\u{a0}d 2\u{a0}h ago") && shown.contains("enter resume"));
+    assert!(
+        shown.contains(" 1 of 2  ~/work/app  1\u{a0}h ago"),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("▌    1\u{a0}h  first"),
+        "one line a conversation: {shown}"
+    );
+    assert!(shown.contains("  1\u{a0}d  second") && shown.contains("enter resume"));
+    let first = shown
+        .lines()
+        .find(|line| line.contains("▌    1\u{a0}h  first"))
+        .unwrap();
+    assert!(
+        first.ends_with(" app │ "),
+        "its folder's name on its line: {first}"
+    );
+    let lines: Vec<_> = shown.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| line.contains("1\u{a0}h  first"))
+        .unwrap();
+    let blank = lines[at + 1].trim_matches([' ', '│']).is_empty();
+    assert!(
+        blank && lines[at + 2].contains("1\u{a0}d  second"),
+        "a blank line between: {shown}"
+    );
+    assert_eq!(board.press(Down), None);
+    let shown = screen(&board, 100, 24);
+    assert!(
+        shown.contains(" 2 of 2  ~/work/app  1\u{a0}d 2\u{a0}h ago"),
+        "{shown}"
+    );
+    assert_eq!(board.press(Up), None);
     for key in [Up, Down, Down, Char('x')] {
         assert_eq!(board.press(key), None);
     }
@@ -271,16 +303,40 @@ fn one_that_is_open_or_has_no_folder_is_not_gone_on_with() {
     let mut board = board(&world);
     said(&world, "usual", "a", &world.root(), "first", 1);
     said(&world, "usual", "b", &world.home.join("gone"), "second", 2);
+    said(&world, "usual", "c", &world.home, "third", 3);
     let sessions = vec![session("a", world.root(), 1)];
     board.seen.live = Live::from([(world.home.join("usual"), sessions)]);
     board.press(Char('h'));
     let shown = screen(&board, 100, 24);
-    assert!(shown.contains("~/work/app  open now"), "{shown}");
+    assert!(shown.contains("~/work/app  1\u{a0}h ago  open now, in another window"));
+    let row = |of: &str| {
+        shown
+            .lines()
+            .find(|line| line.contains(of))
+            .unwrap()
+            .to_owned()
+    };
+    let (first, second, third) = (row(" first "), row(" second "), row(" third "));
+    assert!(first.contains(" app   open │"), "{shown}");
+    assert!(second.contains(" gone  gone │"), "{shown}");
+    assert!(
+        third.contains(" ~          │"),
+        "a closed one keeps the column: {shown}"
+    );
+    let column = |line: &str, of: &str| line[..line.find(of).unwrap()].chars().count();
+    assert_eq!(
+        column(&first, " app "),
+        column(&second, " gone "),
+        "{shown}"
+    );
+    assert_eq!(column(&first, " app "), column(&third, " ~ "), "{shown}");
     assert!(
         shown.contains("esc close") && !shown.contains("q quit"),
         "{shown}"
     );
-    assert!(shown.contains("~/gone  the folder is gone"), "{shown}");
+    board.press(Down);
+    assert!(screen(&board, 100, 24).contains("~/gone  2\u{a0}h ago  the folder is gone"));
+    board.press(Up);
     assert_eq!(board.press(Enter), None);
     assert!(
         board

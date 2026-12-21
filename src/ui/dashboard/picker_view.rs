@@ -29,6 +29,7 @@ pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Re
             None => format!(" Folders {} may use ", around.name),
         },
         colour: around.colour,
+        width: super::panel::WIDTH,
         head: heading(picker, around.confined),
         each: 1,
         rows: picker.rows.len(),

@@ -6,8 +6,10 @@
 
 `envai` alone opens the dashboard, where all of this is one key away. It shows
 which agents are at work, where and for how long. On a Claude or Codex
-profile, `h` lists recent conversations. Enter resumes one in its folder
-with the selected profile. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
+profile, `h` lists recent conversations, one a line: how long ago, the
+title and the folder's name. Above the list stand the selected one's whole
+folder, its time and whether it is open elsewhere or its folder is gone.
+Enter resumes one in its folder with the selected profile. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
 Esc closes the current view. Press `q` on the main screen to leave envai. Opened in your home folder, it
 offers the profile's own folders to start Claude in: Claude asks to trust the
 home folder at every start, and any other folder once. A confined profile does

@@ -11,12 +11,15 @@ use ratatui::widgets::{
 
 use super::view::label;
 
-const WIDTH: u16 = 68;
+/// How wide a panel is where it asks for nothing else.
+pub(super) const WIDTH: u16 = 68;
 const BORDERS: u16 = 2;
 
 pub(super) struct Panel<'a> {
     pub title: String,
     pub colour: Color,
+    /// The most it takes of the screen's width.
+    pub width: u16,
     /// What stands above the rows and does not move with them.
     pub head: Vec<Line<'a>>,
     /// How many lines a row takes.
@@ -36,7 +39,7 @@ impl<'a> Panel<'a> {
         let head = self.head.len() as u16;
         let rows = (self.rows as u16).saturating_mul(self.each);
         let wanted = rows.saturating_add(head + BORDERS);
-        let area = centred(body, WIDTH, wanted);
+        let area = centred(body, self.width, wanted);
         let block = Block::bordered()
             .border_type(BorderType::Rounded)
             .border_style(Style::new().fg(self.colour))

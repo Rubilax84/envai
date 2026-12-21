@@ -120,6 +120,7 @@ impl Screen<'_> {
         let panel = Panel {
             title: format!(" Groups of {} ", around.name),
             colour: around.colour,
+            width: super::panel::WIDTH,
             head: off,
             each: 2,
             rows: listed.names.len(),

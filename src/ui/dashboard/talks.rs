@@ -16,7 +16,7 @@ use super::{Action, Mode};
 use crate::core::fsutil::tilde;
 use crate::core::sessions::Session;
 use crate::core::talks::{HISTORY, Talk, recent};
-use crate::ui::ago::since;
+use crate::ui::ago::{short, since};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Talks {
@@ -88,36 +88,109 @@ impl Talks {
         let panel = Panel {
             title: format!(" Conversations of {} ", around.name),
             colour: around.colour,
-            head: Vec::new(),
+            width: WIDTH,
+            head: self.heading(around),
             each: 2,
             rows: self.list.len(),
             selected: self.selected,
         };
-        panel.draw(frame, body, |n, width| self.row(n, around, width));
+        let tagged = self.list.iter().any(|known| known.state != State::Closed);
+        let names = self
+            .list
+            .iter()
+            .map(|known| name(&known.talk.folder, around.home));
+        let widest = names.map(|name| name.chars().count()).max().unwrap_or(0);
+        panel.draw(frame, body, |n, width| {
+            let place = widest.min(PLACE).min(width / 3);
+            // A blank line after each, so the rows do not run together.
+            vec![
+                self.row(n, around, width, Columns { place, tagged }),
+                Line::default(),
+            ]
+        });
     }
 
-    fn row(&self, n: usize, around: &Around, width: usize) -> Vec<Line<'static>> {
-        let Known { talk, state } = &self.list[n];
-        let selected = n == self.selected;
-        let bar = || bar(selected, around.colour);
-        let title = Span::raw(head(&talk.title, width.saturating_sub(4)));
-        let title = match selected {
-            true => title.bold(),
-            false => title,
-        };
-        let when = format!("  {} ago  ", since(talk.when, around.now));
+    /// Where the selected one was, when, and whether it can be gone on with:
+    /// said once, above the list, and not on every row.
+    fn heading(&self, around: &Around) -> Vec<Line<'static>> {
+        let Known { talk, state } = &self.list[self.selected];
+        let place = tilde(&talk.folder, around.home);
         let state = match state {
             State::Closed => Span::raw(""),
-            State::Open => "  open now".fg(moss()),
+            State::Open => "  open now, in another window".fg(moss()),
             State::Stranded => "  the folder is gone".fg(straw()),
         };
-        let taken = 2 + when.chars().count() + state.width();
-        let place = tilde(&talk.folder, around.home);
-        let place = tail(&place, width.saturating_sub(taken));
+        let at = format!(" {} of {}  ", self.selected + 1, self.list.len());
+        let when = format!("  {} ago", since(talk.when, around.now));
+        let room = usize::from(WIDTH).saturating_sub(at.chars().count() + when.chars().count());
+        let place = tail(&place, room.saturating_sub(BORDERS + state.width()));
         vec![
-            Line::from(vec![bar(), Span::raw("  "), title]),
-            Line::from(vec![bar(), when.fg(label()), place.fg(label()), state]),
+            Line::from(vec![at.fg(label()), place.into(), when.fg(label()), state]),
+            Line::default(),
         ]
+    }
+
+    /// One line: how long ago, the title, and the folder's name at the right.
+    fn row(&self, n: usize, around: &Around, width: usize, columns: Columns) -> Line<'static> {
+        let Known { talk, state } = &self.list[n];
+        let selected = n == self.selected;
+        let age = format!(" {:>AGE$}  ", short(talk.when, around.now));
+        let tag = match (columns.tagged, state) {
+            (false, _) => Span::raw(""),
+            (true, State::Closed) => Span::raw(" ".repeat(TAG)),
+            (true, State::Open) => format!("{:>TAG$}", "open").fg(moss()),
+            (true, State::Stranded) => format!("{:>TAG$}", "gone").fg(straw()),
+        };
+        let place = tail(&name(&talk.folder, around.home), columns.place);
+        let place = format!("{place:<0$}", columns.place);
+        let taken = 1 + age.chars().count() + GAP + columns.place + tag.width();
+        let room = width.saturating_sub(taken + SCROLLBAR);
+        let title = format!("{:<room$}", head(&talk.title, room));
+        let title = match selected {
+            true => title.bold(),
+            false => title.into(),
+        };
+        let gap = " ".repeat(GAP);
+        Line::from(vec![
+            bar(selected, around.colour),
+            age.fg(label()),
+            title,
+            gap.into(),
+            place.fg(label()),
+            tag,
+        ])
+    }
+}
+
+/// How wide the history panel may grow: a title says more than a folder.
+const WIDTH: u16 = 100;
+/// The panel's left and right border.
+const BORDERS: usize = 2;
+/// `59 min`, the widest age.
+const AGE: usize = 6;
+/// The most a folder's name takes of a row.
+const PLACE: usize = 24;
+/// `  open`, `  gone`.
+const TAG: usize = 6;
+const GAP: usize = 2;
+/// The last column, where a scrollbar may stand.
+const SCROLLBAR: usize = 1;
+
+/// What every row is drawn to, so the columns stand one under another.
+#[derive(Clone, Copy)]
+struct Columns {
+    /// The folders' column.
+    place: usize,
+    /// Some row is open or stranded, so all keep room for its word.
+    tagged: bool,
+}
+
+/// The last part of a folder: the whole of it stands in the heading.
+fn name(folder: &Path, home: &Path) -> String {
+    let shown = tilde(folder, home);
+    match shown.rsplit_once('/') {
+        Some((_, last)) if !last.is_empty() => last.into(),
+        _ => shown,
     }
 }
 
@@ -163,5 +236,20 @@ pub(super) fn head(text: &str, width: usize) -> String {
             .chain(['…'])
             .collect(),
         false => text.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::name;
+    use std::path::Path;
+
+    #[test]
+    fn a_folder_is_named_by_its_last_part() {
+        let home = Path::new("/Users/a");
+        assert_eq!(name(Path::new("/Users/a/work/app"), home), "app");
+        assert_eq!(name(Path::new("/srv/data"), home), "data");
+        assert_eq!(name(home, home), "~", "the home stays itself");
+        assert_eq!(name(Path::new("/"), home), "/", "and so does the root");
     }
 }
