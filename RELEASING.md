@@ -66,8 +66,11 @@ in the PATH, which no upgrade of the first one brings along. Then, with
 - Every feature the release brings, used by hand: the key, the command or
   the screen, on a real profile.
 - A room with Antigravity leaves this build in its MCP servers, and the scan
-  stops Antigravity for a program it cannot read: afterwards
-  `agy mcp remove envai-room`, and the next room adds the installed one.
+  stops Antigravity started in a folder that holds the build, `agy mcp`
+  commands included. Afterwards take the `envai-room` entry out of
+  `~/.gemini/config/mcp_config.json` by hand, then check that
+  `grep -c target/ ~/.gemini/config/mcp_config.json` says 0 and that `agy mcp
+  list` runs. The next room adds the installed envai.
 - A release that changes what envai does on Linux is also used there: the
   static build (`target-linux/dist`, made the way `build` makes it) run as
   a plain user in a fresh Ubuntu container.
