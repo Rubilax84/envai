@@ -98,8 +98,10 @@ If you trust a file as it is now, run in your terminal: envai scan --trust <file
   choose another one, a local model, or none.
 - The watch, on after `envai init`, checks in the background when a skill or
   plugin changes, and moves a dangerous one into a quarantine.
-- Trusting a file and turning the watch off are done by a person at the
-  terminal: an agent cannot do them for itself.
+- Trusting a file and turning the watch off are asked of a person at the
+  terminal, and an agent that runs them is refused. That stops a careless
+  agent; one set on it can fake a terminal or, without walls, change envai's
+  own files.
 
 The reading is done on your computer; only what the second opinion is asked
 about goes to the model you chose. This lowers the risk and does not end it:

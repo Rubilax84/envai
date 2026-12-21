@@ -7,6 +7,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use envai::core::config::Key;
 use envai::core::confine::passing;
 use envai::core::direnv::allowance;
 use envai::core::identity::store_name;
@@ -223,6 +224,27 @@ fn the_top_level_help_lists_the_commands_in_sections() {
     }
     let output = cli.at(cli.nest.root(), &["nope"]);
     assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn every_setting_stands_apart_from_its_value_in_one_column() {
+    let said = Cli::new().ok(&["config"]);
+    let columns: Vec<_> = Key::ALL
+        .iter()
+        .map(|key| {
+            let name = format!("  {} ", key.name());
+            let mut lines = said.lines();
+            let line = lines.find(|line| line.starts_with(&name));
+            let line = line.unwrap_or_else(|| panic!("{name:?} in {said}"));
+            let value = line[name.len()..].trim_start();
+            assert!(!value.is_empty(), "{line}");
+            let help = lines.next().unwrap();
+            assert_eq!(help.trim_start(), key.help());
+            (line.len() - value.len(), help.len() - key.help().len())
+        })
+        .collect();
+    let (first, _) = columns[0];
+    assert!(columns.iter().all(|it| *it == (first, first)), "{said}");
 }
 
 #[test]

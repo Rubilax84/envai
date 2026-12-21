@@ -11,6 +11,8 @@
 - `install.sh` says "cannot download" again where a download fails on macOS 27,
   whose `curl` reports a failed download with `--retry` as a good one. Nothing
   was installed before either, but the reason was not told.
+- `envai config` keeps `sandbox-commands` and `allow-recall` apart from their
+  values.
 
 ## 0.40.0
 

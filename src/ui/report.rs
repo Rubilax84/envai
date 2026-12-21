@@ -334,12 +334,14 @@ pub fn start(root: &Path, typing: &Typing, home: &Path, agent: AgentKind) -> Str
 }
 
 pub fn settings(config: &NestConfig, home: &Path) -> String {
+    let longest = Key::ALL.iter().map(|key| key.name().len()).max();
+    let width = longest.unwrap_or_default() + 2;
     let lines = Key::ALL.map(|key| {
         let value = config.shown(key, home);
         format!(
-            "  {:<12}{value}\n  {}",
-            accent(format!("{:<12}", key.name())),
-            dim(format!("{:<12}{}", "", key.help()))
+            "  {}{value}\n  {}",
+            accent(format!("{:<width$}", key.name())),
+            dim(format!("{:<width$}{}", "", key.help()))
         )
     });
     lines.join("\n")

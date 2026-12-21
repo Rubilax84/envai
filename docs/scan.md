@@ -314,8 +314,9 @@ what it found in them, what a judge said of them before included, and asks
 at the terminal; where nothing was found it says so and still asks. A file
 envai cannot read is not trusted. A file is trusted by its real
 path and the exact bytes it has now: change one byte and it is read again.
-Only a person at a terminal can trust a file. An agent that runs `envai scan
---trust` is refused.
+Trusting is asked of a person at a terminal: an agent that runs `envai scan
+--trust` is refused, unless it goes out of its way to get past that (Known
+gaps, below).
 
 `envai scan --trusted` lists the trusted files, when each was trusted, and
 whether its bytes are still the ones trusted (`as it is now`, `changed since,
