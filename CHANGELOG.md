@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.41.0
+
+### Changes
+
+- The dashboard's history (`h`) shows one line a conversation: how long ago,
+  the title and the folder's name. The selected one's whole folder, time and
+  state stand above the list.
 
 ### Fixes
 
