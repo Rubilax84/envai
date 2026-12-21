@@ -422,6 +422,21 @@ fn start_tells_how_long_a_turn_may_take_and_takes_another_limit() {
 }
 
 #[test]
+fn an_opened_room_counts_its_rounds_in_words() {
+    let cli = Cli::new();
+    let one = ok(
+        &cli,
+        &["room", "open", "one", "--topic", "t", "--rounds", "1"],
+    );
+    assert!(one.contains(", 1 round at most, 5 min a turn."), "{one}");
+    let two = ok(
+        &cli,
+        &["room", "open", "two", "--topic", "t", "--rounds", "2"],
+    );
+    assert!(two.contains(", 2 rounds at most, 5 min a turn."), "{two}");
+}
+
+#[test]
 fn room_turn_limits_apply_to_open_start_and_the_stored_setup() {
     let cli = Cli::new();
     for wrong in ["0", "21", "-1", "soon"] {

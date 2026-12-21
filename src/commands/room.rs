@@ -207,8 +207,12 @@ fn open(
         .iter()
         .map(|m| format!("{} ({})", m.name, m.agent.agent().command()))
         .collect();
+    let rounds = match rounds {
+        1 => "1 round".to_owned(),
+        n => format!("{n} rounds"),
+    };
     println!(
-        "Opened {name} with {}, {rounds} rounds at most, {turn_limit} min a turn.\nStart its agents here: envai room start {name}",
+        "Opened {name} with {}, {rounds} at most, {turn_limit} min a turn.\nStart its agents here: envai room start {name}",
         names.join(", ")
     );
     Ok(())
