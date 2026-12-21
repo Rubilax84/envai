@@ -8,6 +8,9 @@
   "keys", as in "500 tokens max", "design tokens" or "primary keys": a script
   that runs an agent with one is a caution. A prompt that names a secret
   ("API keys", "access tokens", "credentials", `.env`) is still a danger.
+- `install.sh` says "cannot download" again where a download fails on macOS 27,
+  whose `curl` reports a failed download with `--retry` as a good one. Nothing
+  was installed before either, but the reason was not told.
 
 ## 0.40.0
 

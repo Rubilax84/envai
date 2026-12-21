@@ -372,6 +372,46 @@ fn an_empty_or_missing_checksum_is_not_a_match() {
     mac.refuses("cannot download");
 }
 
+/// The curl of macOS 27 with `--retry` ends well after a failed download.
+#[test]
+fn a_curl_that_says_a_failed_download_went_well_is_not_believed() {
+    let program = "releases/permalink/latest/downloads/envai-macos";
+    for (missing, why) in [
+        (program.to_owned(), "cannot download"),
+        (format!("{program}.sha256"), "cannot download"),
+        (format!("{program}.sha256.asc"), "has no signature"),
+    ] {
+        let mac = Mac::new();
+        mac.with_gpg();
+        mac.stub(
+            "curl",
+            &format!(
+                "#!/bin/sh\ncase \"$*\" in *{missing}) exit 0;; esac\nexec /usr/bin/curl \"$@\"\n"
+            ),
+        );
+        mac.refuses(why);
+    }
+}
+
+/// Half a program is left by a curl that says it failed, and by one that
+/// says it went well.
+#[test]
+fn a_download_cut_short_is_refused() {
+    for (code, why) in [(0, "checksum"), (18, "cannot download")] {
+        let mac = Mac::new();
+        let half = format!(
+            r#"#!/bin/sh
+case "$*" in *envai-macos) ;; *) exec /usr/bin/curl "$@" ;; esac
+while [ "$1" != -o ]; do shift; done
+printf '#!/bin/sh' >"$2"
+exit {code}
+"#
+        );
+        mac.stub("curl", &half);
+        mac.refuses(why);
+    }
+}
+
 #[test]
 fn two_empty_checksums_are_not_a_match() {
     let mac = Mac::new();

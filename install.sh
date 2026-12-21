@@ -22,8 +22,10 @@ fail() {
   exit 1
 }
 
+# The curl of macOS 27 with --retry says a failed download went well, so the
+# file has to be there too; one cut short is left to the checksum.
 fetch() {
-  curl -fsSL --proto "$allowed" --retry 2 -o "$2" "$1" ||
+  curl -fsSL --proto "$allowed" --retry 2 -o "$2" "$1" && [ -f "$2" ] ||
     fail "${3:-cannot download $1}"
 }
 
