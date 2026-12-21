@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.40.0
 
 ### Changes
 
@@ -15,6 +15,10 @@
 - `envai recall --compact` shows the agent and UTC day after each hit’s address.
 - `envai recall --compact --session <ID> <query>` searches one session in rank
   order without a per-session cap. `--limit` still applies.
+
+### Fixes
+
+- `envai room open --rounds 1` says “1 round at most”, not “1 rounds”.
 
 ## 0.39.0
 
