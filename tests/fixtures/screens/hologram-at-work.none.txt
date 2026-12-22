@@ -1,0 +1,323 @@
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+| ◉ envai  rooms: 1 open · 1 awaiting summary            ~/shop uses work  10:00
+  a3 b5 a60 b4 a8
+|
+  a80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a80
+|┃ ● work  Claude Team                                                  100% 5 h
+  a4 b4 a72
+|  ● codex  Codex                                                        71% 5 h
+  a80
+|  ○ antigravity  Antigravity                                           88% week
+  a80
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 b4 a74
+|
+  a80
+|  ━━ Limits ───
+  a5 b6 a69
+|
+  a80
+|  5 h    ━━━━━━━━━━━━━━━━━━━━━●   100%  reached · 1.0M · 2 h 10 min
+  a34 b4 a42
+|  week   ━━━━━━━━━━━━━━●───────    65%  650k tokens · reset unknown
+  a35 b3 a42
+|
+  a80
+|  ━━ Sessions ───
+  a5 b8 a67
+|
+  a80
+|  ● now    Add the storefront cart badge         ~/shop
+  a80
+|  ● 5 min  Why does the invoice total round twi… ~/shop                 ← this
+  a72 b6 a2
+|  ● 4 h    Review the order board migration      ~/shop
+  a80
+|  runs 2.1.100, restart for 2.1.132
+  a80
+|
+  a80
+|
+  a80
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  a2 b7 a9 b3 a20 b3 a12 b3 a21
+|                                      ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a39 b3 a13 b3 a13 b3 a6
+== 100x30
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a100
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a85
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  a14 b1 a35 c6 a44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │ └──○ rooms: 1 open · 1 awaiting summary   envai 0.0.0
+  a14 b1 a85
+|┗━━━────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ───────── 3 working ──━━━┓
+  a6 c10 a40 c18 a26
+|│   ◉ this folder starts                     │    │                                                │
+  a100
+|│   │   ○ main                 Claude Max 5x │    │   ◉  Add the storefront cart badge        now  │
+  a10 c4 a43 c29 a14
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │   │  ~/shop                                    │
+  a30 c3 a67
+|│   │     week     ━━━●─────  40%            │    │   ◉  Why does the invoice tota…  this session  │
+  a30 c3 a24 c26 a17
+|│   └───◉┃work ●                 Claude Team ━━━━━━━━━┥  ~/shop                                    │
+  a10 c4 a86
+|│        ┃5 hours  ━━━━━━━━● 100% 2 h 10 min │    │   ◉  Review the order board migration     4 h  │
+  a29 c4 a24 c32 a11
+|│        ┃week     ━━━━━●───  65%            │    │   │  ~/shop                                    │
+  a30 c3 a67
+|│       ○ codex ●                      Codex │    │   ○  Translate the help pages             1 d  │
+  a10 c5 a85
+|│         5 hours  ━━━━━━●──  71%        1 h │    │      ~/docs                                    │
+  a30 c3 a67
+|│         week     ━●───────  12%        3 d │    │      runs 2.1.100, restart for 2.1.132         │
+  a30 c3 a67
+|│       ○ antigravity            Antigravity │    │                                                │
+  a10 c11 a79
+|│         5 hours  ━━━●─────  34%            │    │                                                │
+  a30 c3 a67
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  a30 c3 a67
+|│                                            │    │      h all history                             │
+  a57 c1 a42
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  a100
+|┏━━━── Rooms ───────────────────┬────────────────────────────────┬──────────────────────────────━━━┓
+  a6 c7 a87
+|│  ○ search 6 min ago           │  ○ storage 1 h ago             │  ● naming.2 1 h ago             │
+  a5 c6 a26 c7 a26 c8 a22
+|│    Waiting on Lin · round 2   │    Summary owed by Ada         │    Call it perch, as nest is…   │
+  a100
+|│                               │                                │    Everyone agreed              │
+  a100
+|┗━━━────────────────────────────┴────────────────────────────────┴──────────────────────────────━━━┛
+  a100
+|
+  a100
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  a2 c7 a9 c3 a20 c3 a12 c3 a41
+|                                                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a59 c3 a13 c3 a13 c3 a6
+== 128x40
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a128
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a113
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                     10:00
+  a14 b1 a47 c6 a60
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │ └──────────────○ rooms: 1 open · 1 awaiting summary                   envai 0.0.0
+  a14 b1 a113
+|┗━━━────────────────────────────────────━━━┛
+  a128
+|
+  a128
+|┏━━━── Profiles ────────────────────────────────────────━━━┓    ┏━━━── Sessions of work ─────────────────────── 3 working ──━━━┓
+  a6 c10 a54 c18 a40
+|│                                                          │    │                                                              │
+  a128
+|│   ◉ this folder starts                                   │    │                                                              │
+  a128
+|│   │                                                      │    │                                                              │
+  a128
+|│   │   ○ main                               Claude Max 5x │    │   ◉  Add the storefront cart badge                      now  │
+  a10 c4 a57 c29 a28
+|│   │     5 hours  ━━━━━━━━━━━━━━━━━━━━●──  92% 2 h 10 min │    │   │  ~/shop                                                  │
+  a44 c3 a81
+|│   │     week     ━━━━━━━━━●─────────────  40%            │    │   │                                                          │
+  a44 c3 a81
+|│   │                                                      │    │   ◉  Why does the invoice total round twice    this session  │
+  a71 c38 a19
+|│   └───◉┃work ●                               Claude Team ━━━━━━━━━┥  ~/shop                                                  │
+  a10 c4 a114
+|│        ┃5 hours  ━━━━━━━━━━━━━━━━━━━━━━● 100% 2 h 10 min │    │   │                                                          │
+  a43 c4 a81
+|│        ┃week     ━━━━━━━━━━━━━━●────────  65%            │    │   ◉  Review the order board migration                   4 h  │
+  a44 c3 a24 c32 a25
+|│                                                          │    │   │  ~/shop                                                  │
+  a128
+|│       ○ codex ●                                    Codex │    │   │                                                          │
+  a10 c5 a113
+|│         5 hours  ━━━━━━━━━━━━━━━━●──────  71%        1 h │    │   ○  Translate the help pages                           1 d  │
+  a44 c3 a81
+|│         week     ━━━●───────────────────  12%        3 d │    │      ~/docs                                                  │
+  a44 c3 a81
+|│                                                          │    │                                                              │
+  a128
+|│       ○ antigravity                          Antigravity │    │      runs 2.1.100, restart for 2.1.132                       │
+  a10 c11 a107
+|│         5 hours  ━━━━━━━●───────────────  34%            │    │                                                              │
+  a44 c3 a81
+|│         week     ━━━━━━━━━━━━━━━━━━━●───  88%        4 d │    │                                                              │
+  a44 c3 a81
+|│                                                          │    │      h all history                                           │
+  a71 c1 a56
+|┗━━━────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────━━━┛
+  a128
+|
+  a128
+|┏━━━── Rooms ────────────────────────────┬──────────────────────────────────────────┬───────────────────────────────────────━━━┓
+  a6 c7 a115
+|│                                        │                                          │                                          │
+  a128
+|│  ○ search 6 min ago                    │  ○ storage 1 h ago                       │  ● naming.2 1 h ago                      │
+  a5 c6 a35 c7 a36 c8 a31
+|│    Waiting on Lin · round 2            │    Summary owed by Ada                   │    Call it perch, as nest is taken.      │
+  a128
+|│                                        │                                          │    Everyone agreed                       │
+  a128
+|┗━━━─────────────────────────────────────┴──────────────────────────────────────────┴───────────────────────────────────────━━━┛
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details                   ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a2 c7 a9 c3 a20 c3 a12 c3 a28 c3 a13 c3 a13 c3 a6
+== 200x60
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a200
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a185
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                                                                                             10:00
+  a14 b1 a47 c6 a132
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │ └──────────────○ rooms: 1 open · 1 awaiting summary                                                                                           envai 0.0.0
+  a14 b1 a185
+|┗━━━────────────────────────────────────━━━┛
+  a200
+|
+  a200
+|┏━━━── Profiles ────────────────────────────────────────────────────────────────━━━┓    ┏━━━── Sessions of work ─────────────────────────────────────────────────────────────────────── 3 working ──━━━┓
+  a6 c10 a78 c18 a88
+|│                                                                                  │    │                                                                                                              │
+  a200
+|│   ◉ this folder starts                                                           │    │                                                                                                              │
+  a200
+|│   │                                                                              │    │                                                                                                              │
+  a200
+|│   │   ○ main                                                       Claude Max 5x │    │   ◉  Add the storefront cart badge                                                                      now  │
+  a10 c4 a81 c29 a76
+|│   │     5 hours  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───  92%         2 h 10 min │    │   │  ~/shop                                                                                                  │
+  a60 c3 a137
+|│   │     week     ━━━━━━━━━━━━━━━●───────────────────────  40%                    │    │   │                                                                                                          │
+  a60 c3 a137
+|│   │                                                                              │    │   ◉  Why does the invoice total round twice                                                    this session  │
+  a95 c38 a67
+|│   └───◉┃work ●                                                       Claude Team ━━━━━━━━━┥  ~/shop                                                                                                  │
+  a10 c4 a186
+|│        ┃5 hours  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━● 100%         2 h 10 min │    │   │                                                                                                          │
+  a59 c4 a137
+|│        ┃week     ━━━━━━━━━━━━━━━━━━━━━━━━━●─────────────  65%                    │    │   ◉  Review the order board migration                                                                   4 h  │
+  a60 c3 a32 c32 a73
+|│                                                                                  │    │   │  ~/shop                                                                                                  │
+  a200
+|│       ○ codex ●                                                            Codex │    │   │                                                                                                          │
+  a10 c5 a185
+|│         5 hours  ━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────  71%                1 h │    │   ○  Translate the help pages                                                                           1 d  │
+  a60 c3 a137
+|│         week     ━━━━━●─────────────────────────────────  12%                3 d │    │      ~/docs                                                                                                  │
+  a60 c3 a137
+|│                                                                                  │    │                                                                                                              │
+  a200
+|│       ○ antigravity                                                  Antigravity │    │      runs 2.1.100, restart for 2.1.132                                                                       │
+  a10 c11 a179
+|│         5 hours  ━━━━━━━━━━━━━●─────────────────────────  34%                    │    │                                                                                                              │
+  a60 c3 a137
+|│         week     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●─────  88%                4 d │    │                                                                                                              │
+  a60 c3 a137
+|│                                                                                  │    │      h all history                                                                                           │
+  a95 c1 a104
+|┗━━━────────────────────────────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────────────────────────────────────────────────────━━━┛
+  a200
+|
+  a200
+|┏━━━── Rooms ────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────┬───────────────────────────────────────────────────────────────━━━┓
+  a6 c7 a187
+|│                                                                │                                                                  │                                                                  │
+  a200
+|│  ○ search 6 min ago                                            │  ○ storage 1 h ago                                               │  ● naming.2 1 h ago                                              │
+  a5 c6 a59 c7 a60 c8 a55
+|│    Waiting on Lin · round 2                                    │    Summary owed by Ada                                           │    Call it perch, as nest is taken.                              │
+  a200
+|│                                                                │                                                                  │    Everyone agreed                                               │
+  a200
+|┗━━━─────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────┴───────────────────────────────────────────────────────────────━━━┛
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details                                                                                           ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a2 c7 a9 c3 a20 c3 a12 c3 a100 c3 a13 c3 a13 c3 a6

@@ -14,10 +14,10 @@ c Reset on Reset BOLD
   b40
 | │█ cyberpunk  yellow slabs on violet,│
   b3 c12 b25
+| │  hologram   thin light lines on dee│
+  b40
 | ╰────────────────────────────────────╯
   b40
-|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯    65%
-  b33 c3 b4
 | +3 others                     65% week
   b40
 |
@@ -58,14 +58,14 @@ c Reset on Reset BOLD
   b3 c5 b92
 |   Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
   b41 c3 b36 c3 b17
-|   antigravity
-  b3 c11 b86
-|   Antigravity  ╭ Skins ───────────────────────────────────────────────────────────╮ 4 d
-  b17 c7 b76
-|                │  classic    quiet greys, the list beside the details             │
+|   antigravity  ╭ Skins ───────────────────────────────────────────────────────────╮
+  b3 c11 b3 c7 b76
+|   Antigravity  │  classic    quiet greys, the list beside the details             │ 4 d
   b100
 |                │█ cyberpunk  yellow slabs on violet, all limits in a table        │
   b18 c12 b70
+|                │  hologram   thin light lines on deep blue, a network             │
+  b100
 | Sessions of wor╰──────────────────────────────────────────────────────────────────╯
   a16 b84
 |

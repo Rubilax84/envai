@@ -1,0 +1,311 @@
+== 40x12
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #283B47 on #020E1C
+g #4FE3F7 on #06203A BOLD
+h #2A82AF on #06203A
+i #1C303E on #020E1C
+j #403825 on #020E1C
+k #D8FBFF on #0E2F66 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+| ╭ Settings ──────────────────────────╮
+  f1 a1 g10 a27 f1
+| │━━ envai ───                       ↑│
+  f1 a4 b5 h4 c23 d1 a1 f1
+| │                                   █│
+  f1 a1 c35 d1 a1 f1
+| │┃ skin                  hologram   ║│
+  f1 a2 c1 b20 c13 d1 a1 f1
+| │┃   how this screen looks          ║│
+  f1 a2 c3 d21 c10 d1 a1 f1
+| │                                   ║│
+  f1 a1 c35 d1 a1 f1
+| │                                   ↓│
+  f1 a1 c35 d1 a1 f1
+| ╰────────────────────────────────────╯
+  i1 a38 j1
+|
+  c40
+| ┃ ↑↓  move   ┃ enter  change
+  c1 a1 k4 c8 a1 k7 c18
+| ┃ esc  close
+  c1 a1 k5 c33
+== 80x24
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #283B47 on #020E1C
+g #4FE3F7 on #06203A BOLD
+h #403227 on #041127
+i #2A82AF on #06203A
+j #283B47 on #041127
+k #D8FBFF on #0E2F66 BOLD
+| ◉ envai                                                ~/shop uses work  10:00
+  a3 b5 c48 d12 e4 c1 d7
+|
+  c80
+| ╭ Settings ──────────────────────────────────────────────────────────────────╮
+  f1 a1 g10 a67 f1
+|┃│━━ envai ───                                                               ↑│
+  h1 a4 b5 i4 c63 d1 a1 j1
+| │                                                                           █│
+  f1 a1 c75 d1 a1 f1
+| │┃ skin                  hologram                                           █│
+  f1 a2 c1 b20 c53 d1 a1 f1
+| │┃   how this screen looks                                                  █│
+  f1 a2 c3 d21 c50 d1 a1 f1
+| │  quarantine watch      off                                                █│
+  f1 a1 c75 d1 a1 f1
+| │    moves dangerous instructions away before an agent reads them           █│
+  f1 a1 c4 d60 c11 d1 a1 f1
+| │                                                                           █│
+  f1 a1 c75 d1 a1 f1
+| │━━ work ───                                                                █│
+  f1 a4 b4 i4 c64 d1 a1 f1
+| │                                                                           ║│
+  f1 a1 c75 d1 a1 f1
+| │  use everywhere else   no                                                 ║│
+  f1 a1 c75 d1 a1 f1
+| │    the profile of every folder that was given no other                    ║│
+  f1 a1 c4 d51 c20 d1 a1 f1
+| │  codeglance            on                                                 ║│
+  f1 a1 c75 d1 a1 f1
+| │    a map of the code and a board for the profile's agent                  ║│
+  f1 a1 c4 d53 c18 d1 a1 f1
+| │  base                  ~/notes                                            ║│
+  f1 a1 c75 d1 a1 f1
+| │    folder with shared skills, rules and settings, or none                 ║│
+  f1 a1 c4 d54 c17 d1 a1 f1
+| │  channel               usual                                              ║│
+  f1 a1 c75 d1 a1 f1
+| │    usual, stable, latest, or a version such as 2.1.330                    ║│
+  f1 a1 c4 d51 c20 d1 a1 f1
+| │                                                                           ↓│
+  f1 a1 c75 d1 a1 f1
+| ╰────────────────────────────────────────────────────────────────────────────╯
+  f1 a78 f1
+|
+  c80
+| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
+  c1 a1 k4 c8 a1 k7 c10 a1 k5 c42
+== 100x30
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #143E4B on #020E1C
+G #4FE3F7 on #06203A BOLD
+H #0B2639 on #020E1C
+I #283B47 on #020E1C
+J #D8FBFF on #0E2F66 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w2 x1 w1 c1 y6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c43 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮┓
+  F1 w1 G10 w87 F1
+|││━━ envai ───                                                                                   ↑││
+  H1 w4 y5 x4 c83 E1 w1 H1
+|││                                                                                               █││
+  H1 w1 c95 E1 w1 H1
+|││┃ skin                  hologram                                                               █││
+  H1 w2 c1 y20 c73 E1 w1 H1
+|││┃   how this screen looks                                                                      █││
+  H1 w2 c3 E21 c70 E1 w1 H1
+|││  quarantine watch      off                                                                    █││
+  H1 w1 c95 E1 w1 H1
+|││    moves dangerous instructions away before an agent reads them                               █││
+  H1 w1 c4 E60 c31 E1 w1 H1
+|││                                                                                               █││
+  H1 w1 c95 E1 w1 H1
+|││━━ work ───                                                                                    █││
+  H1 w4 y4 x4 c84 E1 w1 H1
+|││                                                                                               █││
+  H1 w1 c95 E1 w1 H1
+|││  use everywhere else   no                                                                     █││
+  H1 w1 c95 E1 w1 H1
+|││    the profile of every folder that was given no other                                        ║││
+  H1 w1 c4 E51 c40 E1 w1 H1
+|││  codeglance            on                                                                     ║││
+  H1 w1 c95 E1 w1 H1
+|││    a map of the code and a board for the profile's agent                                      ║││
+  H1 w1 c4 E53 c38 E1 w1 H1
+|││  base                  ~/notes                                                                ║││
+  H1 w1 c95 E1 w1 H1
+|││    folder with shared skills, rules and settings, or none                                     ║││
+  H1 w1 c4 E54 c37 E1 w1 H1
+|││  channel               usual                                                                  ║││
+  H1 w1 c95 E1 w1 H1
+|││    usual, stable, latest, or a version such as 2.1.330                                        ║││
+  H1 w1 c4 E51 c40 E1 w1 H1
+|││  confine               on                                                                     ║││
+  H1 w1 c95 E1 w1 H1
+|││    keep Claude's file access inside the folder                                                ║││
+  H1 w1 c4 E43 c48 E1 w1 H1
+|┗│                                                                                               ↓│┛
+  F1 w1 c95 E1 w1 F1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  I1 w98 I1
+|
+  c100
+| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
+  c1 w1 J4 c8 w1 J7 c10 w1 J5 c62
+== 128x40
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #143E4B on #020E1C
+G #0B2639 on #020E1C
+H #36444D on #020E1C BOLD
+I #283B47 on #020E1C
+J #4FE3F7 on #06203A BOLD
+K #D8FBFF on #0E2F66 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c84
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c84
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w9 x6 w1 c1 y6 c60
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                       envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c71 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c84
+|
+  c128
+|┏━━━── Profiles ────────────────────────────────────────━━━┓    ┏━━━── Sessions of work ────────────────────────────────────━━━┓
+  F4 G2 H10 G40 F4 I4 F4 G2 H18 G36 F4
+|│                                                          │    │                                                              │
+  G1 I58 G1 I4 G1 I62 G1
+|│╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮│
+  G1 w1 J10 w115 G1
+|││━━ envai ───                                                                                                                ││
+  G1 w4 y5 x4 c112 w1 G1
+|││                                                                                                                            ││
+  G1 w1 c124 w1 G1
+|││┃ skin                  hologram                    how this screen looks                                                   ││
+  G1 w2 c1 y20 c30 E21 c51 w1 G1
+|││  quarantine watch      off                         moves dangerous instructions away before an agent reads them            ││
+  G1 w1 c52 E60 c12 w1 G1
+|││                                                                                                                            ││
+  G1 w1 c124 w1 G1
+|││━━ work ───                                                                                                                 ││
+  G1 w4 y4 x4 c113 w1 G1
+|││                                                                                                                            ││
+  G1 w1 c124 w1 G1
+|││  use everywhere else   no                          the profile of every folder that was given no other                     ││
+  G1 w1 c52 E51 c21 w1 G1
+|││  codeglance            on                          a map of the code and a board for the profile's agent                   ││
+  G1 w1 c52 E53 c19 w1 G1
+|││  base                  ~/notes                     folder with shared skills, rules and settings, or none                  ││
+  G1 w1 c52 E54 c18 w1 G1
+|││  channel               usual                       usual, stable, latest, or a version such as 2.1.330                     ││
+  G1 w1 c52 E51 c21 w1 G1
+|││  confine               on                          keep Claude's file access inside the folder                             ││
+  G1 w1 c52 E43 c29 w1 G1
+|││  strict                off                         start an agent here only where every guarantee holds                    ││
+  G1 w1 c52 E52 c20 w1 G1
+|││  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    ││
+  G1 w1 c52 E68 c4 w1 G1
+|││  allow-read            ~/docs                      extra folders readable while confined, comma separated                  ││
+  G1 w1 c52 E54 c18 w1 G1
+|││  allow-edit            ~/api                       extra folders it may change while confined or sandboxed, comma          ││
+  G1 w1 c52 E62 c10 w1 G1
+|││                                                    separated                                                               ││
+  G1 w1 c52 E9 c63 w1 G1
+|┗│  allow-net             *.npmjs.org                 sites it may reach while confined or sandboxed: any, none, or a list    │┛
+  F1 w1 c52 E68 c4 w1 F1
+| │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
+  I1 w1 c52 E42 c30 w1 I1
+| │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
+  I1 w1 c52 E61 c11 w1 I1
+| │  inherit               off                         read CLAUDE.md of the parent folders too                                │
+  I1 w1 c52 E40 c32 w1 I1
+| │  env                   API_TOKEN (values hidden)   NAME=value pairs for Claude, comma separated                            │
+  I1 w1 c52 E44 c28 w1 I1
+| │  env-keep              none                        ANTHROPIC_* and CLAUDE_* variables let through                          │
+  I1 w1 c52 E46 c26 w1 I1
+| │  args                  --api-key=[masked]          arguments for every start, comma separated                              │
+  I1 w1 c52 E42 c30 w1 I1
+| │  gh-config             none                        folder of gh's GitHub login in the profile's folders, or none           │
+  I1 w1 c52 E61 c11 w1 I1
+| │  folder groups         storefront                  folders given together to a session started in one of them              │
+  I1 w1 c52 E58 c14 w1 I1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  I1 w126 I1
+|
+  I128
+|
+  I128
+|
+  c128
+| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
+  c1 w1 K4 c8 w1 K7 c10 w1 K5 c90

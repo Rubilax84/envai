@@ -1,0 +1,119 @@
+== 40x12
+a 81 on 234
+b 195 on 234 BOLD
+c 152 on 234
+d 74 on 234
+e 215 on 234 BOLD
+f 237 on 233
+g 236 on 233
+h 81 on 234 BOLD
+i 236 on 233 BOLD
+j 31 on 234
+k 195 on 17 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+|  ○ m╭ Keys ───────────────────────╮5 h
+  f1 g3 f1 a1 h6 a24 g3 f1
+|┃ ○ w│ ━━ work ───                ↑│eek
+  g4 i1 a1 c1 a3 b4 j4 c16 d1 a1 f4
+|     │                            █│
+  f5 a1 c28 d1 a1 f4
+|  wor│ ┃ enter  open              ║│m
+  f2 i3 a1 c1 a1 k7 c19 d1 a1 g1 f3
+|  log│ ┃ u      stop using here   ║│
+  f2 g3 a1 c1 a1 k3 c23 d1 a1 f4
+|     │ ┃ h      history           ║│
+  f5 a1 c1 a1 k3 c23 d1 a1 f4
+|  ━━ │ ┃ i      details           ║│
+  f5 a1 c1 a1 k3 c23 d1 a1 f4
+|     │ ┃ r      rename            ↓│
+  f5 a1 c1 a1 k3 c23 d1 a1 f4
+|  5 h╰─────────────────────────────╯
+  f2 g3 a31 f4
+|
+  c40
+| ┃ esc  close
+  c1 a1 k5 c33
+== 100x30
+a 81 on 236
+b 31 on 236
+c 152 on 234
+d 152 on 236
+e 195 on 236
+f 236 on 159
+g 159 on 236
+h 153 on 236
+i 117 on 236
+j 44 on 236
+k 81 on 234
+l 31 on 234
+m 195 on 234 BOLD
+n 74 on 234
+o 237 on 233
+p 234 on 233
+q 238 on 233 BOLD
+r 236 on 233
+s 81 on 234 BOLD
+t 195 on 17 BOLD
+u 236 on 233 BOLD
+v 237 on 233 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e5 d2 f1 g1 d2 h1 d2 i1 d4 a1 d2 a2 d4 j1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e5 d2 f1 d1 h1 d1 h1 d3 i1 d2 a1 d2 a1 d2 a1 d3 j1 d7 b1 c1 k2 l1 k1 c1 m6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e5 d2 f1 d2 h2 d4 i2 d2 a1 d4 a1 d2 j1 d7 b1 c43 n11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  o4 p2 q10 p26 o12 p2 q18 p22 o4
+|│                                            │    │                                                │
+  p1 o44 p1 o4 p1 o48 p1
+|│   ◉ this folder starts                     │    │                                                │
+  p1 o5 r18 o21 p1 o4 p1 o48 p1
+|│   │                                        │    │                                                │
+  p1 o44 p1 o4 p1 o48 p1
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  p1 o7 r1 o1 q4 o17 r13 o1 p1 o4 p1 o3 r1 o39 r3 o2 p1
+|│   │     5╭ Keys ──────────────────────────────────────────────────────────────────────╮          │
+  p1 o9 r1 k1 s6 k71 o10 p1
+|│   │     w│ ━━ work ───                 ━━ envai ───                   ━━ Screens ───  │          │
+  p1 o9 r1 k1 c1 k3 m4 l4 c17 k3 m5 l4 c19 k3 m7 l4 c2 k1 o10 p1
+|│   │      │                                                                            │     3 d  │
+  p1 o10 k1 c76 k1 o5 r3 o2 p1
+|│   └───◉ w│ ┃ enter  open               ┃ n          new               ┃ t  board      │          │
+  p1 o9 q1 k1 c1 k1 t7 c20 k1 t3 c27 k1 t3 c12 k1 o10 p1
+|│         5│ ┃ u      stop using here    ┃ o          own login         ┃ !  quarantine │          │
+  p1 o10 k1 c1 k1 t3 c24 k1 t3 c27 k1 t3 c12 k1 o10 p1
+|│         w│ ┃ h      history            ┃ ↑↓←→ k j   move              ┃ L  limits     │          │
+  p1 o10 k1 c1 k1 t3 c24 k1 t10 c20 k1 t3 c12 k1 o10 p1
+|│          │ ┃ i      details            ┃ pgup pgdn  scroll details    ┃ R  rooms      │          │
+  p1 o10 k1 c1 k1 t3 c24 k1 t11 c19 k1 t3 c12 k1 o10 p1
+|│       ○ c│ ┃ r      rename             ┃ q          quit              ┃ ,  settings   │          │
+  p1 o7 r1 o1 q1 k1 c1 k1 t3 c24 k1 t3 c27 k1 t3 c12 k1 o10 p1
+|│         5│ ┃ l      sign out                                          ┃ ?  all keys   │          │
+  p1 o9 r1 k1 c1 k1 t3 c55 k1 t3 c12 k1 o10 p1
+|│         w│ ┃ v      update                                                            │          │
+  p1 o9 r1 k1 c1 k1 t3 c71 k1 o10 p1
+|│          │ ┃ d      doctor                                                            │          │
+  p1 o10 k1 c1 k1 t3 c71 k1 o10 p1
+|│       ○ a│ ┃ x      remove                                                            │          │
+  p1 o7 r1 o1 q1 k1 c1 k1 t3 c71 k1 o10 p1
+|│         5╰────────────────────────────────────────────────────────────────────────────╯          │
+  p1 o9 r1 k78 o10 p1
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  p1 o9 r4 o5 r8 p1 o2 u3 o8 r3 o1 p1 o4 p1 o48 p1
+|│                                            │    │      h all history                             │
+  p1 o44 p1 o4 p1 o6 v1 r12 o29 p1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  o4 p38 o12 p42 o4
+|
+  o100
+|
+  c100
+| ┃ esc  close
+  c1 k1 t5 c93

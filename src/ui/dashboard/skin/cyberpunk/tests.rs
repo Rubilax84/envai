@@ -1,13 +1,14 @@
 //! What the parts of this skin show and leave out, drawn as a person has them.
 
 use ratatui::buffer::Buffer;
-use ratatui::style::{Color, Modifier};
+use ratatui::style::Modifier;
 
 use super::SKIN;
-use crate::core::profile::Profile;
 use crate::core::room::list::RoomSummary;
 use crate::core::talks::Talk;
-use crate::ui::dashboard::skin::drawn::{board, draw, rows};
+use crate::ui::dashboard::skin::drawn::{
+    self, board, colour_of, draw, find, foul_words, lines, named, role, rooms_of, text,
+};
 use crate::ui::dashboard::tones::Role;
 use crate::ui::dashboard::{Dashboard, Depth};
 
@@ -17,57 +18,11 @@ const WIDE: (u16, u16) = (128, 40);
 const LEAST: (u16, u16) = (100, 30);
 
 fn on(name: &str) -> Dashboard {
-    let mut board = board(name, &SKIN, Depth::True);
-    board.message = None;
-    board
-}
-
-fn text(board: &Dashboard, size: (u16, u16)) -> Vec<String> {
-    lines(&draw(board, size))
-}
-
-/// Its rows, the blanks that hold words together made plain.
-fn lines(buffer: &Buffer) -> Vec<String> {
-    let rows = rows(buffer).into_iter();
-    rows.map(|row| row.replace('\u{a0}', " ")).collect()
-}
-
-/// The row that has `words`, and where in it they begin.
-fn find(buffer: &Buffer, words: &str) -> Option<(u16, u16)> {
-    lines(buffer).iter().zip(0..).find_map(|(row, y)| {
-        let at = row.find(words)?;
-        Some((row[..at].chars().count() as u16, y))
-    })
-}
-
-fn colour_of(buffer: &Buffer, words: &str) -> Color {
-    let at = find(buffer, words);
-    buffer[at.unwrap_or_else(|| panic!("no {words}"))].fg
-}
-
-fn role(board: &Dashboard, role: Role) -> Color {
-    board.look.paint.role(role)
+    drawn::on(name, &SKIN)
 }
 
 fn with_profiles(count: usize, selected: usize) -> Dashboard {
-    let mut board = on("browse");
-    let like = board.rows.profiles[0].clone();
-    board.rows.profiles = (0..count)
-        .map(|n| Profile {
-            name: format!("client-{n:02}"),
-            home: format!("/made/up/{n}").into(),
-            ..like.clone()
-        })
-        .collect();
-    board.rows.offered.clear();
-    board.rows.selected = selected;
-    board
-}
-
-/// The rows the profiles' names stand on.
-fn named(shown: &[String]) -> Vec<usize> {
-    let has = |row: &String| row.contains("client-") && !row.contains("essions of");
-    (0..shown.len()).filter(|n| has(&shown[*n])).collect()
+    drawn::with_profiles(on("browse"), count, selected)
 }
 
 #[test]
@@ -165,10 +120,6 @@ fn without_a_profile_its_page_stands_under_the_table() {
     assert!(shown.contains(page), "{shown}");
 }
 
-fn rooms_of(board: &mut Dashboard) -> &mut Vec<RoomSummary> {
-    board.seen.rooms.rows.as_mut().unwrap()
-}
-
 #[test]
 fn a_room_says_whose_turn_it_is_or_what_it_decided() {
     let mut board = on("at-work");
@@ -232,14 +183,8 @@ fn only_whole_rooms_are_shown_and_the_ones_that_wait_first() {
 #[test]
 fn a_room_brings_no_code_of_the_terminal_to_the_screen() {
     let mut board = on("at-work");
-    let room = &mut rooms_of(&mut board)[0];
-    room.name = "a\u{1b}[31mb".into();
-    if let Ok(details) = &mut room.details {
-        details.decision = Some("c\u{202e}d\u{7}".into());
-    }
-    let drawn = draw(&board, WIDE);
-    let bad = |c: char| c.is_control() || ('\u{202a}'..='\u{202e}').contains(&c);
-    assert!(!drawn.content.iter().any(|cell| cell.symbol().contains(bad)));
+    foul_words::put_in(&mut board);
+    foul_words::assert_harmless(&draw(&board, WIDE));
 }
 
 #[test]

@@ -5,6 +5,7 @@ use ratatui::text::{Line, Span};
 
 use crate::ui::dashboard::colours::Depth;
 use crate::ui::dashboard::paint::Paint;
+use crate::ui::dashboard::skin::shapes::{HELD, full_cells, key_and_air, titled};
 use crate::ui::dashboard::skin::{Heading, Ornament};
 use crate::ui::dashboard::tones::Role;
 
@@ -15,29 +16,20 @@ pub(super) const BAR: &str = "█";
 const FULL: &str = "▮";
 const EMPTY: &str = "▯";
 const RULE: &str = "▁";
-/// Lines in a dialog are wrapped at their blanks and lose those they begin
-/// with: a slab is one word there.
-const HELD: &str = "\u{a0}";
 
 pub(super) struct Slanted;
 
 impl Ornament for Slanted {
     fn heading(&self, of: Heading, _: u16, paint: &Paint) -> Vec<Line<'static>> {
-        let words = match of {
-            Heading::Title(words) => &capitalised(words),
-            Heading::Name(name) => name,
-        };
         vec![
-            Line::from_iter(slab(format!(" {words}  "), paint)),
+            Line::from_iter(slab(format!(" {}  ", titled(of)), paint)),
             Line::raw(""),
         ]
     }
 
-    /// Where keys are set one under another they are as wide as the longest:
-    /// the air for that stands after the slant.
+    /// The air between keys of one width stands after the slant.
     fn cap(&self, key: &str, what: &str, paint: &Paint) -> Vec<Span<'static>> {
-        let named = key.trim_end();
-        let air = " ".repeat(key.len() - named.len() + 1);
+        let (named, air) = key_and_air(key);
         let mut cap = Vec::from(slab(format!(" {named} "), paint));
         cap.push(format!("{air}{what}").fg(paint.role(Role::Text)));
         cap
@@ -88,39 +80,9 @@ pub(super) fn slab(text: String, paint: &Paint) -> [Span<'static>; 2] {
     ]
 }
 
-/// Something used is never drawn as nothing, nor something left as none.
-fn full_cells(share: u8, width: usize) -> usize {
-    match share {
-        0 => 0,
-        100.. => width,
-        _ => {
-            let most = width.saturating_sub(1).max(1);
-            let nearest = (width * usize::from(share) + 50) / 100;
-            nearest.clamp(1, most).min(width)
-        }
-    }
-}
-
-pub(super) fn capitalised(text: &str) -> String {
-    let mut chars = text.chars();
-    let first = chars.next().into_iter().flat_map(char::to_uppercase);
-    first.chain(chars).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn what_is_used_and_what_is_left_are_both_seen() {
-        assert_eq!(full_cells(0, 28), 0);
-        assert_eq!(full_cells(1, 28), 1, "rounds to none");
-        assert_eq!(full_cells(39, 28), 11);
-        assert_eq!(full_cells(99, 28), 27, "rounds to all");
-        assert_eq!(full_cells(100, 28), 28);
-        assert_eq!(full_cells(255, 28), 28);
-        assert_eq!((full_cells(50, 1), full_cells(50, 0)), (1, 0));
-    }
 
     #[test]
     fn keys_set_one_under_another_end_their_slab_by_the_key() {

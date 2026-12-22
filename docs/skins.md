@@ -24,6 +24,7 @@ envai skin cyberpunk  # wear this one
 | --- | --- |
 | `classic` | quiet greys, the list beside the details; the one envai starts in |
 | `cyberpunk` | yellow slabs on violet; the limits of all profiles in one table, under it the selected one's sessions and what the rooms decided |
+| `hologram` | thin light lines on deep blue; the profiles as a network that begins at the folder, a line from the selected one to its sessions, and under both what the rooms decided |
 
 `cyberpunk` wants 100 columns or more. Narrower, or too low for the table, it
 keeps its colours and shows the list over the details; its large logo stands
@@ -33,7 +34,14 @@ middle, with its neighbours on both sides, but at the ends of the list. A bar at
 its right edge shows where in the list you are, and its last line says how many profiles
 are out of sight and how many of those have a limit used up.
 
-The main screen of `cyberpunk` has no details: `i` opens them as a page, as it
+`hologram` wants 100 columns or more too, and has its large logo from 30 lines.
+Each profile has three lines: its name with its plan, and a gauge for the 5 hours
+and for the week. A line goes from "this folder starts" to each profile that
+starts in this folder; it is dotted at its end where one more of them is out of sight
+below, and where none of them is in sight their names stand after the words.
+Its list goes with the selection as the table of `cyberpunk` does.
+
+The main screen of `cyberpunk` and of `hologram` has no details: `i` opens them as a page, as it
 does in every skin, and there the bottom line tells of the key.
 
 Dashboards already open keep the skin they started in.
@@ -126,8 +134,8 @@ them.
 ### Add one
 
 Write `src/ui/dashboard/skin/<name>.rs` with a `SKIN` in it, or a folder of
-that name where it draws parts in its own way, as `cyberpunk` does, a file to a
-part. Name it in `skin/mod.rs`: its `mod` line and its place in `SKINS`. The
+that name where it draws parts in its own way, as `cyberpunk` and `hologram` do,
+a file to a part. Name it in `skin/mod.rs`: its `mod` line and its place in `SKINS`. The
 picker, `envai skin`, Tab in the shell and the tests take it from there. A shape
 that needs room goes back to `stacked` on a small screen.
 
@@ -140,18 +148,23 @@ What there is to call, each in the module of `src/ui/dashboard` before the
 | `header::news`, `notices` | envai with what is new; only what is new, each with its colour |
 | `header::place`, `folder`, `starting` | the folder with what starts there; each of the two alone |
 | `header::time` | the time on the person's clock |
+| `header::draw_after` | a header of one line that begins with the skin's own words |
 | `list::lines_each`, `draw`, `entries` | how high an entry may be, the list, its entries to be placed one by one |
-| `list::plan`, `warning` | what stands under a profile's name, and a login that ends |
+| `list::plan`, `warning`, `plan_or_warning` | what stands under a profile's name, and a login that ends; both in so many cells, or the second alone |
 | `absent::state_of` | whether an agent with no profile is installed |
 | `glimpse::draw`, `out_of_sight` | the line in place of the list; how many are out of sight |
 | `details::draw` | the selected profile, or what is said where there is none |
 | `limits_display::display` with `columns` | the limits, for a table of them |
 | `session_rows::of` | the sessions |
-| `scrollbar::draw` | the bar beside a list that is cut |
+| `scrollbar::draw`, `THUMB` | the bar beside a list that is cut; the shape in it that says where one is |
+| `skin::in_sight::InSight` | which entries of a list are in sight, and on what line each begins |
+| `skin::sessions_said::SessionsSaid` | the selected profile's sessions with their title, how many are at work, the restarts, and why there are none |
+| `skin::room_said::newest_first`, `RoomSaid` | the rooms in the order of their page; whose turn it is in one, or what it decided |
+| `skin::shapes` | the cells of a gauge, a capital for a title, a key and its air, one line of a place |
 
 A table that is cut holds the selected entry in the middle of those in sight,
-so the next one is seen whichever way the arrows go; `Table::fitting` of
-`cyberpunk` does it from the selection alone and keeps nothing between draws.
+so the next one is seen whichever way the arrows go; `InSight` finds them
+from the selection alone and keeps nothing between draws.
 `noted` sets a few words beside a heading, and
 `Zones::with_rule` keeps a row for the ornament's line over the keys. What a
 part says must not differ from what the other skins say.
@@ -159,7 +172,8 @@ part says must not differ from what the other skins say.
 `skin/contracts.rs` holds every skin in `SKINS` to its promises, on all the
 screens `tests/goldens` keeps and from 1x1 to 200x60. `skin/ribbon.rs`, a skin
 of another shape that only the tests know, is held to them too, so a promise
-cannot turn into a description of `classic`. The pictures in
+cannot turn into a description of `classic`. `skin/drawn.rs` has what the tests
+of a skin share. The pictures in
 `tests/fixtures/screens` are of `classic` on every screen, and of each other
 skin on the screens `OF_OTHERS` names in `tests/goldens/main.rs`, under its
 name: `cyberpunk-browse.true.txt`. `ENVAI_RENEW_GOLDENS=1 cargo test --test

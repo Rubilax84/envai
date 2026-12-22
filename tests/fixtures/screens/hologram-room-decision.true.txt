@@ -1,0 +1,126 @@
+== 40x12
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #4FE3F7 on #06203A BOLD
+g #D8FBFF on #0E2F66 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+|╭ Rooms / naming · decision · 0% ──────╮
+  a1 f32 a7
+|│ Decision of naming.2, 2026-12-01     │
+  a1 c38 a1
+|│ 10:00: every member agreed           │
+  a1 c38 a1
+|│ It stands in place of what was       │
+  a1 c38 a1
+|│ decided up to naming.                │
+  a1 c38 a1
+|│ Reopened by the person.              │
+  a1 c38 a1
+|│ The new fact given:                  │
+  a1 c38 a1
+|╰──────────────────────────────────────╯
+  a40
+|
+  c40
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page
+  c1 a1 g4 c10 a1 g11 c12
+| ┃ Home/End  jump   ┃ esc  back
+  c1 a1 g10 c8 a1 g5 c14
+== 100x30
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #4FE3F7 on #06203A BOLD
+G #D8FBFF on #0E2F66 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w2 x1 w1 c1 y6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c43 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|╭ Rooms / naming · decision · 100% ────────────────────────────────────────────────────────────────╮
+  w1 F34 w65
+|│ Decision of naming.2, 2026-12-01 10:00: every member agreed                                      │
+  w1 c98 w1
+|│ It stands in place of what was decided up to naming.                                             │
+  w1 c98 w1
+|│ Reopened by the person.                                                                          │
+  w1 c98 w1
+|│ The new fact given:                                                                              │
+  w1 c98 w1
+|│ > the name nest is taken                                                                         │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│ Call it perch, as nest is taken.                                                                 │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│ - short, and free on every registry                                                              │
+  w1 c98 w1
+|│ - a bird goes back to it                                                                         │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|│                                                                                                  │
+  w1 c98 w1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  w100
+|
+  c100
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ Home/End  jump   ┃ esc  back
+  c1 w1 G4 c10 w1 G11 c8 w1 G10 c8 w1 G5 c39

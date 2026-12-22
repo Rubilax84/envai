@@ -1,0 +1,76 @@
+== 100x30
+a 237 on 233
+b 234 on 233
+c 238 on 233
+d 233 on 238
+e 23 on 233
+f 238 on 233 BOLD
+g 236 on 233
+h 236 on 233 BOLD
+i 204 on 234
+j 204 on 234 BOLD
+k 152 on 234
+l 81 on 234
+m 195 on 17 BOLD
+n 74 on 234
+o 237 on 233 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a60
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 a6 c5 a2 d1 c1 a19 e1 a7 b1 a56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 a6 c5 a2 d1 a20 e1 a7 b1 a3 b1 a2 f6 a44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 a6 c5 a2 d1 a20 e1 a7 b1 a43 g11 a2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a60
+|
+  a100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  a4 b2 f10 b26 a12 b2 f18 b22 a4
+|│                                            │    │                                                │
+  b1 a44 b1 a4 b1 a48 b1
+|│   ◉ this folder starts                     │    │                                                │
+  b1 a5 g18 a21 b1 a4 b1 a48 b1
+|│   │                                        │    │                                                │
+  b1 a44 b1 a4 b1 a48 b1
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  b1 a7 g1 a1 f4 a17 g13 a1 b1 a4 b1 a3 g1 a39 g3 a2 b1
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │   │  ~/docs                                    │
+  b1 a9 g7 a2 g8 b1 a2 h3 a1 g10 a1 b1 a4 b1 a3 b1 a2 g6 a36 b1
+|│   │     week     ━━━●─────  40%            │    │   │                                            │
+  b1 a9 g4 a9 b5 a2 f3 a12 b1 a4 b1 a3 b1 a44 b1
+|│   │                                        │    │   ○  Plan the March release               3 d  │
+  b1 a44 b1 a4 b1 a3 g1 a39 g3 a2 b1
+|│   └───◉ work      ╭ Remove work? ────────────────────────────────────────────╮                   │
+  b1 a9 f4 a6 i1 j14 i45 a19 b1
+|│         5 hours  ━│ It signs out and goes to the Trash.                      │                   │
+  b1 a19 i1 k58 i1 a19 b1
+|│         week     ━│                                                          │                   │
+  b1 a19 i1 k58 i1 a19 b1
+|│                   │ ┃ y  remove   ┃ any other key  cancels                   │                   │
+  b1 a19 i1 k1 l1 m3 k7 n3 l1 m15 k27 i1 a19 b1
+|│       ○ codex     ╰──────────────────────────────────────────────────────────╯                   │
+  b1 a7 g1 a1 f5 a5 i60 a19 b1
+|│         5 hours  ━━━━━━●──  71%        1 h │    │                                                │
+  b1 a9 g7 a9 b2 a2 o3 a8 g3 a1 b1 a4 b1 a48 b1
+|│         week     ━●───────  12%        3 d │    │                                                │
+  b1 a9 g4 a7 b7 a2 f3 a8 g3 a1 b1 a4 b1 a48 b1
+|│                                            │    │                                                │
+  b1 a44 b1 a4 b1 a48 b1
+|│       ○ antigravity            Antigravity │    │                                                │
+  b1 a7 g1 a1 f11 a12 g11 a1 b1 a4 b1 a48 b1
+|│         5 hours  ━━━●─────  34%            │    │                                                │
+  b1 a9 g7 a6 b5 a2 f3 a12 b1 a4 b1 a48 b1
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  b1 a9 g4 a5 g8 b1 a2 h3 a8 g3 a1 b1 a4 b1 a48 b1
+|│                                            │    │      h all history                             │
+  b1 a44 b1 a4 b1 a6 o1 g12 a29 b1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  a4 b38 a12 b42 a4
+|
+  a100
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  k1 l1 m7 k8 l1 m3 k19 l1 m3 k11 l1 m3 k41
+|                                                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  k58 l1 m3 k12 l1 m3 k12 l1 m3 k6

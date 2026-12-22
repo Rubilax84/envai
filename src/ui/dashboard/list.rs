@@ -140,3 +140,23 @@ pub(super) fn warning(profile: &Profile, seen: &Seen, paint: &Paint) -> Option<S
         Ending::Later(_) => None,
     }
 }
+
+/// Both in `width`; where they do not both fit, the plan gives way.
+pub(super) fn plan_or_warning(
+    profile: &Profile,
+    seen: &Seen,
+    quiet: Color,
+    width: usize,
+    paint: &Paint,
+) -> Line<'static> {
+    let plan = plan(profile, quiet, paint);
+    let Some(warning) = warning(profile, seen, paint) else {
+        return Line::from(plan);
+    };
+    let alone = warning.content.trim_start().to_owned();
+    let both = Line::from(vec![plan, warning.clone()]);
+    match both.width() <= width {
+        true => both,
+        false => Line::from(Span::styled(alone, warning.style)),
+    }
+}

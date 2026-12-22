@@ -1,0 +1,469 @@
+== 80x24
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #FFC861 on #06203A
+d #9FD4E6 on #06203A
+e #6EA9C4 on #06203A
+f #FFB066 on #06203A BOLD
+g #FF6B74 on #06203A
+h #FFB066 on #0E2F66
+i #FFB066 on #0E2F66 BOLD
+j #9FD4E6 on #0E2F66
+k #6EA9C4 on #0E2F66
+l #FF6B74 on #0E2F66
+m #5FF0B0 on #06203A
+n #FF9AD5 on #06203A
+o #2A82AF on #06203A
+p #FF6B74 on #06203A BOLD
+q #FFC861 on #06203A BOLD
+r #D8FBFF on #06203A
+s #D8FBFF on #0E2F66 BOLD
+| ◉ envai  rooms: 1 open · 1 awaiting summary            ~/shop uses work  10:00
+  a3 b5 c36 d12 e12 f4 d1 e7
+|
+  d80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  d1 e3 a4 d2 e13 d49 g7 d1
+|┃ ● work  Claude Team                                                  100% 5 h
+  h4 i4 j2 k11 j50 l8 j1
+|  ● codex  Codex                                                        71% 5 h
+  d1 m8 d2 e5 d56 c7 d1
+|  ○ antigravity  Antigravity                                           88% week
+  d1 e3 n11 d2 e11 d43 g8 d1
+|
+  d80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  d2 f4 d2 e11 d2 e16 d2 e19 d22
+|
+  d80
+|  ━━ Limits ───
+  d2 a3 b6 o4 d65
+|
+  d80
+|  5 h    ━━━━━━━━━━━━━━━━━━━━━●   100%  reached · 1.0M · 2 h 10 min
+  d2 e5 d2 g22 d3 p4 d2 e38 d2
+|  week   ━━━━━━━━━━━━━━●───────    65%  650k tokens · reset unknown
+  d2 e5 d2 c15 o7 d4 q3 d2 e38 d2
+|
+  d80
+|  ━━ Sessions ───
+  d2 a3 b8 o4 d63
+|
+  d80
+|  ● now    Add the storefront cart badge         ~/shop
+  d2 m1 e4 d4 r29 d9 e6 d25
+|  ● 5 min  Why does the invoice total round twi… ~/shop                 ← this
+  d2 m1 e6 d2 r37 d1 e6 d17 f6 d2
+|  ● 4 h    Review the order board migration      ~/shop
+  d2 m1 e4 d4 r32 d6 e6 d25
+|  runs 2.1.100, restart for 2.1.132
+  d2 c76 d2
+|
+  d80
+|
+  d80
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  d1 a1 s7 d8 a1 s3 d19 a1 s3 d11 a1 s3 d21
+|                                      ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  d38 a1 s3 d12 a1 s3 d12 a1 s3 d6
+== 100x30
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #FFC861 on #06203A
+F #6EA9C4 on #06203A
+G #FF6B74 on #06203A
+H #FF6B74 on #06203A BOLD
+I #4FE3F7 on #0E2F66
+J #9FD4E6 on #0E2F66
+K #D8FBFF on #0E2F66 BOLD
+L #5FF0B0 on #0E2F66
+M #FF6B74 on #0E2F66
+N #FF6B74 on #0E2F66 BOLD
+O #FFC861 on #0E2F66
+P #2A82AF on #0E2F66
+Q #FFC861 on #0E2F66 BOLD
+R #5FF0B0 on #06203A
+S #FFC861 on #06203A BOLD
+T #4FE3F7 on #06203A BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w2 x1 w1 c1 y6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │ └──○ rooms: 1 open · 1 awaiting summary   envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c1 x3 E1 c1 E34 c3 F11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ───────── 3 working ──━━━┓
+  w4 x2 y10 x26 w4 c4 w4 x2 y18 x9 w11 x2 w4
+|│   ◉ this folder starts                     │    │                                                │
+  x1 c3 w1 c1 F18 c21 x1 c4 x1 c48 x1
+|│   │   ○ main                 Claude Max 5x │    │   ◉  Add the storefront cart badge        now  │
+  x1 c3 w1 c3 F1 c1 y4 c17 F13 c1 x1 c4 x1 c3 w1 c2 y29 c8 w3 c2 x1
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │   │  ~/shop                                    │
+  x1 c3 w1 c5 F7 c2 G8 x1 c2 H3 c1 G10 c1 x1 c4 x1 c3 x1 c2 F6 c36 x1
+|│   │     week     ━━━●─────  40%            │    │   ◉  Why does the invoice tota…  this session  │
+  x1 c3 w1 c5 F4 c5 w4 x5 c2 y3 c12 x1 c4 x1 c3 w1 c2 y26 c2 w12 c2 x1
+|│   └───◉ work ●                 Claude Team ━━━━━━━━━┥  ~/shop                                    │
+  x1 c3 w4 I1 J1 K4 L2 J29 w10 c2 F6 c36 x1
+|│         5 hours  ━━━━━━━━● 100% 2 h 10 min │    │   ◉  Review the order board migration     4 h  │
+  x1 c7 J11 M9 J1 N4 J1 M10 J1 x1 c4 x1 c3 w1 c2 y32 c5 w3 c2 x1
+|│         week     ━━━━━●───  65%            │    │   │  ~/shop                                    │
+  x1 c7 J11 O6 P3 J2 Q3 J12 x1 c4 x1 c3 x1 c2 F6 c36 x1
+|│       ○ codex ●                      Codex │    │   ○  Translate the help pages             1 d  │
+  x1 c7 F1 c1 y5 R2 c22 F5 c1 x1 c4 x1 c3 F1 c39 F3 c2 x1
+|│         5 hours  ━━━━━━●──  71%        1 h │    │      ~/docs                                    │
+  x1 c9 F7 c2 E7 x2 c2 S3 c8 F3 c1 x1 c4 x1 c6 F6 c36 x1
+|│         week     ━●───────  12%        3 d │    │      runs 2.1.100, restart for 2.1.132         │
+  x1 c9 F4 c5 w2 x7 c2 y3 c8 F3 c1 x1 c4 x1 c6 E33 c9 x1
+|│       ○ antigravity            Antigravity │    │                                                │
+  x1 c7 F1 c1 y11 c12 F11 c1 x1 c4 x1 c48 x1
+|│         5 hours  ━━━●─────  34%            │    │                                                │
+  x1 c9 F7 c2 w4 x5 c2 y3 c12 x1 c4 x1 c48 x1
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  x1 c9 F4 c5 G8 x1 c2 H3 c8 G3 c1 x1 c4 x1 c48 x1
+|│                                            │    │      h all history                             │
+  x1 c44 x1 c4 x1 c6 T1 F12 c29 x1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  w4 x38 w4 c4 w4 x42 w4
+|┏━━━── Rooms ───────────────────┬────────────────────────────────┬──────────────────────────────━━━┓
+  w4 x2 y7 x83 w4
+|│  ○ search 6 min ago           │  ○ storage 1 h ago             │  ● naming.2 1 h ago             │
+  x1 c2 E1 c1 y6 c1 F9 c11 x1 c2 E1 c1 y7 c1 F7 c13 x1 c2 w1 c1 y8 c1 F7 c13 x1
+|│    Waiting on Lin · round 2   │    Summary owed by Ada         │    Call it perch, as nest is…   │
+  x1 c4 E24 c3 x1 c4 E19 c9 x1 c33 x1
+|│                               │                                │    Everyone agreed              │
+  x1 c31 x1 c32 x1 c4 F15 c14 x1
+|┗━━━────────────────────────────┴────────────────────────────────┴──────────────────────────────━━━┛
+  w4 x92 w4
+|
+  c100
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  c1 w1 K7 c8 w1 K3 c19 w1 K3 c11 w1 K3 c41
+|                                                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c58 w1 K3 c12 w1 K3 c12 w1 K3 c6
+== 128x40
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #FFC861 on #06203A
+F #6EA9C4 on #06203A
+G #FF6B74 on #06203A
+H #FF6B74 on #06203A BOLD
+I #4FE3F7 on #0E2F66
+J #9FD4E6 on #0E2F66
+K #D8FBFF on #0E2F66 BOLD
+L #5FF0B0 on #0E2F66
+M #FF6B74 on #0E2F66
+N #FF6B74 on #0E2F66 BOLD
+O #FFC861 on #0E2F66
+P #2A82AF on #0E2F66
+Q #FFC861 on #0E2F66 BOLD
+R #5FF0B0 on #06203A
+S #FFC861 on #06203A BOLD
+T #4FE3F7 on #06203A BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c84
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c84
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w9 x6 w1 c1 y6 c60
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │ └──────────────○ rooms: 1 open · 1 awaiting summary                   envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c1 x15 E1 c1 E34 c19 F11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c84
+|
+  c128
+|┏━━━── Profiles ────────────────────────────────────────━━━┓    ┏━━━── Sessions of work ─────────────────────── 3 working ──━━━┓
+  w4 x2 y10 x40 w4 c4 w4 x2 y18 x23 w11 x2 w4
+|│                                                          │    │                                                              │
+  x1 c58 x1 c4 x1 c62 x1
+|│   ◉ this folder starts                                   │    │                                                              │
+  x1 c3 w1 c1 F18 c35 x1 c4 x1 c62 x1
+|│   │                                                      │    │                                                              │
+  x1 c3 w1 c54 x1 c4 x1 c62 x1
+|│   │   ○ main                               Claude Max 5x │    │   ◉  Add the storefront cart badge                      now  │
+  x1 c3 w1 c3 F1 c1 y4 c31 F13 c1 x1 c4 x1 c3 w1 c2 y29 c22 w3 c2 x1
+|│   │     5 hours  ━━━━━━━━━━━━━━━━━━━━●──  92% 2 h 10 min │    │   │  ~/shop                                                  │
+  x1 c3 w1 c5 F7 c2 G21 x2 c2 H3 c1 G10 c1 x1 c4 x1 c3 x1 c2 F6 c50 x1
+|│   │     week     ━━━━━━━━━●─────────────  40%            │    │   │                                                          │
+  x1 c3 w1 c5 F4 c5 w10 x13 c2 y3 c12 x1 c4 x1 c3 x1 c58 x1
+|│   │                                                      │    │   ◉  Why does the invoice total round twice    this session  │
+  x1 c3 w1 c54 x1 c4 x1 c3 w1 c2 y38 c4 w12 c2 x1
+|│   └───◉ work ●                               Claude Team ━━━━━━━━━┥  ~/shop                                                  │
+  x1 c3 w4 I1 J1 K4 L2 J43 w10 c2 F6 c50 x1
+|│         5 hours  ━━━━━━━━━━━━━━━━━━━━━━● 100% 2 h 10 min │    │   │                                                          │
+  x1 c7 J11 M23 J1 N4 J1 M10 J1 x1 c4 x1 c3 x1 c58 x1
+|│         week     ━━━━━━━━━━━━━━●────────  65%            │    │   ◉  Review the order board migration                   4 h  │
+  x1 c7 J11 O15 P8 J2 Q3 J12 x1 c4 x1 c3 w1 c2 y32 c19 w3 c2 x1
+|│                                                          │    │   │  ~/shop                                                  │
+  x1 c58 x1 c4 x1 c3 x1 c2 F6 c50 x1
+|│       ○ codex ●                                    Codex │    │   │                                                          │
+  x1 c7 F1 c1 y5 R2 c36 F5 c1 x1 c4 x1 c3 x1 c58 x1
+|│         5 hours  ━━━━━━━━━━━━━━━━●──────  71%        1 h │    │   ○  Translate the help pages                           1 d  │
+  x1 c9 F7 c2 E17 x6 c2 S3 c8 F3 c1 x1 c4 x1 c3 F1 c53 F3 c2 x1
+|│         week     ━━━●───────────────────  12%        3 d │    │      ~/docs                                                  │
+  x1 c9 F4 c5 w4 x19 c2 y3 c8 F3 c1 x1 c4 x1 c6 F6 c50 x1
+|│                                                          │    │                                                              │
+  x1 c58 x1 c4 x1 c62 x1
+|│       ○ antigravity                          Antigravity │    │      runs 2.1.100, restart for 2.1.132                       │
+  x1 c7 F1 c1 y11 c26 F11 c1 x1 c4 x1 c6 E33 c23 x1
+|│         5 hours  ━━━━━━━●───────────────  34%            │    │                                                              │
+  x1 c9 F7 c2 w8 x15 c2 y3 c12 x1 c4 x1 c62 x1
+|│         week     ━━━━━━━━━━━━━━━━━━━●───  88%        4 d │    │                                                              │
+  x1 c9 F4 c5 G20 x3 c2 H3 c8 G3 c1 x1 c4 x1 c62 x1
+|│                                                          │    │      h all history                                           │
+  x1 c58 x1 c4 x1 c6 T1 F12 c43 x1
+|┗━━━────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────━━━┛
+  w4 x52 w4 c4 w4 x56 w4
+|
+  c128
+|┏━━━── Rooms ────────────────────────────┬──────────────────────────────────────────┬───────────────────────────────────────━━━┓
+  w4 x2 y7 x111 w4
+|│                                        │                                          │                                          │
+  x1 c40 x1 c42 x1 c42 x1
+|│  ○ search 6 min ago                    │  ○ storage 1 h ago                       │  ● naming.2 1 h ago                      │
+  x1 c2 E1 c1 y6 c1 F9 c20 x1 c2 E1 c1 y7 c1 F7 c23 x1 c2 w1 c1 y8 c1 F7 c22 x1
+|│    Waiting on Lin · round 2            │    Summary owed by Ada                   │    Call it perch, as nest is taken.      │
+  x1 c4 E24 c12 x1 c4 E19 c19 x1 c42 x1
+|│                                        │                                          │    Everyone agreed                       │
+  x1 c40 x1 c42 x1 c4 F15 c23 x1
+|┗━━━─────────────────────────────────────┴──────────────────────────────────────────┴───────────────────────────────────────━━━┛
+  w4 x120 w4
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details                   ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c1 w1 K7 c8 w1 K3 c19 w1 K3 c11 w1 K3 c27 w1 K3 c12 w1 K3 c12 w1 K3 c6
+== 200x60
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #FFC861 on #06203A
+F #6EA9C4 on #06203A
+G #FF6B74 on #06203A
+H #FF6B74 on #06203A BOLD
+I #4FE3F7 on #0E2F66
+J #9FD4E6 on #0E2F66
+K #D8FBFF on #0E2F66 BOLD
+L #5FF0B0 on #0E2F66
+M #FF6B74 on #0E2F66
+N #FF6B74 on #0E2F66 BOLD
+O #FFC861 on #0E2F66
+P #2A82AF on #0E2F66
+Q #FFC861 on #0E2F66 BOLD
+R #5FF0B0 on #06203A
+S #FFC861 on #06203A BOLD
+T #4FE3F7 on #06203A BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c156
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c156
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                                                                                             10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w9 x6 w1 c1 y6 c132
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │ └──────────────○ rooms: 1 open · 1 awaiting summary                                                                                           envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c1 x15 E1 c1 E34 c91 F11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c156
+|
+  c200
+|┏━━━── Profiles ────────────────────────────────────────────────────────────────━━━┓    ┏━━━── Sessions of work ─────────────────────────────────────────────────────────────────────── 3 working ──━━━┓
+  w4 x2 y10 x64 w4 c4 w4 x2 y18 x71 w11 x2 w4
+|│                                                                                  │    │                                                                                                              │
+  x1 c82 x1 c4 x1 c110 x1
+|│   ◉ this folder starts                                                           │    │                                                                                                              │
+  x1 c3 w1 c1 F18 c59 x1 c4 x1 c110 x1
+|│   │                                                                              │    │                                                                                                              │
+  x1 c3 w1 c78 x1 c4 x1 c110 x1
+|│   │   ○ main                                                       Claude Max 5x │    │   ◉  Add the storefront cart badge                                                                      now  │
+  x1 c3 w1 c3 F1 c1 y4 c55 F13 c1 x1 c4 x1 c3 w1 c2 y29 c70 w3 c2 x1
+|│   │     5 hours  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───  92%         2 h 10 min │    │   │  ~/shop                                                                                                  │
+  x1 c3 w1 c5 F7 c2 G36 x3 c2 H3 c9 G10 c1 x1 c4 x1 c3 x1 c2 F6 c98 x1
+|│   │     week     ━━━━━━━━━━━━━━━●───────────────────────  40%                    │    │   │                                                                                                          │
+  x1 c3 w1 c5 F4 c5 w16 x23 c2 y3 c20 x1 c4 x1 c3 x1 c106 x1
+|│   │                                                                              │    │   ◉  Why does the invoice total round twice                                                    this session  │
+  x1 c3 w1 c78 x1 c4 x1 c3 w1 c2 y38 c52 w12 c2 x1
+|│   └───◉ work ●                                                       Claude Team ━━━━━━━━━┥  ~/shop                                                                                                  │
+  x1 c3 w4 I1 J1 K4 L2 J67 w10 c2 F6 c98 x1
+|│         5 hours  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━● 100%         2 h 10 min │    │   │                                                                                                          │
+  x1 c7 J11 M39 J1 N4 J9 M10 J1 x1 c4 x1 c3 x1 c106 x1
+|│         week     ━━━━━━━━━━━━━━━━━━━━━━━━━●─────────────  65%                    │    │   ◉  Review the order board migration                                                                   4 h  │
+  x1 c7 J11 O26 P13 J2 Q3 J20 x1 c4 x1 c3 w1 c2 y32 c67 w3 c2 x1
+|│                                                                                  │    │   │  ~/shop                                                                                                  │
+  x1 c82 x1 c4 x1 c3 x1 c2 F6 c98 x1
+|│       ○ codex ●                                                            Codex │    │   │                                                                                                          │
+  x1 c7 F1 c1 y5 R2 c60 F5 c1 x1 c4 x1 c3 x1 c106 x1
+|│         5 hours  ━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────  71%                1 h │    │   ○  Translate the help pages                                                                           1 d  │
+  x1 c9 F7 c2 E28 x11 c2 S3 c16 F3 c1 x1 c4 x1 c3 F1 c101 F3 c2 x1
+|│         week     ━━━━━●─────────────────────────────────  12%                3 d │    │      ~/docs                                                                                                  │
+  x1 c9 F4 c5 w6 x33 c2 y3 c16 F3 c1 x1 c4 x1 c6 F6 c98 x1
+|│                                                                                  │    │                                                                                                              │
+  x1 c82 x1 c4 x1 c110 x1
+|│       ○ antigravity                                                  Antigravity │    │      runs 2.1.100, restart for 2.1.132                                                                       │
+  x1 c7 F1 c1 y11 c50 F11 c1 x1 c4 x1 c6 E33 c71 x1
+|│         5 hours  ━━━━━━━━━━━━━●─────────────────────────  34%                    │    │                                                                                                              │
+  x1 c9 F7 c2 w14 x25 c2 y3 c20 x1 c4 x1 c110 x1
+|│         week     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●─────  88%                4 d │    │                                                                                                              │
+  x1 c9 F4 c5 G34 x5 c2 H3 c16 G3 c1 x1 c4 x1 c110 x1
+|│                                                                                  │    │      h all history                                                                                           │
+  x1 c82 x1 c4 x1 c6 T1 F12 c91 x1
+|┗━━━────────────────────────────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────────────────────────────────────────────────────━━━┛
+  w4 x76 w4 c4 w4 x104 w4
+|
+  c200
+|┏━━━── Rooms ────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────┬───────────────────────────────────────────────────────────────━━━┓
+  w4 x2 y7 x183 w4
+|│                                                                │                                                                  │                                                                  │
+  x1 c64 x1 c66 x1 c66 x1
+|│  ○ search 6 min ago                                            │  ○ storage 1 h ago                                               │  ● naming.2 1 h ago                                              │
+  x1 c2 E1 c1 y6 c1 F9 c44 x1 c2 E1 c1 y7 c1 F7 c47 x1 c2 w1 c1 y8 c1 F7 c46 x1
+|│    Waiting on Lin · round 2                                    │    Summary owed by Ada                                           │    Call it perch, as nest is taken.                              │
+  x1 c4 E24 c36 x1 c4 E19 c43 x1 c66 x1
+|│                                                                │                                                                  │    Everyone agreed                                               │
+  x1 c64 x1 c66 x1 c4 F15 c47 x1
+|┗━━━─────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────┴───────────────────────────────────────────────────────────────━━━┛
+  w4 x192 w4
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details                                                                                           ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c1 w1 K7 c8 w1 K3 c19 w1 K3 c11 w1 K3 c99 w1 K3 c12 w1 K3 c12 w1 K3 c6

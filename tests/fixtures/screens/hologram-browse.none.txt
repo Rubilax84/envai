@@ -1,0 +1,413 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 a20 b4 a8
+|  work  Claude Team  work@example.com
+  a2 b4 a34
+|  login for 18 d 12 h
+  a40
+|
+  a40
+|  ━━ Limits ───
+  a5 b6 a29
+|
+  a40
+| +3 others                     65% week
+  a40
+|
+  a40
+| ┃ enter  open   ┃ u  stop using here
+  a2 b7 a9 b3 a19
+| ┃ h  history   ┃ i  details
+  a2 b3 a12 b3 a20
+|                          ┃ ,  settings
+  a27 b3 a10
+|              ┃ ?  all keys   ┃ q  quit
+  a15 b3 a13 b3 a6
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+| ◉ envai                                                ~/shop uses work  10:00
+  a3 b5 a60 b4 a8
+|
+  a80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a80
+|┃ ○ work  Claude Team                                                  65% week
+  a4 b4 a72
+|  ○ codex  Codex                                                        71% 5 h
+  a80
+|  ○ antigravity  Antigravity                                           88% week
+  a80
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 b4 a74
+|
+  a80
+|  ━━ Limits ───
+  a5 b6 a69
+|
+  a80
+|  5 h    ━━━━━━●───────────────    30%  300k tokens · resets in 2 h 10 min
+  a35 b3 a42
+|  week   ━━━━━━━━━━━━━━●───────    65%  650k tokens · reset unknown
+  a35 b3 a42
+|
+  a80
+|  ━━ Sessions ───
+  a5 b8 a67
+|
+  a80
+|  ○ 1 d    Translate the help pages              ~/docs
+  a80
+|  ○ 3 d    Plan the March release                ~/notes
+  a80
+|
+  a80
+|  ━━ Where it applies ───
+  a5 b16 a59
+|                                                           pgdn 23 more lines
+  a80
+|
+  a80
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  a2 b7 a9 b3 a20 b3 a12 b3 a21
+|                                      ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a39 b3 a13 b3 a13 b3 a6
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+| ◉ envai                                                                   ~/shop uses work  10:00
+  a3 b5 a79 b4 a8
+|
+  a99
+|  ○ main                                                                                   92% 5 h
+  a99
+|    Claude Max 5x
+  a99
+|┃ ○ work                                                                                  65% week
+  a4 b4 a91
+|┃   Claude Team
+  a99
+|  ○ codex                                                                                  71% 5 h
+  a99
+|    Codex
+  a99
+|  ○ antigravity                                                                           88% week
+  a99
+|    Antigravity
+  a99
+|
+  a99
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 b4 a93
+|
+  a99
+|  ━━ Limits ───
+  a5 b6 a88
+|
+  a99
+|  5 h    ━━━━━━●───────────────    30%  300k tokens · resets in 2 h 10 min
+  a35 b3 a61
+|  week   ━━━━━━━━━━━━━━●───────    65%  650k tokens · reset unknown
+  a35 b3 a61
+|  an estimate from the last time the account was refused
+  a99
+|
+  a99
+|  ━━ Sessions ───
+  a5 b8 a86
+|
+  a99
+|  ○ 1 d    Translate the help pages                     ~/docs                 —
+  a99
+|  ○ 3 d    Plan the March release                       ~/notes                —
+  a99
+|
+  a99
+|  ━━ Where it applies ───
+  a5 b16 a78
+|
+  a99
+|                                                                              pgdn 22 more lines
+  a99
+|
+  a99
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  a2 b7 a9 b3 a20 b3 a12 b3 a40
+|                                                         ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a58 b3 a13 b3 a13 b3 a6
+== 100x30
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a100
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a85
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  a14 b1 a35 c6 a44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  a14 b1 a85
+|┗━━━────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  a6 c10 a40 c18 a26
+|│                                            │    │                                                │
+  a100
+|│   ◉ this folder starts                     │    │                                                │
+  a100
+|│   │                                        │    │                                                │
+  a100
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  a10 c4 a86
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │   │  ~/docs                                    │
+  a30 c3 a67
+|│   │     week     ━━━●─────  40%            │    │   │                                            │
+  a30 c3 a67
+|│   │                                        │    │   ○  Plan the March release               3 d  │
+  a100
+|│   └───◉┃work                   Claude Team ━━━━━━━━━┙  ~/notes                                   │
+  a10 c4 a86
+|│        ┃5 hours  ━━●──────  30% 2 h 10 min │    │                                                │
+  a30 c3 a67
+|│        ┃week     ━━━━━●───  65%            │    │                                                │
+  a30 c3 a67
+|│                                            │    │                                                │
+  a100
+|│       ○ codex                        Codex │    │                                                │
+  a10 c5 a85
+|│         5 hours  ━━━━━━●──  71%        1 h │    │                                                │
+  a30 c3 a67
+|│         week     ━●───────  12%        3 d │    │                                                │
+  a30 c3 a67
+|│                                            │    │                                                │
+  a100
+|│       ○ antigravity            Antigravity │    │                                                │
+  a10 c11 a79
+|│         5 hours  ━━━●─────  34%            │    │                                                │
+  a30 c3 a67
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  a30 c3 a67
+|│                                            │    │      h all history                             │
+  a57 c1 a42
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  a100
+|
+  a100
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  a2 c7 a9 c3 a20 c3 a12 c3 a41
+|                                                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a59 c3 a13 c3 a13 c3 a6
+== 128x40
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a128
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a113
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                     10:00
+  a14 b1 a47 c6 a60
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                       envai 0.0.0
+  a14 b1 a113
+|┗━━━────────────────────────────────────━━━┛
+  a128
+|
+  a128
+|┏━━━── Profiles ────────────────────────────────────────━━━┓    ┏━━━── Sessions of work ────────────────────────────────────━━━┓
+  a6 c10 a54 c18 a40
+|│                                                          │    │                                                              │
+  a128
+|│   ◉ this folder starts                                   │    │                                                              │
+  a128
+|│   │                                                      │    │                                                              │
+  a128
+|│   │   ○ main                               Claude Max 5x │    │   ○  Translate the help pages                           1 d  │
+  a10 c4 a114
+|│   │     5 hours  ━━━━━━━━━━━━━━━━━━━━●──  92% 2 h 10 min │    │   │  ~/docs                                                  │
+  a44 c3 a81
+|│   │     week     ━━━━━━━━━●─────────────  40%            │    │   │                                                          │
+  a44 c3 a81
+|│   │                                                      │    │   ○  Plan the March release                             3 d  │
+  a128
+|│   └───◉┃work                                 Claude Team ━━━━━━━━━┙  ~/notes                                                 │
+  a10 c4 a114
+|│        ┃5 hours  ━━━━━━━●───────────────  30% 2 h 10 min │    │                                                              │
+  a44 c3 a81
+|│        ┃week     ━━━━━━━━━━━━━━●────────  65%            │    │                                                              │
+  a44 c3 a81
+|│                                                          │    │                                                              │
+  a128
+|│       ○ codex                                      Codex │    │                                                              │
+  a10 c5 a113
+|│         5 hours  ━━━━━━━━━━━━━━━━●──────  71%        1 h │    │                                                              │
+  a44 c3 a81
+|│         week     ━━━●───────────────────  12%        3 d │    │                                                              │
+  a44 c3 a81
+|│                                                          │    │                                                              │
+  a128
+|│       ○ antigravity                          Antigravity │    │                                                              │
+  a10 c11 a107
+|│         5 hours  ━━━━━━━●───────────────  34%            │    │                                                              │
+  a44 c3 a81
+|│         week     ━━━━━━━━━━━━━━━━━━━●───  88%        4 d │    │                                                              │
+  a44 c3 a81
+|│                                                          │    │      h all history                                           │
+  a71 c1 a56
+|┗━━━────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────━━━┛
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details                   ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a2 c7 a9 c3 a20 c3 a12 c3 a28 c3 a13 c3 a13 c3 a6
+== 200x60
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a200
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a185
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                                                                                             10:00
+  a14 b1 a47 c6 a132
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                                                                                               envai 0.0.0
+  a14 b1 a185
+|┗━━━────────────────────────────────────━━━┛
+  a200
+|
+  a200
+|┏━━━── Profiles ────────────────────────────────────────────────────────────────━━━┓    ┏━━━── Sessions of work ────────────────────────────────────────────────────────────────────────────────────━━━┓
+  a6 c10 a78 c18 a88
+|│                                                                                  │    │                                                                                                              │
+  a200
+|│   ◉ this folder starts                                                           │    │                                                                                                              │
+  a200
+|│   │                                                                              │    │                                                                                                              │
+  a200
+|│   │   ○ main                                                       Claude Max 5x │    │   ○  Translate the help pages                                                                           1 d  │
+  a10 c4 a186
+|│   │     5 hours  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───  92%         2 h 10 min │    │   │  ~/docs                                                                                                  │
+  a60 c3 a137
+|│   │     week     ━━━━━━━━━━━━━━━●───────────────────────  40%                    │    │   │                                                                                                          │
+  a60 c3 a137
+|│   │                                                                              │    │   ○  Plan the March release                                                                             3 d  │
+  a200
+|│   └───◉┃work                                                         Claude Team ━━━━━━━━━┙  ~/notes                                                                                                 │
+  a10 c4 a186
+|│        ┃5 hours  ━━━━━━━━━━━●───────────────────────────  30%         2 h 10 min │    │                                                                                                              │
+  a60 c3 a137
+|│        ┃week     ━━━━━━━━━━━━━━━━━━━━━━━━━●─────────────  65%                    │    │                                                                                                              │
+  a60 c3 a137
+|│                                                                                  │    │                                                                                                              │
+  a200
+|│       ○ codex                                                              Codex │    │                                                                                                              │
+  a10 c5 a185
+|│         5 hours  ━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────  71%                1 h │    │                                                                                                              │
+  a60 c3 a137
+|│         week     ━━━━━●─────────────────────────────────  12%                3 d │    │                                                                                                              │
+  a60 c3 a137
+|│                                                                                  │    │                                                                                                              │
+  a200
+|│       ○ antigravity                                                  Antigravity │    │                                                                                                              │
+  a10 c11 a179
+|│         5 hours  ━━━━━━━━━━━━━●─────────────────────────  34%                    │    │                                                                                                              │
+  a60 c3 a137
+|│         week     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●─────  88%                4 d │    │                                                                                                              │
+  a60 c3 a137
+|│                                                                                  │    │      h all history                                                                                           │
+  a95 c1 a104
+|┗━━━────────────────────────────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────────────────────────────────────────────────────━━━┛
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details                                                                                           ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a2 c7 a9 c3 a20 c3 a12 c3 a100 c3 a13 c3 a13 c3 a6

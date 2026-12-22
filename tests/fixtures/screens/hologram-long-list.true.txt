@@ -1,0 +1,550 @@
+== 40x12
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #4FE3F7 on #06203A BOLD
+g #2A82AF on #06203A
+h #D8FBFF on #0E2F66 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+|  client-37  Claude Pro
+  c2 f9 c2 d10 c17
+|  client-37@example.com
+  c2 d21 c17
+|
+  c40
+|  ━━ Limits ───
+  c2 a3 b6 g4 c25
+|
+  c40
+| +63 others
+  d11 c29
+|
+  c40
+| ┃ enter  open   ┃ u  use here
+  c1 a1 h7 c8 a1 h3 c19
+| ┃ h  history   ┃ i  details
+  c1 a1 h3 c11 a1 h3 c20
+|                          ┃ ,  settings
+  c26 a1 h3 c10
+|              ┃ ?  all keys   ┃ q  quit
+  c14 a1 h3 c12 a1 h3 c6
+== 80x24
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #FF9AD5 on #06203A
+g #B3B4FF on #06203A
+h #FF9D85 on #06203A
+i #C8F05F on #06203A
+j #7FB8FF on #06203A
+k #4FE3F7 on #0E2F66
+l #6EA9C4 on #0E2F66
+m #4FE3F7 on #0E2F66 BOLD
+n #9FD4E6 on #0E2F66
+o #4FE3F7 on #06203A BOLD
+p #2A82AF on #06203A
+q #D8FBFF on #0E2F66 BOLD
+| ◉ envai                                                ~/shop uses work  10:00
+  a3 b5 c48 d12 e4 c1 d7
+|
+  c80
+|  ○ client-32  Claude Pro                                                     ↑
+  c1 d3 f9 c2 d10 c53 d1 c1
+|  ○ client-33  Claude Pro                                                     ║
+  c1 d3 g9 c2 d10 c53 d1 c1
+|  ○ client-34  Claude Pro                                                     ║
+  c1 d3 h9 c2 d10 c53 d1 c1
+|  ○ client-35  Claude Pro                                                     █
+  c1 d3 i9 c2 d10 c53 d1 c1
+|  ○ client-36  Claude Pro                                                     ║
+  c1 d3 j9 c2 d10 c53 d1 c1
+|┃ ○ client-37  Claude Pro                                                     ↓
+  k1 l3 m9 n2 l10 n53 l1 n1
+|
+  c80
+|  client-37  Claude Pro  client-37@example.com
+  c2 o9 c2 d10 c2 d21 c34
+|
+  c80
+|  ━━ Limits ───
+  c2 a3 b6 p4 c65
+|
+  c80
+|  reading Claude usage…
+  c2 d76 c2
+|
+  c80
+|  ━━ Sessions ───
+  c2 a3 b8 p4 c63
+|
+  c80
+|  Looking for its conversations…
+  c2 d76 c2
+|
+  c80
+|  ━━ Where it applies ───
+  c2 a3 b16 p4 c55
+|                                                           pgdn 14 more lines
+  c58 d20 c2
+|
+  c80
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details
+  c1 a1 q7 c8 a1 q3 c12 a1 q3 c11 a1 q3 c28
+|                                      ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c38 a1 q3 c12 a1 q3 c12 a1 q3 c6
+== 99x30
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #FFB066 on #06203A
+g #5FF0B0 on #06203A
+h #FF9AD5 on #06203A
+i #B3B4FF on #06203A
+j #FF9D85 on #06203A
+k #C8F05F on #06203A
+l #7FB8FF on #06203A
+m #4FE3F7 on #0E2F66
+n #6EA9C4 on #0E2F66
+o #4FE3F7 on #0E2F66 BOLD
+p #9FD4E6 on #0E2F66
+q #4FE3F7 on #06203A BOLD
+r #2A82AF on #06203A
+s #D8FBFF on #0E2F66 BOLD
+| ◉ envai                                                                   ~/shop uses work  10:00
+  a3 b5 c67 d12 e4 c1 d7
+|
+  c99
+|  ○ client-30  Claude Pro                                                                        ↑
+  c1 d3 f9 c2 d10 c72 d1 c1
+|  ○ client-31  Claude Pro                                                                        ║
+  c1 d3 g9 c2 d10 c72 d1 c1
+|  ○ client-32  Claude Pro                                                                        ║
+  c1 d3 h9 c2 d10 c72 d1 c1
+|  ○ client-33  Claude Pro                                                                        ║
+  c1 d3 i9 c2 d10 c72 d1 c1
+|  ○ client-34  Claude Pro                                                                        █
+  c1 d3 j9 c2 d10 c72 d1 c1
+|  ○ client-35  Claude Pro                                                                        ║
+  c1 d3 k9 c2 d10 c72 d1 c1
+|  ○ client-36  Claude Pro                                                                        ║
+  c1 d3 l9 c2 d10 c72 d1 c1
+|┃ ○ client-37  Claude Pro                                                                        ↓
+  m1 n3 o9 p2 n10 p72 n1 p1
+|
+  c99
+|  client-37  Claude Pro  client-37@example.com
+  c2 q9 c2 d10 c2 d21 c53
+|
+  c99
+|  ━━ Limits ───
+  c2 a3 b6 r4 c84
+|
+  c99
+|  reading Claude usage…
+  c2 d95 c2
+|
+  c99
+|  ━━ Sessions ───
+  c2 a3 b8 r4 c82
+|
+  c99
+|  Looking for its conversations…
+  c2 d95 c2
+|
+  c99
+|  ━━ Where it applies ───
+  c2 a3 b16 r4 c74
+|
+  c99
+|  Not used in any folder. Press u to use it in this one.
+  c2 d54 c43
+|
+  c99
+|  ━━ codeglance ───
+  c2 a3 b10 r4 c80
+|                                                                              pgdn 10 more lines
+  c77 d20 c2
+|
+  c99
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details
+  c1 a1 s7 c8 a1 s3 c12 a1 s3 c11 a1 s3 c47
+|                                                         ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c57 a1 s3 c12 a1 s3 c12 a1 s3 c6
+== 100x30
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #FFB066 on #06203A BOLD
+G #6EA9C4 on #0E2F66
+H #9FD4E6 on #0E2F66
+I #D8FBFF on #0E2F66 BOLD
+J #4FE3F7 on #06203A BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w2 x1 w1 c1 y6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c43 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of client-37 ─────────────────━━━┓
+  w4 x2 y10 x26 w4 c4 w4 x2 y23 x17 w4
+|│   ◉ this folder starts  work               ↑    │                                                │
+  x1 c3 w1 c1 E18 c2 F4 c15 E1 c4 x1 c48 x1
+|│       ○ client-35               Claude Pro ║    │   ○  Looking for its conversations…            │
+  x1 c7 E1 c1 y9 c15 E10 c1 E1 c4 x1 c3 E1 c2 E30 c12 x1
+|│         reading Claude usage…              ║    │   │                                            │
+  x1 c9 E21 c14 E1 c4 x1 c3 x1 c44 x1
+|│                                            ║    │   │                                            │
+  x1 c44 E1 c4 x1 c3 x1 c44 x1
+|│       ○ client-36               Claude Pro ║    │   │                                            │
+  x1 c7 E1 c1 y9 c15 E10 c1 E1 c4 x1 c3 x1 c44 x1
+|│         reading Claude usage…              ║    │   │                                            │
+  x1 c9 E21 c14 E1 c4 x1 c3 x1 c44 x1
+|│                                            ║    │   │                                            │
+  x1 c44 E1 c4 x1 c3 x1 c44 x1
+|│       ○ client-37               Claude Pro ━━━━━━━━━┙                                            │
+  x1 c7 G1 H1 I9 H26 w10 c44 x1
+|│         reading Claude usage…              ║    │                                                │
+  x1 c7 H37 E1 c4 x1 c48 x1
+|│                                            █    │                                                │
+  x1 c7 H37 E1 c4 x1 c48 x1
+|│       ○ client-38               Claude Pro █    │                                                │
+  x1 c7 E1 c1 y9 c15 E10 c1 E1 c4 x1 c48 x1
+|│         reading Claude usage…              █    │                                                │
+  x1 c9 E21 c14 E1 c4 x1 c48 x1
+|│                                            █    │                                                │
+  x1 c44 E1 c4 x1 c48 x1
+|│       ○ client-39               Claude Pro ║    │                                                │
+  x1 c7 E1 c1 y9 c15 E10 c1 E1 c4 x1 c48 x1
+|│         reading Claude usage…              ║    │                                                │
+  x1 c9 E21 c14 E1 c4 x1 c48 x1
+|│                                            ║    │                                                │
+  x1 c44 E1 c4 x1 c48 x1
+|│                                            ║    │                                                │
+  x1 c44 E1 c4 x1 c48 x1
+|│                                            ║    │                                                │
+  x1 c44 E1 c4 x1 c48 x1
+|│         +59 others                         ↓    │      h all history                             │
+  x1 c8 E11 c25 E1 c4 x1 c6 J1 E12 c29 x1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  w4 x38 w4 c4 w4 x42 w4
+|
+  c100
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details
+  c1 w1 I7 c8 w1 I3 c12 w1 I3 c11 w1 I3 c48
+|                                                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c58 w1 I3 c12 w1 I3 c12 w1 I3 c6
+== 128x40
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #FFB066 on #06203A BOLD
+G #6EA9C4 on #0E2F66
+H #9FD4E6 on #0E2F66
+I #D8FBFF on #0E2F66 BOLD
+J #4FE3F7 on #06203A BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c84
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c84
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w9 x6 w1 c1 y6 c60
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                       envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c71 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c84
+|
+  c128
+|┏━━━── Profiles ────────────────────────────────────────━━━┓    ┏━━━── Sessions of client-37 ───────────────────────────────━━━┓
+  w4 x2 y10 x40 w4 c4 w4 x2 y23 x31 w4
+|│   ◉ this folder starts  work                             ↑    │                                                              │
+  x1 c3 w1 c1 E18 c2 F4 c29 E1 c4 x1 c62 x1
+|│       ○ client-33                             Claude Pro ║    │   ○  Looking for its conversations…                          │
+  x1 c7 E1 c1 y9 c29 E10 c1 E1 c4 x1 c3 E1 c2 E30 c26 x1
+|│         reading Claude usage…                            ║    │   │                                                          │
+  x1 c9 E21 c28 E1 c4 x1 c3 x1 c58 x1
+|│                                                          ║    │   │                                                          │
+  x1 c58 E1 c4 x1 c3 x1 c58 x1
+|│       ○ client-34                             Claude Pro ║    │   │                                                          │
+  x1 c7 E1 c1 y9 c29 E10 c1 E1 c4 x1 c3 x1 c58 x1
+|│         reading Claude usage…                            ║    │   │                                                          │
+  x1 c9 E21 c28 E1 c4 x1 c3 x1 c58 x1
+|│                                                          ║    │   │                                                          │
+  x1 c58 E1 c4 x1 c3 x1 c58 x1
+|│       ○ client-35                             Claude Pro ║    │   │                                                          │
+  x1 c7 E1 c1 y9 c29 E10 c1 E1 c4 x1 c3 x1 c58 x1
+|│         reading Claude usage…                            ║    │   │                                                          │
+  x1 c9 E21 c28 E1 c4 x1 c3 x1 c58 x1
+|│                                                          ║    │   │                                                          │
+  x1 c58 E1 c4 x1 c3 x1 c58 x1
+|│       ○ client-36                             Claude Pro ║    │   │                                                          │
+  x1 c7 E1 c1 y9 c29 E10 c1 E1 c4 x1 c3 x1 c58 x1
+|│         reading Claude usage…                            ║    │   │                                                          │
+  x1 c9 E21 c28 E1 c4 x1 c3 x1 c58 x1
+|│                                                          ║    │   │                                                          │
+  x1 c58 E1 c4 x1 c3 x1 c58 x1
+|│       ○ client-37                             Claude Pro █━━━━━━━━┙                                                          │
+  x1 c7 G1 H1 I9 H40 E1 w9 c58 x1
+|│         reading Claude usage…                            █    │                                                              │
+  x1 c7 H51 E1 c4 x1 c62 x1
+|│                                                          █    │                                                              │
+  x1 c7 H51 E1 c4 x1 c62 x1
+|│       ○ client-38                             Claude Pro █    │                                                              │
+  x1 c7 E1 c1 y9 c29 E10 c1 E1 c4 x1 c62 x1
+|│         reading Claude usage…                            █    │                                                              │
+  x1 c9 E21 c28 E1 c4 x1 c62 x1
+|│                                                          █    │                                                              │
+  x1 c58 E1 c4 x1 c62 x1
+|│       ○ client-39                             Claude Pro █    │                                                              │
+  x1 c7 E1 c1 y9 c29 E10 c1 E1 c4 x1 c62 x1
+|│         reading Claude usage…                            █    │                                                              │
+  x1 c9 E21 c28 E1 c4 x1 c62 x1
+|│                                                          █    │                                                              │
+  x1 c58 E1 c4 x1 c62 x1
+|│       ○ client-40                             Claude Pro ║    │                                                              │
+  x1 c7 E1 c1 y9 c29 E10 c1 E1 c4 x1 c62 x1
+|│         reading Claude usage…                            ║    │                                                              │
+  x1 c9 E21 c28 E1 c4 x1 c62 x1
+|│                                                          ║    │                                                              │
+  x1 c58 E1 c4 x1 c62 x1
+|│       ○ client-41                             Claude Pro ║    │                                                              │
+  x1 c7 E1 c1 y9 c29 E10 c1 E1 c4 x1 c62 x1
+|│         reading Claude usage…                            ║    │                                                              │
+  x1 c9 E21 c28 E1 c4 x1 c62 x1
+|│                                                          ║    │                                                              │
+  x1 c58 E1 c4 x1 c62 x1
+|│                                                          ║    │                                                              │
+  x1 c58 E1 c4 x1 c62 x1
+|│         +55 others                                       ↓    │      h all history                                           │
+  x1 c8 E11 c39 E1 c4 x1 c6 J1 E12 c43 x1
+|┗━━━────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────━━━┛
+  w4 x52 w4 c4 w4 x56 w4
+|
+  c128
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c1 w1 I7 c8 w1 I3 c12 w1 I3 c11 w1 I3 c34 w1 I3 c12 w1 I3 c12 w1 I3 c6
+== 200x60
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #FFB066 on #06203A BOLD
+G #6EA9C4 on #0E2F66
+H #9FD4E6 on #0E2F66
+I #D8FBFF on #0E2F66 BOLD
+J #4FE3F7 on #06203A BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c156
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c156
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                                                                                             10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w9 x6 w1 c1 y6 c132
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                                                                                               envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c143 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c156
+|
+  c200
+|┏━━━── Profiles ────────────────────────────────────────────────────────────────━━━┓    ┏━━━── Sessions of client-37 ───────────────────────────────────────────────────────────────────────────────━━━┓
+  w4 x2 y10 x64 w4 c4 w4 x2 y23 x79 w4
+|│   ◉ this folder starts  work                                                     ↑    │                                                                                                              │
+  x1 c3 w1 c1 E18 c2 F4 c53 E1 c4 x1 c110 x1
+|│       ○ client-29                                                     Claude Pro ║    │   ○  Looking for its conversations…                                                                          │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c3 E1 c2 E30 c74 x1
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  x1 c9 E21 c52 E1 c4 x1 c3 x1 c106 x1
+|│                                                                                  ║    │   │                                                                                                          │
+  x1 c82 E1 c4 x1 c3 x1 c106 x1
+|│       ○ client-30                                                     Claude Pro ║    │   │                                                                                                          │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c3 x1 c106 x1
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  x1 c9 E21 c52 E1 c4 x1 c3 x1 c106 x1
+|│                                                                                  ║    │   │                                                                                                          │
+  x1 c82 E1 c4 x1 c3 x1 c106 x1
+|│       ○ client-31                                                     Claude Pro ║    │   │                                                                                                          │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c3 x1 c106 x1
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  x1 c9 E21 c52 E1 c4 x1 c3 x1 c106 x1
+|│                                                                                  ║    │   │                                                                                                          │
+  x1 c82 E1 c4 x1 c3 x1 c106 x1
+|│       ○ client-32                                                     Claude Pro ║    │   │                                                                                                          │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c3 x1 c106 x1
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  x1 c9 E21 c52 E1 c4 x1 c3 x1 c106 x1
+|│                                                                                  ║    │   │                                                                                                          │
+  x1 c82 E1 c4 x1 c3 x1 c106 x1
+|│       ○ client-33                                                     Claude Pro ║    │   │                                                                                                          │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c3 x1 c106 x1
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  x1 c9 E21 c52 E1 c4 x1 c3 x1 c106 x1
+|│                                                                                  ║    │   │                                                                                                          │
+  x1 c82 E1 c4 x1 c3 x1 c106 x1
+|│       ○ client-34                                                     Claude Pro ║    │   │                                                                                                          │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c3 x1 c106 x1
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  x1 c9 E21 c52 E1 c4 x1 c3 x1 c106 x1
+|│                                                                                  █    │   │                                                                                                          │
+  x1 c82 E1 c4 x1 c3 x1 c106 x1
+|│       ○ client-35                                                     Claude Pro █    │   │                                                                                                          │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c3 x1 c106 x1
+|│         reading Claude usage…                                                    █    │   │                                                                                                          │
+  x1 c9 E21 c52 E1 c4 x1 c3 x1 c106 x1
+|│                                                                                  █    │   │                                                                                                          │
+  x1 c82 E1 c4 x1 c3 x1 c106 x1
+|│       ○ client-36                                                     Claude Pro █    │   │                                                                                                          │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c3 x1 c106 x1
+|│         reading Claude usage…                                                    █    │   │                                                                                                          │
+  x1 c9 E21 c52 E1 c4 x1 c3 x1 c106 x1
+|│                                                                                  █    │   │                                                                                                          │
+  x1 c82 E1 c4 x1 c3 x1 c106 x1
+|│       ○ client-37                                                     Claude Pro █━━━━━━━━┙                                                                                                          │
+  x1 c7 G1 H1 I9 H64 E1 w9 c106 x1
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  x1 c7 H75 E1 c4 x1 c110 x1
+|│                                                                                  █    │                                                                                                              │
+  x1 c7 H75 E1 c4 x1 c110 x1
+|│       ○ client-38                                                     Claude Pro █    │                                                                                                              │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c110 x1
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  x1 c9 E21 c52 E1 c4 x1 c110 x1
+|│                                                                                  █    │                                                                                                              │
+  x1 c82 E1 c4 x1 c110 x1
+|│       ○ client-39                                                     Claude Pro █    │                                                                                                              │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c110 x1
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  x1 c9 E21 c52 E1 c4 x1 c110 x1
+|│                                                                                  █    │                                                                                                              │
+  x1 c82 E1 c4 x1 c110 x1
+|│       ○ client-40                                                     Claude Pro █    │                                                                                                              │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c110 x1
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  x1 c9 E21 c52 E1 c4 x1 c110 x1
+|│                                                                                  █    │                                                                                                              │
+  x1 c82 E1 c4 x1 c110 x1
+|│       ○ client-41                                                     Claude Pro █    │                                                                                                              │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c110 x1
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  x1 c9 E21 c52 E1 c4 x1 c110 x1
+|│                                                                                  ║    │                                                                                                              │
+  x1 c82 E1 c4 x1 c110 x1
+|│       ○ client-42                                                     Claude Pro ║    │                                                                                                              │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c110 x1
+|│         reading Claude usage…                                                    ║    │                                                                                                              │
+  x1 c9 E21 c52 E1 c4 x1 c110 x1
+|│                                                                                  ║    │                                                                                                              │
+  x1 c82 E1 c4 x1 c110 x1
+|│       ○ client-43                                                     Claude Pro ║    │                                                                                                              │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c110 x1
+|│         reading Claude usage…                                                    ║    │                                                                                                              │
+  x1 c9 E21 c52 E1 c4 x1 c110 x1
+|│                                                                                  ║    │                                                                                                              │
+  x1 c82 E1 c4 x1 c110 x1
+|│       ○ client-44                                                     Claude Pro ║    │                                                                                                              │
+  x1 c7 E1 c1 y9 c53 E10 c1 E1 c4 x1 c110 x1
+|│         reading Claude usage…                                                    ║    │                                                                                                              │
+  x1 c9 E21 c52 E1 c4 x1 c110 x1
+|│                                                                                  ║    │                                                                                                              │
+  x1 c82 E1 c4 x1 c110 x1
+|│         +48 others                                                               ↓    │      h all history                                                                                           │
+  x1 c8 E11 c63 E1 c4 x1 c6 J1 E12 c91 x1
+|┗━━━────────────────────────────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────────────────────────────────────────────────────━━━┛
+  w4 x76 w4 c4 w4 x104 w4
+|
+  c200
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details                                                                                                  ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c1 w1 I7 c8 w1 I3 c12 w1 I3 c11 w1 I3 c106 w1 I3 c12 w1 I3 c12 w1 I3 c6

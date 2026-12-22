@@ -6,7 +6,6 @@ d #8F93C9 on #0B0A24
 e #FF9A2E on #0B0A24 BOLD
 f #FCEE0A on #0B0A24 BOLD
 g #FFFFFF on #0B0A24 BOLD
-h #6F6AB8 on #0B0A24
 | envai ◤        ~/shop uses work  10:00
   a7 b1 c8 d12 e4 c1 d7
 |  work  Claude Team  work@example.com
@@ -19,10 +18,10 @@ h #6F6AB8 on #0B0A24
   c1 b1 c13 d23 b1 c1
 | │█ cyberpunk  yellow slabs on violet,│
   c1 b2 g12 d23 b1 c1
+| │  hologram   thin light lines on dee│
+  c1 b1 c13 d23 b1 c1
 | ╰────────────────────────────────────╯
   c1 b38 c1
-|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯    65%
-  c2 d5 c2 b13 h7 c4 f3 c4
 | +3 others                     65% week
   d10 c21 b9
 |
@@ -87,14 +86,14 @@ A #FF3CAC on #151339
   x1 j2 k5 j92
 |▌  Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
   x1 j2 l5 j14 y12 n5 j2 z3 j2 l3 j12 x2 n15 j2 k3 j2 l3 j12
-|▌  antigravity
-  A1 j2 k11 j86
-|▌  Antigravity  ╭ Skins ───────────────────────────────────────────────────────────╮ 4 d
-  A1 j2 l11 j2 b1 h7 b60 j1 m3 j12
-|                │  classic    quiet greys, the list beside the details             │
-  c16 b1 c13 f40 c13 b1 c16
+|▌  antigravity  ╭ Skins ───────────────────────────────────────────────────────────╮
+  A1 j2 k11 j2 b1 h7 b60 j16
+|▌  Antigravity  │  classic    quiet greys, the list beside the details             │ 4 d
+  A1 j2 l11 j2 b1 c13 f40 c13 b1 j1 m3 j12
 |                │█ cyberpunk  yellow slabs on violet, all limits in a table        │
   c16 b2 e12 f45 c8 b1 c16
+|                │  hologram   thin light lines on deep blue, a network             │
+  c16 b1 c13 f40 c13 b1 c16
 | Sessions of wor╰──────────────────────────────────────────────────────────────────╯
   a16 b68 c16
 |

@@ -98,6 +98,23 @@ pub(super) fn place(screen: &Screen, width: usize) -> Line<'static> {
     Line::from_iter(std::iter::once(dir.fg(paint.label())).chain(uses))
 }
 
+/// `said` at the left, the time at the right and the folder before it, for a
+/// skin with a header of its own that has only one line for it.
+pub(super) fn draw_after(said: Line, screen: &Screen, frame: &mut Frame, area: Rect) {
+    let time = time(screen.seen).map(|time| format!(" {time} "));
+    let time = Span::from(time.unwrap_or_default()).fg(screen.look.paint.label());
+    let parts = [
+        Constraint::Length(said.width() as u16),
+        Constraint::Min(0),
+        Constraint::Length(time.width() as u16),
+    ];
+    let [left, middle, right] = Layout::horizontal(parts).areas(area);
+    frame.render_widget(said, left);
+    let place = Paragraph::new(place(screen, middle.width.into()));
+    frame.render_widget(place.right_aligned(), middle);
+    frame.render_widget(time, right);
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, SystemTime};

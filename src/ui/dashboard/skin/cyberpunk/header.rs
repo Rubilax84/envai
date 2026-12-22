@@ -4,8 +4,7 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::Stylize;
-use ratatui::text::{Line, Span};
-use ratatui::widgets::Paragraph;
+use ratatui::text::Line;
 
 use super::logo;
 use super::ornament::slab;
@@ -68,16 +67,5 @@ pub(super) fn draw_line(screen: &Screen, frame: &mut Frame, area: Rect) {
     for (notice, _) in header::notices(screen.seen) {
         said.push_span(format!("  {notice}").fg(paint.accent()));
     }
-    let time = header::time(screen.seen).map(|time| format!(" {time} "));
-    let time = Span::from(time.unwrap_or_default()).fg(paint.label());
-    let parts = [
-        Constraint::Length(said.width() as u16),
-        Constraint::Min(0),
-        Constraint::Length(time.width() as u16),
-    ];
-    let [left, middle, right] = Layout::horizontal(parts).areas(area);
-    frame.render_widget(said, left);
-    let place = Paragraph::new(header::place(screen, middle.width.into()));
-    frame.render_widget(place.right_aligned(), middle);
-    frame.render_widget(time, right);
+    header::draw_after(said, screen, frame, area);
 }

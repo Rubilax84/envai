@@ -1,0 +1,66 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset DIM | REVERSED
+c Reset on Reset BOLD | DIM
+d Reset on Reset
+e Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a100
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a85
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  a14 b1 a35 c6 a44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  a14 b1 a85
+|┗━━━────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  a6 c10 a40 c18 a26
+|│                                            │    │                                                │
+  a100
+|│   ◉ this folder starts                     │    │                                                │
+  a100
+|│   │                                        │    │                                                │
+  a100
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  a10 c4 a86
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │   │  ~/docs                                    │
+  a30 c3 a67
+|│   │     week     ━━━●─────  40%            │    │   │                                            │
+  a30 c3 a67
+|│   │                                        │    │   ○  Plan the March release               3 d  │
+  a100
+|│   └───◉┃work      ╭ Remove work? ────────────────────────────────────────────╮                   │
+  a10 c4 a6 d1 e14 d45 a20
+|│        ┃5 hours  ━│ It signs out and goes to the Trash.                      │                   │
+  a20 d60 a20
+|│        ┃week     ━│                                                          │                   │
+  a20 d60 a20
+|│                   │ ┃ y  remove   ┃ any other key  cancels                   │                   │
+  a20 d3 e3 d11 e15 d28 a20
+|│       ○ codex     ╰──────────────────────────────────────────────────────────╯                   │
+  a10 c5 a5 d60 a20
+|│         5 hours  ━━━━━━●──  71%        1 h │    │                                                │
+  a30 c3 a67
+|│         week     ━●───────  12%        3 d │    │                                                │
+  a30 c3 a67
+|│                                            │    │                                                │
+  a100
+|│       ○ antigravity            Antigravity │    │                                                │
+  a10 c11 a79
+|│         5 hours  ━━━●─────  34%            │    │                                                │
+  a30 c3 a67
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  a30 c3 a67
+|│                                            │    │      h all history                             │
+  a57 c1 a42
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  a100
+|
+  a100
+| ┃ enter  open   ┃ u  stop using here   ┃ h  history   ┃ i  details
+  d2 e7 d9 e3 d20 e3 d12 e3 d41
+|                                                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  d59 e3 d13 e3 d13 e3 d6

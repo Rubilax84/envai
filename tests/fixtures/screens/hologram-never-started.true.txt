@@ -1,0 +1,99 @@
+== 100x30
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #FF6B74 on #06203A
+G #FF6B74 on #06203A BOLD
+H #FFC861 on #06203A
+I #FFC861 on #06203A BOLD
+J #6EA9C4 on #0E2F66
+K #9FD4E6 on #0E2F66
+L #D8FBFF on #0E2F66 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w2 x1 w1 c1 y6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c43 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━──────────────────────────────────────────━━━┓
+  w4 x2 y10 x26 w4 c4 w4 x42 w4
+|│                                            │    │                                                │
+  x1 c44 x1 c4 x1 c48 x1
+|│   ◉ this folder starts                     │    │  Codex  installed, never started               │
+  x1 c3 w1 c1 E18 c21 x1 c4 x1 c2 y5 c2 E24 c15 x1
+|│   │                                        │    │                                                │
+  x1 c3 w1 c40 x1 c4 x1 c48 x1
+|│   │   ○ main                 Claude Max 5x │    │  Codex is installed but was never started, so  │
+  x1 c3 w1 c3 E1 c1 y4 c17 E13 c1 x1 c4 x1 c48 x1
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │  it has no profile yet.                        │
+  x1 c3 w1 c5 E7 c2 F8 x1 c2 G3 c1 F10 c1 x1 c4 x1 c48 x1
+|│   │     week     ━━━●─────  40%            │    │  Enter starts codex in ~/shop; its profile is  │
+  x1 c3 w1 c5 E4 c5 w4 x5 c2 y3 c12 x1 c4 x1 c48 x1
+|│   │                                        │    │  listed once it has run.                       │
+  x1 c3 w1 c40 x1 c4 x1 c48 x1
+|│   └───◉ work                   Claude Team │    │                                                │
+  x1 c3 w5 c1 y4 c19 E11 c1 x1 c4 x1 c48 x1
+|│         5 hours  ━━●──────  30% 2 h 10 min │    │                                                │
+  x1 c9 E7 c2 w3 x6 c2 y3 c1 E10 c1 x1 c4 x1 c48 x1
+|│         week     ━━━━━●───  65%            │    │                                                │
+  x1 c9 E4 c5 H6 x3 c2 I3 c12 x1 c4 x1 c48 x1
+|│                                            │    │                                                │
+  x1 c44 x1 c4 x1 c48 x1
+|│       ○ Codex                              ━━━━━┥                                                │
+  x1 c7 J1 K1 L5 K30 w6 c48 x1
+|│         installed, never started           │    │                                                │
+  x1 c7 K37 x1 c4 x1 c48 x1
+|│                                            │    │                                                │
+  x1 c7 K37 x1 c4 x1 c48 x1
+|│                                            │    │                                                │
+  x1 c44 x1 c4 x1 c48 x1
+|│       ○ Antigravity                        │    │                                                │
+  x1 c7 E1 c1 y11 c24 x1 c4 x1 c48 x1
+|│         not installed                      │    │                                                │
+  x1 c9 E13 c22 x1 c4 x1 c48 x1
+|│                                            │    │                                                │
+  x1 c44 x1 c4 x1 c48 x1
+|│                                            │    │                                                │
+  x1 c44 x1 c4 x1 c48 x1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  w4 x38 w4 c4 w4 x42 w4
+|
+  c100
+|
+  c100
+| ┃ enter  start                                           ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c1 w1 L7 c49 w1 L3 c12 w1 L3 c12 w1 L3 c6

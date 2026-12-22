@@ -18,13 +18,14 @@ use crate::ui::dashboard::limits_display::{Column, Display, display};
 use crate::ui::dashboard::list;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::scrollbar;
+use crate::ui::dashboard::skin::in_sight::InSight;
+use crate::ui::dashboard::skin::shapes::after;
 use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
 /// The headings and the air under them.
 const HEAD: u16 = 2;
-/// Lines of an entry. There is air under it where all of them are in sight
-/// even so.
+/// Lines of an entry.
 const LINES: u16 = 2;
 /// The bar of a table that is cut, and the free column before it.
 const BESIDE_ENTRIES: u16 = 2;
@@ -67,52 +68,40 @@ impl Columns {
 pub(super) struct Table<'a> {
     screen: &'a Screen<'a>,
     columns: Columns,
-    air: u16,
-    /// The entries in sight.
-    shown: std::ops::Range<usize>,
+    sight: InSight,
 }
 
 impl<'a> Table<'a> {
-    /// In no more than `room` lines, the selected one in the middle of those in
-    /// sight, but where the list begins or ends.
+    /// In no more than `room` lines.
     pub(super) fn fitting(screen: &'a Screen<'a>, width: u16, room: u16) -> Self {
-        let count = screen.rows.count();
-        let room = room - HEAD;
-        let all_fit = |air| count * usize::from(LINES + air) <= usize::from(room + air);
-        let (fit, taken) = match all_fit(0) {
-            true => (count, 0),
-            // The last line says how many are not in sight.
-            false => (usize::from((room - 1) / LINES), BESIDE_ENTRIES),
+        let rows = screen.rows;
+        let sight = InSight::fitting(LINES, room - HEAD, rows.count(), rows.selected);
+        let taken = if sight.hides_some() {
+            BESIDE_ENTRIES
+        } else {
+            0
         };
-        let before = screen.rows.selected.saturating_sub(fit / 2);
-        let first = before.min(count - fit);
         Self {
             screen,
             columns: Columns::of(width, taken),
-            air: u16::from(all_fit(1)),
-            shown: first..first + fit,
+            sight,
         }
     }
 
     pub(super) fn height(&self) -> u16 {
-        let entries = self.shown.len() as u16 * (LINES + self.air) - self.air;
-        HEAD + entries + u16::from(self.hides_some())
-    }
-
-    fn hides_some(&self) -> bool {
-        self.shown.len() < self.screen.rows.count()
+        HEAD + self.sight.height()
     }
 
     pub(super) fn draw(&self, frame: &mut Frame, area: Rect) {
         self.draw_headings(frame, area);
         let mut entries = area;
-        if self.hides_some() {
+        if self.sight.hides_some() {
             self.draw_hidden(frame, area);
             entries.width -= BESIDE_ENTRIES;
         }
-        for (n, entry) in self.shown.clone().enumerate() {
+        for (entry, y) in self.sight.rows() {
             let place = Rect {
-                y: area.y + HEAD + n as u16 * (LINES + self.air),
+                y: area.y + HEAD + y,
                 height: LINES,
                 ..entries
             };
@@ -132,12 +121,12 @@ impl<'a> Table<'a> {
         let paint = &self.screen.look.paint;
         scrollbar::draw(rows.count(), rows.selected, paint, frame, beside);
         let last = area.rows().next_back().unwrap_or_default();
-        frame.render_widget(out_of_sight(self.screen, self.shown.clone()), last);
+        frame.render_widget(out_of_sight(self.screen, self.sight.shown()), last);
     }
 
     fn draw_headings(&self, frame: &mut Frame, area: Rect) {
         let paint = &self.screen.look.paint;
-        let mut put = |x, said: Span<'static>| frame.render_widget(said, from(area, x));
+        let mut put = |x, said: Span<'static>| frame.render_widget(said, after(area, x));
         put(HEADING_AT, "Limits".fg(paint.accent()).bold());
         for (n, window) in [(0, "5 hours"), (1, "week")] {
             let x = self.columns.first + n * self.columns.step;
@@ -164,7 +153,7 @@ impl<'a> Table<'a> {
             frame.render_widget(bar.clone(), row);
         }
         if selected && has_colour {
-            let corner = from(area.rows().next_back().unwrap_or_default(), area.width - 1);
+            let corner = after(area.rows().next_back().unwrap_or_default(), area.width - 1);
             frame.render_widget(NOTCH.fg(paint.role(Role::Ground)), corner);
         }
         let quiet = match selected {
@@ -174,7 +163,7 @@ impl<'a> Table<'a> {
         let room = self.columns.first - NAME_AT - 1;
         let place = Rect {
             width: room,
-            ..from(area, NAME_AT)
+            ..after(area, NAME_AT)
         };
         let Some(profile) = rows.profiles.get(n) else {
             let absent = rows.absent();
@@ -196,39 +185,24 @@ impl<'a> Table<'a> {
         if at_work {
             name.push_span(format!(" {AT_WORK}").fg(paint.moss()));
         }
-        let plan = self.plan(profile, quiet, room);
+        let plan = list::plan_or_warning(profile, self.screen.seen, quiet, room.into(), paint);
         draw_name(name, plan, frame, place);
         let gauges = area.rows().next_back().unwrap_or_default();
         self.draw_limits(profile, hue, frame, gauges);
-    }
-
-    /// Where a login that ends and the plan do not both fit, the plan goes.
-    fn plan(&self, profile: &Profile, quiet: Color, room: u16) -> Line<'static> {
-        let paint = &self.screen.look.paint;
-        let plan = list::plan(profile, quiet, paint);
-        let Some(warning) = list::warning(profile, self.screen.seen, paint) else {
-            return Line::from(plan);
-        };
-        let alone = warning.content.trim_start().to_owned();
-        let both = Line::from(vec![plan, warning.clone()]);
-        match both.width() <= room.into() {
-            true => both,
-            false => Line::from(Span::styled(alone, warning.style)),
-        }
     }
 
     fn draw_limits(&self, profile: &Profile, hue: Color, frame: &mut Frame, row: Rect) {
         let limits = display(self.screen.seen, profile);
         if let Display::Empty(why) = &limits {
             let why = why.clone().fg(self.screen.look.paint.label());
-            return frame.render_widget(why, from(row, self.columns.first));
+            return frame.render_widget(why, after(row, self.columns.first));
         }
         let windows = limits.columns(self.screen.seen.now);
         for (n, window) in (0..).zip(windows) {
             let x = self.columns.first + n * self.columns.step;
             let place = Rect {
                 width: self.columns.step,
-                ..from(row, x)
+                ..after(row, x)
             };
             self.draw_window(window, hue, frame, place);
         }
@@ -251,7 +225,7 @@ impl<'a> Table<'a> {
         let share = level::said(window.percent).fg(number).bold();
         let place = Rect {
             width: SHARE_END,
-            ..from(area, gauge)
+            ..after(area, gauge)
         };
         frame.render_widget(Line::from(share).right_aligned(), place);
         let resets = match level {
@@ -260,7 +234,7 @@ impl<'a> Table<'a> {
         };
         let place = Rect {
             width: area.width.saturating_sub(gauge + RESETS_AT + 1),
-            ..from(area, gauge + RESETS_AT)
+            ..after(area, gauge + RESETS_AT)
         };
         frame.render_widget(window.resets().fg(resets), place);
     }
@@ -269,15 +243,5 @@ impl<'a> Table<'a> {
 fn draw_name(name: Line, under: Line, frame: &mut Frame, area: Rect) {
     for (line, row) in [name, under].into_iter().zip(area.rows()) {
         frame.render_widget(line, row);
-    }
-}
-
-/// `area` without its first `x` cells.
-fn from(area: Rect, x: u16) -> Rect {
-    let x = x.min(area.width);
-    Rect {
-        x: area.x + x,
-        width: area.width - x,
-        ..area
     }
 }

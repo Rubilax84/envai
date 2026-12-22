@@ -1,0 +1,316 @@
+== 40x12
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #2A82AF on #06203A
+g #4FE3F7 on #06203A BOLD
+h #FFC861 on #06203A
+i #FFC861 on #06203A BOLD
+j #D8FBFF on #0E2F66 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+|  work  Claude Team  work@example.com
+  c2 e4 c2 d11 c2 d16 c3
+|  login for 18 d 12 h
+  c2 d19 c19
+|
+  c40
+|  ━━ Limits ───
+  c2 a3 b6 f4 c25
+|
+  c40
+|  5 h    ━━━━━━●─────────────    30%
+  c2 d5 c2 a7 f13 c4 g3 c4
+|  week   ━━━━━━━━━━━━●───────    65%
+  c2 d5 c2 h13 f7 c4 i3 c4
+|                     pgdn 52 more lines
+  c20 d20
+|
+  c40
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page
+  c1 a1 j4 c10 a1 j11 c12
+| ┃ esc  back
+  c1 a1 j5 c33
+== 80x24
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #2A82AF on #06203A
+g #4FE3F7 on #06203A BOLD
+h #FFC861 on #06203A
+i #FFC861 on #06203A BOLD
+j #FFB066 on #06203A
+k #D8FBFF on #06203A
+l #D8FBFF on #0E2F66 BOLD
+| ◉ envai                                                ~/shop uses work  10:00
+  a3 b5 c48 d12 e4 c1 d7
+|
+  c80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 e4 c2 d11 c2 d16 c2 d19 c22
+|
+  c80
+|  ━━ Limits ───
+  c2 a3 b6 f4 c65
+|
+  c80
+|  5 h    ━━━━━━●───────────────    30%  300k tokens · resets in 2 h 10 min
+  c2 d5 c2 a7 f15 c4 g3 c2 d38 c2
+|  week   ━━━━━━━━━━━━━━●───────    65%  650k tokens · reset unknown
+  c2 d5 c2 h15 f7 c4 i3 c2 d38 c2
+|  an estimate from the last time the account was refused
+  c2 d76 c2
+|
+  c80
+|  ━━ Sessions ───
+  c2 a3 b8 f4 c63
+|
+  c80
+|  ○ 1 d    Translate the help pages              ~/docs
+  c2 d5 c42 d6 c25
+|  ○ 3 d    Plan the March release                ~/notes
+  c2 d5 c42 d7 c24
+|
+  c80
+|  ━━ Where it applies ───
+  c2 a3 b16 f4 c55
+|
+  c80
+|  ├ ~/api  by .envrc
+  c2 j2 c5 d11 c60
+|  ╰ ~/shop  (this folder)
+  c2 j2 c6 k15 c55
+|
+  c80
+|  ━━ codeglance ───
+  c2 a3 b10 f4 c61
+|                                                             pgdn 25 more lines
+  c60 d20
+|
+  c80
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
+  c1 a1 l4 c10 a1 l11 c8 a1 l5 c38
+== 100x30
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #FFB066 on #06203A BOLD
+G #4FE3F7 on #06203A BOLD
+H #FFC861 on #06203A
+I #FFC861 on #06203A BOLD
+J #FFB066 on #06203A
+K #D8FBFF on #06203A
+L #5FF0B0 on #06203A
+M #D8FBFF on #0E2F66 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w2 x1 w1 c1 y6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c43 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 F4 c2 E11 c2 E16 c2 E19 c42
+|
+  c100
+|  ━━ Limits ───
+  c2 w3 y6 x4 c85
+|
+  c100
+|  5 h    ━━━━━━●───────────────    30%  300k tokens · resets in 2 h 10 min
+  c2 E5 c2 w7 x15 c4 G3 c2 E58 c2
+|  week   ━━━━━━━━━━━━━━●───────    65%  650k tokens · reset unknown
+  c2 E5 c2 H15 x7 c4 I3 c2 E58 c2
+|  an estimate from the last time the account was refused
+  c2 E96 c2
+|
+  c100
+|  ━━ Sessions ───
+  c2 w3 y8 x4 c83
+|
+  c100
+|  ○ 1 d    Translate the help pages                      ~/docs                 —
+  c2 E5 c50 E6 c17 E1 c19
+|  ○ 3 d    Plan the March release                        ~/notes                —
+  c2 E5 c50 E7 c16 E1 c19
+|
+  c100
+|  ━━ Where it applies ───
+  c2 w3 y16 x4 c75
+|
+  c100
+|  ├ ~/api  by .envrc
+  c2 J2 c5 E11 c80
+|  ╰ ~/shop  (this folder)
+  c2 J2 c6 K15 c75
+|
+  c100
+|  ━━ codeglance ───
+  c2 w3 y10 x4 c81
+|
+  c100
+|  on
+  c2 L2 c96
+|                                                                                 pgdn 23 more lines
+  c80 E20
+|
+  c100
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
+  c1 w1 M4 c10 w1 M11 c8 w1 M5 c58
+== 128x40
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #FFB066 on #06203A BOLD
+G #4FE3F7 on #06203A BOLD
+H #FFC861 on #06203A
+I #FFC861 on #06203A BOLD
+J #FFB066 on #06203A
+K #D8FBFF on #06203A
+L #5FF0B0 on #06203A
+M #D8FBFF on #0E2F66 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c84
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c84
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w9 x6 w1 c1 y6 c60
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                       envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c71 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c84
+|
+  c128
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 F4 c2 E11 c2 E16 c2 E19 c70
+|
+  c128
+|  ━━ Limits ───
+  c2 w3 y6 x4 c113
+|
+  c128
+|  5 h    ━━━━━━●───────────────    30%  300k tokens · resets in 2 h 10 min
+  c2 E5 c2 w7 x15 c4 G3 c2 E86 c2
+|  week   ━━━━━━━━━━━━━━●───────    65%  650k tokens · reset unknown
+  c2 E5 c2 H15 x7 c4 I3 c2 E86 c2
+|  an estimate from the last time the account was refused
+  c2 E124 c2
+|
+  c128
+|  ━━ Sessions ───
+  c2 w3 y8 x4 c111
+|
+  c128
+|  ○ 1 d    Translate the help pages                                    ~/docs                 —
+  c2 E5 c64 E6 c17 E1 c33
+|  ○ 3 d    Plan the March release                                      ~/notes                —
+  c2 E5 c64 E7 c16 E1 c33
+|
+  c128
+|  ━━ Where it applies ───
+  c2 w3 y16 x4 c103
+|
+  c128
+|  ├ ~/api  by .envrc
+  c2 J2 c5 E11 c108
+|  ╰ ~/shop  (this folder)
+  c2 J2 c6 K15 c103
+|
+  c128
+|  ━━ codeglance ───
+  c2 w3 y10 x4 c109
+|
+  c128
+|  on
+  c2 L2 c124
+|  This week: 412 lookups, 9 files read whole
+  c2 E42 c84
+|
+  c128
+|  ━━ Setup ───
+  c2 w3 y5 x4 c114
+|
+  c128
+|  Company   Example Ltd
+  c2 E10 c116
+|  Home      ~/.work
+  c2 E10 c116
+|  Claude    installed on the first start (usual)
+  c2 E10 c116
+|            The version it runs. Usual is the one outside envai.
+  c2 E62 c64
+|  Base      ~/notes
+  c2 E10 c116
+|            nothing to share
+  c2 E10 c116
+|                                                                                                             pgdn 13 more lines
+  c108 E20
+|
+  c128
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
+  c1 w1 M4 c10 w1 M11 c8 w1 M5 c86

@@ -1,0 +1,114 @@
+== 40x12
+a 81 on 234
+b 195 on 234 BOLD
+c 152 on 234
+d 74 on 234
+e 215 on 234 BOLD
+f 81 on 234 BOLD
+g 221 on 234
+h 195 on 17 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+|  work  Claude Team  work@example.com
+  c2 e4 c2 d11 c2 d16 c3
+|  login for 18 d 12 h
+  c2 d19 c19
+| ╭ Skins ─────────────────────────────╮
+  c1 a1 f7 a30 c1
+| │  classic    quiet greys, the list b│
+  c1 a1 c13 d23 a1 c1
+| │  cyberpunk  yellow slabs on violet,│
+  c1 a1 c13 d23 a1 c1
+| │┃ hologram   thin light lines on dee│
+  c1 a2 b12 d23 a1 c1
+| ╰────────────────────────────────────╯
+  c1 a38 c1
+| +3 others                     65% week
+  d10 c21 g9
+|
+  c40
+| ┃ ↑↓  see it   ┃ enter  wear it
+  c1 a1 h4 c10 a1 h7 c16
+| ┃ esc  cancel
+  c1 a1 h5 c33
+== 100x30
+a 81 on 236
+b 31 on 236
+c 152 on 234
+d 152 on 236
+e 195 on 236
+f 236 on 159
+g 159 on 236
+h 153 on 236
+i 117 on 236
+j 44 on 236
+k 81 on 234
+l 31 on 234
+m 195 on 234 BOLD
+n 74 on 234
+o 204 on 234
+p 204 on 234 BOLD
+q 81 on 17
+r 152 on 17
+s 195 on 17 BOLD
+t 81 on 234 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e5 d2 f1 g1 d2 h1 d2 i1 d4 a1 d2 a2 d4 j1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e5 d2 f1 d1 h1 d1 h1 d3 i1 d2 a1 d2 a1 d2 a1 d3 j1 d7 b1 c1 k2 l1 k1 c1 m6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e5 d2 f1 d2 h2 d4 i2 d2 a1 d4 a1 d2 j1 d7 b1 c43 n11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  k4 l2 m10 l26 k4 c4 k4 l2 m18 l22 k4
+|│                                            │    │                                                │
+  l1 c44 l1 c4 l1 c48 l1
+|│   ◉ this folder starts                     │    │                                                │
+  l1 c3 k1 c1 n18 c21 l1 c4 l1 c48 l1
+|│   │                                        │    │                                                │
+  l1 c3 k1 c40 l1 c4 l1 c48 l1
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  l1 c3 k1 c3 n1 c1 m4 c17 n13 c1 l1 c4 l1 c3 n1 c39 n3 c2 l1
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │   │  ~/docs                                    │
+  l1 c3 k1 c5 n7 c2 o8 l1 c2 p3 c1 o10 c1 l1 c4 l1 c3 l1 c2 n6 c36 l1
+|│   │     week     ━━━●─────  40%            │    │   │                                            │
+  l1 c3 k1 c5 n4 c5 k4 l5 c2 m3 c12 l1 c4 l1 c3 l1 c44 l1
+|│   │                                        │    │   ○  Plan the March release               3 d  │
+  l1 c3 k1 c40 l1 c4 l1 c3 n1 c39 n3 c2 l1
+|│   └───◉ work                   Claude Team ━━━━━━━━━┙  ~/notes                                   │
+  l1 c3 k4 q1 r1 s4 r31 k10 c2 n7 c35 l1
+|│         5 hour╭ Skins ───────────────────────────────────────────────────────────╮               │
+  l1 c7 r8 k1 t7 k60 c15 l1
+|│         week  │  classic    quiet greys, the list beside the details             │               │
+  l1 c7 r8 k1 c13 n40 c13 k1 c15 l1
+|│               │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
+  l1 c15 k1 c13 n45 c8 k1 c15 l1
+|│       ○ codex │┃ hologram   thin light lines on deep blue, a network             │               │
+  l1 c7 n1 c1 m5 c1 k2 m12 n40 c13 k1 c15 l1
+|│         5 hour╰──────────────────────────────────────────────────────────────────╯               │
+  l1 c9 n6 k68 c15 l1
+|│         week     ━●───────  12%        3 d │    │                                                │
+  l1 c9 n4 c5 k2 l7 c2 m3 c8 n3 c1 l1 c4 l1 c48 l1
+|│                                            │    │                                                │
+  l1 c44 l1 c4 l1 c48 l1
+|│       ○ antigravity            Antigravity │    │                                                │
+  l1 c7 n1 c1 m11 c12 n11 c1 l1 c4 l1 c48 l1
+|│         5 hours  ━━━●─────  34%            │    │                                                │
+  l1 c9 n7 c2 k4 l5 c2 m3 c12 l1 c4 l1 c48 l1
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  l1 c9 n4 c5 o8 l1 c2 p3 c8 o3 c1 l1 c4 l1 c48 l1
+|│                                            │    │      h all history                             │
+  l1 c44 l1 c4 l1 c6 t1 n12 c29 l1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  k4 l38 k4 c4 k4 l42 k4
+|
+  c100
+|
+  c100
+| ┃ ↑↓  see it   ┃ enter  wear it   ┃ esc  cancel
+  c1 k1 s4 c10 k1 s7 c11 k1 s5 c59

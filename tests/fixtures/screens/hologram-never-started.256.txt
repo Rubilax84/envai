@@ -1,0 +1,82 @@
+== 100x30
+a 81 on 236
+b 31 on 236
+c 152 on 234
+d 152 on 236
+e 195 on 236
+f 236 on 159
+g 159 on 236
+h 153 on 236
+i 117 on 236
+j 44 on 236
+k 81 on 234
+l 31 on 234
+m 195 on 234 BOLD
+n 74 on 234
+o 204 on 234
+p 204 on 234 BOLD
+q 221 on 234
+r 221 on 234 BOLD
+s 74 on 17
+t 152 on 17
+u 195 on 17 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e5 d2 f1 g1 d2 h1 d2 i1 d4 a1 d2 a2 d4 j1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e5 d2 f1 d1 h1 d1 h1 d3 i1 d2 a1 d2 a1 d2 a1 d3 j1 d7 b1 c1 k2 l1 k1 c1 m6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e5 d2 f1 d2 h2 d4 i2 d2 a1 d4 a1 d2 j1 d7 b1 c43 n11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━──────────────────────────────────────────━━━┓
+  k4 l2 m10 l26 k4 c4 k4 l42 k4
+|│                                            │    │                                                │
+  l1 c44 l1 c4 l1 c48 l1
+|│   ◉ this folder starts                     │    │  Codex  installed, never started               │
+  l1 c3 k1 c1 n18 c21 l1 c4 l1 c2 m5 c2 n24 c15 l1
+|│   │                                        │    │                                                │
+  l1 c3 k1 c40 l1 c4 l1 c48 l1
+|│   │   ○ main                 Claude Max 5x │    │  Codex is installed but was never started, so  │
+  l1 c3 k1 c3 n1 c1 m4 c17 n13 c1 l1 c4 l1 c48 l1
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │  it has no profile yet.                        │
+  l1 c3 k1 c5 n7 c2 o8 l1 c2 p3 c1 o10 c1 l1 c4 l1 c48 l1
+|│   │     week     ━━━●─────  40%            │    │  Enter starts codex in ~/shop; its profile is  │
+  l1 c3 k1 c5 n4 c5 k4 l5 c2 m3 c12 l1 c4 l1 c48 l1
+|│   │                                        │    │  listed once it has run.                       │
+  l1 c3 k1 c40 l1 c4 l1 c48 l1
+|│   └───◉ work                   Claude Team │    │                                                │
+  l1 c3 k5 c1 m4 c19 n11 c1 l1 c4 l1 c48 l1
+|│         5 hours  ━━●──────  30% 2 h 10 min │    │                                                │
+  l1 c9 n7 c2 k3 l6 c2 m3 c1 n10 c1 l1 c4 l1 c48 l1
+|│         week     ━━━━━●───  65%            │    │                                                │
+  l1 c9 n4 c5 q6 l3 c2 r3 c12 l1 c4 l1 c48 l1
+|│                                            │    │                                                │
+  l1 c44 l1 c4 l1 c48 l1
+|│       ○ Codex                              ━━━━━┥                                                │
+  l1 c7 s1 t1 u5 t30 k6 c48 l1
+|│         installed, never started           │    │                                                │
+  l1 c7 t37 l1 c4 l1 c48 l1
+|│                                            │    │                                                │
+  l1 c7 t37 l1 c4 l1 c48 l1
+|│                                            │    │                                                │
+  l1 c44 l1 c4 l1 c48 l1
+|│       ○ Antigravity                        │    │                                                │
+  l1 c7 n1 c1 m11 c24 l1 c4 l1 c48 l1
+|│         not installed                      │    │                                                │
+  l1 c9 n13 c22 l1 c4 l1 c48 l1
+|│                                            │    │                                                │
+  l1 c44 l1 c4 l1 c48 l1
+|│                                            │    │                                                │
+  l1 c44 l1 c4 l1 c48 l1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  k4 l38 k4 c4 k4 l42 k4
+|
+  c100
+|
+  c100
+| ┃ enter  start                                           ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c1 k1 u7 c49 k1 u3 c12 k1 u3 c12 k1 u3 c6

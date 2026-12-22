@@ -1,0 +1,131 @@
+== 40x12
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #4FE3F7 on #06203A BOLD
+g #FFC861 on #06203A
+h #D8FBFF on #0E2F66 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+|  work  Claude Team  work@example.com
+  c2 e4 c2 d11 c2 d16 c3
+|  login for 18 d 12 h
+  c2 d19 c19
+| ╭ Skins ─────────────────────────────╮
+  c1 a1 f7 a30 c1
+| │  classic    quiet greys, the list b│
+  c1 a1 c13 d23 a1 c1
+| │  cyberpunk  yellow slabs on violet,│
+  c1 a1 c13 d23 a1 c1
+| │┃ hologram   thin light lines on dee│
+  c1 a2 b12 d23 a1 c1
+| ╰────────────────────────────────────╯
+  c1 a38 c1
+| +3 others                     65% week
+  d10 c21 g9
+|
+  c40
+| ┃ ↑↓  see it   ┃ enter  wear it
+  c1 a1 h4 c10 a1 h7 c16
+| ┃ esc  cancel
+  c1 a1 h5 c33
+== 100x30
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #FF6B74 on #06203A
+G #FF6B74 on #06203A BOLD
+H #4FE3F7 on #0E2F66
+I #9FD4E6 on #0E2F66
+J #D8FBFF on #0E2F66 BOLD
+K #4FE3F7 on #06203A BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w2 x1 w1 c1 y6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c43 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  w4 x2 y10 x26 w4 c4 w4 x2 y18 x22 w4
+|│                                            │    │                                                │
+  x1 c44 x1 c4 x1 c48 x1
+|│   ◉ this folder starts                     │    │                                                │
+  x1 c3 w1 c1 E18 c21 x1 c4 x1 c48 x1
+|│   │                                        │    │                                                │
+  x1 c3 w1 c40 x1 c4 x1 c48 x1
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  x1 c3 w1 c3 E1 c1 y4 c17 E13 c1 x1 c4 x1 c3 E1 c39 E3 c2 x1
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │   │  ~/docs                                    │
+  x1 c3 w1 c5 E7 c2 F8 x1 c2 G3 c1 F10 c1 x1 c4 x1 c3 x1 c2 E6 c36 x1
+|│   │     week     ━━━●─────  40%            │    │   │                                            │
+  x1 c3 w1 c5 E4 c5 w4 x5 c2 y3 c12 x1 c4 x1 c3 x1 c44 x1
+|│   │                                        │    │   ○  Plan the March release               3 d  │
+  x1 c3 w1 c40 x1 c4 x1 c3 E1 c39 E3 c2 x1
+|│   └───◉ work                   Claude Team ━━━━━━━━━┙  ~/notes                                   │
+  x1 c3 w4 H1 I1 J4 I31 w10 c2 E7 c35 x1
+|│         5 hour╭ Skins ───────────────────────────────────────────────────────────╮               │
+  x1 c7 I8 w1 K7 w60 c15 x1
+|│         week  │  classic    quiet greys, the list beside the details             │               │
+  x1 c7 I8 w1 c13 E40 c13 w1 c15 x1
+|│               │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
+  x1 c15 w1 c13 E45 c8 w1 c15 x1
+|│       ○ codex │┃ hologram   thin light lines on deep blue, a network             │               │
+  x1 c7 E1 c1 y5 c1 w2 y12 E40 c13 w1 c15 x1
+|│         5 hour╰──────────────────────────────────────────────────────────────────╯               │
+  x1 c9 E6 w68 c15 x1
+|│         week     ━●───────  12%        3 d │    │                                                │
+  x1 c9 E4 c5 w2 x7 c2 y3 c8 E3 c1 x1 c4 x1 c48 x1
+|│                                            │    │                                                │
+  x1 c44 x1 c4 x1 c48 x1
+|│       ○ antigravity            Antigravity │    │                                                │
+  x1 c7 E1 c1 y11 c12 E11 c1 x1 c4 x1 c48 x1
+|│         5 hours  ━━━●─────  34%            │    │                                                │
+  x1 c9 E7 c2 w4 x5 c2 y3 c12 x1 c4 x1 c48 x1
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  x1 c9 E4 c5 F8 x1 c2 G3 c8 F3 c1 x1 c4 x1 c48 x1
+|│                                            │    │      h all history                             │
+  x1 c44 x1 c4 x1 c6 K1 E12 c29 x1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  w4 x38 w4 c4 w4 x42 w4
+|
+  c100
+|
+  c100
+| ┃ ↑↓  see it   ┃ enter  wear it   ┃ esc  cancel
+  c1 w1 J4 c10 w1 J7 c11 w1 J5 c59

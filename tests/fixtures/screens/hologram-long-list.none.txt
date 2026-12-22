@@ -1,0 +1,413 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 a20 b4 a8
+|  client-37  Claude Pro
+  a2 b9 a29
+|  client-37@example.com
+  a40
+|
+  a40
+|  ━━ Limits ───
+  a5 b6 a29
+|
+  a40
+| +63 others
+  a40
+|
+  a40
+| ┃ enter  open   ┃ u  use here
+  a2 b7 a9 b3 a19
+| ┃ h  history   ┃ i  details
+  a2 b3 a12 b3 a20
+|                          ┃ ,  settings
+  a27 b3 a10
+|              ┃ ?  all keys   ┃ q  quit
+  a15 b3 a13 b3 a6
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+| ◉ envai                                                ~/shop uses work  10:00
+  a3 b5 a60 b4 a8
+|
+  a80
+|  ○ client-32  Claude Pro                                                     ↑
+  a80
+|  ○ client-33  Claude Pro                                                     ║
+  a80
+|  ○ client-34  Claude Pro                                                     ║
+  a80
+|  ○ client-35  Claude Pro                                                     █
+  a80
+|  ○ client-36  Claude Pro                                                     ║
+  a80
+|┃ ○ client-37  Claude Pro                                                     ↓
+  a4 b9 a67
+|
+  a80
+|  client-37  Claude Pro  client-37@example.com
+  a2 b9 a69
+|
+  a80
+|  ━━ Limits ───
+  a5 b6 a69
+|
+  a80
+|  reading Claude usage…
+  a80
+|
+  a80
+|  ━━ Sessions ───
+  a5 b8 a67
+|
+  a80
+|  Looking for its conversations…
+  a80
+|
+  a80
+|  ━━ Where it applies ───
+  a5 b16 a59
+|                                                           pgdn 14 more lines
+  a80
+|
+  a80
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details
+  a2 b7 a9 b3 a13 b3 a12 b3 a28
+|                                      ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a39 b3 a13 b3 a13 b3 a6
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+| ◉ envai                                                                   ~/shop uses work  10:00
+  a3 b5 a79 b4 a8
+|
+  a99
+|  ○ client-30  Claude Pro                                                                        ↑
+  a99
+|  ○ client-31  Claude Pro                                                                        ║
+  a99
+|  ○ client-32  Claude Pro                                                                        ║
+  a99
+|  ○ client-33  Claude Pro                                                                        ║
+  a99
+|  ○ client-34  Claude Pro                                                                        █
+  a99
+|  ○ client-35  Claude Pro                                                                        ║
+  a99
+|  ○ client-36  Claude Pro                                                                        ║
+  a99
+|┃ ○ client-37  Claude Pro                                                                        ↓
+  a4 b9 a86
+|
+  a99
+|  client-37  Claude Pro  client-37@example.com
+  a2 b9 a88
+|
+  a99
+|  ━━ Limits ───
+  a5 b6 a88
+|
+  a99
+|  reading Claude usage…
+  a99
+|
+  a99
+|  ━━ Sessions ───
+  a5 b8 a86
+|
+  a99
+|  Looking for its conversations…
+  a99
+|
+  a99
+|  ━━ Where it applies ───
+  a5 b16 a78
+|
+  a99
+|  Not used in any folder. Press u to use it in this one.
+  a99
+|
+  a99
+|  ━━ codeglance ───
+  a5 b10 a84
+|                                                                              pgdn 10 more lines
+  a99
+|
+  a99
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details
+  a2 b7 a9 b3 a13 b3 a12 b3 a47
+|                                                         ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a58 b3 a13 b3 a13 b3 a6
+== 100x30
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a100
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a85
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  a14 b1 a35 c6 a44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  a14 b1 a85
+|┗━━━────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of client-37 ─────────────────━━━┓
+  a6 c10 a40 c23 a21
+|│   ◉ this folder starts  work               ↑    │                                                │
+  a26 c4 a70
+|│       ○ client-35               Claude Pro ║    │   ○  Looking for its conversations…            │
+  a10 c9 a81
+|│         reading Claude usage…              ║    │   │                                            │
+  a100
+|│                                            ║    │   │                                            │
+  a100
+|│       ○ client-36               Claude Pro ║    │   │                                            │
+  a10 c9 a81
+|│         reading Claude usage…              ║    │   │                                            │
+  a100
+|│                                            ║    │   │                                            │
+  a100
+|│       ○┃client-37               Claude Pro ━━━━━━━━━┙                                            │
+  a10 c9 a81
+|│        ┃reading Claude usage…              ║    │                                                │
+  a100
+|│        ┃                                   █    │                                                │
+  a100
+|│       ○ client-38               Claude Pro █    │                                                │
+  a10 c9 a81
+|│         reading Claude usage…              █    │                                                │
+  a100
+|│                                            █    │                                                │
+  a100
+|│       ○ client-39               Claude Pro ║    │                                                │
+  a10 c9 a81
+|│         reading Claude usage…              ║    │                                                │
+  a100
+|│                                            ║    │                                                │
+  a100
+|│                                            ║    │                                                │
+  a100
+|│                                            ║    │                                                │
+  a100
+|│         +59 others                         ↓    │      h all history                             │
+  a57 c1 a42
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  a100
+|
+  a100
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details
+  a2 c7 a9 c3 a13 c3 a12 c3 a48
+|                                                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a59 c3 a13 c3 a13 c3 a6
+== 128x40
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a128
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a113
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                     10:00
+  a14 b1 a47 c6 a60
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                       envai 0.0.0
+  a14 b1 a113
+|┗━━━────────────────────────────────────━━━┛
+  a128
+|
+  a128
+|┏━━━── Profiles ────────────────────────────────────────━━━┓    ┏━━━── Sessions of client-37 ───────────────────────────────━━━┓
+  a6 c10 a54 c23 a35
+|│   ◉ this folder starts  work                             ↑    │                                                              │
+  a26 c4 a98
+|│       ○ client-33                             Claude Pro ║    │   ○  Looking for its conversations…                          │
+  a10 c9 a109
+|│         reading Claude usage…                            ║    │   │                                                          │
+  a128
+|│                                                          ║    │   │                                                          │
+  a128
+|│       ○ client-34                             Claude Pro ║    │   │                                                          │
+  a10 c9 a109
+|│         reading Claude usage…                            ║    │   │                                                          │
+  a128
+|│                                                          ║    │   │                                                          │
+  a128
+|│       ○ client-35                             Claude Pro ║    │   │                                                          │
+  a10 c9 a109
+|│         reading Claude usage…                            ║    │   │                                                          │
+  a128
+|│                                                          ║    │   │                                                          │
+  a128
+|│       ○ client-36                             Claude Pro ║    │   │                                                          │
+  a10 c9 a109
+|│         reading Claude usage…                            ║    │   │                                                          │
+  a128
+|│                                                          ║    │   │                                                          │
+  a128
+|│       ○┃client-37                             Claude Pro █━━━━━━━━┙                                                          │
+  a10 c9 a109
+|│        ┃reading Claude usage…                            █    │                                                              │
+  a128
+|│        ┃                                                 █    │                                                              │
+  a128
+|│       ○ client-38                             Claude Pro █    │                                                              │
+  a10 c9 a109
+|│         reading Claude usage…                            █    │                                                              │
+  a128
+|│                                                          █    │                                                              │
+  a128
+|│       ○ client-39                             Claude Pro █    │                                                              │
+  a10 c9 a109
+|│         reading Claude usage…                            █    │                                                              │
+  a128
+|│                                                          █    │                                                              │
+  a128
+|│       ○ client-40                             Claude Pro ║    │                                                              │
+  a10 c9 a109
+|│         reading Claude usage…                            ║    │                                                              │
+  a128
+|│                                                          ║    │                                                              │
+  a128
+|│       ○ client-41                             Claude Pro ║    │                                                              │
+  a10 c9 a109
+|│         reading Claude usage…                            ║    │                                                              │
+  a128
+|│                                                          ║    │                                                              │
+  a128
+|│                                                          ║    │                                                              │
+  a128
+|│         +55 others                                       ↓    │      h all history                                           │
+  a71 c1 a56
+|┗━━━────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────━━━┛
+  a128
+|
+  a128
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a2 c7 a9 c3 a13 c3 a12 c3 a35 c3 a13 c3 a13 c3 a6
+== 200x60
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a200
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a185
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                                                                                             10:00
+  a14 b1 a47 c6 a132
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                                                                                               envai 0.0.0
+  a14 b1 a185
+|┗━━━────────────────────────────────────━━━┛
+  a200
+|
+  a200
+|┏━━━── Profiles ────────────────────────────────────────────────────────────────━━━┓    ┏━━━── Sessions of client-37 ───────────────────────────────────────────────────────────────────────────────━━━┓
+  a6 c10 a78 c23 a83
+|│   ◉ this folder starts  work                                                     ↑    │                                                                                                              │
+  a26 c4 a170
+|│       ○ client-29                                                     Claude Pro ║    │   ○  Looking for its conversations…                                                                          │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  a200
+|│                                                                                  ║    │   │                                                                                                          │
+  a200
+|│       ○ client-30                                                     Claude Pro ║    │   │                                                                                                          │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  a200
+|│                                                                                  ║    │   │                                                                                                          │
+  a200
+|│       ○ client-31                                                     Claude Pro ║    │   │                                                                                                          │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  a200
+|│                                                                                  ║    │   │                                                                                                          │
+  a200
+|│       ○ client-32                                                     Claude Pro ║    │   │                                                                                                          │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  a200
+|│                                                                                  ║    │   │                                                                                                          │
+  a200
+|│       ○ client-33                                                     Claude Pro ║    │   │                                                                                                          │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  a200
+|│                                                                                  ║    │   │                                                                                                          │
+  a200
+|│       ○ client-34                                                     Claude Pro ║    │   │                                                                                                          │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │   │                                                                                                          │
+  a200
+|│                                                                                  █    │   │                                                                                                          │
+  a200
+|│       ○ client-35                                                     Claude Pro █    │   │                                                                                                          │
+  a10 c9 a181
+|│         reading Claude usage…                                                    █    │   │                                                                                                          │
+  a200
+|│                                                                                  █    │   │                                                                                                          │
+  a200
+|│       ○ client-36                                                     Claude Pro █    │   │                                                                                                          │
+  a10 c9 a181
+|│         reading Claude usage…                                                    █    │   │                                                                                                          │
+  a200
+|│                                                                                  █    │   │                                                                                                          │
+  a200
+|│       ○┃client-37                                                     Claude Pro █━━━━━━━━┙                                                                                                          │
+  a10 c9 a181
+|│        ┃reading Claude usage…                                                    █    │                                                                                                              │
+  a200
+|│        ┃                                                                         █    │                                                                                                              │
+  a200
+|│       ○ client-38                                                     Claude Pro █    │                                                                                                              │
+  a10 c9 a181
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  a200
+|│                                                                                  █    │                                                                                                              │
+  a200
+|│       ○ client-39                                                     Claude Pro █    │                                                                                                              │
+  a10 c9 a181
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  a200
+|│                                                                                  █    │                                                                                                              │
+  a200
+|│       ○ client-40                                                     Claude Pro █    │                                                                                                              │
+  a10 c9 a181
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  a200
+|│                                                                                  █    │                                                                                                              │
+  a200
+|│       ○ client-41                                                     Claude Pro █    │                                                                                                              │
+  a10 c9 a181
+|│         reading Claude usage…                                                    █    │                                                                                                              │
+  a200
+|│                                                                                  ║    │                                                                                                              │
+  a200
+|│       ○ client-42                                                     Claude Pro ║    │                                                                                                              │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │                                                                                                              │
+  a200
+|│                                                                                  ║    │                                                                                                              │
+  a200
+|│       ○ client-43                                                     Claude Pro ║    │                                                                                                              │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │                                                                                                              │
+  a200
+|│                                                                                  ║    │                                                                                                              │
+  a200
+|│       ○ client-44                                                     Claude Pro ║    │                                                                                                              │
+  a10 c9 a181
+|│         reading Claude usage…                                                    ║    │                                                                                                              │
+  a200
+|│                                                                                  ║    │                                                                                                              │
+  a200
+|│         +48 others                                                               ↓    │      h all history                                                                                           │
+  a95 c1 a104
+|┗━━━────────────────────────────────────────────────────────────────────────────━━━┛    ┗━━━────────────────────────────────────────────────────────────────────────────────────────────────────────━━━┛
+  a200
+|
+  a200
+| ┃ enter  open   ┃ u  use here   ┃ h  history   ┃ i  details                                                                                                  ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a2 c7 a9 c3 a13 c3 a12 c3 a107 c3 a13 c3 a13 c3 a6

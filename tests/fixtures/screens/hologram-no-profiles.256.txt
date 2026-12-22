@@ -1,0 +1,458 @@
+== 40x12
+a 81 on 234
+b 195 on 234 BOLD
+c 152 on 234
+d 74 on 234
+e 195 on 17 BOLD
+| ◉ envai                  ~/shop  10:00
+  a3 b5 c18 d6 c1 d7
+|  No profiles yet. Press n to make one
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c40
+|
+  c40
+|                          ┃ ,  settings
+  c26 a1 e3 c10
+|              ┃ ?  all keys   ┃ q  quit
+  c14 a1 e3 c12 a1 e3 c6
+== 80x24
+a 81 on 234
+b 195 on 234 BOLD
+c 152 on 234
+d 74 on 234
+e 195 on 17 BOLD
+| ◉ envai                                                          ~/shop  10:00
+  a3 b5 c58 d6 c1 d7
+|
+  c80
+|  No profiles yet. Press n to make one.
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c80
+|                                      ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c38 a1 e3 c12 a1 e3 c12 a1 e3 c6
+== 99x30
+a 81 on 234
+b 195 on 234 BOLD
+c 152 on 234
+d 74 on 234
+e 195 on 17 BOLD
+| ◉ envai                                                                             ~/shop  10:00
+  a3 b5 c77 d6 c1 d7
+|
+  c99
+|  No profiles yet. Press n to make one.
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c99
+|                                                         ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c57 a1 e3 c12 a1 e3 c12 a1 e3 c6
+== 100x30
+a 81 on 236
+b 31 on 236
+c 152 on 234
+d 152 on 236
+e 195 on 236
+f 236 on 159
+g 159 on 236
+h 153 on 236
+i 117 on 236
+j 44 on 236
+k 81 on 234
+l 31 on 234
+m 195 on 234 BOLD
+n 74 on 234
+o 195 on 17 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e5 d2 f1 g1 d2 h1 d2 i1 d4 a1 d2 a2 d4 j1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e5 d2 f1 d1 h1 d1 h1 d3 i1 d2 a1 d2 a1 d2 a1 d3 j1 d7 b1 c1 k2 l1 k1 c1 m6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e5 d2 f1 d2 h2 d4 i2 d2 a1 d4 a1 d2 j1 d7 b1 c43 n11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|  No profiles yet. Press n to make one.
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c2 n96 c2
+|
+  c100
+|                                                          ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c58 k1 o3 c12 k1 o3 c12 k1 o3 c6
+== 128x40
+a 81 on 236
+b 31 on 236
+c 152 on 234
+d 152 on 236
+e 195 on 236
+f 236 on 159
+g 159 on 236
+h 153 on 236
+i 117 on 236
+j 44 on 236
+k 81 on 234
+l 31 on 234
+m 195 on 234 BOLD
+n 74 on 234
+o 195 on 17 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c84
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e5 d2 f1 g1 d2 h1 d2 i1 d4 a1 d2 a2 d4 j1 d7 b1 c84
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                     10:00
+  b1 d6 e5 d2 f1 d1 h1 d1 h1 d3 i1 d2 a1 d2 a1 d2 a1 d3 j1 d7 b1 c1 k9 l6 k1 c1 m6 c60
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                       envai 0.0.0
+  b1 d6 e5 d2 f1 d2 h2 d4 i2 d2 a1 d4 a1 d2 j1 d7 b1 c71 n11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c84
+|
+  c128
+|  No profiles yet. Press n to make one.
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c2 n124 c2
+|
+  c128
+|                                                                                      ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c86 k1 o3 c12 k1 o3 c12 k1 o3 c6
+== 200x60
+a 81 on 236
+b 31 on 236
+c 152 on 234
+d 152 on 236
+e 195 on 236
+f 236 on 159
+g 159 on 236
+h 153 on 236
+i 117 on 236
+j 44 on 236
+k 81 on 234
+l 31 on 234
+m 195 on 234 BOLD
+n 74 on 234
+o 195 on 17 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c156
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e5 d2 f1 g1 d2 h1 d2 i1 d4 a1 d2 a2 d4 j1 d7 b1 c156
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━━━━━━━━──────● ~/shop                                                                                                                             10:00
+  b1 d6 e5 d2 f1 d1 h1 d1 h1 d3 i1 d2 a1 d2 a1 d2 a1 d3 j1 d7 b1 c1 k9 l6 k1 c1 m6 c132
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                                                                                                                               envai 0.0.0
+  b1 d6 e5 d2 f1 d2 h2 d4 i2 d2 a1 d4 a1 d2 j1 d7 b1 c143 n11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c156
+|
+  c200
+|  No profiles yet. Press n to make one.
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c2 n196 c2
+|
+  c200
+|                                                                                                                                                              ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  c158 k1 o3 c12 k1 o3 c12 k1 o3 c6

@@ -1,0 +1,95 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset DIM
+d Reset on Reset BOLD | DIM
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 a20 b4 a8
+|  ○ m╭ Keys ───────────────────────╮5 h
+  c5 a1 b6 a24 c4
+|┃ ○ w│ ━━ work ───                ↑│eek
+  c4 d1 a5 b4 a22 c4
+|     │                            █│
+  c5 a31 c4
+|  wor│ ┃ enter  open              ║│m
+  c2 d3 a3 b7 a21 c4
+|  log│ ┃ u      stop using here   ║│
+  c5 a3 b3 a25 c4
+|     │ ┃ h      history           ║│
+  c5 a3 b3 a25 c4
+|  ━━ │ ┃ i      details           ║│
+  c5 a3 b3 a25 c4
+|     │ ┃ r      rename            ↓│
+  c5 a3 b3 a25 c4
+|  5 h╰─────────────────────────────╯
+  c5 a31 c4
+|
+  a40
+| ┃ esc  close
+  a2 b5 a33
+== 100x30
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+d Reset on Reset DIM
+e Reset on Reset BOLD | DIM
+|┏━━━────────────────────────────────────━━━┓
+  a100
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a85
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  a14 b1 a35 c6 a44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  a14 b1 a85
+|┗━━━────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  d6 e10 d40 e18 d26
+|│                                            │    │                                                │
+  d100
+|│   ◉ this folder starts                     │    │                                                │
+  d100
+|│   │                                        │    │                                                │
+  d100
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  d10 e4 d86
+|│   │     5╭ Keys ──────────────────────────────────────────────────────────────────────╮          │
+  d11 a1 c6 a71 d11
+|│   │     w│ ━━ work ───                 ━━ envai ───                   ━━ Screens ───  │          │
+  d11 a5 c4 a24 c5 a26 c7 a7 d11
+|│   │      │                                                                            │     3 d  │
+  d11 a78 d11
+|│   └───◉┃w│ ┃ enter  open               ┃ n          new               ┃ t  board      │          │
+  d10 e1 a3 c7 a21 c3 a28 c3 a13 d11
+|│        ┃5│ ┃ u      stop using here    ┃ o          own login         ┃ !  quarantine │          │
+  d11 a3 c3 a25 c3 a28 c3 a13 d11
+|│        ┃w│ ┃ h      history            ┃ ↑↓←→ k j   move              ┃ L  limits     │          │
+  d11 a3 c3 a25 c10 a21 c3 a13 d11
+|│          │ ┃ i      details            ┃ pgup pgdn  scroll details    ┃ R  rooms      │          │
+  d11 a3 c3 a25 c11 a20 c3 a13 d11
+|│       ○ c│ ┃ r      rename             ┃ q          quit              ┃ ,  settings   │          │
+  d10 e1 a3 c3 a25 c3 a28 c3 a13 d11
+|│         5│ ┃ l      sign out                                          ┃ ?  all keys   │          │
+  d11 a3 c3 a56 c3 a13 d11
+|│         w│ ┃ v      update                                                            │          │
+  d11 a3 c3 a72 d11
+|│          │ ┃ d      doctor                                                            │          │
+  d11 a3 c3 a72 d11
+|│       ○ a│ ┃ x      remove                                                            │          │
+  d10 e1 a3 c3 a72 d11
+|│         5╰────────────────────────────────────────────────────────────────────────────╯          │
+  d11 a78 d11
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  d30 e3 d67
+|│                                            │    │      h all history                             │
+  d57 e1 d42
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  d100
+|
+  d100
+|
+  a100
+| ┃ esc  close
+  a2 c5 a93

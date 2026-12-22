@@ -13,9 +13,14 @@ mod contracts;
 mod cyberpunk;
 #[cfg(test)]
 pub(super) mod drawn;
+mod hologram;
+mod in_sight;
 mod look;
 #[cfg(test)]
 mod ribbon;
+mod room_said;
+mod sessions_said;
+mod shapes;
 mod stacked;
 
 use std::fmt;
@@ -32,7 +37,7 @@ use super::screen::Screen;
 use super::tones::Tones;
 
 /// The skins there are to choose from; the first is the one envai starts in.
-pub static SKINS: &[&Skin] = &[&classic::SKIN, &cyberpunk::SKIN];
+pub static SKINS: &[&Skin] = &[&classic::SKIN, &cyberpunk::SKIN, &hologram::SKIN];
 
 /// Known by its name: no two in a list share one.
 pub struct Skin {

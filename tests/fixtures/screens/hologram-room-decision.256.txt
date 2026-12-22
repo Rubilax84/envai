@@ -1,0 +1,109 @@
+== 40x12
+a 81 on 234
+b 195 on 234 BOLD
+c 152 on 234
+d 74 on 234
+e 215 on 234 BOLD
+f 81 on 234 BOLD
+g 195 on 17 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+|╭ Rooms / naming · decision · 0% ──────╮
+  a1 f32 a7
+|│ Decision of naming.2, 2026-12-01     │
+  a1 c38 a1
+|│ 10:00: every member agreed           │
+  a1 c38 a1
+|│ It stands in place of what was       │
+  a1 c38 a1
+|│ decided up to naming.                │
+  a1 c38 a1
+|│ Reopened by the person.              │
+  a1 c38 a1
+|│ The new fact given:                  │
+  a1 c38 a1
+|╰──────────────────────────────────────╯
+  a40
+|
+  c40
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page
+  c1 a1 g4 c10 a1 g11 c12
+| ┃ Home/End  jump   ┃ esc  back
+  c1 a1 g10 c8 a1 g5 c14
+== 100x30
+a 81 on 236
+b 31 on 236
+c 152 on 234
+d 152 on 236
+e 195 on 236
+f 236 on 159
+g 159 on 236
+h 153 on 236
+i 117 on 236
+j 44 on 236
+k 81 on 234
+l 31 on 234
+m 195 on 234 BOLD
+n 74 on 234
+o 81 on 234 BOLD
+p 195 on 17 BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e5 d2 f1 g1 d2 h1 d2 i1 d4 a1 d2 a2 d4 j1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e5 d2 f1 d1 h1 d1 h1 d3 i1 d2 a1 d2 a1 d2 a1 d3 j1 d7 b1 c1 k2 l1 k1 c1 m6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e5 d2 f1 d2 h2 d4 i2 d2 a1 d4 a1 d2 j1 d7 b1 c43 n11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|╭ Rooms / naming · decision · 100% ────────────────────────────────────────────────────────────────╮
+  k1 o34 k65
+|│ Decision of naming.2, 2026-12-01 10:00: every member agreed                                      │
+  k1 c98 k1
+|│ It stands in place of what was decided up to naming.                                             │
+  k1 c98 k1
+|│ Reopened by the person.                                                                          │
+  k1 c98 k1
+|│ The new fact given:                                                                              │
+  k1 c98 k1
+|│ > the name nest is taken                                                                         │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│ Call it perch, as nest is taken.                                                                 │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│ - short, and free on every registry                                                              │
+  k1 c98 k1
+|│ - a bird goes back to it                                                                         │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|│                                                                                                  │
+  k1 c98 k1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  k100
+|
+  c100
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ Home/End  jump   ┃ esc  back
+  c1 k1 p4 c10 k1 p11 c8 k1 p10 c8 k1 p5 c39

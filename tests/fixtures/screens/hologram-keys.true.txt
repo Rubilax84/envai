@@ -1,0 +1,148 @@
+== 40x12
+a #4FE3F7 on #06203A
+b #D8FBFF on #06203A BOLD
+c #9FD4E6 on #06203A
+d #6EA9C4 on #06203A
+e #FFB066 on #06203A BOLD
+f #283B47 on #020E1C
+g #1C303E on #020E1C
+h #143E4B on #020E1C
+i #4FE3F7 on #06203A BOLD
+j #40202A on #020E1C
+k #403227 on #041127
+l #1C303E on #041127
+m #403227 on #041127 BOLD
+n #2A82AF on #06203A
+o #403825 on #041127
+p #283B47 on #041127
+q #403227 on #020E1C BOLD
+r #D8FBFF on #0E2F66 BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 c8 d12 e4 c1 d7
+|  ○ m╭ Keys ───────────────────────╮5 h
+  f1 g3 h1 a1 i6 a24 j3 f1
+|┃ ○ w│ ━━ work ───                ↑│eek
+  k1 l3 m1 a1 c1 a3 b4 n4 c16 d1 a1 o3 p1
+|     │                            █│
+  f5 a1 c28 d1 a1 f4
+|  wor│ ┃ enter  open              ║│m
+  f2 q3 a1 c1 a1 r7 c19 d1 a1 g1 f3
+|  log│ ┃ u      stop using here   ║│
+  f2 g3 a1 c1 a1 r3 c23 d1 a1 f4
+|     │ ┃ h      history           ║│
+  f5 a1 c1 a1 r3 c23 d1 a1 f4
+|  ━━ │ ┃ i      details           ║│
+  f2 h3 a1 c1 a1 r3 c23 d1 a1 f4
+|     │ ┃ r      rename            ↓│
+  f5 a1 c1 a1 r3 c23 d1 a1 f4
+|  5 h╰─────────────────────────────╯
+  f2 g3 a31 f4
+|
+  c40
+| ┃ esc  close
+  c1 a1 r5 c33
+== 100x30
+a #4FE3F7 on #0A2C4C
+b #2A82AF on #0A2C4C
+c #9FD4E6 on #06203A
+d #9FD4E6 on #0A2C4C
+e #E6FDFF on #0A2C4C
+f #DFFBFE on #0A2C4C
+g #D9F9FE on #0A2C4C
+h #D2F7FD on #0A2C4C
+i #CCF5FC on #0A2C4C
+j #0A2C4C on #B8EFFA
+k #B2EDF9 on #0A2C4C
+l #9EE7F7 on #0A2C4C
+m #8BE1F5 on #0A2C4C
+n #6AD6F1 on #0A2C4C
+o #56D0EF on #0A2C4C
+p #50CEEE on #0A2C4C
+q #2FC4EA on #0A2C4C
+r #ABEBF8 on #0A2C4C
+s #84DEF4 on #0A2C4C
+t #70D8F2 on #0A2C4C
+u #5DD2EF on #0A2C4C
+v #49CCED on #0A2C4C
+w #4FE3F7 on #06203A
+x #2A82AF on #06203A
+y #D8FBFF on #06203A BOLD
+z #A5E9F8 on #0A2C4C
+A #7DDCF3 on #0A2C4C
+B #77DAF2 on #0A2C4C
+C #63D4F0 on #0A2C4C
+D #43CAEC on #0A2C4C
+E #6EA9C4 on #06203A
+F #143E4B on #020E1C
+G #0B2639 on #020E1C
+H #36444D on #020E1C BOLD
+I #283B47 on #020E1C
+J #1C303E on #020E1C
+K #4FE3F7 on #06203A BOLD
+L #143E4B on #041127
+M #283B47 on #041127
+N #36444D on #041127 BOLD
+O #D8FBFF on #0E2F66 BOLD
+P #40202A on #020E1C
+Q #40202A on #020E1C BOLD
+R #143E4B on #020E1C BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a4 b36 a4 c56
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 k1 d2 l1 d2 m1 d4 n1 d2 o1 p1 d4 q1 d7 b1 c56
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d1 r1 d1 l1 d3 s1 d2 t1 d2 u1 d2 v1 d3 q1 d7 b1 c1 w2 x1 w1 c1 y6 c44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  b1 d6 e1 f1 g1 h1 i1 d2 j1 d2 z1 l1 d4 A1 B1 d2 C1 d4 D1 d2 q1 d7 b1 c43 E11 c2
+|┗━━━────────────────────────────────────━━━┛
+  a4 b36 a4 c56
+|
+  c100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  F4 G2 H10 G26 F4 I4 F4 G2 H18 G22 F4
+|│                                            │    │                                                │
+  G1 I44 G1 I4 G1 I48 G1
+|│   ◉ this folder starts                     │    │                                                │
+  G1 I3 F1 I1 J18 I21 G1 I4 G1 I48 G1
+|│   │                                        │    │                                                │
+  G1 I3 F1 I40 G1 I4 G1 I48 G1
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  G1 I3 F1 I3 J1 I1 H4 I17 J13 I1 G1 I4 G1 I3 J1 I39 J3 I2 G1
+|│   │     5╭ Keys ──────────────────────────────────────────────────────────────────────╮          │
+  G1 I3 F1 I5 J1 w1 K6 w71 I10 G1
+|│   │     w│ ━━ work ───                 ━━ envai ───                   ━━ Screens ───  │          │
+  G1 I3 F1 I5 J1 w1 c1 w3 y4 x4 c17 w3 y5 x4 c19 w3 y7 x4 c2 w1 I10 G1
+|│   │      │                                                                            │     3 d  │
+  G1 I3 F1 I6 w1 c76 w1 I5 J3 I2 G1
+|│   └───◉ w│ ┃ enter  open               ┃ n          new               ┃ t  board      │          │
+  G1 I3 F4 L1 M1 N1 w1 c1 w1 O7 c20 w1 O3 c27 w1 O3 c12 w1 I10 G1
+|│         5│ ┃ u      stop using here    ┃ o          own login         ┃ !  quarantine │          │
+  G1 I7 M3 w1 c1 w1 O3 c24 w1 O3 c27 w1 O3 c12 w1 I10 G1
+|│         w│ ┃ h      history            ┃ ↑↓←→ k j   move              ┃ L  limits     │          │
+  G1 I7 M3 w1 c1 w1 O3 c24 w1 O10 c20 w1 O3 c12 w1 I10 G1
+|│          │ ┃ i      details            ┃ pgup pgdn  scroll details    ┃ R  rooms      │          │
+  G1 I10 w1 c1 w1 O3 c24 w1 O11 c19 w1 O3 c12 w1 I10 G1
+|│       ○ c│ ┃ r      rename             ┃ q          quit              ┃ ,  settings   │          │
+  G1 I7 J1 I1 H1 w1 c1 w1 O3 c24 w1 O3 c27 w1 O3 c12 w1 I10 G1
+|│         5│ ┃ l      sign out                                          ┃ ?  all keys   │          │
+  G1 I9 J1 w1 c1 w1 O3 c55 w1 O3 c12 w1 I10 G1
+|│         w│ ┃ v      update                                                            │          │
+  G1 I9 J1 w1 c1 w1 O3 c71 w1 I10 G1
+|│          │ ┃ d      doctor                                                            │          │
+  G1 I10 w1 c1 w1 O3 c71 w1 I10 G1
+|│       ○ a│ ┃ x      remove                                                            │          │
+  G1 I7 J1 I1 H1 w1 c1 w1 O3 c71 w1 I10 G1
+|│         5╰────────────────────────────────────────────────────────────────────────────╯          │
+  G1 I9 J1 w78 I10 G1
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  G1 I9 J4 I5 P8 G1 I2 Q3 I8 P3 I1 G1 I4 G1 I48 G1
+|│                                            │    │      h all history                             │
+  G1 I44 G1 I4 G1 I6 R1 J12 I29 G1
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  F4 G38 F4 I4 F4 G42 F4
+|
+  I100
+|
+  c100
+| ┃ esc  close
+  c1 w1 O5 c93

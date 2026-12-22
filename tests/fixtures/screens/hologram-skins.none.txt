@@ -1,0 +1,91 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+| ◉ envai        ~/shop uses work  10:00
+  a3 b5 a20 b4 a8
+|  work  Claude Team  work@example.com
+  a2 b4 a34
+|  login for 18 d 12 h
+  a40
+| ╭ Skins ─────────────────────────────╮
+  a2 b7 a31
+| │  classic    quiet greys, the list b│
+  a40
+| │  cyberpunk  yellow slabs on violet,│
+  a40
+| │┃ hologram   thin light lines on dee│
+  a3 b12 a25
+| ╰────────────────────────────────────╯
+  a40
+| +3 others                     65% week
+  a40
+|
+  a40
+| ┃ ↑↓  see it   ┃ enter  wear it
+  a2 b4 a11 b7 a16
+| ┃ esc  cancel
+  a2 b5 a33
+== 100x30
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a100
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a85
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  a14 b1 a35 c6 a44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  a14 b1 a85
+|┗━━━────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━── Sessions of work ──────────────────────━━━┓
+  a6 c10 a40 c18 a26
+|│                                            │    │                                                │
+  a100
+|│   ◉ this folder starts                     │    │                                                │
+  a100
+|│   │                                        │    │                                                │
+  a100
+|│   │   ○ main                 Claude Max 5x │    │   ○  Translate the help pages             1 d  │
+  a10 c4 a86
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │   │  ~/docs                                    │
+  a30 c3 a67
+|│   │     week     ━━━●─────  40%            │    │   │                                            │
+  a30 c3 a67
+|│   │                                        │    │   ○  Plan the March release               3 d  │
+  a100
+|│   └───◉┃work                   Claude Team ━━━━━━━━━┙  ~/notes                                   │
+  a10 c4 a86
+|│        ┃5 hour╭ Skins ───────────────────────────────────────────────────────────╮               │
+  a17 c7 a76
+|│        ┃week  │  classic    quiet greys, the list beside the details             │               │
+  a100
+|│               │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
+  a100
+|│       ○ codex │┃ hologram   thin light lines on deep blue, a network             │               │
+  a10 c5 a3 c12 a70
+|│         5 hour╰──────────────────────────────────────────────────────────────────╯               │
+  a100
+|│         week     ━●───────  12%        3 d │    │                                                │
+  a30 c3 a67
+|│                                            │    │                                                │
+  a100
+|│       ○ antigravity            Antigravity │    │                                                │
+  a10 c11 a79
+|│         5 hours  ━━━●─────  34%            │    │                                                │
+  a30 c3 a67
+|│         week     ━━━━━━━●─  88%        4 d │    │                                                │
+  a30 c3 a67
+|│                                            │    │      h all history                             │
+  a57 c1 a42
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|
+  a100
+| ┃ ↑↓  see it   ┃ enter  wear it   ┃ esc  cancel
+  a2 c4 a11 c7 a12 c5 a59

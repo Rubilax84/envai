@@ -1,0 +1,64 @@
+== 100x30
+a Reset on Reset
+b Reset on Reset REVERSED
+c Reset on Reset BOLD
+|┏━━━────────────────────────────────────━━━┓
+  a100
+|│      ▔▔▔▔▔  ▊╲  ▎  ╲    ╱  ╱╲    ▎       │
+  a14 b1 a85
+|│      ━━━━━  ▊ ╲ ▎   ╲  ╱  ╱  ╲   ▎       │ ◉━─● ~/shop                                     10:00
+  a14 b1 a35 c6 a44
+|│      ▁▁▁▁▁  ▊  ╲▎    ╲╱  ╱    ╲  ▎       │                                           envai 0.0.0
+  a14 b1 a85
+|┗━━━────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|┏━━━── Profiles ──────────────────────────━━━┓    ┏━━━──────────────────────────────────────────━━━┓
+  a6 c10 a84
+|│                                            │    │                                                │
+  a100
+|│   ◉ this folder starts                     │    │  Codex  installed, never started               │
+  a53 c5 a42
+|│   │                                        │    │                                                │
+  a100
+|│   │   ○ main                 Claude Max 5x │    │  Codex is installed but was never started, so  │
+  a10 c4 a86
+|│   │     5 hours  ━━━━━━━●─  92% 2 h 10 min │    │  it has no profile yet.                        │
+  a30 c3 a67
+|│   │     week     ━━━●─────  40%            │    │  Enter starts codex in ~/shop; its profile is  │
+  a30 c3 a67
+|│   │                                        │    │  listed once it has run.                       │
+  a100
+|│   └───◉ work                   Claude Team │    │                                                │
+  a10 c4 a86
+|│         5 hours  ━━●──────  30% 2 h 10 min │    │                                                │
+  a30 c3 a67
+|│         week     ━━━━━●───  65%            │    │                                                │
+  a30 c3 a67
+|│                                            │    │                                                │
+  a100
+|│       ○┃Codex                              ━━━━━┥                                                │
+  a10 c5 a85
+|│        ┃installed, never started           │    │                                                │
+  a100
+|│        ┃                                   │    │                                                │
+  a100
+|│                                            │    │                                                │
+  a100
+|│       ○ Antigravity                        │    │                                                │
+  a10 c11 a79
+|│         not installed                      │    │                                                │
+  a100
+|│                                            │    │                                                │
+  a100
+|│                                            │    │                                                │
+  a100
+|┗━━━──────────────────────────────────────━━━┛    ┗━━━──────────────────────────────────────────━━━┛
+  a100
+|
+  a100
+|
+  a100
+| ┃ enter  start                                           ┃ ,  settings   ┃ ?  all keys   ┃ q  quit
+  a2 c7 a50 c3 a13 c3 a13 c3 a6
