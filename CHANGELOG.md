@@ -55,6 +55,8 @@
 - A request over 64 KB is refused by a room's server under its own id, so the
   agent that sent it is not left waiting. A request that is no object is
   refused too, not passed over.
+- The dashboard says that it still looks for a profile's conversations until
+  they are found, and "No conversations" only where there are none.
 
 ## 0.41.0
 

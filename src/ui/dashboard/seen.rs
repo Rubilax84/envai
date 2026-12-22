@@ -40,7 +40,8 @@ pub struct Seen {
     /// Each Claude profile's five hours and week, from its transcripts.
     pub limits: BTreeMap<PathBuf, Limits>,
     pub usage: BTreeMap<PathBuf, crate::core::usage::Usage>,
-    /// Each Claude profile's newest conversations, running or not.
+    /// Each profile's newest conversations, running or not: none listed where
+    /// it has none, and no list where they are still looked for.
     pub recent: BTreeMap<PathBuf, Vec<Talk>>,
     /// The session this envai was started from, when a Claude started it.
     pub this_session: Option<String>,
@@ -95,12 +96,8 @@ impl Seen {
         };
     }
 
-    /// A profile with no conversations kept has none to list.
     pub fn remember(&mut self, home: PathBuf, talks: Vec<Talk>) {
-        match talks.is_empty() {
-            true => self.recent.remove(&home),
-            false => self.recent.insert(home, talks),
-        };
+        self.recent.insert(home, talks);
     }
 
     /// The installed codeglance and the newer one out, where one is: nothing

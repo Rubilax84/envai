@@ -862,6 +862,37 @@ fn codex_missing_reports_do_not_replace_neighbours() {
 }
 
 #[test]
+fn conversations_still_looked_for_are_not_called_none() {
+    let mut board = board();
+    board.seen.live.clear();
+    board.rows.selected = 2;
+    let page = screen(&board, 130, 40);
+    assert!(
+        page.contains("Looking for its conversations…") && !page.contains("No conversations kept"),
+        "{page}"
+    );
+    board.press(KeyCode::Char('h'));
+    let said = board.message.clone().unwrap().unwrap();
+    assert!(said.contains("Still looking"), "{said}");
+    board.seen.remember(home("codex"), vec![]);
+    let page = screen(&board, 130, 40);
+    assert!(
+        page.contains("No conversations kept") && !page.contains("Looking for"),
+        "{page}"
+    );
+    board.press(KeyCode::Char('h'));
+    let said = board.message.clone().unwrap().unwrap();
+    assert!(said.contains("no conversations"), "{said}");
+    // The last one gone takes the list along.
+    board
+        .seen
+        .remember(home("codex"), vec![talk("a", "First thread", SHOP, 10)]);
+    assert!(screen(&board, 130, 40).contains("First thread"));
+    board.seen.remember(home("codex"), vec![]);
+    assert!(!screen(&board, 130, 40).contains("First thread"));
+}
+
+#[test]
 fn codex_history_matches_by_id_and_blocks_open_or_missing_folders() {
     let mut board = board();
     board.rows.selected = 2;

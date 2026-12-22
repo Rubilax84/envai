@@ -47,6 +47,12 @@ pub(super) fn restarts(seen: &Seen, profile: &Profile) -> Vec<String> {
     said
 }
 
+/// Were its conversations not looked for yet? Never so for an agent whose
+/// conversations envai does not list.
+pub(super) fn are_looked_for(seen: &Seen, profile: &Profile) -> bool {
+    crate::core::talks::has_history(profile.agent) && !seen.recent.contains_key(&profile.home)
+}
+
 /// The running first, each group newest first.
 pub(super) fn of(seen: &Seen, profile: &Profile, home: &Path) -> Vec<SessionRow> {
     let talks = seen

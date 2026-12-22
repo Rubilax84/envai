@@ -114,6 +114,7 @@ fn time_is_told_in_words() {
 fn who_is_at_work_is_on_the_screen() {
     let world = World::new();
     let mut board = board(&world);
+    board.seen.remember(world.home.join("usual"), vec![]);
     let idle = screen(&board, 110, 40);
     assert!(
         idle.contains("No conversations kept") && !idle.contains("● work"),

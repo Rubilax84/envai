@@ -194,12 +194,16 @@ fn name(folder: &Path, home: &Path) -> String {
     }
 }
 
-/// The selected profile's conversations, or word that it had none.
+/// The selected profile's conversations, or word that it had none, or that
+/// they are not found yet: Codex's are looked for beside the screen.
 pub(super) fn looking_back(facts: &Facts, home: &Path) -> Next {
     let talks = if facts.rows.current().is_some_and(|p| p.agent.is_claude()) {
         recent(home, HISTORY)
+    } else if let Some(found) = facts.seen.recent.get(home) {
+        found.clone()
     } else {
-        facts.seen.recent.get(home).cloned().unwrap_or_default()
+        let still = "Still looking for its conversations: press h again in a moment";
+        return Next::default().shown(Ok(still.into()));
     };
     match Talks::of(talks, facts.seen.running(home)) {
         Some(talks) => Next::to(Mode::Talk(talks)),

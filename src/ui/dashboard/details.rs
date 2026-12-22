@@ -25,6 +25,7 @@ const NO_PROFILES: &str = "No profiles yet. Press n to make one.";
 /// Between the parts of the title.
 const GAP: &str = "  ";
 const SESSIONS: &str = "sessions";
+const LOOKING: &str = "Looking for its conversations…";
 const NO_SESSIONS: &str = "No conversations kept for this profile yet";
 /// Lines of the scrolled part kept when the sessions have room to spare.
 const MIN_REST: u16 = 2;
@@ -85,7 +86,13 @@ impl Screen<'_> {
         let shown = (rows.len() as u16).min(spare.max(at_least)).max(1);
         let table = carve(&mut area, shown);
         match rows.is_empty() {
-            true => frame.render_widget(Paragraph::new(NO_SESSIONS).fg(label()), table),
+            true => {
+                let said = match session_rows::are_looked_for(self.seen, profile) {
+                    true => LOOKING,
+                    false => NO_SESSIONS,
+                };
+                frame.render_widget(Paragraph::new(said).fg(label()), table);
+            }
             false => {
                 let shown = &rows[..usize::from(shown).min(rows.len())];
                 sessions_view::draw(frame, table, shown, colour);

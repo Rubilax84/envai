@@ -36,7 +36,8 @@ is unknown. No request goes to Codex for these numbers.
 Press `h` for up to 50 recent conversations and Enter to run `codex resume`
 in the original folder under that profile. Titles come from the profile's
 session index, then the first user message near the start of the rollout,
-then the folder and a short session ID.
+then the folder and a short session ID. Until they are found the dashboard
+says that it still looks for them.
 
 envai starts the Codex you installed, and gives it codeglance (see
 [Commands](commands.md#commands)); no more for now: versions,
