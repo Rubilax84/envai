@@ -59,7 +59,7 @@ d Reset on Reset BOLD
   a100
 |
   a100
-|                                                              n new   t board   , settings   q quit
-  c62 d1 c7 d1 c9 d1 c12 d1 c6
-| also  ! quarantine   L limits   R rooms
-  c7 d1 c14 d1 c10 d1 c66
+|
+  a100
+|                                                                   , settings   ? all keys   q quit
+  c67 d1 c12 d1 c12 d1 c6

@@ -11,58 +11,59 @@ i #453424 on #121517
 j #2C2F32 on #121517
 k #453424 on #121517 BOLD
 l #3B3D3F on #121517
-m #43371F on #101215
-n #43371F on #101215 BOLD
-o #293F34 on #101215
-p #423241 on #101215
-q #F0716B on #1A1D21
-r #F0716B on #1A1D21 BOLD
-s #C5C8CC on #1A1D21
-t #8A9097 on #1A1D21
-u #453424 on #101215
-v #444648 on #101215
-w #2B3D2F on #101215
-x #ECEEF0 on #1A1D21 BOLD
+m #43371F on #121517
+n #43371F on #101215
+o #43371F on #101215 BOLD
+p #293F34 on #101215
+q #423241 on #101215
+r #F0716B on #1A1D21
+s #F0716B on #1A1D21 BOLD
+t #C5C8CC on #1A1D21
+u #8A9097 on #1A1D21
+v #453424 on #101215
+w #444648 on #101215
+x #2B3D2F on #101215
+y #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a14 f7 a3 d4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 g6 a1 h59 a2
-|▌ ○ work                  30%
-  i1 j3 k4 l22 a70
+|▌ ○ work             65% week
+  i1 j3 k4 l13 m8 l1 a70
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 o5 a17 m3 a3 c66 a2
+  l30 a2 c5 a3 n13 h8 a4 o3 a2 c28 a2
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
+  a1 c3 p5 a13 n7 a3 c66 a2
 |    Codex
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 g8 a1 h57 a2
-|  ○ antigravity     ╭ Remove work? ────────────────────────────────────────────╮
-  a1 c3 p11 a5 q1 r14 q45 a20
-|    Antigravity     │ It signs out and goes to the Trash.                      │
-  a4 c11 a5 q1 s58 q1 a20
+|  ○ antigravity      88% week
+  a1 c3 q11 a6 f8 a71
+|    Antigravity     ╭ Remove work? ────────────────────────────────────────────╮
+  a4 c11 a5 r1 s14 r45 a20
+|                    │ It signs out and goes to the Trash.                      │
+  a20 r1 t58 r1 a20
 |                    │                                                          │
-  a20 q1 s58 q1 a20
-|                    │ y remove   any other key cancels                         │
-  a20 q1 s1 t32 s25 q1 a20
-|                    ╰──────────────────────────────────────────────────────────╯──────────────────
-  a20 q60 h18 a2
-|
-  a100
+  a20 r1 t58 r1 a20
+|                    │ y remove   any other key cancels                         │──────────────────
+  a20 r1 t1 u32 t25 r1 h18 a2
+|                    ╰──────────────────────────────────────────────────────────╯
+  a20 r60 a20
 |                                ├ ~/api  by .envrc
-  a32 u2 a5 c11 a50
+  a32 v2 a5 c11 a50
 |                                ╰ ~/shop  (this folder)
-  a32 u2 a6 v15 a45
+  a32 v2 a6 w15 a45
 |
   a100
 |                                CODEGLANCE ───────────────────────────────────────────────────────
@@ -70,16 +71,16 @@ x #ECEEF0 on #1A1D21 BOLD
 |
   a100
 |                                on
-  a32 w2 a66
+  a32 x2 a66
 |                                This week: 412 lookups, 9 files read whole
   a32 c42 a26
-|                                                                               pgdn 16 more lines
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 g5 a1 h60 a2
+|                                                                               pgdn 14 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename
-  s1 x5 t5 s3 x1 t16 s3 x1 t10 s3 x1 t8 s3 x1 t7 s32
-|                                                              n new   t board   , settings   q quit
-  s62 x1 t4 s3 x1 t6 s3 x1 t9 s3 x1 t5 s1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  s1 t4 s2 x1 t9 s3 x1 t7 s3 x1 t7 s3 x1 t7 s3 x1 t11 s3 x1 t7 s3 x1 t6 s14
+| enter open   u stop using here   h history                        , settings   ? all keys   q quit
+  t1 y5 u5 t3 y1 u16 t3 y1 u8 t24 y1 u9 t3 y1 u9 t3 y1 u5 t1

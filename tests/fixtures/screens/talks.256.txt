@@ -19,20 +19,20 @@ n 255 on 234 BOLD
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   codex  Codex  codex@example.com
-  a1 c3 a22 c3 a3 d5 a2 c5 a2 c17 a37
+|  ○ main              92% 5 h   codex  Codex  codex@example.com
+  a1 c3 a18 c7 a3 d5 a2 c5 a2 c17 a37
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 d6 a1 e59 a2
-|  ● work                 100%
-  a25 c4 a71
+|  ● work             100% 5 h
+  a21 c8 a71
 |    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
   a4 c11 a17 c5 a3 c14 e7 a4 f3 a2 c28 a2
 |                                week    ━━───────────────────    12%  resets in 3 d
   a32 c5 a5 e19 a4 d3 a2 c28 a2
-|▌ ● codex                 71%   Codex's own report · 3 min ago
-  a4 d5 a17 c3 a3 c66 a2
+|▌ ● codex             71% 5 h   Codex's own report · 3 min ago
+  a4 d5 a13 c7 a3 c66 a2
 |▌   Codex
   a4 c5 a91
 | ╭ Conversations of codex ────────────────────────────────────────────────────────────────────────╮

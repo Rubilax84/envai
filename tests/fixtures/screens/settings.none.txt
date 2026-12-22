@@ -156,13 +156,13 @@ d Reset on Reset BOLD
   a1 b5 a117 b4 a1
 |
   a128
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
   a32 b4 a92
 |    Claude Max 5x
   a128
 |                                LIMITS ───────────────────────────────────────────────────────────────────────────────────────
   a32 b6 a90
-|▌ ○ work                  30%
+|▌ ○ work             65% week
   a4 b4 a120
 |▌╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d10 c115 a1

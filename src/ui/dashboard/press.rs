@@ -1,5 +1,5 @@
 //! What a key does, in each mode, and what the answer to an action leaves
-//! on the screen. The keys along the bottom say the same in `keys`.
+//! on the screen. `key_table` says the same in words.
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
@@ -9,8 +9,8 @@ use super::offer::Offer;
 use super::picker::{Picked, Picker};
 use super::settings::{self, Settings};
 use super::{
-    Action, Dashboard, Field, Mode, Quarantine, Question, absent, groups, options, profile_keys,
-    quarantine, talks,
+    Action, AllKeys, Dashboard, Field, Mode, Quarantine, Question, absent, all_keys, groups,
+    options, profile_keys, quarantine, talks,
 };
 
 /// Lines a page key moves the details by.
@@ -87,6 +87,7 @@ impl Dashboard {
             KeyCode::Char('L') => self.mode = Mode::Usage(0),
             KeyCode::Char(quarantine::KEY) => self.mode = Mode::Quarantine(Quarantine::default()),
             KeyCode::Char(settings::KEY) => self.mode = Mode::Settings(Settings::default()),
+            KeyCode::Char(all_keys::KEY) => self.mode = Mode::Keys(AllKeys::default()),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
             KeyCode::Char('e') if self.seen.installed.is_some() => return Some(Action::Restart),
@@ -140,6 +141,7 @@ pub(super) fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
             )),
             _ => Next::to(Mode::Usage(first)),
         },
+        Mode::Keys(open) => open.press(key),
         Mode::Offer(offer) => offer.press(key),
         Mode::Rooms(view) => view.press(facts.seen, key),
         Mode::Quarantine(open) => open.press(facts, key),

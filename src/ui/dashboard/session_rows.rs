@@ -6,15 +6,16 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use super::Seen;
+use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
 use crate::core::profile::Profile;
 use crate::core::sessions::Session;
-use crate::core::talks::Talk;
+use crate::core::talks::{Talk, has_history, label};
 use crate::ui::ago;
 use crate::ui::listing;
 
-/// A session that started before its conversation was written down, or one
-/// of an agent that keeps no titles.
+/// A session with no message in it yet, or one whose conversation is not
+/// found.
 pub(super) const UNTITLED: &str = "untitled";
 /// Sessions of a terminal; the others say which app they run in.
 const TERMINAL: &str = "terminal";
@@ -50,7 +51,7 @@ pub(super) fn restarts(seen: &Seen, profile: &Profile) -> Vec<String> {
 /// Were its conversations not looked for yet? Never so for an agent whose
 /// conversations envai does not list.
 pub(super) fn are_looked_for(seen: &Seen, profile: &Profile) -> bool {
-    crate::core::talks::has_history(profile.agent) && !seen.recent.contains_key(&profile.home)
+    has_history(profile.agent) && !seen.recent.contains_key(&profile.home)
 }
 
 /// The running first, each group newest first.
@@ -59,20 +60,25 @@ pub(super) fn of(seen: &Seen, profile: &Profile, home: &Path) -> Vec<SessionRow>
         .recent
         .get(&profile.home)
         .map_or(&[][..], Vec::as_slice);
+    let at_work = seen.running(&profile.home);
+    // The others list no history either: what is found of them is what runs.
+    let told_by_id = has_history(profile.agent);
     let is_current = |id: &str| !id.is_empty() && seen.this_session.as_deref() == Some(id);
-    let mut running: Vec<(SystemTime, SessionRow)> = seen
-        .running(&profile.home)
+    let mut running: Vec<(SystemTime, SessionRow)> = at_work
         .iter()
         .map(|session| {
-            let talk = talk_of(session, talks);
+            let talk = match told_by_id {
+                true => talk_of(session, talks),
+                false => talk_in_its_folder(session, at_work, talks),
+            };
             let at = talk.map_or_else(|| started(session), |talk| talk.when);
             let row = SessionRow {
                 running: true,
                 age: ago::short(at, seen.now),
                 title: match talk {
                     Some(talk) => talk.title.clone(),
-                    None if profile.agent == crate::core::agent::AgentKind::Codex => {
-                        crate::core::talks::label(&session.folder, &session.id)
+                    None if profile.agent == AgentKind::Codex => {
+                        label(&session.folder, &session.id)
                     }
                     None => UNTITLED.into(),
                 },
@@ -84,8 +90,8 @@ pub(super) fn of(seen: &Seen, profile: &Profile, home: &Path) -> Vec<SessionRow>
         })
         .collect();
     running.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
-    let at_work = |talk: &&Talk| !seen.running(&profile.home).iter().any(|s| talk_is(s, talk));
-    let stopped = talks.iter().filter(at_work).map(|talk| SessionRow {
+    let is_stopped = |talk: &&Talk| told_by_id && !at_work.iter().any(|s| talk_is(s, talk));
+    let stopped = talks.iter().filter(is_stopped).map(|talk| SessionRow {
         running: false,
         age: ago::short(talk.when, seen.now),
         title: talk.title.clone(),
@@ -105,6 +111,22 @@ fn talk_of<'a>(session: &Session, talks: &'a [Talk]) -> Option<&'a Talk> {
     talks.iter().find(|talk| talk_is(session, talk))
 }
 
+/// The conversation last written to in the folder of a session that tells no
+/// id, since it began. Of two sessions in one folder nothing says which is
+/// whose, so neither is named.
+fn talk_in_its_folder<'a>(
+    session: &Session,
+    at_work: &[Session],
+    talks: &'a [Talk],
+) -> Option<&'a Talk> {
+    let in_it = at_work.iter().filter(|s| s.folder == session.folder);
+    let is_alone = in_it.count() == 1;
+    let since = started(session);
+    let own = |talk: &&Talk| talk.folder == session.folder && talk.when >= since;
+    let talks = talks.iter().filter(own);
+    talks.max_by_key(|talk| talk.when).filter(|_| is_alone)
+}
+
 fn started(session: &Session) -> SystemTime {
     SystemTime::UNIX_EPOCH + Duration::from_millis(session.since)
 }
@@ -114,7 +136,6 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
-    use crate::core::agent::AgentKind;
     use crate::core::identity::Identity;
     use crate::core::profile::Kind;
 
@@ -247,6 +268,53 @@ mod tests {
         assert_eq!((rows[0].title.as_str(), rows[0].app), (UNTITLED, "VS Code"));
         assert!(!rows[0].current, "an empty id is no session");
         assert_eq!(rows[0].age, "1\u{a0}min");
+    }
+
+    fn of_antigravity(live: Vec<Session>, recent: Vec<Talk>) -> Vec<(String, bool)> {
+        let agent = AgentKind::Antigravity;
+        let profile = Profile { agent, ..profile() };
+        let rows = of(&seen(live, recent), &profile, Path::new(HOME));
+        let told = |row: SessionRow| (row.title, row.running);
+        rows.into_iter().map(told).collect()
+    }
+
+    #[test]
+    fn a_session_without_an_id_is_named_by_the_newest_talk_of_its_folder() {
+        let (a, b) = ("/Users/x/a", "/Users/x/b");
+        let at_work = |folder, secs| session("", folder, secs, None);
+        let talks = || {
+            vec![
+                talk("1", "The older", a, 50),
+                talk("2", "The newest", a, 40),
+                talk("3", "Of another folder", b, 10),
+            ]
+        };
+        let named = |title: &str| (title.to_owned(), true);
+        assert_eq!(
+            of_antigravity(vec![at_work(a, 100)], talks()),
+            [named("The newest")],
+            "and the closed ones are not listed"
+        );
+        assert_eq!(
+            of_antigravity(vec![at_work(a, 40)], talks()),
+            [named("The newest")],
+            "written to as it began"
+        );
+        assert_eq!(
+            of_antigravity(vec![at_work(a, 30)], talks()),
+            [named(UNTITLED)],
+            "all of before it began"
+        );
+        assert_eq!(
+            of_antigravity(vec![at_work(a, 100), at_work(a, 90)], talks()),
+            [named(UNTITLED), named(UNTITLED)],
+            "nothing says which is whose"
+        );
+        assert_eq!(
+            of_antigravity(vec![at_work(a, 100), at_work(b, 90)], talks()),
+            [named("Of another folder"), named("The newest")]
+        );
+        assert_eq!(of_antigravity(Vec::new(), talks()), []);
     }
 
     #[test]

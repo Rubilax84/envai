@@ -1,5 +1,5 @@
-//! The list on the left: a profile takes two lines, its name with its 5 h
-//! limit, and its plan under it. The selected one has a lighter ground and
+//! The list on the left: a profile takes two lines, its name with its
+//! tightest limit, and its plan under it. The selected one has a lighter ground and
 //! a bar in its own colour.
 
 use ratatui::Frame;
@@ -89,10 +89,16 @@ impl Screen<'_> {
             true => " ● ".fg(colour),
             false => " ○ ".fg(self.look.paint.role(Role::Label)),
         };
-        let headline = display(self.seen, profile).headline();
-        let level = Level::of(headline.percent());
-        let share = headline.said();
-        let room = width.saturating_sub(bar.width() + dot.width() + share.len() + 2);
+        let headline = display(self.seen, profile).headline(self.seen.now);
+        let level = Level::of(headline.percent);
+        let room_beside = |share: &str| {
+            let taken = bar.width() + dot.width() + share.chars().count() + 2;
+            width.saturating_sub(taken)
+        };
+        // The name tells the profiles apart, so the window gives way to it.
+        let named = profile.name.chars().count() <= room_beside(&headline.said(true));
+        let share = headline.said(named);
+        let room = room_beside(&share);
         let name = super::talks::head(&profile.name, room);
         let name = match selected {
             true => name.fg(colour).bold(),

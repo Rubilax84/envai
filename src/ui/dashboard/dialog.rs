@@ -12,8 +12,8 @@ use super::panel::centred;
 use super::screen::Screen;
 use super::view::tail;
 use super::{
-    Field, Mode, Question, groups, offer, options, picker_view, quarantine_view, settings_view,
-    talks,
+    Field, Mode, Question, all_keys, groups, offer, options, picker_view, quarantine_view,
+    settings_view, talks,
 };
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
@@ -48,6 +48,7 @@ impl Screen<'_> {
             }
             Mode::Rooms(view) => return view.draw(self.seen, &self.look.paint, frame, body),
             Mode::Usage(first) => return self.draw_usage(*first, frame, body),
+            Mode::Keys(open) => return all_keys::draw(open, self, frame, body),
             Mode::Board(board) => return self.draw_board(board, frame, body),
             Mode::Quarantine(open) => return self.around_quarantine().draw(open, frame, body),
             Mode::Watch(open) => return self.around_quarantine().draw_alone(open, frame, body),

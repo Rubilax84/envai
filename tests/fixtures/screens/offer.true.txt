@@ -33,34 +33,34 @@ t #ECEEF0 on #1A1D21 BOLD
   a32 g6 a1 h59 a2
 |▌ ○ work                    —
   i1 j3 k4 l20 j1 l1 a70
-|▌   not signed in               no limit data for this agent
+|▌   not signed in               reading Claude usage…
   i1 l3 m13 l13 a2 c66 a2
 |
   l30 a70
-|  ○ codex           ╭ Install codeglance? ─────────────────────────────────────╮──────────────────
-  a1 c3 n5 a11 o1 p21 o38 h18 a2
-|    login not seen  │ codeglance gives your agents a map of the code, so they  │
-  a4 c14 a2 o1 q58 o1 a20
-|                    │ read the lines they need instead of whole files, and a   │
+|  ○ codex                   —   SESSIONS ─────────────────────────────────────────────────────────
+  a1 c3 n5 a19 c1 a3 g8 a1 h57 a2
+|    login not seen  ╭ Install codeglance? ─────────────────────────────────────╮
+  a4 c14 a2 o1 p21 o38 a20
+|                    │ codeglance gives your agents a map of the code, so they  │
   a20 o1 q58 o1 a20
-|  ○ antigravity     │ board the agents working in one folder share: who is     │
+|  ○ antigravity     │ read the lines they need instead of whole files, and a   │
   a1 c3 r11 a5 o1 q58 o1 a20
-|    Antigravity     │ there, which files each is changing, and notes for each  │
+|    Antigravity     │ board the agents working in one folder share: who is     │
   a4 c11 a5 o1 q58 o1 a20
-|                    │ other.                                                   │──────────────────
+|                    │ there, which files each is changing, and notes for each  │──────────────────
   a20 o1 q58 o1 h18 a2
+|                    │ other.                                                   │
+  a20 o1 q58 o1 a20
 |                    │                                                          │
   a20 o1 q58 o1 a20
 |                    │ It runs: cargo install --locked codeglance               │
   a20 o1 q1 s42 q15 o1 a20
 |                    │                                                          │
   a20 o1 q58 o1 a20
-|                    │ y install   any other key cancels                        │
-  a20 o1 q1 s33 q24 o1 a20
-|                    ╰──────────────────────────────────────────────────────────╯──────────────────
-  a20 o60 h18 a2
-|
-  a100
+|                    │ y install   any other key cancels                        │──────────────────
+  a20 o1 q1 s33 q24 o1 h18 a2
+|                    ╰──────────────────────────────────────────────────────────╯
+  a20 o60 a20
 |                                not installed
   a32 c13 a55
 |
@@ -69,13 +69,13 @@ t #ECEEF0 on #1A1D21 BOLD
   a32 g5 a1 h60 a2
 |
   a100
-|                                                                               pgdn 12 more lines
+|                                Home      ~/.work
+  a32 c10 a58
+|                                Claude    installed on the first start (usual)
+  a32 c10 a58
+|                                                                               pgdn 10 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename
-  q1 t5 s5 q3 t1 s16 q3 t1 s10 q3 t1 s8 q3 t1 s7 q32
-|                                                              n new   t board   , settings   q quit
-  q62 t1 s4 q3 t1 s6 q3 t1 s9 q3 t1 s5 q1
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  q1 s4 q2 t1 s8 q3 t1 s7 q3 t1 s7 q3 t1 s7 q3 t1 s11 q3 t1 s7 q3 t1 s6 q15
+| enter open   u stop using here   h history                        , settings   ? all keys   q quit
+  q1 t5 s5 q3 t1 s16 q3 t1 s8 q24 t1 s9 q3 t1 s9 q3 t1 s5 q1

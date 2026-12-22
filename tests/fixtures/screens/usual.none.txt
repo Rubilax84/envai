@@ -21,10 +21,10 @@ b Reset on Reset BOLD
   a40
 |
   a40
-| enter open   u use here   o own login
+| enter open   u use here   h history
   a1 b5 a8 b1 a12 b1 a12
-| h history   r rename
-  a1 b1 a11 b1 a26
+|       , settings   ? all keys   q quit
+  a7 b1 a12 b1 a12 b1 a6
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
@@ -34,13 +34,13 @@ b Reset on Reset BOLD
   a1 b5 a69 b4 a1
 |
   a80
-|▌ ○ main  Claude Max 5x                                                     92%
+|▌ ○ main  Claude Max 5x                                                 92% 5 h
   a4 b4 a72
-|  ○ work  Claude Team                                                       30%
+|  ○ work  Claude Team                                                  65% week
   a80
-|  ○ codex  Codex                                                            71%
+|  ○ codex  Codex                                                        71% 5 h
   a80
-|  ○ antigravity  Antigravity                                                34%
+|  ○ antigravity  Antigravity                                           88% week
   a80
 |
   a80
@@ -68,14 +68,14 @@ b Reset on Reset BOLD
   a80
 |
   a80
+|  WHERE IT APPLIES ───────────────────────────────────────────────────────────
+  a2 b16 a62
+|                                                           pgdn 11 more lines
+  a80
 |
   a80
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a26
-|                                          n new   t board   , settings   q quit
-  a42 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a46
+| enter open   u use here   h history           , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a19 b1 a12 b1 a12 b1 a6
 == 99x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -85,13 +85,21 @@ b Reset on Reset BOLD
   a1 b5 a88 b4 a1
 |
   a99
-|▌ ○ main  Claude Max 5x                                                                        92%
+|▌ ○ main                                                                                   92% 5 h
   a4 b4 a91
-|  ○ work  Claude Team                                                                          30%
+|▌   Claude Max 5x  login ends
   a99
-|  ○ codex  Codex                                                                               71%
+|  ○ work                                                                                  65% week
   a99
-|  ○ antigravity  Antigravity                                                                   34%
+|    Claude Team  login ended
+  a99
+|  ○ codex                                                                                  71% 5 h
+  a99
+|    Codex
+  a99
+|  ○ antigravity                                                                           88% week
+  a99
+|    Antigravity
   a99
 |
   a99
@@ -125,20 +133,12 @@ b Reset on Reset BOLD
   a2 b16 a81
 |
   a99
-|  ╰ everywhere else
+|                                                                              pgdn 10 more lines
   a99
 |
   a99
-|                                                                               pgdn 8 more lines
-  a99
-|
-  a99
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a45
-|                                                             n new   t board   , settings   q quit
-  a61 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a65
+| enter open   u use here   h history                              , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a38 b1 a12 b1 a12 b1 a6
 == 100x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -148,25 +148,25 @@ b Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
+|▌ ○ main              92% 5 h   main  Claude Max 5x  main@example.com  login ends in 2 d
   a4 b4 a24 b4 a64
 |▌   Claude Max 5x  login ends   /login in Claude renews it
   a100
 |
   a100
-|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────
+|  ○ work             65% week   LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
 |    Claude Team  login ended
   a100
 |                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k · 2 h 10 min
   a65 b3 a32
-|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+|  ○ codex             71% 5 h   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
   a65 b3 a32
 |    Codex                       an estimate from the last time the account was refused
   a100
 |
   a100
-|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────
+|  ○ antigravity      88% week   SESSIONS ─────────────────────────────────────────────────────────
   a32 b8 a60
 |    Antigravity
   a100
@@ -192,16 +192,16 @@ b Reset on Reset BOLD
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 b5 a63
-|                                                                                pgdn 3 more lines
+|
+  a100
+|                                Home      ~/.main
+  a100
+|                                          Your usual Claude. envai leaves it as it is.
   a100
 |
   a100
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a46
-|                                                              n new   t board   , settings   q quit
-  a62 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a66
+| enter open   u use here   h history                               , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a39 b1 a12 b1 a12 b1 a6
 == 128x40
 a Reset on Reset
 b Reset on Reset BOLD
@@ -211,25 +211,25 @@ b Reset on Reset BOLD
   a1 b5 a117 b4 a1
 |
   a128
-|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
+|▌ ○ main              92% 5 h   main  Claude Max 5x  main@example.com  login ends in 2 d
   a4 b4 a24 b4 a92
 |▌   Claude Max 5x  login ends   /login in Claude renews it
   a128
 |
   a128
-|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
+|  ○ work             65% week   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
   a32 b6 a90
 |    Claude Team  login ended
   a128
 |                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
   a65 b3 a60
-|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+|  ○ codex             71% 5 h   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
   a65 b3 a60
 |    Codex                       an estimate from the last time the account was refused
   a128
 |
   a128
-|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
+|  ○ antigravity      88% week   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
   a32 b8 a88
 |    Antigravity
   a128
@@ -281,10 +281,10 @@ b Reset on Reset BOLD
   a128
 |
   a128
-| enter open   u use here   o own login   h history   r rename                             n new   t board   , settings   q quit
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a36 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a94
+|
+  a128
+| enter open   u use here   h history                                                           , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a67 b1 a12 b1 a12 b1 a6
 == 200x60
 a Reset on Reset
 b Reset on Reset BOLD
@@ -294,25 +294,25 @@ b Reset on Reset BOLD
   a1 b5 a189 b4 a1
 |
   a200
-|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
+|▌ ○ main              92% 5 h   main  Claude Max 5x  main@example.com  login ends in 2 d
   a4 b4 a24 b4 a164
 |▌   Claude Max 5x  login ends   /login in Claude renews it
   a200
 |
   a200
-|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+|  ○ work             65% week   LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   a32 b6 a162
 |    Claude Team  login ended
   a200
 |                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
   a65 b3 a132
-|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+|  ○ codex             71% 5 h   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
   a65 b3 a132
 |    Codex                       an estimate from the last time the account was refused
   a200
 |
   a200
-|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+|  ○ antigravity      88% week   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   a32 b8 a160
 |    Antigravity
   a200
@@ -404,7 +404,7 @@ b Reset on Reset BOLD
   a200
 |
   a200
-| enter open   u use here   o own login   h history   r rename                                                                                                     n new   t board   , settings   q quit
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a108 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a166
+|
+  a200
+| enter open   u use here   h history                                                                                                                                   , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a139 b1 a12 b1 a12 b1 a6

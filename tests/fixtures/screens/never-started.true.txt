@@ -6,34 +6,35 @@ d #F0A35E on #1A1D21 BOLD
 e #6CB6FF on #1A1D21
 f #F0716B on #1A1D21
 g #F0A35E on #1A1D21
-h #ECEEF0 on #23272C
-i #8A9097 on #23272C
-j #ECEEF0 on #23272C BOLD
-k #C5C8CC on #23272C
+h #E5B04A on #1A1D21
+i #ECEEF0 on #23272C
+j #8A9097 on #23272C
+k #ECEEF0 on #23272C BOLD
+l #C5C8CC on #23272C
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%
-  a1 c3 e4 a18 f3 a71
+|  ○ main              92% 5 h
+  a1 c3 e4 a14 f7 a71
 |    Claude Max 5x               Codex  installed, never started
   a4 c13 a15 b5 a2 c24 a37
 |
   a100
-|  ○ work                  30%   Codex is installed but was never started, so it has no profile
-  a1 c3 g4 a92
+|  ○ work             65% week   Codex is installed but was never started, so it has no profile
+  a1 c3 g4 a13 h8 a71
 |    Claude Team                 yet.
   a4 c11 a85
 |                                Enter starts codex in ~/shop; its profile is listed once it has
   a100
 |▌ ○ Codex                       run.
-  h1 i3 j5 k21 a70
+  i1 j3 k5 l21 a70
 |▌   installed, never started
-  h1 k3 i24 k2 a70
+  i1 l3 j24 l2 a70
 |
-  k30 a70
+  l30 a70
 |  ○ Antigravity
   a1 c14 a85
 |    not installed
@@ -66,7 +67,7 @@ k #C5C8CC on #23272C
   a100
 |
   a100
-| enter start                                                  n new   t board   , settings   q quit
-  a1 b5 c6 a50 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a60
+|
+  a100
+| enter start                                                       , settings   ? all keys   q quit
+  a1 b5 c6 a55 b1 c9 a3 b1 c9 a3 b1 c5 a1

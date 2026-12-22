@@ -9,13 +9,13 @@ d Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ main                  92%   codex  Codex  codex@example.com
+|  ○ main              92% 5 h   codex  Codex  codex@example.com
   a32 b5 a63
 |    Claude Max 5x
   a100
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
-|  ● work                 100%
+|  ● work             100% 5 h
   a100
 |    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
   a65 b3 a32

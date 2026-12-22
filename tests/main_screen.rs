@@ -261,7 +261,9 @@ fn a_profile_takes_two_lines_its_name_with_its_limit_and_its_plan() {
     let at = |name: &str| lines.iter().skip(2).position(|l| l.contains(name)).unwrap() + 2;
     assert!(lines[at("main")].contains("65%"), "{shown}");
     assert!(lines[at("main") + 1].contains("Claude Max 5x"), "{shown}");
-    assert!(lines[at("work")].contains("30%") && lines[at("work") + 1].contains("Claude Team"));
+    assert!(
+        lines[at("work")].contains("90% week") && lines[at("work") + 1].contains("Claude Team")
+    );
     assert!(
         lines[at("codex")].trim_end().ends_with('—') && lines[at("codex") + 1].contains("Codex")
     );
@@ -362,7 +364,8 @@ fn a_known_limit_without_a_share_says_why_and_a_refused_one_is_full() {
 #[test]
 fn the_details_have_the_gauges_with_their_tokens_and_resets() {
     let shown = screen(&board(), 120, 40);
-    let line = |part: &str| shown.lines().find(|l| l.contains(part)).unwrap().to_owned();
+    let gauge = |part: &str| shown.lines().find(|l| l.contains(part) && l.contains('━'));
+    let line = |part: &str| gauge(part).unwrap().to_owned();
     let five = line("5 h ");
     assert!(
         five.contains("━")
@@ -477,29 +480,18 @@ fn an_agent_without_titles_still_lists_what_runs() {
 fn the_footer_has_the_profiles_keys_at_the_left_and_the_global_ones_at_the_right() {
     let shown = screen(&board(), 140, 40);
     let line = shown.lines().find(|l| l.contains("enter open")).unwrap();
-    for key in [
-        "enter open",
-        "u stop using here",
-        "o own login",
-        "h history",
-        "r rename",
-    ] {
+    for key in ["enter open", "u stop using here", "h history"] {
         assert!(line.contains(key), "{key}: {line}");
     }
-    let (left, right) = line.split_at(line.find("n new").unwrap());
+    let (left, right) = line.split_at(line.find(", settings").unwrap());
     assert!(
-        right.contains("n new")
-            && right.contains("t board")
-            && right.contains(", settings")
-            && right.trim_end().ends_with("q quit"),
+        right.contains("? all keys") && right.trim_end().ends_with("q quit"),
         "{line}"
     );
-    assert!(!left.contains("q quit"));
-    let also = shown.lines().find(|l| l.contains("also")).unwrap();
-    assert!(
-        also.contains("l sign out") && also.contains("x remove") && !also.contains("b base"),
-        "{also}"
-    );
+    assert!(!left.contains("q quit") && left.ends_with("    "));
+    for lesser in ["r rename", "n new", "t board", "x remove", "R rooms"] {
+        assert!(!shown.contains(lesser), "{lesser} is on the page of keys");
+    }
 }
 
 #[test]
@@ -511,7 +503,7 @@ fn a_narrow_footer_puts_the_global_keys_under_the_profiles() {
     assert!(
         lines[at + 1..]
             .iter()
-            .any(|l| l.contains("n new") && l.trim_end().ends_with("q quit")),
+            .any(|l| l.contains(", settings") && l.trim_end().ends_with("q quit")),
         "{shown}"
     );
 }
@@ -599,7 +591,8 @@ fn what_does_not_fit_stays_a_page_key_away() {
 
 /// What a gauge row draws between its name and its share, as the screen has it.
 fn gauge_of(shown: &str, name: &str) -> (usize, usize) {
-    let line = shown.lines().find(|l| l.contains(name)).unwrap();
+    let gauge = |l: &&str| l.contains(name) && l.contains('━');
+    let line = shown.lines().find(gauge).unwrap();
     (line.matches('━').count(), line.matches('─').count())
 }
 
@@ -655,7 +648,8 @@ fn at_60_columns_no_phrase_is_cut_and_the_login_stays_whole() {
             assert!(!line.contains(cut), "{line}");
         }
     }
-    let five = shown.lines().find(|l| l.contains("5 h ")).unwrap();
+    let gauge = |l: &&str| l.contains("5 h ") && l.contains('━');
+    let five = shown.lines().find(gauge).unwrap();
     assert!(
         !five.contains("resets in") || five.contains("min") || five.contains(" h"),
         "{five}"
@@ -668,22 +662,80 @@ fn at_60_columns_no_phrase_is_cut_and_the_login_stays_whole() {
 fn usage_panel_scrolls_profiles_and_closes_without_changing_selection() {
     let mut dashboard = board();
     let selected = dashboard.rows.selected;
-    let home = dashboard.rows.profiles[0].home.clone();
-    dashboard.seen.usage.insert(
-        home,
-        envai::core::usage::Usage::Activity { recent_files: 37 },
-    );
+    let (main, antigravity) = ("main   Claude", "antigravity   Antigravity");
     press(&mut dashboard, KeyCode::Char('L'));
     let shown = screen(&dashboard, 120, 38);
     assert!(
-        shown.contains("Usage and limits") && shown.contains("37 session files"),
+        shown.contains("Usage and limits") && shown.contains(main),
         "{shown}"
     );
     press(&mut dashboard, KeyCode::Down);
-    assert!(!screen(&dashboard, 120, 38).contains("37 session files"));
+    assert!(!screen(&dashboard, 120, 38).contains(main));
+    for _ in 0..9 {
+        press(&mut dashboard, KeyCode::Down);
+    }
+    let last = screen(&dashboard, 120, 38);
+    assert!(last.contains(antigravity), "it stops at the last\n{last}");
+    press(&mut dashboard, KeyCode::Up);
+    assert!(screen(&dashboard, 120, 38).contains("codex   Codex"));
     press(&mut dashboard, KeyCode::Esc);
     assert!(!screen(&dashboard, 120, 38).contains("Usage and limits"));
     assert_eq!(dashboard.rows.selected, selected);
+}
+
+/// One gauge for every agent: no stamp of UTC, and the age of what was told.
+#[test]
+fn the_usage_page_draws_every_agent_the_same_way() {
+    use envai::core::{
+        usage::{Reported, Usage},
+        utc,
+    };
+    let mut board = board();
+    let told = |group: Option<&str>| Usage::Reported {
+        observed: utc::written(now() - Duration::from_secs(120)),
+        windows: vec![Reported {
+            group: group.map(str::to_owned),
+            name: "primary".into(),
+            minutes: Some(300),
+            percent: 47.0,
+            resets: Some(NOW + 2 * HOUR + 600),
+        }],
+    };
+    board.seen.usage.insert(home("codex"), told(None));
+    let antigravity = told(Some("Gemini"));
+    board.seen.usage.insert(home("antigravity"), antigravity);
+    press(&mut board, KeyCode::Char('L'));
+    for down in 0..4 {
+        let page = screen(&board, 120, 60);
+        for word in ["UTC", "observed", "2027-"] {
+            assert!(!page.contains(word), "{word}\n{page}");
+        }
+        let under = |name: &str| -> Vec<String> {
+            let lines = page.lines().skip_while(|l| !l.contains(name));
+            lines.take(5).map(str::to_owned).collect()
+        };
+        for (n, title, source) in [
+            (2, "codex   Codex", "Codex's own report · 2 min ago"),
+            (
+                3,
+                "antigravity   Antigravity",
+                "Antigravity's own report · 2 min ago",
+            ),
+        ] {
+            if n < down {
+                continue;
+            }
+            let block = under(title).join("\n").replace('\u{a0}', " ");
+            assert!(
+                block.contains('━')
+                    && block.contains("47%")
+                    && block.contains("resets in 2 h 10 min")
+                    && block.contains(source),
+                "{down} {title}\n{page}"
+            );
+        }
+        press(&mut board, KeyCode::Down);
+    }
 }
 
 #[test]
@@ -733,6 +785,18 @@ fn codex_windows_follow_duration_and_expire_separately() {
         narrow.contains("42%") && narrow.matches("78%").count() == 2,
         "{narrow}"
     );
+    let of_the_long = |page: &str| -> String {
+        let rows = list_of(page);
+        let row = rows.iter().find(|l| l.contains("codex-extra"));
+        row.unwrap().trim_end().to_owned()
+    };
+    let page = screen(&board, 130, 40);
+    let row = of_the_long(&page);
+    assert!(
+        row.ends_with("codex-extra-long-pro… 78%"),
+        "the window's name gives way to the profile's: {row}"
+    );
+    board.rows.profiles[2].name = "codex".into();
     board.seen.now += Duration::from_secs(60);
     let page = screen(&board, 130, 40);
     assert!(!page.contains("78%") && page.contains("42%"), "{page}");
@@ -744,7 +808,7 @@ fn codex_windows_follow_duration_and_expire_separately() {
     assert!(
         list_of(&page)
             .iter()
-            .any(|l| l.contains("codex") && l.trim_end().ends_with("week 42%"))
+            .any(|l| l.contains("codex") && l.trim_end().ends_with("42% week"))
             && page.matches("42%").count() == 2,
         "the week stands in the list, and is said to be it: {page}"
     );
@@ -765,7 +829,7 @@ fn codex_windows_follow_duration_and_expire_separately() {
     );
     let page = screen(&board, 130, 40);
     assert!(
-        page.contains("unknown") && page.contains("81 min") && page.matches("42%").count() == 2,
+        page.contains("unknown") && page.contains("42% 81 min") && page.matches("42%").count() == 3,
         "{page}"
     );
     board.seen.now += Duration::from_secs(7 * 86400);
@@ -804,7 +868,7 @@ fn antigravitys_groups_of_models_have_their_own_windows() {
     let other = window("Claude and GPT", Some(300), 34.0, None);
     let unused = window("Claude and GPT", Some(10080), 0.0, None);
     let (page, row) = told(vec![five, week.clone(), other, unused.clone()]);
-    assert!(row.ends_with(" 34%"), "the fullest five hours: {row}");
+    assert!(row.ends_with(" 99% week"), "the fullest of all: {row}");
     let line = |name: &str| {
         let found = page.lines().find(|l| l.contains(name));
         found.unwrap_or_else(|| panic!("{name}\n{page}")).to_owned()
@@ -821,10 +885,10 @@ fn antigravitys_groups_of_models_have_their_own_windows() {
     assert_eq!(gauge("Gemini 5 h"), gauge("Claude and GPT week"), "{page}");
 
     let (_, row) = told(vec![unused, week]);
-    assert!(row.ends_with("week 99%"), "the fullest week: {row}");
+    assert!(row.ends_with("99% week"), "the fullest week: {row}");
     let (page, row) = told(vec![window("Gemini", None, 50.0, None)]);
     assert!(
-        page.contains("Gemini named") && row.ends_with('—'),
+        page.contains("Gemini named") && row.ends_with("50% named"),
         "{page}"
     );
 }

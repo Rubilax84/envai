@@ -11,58 +11,59 @@ i #453424 on #121517
 j #2C2F32 on #121517
 k #453424 on #121517 BOLD
 l #3B3D3F on #121517
-m #43371F on #101215
-n #43371F on #101215 BOLD
-o #293F34 on #101215
-p #423241 on #101215
-q #E5B04A on #1A1D21
-r #E5B04A on #1A1D21 BOLD
-s #C5C8CC on #1A1D21
-t #8A9097 on #1A1D21
-u #453424 on #101215
-v #444648 on #101215
-w #2B3D2F on #101215
-x #ECEEF0 on #1A1D21 BOLD
+m #43371F on #121517
+n #43371F on #101215
+o #43371F on #101215 BOLD
+p #293F34 on #101215
+q #423241 on #101215
+r #E5B04A on #1A1D21
+s #E5B04A on #1A1D21 BOLD
+t #C5C8CC on #1A1D21
+u #8A9097 on #1A1D21
+v #453424 on #101215
+w #444648 on #101215
+x #2B3D2F on #101215
+y #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a14 f7 a3 d4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 g6 a1 h59 a2
-|▌ ○ work                  30%
-  i1 j3 k4 l22 a70
+|▌ ○ work             65% week
+  i1 j3 k4 l13 m8 l1 a70
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 o5 a17 m3 a3 c66 a2
+  l30 a2 c5 a3 n13 h8 a4 o3 a2 c28 a2
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
+  a1 c3 p5 a13 n7 a3 c66 a2
 |    Codex
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 g8 a1 h57 a2
-|  ○ antigravity           34%
-  a1 c3 p11 a85
+|  ○ antigravity      88% week
+  a1 c3 q11 a6 f8 a71
 |    Antigravity                 ○ 1 d    Translate the help pages
   a4 c11 a17 c5 a63
 |     ╭ Board of ~/shop ───────────────────────────────────────────────────────────────────────╮
-  a5 q1 r17 q72 a5
+  a5 r1 s17 r72 a5
 |     │ Reading the board…                                                                     │
-  a5 q1 s1 t18 s69 q1 a5
+  a5 r1 t1 u18 t69 r1 a5
 |     ╰────────────────────────────────────────────────────────────────────────────────────────╯───
-  a5 q90 h3 a2
+  a5 r90 h3 a2
 |
   a100
 |                                ├ ~/api  by .envrc
-  a32 u2 a5 c11 a50
+  a32 v2 a5 c11 a50
 |                                ╰ ~/shop  (this folder)
-  a32 u2 a6 v15 a45
+  a32 v2 a6 w15 a45
 |
   a100
 |                                CODEGLANCE ───────────────────────────────────────────────────────
@@ -70,7 +71,7 @@ x #ECEEF0 on #1A1D21 BOLD
 |
   a100
 |                                on
-  a32 w2 a66
+  a32 x2 a66
 |                                This week: 412 lookups, 9 files read whole
   a32 c42 a26
 |
@@ -82,4 +83,4 @@ x #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | esc close
-  s1 x3 t6 s90
+  t1 y3 u6 t90

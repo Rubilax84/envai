@@ -9,7 +9,7 @@ use ratatui::text::Span;
 use ratatui::widgets::{Paragraph, Wrap};
 
 use super::level::{self, Level};
-use super::limits_display::Display;
+use super::limits_display::{Display, length};
 use super::skin::Look;
 use super::tones::Role;
 use crate::core::limits::Window;
@@ -30,12 +30,17 @@ const REACHED: &str = "reached";
 
 /// With the heading over them.
 pub(super) fn height(limits: &Display, width: u16, with_note: bool, look: &Look) -> u16 {
+    look.skin.ornament.heading_height() + body_height(limits, width, with_note)
+}
+
+/// The windows and the note under them.
+pub(super) fn body_height(limits: &Display, width: u16, with_note: bool) -> u16 {
     let note = limits.note(with_note).map_or(0, |note| {
         Paragraph::new(note)
             .wrap(Wrap { trim: true })
             .line_count(width) as u16
     });
-    look.skin.ornament.heading_height() + limits.rows() + note
+    limits.rows() + note
 }
 
 pub(super) fn draw(
@@ -47,15 +52,28 @@ pub(super) fn draw(
     look: &Look,
 ) {
     let (ornament, paint) = (look.skin.ornament, &look.paint);
-    let label = Style::new().fg(paint.role(Role::Label));
-    let [head, body, foot] = Layout::vertical([
+    let parts = [
         Constraint::Length(ornament.heading_height()),
-        Constraint::Length(limits.rows()),
         Constraint::Fill(1),
-    ])
-    .areas(area);
+    ];
+    let [head, body] = Layout::vertical(parts).areas(area);
     let heading = ornament.heading(LIMITS, head.width, paint);
     frame.render_widget(Paragraph::new(heading), head);
+    draw_body(frame, body, limits, now, with_note, look);
+}
+
+/// The same under a heading of the caller's own.
+pub(super) fn draw_body(
+    frame: &mut Frame,
+    area: Rect,
+    limits: &Display,
+    now: SystemTime,
+    with_note: bool,
+    look: &Look,
+) {
+    let label = Style::new().fg(look.paint.role(Role::Label));
+    let parts = [Constraint::Length(limits.rows()), Constraint::Fill(1)];
+    let [body, foot] = Layout::vertical(parts).areas(area);
     let mut rows = body.rows();
     match limits {
         Display::Empty(text) => {
@@ -95,13 +113,7 @@ pub(super) fn draw(
 
 /// `Gemini 5 h`, or `5 h` where the agent has limits of one kind.
 fn named(window: &Reported) -> String {
-    let length = match window.minutes {
-        Some(300) => "5 h".into(),
-        Some(10080) => "week".into(),
-        Some(minutes) => format!("{minutes} min"),
-        None if window.group.is_some() => printable(&window.name),
-        None => "unknown".into(),
-    };
+    let length = length(window).unwrap_or_else(|| "unknown".into());
     match &window.group {
         Some(group) => format!("{} {length}", printable(group)),
         None => length,

@@ -4,8 +4,10 @@ use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
-use super::{Talk, clean, is_an_id};
+use super::{Reader, Talk, clean, is_an_id};
+use crate::core::recall::mask::mask;
 use crate::core::recall::{codex_rollout, codex_scope};
+use crate::core::sessions::Session;
 
 const INDEX: u64 = 1024 * 1024;
 const HEAD: u64 = 256 * 1024;
@@ -25,11 +27,14 @@ enum Head {
     },
 }
 
-impl History {
-    pub(crate) fn recent(&mut self, home: &Path, most: usize) -> Vec<Talk> {
+impl Reader for History {
+    /// One that runs was written lately, so it is among the newest.
+    fn recent(&mut self, home: &Path, most: usize, _: &[Session]) -> Vec<Talk> {
         self.scan(home, most, read)
     }
+}
 
+impl History {
     fn scan(
         &mut self,
         home: &Path,
@@ -88,7 +93,7 @@ fn read(home: &Path, path: &Path) -> Option<Head> {
     let prompt = lines
         .map_while(Result::ok)
         .find_map(|line| codex_rollout::prompt(&serde_json::from_slice(&line).ok()?))
-        .map(|s| clean(&s));
+        .map(|said| clean(&mask(&said)));
     Some(Head::Conversation { id, folder, prompt })
 }
 
@@ -145,7 +150,7 @@ mod tests {
             rollout(home, &format!("job-{i}"), "exec", "");
         }
         let mut history = History::default();
-        let found = history.recent(home, 1);
+        let found = history.recent(home, 1, &[]);
         assert_eq!(found[0].title, "First");
         assert_eq!(history.known.len(), 101);
     }
@@ -157,7 +162,7 @@ mod tests {
         let path = rollout(home, "fern", "cli", "Original");
         let job = rollout(home, "job", "exec", "");
         let mut history = History::default();
-        assert_eq!(history.recent(home, 50)[0].title, "Original");
+        assert_eq!(history.recent(home, 50, &[])[0].title, "Original");
         fs::write(
             home.join("session_index.jsonl"),
             r#"{"id":"fern","thread_name":"Renamed"}"#,
@@ -172,10 +177,10 @@ mod tests {
         assert_eq!(found[0].when, std::time::UNIX_EPOCH);
         fs::remove_file(job).unwrap();
         fs::remove_file(home.join("session_index.jsonl")).unwrap();
-        assert_eq!(history.recent(home, 50)[0].title, "Original");
+        assert_eq!(history.recent(home, 50, &[])[0].title, "Original");
         assert_eq!(history.known.len(), 1);
         rollout(home, "new", "cli", "New");
-        assert_eq!(history.recent(home, 1)[0].title, "New");
+        assert_eq!(history.recent(home, 1, &[])[0].title, "New");
         assert!(!history.known.contains_key(&path));
     }
 
@@ -186,18 +191,28 @@ mod tests {
         let home = tmp.path();
         let path = rollout(home, "green", "cli", "");
         let mut history = History::default();
-        assert_eq!(history.recent(home, 50)[0].title, "fern green");
+        assert_eq!(history.recent(home, 50, &[])[0].title, "fern green");
         let event = json!({"type":"event_msg","payload":{"type":"user_message","message":"Later"}});
         let mut file = fs::OpenOptions::new().append(true).open(path).unwrap();
         writeln!(file, "{event}").unwrap();
-        assert_eq!(history.recent(home, 50)[0].title, "Later");
+        assert_eq!(history.recent(home, 50, &[])[0].title, "Later");
+    }
+
+    #[test]
+    fn a_secret_in_the_first_prompt_is_masked_before_the_prompt_is_cut() {
+        let tmp = tempfile::tempdir().unwrap();
+        let secret = format!("ghp_{}", "a1B2".repeat(9));
+        let said = format!("{} {secret}", "x".repeat(105));
+        rollout(tmp.path(), "fern", "cli", &said);
+        let title = &History::default().recent(tmp.path(), 1, &[])[0].title;
+        assert_eq!(*title, format!("{} [masked]", "x".repeat(105)));
     }
 
     #[test]
     fn codex_names_are_local_and_prompts_skip_injected_text() {
         let tmp = tempfile::tempdir().unwrap();
         let home = tmp.path();
-        assert!(History::default().recent(home, 50).is_empty());
+        assert!(History::default().recent(home, 50, &[]).is_empty());
         let day = home.join("sessions/2026/01/02");
         fs::create_dir_all(&day).unwrap();
         let message = |text: &str| {
@@ -235,7 +250,7 @@ mod tests {
         fs::write(&outside, "{\"id\":\"one\",\"thread_name\":\"wrong\"}").unwrap();
         symlink(&outside, &index).unwrap();
         symlink(&outside, day.join("rollout-link.jsonl")).unwrap();
-        let found = History::default().recent(home, 50);
+        let found = History::default().recent(home, 50, &[]);
         assert_eq!(found.len(), 2);
         assert!(found.iter().all(|t| t.title == "First question�"));
         fs::remove_file(&index).unwrap();
@@ -246,7 +261,7 @@ mod tests {
 broken"#,
         )
         .unwrap();
-        let named = History::default().recent(home, 50);
+        let named = History::default().recent(home, 50, &[]);
         assert_eq!(
             named.iter().find(|t| t.id == "one").unwrap().title,
             "Final name�"
@@ -266,7 +281,7 @@ broken"#,
             let meta = json!({"type":"session_meta","payload":{"id":id,"source":"vscode","originator":originator}});
             fs::write(day.join(format!("rollout-{id}.jsonl")), meta.to_string()).unwrap();
         }
-        let found = History::default().recent(tmp.path(), 50);
+        let found = History::default().recent(tmp.path(), 50, &[]);
         assert_eq!(found.iter().map(|t| &t.id).collect::<Vec<_>>(), ["typed"]);
     }
 
@@ -298,7 +313,7 @@ broken"#,
         .unwrap();
         let meta = json!({"type":"session_meta","payload":{"id":"second"}});
         fs::write(day.join("rollout-b.jsonl"), format!("{meta}\n{event}")).unwrap();
-        let found = History::default().recent(home, 50);
+        let found = History::default().recent(home, 50, &[]);
         assert_eq!(found.len(), 2);
         assert!(found.iter().any(|t| t.title == "fern abcdefgh"));
         assert!(

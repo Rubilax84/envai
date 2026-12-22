@@ -9,19 +9,19 @@ d Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
   a32 b4 a64
 |    Claude Max 5x
   a100
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
-|▌ ○ work                  30%
+|▌ ○ work             65% week
   a4 b4 a92
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   a65 b3 a32
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   a65 b3 a32
-|  ○ codex                 71%   an estimate from the last time the account was refused
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
   a100
 |    Codex
   a100

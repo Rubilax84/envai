@@ -118,6 +118,13 @@ fn screen(board: &Dashboard, width: u16, height: u16) -> String {
         .collect()
 }
 
+/// The page of every key, each a space before its word.
+fn keys(mut board: Dashboard) -> String {
+    assert_eq!(board.press(Char('?')), None);
+    let page = screen(&board, 110, 40);
+    page.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 #[test]
 fn opens_on_the_profile_that_starts_here() {
     assert_eq!(board().press(Enter), Some(Action::Open(home("work"))));
@@ -179,22 +186,14 @@ fn a_profile_is_asked_only_for_what_it_can_do() {
         board.press(Char('x'));
         let asked = board.mode == Mode::Confirm(Question::Remove);
         assert_eq!(asked, offered, "{name}");
-        assert_eq!(
-            screen(&on(name), 110, 40).contains("x remove"),
-            offered,
-            "{name}"
-        );
+        assert_eq!(keys(on(name)).contains("x remove"), offered, "{name}");
     }
     for (name, key, offered) in [
         ("main", "l sign", false),
         ("work", "l sign out", true),
         ("new", "l sign in", true),
     ] {
-        assert_eq!(
-            screen(&on(name), 110, 40).contains(key),
-            offered,
-            "{name} {key}"
-        );
+        assert_eq!(keys(on(name)).contains(key), offered, "{name} {key}");
     }
 }
 
@@ -322,7 +321,7 @@ fn only_what_would_change_something_is_offered() {
 #[test]
 fn what_does_not_fit_is_a_page_key_away() {
     let mut board = on("work");
-    let text = screen(&board, 110, 22);
+    let text = screen(&board, 110, 21);
     assert!(
         text.contains("(this folder)") && !text.contains("Parents"),
         "{text}"
@@ -331,7 +330,7 @@ fn what_does_not_fit_is_a_page_key_away() {
     board.press(PageDown);
     board.press(PageDown);
     board.press(PageDown);
-    let text = screen(&board, 110, 22);
+    let text = screen(&board, 110, 21);
     assert!(
         text.contains("Parents") && text.contains("pgup back"),
         "{text}"
@@ -339,18 +338,18 @@ fn what_does_not_fit_is_a_page_key_away() {
     for _ in 0..9 {
         board.press(PageDown);
     }
-    screen(&board, 110, 22);
+    screen(&board, 110, 21);
     board.press(PageUp);
     assert!(
-        !screen(&board, 110, 22).contains("pgup back"),
+        !screen(&board, 110, 21).contains("pgup back"),
         "past the end is no further than the end"
     );
     board.press(PageDown);
-    screen(&board, 110, 22);
+    screen(&board, 110, 21);
     board.press(Down);
     board.press(Up);
     assert!(
-        screen(&board, 110, 22).contains("(this folder)"),
+        screen(&board, 110, 21).contains("(this folder)"),
         "another profile is read from its top"
     );
     board.press(PageDown);
@@ -358,12 +357,12 @@ fn what_does_not_fit_is_a_page_key_away() {
     board.press(PageDown);
     board.rows.reload(profiles(), here());
     assert!(
-        screen(&board, 110, 22).contains("Parents"),
+        screen(&board, 110, 21).contains("Parents"),
         "the same one stays where it was"
     );
-    let text = screen(&on("work"), 110, 23);
+    let text = screen(&on("work"), 110, 22);
     assert!(text.contains("pgdn 11 more lines"), "{text}");
-    let one = (23..35).any(|height| {
+    let one = (22..34).any(|height| {
         let mut board = on("work");
         (0..4).any(|_| {
             board.press(PageDown);
@@ -371,7 +370,7 @@ fn what_does_not_fit_is_a_page_key_away() {
         })
     });
     assert!(one, "the singular is said too");
-    let text = screen(&on("work"), 110, 35);
+    let text = screen(&on("work"), 110, 34);
     assert!(!text.contains("pgdn") && !text.contains("pgup"), "{text}");
 }
 
@@ -395,7 +394,7 @@ fn the_list_is_tight_before_it_is_cut_and_says_when_it_is() {
     let tight = list(16);
     assert_eq!(row(&tight, "work") - row(&tight, "main"), 2, "no air");
     assert!(tight.iter().all(|line| !line.contains('↓')));
-    let compact = list(13);
+    let compact = list(12);
     for name in ["main", "work", "new", "lab"] {
         assert_eq!(
             row(&compact, name) - row(&compact, "main"),
@@ -703,13 +702,9 @@ fn a_key_is_never_parted_from_its_word() {
         for pair in [
             "enter open",
             "u stop using here",
-            "r rename",
-            "l sign out",
-            "v update",
-            "d doctor",
-            "n new",
-            "o own login",
+            "h history",
             ", settings",
+            "? all keys",
             "q quit",
         ] {
             assert!(text.contains(pair), "{pair} at {width}\n{text}");
@@ -1145,10 +1140,8 @@ fn an_unseen_login_is_called_so_everywhere() {
     let text = screen(&board, 110, 30);
     assert_eq!(text.matches(SAID).count(), 1, "beside the list\n{text}");
     assert!(text.contains("login not seen"), "in the list\n{text}");
-    assert!(
-        text.contains("l sign in") && !text.contains("Acme"),
-        "{text}"
-    );
+    assert!(!text.contains("Acme"), "{text}");
+    assert!(keys(board).contains("l sign in"));
 }
 
 #[test]
@@ -1475,32 +1468,29 @@ fn the_header_names_the_version_that_runs() {
     }
 }
 
-/// The profile's keys at the left and envai's at the right of one line,
-/// the less common ones in a muted row of their own under it.
+/// The profile's keys at the left and envai's at the right of one line, and
+/// the less common ones on a page of their own.
 #[test]
-fn the_keys_stand_in_two_groups_and_a_row_of_the_rest() {
+fn the_keys_stand_in_two_groups_and_the_rest_on_a_page() {
     let shown = screen(&on("work"), 200, 30);
     let does = line_of(&shown, "enter open");
     assert!(does.starts_with(" enter open"), "{shown}");
     assert!(!does.contains("d doctor"), "{shown}");
-    let (left, right) = does.split_at(does.find("n new").unwrap());
+    let (left, right) = does.split_at(does.find(", settings").unwrap());
     assert!(
-        right.contains(", settings") && right.trim_end().ends_with("q quit"),
+        right.contains("? all keys") && right.trim_end().ends_with("q quit"),
         "{shown}"
     );
     assert!(left.ends_with("  "), "a gap between the groups\n{shown}");
-    assert!(left.contains("o own login"), "{shown}");
-    let also = line_of(&shown, "d doctor");
-    assert!(also.starts_with(" also  "), "{shown}");
-    assert!(
-        also.contains("x remove") && also.contains("v update"),
-        "{shown}"
+    assert_eq!(
+        shown.lines().last(),
+        Some(does),
+        "one line of keys\n{shown}"
     );
-    let short = screen(&on("work"), 200, 20);
-    assert!(
-        !short.contains("d doctor") || short.lines().filter(|l| l.contains("also")).count() == 1,
-        "a short screen keeps the row of the rest to one line\n{short}"
-    );
+    let page = keys(on("work"));
+    for key in ["d doctor", "x remove", "v update", "o own login"] {
+        assert!(!shown.contains(key) && page.contains(key), "{key}\n{page}");
+    }
 }
 
 #[test]
@@ -1657,13 +1647,10 @@ fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
         "its title says whose it is\n{shown}"
     );
     let _ = row;
-    let shown = screen(&codex("new"), 200, 30);
-    let also = line_of(&shown, "l sign in");
-    assert!(
-        also.contains("also") || shown.contains("x remove"),
-        "{shown}"
-    );
-    assert!(shown.contains("h history"));
+    let shown = keys(codex("new"));
+    for key in ["l sign in", "x remove", "h history"] {
+        assert!(shown.contains(key), "{key}\n{shown}");
+    }
     for claude_only in ["v update", "d doctor"] {
         assert!(!shown.contains(claude_only), "{claude_only}\n{shown}");
     }
@@ -1711,7 +1698,7 @@ fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
         claude.mode != Mode::Browse || claude.message.is_some(),
         "Claude still has its history"
     );
-    let shown = screen(&on("new"), 200, 30);
+    let shown = keys(on("new"));
     assert!(shown.contains("h history") && shown.contains("d doctor"));
 }
 
@@ -1903,7 +1890,7 @@ fn every_profile_says_whether_its_agent_has_codeglance() {
     );
     board.seen.codeglance.waiting.clear();
     assert_eq!(glance_state(&shown), "off", "{shown}");
-    assert!(shown.contains("t board"), "{shown}");
+    assert!(keys(board).contains("t board"));
 }
 
 #[test]
@@ -2188,10 +2175,10 @@ fn glancing(installed: Option<&str>, newest: Option<&str>) -> Dashboard {
 fn a_newer_codeglance_is_offered_under_p_and_installed_on_a_yes() {
     for width in [120, 60] {
         let shown = screen(&glancing(Some("0.2.5"), Some("0.2.6")), width, 30);
-        let envai = line_of(&shown, "p upgrade codeglance");
+        let keys = line_of(&shown, "p upgrade codeglance");
         assert!(
-            !envai.contains("enter open"),
-            "with the rest of the keys, not with the profile's own: {shown}"
+            keys.contains("q quit") && keys.find("p upgrade") > keys.find("h history"),
+            "with envai's keys, not with the profile's own: {shown}"
         );
     }
     let mut board = glancing(Some("0.2.5"), Some("0.2.6"));
@@ -2336,6 +2323,10 @@ fn a_claude_profile_with_windows_says_them_in_the_list_and_on_the_board() {
     assert!(page.contains("no message in it"), "{page}");
     assert!(page.contains("12k tokens · reset unknown"), "{page}");
     board.seen.measure(home("work"), None);
+    let page = screen(&board, 160, 40);
+    assert!(page.contains("reading Claude usage…"), "{page}");
+    let none = envai::core::usage::Usage::Activity { recent_files: 0 };
+    board.seen.usage.insert(home("work"), none);
     let page = screen(&board, 160, 40);
     assert!(
         !page.contains("no message in it") && page.contains("no limit data for this agent"),

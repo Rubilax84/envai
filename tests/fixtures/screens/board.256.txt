@@ -17,20 +17,20 @@ l 255 on 234 BOLD
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 a18 c7 a3 d4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 d6 a1 e59 a2
-|▌ ○ work                  30%
-  a1 c3 d4 a92
+|▌ ○ work             65% week
+  a1 c3 d4 a13 c8 a71
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   a32 c5 a3 c13 e8 a4 f3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 a22 c3 a3 c66 a2
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
+  a1 c3 a18 c7 a3 c66 a2
 |    Codex
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────

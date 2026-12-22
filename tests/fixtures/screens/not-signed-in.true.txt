@@ -22,14 +22,14 @@ g #6B727A on #1A1D21
   a2 f6 a1 g29 a2
 |
   a40
-|  no limit data for this agent
+|  reading Claude usage…
   a2 c36 a2
 |
   a40
 | enter open   u stop using here
   a1 b5 c5 a3 b1 c16 a9
-| o own login   h history   r rename
-  a1 b1 c10 a3 b1 c8 a3 b1 c7 a5
+|       , settings   ? all keys   q quit
+  a7 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 80x24
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -70,7 +70,7 @@ o #6B727A on #1A1D21
   a2 n6 a1 o69 a2
 |
   a80
-|  no limit data for this agent
+|  reading Claude usage…
   a2 c76 a2
 |
   a80
@@ -84,16 +84,16 @@ o #6B727A on #1A1D21
   a2 c5 a42 c7 a24
 |
   a80
-|                                                           pgdn 22 more lines
+|  WHERE IT APPLIES ───────────────────────────────────────────────────────────
+  a2 n16 a1 o59 a2
+|
+  a80
+|                                                           pgdn 20 more lines
   a58 c20 a2
 |
   a80
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a12
-|                                          n new   t board   , settings   q quit
-  a42 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits …
-  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c9 a3
+| enter open   u stop using here   h history    , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a4 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 99x30
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -118,14 +118,22 @@ q #ECEEF0 on #1A1D21
   a1 b5 c6 a70 c12 d4 a1
 |
   a99
-|  ○ main  Claude Max 5x                                                                          —
-  a1 c3 e4 a2 c13 a74 c1 a1
-|▌ ○ work  not signed in                                                                          —
-  f1 g3 h4 i2 j13 i74 g1 i1
-|  ○ codex  login not seen                                                                        —
-  a1 c3 k5 a2 c14 a72 c1 a1
-|  ○ antigravity  Antigravity                                                                     —
-  a1 c3 l11 a2 c11 a69 c1 a1
+|  ○ main                                                                                         —
+  a1 c3 e4 a89 c1 a1
+|    Claude Max 5x
+  a4 c13 a82
+|▌ ○ work                                                                                         —
+  f1 g3 h4 i89 g1 i1
+|▌   not signed in
+  f1 i3 j13 i82
+|  ○ codex                                                                                        —
+  a1 c3 k5 a88 c1 a1
+|    login not seen
+  a4 c14 a81
+|  ○ antigravity                                                                                  —
+  a1 c3 l11 a82 c1 a1
+|    Antigravity
+  a4 c11 a84
 |
   a99
 |  work  Claude  not signed in
@@ -136,7 +144,7 @@ q #ECEEF0 on #1A1D21
   a2 n6 a1 o88 a2
 |
   a99
-|  no limit data for this agent
+|  reading Claude usage…
   a2 c95 a2
 |
   a99
@@ -158,20 +166,12 @@ q #ECEEF0 on #1A1D21
   a2 p2 a5 c11 a79
 |  ╰ ~/shop  (this folder)
   a2 p2 a6 q15 a74
-|
-  a99
-|  CODEGLANCE ────────────────────────────────────────────────────────────────────────────────────
-  a2 n10 a1 o84 a2
-|                                                                              pgdn 16 more lines
+|                                                                              pgdn 18 more lines
   a77 c20 a2
 |
   a99
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a31
-|                                                             n new   t board   , settings   q quit
-  a61 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a14
+| enter open   u stop using here   h history                       , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a23 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 100x30
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -204,7 +204,7 @@ q #ECEEF0 on #1A1D21
   a32 g6 a1 h59 a2
 |▌ ○ work                    —
   i1 j3 k4 l20 j1 l1 a70
-|▌   not signed in               no limit data for this agent
+|▌   not signed in               reading Claude usage…
   i1 l3 m13 l13 a2 c66 a2
 |
   l30 a70
@@ -240,16 +240,16 @@ q #ECEEF0 on #1A1D21
   a32 g5 a1 h60 a2
 |
   a100
-|                                                                               pgdn 12 more lines
+|                                Home      ~/.work
+  a32 c10 a58
+|                                Claude    installed on the first start (usual)
+  a32 c10 a58
+|                                                                               pgdn 10 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a32
-|                                                              n new   t board   , settings   q quit
-  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a15
+| enter open   u stop using here   h history                        , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a24 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 128x40
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -282,7 +282,7 @@ q #ECEEF0 on #1A1D21
   a32 g6 a1 h87 a2
 |▌ ○ work                    —
   i1 j3 k4 l20 j1 l1 a98
-|▌   not signed in               no limit data for this agent
+|▌   not signed in               reading Claude usage…
   i1 l3 m13 l13 a2 c94 a2
 |
   l30 a98
@@ -344,10 +344,10 @@ q #ECEEF0 on #1A1D21
   a128
 |
   a128
-| enter open   u stop using here   o own login   h history   r rename                      n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a22 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a43
+|
+  a128
+| enter open   u stop using here   h history                                                    , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a52 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 200x60
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -380,7 +380,7 @@ q #ECEEF0 on #1A1D21
   a32 g6 a1 h159 a2
 |▌ ○ work                    —
   i1 j3 k4 l20 j1 l1 a170
-|▌   not signed in               no limit data for this agent
+|▌   not signed in               reading Claude usage…
   i1 l3 m13 l13 a2 c166 a2
 |
   l30 a170
@@ -482,7 +482,7 @@ q #ECEEF0 on #1A1D21
   a200
 |
   a200
-| enter open   u stop using here   o own login   h history   r rename                                                                                              n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a94 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a115
+|
+  a200
+| enter open   u stop using here   h history                                                                                                                            , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a124 b1 c9 a3 b1 c9 a3 b1 c5 a1

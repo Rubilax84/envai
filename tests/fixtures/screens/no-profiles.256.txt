@@ -21,11 +21,11 @@ c 246 on 234
 |
   a2 c36 a2
 |
-  a40
+  a2 c36 a2
 |
   a40
-|  n new   t board   , settings   q quit
-  a2 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+|       , settings   ? all keys   q quit
+  a7 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 80x24
 a 251 on 234
 b 255 on 234 BOLD
@@ -73,11 +73,11 @@ c 246 on 234
 |
   a2 c76 a2
 |
+  a2 c76 a2
+|
   a80
-|                                          n new   t board   , settings   q quit
-  a42 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a40
+|                                               , settings   ? all keys   q quit
+  a47 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 99x30
 a 251 on 234
 b 255 on 234 BOLD
@@ -137,11 +137,11 @@ c 246 on 234
 |
   a2 c95 a2
 |
+  a2 c95 a2
+|
   a99
-|                                                             n new   t board   , settings   q quit
-  a61 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a59
+|                                                                  , settings   ? all keys   q quit
+  a66 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 100x30
 a 251 on 234
 b 255 on 234 BOLD
@@ -201,11 +201,11 @@ c 246 on 234
 |
   a32 c66 a2
 |
+  a32 c66 a2
+|
   a100
-|                                                              n new   t board   , settings   q quit
-  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a60
+|                                                                   , settings   ? all keys   q quit
+  a67 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 128x40
 a 251 on 234
 b 255 on 234 BOLD
@@ -285,11 +285,11 @@ c 246 on 234
 |
   a32 c94 a2
 |
+  a32 c94 a2
+|
   a128
-|                                                                                          n new   t board   , settings   q quit
-  a90 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a88
+|                                                                                               , settings   ? all keys   q quit
+  a95 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 200x60
 a 251 on 234
 b 255 on 234 BOLD
@@ -409,8 +409,8 @@ c 246 on 234
 |
   a32 c166 a2
 |
+  a32 c166 a2
+|
   a200
-|                                                                                                                                                                  n new   t board   , settings   q quit
-  a162 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a160
+|                                                                                                                                                                       , settings   ? all keys   q quit
+  a167 b1 c9 a3 b1 c9 a3 b1 c5 a1

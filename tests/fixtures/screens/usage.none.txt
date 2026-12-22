@@ -1,3 +1,32 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+| ╭ Usage and limits ──────────────────╮
+  a1 c38 a1
+| │ main   Claude                      │
+  a1 c2 d34 c2 a1
+| │ 5 h     ━━━━━━━━━━━━━━━──    92%   │
+  a1 c31 d3 c4 a1
+| │ week    ━━━━━━───────────    40%   │
+  a1 c31 d3 c4 a1
+| │ an estimate from the last time the │
+  a1 c38 a1
+| │ account was refused                │
+  a1 c38 a1
+| ╰────────────────────────────────────╯
+  a1 c38 a1
+|
+  a40
+| ↑↓ profiles   esc close
+  c1 d2 c12 d3 c22
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -9,54 +38,54 @@ d Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
   a32 b4 a64
-|    Claude Max 5x
-  a100
-|                                LIMITS ───────────────────────────────────────────────────────────
-  a32 b6 a62
-|▌ ○ work                  30%
-  a4 b4 a92
-|▌╭ Usage and limits · UTC ────────────────────────────────────────────────────────────────────────╮
+| ╭ Usage and limits ──────────────────────────────────────────────────────────────────────────────╮
   a1 c98 a1
 | │ main   Claude                                                                                  │
-  a1 c2 d13 c83 a1
-| │ Reading usage…                                                                                 │
+  a1 c2 d94 c2 a1
+|▌│ 5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min                       │
+  a1 c35 d3 c60 a1
+|▌│ week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown                              │
+  a1 c35 d3 c60 a1
+| │ an estimate from the last time the account was refused                                         │
   a1 c98 a1
 | │                                                                                                │
   a1 c98 a1
 | │ work   Claude                                                                                  │
-  a1 c2 d13 c83 a1
-| │ estimate · 5 h 300k tokens, resets in 2 h 10 min · week 650k tokens, reset not known (tokens   │
-  a1 c98 a1
-| │ counted from its transcripts)                                                                  │
+  a1 c2 d94 c2 a1
+| │ 5 h     ━━━━━━───────────────    30%  300k tokens · resets in 2 h 10 min                       │
+  a1 c35 d3 c60 a1
+| │ week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown                              │
+  a1 c35 d3 c60 a1
+| │ an estimate from the last time the account was refused                                         │
   a1 c98 a1
 | │                                                                                                │
   a1 c98 a1
 | │ codex   Codex                                                                                  │
-  a1 c2 d13 c83 a1
-| │ 5h 71% used, reset 2027-01-15T09:00:00 · 7d 12% used, reset 2027-01-18T08:00:00 · observed     │
-  a1 c98 a1
-| │ 2027-01-15T07:57:00                                                                            │
+  a1 c2 d94 c2 a1
+| │ 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h                                            │
+  a1 c35 d3 c60 a1
+| │ week    ━━───────────────────    12%  resets in 3 d                                            │
+  a1 c35 d3 c60 a1
+| │ Codex's own report · 3 min ago                                                                 │
   a1 c98 a1
 | │                                                                                                │
   a1 c98 a1
 | │ antigravity   Antigravity                                                                      │
-  a1 c2 d25 c71 a1
-| │ Gemini 5h 12% used, reset 2027-01-15T10:00:00 · Gemini 7d 88% used, reset 2027-01-19T08:00:00  │
-  a1 c98 a1
-| │ · Claude and GPT 5h 34% used, reset unknown · Claude and GPT 7d 0% used · observed             │
-  a1 c98 a1
-| │ 2027-01-15T07:57:00                                                                            │
-  a1 c98 a1
-| │                                                                                                │
+  a1 c2 d94 c2 a1
+| │ Gemini 5 h            ━━───────────────────    12%  resets in 2 h                              │
+  a1 c49 d3 c46 a1
+| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d                              │
+  a1 c49 d3 c46 a1
+| │ Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown                              │
+  a1 c49 d3 c46 a1
+| │ Claude and GPT week   ─────────────────────     0%  not used yet                               │
+  a1 c50 d2 c46 a1
+| │ Antigravity's own report · 3 min ago                                                           │
   a1 c98 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 c98 a1
-|
-  a100
-|                                SETUP ────────────────────────────────────────────────────────────
-  a32 b5 a63
 |                                                                               pgdn 14 more lines
   a100
 |

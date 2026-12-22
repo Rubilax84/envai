@@ -1,28 +1,18 @@
 //! How keys are set along the bottom: in one line of two groups where the
-//! width allows, the second group under the first where it does not, and
-//! rows of their own beneath, wrapped at the width.
+//! width allows, the second group under the first where it does not.
 
-use ratatui::style::Stylize;
 use ratatui::text::{Line, Span, Text};
 
 use super::skin::Look;
 
 pub(super) type Pair<'a> = (&'a str, &'a str);
 
+/// Before the first key of a line.
+const EDGE: &str = " ";
 /// Between two keys of a line.
 const BETWEEN: &str = "   ";
 /// Between the two groups of a line, at the least.
 const APART: usize = 3;
-/// Where a row was cut short.
-const MORE: &str = " …";
-/// Between a row's name and its keys.
-const AFTER_NAME: usize = 2;
-
-/// Keys that work on one thing, with its name before them.
-pub(super) struct Row<'a> {
-    pub name: Span<'static>,
-    pub pairs: Vec<Pair<'a>>,
-}
 
 fn width_of(spans: &[Span]) -> usize {
     spans.iter().map(Span::width).sum()
@@ -36,16 +26,8 @@ pub(super) fn groups(
     width: usize,
     look: &Look,
 ) -> Vec<Line<'static>> {
-    let first = Row {
-        name: Span::default(),
-        pairs: left.to_vec(),
-    };
-    let mut lines = rows_of(&[first], width, None, look);
-    let second = Row {
-        name: Span::default(),
-        pairs: right.to_vec(),
-    };
-    let mut second = rows_of(&[second], width, None, look);
+    let mut lines = rows_of(left, width, look);
+    let mut second = rows_of(right, width, look);
     let beside = match (lines.last(), second.as_slice()) {
         (Some(last), [only]) => last.width() + APART + only.width() < width,
         _ => false,
@@ -66,54 +48,59 @@ pub(super) fn groups(
     lines
 }
 
-/// Every row starts a line, its keys after the names, and goes on under its
-/// own keys where the width ends.
-pub(super) fn lay_out(rows: &[Row], width: usize, look: &Look) -> Text<'static> {
-    Text::from(rows_of(rows, width, None, look))
+/// One group, going on under itself where the width ends.
+pub(super) fn lay_out(pairs: &[Pair], width: usize, look: &Look) -> Text<'static> {
+    Text::from(rows_of(pairs, width, look))
 }
 
-/// At most `most` lines of each row, the last ending in `…` where keys were
-/// left out.
-pub(super) fn rows_of(
-    rows: &[Row],
-    width: usize,
-    most: Option<usize>,
-    look: &Look,
-) -> Vec<Line<'static>> {
-    let widest = rows.iter().map(|row| row.name.width()).max().unwrap_or(0);
-    let indent = match widest {
-        0 => 1,
-        widest => 1 + widest + AFTER_NAME,
-    };
+/// No more lines than there is room for. The last always stays: the way out
+/// is there, and on the main screen the key of the page that has the rest.
+pub(super) fn held_to(mut keys: Text<'static>, height: usize) -> Text<'static> {
+    let over = keys.lines.len().saturating_sub(height);
+    let last = keys.lines.len().saturating_sub(1);
+    keys.lines.drain(last - over.min(last)..last);
+    keys
+}
+
+fn rows_of(pairs: &[Pair], width: usize, look: &Look) -> Vec<Line<'static>> {
+    let start = || Line::raw(EDGE);
     let mut lines = Vec::new();
-    for row in rows {
-        let pad = indent - 1 - row.name.width();
-        let mut line = Line::from(vec![
-            Span::raw(" "),
-            row.name.clone(),
-            " ".repeat(pad).into(),
-        ]);
-        let mut empty = true;
-        let mut made = 1;
-        for &(key, what) in &row.pairs {
-            let pair = look.skin.ornament.cap(key, what, &look.paint);
-            let room = line.width() + BETWEEN.len() + width_of(&pair) <= width;
-            if !empty && !room {
-                if most.is_some_and(|most| made >= most) {
-                    line.push_span(Span::raw(MORE).fg(look.paint.label()));
-                    break;
-                }
-                lines.push(std::mem::replace(&mut line, Line::raw(" ".repeat(indent))));
-                made += 1;
-                empty = true;
-            }
-            if !empty {
-                line.push_span(BETWEEN);
-            }
-            line.extend(pair);
-            empty = false;
+    let mut line = start();
+    let mut empty = true;
+    for &(key, what) in pairs {
+        let pair = look.skin.ornament.cap(key, what, &look.paint);
+        let room = line.width() + BETWEEN.len() + width_of(&pair) <= width;
+        if !empty && !room {
+            lines.push(std::mem::replace(&mut line, start()));
+            empty = true;
         }
-        lines.push(line);
+        if !empty {
+            line.push_span(BETWEEN);
+        }
+        line.extend(pair);
+        empty = false;
     }
+    lines.push(line);
     lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn where_lines_do_not_fit_the_last_stays() {
+        let held = |lines: usize, height| -> Vec<String> {
+            let text = Text::from_iter((0..lines).map(|n| Line::raw(n.to_string())));
+            let held = held_to(text, height);
+            held.lines.iter().map(Line::to_string).collect()
+        };
+        assert_eq!(held(3, 4), ["0", "1", "2"]);
+        assert_eq!(held(3, 3), ["0", "1", "2"]);
+        assert_eq!(held(3, 2), ["0", "2"]);
+        assert_eq!(held(3, 1), ["2"]);
+        assert_eq!(held(3, 0), ["2"], "drawn into no row");
+        assert_eq!(held(1, 1), ["0"]);
+        assert!(held(0, 1).is_empty());
+    }
 }

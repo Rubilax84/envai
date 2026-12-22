@@ -132,11 +132,4 @@ impl Arrangement for Row {
     fn page_dims_header(&self) -> bool {
         false
     }
-
-    fn lines_of_more_keys(&self, height: u16) -> usize {
-        match height >= LEAST_HEIGHT {
-            true => 2,
-            false => 1,
-        }
-    }
 }

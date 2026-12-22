@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a32 b4 a64
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|▌ ○ work             65% week
+  a4 b4 a92
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  a65 b3 a32
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  a65 b3 a32
+| ╭ Usage and limits ──────────────────────────────────────────────────────────────────────────────╮
+  a1 c98 a1
+| │ codex   Codex                                                                                  │
+  a1 c2 d94 c2 a1
+| │ 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h                                            │
+  a1 c35 d3 c60 a1
+| │ week    ━━───────────────────    12%  resets in 3 d                                            │
+  a1 c35 d3 c60 a1
+| │ Codex's own report · 3 min ago                                                                 │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │ antigravity   Antigravity                                                                      │
+  a1 c2 d94 c2 a1
+| │ Gemini 5 h            ━━───────────────────    12%  resets in 2 h                              │
+  a1 c49 d3 c46 a1
+| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d                              │
+  a1 c49 d3 c46 a1
+| │ Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown                              │
+  a1 c49 d3 c46 a1
+| │ Claude and GPT week   ─────────────────────     0%  not used yet                               │
+  a1 c50 d2 c46 a1
+| │ Antigravity's own report · 3 min ago                                                           │
+  a1 c98 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
+|
+  a100
+|                                on
+  a100
+|                                This week: 412 lookups, 9 files read whole
+  a100
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                               pgdn 14 more lines
+  a100
+|
+  a100
+| ↑↓ profiles   esc close
+  c1 d2 c12 d3 c82

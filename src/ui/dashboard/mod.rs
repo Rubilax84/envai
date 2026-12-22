@@ -1,6 +1,7 @@
 //! What the dashboard holds and what a key does to it. `view` draws it.
 
 mod absent;
+mod all_keys;
 mod board;
 mod colours;
 mod details;
@@ -10,6 +11,7 @@ mod footer;
 mod glance;
 mod groups;
 mod header;
+mod key_table;
 mod keys;
 mod level;
 mod limits_display;
@@ -57,6 +59,7 @@ use crate::core::programs::Getting;
 use crate::core::release::Version;
 use crate::core::talks::Talk;
 use crate::ui::listing::Starts;
+pub use all_keys::AllKeys;
 pub use board::Board;
 pub use colours::Depth;
 pub use groups::Listed;
@@ -115,6 +118,8 @@ pub enum Mode {
     Groups(Listed),
     Board(Board),
     Usage(usize),
+    /// Every key of the main screen.
+    Keys(AllKeys),
     Offer(Offer),
     Quarantine(Quarantine),
     /// The question of the quarantine that turns the watch on or off, asked
@@ -141,7 +146,7 @@ impl Mode {
         match self {
             // The screen behind the skins is what one chooses by.
             Mode::Browse | Mode::Skins(_) => Stands::Board,
-            Mode::Usage(_) | Mode::Quarantine(_) | Mode::Rooms(_) => Stands::Page,
+            Mode::Usage(_) | Mode::Keys(_) | Mode::Quarantine(_) | Mode::Rooms(_) => Stands::Page,
             Mode::Settings(open) => open
                 .over
                 .as_ref()

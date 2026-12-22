@@ -19,7 +19,7 @@ pub(super) mod boards;
 pub(crate) static BOTH: &[&Skin] = &[SKINS[0], &ribbon::SKIN];
 
 /// The skins a contract binds.
-pub(super) fn every_skin() -> impl Iterator<Item = &'static Skin> {
+pub(in crate::ui::dashboard) fn every_skin() -> impl Iterator<Item = &'static Skin> {
     SKINS.iter().copied().chain([&ribbon::SKIN])
 }
 

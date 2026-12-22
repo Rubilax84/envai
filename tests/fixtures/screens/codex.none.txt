@@ -7,25 +7,25 @@ b Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ main                  92%   codex  Codex  codex@example.com
+|  ○ main              92% 5 h   codex  Codex  codex@example.com
   a32 b5 a63
 |    Claude Max 5x
   a100
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
-|  ● work                 100%
+|  ● work             100% 5 h
   a100
 |    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
   a65 b3 a32
 |                                week    ━━───────────────────    12%  resets in 3 d
   a65 b3 a32
-|▌ ● codex                 71%   Codex's own report · 3 min ago
+|▌ ● codex             71% 5 h   Codex's own report · 3 min ago
   a4 b5 a91
 |▌   Codex
   a100
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 b8 a60
-|  ○ antigravity           34%
+|  ○ antigravity      88% week
   a100
 |    Antigravity                 ● 10 min api
   a100
@@ -51,13 +51,13 @@ b Reset on Reset BOLD
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 b5 a63
-|                                                                                pgdn 4 more lines
+|
+  a100
+|                                Home      ~/.codex
+  a100
+|                                                                                pgdn 2 more lines
   a100
 |
   a100
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a46
-|                                                              n new   t board   , settings   q quit
-  a62 b1 a7 b1 a9 b1 a12 b1 a6
-| also  l sign out   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a12 b1 a10 b1 a14 b1 a10 b1 a42
+| enter open   u use here   h history                               , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a39 b1 a12 b1 a12 b1 a6

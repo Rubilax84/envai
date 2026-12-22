@@ -99,9 +99,6 @@ pub(super) trait Arrangement: Sync {
 
     /// Whether the header fades while a page stands over the body.
     fn page_dims_header(&self) -> bool;
-
-    /// How many lines the keys used less often may take on a screen so high.
-    fn lines_of_more_keys(&self, height: u16) -> usize;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

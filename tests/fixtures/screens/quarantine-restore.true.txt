@@ -11,66 +11,67 @@ i #453424 on #121517
 j #2C2F32 on #121517
 k #453424 on #121517 BOLD
 l #3B3D3F on #121517
-m #E5B04A on #1A1D21
-n #E5B04A on #1A1D21 BOLD
-o #C5C8CC on #1A1D21
-p #86C98A on #1A1D21 BOLD
-q #8A9097 on #1A1D21
-r #F0716B on #1A1D21
-s #8A9097 on #1A1D21 BOLD
-t #F0716B on #1A1D21 BOLD
-u #C5C8CC on #1A1D21 BOLD
-v #ECEEF0 on #1A1D21 BOLD
+m #43371F on #121517
+n #E5B04A on #1A1D21
+o #E5B04A on #1A1D21 BOLD
+p #C5C8CC on #1A1D21
+q #86C98A on #1A1D21 BOLD
+r #8A9097 on #1A1D21
+s #F0716B on #1A1D21
+t #8A9097 on #1A1D21 BOLD
+u #F0716B on #1A1D21 BOLD
+v #C5C8CC on #1A1D21 BOLD
+w #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0  2 in quarantine: press !                                             ~/shop uses work
   a1 b5 c6 d26 a45 c12 e4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 f4 a18 d3 a3 e4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 f4 a14 d7 a3 e4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 g6 a1 h59 a2
-|▌ ○ work                  30%
-  i1 j3 k4 l22 a70
+|▌ ○ work             65% week
+  i1 j3 k4 l13 m8 l1 a70
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
-  i1 m1 n12 m85 a1
+  i1 n1 o12 n85 a1
 | │ The watch is on   turn it on or off in the settings: esc, then ,                               │
-  l1 m1 o14 p2 q49 o31 m1 a1
+  l1 n1 p14 q2 r49 p31 n1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
-  a1 m1 o1 q10 o85 m1 a1
+  a1 n1 p1 r10 p85 n1 a1
 | │ The quarantine: 2 in it                                                                        │
-  a1 m1 o1 q16 o79 m1 a1
+  a1 n1 p1 r16 p79 n1 a1
 | │            ╭ Put it back? ────────────────────────────────────────────────────────╮            │
-  a1 m1 o12 m1 n14 m57 o12 m1 a1
+  a1 n1 p12 n1 o14 n57 p12 n1 a1
 | │ Left in pla│ Put ~/.work/skills/demo back, and trust it as it is?                 │            │
-  a1 m1 o12 m1 o70 m1 o12 m1 a1
+  a1 n1 p12 n1 p70 n1 p12 n1 a1
 | │   ~/docs/ol│ It was moved at 2027-01-10 12:53:18 +02:00 for:                      │            │
-  a1 m1 o12 m1 o70 m1 o12 m1 a1
+  a1 n1 p12 n1 p70 n1 p12 n1 a1
 | │            │   ~/.work/skills/demo/SKILL.md:7  rule-one                           │            │
-  a1 m1 o12 m1 o35 r8 o27 m1 o12 m1 a1
+  a1 n1 p12 n1 p35 s8 p27 n1 p12 n1 a1
 | │ › 2027-01-1│     the text of line seven                                           │o           │
-  a1 m1 o1 n2 s9 m1 o1 q26 o43 m1 t1 o11 m1 a1
+  a1 n1 p1 o2 t9 n1 p1 r26 p43 n1 u1 p11 n1 a1
 | │   2027-01-1│   ~/.work/skills/demo/run.sh  rule-two                               │            │
-  a1 m1 o1 n2 q9 m1 o31 r8 o31 m1 o12 m1 a1
+  a1 n1 p1 o2 r9 n1 p31 s8 p31 n1 p12 n1 a1
 | │            │     the text it was found in                                         │            │
-  a1 m1 o12 m1 o1 q28 o41 m1 o12 m1 a1
+  a1 n1 p12 n1 p1 r28 p41 n1 p12 n1 a1
 | │ Found in it│ Looking at its files…                                                │            │
-  a1 m1 o1 u11 m1 o1 q21 o48 m1 o12 m1 a1
+  a1 n1 p1 v11 n1 p1 r21 p48 n1 p12 n1 a1
 | │   ~/.work/s│                                                                      │            │
-  a1 m1 o12 m1 o70 m1 o12 m1 a1
+  a1 n1 p12 n1 p70 n1 p12 n1 a1
 | │     the tex│ y yes · any other key no                                             │            │
-  a1 m1 o1 q11 m1 o1 q24 o45 m1 o12 m1 a1
+  a1 n1 p1 r11 n1 p1 r24 p45 n1 p12 n1 a1
 | │   ~/.work/s╰──────────────────────────────────────────────────────────────────────╯            │
-  a1 m1 o12 m72 o12 m1 a1
+  a1 n1 p12 n72 p12 n1 a1
 | │     the text it was found in                                                                   │
-  a1 m1 o1 q28 o67 m1 a1
+  a1 n1 p1 r28 p67 n1 a1
 | │ It was read in ~/.work                                                                         │
-  a1 m1 o1 q22 o73 m1 a1
+  a1 n1 p1 r22 p73 n1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  a1 m98 a1
+  a1 n98 a1
 |
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
@@ -80,4 +81,4 @@ v #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | y yes   any other key no
-  o1 v1 q4 o3 v13 q3 o75
+  p1 w1 r4 p3 w13 r3 p75

@@ -50,12 +50,7 @@ pub(super) fn draw(open: &Settings, screen: &Screen, frame: &mut Frame, body: Re
 
 /// Where the page stands.
 fn draw_page(open: &Settings, screen: &Screen, frame: &mut Frame, body: Rect) -> Rect {
-    let facts = Facts {
-        rows: screen.rows,
-        seen: screen.seen,
-        home: screen.home,
-        look: screen.look,
-    };
+    let facts = Facts::shown_on(screen);
     let (settings, at) = open.rows(&facts);
     let mut rows = Vec::new();
     let mut selected = 0;

@@ -352,7 +352,7 @@ fn the_screen_says_how_many_and_whether_they_count() {
     assert!(screen(&board, 110, 70).contains(off));
     press(&mut board, &[Esc, Esc]);
     let text = screen(&board, 110, 30);
-    assert!(text.contains("n new"), "{text}");
+    assert!(text.contains("? all keys"), "{text}");
 }
 
 #[test]

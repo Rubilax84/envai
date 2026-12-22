@@ -22,132 +22,136 @@ g #6B727A on #1A1D21
   a40
 |  LIMITS ─────────────────────────────
   a2 f6 a1 g29 a2
-|  no limit data for this agent
-  a2 c36 a2
 |
   a40
-| enter open   u use here   o own login
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a2
-| h history   r rename
-  a1 b1 c8 a3 b1 c7 a19
+|
+  a40
+| enter open   u use here   h history
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a4
+|       , settings   ? all keys   q quit
+  a7 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 80x24
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
 c #8A9097 on #1A1D21
 d #F0A35E on #1A1D21 BOLD
-e #8FD3D9 on #1A1D21
-f #E58F95 on #1A1D21
-g #D9C97A on #1A1D21
-h #A99BF0 on #1A1D21
-i #6CB6FF on #23272C
-j #8A9097 on #23272C
-k #6CB6FF on #23272C BOLD
-l #C5C8CC on #23272C
-m #6CB6FF on #1A1D21 BOLD
-n #C5C8CC on #1A1D21 BOLD
-o #6B727A on #1A1D21
+e #E39BD4 on #1A1D21
+f #8FD3D9 on #1A1D21
+g #E58F95 on #1A1D21
+h #D9C97A on #1A1D21
+i #A99BF0 on #1A1D21
+j #6CB6FF on #23272C
+k #8A9097 on #23272C
+l #6CB6FF on #23272C BOLD
+m #C5C8CC on #23272C
+n #6CB6FF on #1A1D21 BOLD
+o #C5C8CC on #1A1D21 BOLD
+p #6B727A on #1A1D21
 |
   a80
 | envai 0.0.0                                                   ~/shop uses work
   a1 b5 c6 a51 c12 d4 a1
 |
   a80
-|  ○ client-33  Claude Pro                                                     ↑
+|  ○ client-32  Claude Pro                                                     ↑
   a1 c3 e9 a2 c10 a53 c1 a1
-|  ○ client-34  Claude Pro                                                     ║
+|  ○ client-33  Claude Pro                                                     ║
   a1 c3 f9 a2 c10 a53 c1 a1
-|  ○ client-35  Claude Pro                                                     ║
+|  ○ client-34  Claude Pro                                                     ║
   a1 c3 g9 a2 c10 a53 c1 a1
-|  ○ client-36  Claude Pro                                                     █
+|  ○ client-35  Claude Pro                                                     █
   a1 c3 h9 a2 c10 a53 c1 a1
+|  ○ client-36  Claude Pro                                                     ║
+  a1 c3 i9 a2 c10 a53 c1 a1
 |▌ ○ client-37  Claude Pro                                                     ↓
-  i1 j3 k9 l2 j10 l53 j1 l1
+  j1 k3 l9 m2 k10 m53 k1 m1
 |
   a80
 |  client-37  Claude Pro  client-37@example.com
-  a2 m9 a2 c10 a2 c21 a34
+  a2 n9 a2 c10 a2 c21 a34
 |
   a80
 |  LIMITS ─────────────────────────────────────────────────────────────────────
-  a2 n6 a1 o69 a2
+  a2 o6 a1 p69 a2
 |
   a80
-|  no limit data for this agent
+|  reading Claude usage…
   a2 c76 a2
 |
   a80
 |  SESSIONS ───────────────────────────────────────────────────────────────────
-  a2 n8 a1 o67 a2
+  a2 o8 a1 p67 a2
 |
   a80
 |  Looking for its conversations…
   a2 c76 a2
 |
   a80
-|                                                           pgdn 15 more lines
+|  WHERE IT APPLIES ───────────────────────────────────────────────────────────
+  a2 o16 a1 p59 a2
+|                                                           pgdn 14 more lines
   a58 c20 a2
 |
   a80
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a19
-|                                          n new   t board   , settings   q quit
-  a42 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits …
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c9 a2
+| enter open   u use here   h history           , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a11 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 99x30
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
 c #8A9097 on #1A1D21
 d #F0A35E on #1A1D21 BOLD
-e #7FD1A0 on #1A1D21
-f #E39BD4 on #1A1D21
-g #8FD3D9 on #1A1D21
-h #E58F95 on #1A1D21
-i #D9C97A on #1A1D21
-j #A99BF0 on #1A1D21
-k #6CB6FF on #23272C
-l #8A9097 on #23272C
-m #6CB6FF on #23272C BOLD
-n #C5C8CC on #23272C
-o #6CB6FF on #1A1D21 BOLD
-p #C5C8CC on #1A1D21 BOLD
-q #6B727A on #1A1D21
+e #F0A35E on #1A1D21
+f #7FD1A0 on #1A1D21
+g #E39BD4 on #1A1D21
+h #8FD3D9 on #1A1D21
+i #E58F95 on #1A1D21
+j #D9C97A on #1A1D21
+k #A99BF0 on #1A1D21
+l #6CB6FF on #23272C
+m #8A9097 on #23272C
+n #6CB6FF on #23272C BOLD
+o #C5C8CC on #23272C
+p #6CB6FF on #1A1D21 BOLD
+q #C5C8CC on #1A1D21 BOLD
+r #6B727A on #1A1D21
 |
   a99
 | envai 0.0.0                                                                      ~/shop uses work
   a1 b5 c6 a70 c12 d4 a1
 |
   a99
-|  ○ client-31  Claude Pro                                                                        ↑
+|  ○ client-30  Claude Pro                                                                        ↑
   a1 c3 e9 a2 c10 a72 c1 a1
-|  ○ client-32  Claude Pro                                                                        ║
+|  ○ client-31  Claude Pro                                                                        ║
   a1 c3 f9 a2 c10 a72 c1 a1
-|  ○ client-33  Claude Pro                                                                        ║
+|  ○ client-32  Claude Pro                                                                        ║
   a1 c3 g9 a2 c10 a72 c1 a1
-|  ○ client-34  Claude Pro                                                                        ║
+|  ○ client-33  Claude Pro                                                                        ║
   a1 c3 h9 a2 c10 a72 c1 a1
-|  ○ client-35  Claude Pro                                                                        █
+|  ○ client-34  Claude Pro                                                                        █
   a1 c3 i9 a2 c10 a72 c1 a1
-|  ○ client-36  Claude Pro                                                                        ║
+|  ○ client-35  Claude Pro                                                                        ║
   a1 c3 j9 a2 c10 a72 c1 a1
+|  ○ client-36  Claude Pro                                                                        ║
+  a1 c3 k9 a2 c10 a72 c1 a1
 |▌ ○ client-37  Claude Pro                                                                        ↓
-  k1 l3 m9 n2 l10 n72 l1 n1
+  l1 m3 n9 o2 m10 o72 m1 o1
 |
   a99
 |  client-37  Claude Pro  client-37@example.com
-  a2 o9 a2 c10 a2 c21 a53
+  a2 p9 a2 c10 a2 c21 a53
 |
   a99
 |  LIMITS ────────────────────────────────────────────────────────────────────────────────────────
-  a2 p6 a1 q88 a2
+  a2 q6 a1 r88 a2
 |
   a99
-|  no limit data for this agent
+|  reading Claude usage…
   a2 c95 a2
 |
   a99
 |  SESSIONS ──────────────────────────────────────────────────────────────────────────────────────
-  a2 p8 a1 q86 a2
+  a2 q8 a1 r86 a2
 |
   a99
 |  Looking for its conversations…
@@ -155,39 +159,37 @@ q #6B727A on #1A1D21
 |
   a99
 |  WHERE IT APPLIES ──────────────────────────────────────────────────────────────────────────────
-  a2 p16 a1 q78 a2
+  a2 q16 a1 r78 a2
 |
   a99
 |  Not used in any folder. Press u to use it in this one.
   a2 c54 a43
 |
   a99
-|                                                                              pgdn 11 more lines
+|  CODEGLANCE ────────────────────────────────────────────────────────────────────────────────────
+  a2 q10 a1 r84 a2
+|                                                                              pgdn 10 more lines
   a77 c20 a2
 |
   a99
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a38
-|                                                             n new   t board   , settings   q quit
-  a61 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a13
+| enter open   u use here   h history                              , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a30 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 100x30
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
 c #8A9097 on #1A1D21
 d #F0A35E on #1A1D21 BOLD
-e #7FD1A0 on #1A1D21
+e #6CB6FF on #1A1D21
 f #6CB6FF on #1A1D21 BOLD
-g #E39BD4 on #1A1D21
-h #8FD3D9 on #1A1D21
+g #F0A35E on #1A1D21
+h #7FD1A0 on #1A1D21
 i #C5C8CC on #1A1D21 BOLD
 j #6B727A on #1A1D21
-k #E58F95 on #1A1D21
-l #D9C97A on #1A1D21
-m #A99BF0 on #1A1D21
-n #6CB6FF on #1A1D21
-o #F0A35E on #1A1D21
+k #E39BD4 on #1A1D21
+l #8FD3D9 on #1A1D21
+m #E58F95 on #1A1D21
+n #D9C97A on #1A1D21
+o #A99BF0 on #1A1D21
 p #6CB6FF on #23272C
 q #8A9097 on #23272C
 r #6CB6FF on #23272C BOLD
@@ -198,76 +200,76 @@ s #C5C8CC on #23272C
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ client-15  Claude Pro   ↑   client-37  Claude Pro  client-37@example.com
+|  ○ client-13  Claude Pro   ↑   client-37  Claude Pro  client-37@example.com
   a1 c3 e9 a2 c10 a3 c1 a3 f9 a2 c10 a2 c21 a24
-|  ○ client-16  Claude Pro   ║
+|  ○ client-14  Claude Pro   ║
   a1 c3 g9 a2 c10 a3 c1 a71
-|  ○ client-17  Claude Pro   ║   LIMITS ───────────────────────────────────────────────────────────
+|  ○ client-15  Claude Pro   ║   LIMITS ───────────────────────────────────────────────────────────
   a1 c3 h9 a2 c10 a3 c1 a3 i6 a1 j59 a2
-|  ○ client-18  Claude Pro   ║
+|  ○ client-16  Claude Pro   ║
   a1 c3 k9 a2 c10 a3 c1 a71
-|  ○ client-19  Claude Pro   ║   no limit data for this agent
+|  ○ client-17  Claude Pro   ║   reading Claude usage…
   a1 c3 l9 a2 c10 a3 c1 a3 c66 a2
-|  ○ client-20  Claude Pro   ║
+|  ○ client-18  Claude Pro   ║
   a1 c3 m9 a2 c10 a3 c1 a71
-|  ○ client-21  Claude Pro   ║   SESSIONS ─────────────────────────────────────────────────────────
+|  ○ client-19  Claude Pro   ║   SESSIONS ─────────────────────────────────────────────────────────
   a1 c3 n9 a2 c10 a3 c1 a3 i8 a1 j57 a2
-|  ○ client-22  Claude Pro   ║
+|  ○ client-20  Claude Pro   ║
   a1 c3 o9 a2 c10 a3 c1 a71
-|  ○ client-23  Claude Pro   ║   Looking for its conversations…
+|  ○ client-21  Claude Pro   ║   Looking for its conversations…
   a1 c3 e9 a2 c10 a3 c1 a3 c66 a2
-|  ○ client-24  Claude Pro   ║
+|  ○ client-22  Claude Pro   ║
   a1 c3 g9 a2 c10 a3 c1 a71
-|  ○ client-25  Claude Pro   ║   WHERE IT APPLIES ─────────────────────────────────────────────────
+|  ○ client-23  Claude Pro   ║   WHERE IT APPLIES ─────────────────────────────────────────────────
   a1 c3 h9 a2 c10 a3 c1 a3 i16 a1 j49 a2
-|  ○ client-26  Claude Pro   █
+|  ○ client-24  Claude Pro   █
   a1 c3 k9 a2 c10 a3 c1 a71
-|  ○ client-27  Claude Pro   █   Not used in any folder. Press u to use it in this one.
+|  ○ client-25  Claude Pro   █   Not used in any folder. Press u to use it in this one.
   a1 c3 l9 a2 c10 a3 c1 a3 c54 a14
-|  ○ client-28  Claude Pro   █
+|  ○ client-26  Claude Pro   █
   a1 c3 m9 a2 c10 a3 c1 a71
-|  ○ client-29  Claude Pro   █   CODEGLANCE ───────────────────────────────────────────────────────
+|  ○ client-27  Claude Pro   █   CODEGLANCE ───────────────────────────────────────────────────────
   a1 c3 n9 a2 c10 a3 c1 a3 i10 a1 j55 a2
-|  ○ client-30  Claude Pro   █
+|  ○ client-28  Claude Pro   █
   a1 c3 o9 a2 c10 a3 c1 a71
-|  ○ client-31  Claude Pro   █   off
+|  ○ client-29  Claude Pro   █   off
   a1 c3 e9 a2 c10 a3 c1 a71
-|  ○ client-32  Claude Pro   ║
+|  ○ client-30  Claude Pro   █
   a1 c3 g9 a2 c10 a3 c1 a71
-|  ○ client-33  Claude Pro   ║   SETUP ────────────────────────────────────────────────────────────
+|  ○ client-31  Claude Pro   ║   SETUP ────────────────────────────────────────────────────────────
   a1 c3 h9 a2 c10 a3 c1 a3 i5 a1 j60 a2
-|  ○ client-34  Claude Pro   ║
+|  ○ client-32  Claude Pro   ║
   a1 c3 k9 a2 c10 a3 c1 a71
-|  ○ client-35  Claude Pro   ║   Home      ~/.client-37
+|  ○ client-33  Claude Pro   ║   Home      ~/.client-37
   a1 c3 l9 a2 c10 a3 c1 a3 c10 a58
-|  ○ client-36  Claude Pro   ║   Claude    installed on the first start (usual)
+|  ○ client-34  Claude Pro   ║   Claude    installed on the first start (usual)
   a1 c3 m9 a2 c10 a3 c1 a3 c10 a58
-|▌ ○ client-37  Claude Pro   ↓                                                   pgdn 3 more lines
-  p1 q3 r9 s2 q10 s3 q1 s1 a49 c19 a2
+|  ○ client-35  Claude Pro   ║   Base      none
+  a1 c3 n9 a2 c10 a3 c1 a3 c10 a58
+|  ○ client-36  Claude Pro   ║   Files     no limit
+  a1 c3 o9 a2 c10 a3 c1 a3 c10 a58
+|▌ ○ client-37  Claude Pro   ↓   Parents   not read
+  p1 q3 r9 s2 q10 s3 q1 s1 a2 c10 a58
 |
   a100
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a39
-|                                                              n new   t board   , settings   q quit
-  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a14
+| enter open   u use here   h history                               , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a31 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 128x40
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
 c #8A9097 on #1A1D21
 d #F0A35E on #1A1D21 BOLD
-e #A99BF0 on #1A1D21
+e #D9C97A on #1A1D21
 f #6CB6FF on #1A1D21 BOLD
-g #6CB6FF on #1A1D21
-h #F0A35E on #1A1D21
+g #A99BF0 on #1A1D21
+h #6CB6FF on #1A1D21
 i #C5C8CC on #1A1D21 BOLD
 j #6B727A on #1A1D21
-k #7FD1A0 on #1A1D21
-l #E39BD4 on #1A1D21
-m #8FD3D9 on #1A1D21
-n #E58F95 on #1A1D21
-o #D9C97A on #1A1D21
+k #F0A35E on #1A1D21
+l #7FD1A0 on #1A1D21
+m #E39BD4 on #1A1D21
+n #8FD3D9 on #1A1D21
+o #E58F95 on #1A1D21
 p #6CB6FF on #23272C
 q #8A9097 on #23272C
 r #6CB6FF on #23272C BOLD
@@ -278,80 +280,80 @@ s #C5C8CC on #23272C
   a1 b5 c6 a99 c12 d4 a1
 |
   a128
-|  ○ client-04  Claude Pro   ↑   client-37  Claude Pro  client-37@example.com
+|  ○ client-03  Claude Pro   ↑   client-37  Claude Pro  client-37@example.com
   a1 c3 e9 a2 c10 a3 c1 a3 f9 a2 c10 a2 c21 a52
-|  ○ client-05  Claude Pro   ║
+|  ○ client-04  Claude Pro   ║
   a1 c3 g9 a2 c10 a3 c1 a99
-|  ○ client-06  Claude Pro   ║   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
+|  ○ client-05  Claude Pro   ║   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
   a1 c3 h9 a2 c10 a3 c1 a3 i6 a1 j87 a2
-|  ○ client-07  Claude Pro   ║
+|  ○ client-06  Claude Pro   ║
   a1 c3 k9 a2 c10 a3 c1 a99
-|  ○ client-08  Claude Pro   ║   no limit data for this agent
+|  ○ client-07  Claude Pro   ║   reading Claude usage…
   a1 c3 l9 a2 c10 a3 c1 a3 c94 a2
-|  ○ client-09  Claude Pro   ║
+|  ○ client-08  Claude Pro   ║
   a1 c3 m9 a2 c10 a3 c1 a99
-|  ○ client-10  Claude Pro   ║   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
+|  ○ client-09  Claude Pro   ║   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
   a1 c3 n9 a2 c10 a3 c1 a3 i8 a1 j85 a2
-|  ○ client-11  Claude Pro   ║
+|  ○ client-10  Claude Pro   ║
   a1 c3 o9 a2 c10 a3 c1 a99
-|  ○ client-12  Claude Pro   ║   Looking for its conversations…
+|  ○ client-11  Claude Pro   ║   Looking for its conversations…
   a1 c3 e9 a2 c10 a3 c1 a3 c94 a2
-|  ○ client-13  Claude Pro   ║
+|  ○ client-12  Claude Pro   ║
   a1 c3 g9 a2 c10 a3 c1 a99
-|  ○ client-14  Claude Pro   ║   WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────
+|  ○ client-13  Claude Pro   ║   WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────
   a1 c3 h9 a2 c10 a3 c1 a3 i16 a1 j77 a2
-|  ○ client-15  Claude Pro   ║
+|  ○ client-14  Claude Pro   ║
   a1 c3 k9 a2 c10 a3 c1 a99
-|  ○ client-16  Claude Pro   ║   Not used in any folder. Press u to use it in this one.
+|  ○ client-15  Claude Pro   ║   Not used in any folder. Press u to use it in this one.
   a1 c3 l9 a2 c10 a3 c1 a3 c54 a42
-|  ○ client-17  Claude Pro   ║
+|  ○ client-16  Claude Pro   ║
   a1 c3 m9 a2 c10 a3 c1 a99
-|  ○ client-18  Claude Pro   █   CODEGLANCE ───────────────────────────────────────────────────────────────────────────────────
+|  ○ client-17  Claude Pro   █   CODEGLANCE ───────────────────────────────────────────────────────────────────────────────────
   a1 c3 n9 a2 c10 a3 c1 a3 i10 a1 j83 a2
-|  ○ client-19  Claude Pro   █
+|  ○ client-18  Claude Pro   █
   a1 c3 o9 a2 c10 a3 c1 a99
-|  ○ client-20  Claude Pro   █   off
+|  ○ client-19  Claude Pro   █   off
   a1 c3 e9 a2 c10 a3 c1 a99
-|  ○ client-21  Claude Pro   █
+|  ○ client-20  Claude Pro   █
   a1 c3 g9 a2 c10 a3 c1 a99
-|  ○ client-22  Claude Pro   █   SETUP ────────────────────────────────────────────────────────────────────────────────────────
+|  ○ client-21  Claude Pro   █   SETUP ────────────────────────────────────────────────────────────────────────────────────────
   a1 c3 h9 a2 c10 a3 c1 a3 i5 a1 j88 a2
-|  ○ client-23  Claude Pro   █
+|  ○ client-22  Claude Pro   █
   a1 c3 k9 a2 c10 a3 c1 a99
-|  ○ client-24  Claude Pro   █   Home      ~/.client-37
+|  ○ client-23  Claude Pro   █   Home      ~/.client-37
   a1 c3 l9 a2 c10 a3 c1 a3 c10 a86
-|  ○ client-25  Claude Pro   █   Claude    installed on the first start (usual)
+|  ○ client-24  Claude Pro   █   Claude    installed on the first start (usual)
   a1 c3 m9 a2 c10 a3 c1 a3 c10 a86
-|  ○ client-26  Claude Pro   █             The version it runs. Usual is the one outside envai.
+|  ○ client-25  Claude Pro   █             The version it runs. Usual is the one outside envai.
   a1 c3 n9 a2 c10 a3 c1 a3 c62 a34
-|  ○ client-27  Claude Pro   █   Base      none
+|  ○ client-26  Claude Pro   █   Base      none
   a1 c3 o9 a2 c10 a3 c1 a3 c10 a86
-|  ○ client-28  Claude Pro   █             A folder of skills and rules that profiles share.
+|  ○ client-27  Claude Pro   █             A folder of skills and rules that profiles share.
   a1 c3 e9 a2 c10 a3 c1 a3 c59 a37
-|  ○ client-29  Claude Pro   ║   Files     no limit
+|  ○ client-28  Claude Pro   █   Files     no limit
   a1 c3 g9 a2 c10 a3 c1 a3 c10 a86
-|  ○ client-30  Claude Pro   ║             What Claude may read and change.
+|  ○ client-29  Claude Pro   ║             What Claude may read and change.
   a1 c3 h9 a2 c10 a3 c1 a3 c42 a54
-|  ○ client-31  Claude Pro   ║   Parents   not read
+|  ○ client-30  Claude Pro   ║   Parents   not read
   a1 c3 k9 a2 c10 a3 c1 a3 c10 a86
-|  ○ client-32  Claude Pro   ║             CLAUDE.md files of the folders above.
+|  ○ client-31  Claude Pro   ║             CLAUDE.md files of the folders above.
   a1 c3 l9 a2 c10 a3 c1 a3 c47 a49
-|  ○ client-33  Claude Pro   ║
+|  ○ client-32  Claude Pro   ║
   a1 c3 m9 a2 c10 a3 c1 a99
-|  ○ client-34  Claude Pro   ║
+|  ○ client-33  Claude Pro   ║
   a1 c3 n9 a2 c10 a3 c1 a99
-|  ○ client-35  Claude Pro   ║
+|  ○ client-34  Claude Pro   ║
   a1 c3 o9 a2 c10 a3 c1 a99
-|  ○ client-36  Claude Pro   ║
+|  ○ client-35  Claude Pro   ║
   a1 c3 e9 a2 c10 a3 c1 a99
+|  ○ client-36  Claude Pro   ║
+  a1 c3 g9 a2 c10 a3 c1 a99
 |▌ ○ client-37  Claude Pro   ↓
   p1 q3 r9 s2 q10 s3 q1 s1 a98
 |
   a128
-| enter open   u use here   o own login   h history   r rename                             n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a29 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a42
+| enter open   u use here   h history                                                           , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a59 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 200x60
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -361,8 +363,8 @@ e #6CB6FF on #1A1D21
 f #F0716B on #1A1D21
 g #6CB6FF on #1A1D21 BOLD
 h #F0A35E on #1A1D21
-i #7FD1A0 on #1A1D21
-j #E5B04A on #1A1D21
+i #E5B04A on #1A1D21
+j #7FD1A0 on #1A1D21
 k #C5C8CC on #1A1D21 BOLD
 l #6B727A on #1A1D21
 m #E39BD4 on #1A1D21
@@ -380,15 +382,15 @@ u #C5C8CC on #23272C
   a1 b5 c6 a171 c12 d4 a1
 |
   a200
-|  ○ main  Claude Max 5x   92↑   client-37  Claude Pro  client-37@example.com
-  a1 c3 e4 a2 c13 a3 f2 c1 a3 g9 a2 c10 a2 c21 a124
-|  ○ work  Claude Team     30║
-  a1 c3 h4 a2 c11 a7 c1 a171
-|  ○ codex  Codex          71║   LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  a1 c3 i5 a2 c5 a10 j2 c1 a3 k6 a1 l159 a2
-|  ○ antigravity           34║
-  a1 c3 m11 a13 c1 a171
-|  ○ client-01  Claude Pro   ║   no limit data for this agent
+|  ○ main              92% 5 ↑   client-37  Claude Pro  client-37@example.com
+  a1 c3 e4 a14 f6 c1 a3 g9 a2 c10 a2 c21 a124
+|  ○ work             65% wee║
+  a1 c3 h4 a13 i7 c1 a171
+|  ○ codex  Codex      71% 5 ║   LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a1 c3 j5 a2 c5 a6 i6 c1 a3 k6 a1 l159 a2
+|  ○ antigravity      88% wee║
+  a1 c3 m11 a6 f7 c1 a171
+|  ○ client-01  Claude Pro   ║   reading Claude usage…
   a1 c3 n9 a2 c10 a3 c1 a3 c166 a2
 |  ○ client-02  Claude Pro   ║
   a1 c3 o9 a2 c10 a3 c1 a171
@@ -401,7 +403,7 @@ u #C5C8CC on #23272C
 |  ○ client-06  Claude Pro   ║
   a1 c3 h9 a2 c10 a3 c1 a171
 |  ○ client-07  Claude Pro   ║   WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  a1 c3 i9 a2 c10 a3 c1 a3 k16 a1 l149 a2
+  a1 c3 j9 a2 c10 a3 c1 a3 k16 a1 l149 a2
 |  ○ client-08  Claude Pro   ║
   a1 c3 m9 a2 c10 a3 c1 a171
 |  ○ client-09  Claude Pro   ║   Not used in any folder. Press u to use it in this one.
@@ -417,7 +419,7 @@ u #C5C8CC on #23272C
 |  ○ client-14  Claude Pro   ║
   a1 c3 h9 a2 c10 a3 c1 a171
 |  ○ client-15  Claude Pro   ║   SETUP ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  a1 c3 i9 a2 c10 a3 c1 a3 k5 a1 l160 a2
+  a1 c3 j9 a2 c10 a3 c1 a3 k5 a1 l160 a2
 |  ○ client-16  Claude Pro   █
   a1 c3 m9 a2 c10 a3 c1 a171
 |  ○ client-17  Claude Pro   █   Home      ~/.client-37
@@ -433,7 +435,7 @@ u #C5C8CC on #23272C
 |  ○ client-22  Claude Pro   █   Files     no limit
   a1 c3 h9 a2 c10 a3 c1 a3 c10 a158
 |  ○ client-23  Claude Pro   █             What Claude may read and change.
-  a1 c3 i9 a2 c10 a3 c1 a3 c42 a126
+  a1 c3 j9 a2 c10 a3 c1 a3 c42 a126
 |  ○ client-24  Claude Pro   █   Parents   not read
   a1 c3 m9 a2 c10 a3 c1 a3 c10 a158
 |  ○ client-25  Claude Pro   █             CLAUDE.md files of the folders above.
@@ -449,7 +451,7 @@ u #C5C8CC on #23272C
 |  ○ client-30  Claude Pro   █
   a1 c3 h9 a2 c10 a3 c1 a171
 |  ○ client-31  Claude Pro   █
-  a1 c3 i9 a2 c10 a3 c1 a171
+  a1 c3 j9 a2 c10 a3 c1 a171
 |  ○ client-32  Claude Pro   █
   a1 c3 m9 a2 c10 a3 c1 a171
 |  ○ client-33  Claude Pro   █
@@ -465,8 +467,8 @@ u #C5C8CC on #23272C
 |  ○ client-38  Claude Pro   █
   a1 c3 h9 a2 c10 a3 c1 a171
 |  ○ client-39  Claude Pro   █
-  a1 c3 i9 a2 c10 a3 c1 a171
-|  ○ client-40  Claude Pro   ║
+  a1 c3 j9 a2 c10 a3 c1 a171
+|  ○ client-40  Claude Pro   █
   a1 c3 m9 a2 c10 a3 c1 a171
 |  ○ client-41  Claude Pro   ║
   a1 c3 n9 a2 c10 a3 c1 a171
@@ -481,16 +483,16 @@ u #C5C8CC on #23272C
 |  ○ client-46  Claude Pro   ║
   a1 c3 h9 a2 c10 a3 c1 a171
 |  ○ client-47  Claude Pro   ║
-  a1 c3 i9 a2 c10 a3 c1 a171
+  a1 c3 j9 a2 c10 a3 c1 a171
 |  ○ client-48  Claude Pro   ║
   a1 c3 m9 a2 c10 a3 c1 a171
 |  ○ client-49  Claude Pro   ║
   a1 c3 n9 a2 c10 a3 c1 a171
-|  ○ client-50  Claude Pro   ↓
+|  ○ client-50  Claude Pro   ║
   a1 c3 o9 a2 c10 a3 c1 a171
+|  ○ client-51  Claude Pro   ↓
+  a1 c3 p9 a2 c10 a3 c1 a171
 |
   a200
-| enter open   u use here   o own login   h history   r rename                                                                                                     n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a101 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a114
+| enter open   u use here   h history                                                                                                                                   , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a131 b1 c9 a3 b1 c9 a3 b1 c5 a1

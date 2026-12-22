@@ -23,8 +23,8 @@ b Reset on Reset BOLD
   a40
 |
   a40
-|  n new   t board   , settings   q quit
-  a2 b1 a7 b1 a9 b1 a12 b1 a6
+|       , settings   ? all keys   q quit
+  a7 b1 a12 b1 a12 b1 a6
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
@@ -72,10 +72,10 @@ b Reset on Reset BOLD
   a80
 |
   a80
-|                                          n new   t board   , settings   q quit
-  a42 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a46
+|
+  a80
+|                                               , settings   ? all keys   q quit
+  a47 b1 a12 b1 a12 b1 a6
 == 99x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -135,10 +135,10 @@ b Reset on Reset BOLD
   a99
 |
   a99
-|                                                             n new   t board   , settings   q quit
-  a61 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a65
+|
+  a99
+|                                                                  , settings   ? all keys   q quit
+  a66 b1 a12 b1 a12 b1 a6
 == 100x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -198,10 +198,10 @@ b Reset on Reset BOLD
   a100
 |
   a100
-|                                                              n new   t board   , settings   q quit
-  a62 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a66
+|
+  a100
+|                                                                   , settings   ? all keys   q quit
+  a67 b1 a12 b1 a12 b1 a6
 == 128x40
 a Reset on Reset
 b Reset on Reset BOLD
@@ -281,10 +281,10 @@ b Reset on Reset BOLD
   a128
 |
   a128
-|                                                                                          n new   t board   , settings   q quit
-  a90 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a94
+|
+  a128
+|                                                                                               , settings   ? all keys   q quit
+  a95 b1 a12 b1 a12 b1 a6
 == 200x60
 a Reset on Reset
 b Reset on Reset BOLD
@@ -404,7 +404,7 @@ b Reset on Reset BOLD
   a200
 |
   a200
-|                                                                                                                                                                  n new   t board   , settings   q quit
-  a162 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a166
+|
+  a200
+|                                                                                                                                                                       , settings   ? all keys   q quit
+  a167 b1 a12 b1 a12 b1 a6

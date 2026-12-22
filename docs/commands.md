@@ -9,9 +9,24 @@ which agents are at work, where and for how long. On a Claude or Codex
 profile, `h` lists recent conversations, one a line: how long ago, the
 title and the folder's name. Above the list stand the selected one's whole
 folder, its time and whether it is open elsewhere or its folder is gone.
-Enter resumes one in its folder with the selected profile. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
-**,** opens [the skins](skins.md), how the
-dashboard looks. Left and Right move through the profiles as Up and Down do.
+Enter resumes one in its folder with the selected profile.
+
+A conversation with no title of its own is called by the start of the first
+message you wrote in it, in this list and among the profile's sessions. A key,
+token or password `envai recall` would mask is masked there too, before the
+message is cut to the line. What an agent or a program put there for you is
+passed over. Only the screen shows it: it goes to no log and no file of
+envai's, and not to `--json`. `untitled` stands where there is no message yet,
+or where two Antigravity windows are open in one folder: Antigravity does not
+say which conversation is whose.
+
+The bottom line has the keys used most, and what is offered now: a newer
+envai or codeglance. **?** opens the page of all keys: the selected profile's,
+envai's, and the screens. Each is named by what it would do now, and one that
+would do nothing is left out. Up, Down and the page keys scroll it on a small
+terminal; Esc, `q` or **?** closes it. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
+**,** opens [the settings](settings.md#in-the-dashboard), with [the
+skins](skins.md), how the dashboard looks, among them. Left and Right move through the profiles as Up and Down do.
 Esc closes the current view. Press `q` on the main screen to leave envai. Opened in your home folder, it
 offers the profile's own folders to start Claude in: Claude asks to trust the
 home folder at every start, and any other folder once. A confined profile does
@@ -736,9 +751,12 @@ its last answer stands for up to a week, with its age.
 so it never opens a sign-in by itself. Elsewhere only recent session files are
 counted.
 
-In the dashboard's list the share beside a name is that of the five hours; of
-several groups, the fullest. Where an agent told no five hours, as Codex on
-some plans, the week's stands there, marked `week`.
+In the dashboard's list the share beside a name is that of the fullest window,
+whichever agent it is, with the window's name: `35% 5 h`, `82% week`. Of two
+as full, the longer one counts. A window that has reset is not counted, and
+the name goes where there is no room for it. The profile's details say which
+group of models it is. **L** shows every profile's windows with the same
+gauges, when each resets and how long ago the agent told it.
 
 ### The scan and the watch
 

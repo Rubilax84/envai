@@ -1,0 +1,76 @@
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 235 on 233
+f 236 on 233 BOLD
+g 179 on 234
+h 251 on 234
+i 179 on 234 BOLD
+j 246 on 234
+k 243 on 234
+l 251 on 234 BOLD
+m 203 on 234
+n 203 on 234 BOLD
+o 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 a18 c7 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 d6 a1 e59 a2
+|▌ ○ work             65% week
+  a1 c3 d4 a13 c8 a71
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  a32 c5 a3 c13 e8 a4 f3 a2 c28 a2
+| ╭ Usage and limits ──────────────────────────────────────────────────────────────────────────────╮
+  a1 g98 a1
+| │ codex   Codex                                                                                  │
+  a1 g1 h1 i94 h1 g1 a1
+| │ 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h                                            │
+  a1 g1 h1 j5 h3 g14 k7 h4 i3 h2 j56 h1 g1 a1
+| │ week    ━━───────────────────    12%  resets in 3 d                                            │
+  a1 g1 h1 j5 h5 k19 h4 l3 h2 j56 h1 g1 a1
+| │ Codex's own report · 3 min ago                                                                 │
+  a1 g1 h1 j94 h1 g1 a1
+| │                                                                                                │
+  a1 g1 h96 g1 a1
+| │ antigravity   Antigravity                                                                      │
+  a1 g1 h1 i94 h1 g1 a1
+| │ Gemini 5 h            ━━───────────────────    12%  resets in 2 h                              │
+  a1 g1 h1 j19 h5 k19 h4 l3 h2 j42 h1 g1 a1
+| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d                              │
+  a1 g1 h1 j19 h3 m18 k3 h4 n3 h2 j42 h1 g1 a1
+| │ Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown                              │
+  a1 g1 h1 j19 h10 k14 h4 l3 h2 j42 h1 g1 a1
+| │ Claude and GPT week   ─────────────────────     0%  not used yet                               │
+  a1 g1 h1 j19 h3 k21 h5 l2 h2 j42 h1 g1 a1
+| │ Antigravity's own report · 3 min ago                                                           │
+  a1 g1 h1 j94 h1 g1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 g98 a1
+|
+  a100
+|                                on
+  a32 c2 a66
+|                                This week: 412 lookups, 9 files read whole
+  a32 c42 a26
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 d5 a1 e60 a2
+|                                                                               pgdn 14 more lines
+  a78 c20 a2
+|
+  a100
+| ↑↓ profiles   esc close
+  h1 o2 j9 h3 o3 j6 h76

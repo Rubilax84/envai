@@ -5,8 +5,6 @@ c 246 on 234
 d 215 on 234 BOLD
 e 251 on 234 BOLD
 f 243 on 234
-g 203 on 234
-h 203 on 234 BOLD
 |
   a40
 | envai 0.0.0           ~/shop uses work
@@ -23,14 +21,14 @@ h 203 on 234 BOLD
   a40
 |  LIMITS ─────────────────────────────
   a2 e6 a1 f29 a2
-|  5 h     ━━━━━━━━━━━━━━━━━━━   100%
-  a2 c5 a3 g19 a3 h4 a4
+|
+  a40
 |
   a40
 | enter open   u stop using here
   a1 b5 c5 a3 b1 c16 a9
-| o own login   h history   r rename
-  a1 b1 c10 a3 b1 c8 a3 b1 c7 a5
+|       , settings   ? all keys   q quit
+  a7 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 80x24
 a 251 on 234
 b 255 on 234 BOLD
@@ -58,14 +56,14 @@ t 255 on 234
   a1 b5 c6 a51 c12 d4 a1
 |
   a80
-|  ○ main  Claude Max 5x                                                     92%
-  a1 c3 e4 a2 c13 a53 f3 a1
-|▌ ● work  Claude Team                                                      100%
-  g4 h4 i2 j11 i54 k4 i1
-|  ● codex  Codex                                                            71%
-  a1 l8 a2 c5 a60 m3 a1
-|  ○ antigravity  Antigravity                                                34%
-  a1 c3 n11 a2 c11 a52
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a1 c3 e4 a2 c13 a49 f7 a1
+|▌ ● work  Claude Team                                                  100% 5 h
+  g4 h4 i2 j11 i50 k8 i1
+|  ● codex  Codex                                                        71% 5 h
+  a1 l8 a2 c5 a56 m7 a1
+|  ○ antigravity  Antigravity                                           88% week
+  a1 c3 n11 a2 c11 a43 f8 a1
 |
   a80
 |  work  Claude Team  work@example.com  login for 18 d 12 h
@@ -92,14 +90,14 @@ t 255 on 234
   a2 s1 c6 a2 t37 a1 c6 a17 d6 a2
 |  ● 4 h    Review the order board migration      ~/shop
   a2 s1 c4 a4 t32 a6 c6 a25
+|  runs 2.1.100, restart for 2.1.132
+  a2 m76 a2
 |
   a80
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a12
-|                                          n new   t board   , settings   q quit
-  a42 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits …
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c9 a2
+|
+  a80
+| enter open   u stop using here   h history    , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a4 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 99x30
 a 251 on 234
 b 255 on 234 BOLD
@@ -110,8 +108,8 @@ f 203 on 234
 g 215 on 235
 h 215 on 235 BOLD
 i 251 on 235
-j 246 on 235
-k 203 on 235
+j 203 on 235
+k 246 on 235
 l 115 on 234
 m 179 on 234
 n 176 on 234
@@ -127,14 +125,22 @@ t 255 on 234
   a1 b5 c6 a70 c12 d4 a1
 |
   a99
-|  ○ main  Claude Max 5x                                                                        92%
-  a1 c3 e4 a2 c13 a72 f3 a1
-|▌ ● work  Claude Team                                                                         100%
-  g4 h4 i2 j11 i73 k4 i1
-|  ● codex  Codex                                                                               71%
-  a1 l8 a2 c5 a79 m3 a1
-|  ○ antigravity  Antigravity                                                                   34%
-  a1 c3 n11 a2 c11 a71
+|  ○ main                                                                                   92% 5 h
+  a1 c3 e4 a83 f7 a1
+|    Claude Max 5x
+  a4 c13 a82
+|▌ ● work                                                                                  100% 5 h
+  g4 h4 i82 j8 i1
+|▌   Claude Team
+  g1 i3 k11 i84
+|  ● codex                                                                                  71% 5 h
+  a1 l8 a82 m7 a1
+|    Codex
+  a4 c5 a90
+|  ○ antigravity                                                                           88% week
+  a1 c3 n11 a75 f8 a1
+|    Antigravity
+  a4 c11 a84
 |
   a99
 |  work  Claude Team  work@example.com  login for 18 d 12 h
@@ -149,8 +155,6 @@ t 255 on 234
   a2 c5 a3 f21 a3 q4 a2 c57 a2
 |  week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   a2 c5 a3 m13 p8 a4 r3 a2 c57 a2
-|  an estimate from the last time the account was refused
-  a2 c95 a2
 |
   a99
 |  SESSIONS ──────────────────────────────────────────────────────────────────────────────────────
@@ -163,8 +167,6 @@ t 255 on 234
   a2 s1 c6 a2 t38 a7 c6 a17 c8 a4 d6 a2
 |  ● 4 h    Review the order board migration             ~/shop                 terminal
   a2 s1 c4 a4 t32 a13 c6 a17 c8 a12
-|  ○ 1 d    Translate the help pages                     ~/docs                 —
-  a2 c5 a49 c6 a17 c1 a19
 |  runs 2.1.100, restart for 2.1.132
   a2 m95 a2
 |
@@ -175,12 +177,8 @@ t 255 on 234
   a77 c20 a2
 |
   a99
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a31
-|                                                             n new   t board   , settings   q quit
-  a61 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a13
+| enter open   u stop using here   h history                       , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a23 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 100x30
 a 251 on 234
 b 255 on 234 BOLD
@@ -209,26 +207,26 @@ u 215 on 234
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a14 f7 a3 d4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 g6 a1 h59 a2
-|▌ ● work                 100%
-  i4 j4 k17 l4 k1 a70
+|▌ ● work             100% 5 h
+  i4 j4 k13 l8 k1 a70
 |▌   Claude Team                 5 h     ━━━━━━━━━━━━━━━━━━━━━   100%  reached · 1.0M · 2 h 10 min
   i1 k3 m11 k15 a2 c5 a3 f21 a3 n4 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   k30 a2 c5 a3 o13 h8 a4 p3 a2 c28 a2
-|  ● codex                 71%   an estimate from the last time the account was refused
-  a1 q8 a17 o3 a3 c66 a2
+|  ● codex             71% 5 h   an estimate from the last time the account was refused
+  a1 q8 a13 o7 a3 c66 a2
 |    Codex
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 g8 a1 h57 a2
-|  ○ antigravity           34%
-  a1 c3 r11 a85
+|  ○ antigravity      88% week
+  a1 c3 r11 a6 f8 a71
 |    Antigravity                 ● now    Add the storefront cart badge
   a4 c11 a17 s1 c4 a4 t29 a30
 |                                ● 5 min  Why does the invoice total round twice             ← this
@@ -253,16 +251,16 @@ u 215 on 234
   a100
 |                                CODEGLANCE ───────────────────────────────────────────────────────
   a32 g10 a1 h55 a2
-|                                                                               pgdn 19 more lines
+|
+  a100
+|                                on
+  a32 s2 a66
+|                                                                               pgdn 17 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a32
-|                                                              n new   t board   , settings   q quit
-  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a14
+| enter open   u stop using here   h history                        , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a24 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 128x40
 a 251 on 234
 b 255 on 234 BOLD
@@ -291,26 +289,26 @@ u 215 on 234
   a1 b5 c6 a99 c12 d4 a1
 |
   a128
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a40
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a14 f7 a3 d4 a2 c11 a2 c16 a2 c19 a40
 |    Claude Max 5x
   a4 c13 a111
 |                                LIMITS ───────────────────────────────────────────────────────────────────────────────────────
   a32 g6 a1 h87 a2
-|▌ ● work                 100%
-  i4 j4 k17 l4 k1 a98
+|▌ ● work             100% 5 h
+  i4 j4 k13 l8 k1 a98
 |▌   Claude Team                 5 h     ━━━━━━━━━━━━━━━━━━━━━   100%  reached · 1.0M tokens · resets in 2 h 10 min
   i1 k3 m11 k15 a2 c5 a3 f21 a3 n4 a2 c56 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   k30 a2 c5 a3 o13 h8 a4 p3 a2 c56 a2
-|  ● codex                 71%   an estimate from the last time the account was refused
-  a1 q8 a17 o3 a3 c94 a2
+|  ● codex             71% 5 h   an estimate from the last time the account was refused
+  a1 q8 a13 o7 a3 c94 a2
 |    Codex
   a4 c5 a119
 |                                SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
   a32 g8 a1 h85 a2
-|  ○ antigravity           34%
-  a1 c3 r11 a113
+|  ○ antigravity      88% week
+  a1 c3 r11 a6 f8 a99
 |    Antigravity                 ● now    Add the storefront cart badge               ~/shop                 VS Code
   a4 c11 a17 s1 c4 a4 t29 a15 c6 a17 c7 a13
 |                                ● 5 min  Why does the invoice total round twice      ~/shop                 terminal    ← this
@@ -357,14 +355,14 @@ u 215 on 234
   a32 c10 a86
 |                                          nothing to share
   a32 c10 a86
-|                                                                                                            pgdn 7 more lines
+|                                Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  a32 c10 a86
+|                                                                                                            pgdn 6 more lines
   a107 c19 a2
 |
   a128
-| enter open   u stop using here   o own login   h history   r rename                      n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a22 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a42
+| enter open   u stop using here   h history                                                    , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a52 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 200x60
 a 251 on 234
 b 255 on 234 BOLD
@@ -393,26 +391,26 @@ u 215 on 234
   a1 b5 c6 a171 c12 d4 a1
 |
   a200
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a112
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a14 f7 a3 d4 a2 c11 a2 c16 a2 c19 a112
 |    Claude Max 5x
   a4 c13 a183
 |                                LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   a32 g6 a1 h159 a2
-|▌ ● work                 100%
-  i4 j4 k17 l4 k1 a170
+|▌ ● work             100% 5 h
+  i4 j4 k13 l8 k1 a170
 |▌   Claude Team                 5 h     ━━━━━━━━━━━━━━━━━━━━━   100%  reached · 1.0M tokens · resets in 2 h 10 min
   i1 k3 m11 k15 a2 c5 a3 f21 a3 n4 a2 c128 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   k30 a2 c5 a3 o13 h8 a4 p3 a2 c128 a2
-|  ● codex                 71%   an estimate from the last time the account was refused
-  a1 q8 a17 o3 a3 c166 a2
+|  ● codex             71% 5 h   an estimate from the last time the account was refused
+  a1 q8 a13 o7 a3 c166 a2
 |    Codex
   a4 c5 a191
 |                                SESSIONS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   a32 g8 a1 h157 a2
-|  ○ antigravity           34%
-  a1 c3 r11 a185
+|  ○ antigravity      88% week
+  a1 c3 r11 a6 f8 a171
 |    Antigravity                 ● now    Add the storefront cart badge                               ~/shop                 VS Code
   a4 c11 a17 s1 c4 a4 t29 a31 c6 a17 c7 a69
 |                                ● 5 min  Why does the invoice total round twice                      ~/shop                 terminal    ← this
@@ -503,7 +501,7 @@ u 215 on 234
   a200
 |
   a200
-| enter open   u stop using here   o own login   h history   r rename                                                                                              n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a94 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a114
+|
+  a200
+| enter open   u stop using here   h history                                                                                                                            , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a124 b1 c9 a3 b1 c9 a3 b1 c5 a1

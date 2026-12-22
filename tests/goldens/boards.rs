@@ -99,7 +99,13 @@ pub const ALL: &[Board] = &[
     board("board-failed", ONE, |at| {
         agents_board(at, Some(Err("codeglance did not answer")))
     }),
-    board("usage", ONE, |at| pressed(browse(at), &[Char('L')])),
+    board("usage", SMALLEST_TOO, |at| {
+        pressed(browse(at), &[Char('L')])
+    }),
+    board("usage-agents", ONE, |at| {
+        pressed(browse(at), &[Char('L'), Down, Down])
+    }),
+    board("keys", SMALLEST_TOO, |at| pressed(browse(at), &[Char('?')])),
     board("offer", ONE, offer),
     board("quarantine", SMALL_TOO, |at| quarantine(at, &[Down])),
     board("quarantine-restore", ONE, |at| quarantine(at, &[Char('r')])),

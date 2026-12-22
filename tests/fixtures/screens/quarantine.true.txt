@@ -23,8 +23,8 @@ r #ECEEF0 on #1A1D21 BOLD
   a1 b5 c6 d26 a25 c12 e4 a1
 |
   a80
-|  ○ main  Claude Max 5x                                                     92%
-  a1 c3 f4 a2 c13 a53 d3 a1
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a1 c3 f4 a2 c13 a49 d7 a1
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────╮
   g1 h1 i12 h65 j1
 | │ The watch is on   turn it on or off in the settings: esc, then ,           │
@@ -78,65 +78,66 @@ i #453424 on #121517
 j #2C2F32 on #121517
 k #453424 on #121517 BOLD
 l #3B3D3F on #121517
-m #E5B04A on #1A1D21
-n #E5B04A on #1A1D21 BOLD
-o #C5C8CC on #1A1D21
-p #86C98A on #1A1D21 BOLD
-q #8A9097 on #1A1D21
-r #F0716B on #1A1D21
-s #8A9097 on #1A1D21 BOLD
-t #C5C8CC on #1A1D21 BOLD
-u #F0716B on #1A1D21 BOLD
-v #2B3D2F on #101215
-w #ECEEF0 on #1A1D21 BOLD
+m #43371F on #121517
+n #E5B04A on #1A1D21
+o #E5B04A on #1A1D21 BOLD
+p #C5C8CC on #1A1D21
+q #86C98A on #1A1D21 BOLD
+r #8A9097 on #1A1D21
+s #F0716B on #1A1D21
+t #8A9097 on #1A1D21 BOLD
+u #C5C8CC on #1A1D21 BOLD
+v #F0716B on #1A1D21 BOLD
+w #2B3D2F on #101215
+x #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0  2 in quarantine: press !                                             ~/shop uses work
   a1 b5 c6 d26 a45 c12 e4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 f4 a18 d3 a3 e4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 f4 a14 d7 a3 e4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 g6 a1 h59 a2
-|▌ ○ work                  30%
-  i1 j3 k4 l22 a70
+|▌ ○ work             65% week
+  i1 j3 k4 l13 m8 l1 a70
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
 | ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
-  l1 m1 n12 m85 a1
+  l1 n1 o12 n85 a1
 | │ The watch is on   turn it on or off in the settings: esc, then ,                               │
-  a1 m1 o14 p2 q49 o31 m1 a1
+  a1 n1 p14 q2 r49 p31 n1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
-  a1 m1 o1 q10 o85 m1 a1
+  a1 n1 p1 r10 p85 n1 a1
 | │ The quarantine: 2 in it                                                                        │
-  a1 m1 o1 q16 o79 m1 a1
+  a1 n1 p1 r16 p79 n1 a1
 | │                                                                                                │
-  a1 m1 o96 m1 a1
+  a1 n1 p96 n1 a1
 | │ Left in place last run:                                                                        │
-  a1 m1 o96 m1 a1
+  a1 n1 p96 n1 a1
 | │   ~/docs/old.md (it is in use)                                                                 │
-  a1 m1 o96 m1 a1
+  a1 n1 p96 n1 a1
 | │                                                                                                │
-  a1 m1 o96 m1 a1
+  a1 n1 p96 n1 a1
 | │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude  rule-one, rule-two           │
-  a1 m1 o1 n2 q26 o23 q13 o2 r18 o11 m1 a1
+  a1 n1 p1 o2 r26 p23 r13 p2 s18 p11 n1 a1
 | │ › 2027-01-10 13:00:02 +02:00  ~/.main/commands/deploy.md  main · Claude  rule-three            │
-  a1 m1 o1 n2 s26 t30 s13 t2 u10 o12 m1 a1
+  a1 n1 p1 o2 t26 u30 t13 u2 v10 p12 n1 a1
 | │                                                                                                │
-  a1 m1 o96 m1 a1
+  a1 n1 p96 n1 a1
 | │ Found in it:                                                                                   │
-  a1 m1 o1 t12 o83 m1 a1
+  a1 n1 p1 u12 p83 n1 a1
 | │   ~/.main/commands/deploy.md:3  rule-three                                                     │
-  a1 m1 o33 r10 o53 m1 a1
+  a1 n1 p33 s10 p53 n1 a1
 | │     the text of line three                                                                     │
-  a1 m1 o1 q26 o69 m1 a1
+  a1 n1 p1 r26 p69 n1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  a1 m98 a1
+  a1 n98 a1
 |                                on
-  a32 v2 a66
+  a32 w2 a66
 |                                This week: 412 lookups, 9 files read whole
   a32 c42 a26
 |
@@ -148,4 +149,4 @@ w #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | ↑↓ move   r put back   x delete   o show in folder   esc close
-  o1 w2 q5 o3 w1 q9 o3 w1 q7 o3 w1 q15 o3 w3 q6 o37
+  p1 x2 r5 p3 x1 r9 p3 x1 r7 p3 x1 r15 p3 x3 r6 p37

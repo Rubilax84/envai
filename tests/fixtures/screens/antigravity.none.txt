@@ -7,25 +7,25 @@ b Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ main                  92%   antigravity  Antigravity  antigravity@example.com
+|  ○ main              92% 5 h   antigravity  Antigravity  antigravity@example.com
   a32 b11 a57
 |    Claude Max 5x
   a100
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
-|  ○ work                  30%
+|  ○ work             65% week
   a100
 |    Claude Team                 Gemini 5 h            ━━───────────────────    12%  resets in 2 h
   a79 b3 a18
 |                                Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d
   a79 b3 a18
-|  ○ codex                 71%   Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown
+|  ○ codex             71% 5 h   Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown
   a79 b3 a18
 |    Codex                       Claude and GPT week   ─────────────────────     0%  not used yet
   a80 b2 a18
 |                                Antigravity's own report · 3 min ago
   a100
-|▌ ○ antigravity           34%
+|▌ ○ antigravity      88% week
   a4 b11 a85
 |▌   Antigravity                 SESSIONS ─────────────────────────────────────────────────────────
   a32 b8 a60
@@ -53,11 +53,11 @@ b Reset on Reset BOLD
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 b5 a63
-|                                                                                pgdn 4 more lines
+|
+  a100
+|                                                                                pgdn 3 more lines
   a100
 |
   a100
-| enter open   u use here   o own login   r rename             n new   t board   , settings   q quit
-  a1 b5 a8 b1 a12 b1 a13 b1 a20 b1 a7 b1 a9 b1 a12 b1 a6
-| also  l sign out   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a12 b1 a10 b1 a14 b1 a10 b1 a42
+| enter open   u use here                                           , settings   ? all keys   q quit
+  a1 b5 a8 b1 a52 b1 a12 b1 a12 b1 a6

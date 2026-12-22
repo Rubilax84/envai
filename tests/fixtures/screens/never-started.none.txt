@@ -7,13 +7,13 @@ b Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ main                  92%
+|  ○ main              92% 5 h
   a100
 |    Claude Max 5x               Codex  installed, never started
   a32 b5 a63
 |
   a100
-|  ○ work                  30%   Codex is installed but was never started, so it has no profile
+|  ○ work             65% week   Codex is installed but was never started, so it has no profile
   a100
 |    Claude Team                 yet.
   a100
@@ -57,7 +57,7 @@ b Reset on Reset BOLD
   a100
 |
   a100
-| enter start                                                  n new   t board   , settings   q quit
-  a1 b5 a56 b1 a7 b1 a9 b1 a12 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a66
+|
+  a100
+| enter start                                                       , settings   ? all keys   q quit
+  a1 b5 a61 b1 a12 b1 a12 b1 a6

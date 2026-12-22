@@ -8,6 +8,7 @@ use ratatui::text::{Line, Text};
 use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
 
 use super::Stands;
+use super::footer;
 use super::paint::Paint;
 use super::screen::Screen;
 use super::skin::Zones;
@@ -19,7 +20,7 @@ impl Screen<'_> {
     pub(super) fn draw(&self, frame: &mut Frame) {
         let area = frame.area();
         frame.render_widget(Block::new().style(self.look.paint.ground()), area);
-        let keys = self.keys(area.width, area.height);
+        let keys = self.keys(area.width);
         let message = self.message_text();
         let wanted = message.line_count(area.width);
         let wanted = wanted.clamp(1, MESSAGE_LINES.into()) as u16;
@@ -28,6 +29,7 @@ impl Screen<'_> {
         arrangement.draw_header(self, frame, zones.header);
         arrangement.draw_body(self, frame, zones.body);
         frame.render_widget(message, zones.said);
+        let keys = footer::held_to(keys, zones.footer.height.into());
         frame.render_widget(Paragraph::new(keys), zones.footer);
         for behind in self.shaded(&zones) {
             super::shade::behind(frame.buffer_mut(), behind, &self.look.paint);

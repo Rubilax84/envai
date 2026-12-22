@@ -17,14 +17,14 @@ b Reset on Reset BOLD
   a2 b6 a32
 |
   a40
-|  no limit data for this agent
+|  reading Claude usage…
   a40
 |
   a40
 | enter open   u stop using here
   a1 b5 a8 b1 a25
-| o own login   h history   r rename
-  a1 b1 a13 b1 a11 b1 a12
+|       , settings   ? all keys   q quit
+  a7 b1 a12 b1 a12 b1 a6
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
@@ -52,7 +52,7 @@ b Reset on Reset BOLD
   a2 b6 a72
 |
   a80
-|  no limit data for this agent
+|  reading Claude usage…
   a80
 |
   a80
@@ -66,16 +66,16 @@ b Reset on Reset BOLD
   a80
 |
   a80
-|                                                           pgdn 22 more lines
+|  WHERE IT APPLIES ───────────────────────────────────────────────────────────
+  a2 b16 a62
+|
+  a80
+|                                                           pgdn 20 more lines
   a80
 |
   a80
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a19
-|                                          n new   t board   , settings   q quit
-  a42 b1 a7 b1 a9 b1 a12 b1 a6
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits …
-  a7 b1 a11 b1 a10 b1 a10 b1 a10 b1 a14 b1 a12
+| enter open   u stop using here   h history    , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a12 b1 a12 b1 a12 b1 a6
 == 99x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -85,13 +85,21 @@ b Reset on Reset BOLD
   a1 b5 a88 b4 a1
 |
   a99
-|  ○ main  Claude Max 5x                                                                          —
+|  ○ main                                                                                         —
   a99
-|▌ ○ work  not signed in                                                                          —
+|    Claude Max 5x
+  a99
+|▌ ○ work                                                                                         —
   a4 b4 a91
-|  ○ codex  login not seen                                                                        —
+|▌   not signed in
   a99
-|  ○ antigravity  Antigravity                                                                     —
+|  ○ codex                                                                                        —
+  a99
+|    login not seen
+  a99
+|  ○ antigravity                                                                                  —
+  a99
+|    Antigravity
   a99
 |
   a99
@@ -103,7 +111,7 @@ b Reset on Reset BOLD
   a2 b6 a91
 |
   a99
-|  no limit data for this agent
+|  reading Claude usage…
   a99
 |
   a99
@@ -125,20 +133,12 @@ b Reset on Reset BOLD
   a99
 |  ╰ ~/shop  (this folder)
   a99
-|
-  a99
-|  CODEGLANCE ────────────────────────────────────────────────────────────────────────────────────
-  a2 b10 a87
-|                                                                              pgdn 16 more lines
+|                                                                              pgdn 18 more lines
   a99
 |
   a99
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a38
-|                                                             n new   t board   , settings   q quit
-  a61 b1 a7 b1 a9 b1 a12 b1 a6
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a11 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a20
+| enter open   u stop using here   h history                       , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a31 b1 a12 b1 a12 b1 a6
 == 100x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -156,7 +156,7 @@ b Reset on Reset BOLD
   a32 b6 a62
 |▌ ○ work                    —
   a4 b4 a92
-|▌   not signed in               no limit data for this agent
+|▌   not signed in               reading Claude usage…
   a100
 |
   a100
@@ -192,16 +192,16 @@ b Reset on Reset BOLD
   a32 b5 a63
 |
   a100
-|                                                                               pgdn 12 more lines
+|                                Home      ~/.work
+  a100
+|                                Claude    installed on the first start (usual)
+  a100
+|                                                                               pgdn 10 more lines
   a100
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a39
-|                                                              n new   t board   , settings   q quit
-  a62 b1 a7 b1 a9 b1 a12 b1 a6
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a11 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a21
+| enter open   u stop using here   h history                        , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a32 b1 a12 b1 a12 b1 a6
 == 128x40
 a Reset on Reset
 b Reset on Reset BOLD
@@ -219,7 +219,7 @@ b Reset on Reset BOLD
   a32 b6 a90
 |▌ ○ work                    —
   a4 b4 a120
-|▌   not signed in               no limit data for this agent
+|▌   not signed in               reading Claude usage…
   a128
 |
   a128
@@ -281,10 +281,10 @@ b Reset on Reset BOLD
   a128
 |
   a128
-| enter open   u stop using here   o own login   h history   r rename                      n new   t board   , settings   q quit
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a29 b1 a7 b1 a9 b1 a12 b1 a6
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a11 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a49
+|
+  a128
+| enter open   u stop using here   h history                                                    , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a60 b1 a12 b1 a12 b1 a6
 == 200x60
 a Reset on Reset
 b Reset on Reset BOLD
@@ -302,7 +302,7 @@ b Reset on Reset BOLD
   a32 b6 a162
 |▌ ○ work                    —
   a4 b4 a192
-|▌   not signed in               no limit data for this agent
+|▌   not signed in               reading Claude usage…
   a200
 |
   a200
@@ -404,7 +404,7 @@ b Reset on Reset BOLD
   a200
 |
   a200
-| enter open   u stop using here   o own login   h history   r rename                                                                                              n new   t board   , settings   q quit
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a101 b1 a7 b1 a9 b1 a12 b1 a6
-| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a11 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a121
+|
+  a200
+| enter open   u stop using here   h history                                                                                                                            , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a132 b1 a12 b1 a12 b1 a6

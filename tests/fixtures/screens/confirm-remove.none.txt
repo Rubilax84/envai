@@ -9,36 +9,36 @@ d Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
   a32 b4 a64
 |    Claude Max 5x
   a100
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
-|▌ ○ work                  30%
+|▌ ○ work             65% week
   a4 b4 a92
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   a65 b3 a32
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   a65 b3 a32
-|  ○ codex                 71%   an estimate from the last time the account was refused
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
   a100
 |    Codex
   a100
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 b8 a60
-|  ○ antigravity     ╭ Remove work? ────────────────────────────────────────────╮
+|  ○ antigravity      88% week
+  a100
+|    Antigravity     ╭ Remove work? ────────────────────────────────────────────╮
   a20 c1 d14 c45 a20
-|    Antigravity     │ It signs out and goes to the Trash.                      │
+|                    │ It signs out and goes to the Trash.                      │
   a20 c60 a20
 |                    │                                                          │
   a20 c60 a20
-|                    │ y remove   any other key cancels                         │
+|                    │ y remove   any other key cancels                         │──────────────────
   a20 c60 a20
-|                    ╰──────────────────────────────────────────────────────────╯──────────────────
+|                    ╰──────────────────────────────────────────────────────────╯
   a20 c60 a20
-|
-  a100
 |                                ├ ~/api  by .envrc
   a100
 |                                ╰ ~/shop  (this folder)
@@ -53,13 +53,13 @@ d Reset on Reset BOLD
   a100
 |                                This week: 412 lookups, 9 files read whole
   a100
-|                                                                               pgdn 16 more lines
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                               pgdn 14 more lines
   a100
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename
-  c1 d5 c8 d1 c19 d1 c13 d1 c11 d1 c39
-|                                                              n new   t board   , settings   q quit
-  c62 d1 c7 d1 c9 d1 c12 d1 c6
-| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
-  c7 d1 c12 d1 c10 d1 c10 d1 c10 d1 c14 d1 c10 d1 c20
+| enter open   u stop using here   h history                        , settings   ? all keys   q quit
+  c1 d5 c8 d1 c19 d1 c32 d1 c12 d1 c12 d1 c6

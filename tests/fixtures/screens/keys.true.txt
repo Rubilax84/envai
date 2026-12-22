@@ -1,0 +1,124 @@
+== 40x12
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #E5B04A on #1A1D21
+f #E5B04A on #1A1D21 BOLD
+g #C5C8CC on #1A1D21
+h #C5C8CC on #1A1D21 BOLD
+i #6B727A on #1A1D21
+j #8A9097 on #1A1D21
+k #ECEEF0 on #1A1D21 BOLD
+l #3B3D3F on #101215 BOLD
+m #24272B on #101215
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+|      ╭ Keys ────────────────────╮
+  a6 e1 f6 e21 a6
+|  work│ WORK ────────────────   ↑│com
+  a2 d4 e1 g1 h4 g1 i16 g3 j1 e1 c3 a3
+|  logi│                         █│
+  a2 c4 e1 g25 j1 e1 a6
+|      │ enter open              ║│
+  a6 e1 g1 k5 j5 g14 j1 e1 a6
+|  LIMI│ u     stop using here   ║│────
+  a2 l4 e1 g1 k5 j16 g3 j1 e1 m4 a2
+|      │ h     history           ↓│
+  a6 e1 g1 k5 j8 g11 j1 e1 a6
+|  5 h ╰──────────────────────────╯0%
+  a2 c4 e28 l2 a4
+|
+  a40
+| esc close
+  g1 k3 j6 g30
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #452727 on #101215
+g #3B3D3F on #101215 BOLD
+h #24272B on #101215
+i #453424 on #121517
+j #2C2F32 on #121517
+k #453424 on #121517 BOLD
+l #3B3D3F on #121517
+m #43371F on #121517
+n #43371F on #101215
+o #43371F on #101215 BOLD
+p #293F34 on #101215
+q #E5B04A on #1A1D21
+r #E5B04A on #1A1D21 BOLD
+s #C5C8CC on #1A1D21
+t #C5C8CC on #1A1D21 BOLD
+u #6B727A on #1A1D21
+v #423241 on #101215
+w #ECEEF0 on #1A1D21 BOLD
+x #8A9097 on #1A1D21
+y #2B3D2F on #101215
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a14 f7 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 g6 a1 h59 a2
+|▌ ○ work             65% week
+  i1 j3 k4 l13 m8 l1 a70
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  l30 a2 c5 a3 n13 h8 a4 o3 a2 c28 a2
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
+  a1 c3 p5 a13 n7 a3 c66 a2
+|    Codex       ╭ Keys ─────────────────────────────────────────────────────────────╮
+  a4 c5 a7 q1 r6 q62 a15
+|                │ WORK ────────────────    ENVAI ──────────────────    SCREENS ──── │─────────────
+  a16 q1 s1 t4 s1 u16 s4 t5 s1 u18 s4 t7 s1 u4 s1 q1 h13 a2
+|  ○ antigravity │                                                                   │
+  a1 c3 v11 a1 q1 s67 q1 a15
+|    Antigravity │ enter open               n         new               t board      │
+  a4 c11 a1 q1 s1 w5 x5 s15 w9 x4 s15 w1 x6 s6 q1 a15
+|                │ u     stop using here    o         own login         ! quarantine │
+  a16 q1 s1 w5 x16 s4 w9 x10 s9 w1 x11 s1 q1 a15
+|                │ h     history            ↑↓←→ k j  move              L limits     │
+  a16 q1 s1 w5 x8 s12 w9 x5 s14 w1 x7 s5 q1 a15
+|                │ r     rename             pgup pgdn scroll details    R rooms      │─────────────
+  a16 q1 s1 w5 x7 s13 w9 x15 s4 w1 x6 s6 q1 h13 a2
+|                │ l     sign out           q         quit              , settings   │
+  a16 q1 s1 w5 x9 s11 w9 x5 s14 w1 x9 s3 q1 a15
+|                │ v     update                                         ? all keys   │
+  a16 q1 s1 w5 x7 s41 w1 x9 s3 q1 a15
+|                │ d     doctor                                                      │
+  a16 q1 s1 w5 x7 s54 q1 a15
+|                │ x     remove                                                      │
+  a16 q1 s1 w5 x7 s54 q1 a15
+|                ╰───────────────────────────────────────────────────────────────────╯─────────────
+  a16 q69 h13 a2
+|
+  a100
+|                                on
+  a32 y2 a66
+|                                This week: 412 lookups, 9 files read whole
+  a32 c42 a26
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 g5 a1 h60 a2
+|                                                                               pgdn 14 more lines
+  a78 c20 a2
+|
+  a100
+| esc close
+  s1 w3 x6 s90

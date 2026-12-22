@@ -27,14 +27,14 @@ v #ECEEF0 on #1A1D21 BOLD
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   codex  Codex  codex@example.com
-  a1 c3 e4 a18 f3 a3 g5 a2 c5 a2 c17 a37
+|  ○ main              92% 5 h   codex  Codex  codex@example.com
+  a1 c3 e4 a14 f7 a3 g5 a2 c5 a2 c17 a37
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 h6 a1 i59 a2
-|  ● work                 100%
-  a1 j7 a17 f4 a71
+|  ● work             100% 5 h
+  a1 j7 a13 f8 a71
 |    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
   a4 c11 a17 c5 a3 k14 i7 a4 l3 a2 c28 a2
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮

@@ -103,15 +103,6 @@ fn the_zones_stand_in_the_frame_and_none_over_another() {
     }
 }
 
-#[test]
-fn some_of_the_keys_used_less_often_always_show() {
-    for skin in every_skin() {
-        for (_, height) in SIZES {
-            assert!(skin.arrangement.lines_of_more_keys(height) >= 1, "{skin:?}");
-        }
-    }
-}
-
 /// What a skin's tones promise before anything is drawn: any profile can be
 /// the selected one, whatever its hue and whatever is said of it.
 #[test]
@@ -330,6 +321,7 @@ fn a_page_fades_the_header_where_the_skin_says_so_and_a_dialog_always() {
             ("skins", false, false),
             ("rooms", by_page, true),
             ("usage", by_page, true),
+            ("keys", by_page, true),
             ("quarantine", by_page, true),
             ("confirm-remove", true, true),
             ("type-name", true, true),

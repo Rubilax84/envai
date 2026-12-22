@@ -62,7 +62,7 @@ no more than 64 bytes of a regular file are taken.
 | `name`, `about` | the word it is chosen by, and one line about it |
 | `Tones` | the colour of each role, the hues of the profiles, the shade behind a dialog |
 | `Ornament` | a part's heading, a key's cap, a gauge, the bar before the selection |
-| `Arrangement` | the zones of the frame, the header, the body, whether a page dims the header, how many lines the lesser keys take |
+| `Arrangement` | the zones of the frame, the header, the body, whether a page dims the header |
 
 A skin is handed the `Screen`, which can be read and not changed. The parts,
 such as the list, the limits, the sessions and the facts, are functions of the
@@ -82,6 +82,11 @@ them.
   or a dialog over it; a new mode does not compile until it says which.
 - The keys are laid out before the zones are cut, so a skin with wide caps
   gets the lines it needs.
+  Where even so there are too few, the last line of keys stays: it has `?` and
+  the way out.
+- What every key of the main screen is called is in `key_table.rs` alone. The
+  footer and the page of all keys are both made from it, and a test presses
+  every key and looks for it there.
 - `src/core/skin_choice.rs` reads and writes the file and knows no skin;
   `src/commands/skin.rs` finds the skin of that name.
 

@@ -50,8 +50,6 @@ const TONES: Tones = Tones {
 const SIDE_BY_SIDE: u16 = 100;
 const LIST_WIDTH: u16 = 30;
 const HEADER: u16 = 3;
-/// From this height all the keys used less often show; below it, one line.
-const TALL: u16 = 28;
 
 const RULE: &str = "─";
 /// The full part of a gauge is heavy, the empty part light: the gauge reads
@@ -125,13 +123,6 @@ impl Arrangement for Beside {
 
     fn page_dims_header(&self) -> bool {
         true
-    }
-
-    fn lines_of_more_keys(&self, height: u16) -> usize {
-        match height >= TALL {
-            true => usize::MAX,
-            false => 1,
-        }
     }
 }
 

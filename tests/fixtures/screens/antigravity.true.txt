@@ -9,39 +9,40 @@ g #E39BD4 on #1A1D21 BOLD
 h #C5C8CC on #1A1D21 BOLD
 i #6B727A on #1A1D21
 j #F0A35E on #1A1D21
-k #F0716B on #1A1D21 BOLD
-l #7FD1A0 on #1A1D21
-m #E5B04A on #1A1D21
+k #E5B04A on #1A1D21
+l #F0716B on #1A1D21 BOLD
+m #7FD1A0 on #1A1D21
 n #E39BD4 on #23272C
 o #8A9097 on #23272C
 p #E39BD4 on #23272C BOLD
 q #C5C8CC on #23272C
+r #F0716B on #23272C
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   antigravity  Antigravity  antigravity@example.com
-  a1 c3 e4 a18 f3 a3 g11 a2 c11 a2 c23 a19
+|  ○ main              92% 5 h   antigravity  Antigravity  antigravity@example.com
+  a1 c3 e4 a14 f7 a3 g11 a2 c11 a2 c23 a19
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 h6 a1 i59 a2
-|  ○ work                  30%
-  a1 c3 j4 a92
+|  ○ work             65% week
+  a1 c3 j4 a13 k8 a71
 |    Claude Team                 Gemini 5 h            ━━───────────────────    12%  resets in 2 h
   a4 c11 a17 c19 a5 i19 a4 h3 a2 c14 a2
 |                                Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d
-  a32 c19 a3 f18 i3 a4 k3 a2 c14 a2
-|  ○ codex                 71%   Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown
-  a1 c3 l5 a17 m3 a3 c19 a10 i14 a4 h3 a2 c14 a2
+  a32 c19 a3 f18 i3 a4 l3 a2 c14 a2
+|  ○ codex             71% 5 h   Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown
+  a1 c3 m5 a13 k7 a3 c19 a10 i14 a4 h3 a2 c14 a2
 |    Codex                       Claude and GPT week   ─────────────────────     0%  not used yet
   a4 c5 a23 c19 a3 i21 a5 h2 a2 c14 a2
 |                                Antigravity's own report · 3 min ago
   a32 c66 a2
-|▌ ○ antigravity           34%
-  n1 o3 p11 q15 a70
+|▌ ○ antigravity      88% week
+  n1 o3 p11 q6 r8 q1 a70
 |▌   Antigravity                 SESSIONS ─────────────────────────────────────────────────────────
   n1 q3 o11 q15 a2 h8 a1 i57 a2
 |
@@ -68,11 +69,11 @@ q #C5C8CC on #23272C
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 h5 a1 i60 a2
-|                                                                                pgdn 4 more lines
+|
+  a100
+|                                                                                pgdn 3 more lines
   a79 c19 a2
 |
   a100
-| enter open   u use here   o own login   r rename             n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c7 a13 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a36
+| enter open   u use here                                           , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a43 b1 c9 a3 b1 c9 a3 b1 c5 a1

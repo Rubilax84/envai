@@ -20,14 +20,14 @@ o 255 on 234 BOLD
   a1 b5 c32 a45 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 a18 c7 a3 d4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 d6 a1 e59 a2
-|▌ ○ work                  30%
-  a1 c3 d4 a92
+|▌ ○ work             65% week
+  a1 c3 d4 a13 c8 a71
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 f1 g12 f85 a1
 | │ The watch is on   turn it on or off in the settings: esc, then ,                               │

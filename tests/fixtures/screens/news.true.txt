@@ -12,38 +12,39 @@ j #F0A35E on #23272C
 k #8A9097 on #23272C
 l #F0A35E on #23272C BOLD
 m #C5C8CC on #23272C
-n #E5B04A on #1A1D21 BOLD
-o #7FD1A0 on #1A1D21
-p #E39BD4 on #1A1D21
-q #F0A35E on #1A1D21
-r #ECEEF0 on #1A1D21
-s #86C98A on #1A1D21
+n #E5B04A on #23272C
+o #E5B04A on #1A1D21 BOLD
+p #7FD1A0 on #1A1D21
+q #E39BD4 on #1A1D21
+r #F0A35E on #1A1D21
+s #ECEEF0 on #1A1D21
+t #86C98A on #1A1D21
 |
   a100
 | envai 0.0.0  9.8.7 is out  2 in quarantine: press !                               ~/shop uses work
   a1 b5 c6 d14 e26 a31 c12 f4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 g4 a18 e3 a3 f4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 g4 a14 e7 a3 f4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 h6 a1 i59 a2
-|▌ ○ work                  30%
-  j1 k3 l4 m22 a70
+|▌ ○ work             65% week
+  j1 k3 l4 m13 n8 m1 a70
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   j1 m3 k11 m15 a2 c5 a9 i15 a4 h3 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  m30 a2 c5 a3 d13 i8 a4 n3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 o5 a17 d3 a3 c66 a2
+  m30 a2 c5 a3 d13 i8 a4 o3 a2 c28 a2
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
+  a1 c3 p5 a13 d7 a3 c66 a2
 |    Codex
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 h8 a1 i57 a2
-|  ○ antigravity           34%
-  a1 c3 p11 a85
+|  ○ antigravity      88% week
+  a1 c3 q11 a6 e8 a71
 |    Antigravity                 ○ 1 d    Translate the help pages
   a4 c11 a17 c5 a63
 |                                ○ 3 d    Plan the March release
@@ -55,9 +56,9 @@ s #86C98A on #1A1D21
 |
   a100
 |                                ├ ~/api  by .envrc
-  a32 q2 a5 c11 a50
+  a32 r2 a5 c11 a50
 |                                ╰ ~/shop  (this folder)
-  a32 q2 a6 r15 a45
+  a32 r2 a6 s15 a45
 |
   a100
 |                                CODEGLANCE ───────────────────────────────────────────────────────
@@ -65,16 +66,16 @@ s #86C98A on #1A1D21
 |
   a100
 |                                on
-  a32 s2 a66
-|                                                                               pgdn 17 more lines
+  a32 t2 a66
+|                                This week: 412 lookups, 9 files read whole
+  a32 c42 a26
+|
+  a100
+|                                                                               pgdn 15 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a32
-|                                                              n new   t board   , settings   q quit
-  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   v update   d doctor   x remove   e upgrade envai   p upgrade codeglance
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c14 a3 b1 c19 a9
-|       ! quarantine   L limits   R rooms
-  a7 b1 c11 a3 b1 c7 a3 b1 c6 a60
+| enter open   u stop using here   h history
+  a1 b5 c5 a3 b1 c16 a3 b1 c8 a57
+|                          e upgrade envai   p upgrade codeglance   , settings   ? all keys   q quit
+  a26 b1 c14 a3 b1 c19 a3 b1 c9 a3 b1 c9 a3 b1 c5 a1

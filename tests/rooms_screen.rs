@@ -175,7 +175,9 @@ fn rooms_badge_uses_the_quarantine_hint_ink() {
 fn rooms_badge_waits_and_counts_only_active_rooms() {
     let mut board = board();
     assert!(screen(&board, 80, 24).contains("rooms: ?"));
+    board.press(Char('?'));
     assert!(screen(&board, 80, 24).contains("R rooms"));
+    board.press(Char('?'));
     board.press(Char('R'));
     let loading = screen(&board, 80, 24);
     assert!(loading.contains("looking…") && !loading.contains("No rooms yet"));

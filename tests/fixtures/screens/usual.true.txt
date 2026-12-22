@@ -25,10 +25,10 @@ f #E5B04A on #1A1D21
   a40
 |
   a40
-| enter open   u use here   o own login
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a2
-| h history   r rename
-  a1 b1 c8 a3 b1 c7 a19
+| enter open   u use here   h history
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a4
+|       , settings   ? all keys   q quit
+  a7 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 80x24
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -40,13 +40,13 @@ g #6CB6FF on #23272C BOLD
 h #C5C8CC on #23272C
 i #F0716B on #23272C
 j #F0A35E on #1A1D21
-k #7FD1A0 on #1A1D21
-l #E5B04A on #1A1D21
+k #E5B04A on #1A1D21
+l #7FD1A0 on #1A1D21
 m #E39BD4 on #1A1D21
-n #6CB6FF on #1A1D21 BOLD
-o #C5C8CC on #1A1D21 BOLD
-p #6B727A on #1A1D21
-q #F0716B on #1A1D21
+n #F0716B on #1A1D21
+o #6CB6FF on #1A1D21 BOLD
+p #C5C8CC on #1A1D21 BOLD
+q #6B727A on #1A1D21
 r #F0716B on #1A1D21 BOLD
 |
   a80
@@ -54,48 +54,48 @@ r #F0716B on #1A1D21 BOLD
   a1 b5 c6 a51 c12 d4 a1
 |
   a80
-|▌ ○ main  Claude Max 5x                                                     92%
-  e1 f3 g4 h2 f13 h53 i3 h1
-|  ○ work  Claude Team                                                       30%
-  a1 c3 j4 a2 c11 a59
-|  ○ codex  Codex                                                            71%
-  a1 c3 k5 a2 c5 a60 l3 a1
-|  ○ antigravity  Antigravity                                                34%
-  a1 c3 m11 a2 c11 a52
+|▌ ○ main  Claude Max 5x                                                 92% 5 h
+  e1 f3 g4 h2 f13 h49 i7 h1
+|  ○ work  Claude Team                                                  65% week
+  a1 c3 j4 a2 c11 a50 k8 a1
+|  ○ codex  Codex                                                        71% 5 h
+  a1 c3 l5 a2 c5 a56 k7 a1
+|  ○ antigravity  Antigravity                                           88% week
+  a1 c3 m11 a2 c11 a43 n8 a1
 |
   a80
 |  main  Claude Max 5x  main@example.com  login ends in 2 d
-  a2 n4 a2 c13 a2 c16 a2 l17 a22
+  a2 o4 a2 c13 a2 c16 a2 k17 a22
 |  /login in Claude renews it
   a2 c26 a52
 |
   a80
 |  LIMITS ─────────────────────────────────────────────────────────────────────
-  a2 o6 a1 p69 a2
+  a2 p6 a1 q69 a2
 |
   a80
 |  5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
-  a2 c5 a3 q19 p2 a4 r3 a2 c38 a2
+  a2 c5 a3 n19 q2 a4 r3 a2 c38 a2
 |  week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
-  a2 c5 a11 p13 a4 o3 a2 c38 a2
+  a2 c5 a11 q13 a4 p3 a2 c38 a2
 |
   a80
 |  SESSIONS ───────────────────────────────────────────────────────────────────
-  a2 o8 a1 p67 a2
+  a2 p8 a1 q67 a2
 |
   a80
 |  Looking for its conversations…
   a2 c76 a2
 |
   a80
+|  WHERE IT APPLIES ───────────────────────────────────────────────────────────
+  a2 p16 a1 q59 a2
+|                                                           pgdn 11 more lines
+  a58 c20 a2
 |
   a80
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a19
-|                                          n new   t board   , settings   q quit
-  a42 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a40
+| enter open   u use here   h history           , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a11 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 99x30
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -106,52 +106,60 @@ f #8A9097 on #23272C
 g #6CB6FF on #23272C BOLD
 h #C5C8CC on #23272C
 i #F0716B on #23272C
-j #F0A35E on #1A1D21
-k #7FD1A0 on #1A1D21
+j #E5B04A on #23272C
+k #F0A35E on #1A1D21
 l #E5B04A on #1A1D21
-m #E39BD4 on #1A1D21
-n #6CB6FF on #1A1D21 BOLD
-o #C5C8CC on #1A1D21 BOLD
-p #6B727A on #1A1D21
-q #F0716B on #1A1D21
-r #F0716B on #1A1D21 BOLD
-s #6CB6FF on #1A1D21
+m #F0716B on #1A1D21
+n #7FD1A0 on #1A1D21
+o #E39BD4 on #1A1D21
+p #6CB6FF on #1A1D21 BOLD
+q #C5C8CC on #1A1D21 BOLD
+r #6B727A on #1A1D21
+s #F0716B on #1A1D21 BOLD
 |
   a99
 | envai 0.0.0                                                                      ~/shop uses work
   a1 b5 c6 a70 c12 d4 a1
 |
   a99
-|▌ ○ main  Claude Max 5x                                                                        92%
-  e1 f3 g4 h2 f13 h72 i3 h1
-|  ○ work  Claude Team                                                                          30%
-  a1 c3 j4 a2 c11 a78
-|  ○ codex  Codex                                                                               71%
-  a1 c3 k5 a2 c5 a79 l3 a1
-|  ○ antigravity  Antigravity                                                                   34%
-  a1 c3 m11 a2 c11 a71
+|▌ ○ main                                                                                   92% 5 h
+  e1 f3 g4 h83 i7 h1
+|▌   Claude Max 5x  login ends
+  e1 h3 f13 j12 h70
+|  ○ work                                                                                  65% week
+  a1 c3 k4 a82 l8 a1
+|    Claude Team  login ended
+  a4 c11 m13 a71
+|  ○ codex                                                                                  71% 5 h
+  a1 c3 n5 a82 l7 a1
+|    Codex
+  a4 c5 a90
+|  ○ antigravity                                                                           88% week
+  a1 c3 o11 a75 m8 a1
+|    Antigravity
+  a4 c11 a84
 |
   a99
 |  main  Claude Max 5x  main@example.com  login ends in 2 d
-  a2 n4 a2 c13 a2 c16 a2 l17 a41
+  a2 p4 a2 c13 a2 c16 a2 l17 a41
 |  /login in Claude renews it
   a2 c26 a71
 |
   a99
 |  LIMITS ────────────────────────────────────────────────────────────────────────────────────────
-  a2 o6 a1 p88 a2
+  a2 q6 a1 r88 a2
 |
   a99
 |  5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
-  a2 c5 a3 q19 p2 a4 r3 a2 c57 a2
+  a2 c5 a3 m19 r2 a4 s3 a2 c57 a2
 |  week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
-  a2 c5 a11 p13 a4 o3 a2 c57 a2
+  a2 c5 a11 r13 a4 q3 a2 c57 a2
 |  an estimate from the last time the account was refused
   a2 c95 a2
 |
   a99
 |  SESSIONS ──────────────────────────────────────────────────────────────────────────────────────
-  a2 o8 a1 p86 a2
+  a2 q8 a1 r86 a2
 |
   a99
 |  Looking for its conversations…
@@ -159,23 +167,15 @@ s #6CB6FF on #1A1D21
 |
   a99
 |  WHERE IT APPLIES ──────────────────────────────────────────────────────────────────────────────
-  a2 o16 a1 p78 a2
+  a2 q16 a1 r78 a2
 |
   a99
-|  ╰ everywhere else
-  a2 s2 a95
+|                                                                              pgdn 10 more lines
+  a77 c20 a2
 |
   a99
-|                                                                               pgdn 8 more lines
-  a78 c19 a2
-|
-  a99
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a38
-|                                                             n new   t board   , settings   q quit
-  a61 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a59
+| enter open   u use here   h history                              , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a30 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 100x30
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -203,26 +203,26 @@ t #6CB6FF on #1A1D21
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
-  e1 f3 g4 h18 i3 h1 a2 j4 a2 c13 a2 c16 a2 k17 a12
+|▌ ○ main              92% 5 h   main  Claude Max 5x  main@example.com  login ends in 2 d
+  e1 f3 g4 h14 i7 h1 a2 j4 a2 c13 a2 c16 a2 k17 a12
 |▌   Claude Max 5x  login ends   /login in Claude renews it
   e1 h3 f13 l12 h1 a2 c26 a42
 |
   h30 a70
-|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────
-  a1 c3 m4 a24 n6 a1 o59 a2
+|  ○ work             65% week   LIMITS ───────────────────────────────────────────────────────────
+  a1 c3 m4 a13 k8 a3 n6 a1 o59 a2
 |    Claude Team  login ended
   a4 c11 p13 a72
 |                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k · 2 h 10 min
   a32 c5 a3 p19 o2 a4 q3 a2 c28 a2
-|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
-  a1 c3 r5 a17 k3 a3 c5 a11 o13 a4 n3 a2 c28 a2
+|  ○ codex             71% 5 h   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+  a1 c3 r5 a13 k7 a3 c5 a11 o13 a4 n3 a2 c28 a2
 |    Codex                       an estimate from the last time the account was refused
   a4 c5 a23 c66 a2
 |
   a100
-|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────
-  a1 c3 s11 a17 n8 a1 o57 a2
+|  ○ antigravity      88% week   SESSIONS ─────────────────────────────────────────────────────────
+  a1 c3 s11 a6 p8 a3 n8 a1 o57 a2
 |    Antigravity
   a4 c11 a85
 |                                Looking for its conversations…
@@ -247,16 +247,16 @@ t #6CB6FF on #1A1D21
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 n5 a1 o60 a2
-|                                                                                pgdn 3 more lines
-  a79 c19 a2
 |
   a100
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a39
-|                                                              n new   t board   , settings   q quit
-  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a60
+|                                Home      ~/.main
+  a32 c10 a58
+|                                          Your usual Claude. envai leaves it as it is.
+  a32 c54 a14
+|
+  a100
+| enter open   u use here   h history                               , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a31 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 128x40
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -284,26 +284,26 @@ t #6CB6FF on #1A1D21
   a1 b5 c6 a99 c12 d4 a1
 |
   a128
-|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
-  e1 f3 g4 h18 i3 h1 a2 j4 a2 c13 a2 c16 a2 k17 a40
+|▌ ○ main              92% 5 h   main  Claude Max 5x  main@example.com  login ends in 2 d
+  e1 f3 g4 h14 i7 h1 a2 j4 a2 c13 a2 c16 a2 k17 a40
 |▌   Claude Max 5x  login ends   /login in Claude renews it
   e1 h3 f13 l12 h1 a2 c26 a70
 |
   h30 a98
-|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
-  a1 c3 m4 a24 n6 a1 o87 a2
+|  ○ work             65% week   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
+  a1 c3 m4 a13 k8 a3 n6 a1 o87 a2
 |    Claude Team  login ended
   a4 c11 p13 a100
 |                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
   a32 c5 a3 p19 o2 a4 q3 a2 c56 a2
-|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
-  a1 c3 r5 a17 k3 a3 c5 a11 o13 a4 n3 a2 c56 a2
+|  ○ codex             71% 5 h   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+  a1 c3 r5 a13 k7 a3 c5 a11 o13 a4 n3 a2 c56 a2
 |    Codex                       an estimate from the last time the account was refused
   a4 c5 a23 c94 a2
 |
   a128
-|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
-  a1 c3 s11 a17 n8 a1 o85 a2
+|  ○ antigravity      88% week   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
+  a1 c3 s11 a6 p8 a3 n8 a1 o85 a2
 |    Antigravity
   a4 c11 a113
 |                                Looking for its conversations…
@@ -354,10 +354,10 @@ t #6CB6FF on #1A1D21
   a128
 |
   a128
-| enter open   u use here   o own login   h history   r rename                             n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a29 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a88
+|
+  a128
+| enter open   u use here   h history                                                           , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a59 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 200x60
 a #C5C8CC on #1A1D21
 b #ECEEF0 on #1A1D21 BOLD
@@ -385,26 +385,26 @@ t #6CB6FF on #1A1D21
   a1 b5 c6 a171 c12 d4 a1
 |
   a200
-|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
-  e1 f3 g4 h18 i3 h1 a2 j4 a2 c13 a2 c16 a2 k17 a112
+|▌ ○ main              92% 5 h   main  Claude Max 5x  main@example.com  login ends in 2 d
+  e1 f3 g4 h14 i7 h1 a2 j4 a2 c13 a2 c16 a2 k17 a112
 |▌   Claude Max 5x  login ends   /login in Claude renews it
   e1 h3 f13 l12 h1 a2 c26 a142
 |
   h30 a170
-|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  a1 c3 m4 a24 n6 a1 o159 a2
+|  ○ work             65% week   LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a1 c3 m4 a13 k8 a3 n6 a1 o159 a2
 |    Claude Team  login ended
   a4 c11 p13 a172
 |                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
   a32 c5 a3 p19 o2 a4 q3 a2 c128 a2
-|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
-  a1 c3 r5 a17 k3 a3 c5 a11 o13 a4 n3 a2 c128 a2
+|  ○ codex             71% 5 h   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+  a1 c3 r5 a13 k7 a3 c5 a11 o13 a4 n3 a2 c128 a2
 |    Codex                       an estimate from the last time the account was refused
   a4 c5 a23 c166 a2
 |
   a200
-|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  a1 c3 s11 a17 n8 a1 o157 a2
+|  ○ antigravity      88% week   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a1 c3 s11 a6 p8 a3 n8 a1 o157 a2
 |    Antigravity
   a4 c11 a185
 |                                Looking for its conversations…
@@ -495,7 +495,7 @@ t #6CB6FF on #1A1D21
   a200
 |
   a200
-| enter open   u use here   o own login   h history   r rename                                                                                                     n new   t board   , settings   q quit
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a101 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a160
+|
+  a200
+| enter open   u use here   h history                                                                                                                                   , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a131 b1 c9 a3 b1 c9 a3 b1 c5 a1

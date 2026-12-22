@@ -11,57 +11,58 @@ i #453424 on #121517
 j #2C2F32 on #121517
 k #453424 on #121517 BOLD
 l #3B3D3F on #121517
-m #43371F on #101215
-n #43371F on #101215 BOLD
-o #293F34 on #101215
-p #E5B04A on #1A1D21
-q #E5B04A on #1A1D21 BOLD
-r #C5C8CC on #1A1D21
-s #8A9097 on #1A1D21 BOLD
-t #8A9097 on #1A1D21
-u #C5C8CC on #1A1D21 BOLD
-v #2B3D2F on #101215
-w #ECEEF0 on #1A1D21 BOLD
+m #43371F on #121517
+n #43371F on #101215
+o #43371F on #101215 BOLD
+p #293F34 on #101215
+q #E5B04A on #1A1D21
+r #E5B04A on #1A1D21 BOLD
+s #C5C8CC on #1A1D21
+t #8A9097 on #1A1D21 BOLD
+u #8A9097 on #1A1D21
+v #C5C8CC on #1A1D21 BOLD
+w #2B3D2F on #101215
+x #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a14 f7 a3 d4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 g6 a1 h59 a2
-|▌ ○ work                  30%
-  i1 j3 k4 l22 a70
+|▌ ○ work             65% week
+  i1 j3 k4 l13 m8 l1 a70
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 o5 a17 m3 a3 c66 a2
+  l30 a2 c5 a3 n13 h8 a4 o3 a2 c28 a2
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
+  a1 c3 p5 a13 n7 a3 c66 a2
 |    Codex
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 g8 a1 h57 a2
 | ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
-  a1 p1 q12 p85 a1
+  a1 q1 r12 q85 a1
 | │ The watch is off   turn it on or off in the settings: esc, then ,                              │
-  a1 p1 r14 s3 t49 r30 p1 a1
+  a1 q1 s14 t3 u49 s30 q1 a1
 | │ Last run: none yet                                                                             │
-  a1 p1 r1 t10 r85 p1 a1
+  a1 q1 s1 u10 s85 q1 a1
 | │ The quarantine: empty                                                                          │
-  a1 p1 r1 t16 r79 p1 a1
+  a1 q1 s1 u16 s79 q1 a1
 | │                                                                                                │
-  a1 p1 r96 p1 a1
+  a1 q1 s96 q1 a1
 | │ Nothing in quarantine                                                                          │
-  a1 p1 r1 u21 r74 p1 a1
+  a1 q1 s1 v21 s74 q1 a1
 | │ Nothing is moved here until the watch is on.                                                   │
-  a1 p1 r1 t44 r51 p1 a1
+  a1 q1 s1 u44 s51 q1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  a1 p98 a1
+  a1 q98 a1
 |
   a100
 |                                CODEGLANCE ───────────────────────────────────────────────────────
@@ -69,7 +70,7 @@ w #ECEEF0 on #1A1D21 BOLD
 |
   a100
 |                                on
-  a32 v2 a66
+  a32 w2 a66
 |                                This week: 412 lookups, 9 files read whole
   a32 c42 a26
 |
@@ -81,4 +82,4 @@ w #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | esc close
-  r1 w3 t6 r90
+  s1 x3 u6 s90

@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use super::screen::Screen;
 use super::{Action, Dashboard, Look, Mode, Rows, Seen};
 use crate::core::profile::Profile;
 
@@ -22,6 +23,16 @@ impl<'a> Facts<'a> {
             seen: &dashboard.seen,
             home: &dashboard.home,
             look: &dashboard.look,
+        }
+    }
+
+    /// The same for what is drawn: it says what a key would do now.
+    pub fn shown_on(screen: &Screen<'a>) -> Self {
+        Self {
+            rows: screen.rows,
+            seen: screen.seen,
+            home: screen.home,
+            look: screen.look,
         }
     }
 

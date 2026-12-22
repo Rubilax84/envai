@@ -25,26 +25,26 @@ t #ECEEF0 on #1A1D21
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   codex  Codex  codex@example.com
-  a1 c3 e4 a18 f3 a3 g5 a2 c5 a2 c17 a37
+|  ○ main              92% 5 h   codex  Codex  codex@example.com
+  a1 c3 e4 a14 f7 a3 g5 a2 c5 a2 c17 a37
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 h6 a1 i59 a2
-|  ● work                 100%
-  a1 j7 a17 f4 a71
+|  ● work             100% 5 h
+  a1 j7 a13 f8 a71
 |    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
   a4 c11 a17 c5 a3 k14 i7 a4 l3 a2 c28 a2
 |                                week    ━━───────────────────    12%  resets in 3 d
   a32 c5 a5 i19 a4 h3 a2 c28 a2
-|▌ ● codex                 71%   Codex's own report · 3 min ago
-  m4 n5 o17 p3 o1 a2 c66 a2
+|▌ ● codex             71% 5 h   Codex's own report · 3 min ago
+  m4 n5 o13 p7 o1 a2 c66 a2
 |▌   Codex
   m1 o3 q5 o21 a70
 |                                SESSIONS ─────────────────────────────────────────────────────────
   o30 a2 h8 a1 i57 a2
-|  ○ antigravity           34%
-  a1 c3 r11 a85
+|  ○ antigravity      88% week
+  a1 c3 r11 a6 f8 a71
 |    Antigravity                 ● 10 min api
   a4 c11 a17 s1 c7 a1 t3 a56
 |
@@ -69,13 +69,13 @@ t #ECEEF0 on #1A1D21
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 h5 a1 i60 a2
-|                                                                                pgdn 4 more lines
+|
+  a100
+|                                Home      ~/.codex
+  a32 c10 a58
+|                                                                                pgdn 2 more lines
   a79 c19 a2
 |
   a100
-| enter open   u use here   o own login   h history   r rename
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a39
-|                                                              n new   t board   , settings   q quit
-  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
-| also  l sign out   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a36
+| enter open   u use here   h history                               , settings   ? all keys   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c8 a31 b1 c9 a3 b1 c9 a3 b1 c5 a1

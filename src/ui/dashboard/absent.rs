@@ -30,14 +30,6 @@ pub(super) fn press(facts: &Facts, kind: AgentKind, key: KeyCode) -> Next {
 }
 
 impl Screen<'_> {
-    /// What Enter does on it, for the keys along the bottom.
-    pub(super) fn absent_key(&self, kind: AgentKind) -> (&'static str, &'static str) {
-        match self.seen.is_missing(kind) {
-            true => ("enter", "install"),
-            false => ("enter", "start"),
-        }
-    }
-
     pub(super) fn absent_lines(&self, kind: AgentKind, selected: bool) -> Vec<Line<'static>> {
         let bar = bar(selected, self.look.paint.role(Role::Bright), self.look);
         let title = kind.agent().title();

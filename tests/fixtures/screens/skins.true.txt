@@ -44,53 +44,54 @@ i #F0A35E on #23272C
 j #8A9097 on #23272C
 k #F0A35E on #23272C BOLD
 l #C5C8CC on #23272C
-m #E5B04A on #1A1D21
-n #E5B04A on #1A1D21 BOLD
-o #7FD1A0 on #1A1D21
-p #E39BD4 on #1A1D21
-q #F0A35E on #1A1D21
-r #ECEEF0 on #1A1D21
-s #86C98A on #1A1D21
+m #E5B04A on #23272C
+n #E5B04A on #1A1D21
+o #E5B04A on #1A1D21 BOLD
+p #7FD1A0 on #1A1D21
+q #E39BD4 on #1A1D21
+r #F0A35E on #1A1D21
+s #ECEEF0 on #1A1D21
+t #86C98A on #1A1D21
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a14 f7 a3 d4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 g6 a1 h59 a2
-|▌ ○ work                  30%
-  i1 j3 k4 l22 a70
+|▌ ○ work             65% week
+  i1 j3 k4 l13 m8 l1 a70
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
   i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 o5 a17 m3 a3 c66 a2
+  l30 a2 c5 a3 n13 h8 a4 o3 a2 c28 a2
+|  ○ codex             71% 5 h   an estimate from the last time the account was refused
+  a1 c3 p5 a13 n7 a3 c66 a2
 |    Codex
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 g8 a1 h57 a2
-|  ○ antigravity           34%
-  a1 c3 p11 a85
+|  ○ antigravity      88% week
+  a1 c3 q11 a6 f8 a71
 |    Antigravity                 ○ 1 d    Translate the help pages
   a4 c11 a17 c5 a63
 |                ╭ Skins ───────────────────────────────────────────────────────────╮
-  a16 m1 n7 m60 a16
+  a16 n1 o7 n60 a16
 |                │▌ classic  quiet greys, the list beside the details               │
-  a16 m2 b10 c40 a15 m1 a16
+  a16 n2 b10 c40 a15 n1 a16
 |                ╰──────────────────────────────────────────────────────────────────╯──────────────
-  a16 m68 h14 a2
+  a16 n68 h14 a2
 |
   a100
 |                                ├ ~/api  by .envrc
-  a32 q2 a5 c11 a50
+  a32 r2 a5 c11 a50
 |                                ╰ ~/shop  (this folder)
-  a32 q2 a6 r15 a45
+  a32 r2 a6 s15 a45
 |
   a100
 |                                CODEGLANCE ───────────────────────────────────────────────────────
@@ -98,7 +99,7 @@ s #86C98A on #1A1D21
 |
   a100
 |                                on
-  a32 s2 a66
+  a32 t2 a66
 |                                This week: 412 lookups, 9 files read whole
   a32 c42 a26
 |

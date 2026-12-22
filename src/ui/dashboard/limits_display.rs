@@ -1,8 +1,11 @@
 //! Which windows the dashboard can show and where their shares came from.
+use std::time::SystemTime;
+
 use super::{Seen, level};
 use crate::core::agent::AgentKind;
 use crate::core::limits::{Limits, Window};
 use crate::core::profile::Profile;
+use crate::core::text::printable;
 use crate::core::usage::{Reported, Usage};
 use crate::core::utc;
 use crate::ui::ago;
@@ -13,6 +16,9 @@ const ABOUT_SHARE: &str = "an estimate from the last time the account was refuse
 const ABOUT_TOLD: &str = "Anthropic's own count, the share Claude's /usage shows";
 /// Said where no window was ever refused, so no share is known.
 const ABOUT_DASH: &str = "— no refusal seen yet, so the share is not known";
+/// The lengths every agent's windows have so far, in minutes.
+const FIVE_HOURS: u64 = 300;
+const WEEK: u64 = 10_080;
 const NO_DATA: &str = "no limit data for this agent";
 
 /// The sentence under the gauges, where one is needed.
@@ -31,27 +37,36 @@ fn about(limits: &Limits) -> Option<&'static str> {
         .then_some(ABOUT_SHARE)
 }
 
-/// The one share the list has room for. Only the week's is named: the five
-/// hours' is what stands there for every other profile.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Headline {
-    FiveHours(Option<u8>),
-    Week(u8),
+/// The one share the list has room for: that of the tightest window, which is
+/// what stops the person first.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct Headline {
+    /// None where no window's share is known.
+    pub percent: Option<u8>,
+    /// Which window it is, where the agent said.
+    window: Option<String>,
 }
 
 impl Headline {
-    pub(super) fn percent(self) -> Option<u8> {
-        match self {
-            Self::FiveHours(percent) => percent,
-            Self::Week(percent) => Some(percent),
+    /// `82% week`, the window named only where there is room for it.
+    pub(super) fn said(&self, named: bool) -> String {
+        let share = level::said(self.percent);
+        match self.window.as_ref().filter(|_| named) {
+            Some(window) => format!("{share} {window}"),
+            None => share,
         }
     }
+}
 
-    pub(super) fn said(self) -> String {
-        match self {
-            Self::FiveHours(percent) => level::said(percent),
-            Self::Week(percent) => format!("week {}", level::said(Some(percent))),
-        }
+/// `5 h`, `week`: a window by its length, or by the name the agent gave a
+/// limit of one group of models with no length told.
+pub(super) fn length(window: &Reported) -> Option<String> {
+    match window.minutes {
+        Some(FIVE_HOURS) => Some("5 h".into()),
+        Some(WEEK) => Some("week".into()),
+        Some(minutes) => Some(format!("{minutes} min")),
+        None if window.group.is_some() => Some(printable(&window.name)),
+        None => None,
     }
 }
 
@@ -65,13 +80,21 @@ pub(super) enum Display<'a> {
 
 pub(super) fn display<'a>(seen: &'a Seen, profile: &Profile) -> Display<'a> {
     match profile.agent {
-        AgentKind::Claude => seen
-            .limits
-            .get(&profile.home)
-            .map_or_else(|| Display::Empty(NO_DATA.into()), Display::Claude),
+        AgentKind::Claude => seen.limits.get(&profile.home).map_or_else(
+            || Display::Empty(none_of_claude(seen, profile)),
+            Display::Claude,
+        ),
         AgentKind::Codex | AgentKind::Antigravity => {
             reported(seen, profile, profile.agent.agent().title())
         }
+    }
+}
+
+/// Nothing is said to be missing before it was looked for.
+fn none_of_claude(seen: &Seen, profile: &Profile) -> String {
+    match seen.usage.contains_key(&profile.home) {
+        true => NO_DATA.into(),
+        false => "reading Claude usage…".into(),
     }
 }
 
@@ -105,27 +128,40 @@ fn reported<'a>(seen: &'a Seen, profile: &Profile, title: &str) -> Display<'a> {
     Display::Reported(current, format!("{title}'s own report · {age}"))
 }
 
+fn has_reset(window: &Window, now: SystemTime) -> bool {
+    window
+        .resets
+        .is_some_and(|resets| resets <= utc::unix_seconds(now))
+}
+
 impl Display<'_> {
-    /// The share said beside the profile's name: the five hours', or the
-    /// week's where the agent told no five hours. Of several groups of
-    /// models, the one that is used most.
-    pub(super) fn headline(&self) -> Headline {
-        match self {
-            Self::Claude(l) => Headline::FiveHours(l.five_hours.percent()),
-            Self::Reported(rows, _) => {
-                let fullest = |minutes| {
-                    rows.iter()
-                        .filter(|w| w.minutes == Some(minutes))
-                        .map(|w| w.share())
-                        .max()
-                };
-                match (fullest(300), fullest(10080)) {
-                    (None, Some(week)) => Headline::Week(week),
-                    (five_hours, _) => Headline::FiveHours(five_hours),
-                }
-            }
-            Self::Empty(_) => Headline::FiveHours(None),
-        }
+    /// The window that is used most at `now`, the longer of two used alike.
+    /// One that has reset tells nothing any more.
+    pub(super) fn headline(&self, now: SystemTime) -> Headline {
+        let told: Vec<(u8, u64, Option<String>)> = match self {
+            Self::Claude(limits) => [
+                (&limits.five_hours, FIVE_HOURS, "5 h"),
+                (&limits.week, WEEK, "week"),
+            ]
+            .into_iter()
+            .filter(|(window, ..)| !has_reset(window, now))
+            .filter_map(|(window, minutes, name)| {
+                Some((window.percent()?, minutes, Some(name.to_owned())))
+            })
+            .collect(),
+            // Those that have reset were left out by `reported`.
+            Self::Reported(rows, _) => rows
+                .iter()
+                .map(|window| (window.share(), window.minutes.unwrap_or(0), length(window)))
+                .collect(),
+            Self::Empty(_) => Vec::new(),
+        };
+        told.into_iter()
+            .max_by_key(|(share, minutes, _)| (*share, *minutes))
+            .map_or_else(Headline::default, |(share, _, window)| Headline {
+                percent: Some(share),
+                window,
+            })
     }
 
     pub(super) fn rows(&self) -> u16 {
@@ -159,11 +195,85 @@ mod tests {
         }
     }
 
+    const NOW: i64 = 1_796_000_000;
+
+    fn now() -> SystemTime {
+        SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(NOW as u64)
+    }
+
+    fn said(display: &Display) -> String {
+        display.headline(now()).said(true)
+    }
+
     #[test]
-    fn the_headline_of_an_overfull_window_is_full() {
-        let of = |window: &Reported| Display::Reported(vec![window], String::new()).headline();
-        assert_eq!(of(&told(300, 150.0)), Headline::FiveHours(Some(100)));
-        assert_eq!(of(&told(10080, 150.0)), Headline::Week(100));
+    fn the_headline_is_the_fullest_window_and_of_two_alike_the_longer() {
+        let of = |windows: &[Reported]| {
+            said(&Display::Reported(windows.iter().collect(), String::new()))
+        };
+        assert_eq!(of(&[told(300, 2.0), told(10_080, 82.0)]), "82% week");
+        assert_eq!(of(&[told(300, 35.0), told(10_080, 12.0)]), "35% 5 h");
+        assert_eq!(of(&[told(10_080, 40.0), told(300, 40.0)]), "40% week");
+        assert_eq!(of(&[told(300, 40.0), told(10_080, 40.0)]), "40% week");
+        // They say the same, so they are the same.
+        assert_eq!(of(&[told(300, 40.4), told(10_080, 40.0)]), "40% week");
+        assert_eq!(of(&[told(300, 150.0)]), "100% 5 h", "never past full");
+        assert_eq!(of(&[]), "—");
+    }
+
+    #[test]
+    fn a_window_is_named_by_its_length_else_by_its_group_s_name_else_not_at_all() {
+        let with = |minutes, group: Option<&str>| Reported {
+            minutes,
+            group: group.map(str::to_owned),
+            ..told(0, 7.0)
+        };
+        let of = |window: Reported| said(&Display::Reported(vec![&window], String::new()));
+        assert_eq!(of(with(Some(60), None)), "7% 60 min");
+        assert_eq!(
+            of(with(Some(300), Some("Gemini"))),
+            "7% 5 h",
+            "not the group"
+        );
+        assert_eq!(of(with(None, Some("Gemini"))), "7% window");
+        assert_eq!(of(with(None, None)), "7%");
+    }
+
+    #[test]
+    fn claudes_headline_counts_what_is_known_and_has_not_reset() {
+        let window = |reported, resets| Window {
+            reported,
+            resets,
+            ..Window::default()
+        };
+        let of = |five_hours, week| said(&Display::Claude(&Limits { five_hours, week }));
+        let later = Some(NOW + 1);
+        assert_eq!(
+            of(window(Some(92), later), window(Some(40), None)),
+            "92% 5 h"
+        );
+        assert_eq!(
+            of(window(Some(9), later), window(Some(40), None)),
+            "40% week"
+        );
+        assert_eq!(
+            of(window(Some(40), None), window(Some(40), None)),
+            "40% week"
+        );
+        for past in [NOW - 1, NOW] {
+            let reset = window(Some(92), Some(past));
+            assert_eq!(of(reset, window(Some(40), later)), "40% week");
+            assert_eq!(of(reset, window(Some(99), Some(past))), "—");
+        }
+        assert_eq!(of(window(None, None), window(Some(3), None)), "3% week");
+        assert_eq!(of(window(None, None), window(None, None)), "—");
+        assert_eq!(said(&Display::Empty("none".into())), "—");
+    }
+
+    #[test]
+    fn without_room_the_share_is_said_alone() {
+        let window = told(300, 35.0);
+        let headline = Display::Reported(vec![&window], String::new()).headline(now());
+        assert_eq!(headline.said(false), "35%");
     }
 
     #[test]

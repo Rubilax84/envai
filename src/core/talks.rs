@@ -1,7 +1,6 @@
 //! The conversations a profile had, as Claude wrote them down: enough of each
 //! to find it again. Only the ends of a file are read, for it can be long.
 
-use std::cmp::Reverse;
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -10,10 +9,15 @@ use std::time::SystemTime;
 use serde_json::Value;
 
 use super::agent::AgentKind;
+use super::recall::entry::{Entry, EntryKind};
+use super::recall::mask::mask;
+use super::recall::transcript;
+use super::sessions::Session;
 use super::text::printable;
 
+mod antigravity;
+mod claude;
 mod codex;
-pub(crate) use codex::History as CodexHistory;
 
 /// Does envai read this agent's conversation history?
 pub(crate) fn has_history(agent: AgentKind) -> bool {
@@ -25,6 +29,7 @@ const END: u64 = 64 * 1024;
 /// So many are looked into for one that can be gone on with.
 const LOOKED_AT: usize = 8;
 const TITLE: usize = 120;
+const SHELL_MODE: &str = "<bash-input>";
 /// Conversations kept for the history screen.
 pub(crate) const HISTORY: usize = 50;
 
@@ -36,13 +41,25 @@ pub struct Talk {
     pub when: SystemTime,
 }
 
-/// The newest, the latest first.
+/// Finds the conversations of one profile, and keeps what it read of them
+/// for the next time.
+pub(crate) trait Reader: Send {
+    /// The newest, the latest first, and what the `running` sessions talk of
+    /// where the agent keeps it.
+    fn recent(&mut self, home: &Path, most: usize, running: &[Session]) -> Vec<Talk>;
+}
+
+pub(crate) fn reader(agent: AgentKind) -> Box<dyn Reader> {
+    match agent {
+        AgentKind::Claude => Box::new(claude::History::default()),
+        AgentKind::Codex => Box::new(codex::History::default()),
+        AgentKind::Antigravity => Box::new(antigravity::History::default()),
+    }
+}
+
+/// The newest of a Claude profile, the latest first.
 pub fn recent(profile: &Path, most: usize) -> Vec<Talk> {
-    let mut files: Vec<_> = files(profile).collect();
-    files.sort_by_key(|(path, when)| (Reverse(*when), path.clone()));
-    let looked = files.into_iter().take(most * LOOKED_AT);
-    let talks = looked.filter_map(|(path, when)| talk(&path, when));
-    talks.take(most).collect()
+    claude::History::default().recent(profile, most, &[])
 }
 
 fn files(profile: &Path) -> impl Iterator<Item = (PathBuf, SystemTime)> {
@@ -99,7 +116,28 @@ fn jsonl_entry(path: &Path, agent_only: bool) -> Option<(PathBuf, SystemTime)> {
     Some((path.to_path_buf(), meta.modified().ok()?))
 }
 
-fn talk(path: &Path, when: SystemTime) -> Option<Talk> {
+/// What a transcript tells of its conversation.
+struct Told {
+    id: String,
+    folder: PathBuf,
+    title: String,
+    /// Not an agent's or a program's own.
+    is_a_persons: bool,
+}
+
+impl Told {
+    fn at(&self, when: SystemTime) -> Talk {
+        Talk {
+            id: self.id.clone(),
+            folder: self.folder.clone(),
+            title: self.title.clone(),
+            when,
+        }
+    }
+}
+
+/// None for one that went on under another number, or says nothing yet.
+fn told(path: &Path) -> Option<Told> {
     let lines = ends(path)?;
     let id = path.file_stem()?.to_str()?;
     let project = path.parent()?.file_name()?.to_str()?;
@@ -107,17 +145,20 @@ fn talk(path: &Path, when: SystemTime) -> Option<Talk> {
     for line in &lines {
         read.take(line, project);
     }
-    let passed_by = [read.by_agent, read.by_program].contains(&Some(true));
-    if passed_by || read.elsewhere || !is_an_id(id) {
+    if read.elsewhere || !is_an_id(id) {
         return None;
     }
-    let title = read.custom.or(read.own).or(read.last).or(read.first)?;
+    // The last prompt stands in where the first is past what is read. Both
+    // are masked while they are whole: a cut secret is known no more.
+    let last = read.last.filter(|last| !last.starts_with('<'));
+    let said = || read.first.or_else(|| last.map(|last| mask(&last)));
+    let title = read.custom.or(read.own).or_else(said)?;
 
-    Some(Talk {
+    Some(Told {
         id: id.into(),
         folder: read.folder.or(read.any_folder)?,
         title: clean(&title),
-        when,
+        is_a_persons: ![read.by_agent, read.by_program].contains(&Some(true)),
     })
 }
 
@@ -223,11 +264,22 @@ impl Found {
     }
 }
 
-/// What a person said first, and not what was said for them.
+/// What a person said in this line, as recall reads it: masked, and without
+/// what was said for them. A command run in shell mode is no message.
 fn asked(line: &Value) -> Option<String> {
-    let text = line["message"]["content"].as_str()?;
-    let said = !text.starts_with('<') && line["isMeta"] != Value::Bool(true);
-    said.then(|| text.to_owned())
+    let raw = line["message"]["content"].as_str().unwrap_or_default();
+    let is_a_command = raw.trim_start().starts_with(SHELL_MODE);
+    let entries = || transcript::entries_from_str(&line.to_string());
+    (!is_a_command).then(entries).and_then(first_words)
+}
+
+/// The first of them a person said. One that opens with a tag is a wrapper
+/// of some program around the conversation.
+fn first_words(entries: Vec<Entry>) -> Option<String> {
+    entries
+        .into_iter()
+        .find(|entry| entry.kind == EntryKind::User && !entry.text.starts_with('<'))
+        .map(|entry| entry.text)
 }
 
 /// Claude names a project folder by replacing every non-ASCII-alphanumeric

@@ -397,10 +397,6 @@ fn the_main_screen_says_so_only_when_there_is_something() {
         outside.contains("the watch was turned off outside envai: press !"),
         "{outside}"
     );
-    assert!(
-        two.contains("! quarantine"),
-        "the key is in the footer: {two}"
-    );
 }
 
 #[test]

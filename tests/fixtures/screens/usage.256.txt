@@ -1,71 +1,112 @@
+== 40x12
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 179 on 234
+f 251 on 234
+g 179 on 234 BOLD
+h 246 on 234
+i 203 on 234
+j 243 on 234
+k 203 on 234 BOLD
+l 251 on 234 BOLD
+m 255 on 234 BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+| ╭ Usage and limits ──────────────────╮
+  a1 e38 a1
+| │ main   Claude                      │
+  a1 e1 f1 g34 f1 e1 a1
+| │ 5 h     ━━━━━━━━━━━━━━━──    92%   │
+  a1 e1 f1 h5 f3 i15 j2 f4 k3 f3 e1 a1
+| │ week    ━━━━━━───────────    40%   │
+  a1 e1 f1 h5 f9 j11 f4 l3 f3 e1 a1
+| │ an estimate from the last time the │
+  a1 e1 f1 h34 f1 e1 a1
+| │ account was refused                │
+  a1 e1 f1 h34 f1 e1 a1
+| ╰────────────────────────────────────╯
+  a1 e38 a1
+|
+  a40
+| ↑↓ profiles   esc close
+  f1 m2 h9 f3 m3 h6 f16
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
 c 236 on 233
 d 237 on 233 BOLD
-e 235 on 233
-f 179 on 234
-g 251 on 234
-h 179 on 234 BOLD
-i 255 on 234 BOLD
-j 246 on 234
+e 179 on 234
+f 251 on 234
+g 179 on 234 BOLD
+h 246 on 234
+i 203 on 234
+j 243 on 234
+k 203 on 234 BOLD
+l 251 on 234 BOLD
+m 255 on 234 BOLD
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
-|    Claude Max 5x
-  a4 c13 a83
-|                                LIMITS ───────────────────────────────────────────────────────────
-  a32 d6 a1 e59 a2
-|▌ ○ work                  30%
-  a1 c3 d4 a92
-|▌╭ Usage and limits · UTC ────────────────────────────────────────────────────────────────────────╮
-  a1 f98 a1
+|  ○ main              92% 5 h   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 a18 c7 a3 d4 a2 c11 a2 c16 a2 c19 a12
+| ╭ Usage and limits ──────────────────────────────────────────────────────────────────────────────╮
+  a1 e98 a1
 | │ main   Claude                                                                                  │
-  a1 f1 g1 h13 g82 f1 a1
-| │ Reading usage…                                                                                 │
-  a1 f1 g96 f1 a1
+  a1 e1 f1 g94 f1 e1 a1
+|▌│ 5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min                       │
+  a1 e1 f1 h5 f3 i19 j2 f4 k3 f2 h56 f1 e1 a1
+|▌│ week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown                              │
+  a1 e1 f1 h5 f11 j13 f4 l3 f2 h56 f1 e1 a1
+| │ an estimate from the last time the account was refused                                         │
+  a1 e1 f1 h94 f1 e1 a1
 | │                                                                                                │
-  a1 f1 g96 f1 a1
+  a1 e1 f96 e1 a1
 | │ work   Claude                                                                                  │
-  a1 f1 g1 h13 g82 f1 a1
-| │ estimate · 5 h 300k tokens, resets in 2 h 10 min · week 650k tokens, reset not known (tokens   │
-  a1 f1 g96 f1 a1
-| │ counted from its transcripts)                                                                  │
-  a1 f1 g96 f1 a1
+  a1 e1 f1 g94 f1 e1 a1
+| │ 5 h     ━━━━━━───────────────    30%  300k tokens · resets in 2 h 10 min                       │
+  a1 e1 f1 h5 f9 j15 f4 l3 f2 h56 f1 e1 a1
+| │ week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown                              │
+  a1 e1 f1 h5 f3 e13 j8 f4 g3 f2 h56 f1 e1 a1
+| │ an estimate from the last time the account was refused                                         │
+  a1 e1 f1 h94 f1 e1 a1
 | │                                                                                                │
-  a1 f1 g96 f1 a1
+  a1 e1 f96 e1 a1
 | │ codex   Codex                                                                                  │
-  a1 f1 g1 h13 g82 f1 a1
-| │ 5h 71% used, reset 2027-01-15T09:00:00 · 7d 12% used, reset 2027-01-18T08:00:00 · observed     │
-  a1 f1 g96 f1 a1
-| │ 2027-01-15T07:57:00                                                                            │
-  a1 f1 g96 f1 a1
+  a1 e1 f1 g94 f1 e1 a1
+| │ 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h                                            │
+  a1 e1 f1 h5 f3 e14 j7 f4 g3 f2 h56 f1 e1 a1
+| │ week    ━━───────────────────    12%  resets in 3 d                                            │
+  a1 e1 f1 h5 f5 j19 f4 l3 f2 h56 f1 e1 a1
+| │ Codex's own report · 3 min ago                                                                 │
+  a1 e1 f1 h94 f1 e1 a1
 | │                                                                                                │
-  a1 f1 g96 f1 a1
+  a1 e1 f96 e1 a1
 | │ antigravity   Antigravity                                                                      │
-  a1 f1 g1 h25 g70 f1 a1
-| │ Gemini 5h 12% used, reset 2027-01-15T10:00:00 · Gemini 7d 88% used, reset 2027-01-19T08:00:00  │
-  a1 f1 g96 f1 a1
-| │ · Claude and GPT 5h 34% used, reset unknown · Claude and GPT 7d 0% used · observed             │
-  a1 f1 g96 f1 a1
-| │ 2027-01-15T07:57:00                                                                            │
-  a1 f1 g96 f1 a1
-| │                                                                                                │
-  a1 f1 g96 f1 a1
+  a1 e1 f1 g94 f1 e1 a1
+| │ Gemini 5 h            ━━───────────────────    12%  resets in 2 h                              │
+  a1 e1 f1 h19 f5 j19 f4 l3 f2 h42 f1 e1 a1
+| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d                              │
+  a1 e1 f1 h19 f3 i18 j3 f4 k3 f2 h42 f1 e1 a1
+| │ Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown                              │
+  a1 e1 f1 h19 f10 j14 f4 l3 f2 h42 f1 e1 a1
+| │ Claude and GPT week   ─────────────────────     0%  not used yet                               │
+  a1 e1 f1 h19 f3 j21 f5 l2 f2 h42 f1 e1 a1
+| │ Antigravity's own report · 3 min ago                                                           │
+  a1 e1 f1 h94 f1 e1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  a1 f98 a1
-|
-  a100
-|                                SETUP ────────────────────────────────────────────────────────────
-  a32 d5 a1 e60 a2
+  a1 e98 a1
 |                                                                               pgdn 14 more lines
   a78 c20 a2
 |
   a100
 | ↑↓ profiles   esc close
-  g1 i2 j9 g3 i3 j6 g76
+  f1 m2 h9 f3 m3 h6 f76
