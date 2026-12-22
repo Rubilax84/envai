@@ -64,13 +64,10 @@ impl RoomsView {
         }
         let (items, selected) = self.items(seen);
         if items.is_empty() {
-            let message = if seen.rooms.rows.is_none() {
-                "looking…"
-            } else {
-                "No rooms yet"
+            return match seen.rooms.rows {
+                None => unknown(seen, frame, area),
+                Some(_) => say("No rooms yet", frame, area),
             };
-            frame.render_widget(Paragraph::new(message).fg(label()), area);
-            return;
         }
         let mut rows = Vec::new();
         let mut group = None;
@@ -179,14 +176,27 @@ fn row(
     ListItem::new(lines)
 }
 
+/// Not looked yet, or the look failed, and why.
+fn unknown(seen: &Seen, frame: &mut Frame, area: Rect) {
+    match &seen.rooms.unreadable {
+        Some(why) => {
+            let told = Paragraph::new(why.as_str()).wrap(Wrap { trim: false });
+            frame.render_widget(told.fg(clay()), area);
+        }
+        None => say("looking…", frame, area),
+    }
+}
+
+fn say(message: &str, frame: &mut Frame, area: Rect) {
+    frame.render_widget(Paragraph::new(message).fg(label()), area);
+}
+
 fn waiting(seen: &Seen, frame: &mut Frame, area: Rect) {
+    let Some(rows) = seen.rooms.rows.as_deref() else {
+        return unknown(seen, frame, area);
+    };
     let name = seen.rooms.request().0;
-    let message = match seen
-        .rooms
-        .rows
-        .as_deref()
-        .and_then(|rows| rows.iter().find(|r| Some(r.name.as_str()) == name))
-    {
+    let message = match rows.iter().find(|r| Some(r.name.as_str()) == name) {
         Some(room) => room
             .details
             .as_ref()
@@ -194,7 +204,7 @@ fn waiting(seen: &Seen, frame: &mut Frame, area: Rect) {
             .map_or("looking…", String::as_str),
         None => "Room no longer available",
     };
-    frame.render_widget(Paragraph::new(message).fg(label()), area);
+    say(message, frame, area);
 }
 
 fn read(page: Page<'_>, first: Position, frame: &mut Frame, mut area: Rect) {

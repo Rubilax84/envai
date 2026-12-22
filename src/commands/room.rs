@@ -98,20 +98,7 @@ pub fn rooms_of(paths: &Paths) -> Rooms {
 pub fn run(app: &App, verb: RoomVerb) -> Result<()> {
     let rooms = rooms_of(&app.paths);
     match verb {
-        RoomVerb::List => {
-            let mut rows = List::default().scan(&rooms, None, None).rows;
-            rows.sort_by_key(RoomSummary::order);
-            let now = SystemTime::now();
-            let width = if io::stdout().is_terminal() {
-                ratatui::crossterm::terminal::size().map_or(80, |(w, _)| usize::from(w))
-            } else {
-                80
-            };
-            for row in rows {
-                println!("{}", list_line(&row, now, width));
-            }
-            Ok(())
-        }
+        RoomVerb::List => list(&rooms),
         RoomVerb::Open {
             name,
             topic,
@@ -136,6 +123,24 @@ pub fn run(app: &App, verb: RoomVerb) -> Result<()> {
         }
         RoomVerb::Serve { dir } => serve(dir.map_or(rooms, Rooms::at)),
     }
+}
+
+fn list(rooms: &Rooms) -> Result<()> {
+    let mut rows = List::default().scan(rooms, None, None)?.rows;
+    if rows.is_empty() {
+        eprintln!("No rooms yet: open one with envai room open");
+    }
+    rows.sort_by_key(RoomSummary::order);
+    let now = SystemTime::now();
+    let width = if io::stdout().is_terminal() {
+        ratatui::crossterm::terminal::size().map_or(80, |(w, _)| usize::from(w))
+    } else {
+        80
+    };
+    for row in rows {
+        println!("{}", list_line(&row, now, width));
+    }
+    Ok(())
 }
 
 fn list_line(row: &RoomSummary, now: SystemTime, width: usize) -> String {
@@ -307,7 +312,12 @@ mod tests {
             ..crate::core::room::list::setup()
         };
         rooms.open_new("t1", setup).unwrap();
-        let mut row = List::default().scan(&rooms, None, None).rows.pop().unwrap();
+        let mut row = List::default()
+            .scan(&rooms, None, None)
+            .unwrap()
+            .rows
+            .pop()
+            .unwrap();
         let now = SystemTime::UNIX_EPOCH;
         let narrow = list_line(&row, now, 80);
         assert!(narrow.ends_with("  Choose a name for…"), "{narrow}");

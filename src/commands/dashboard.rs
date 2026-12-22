@@ -29,6 +29,7 @@ use crate::core::nest::Nest;
 use crate::core::profile::{NAME_VAR, Profile, Profiles};
 use crate::core::release::Version;
 use crate::core::talks::Talk;
+use crate::core::text::printable;
 use crate::core::usage::Usage;
 use crate::core::watch::reveal;
 use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Mode, Seen};
@@ -143,8 +144,10 @@ impl Watch<'_> {
             seen.remember(home, talks);
             heard = true;
         }
-        if let Some(snapshot) = self.rooms.done() {
-            heard |= seen.rooms.receive(snapshot);
+        match self.rooms.done() {
+            Some(Ok(snapshot)) => heard |= seen.rooms.receive(snapshot),
+            Some(Err(error)) => heard |= seen.rooms.fail(printable(&format!("{error:#}"))),
+            None => {}
         }
         heard
     }

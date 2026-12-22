@@ -194,6 +194,34 @@ fn rooms_badge_waits_and_counts_only_active_rooms() {
 }
 
 #[test]
+fn unreadable_rooms_say_why_in_the_list_and_in_the_reader() {
+    let why = "cannot read /home/dev/rooms: Permission denied";
+    let mut board = board();
+    board.press(Char('R'));
+    board.seen.rooms.fail(why.into());
+    let list = screen(&board, 80, 24);
+    assert!(
+        list.contains(why) && !list.contains("No rooms yet") && !list.contains("looking…"),
+        "{list}"
+    );
+    assert!(list.contains("rooms: ?"), "{list}");
+    let narrow = screen(&board, 40, 24);
+    assert!(narrow.contains("denied"), "wrapped, not cut: {narrow}");
+    board.seen.rooms.receive(Snapshot::default());
+    assert!(screen(&board, 80, 24).contains("No rooms yet"));
+    let mut board = self::board();
+    open(&mut board, transcript());
+    board.seen.rooms.fail(why.into());
+    let reader = screen(&board, 80, 24);
+    assert!(
+        reader.contains(why) && !reader.contains("no longer available"),
+        "{reader}"
+    );
+    board.seen.rooms.receive(Snapshot::default());
+    assert!(screen(&board, 80, 24).contains("Room no longer available"));
+}
+
+#[test]
 fn rooms_group_order_and_folds() {
     let mut board = board();
     board.seen.rooms.rows = Some(rooms());

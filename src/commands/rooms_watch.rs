@@ -1,6 +1,8 @@
 //! One scan at a time, even if the dashboard asks faster than the disk answers.
 use std::time::{Duration, Instant};
 
+use anyhow::Result;
+
 use crate::core::aside::Aside;
 use crate::core::room::list::{List, Snapshot};
 use crate::core::room::store::Rooms;
@@ -8,7 +10,7 @@ use crate::core::room::store::Rooms;
 type Request = (Option<String>, Option<u64>);
 
 pub struct Watch {
-    aside: Aside<Request, Snapshot>,
+    aside: Aside<Request, Result<Snapshot>>,
     asked: Option<(Instant, Option<String>)>,
 }
 
@@ -37,7 +39,7 @@ impl Watch {
         self.asked = Some((Instant::now(), name));
     }
 
-    pub fn done(&self) -> Option<Snapshot> {
+    pub fn done(&self) -> Option<Result<Snapshot>> {
         self.aside.done().pop()
     }
 }
@@ -51,7 +53,7 @@ mod tests {
         let start = Instant::now();
         loop {
             if let Some(answer) = watch.done() {
-                return answer;
+                return answer.unwrap();
             }
             assert!(start.elapsed() < Duration::from_secs(5));
             std::thread::yield_now();

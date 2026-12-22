@@ -105,7 +105,9 @@ bold text and inline code, and indents wrapped list items.
 For a snapshot in the terminal, run `envai room list`. Each line gives the
 room name, status, members, turn limit, last activity and as much of the
 first topic line as fits in whole words. Output to a pipe or file uses
-80 columns. Read a whole discussion with `envai room show NAME`.
+80 columns. With no rooms yet it says so on standard error and prints
+nothing else; a rooms folder it cannot read is an error. Read a whole
+discussion with `envai room show NAME`.
 
 ## How a room goes
 

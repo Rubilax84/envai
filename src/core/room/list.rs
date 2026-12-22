@@ -3,7 +3,10 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::ErrorKind;
 use std::sync::Arc;
+
+use anyhow::{Context, Result};
 
 use super::entry::{Entry, Kind, Setup, checked_name};
 use super::store::{LOG, Rooms, log_mark, read_log};
@@ -14,7 +17,7 @@ use crate::core::text::printable;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RoomSummary {
     pub name: String,
-    pub details: Result<Details, String>,
+    pub details: std::result::Result<Details, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -126,7 +129,14 @@ pub struct List {
 }
 
 impl List {
-    pub fn scan(&mut self, rooms: &Rooms, open: Option<&str>, displayed: Option<u64>) -> Snapshot {
+    /// An error where the folder of the rooms cannot be read; where there is
+    /// none yet, there are no rooms.
+    pub fn scan(
+        &mut self,
+        rooms: &Rooms,
+        open: Option<&str>,
+        displayed: Option<u64>,
+    ) -> Result<Snapshot> {
         self.read(rooms, open, displayed, || {})
     }
 
@@ -136,14 +146,23 @@ impl List {
         open: Option<&str>,
         displayed: Option<u64>,
         mut after_read: impl FnMut(),
-    ) -> Snapshot {
+    ) -> Result<Snapshot> {
+        let unreadable = || format!("cannot read {}", rooms.dir().display());
+        let dir = match fs::read_dir(rooms.dir()) {
+            Ok(dir) => dir,
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                *self = Self::default();
+                return Ok(Snapshot::default());
+            }
+            Err(error) => return Err(error).with_context(unreadable),
+        };
+        let items = dir
+            .collect::<std::io::Result<Vec<_>>>()
+            .with_context(unreadable)?;
         let mut snapshot = Snapshot::default();
         let mut opened = self.open.take().filter(|t| Some(t.name.as_str()) == open);
         let mut previous = std::mem::take(&mut self.cached);
-        let Ok(dir) = fs::read_dir(rooms.dir()) else {
-            return snapshot;
-        };
-        for item in dir.flatten() {
+        for item in items {
             let Ok(name) = item.file_name().into_string() else {
                 continue;
             };
@@ -194,7 +213,7 @@ impl List {
             snapshot.rows.push(RoomSummary { name, details });
         }
         snapshot.rows.sort_by(|a, b| a.name.cmp(&b.name));
-        snapshot
+        Ok(snapshot)
     }
 }
 
@@ -256,7 +275,7 @@ mod tests {
                 );
             }
         }
-        let rows = List::default().scan(&rooms, None, None).rows;
+        let rows = List::default().scan(&rooms, None, None).unwrap().rows;
         assert_eq!(
             rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
             ["done", "due", "running"]
@@ -302,7 +321,7 @@ mod tests {
             .write_all(b"{\"id\":2")
             .unwrap();
         let mut list = List::default();
-        let rows = list.scan(&rooms, None, None).rows;
+        let rows = list.scan(&rooms, None, None).unwrap().rows;
         assert_eq!(rows.len(), 2);
         assert!(rows[0].details.is_err());
         assert_eq!(rows[1].details.as_ref().unwrap().count, 1);
@@ -312,7 +331,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            list.scan(&rooms, None, None).rows[0]
+            list.scan(&rooms, None, None).unwrap().rows[0]
                 .details
                 .as_ref()
                 .unwrap()
@@ -322,17 +341,49 @@ mod tests {
     }
 
     #[test]
+    fn no_folder_is_no_rooms_and_an_unreadable_one_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("rooms");
+        let rooms = Rooms::at(path.clone());
+        let mut list = List::default();
+        assert!(list.scan(&rooms, None, None).unwrap().rows.is_empty());
+        rooms.open_new("r", setup()).unwrap();
+        list.scan(&rooms, Some("r"), None).unwrap();
+        let aside = dir.path().join("aside");
+        fs::rename(&path, &aside).unwrap();
+        fs::write(&path, "").unwrap();
+        let said = format!("{:#}", list.scan(&rooms, None, None).err().unwrap());
+        assert!(
+            said.starts_with(&format!("cannot read {}: ", path.display())),
+            "{said}"
+        );
+        // One failed look loses nothing that was read before.
+        fs::remove_file(&path).unwrap();
+        fs::rename(&aside, &path).unwrap();
+        let again = list.read(&rooms, None, None, || panic!("read unchanged log"));
+        assert_eq!(again.unwrap().rows.len(), 1);
+        // A folder that is gone takes what was known of it along.
+        fs::rename(&path, &aside).unwrap();
+        assert!(list.scan(&rooms, None, None).unwrap().rows.is_empty());
+        assert!(list.cached.is_empty());
+    }
+
+    #[test]
     fn append_after_read_and_reuse() {
         let dir = tempfile::tempdir().unwrap();
         let rooms = Rooms::at(dir.path().into());
         let path = rooms.open_new("room", setup()).unwrap().dir.join(LOG);
         append(&path, entry(1, Kind::Say));
         let mut list = List::default();
-        let first = list.read(&rooms, None, None, || append(&path, entry(2, Kind::Say)));
+        let first = list
+            .read(&rooms, None, None, || append(&path, entry(2, Kind::Say)))
+            .unwrap();
         assert_eq!(first.rows[0].details.as_ref().unwrap().count, 1);
-        let next = list.scan(&rooms, None, None);
+        let next = list.scan(&rooms, None, None).unwrap();
         assert_eq!(next.rows[0].details.as_ref().unwrap().count, 2);
-        let same = list.read(&rooms, None, None, || panic!("read unchanged log"));
+        let same = list
+            .read(&rooms, None, None, || panic!("read unchanged log"))
+            .unwrap();
         assert_eq!(same.rows, next.rows);
     }
 
@@ -369,14 +420,18 @@ mod tests {
         let path = room.dir.join(LOG);
         let mut list = List::default();
         append(&path, entry(1, Kind::Say));
-        let first = list.scan(&rooms, Some("r"), None).transcript.unwrap();
+        let first = list
+            .scan(&rooms, Some("r"), None)
+            .unwrap()
+            .transcript
+            .unwrap();
         assert_eq!(first.topic, "first\nsecond");
         assert_eq!(first.turn_limit, 14);
         BYTES.set(0);
         let mut drop = entry(2, Kind::Dropped);
         drop.from = "b\u{202e}".into();
         append(&path, drop);
-        let next = list.scan(&rooms, Some("r"), Some(first.mark));
+        let next = list.scan(&rooms, Some("r"), Some(first.mark)).unwrap();
         let log = next.transcript.unwrap();
         assert_eq!(log.entries.len(), 2);
         assert_eq!(first.entries.len(), 1);
@@ -386,9 +441,9 @@ mod tests {
         let replaced = fs::read_to_string(&path).unwrap().replace("hello", "world");
         fs::write(&new, replaced).unwrap();
         fs::rename(new, &path).unwrap();
-        let now = list.scan(&rooms, Some("r"), Some(log.mark));
+        let now = list.scan(&rooms, Some("r"), Some(log.mark)).unwrap();
         assert_eq!(now.transcript.unwrap().entries[0].text, "world");
-        list.scan(&rooms, None, None);
+        list.scan(&rooms, None, None).unwrap();
         assert!(list.open.is_none());
     }
 }

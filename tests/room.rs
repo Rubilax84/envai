@@ -764,6 +764,24 @@ fn a_room_started_to_outlive_its_terminal_does() {
 }
 
 #[test]
+fn no_rooms_and_unreadable_rooms_are_told_apart() {
+    let cli = Cli::new();
+    let none = cli.envai(&["room", "list"]).output().unwrap();
+    assert!(none.status.success() && none.stdout.is_empty());
+    let said = String::from_utf8_lossy(&none.stderr).into_owned();
+    assert!(said.contains("No rooms yet"), "{said}");
+    let rooms = cli.world.home.join(".config/envai/rooms");
+    std::fs::create_dir_all(rooms.parent().unwrap()).unwrap();
+    std::fs::write(&rooms, "").unwrap();
+    let refused = fails(&cli, &["room", "list"]);
+    assert!(
+        refused.contains("cannot read") && refused.contains("envai/rooms"),
+        "{refused}"
+    );
+    assert!(!refused.contains("No rooms yet"), "{refused}");
+}
+
+#[test]
 fn room_list_orders_activity_and_keeps_one_safe_line_per_room() {
     let cli = Cli::new();
     let codes = "\x1b]52;c;aGk=\x07\x1b[2J\u{009b}\u{202e}";
