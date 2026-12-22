@@ -51,6 +51,15 @@ fn envai(world: &World, args: &[&str]) -> Output {
         .unwrap()
 }
 
+/// The skins there are, however many.
+fn skins() -> String {
+    let names: Vec<_> = envai::ui::dashboard::SKINS
+        .iter()
+        .map(|skin| skin.name)
+        .collect();
+    names.join(" ")
+}
+
 /// The names alone, on one line.
 fn offered(world: &World, line: &str) -> String {
     let words: Vec<_> = line.split(' ').collect();
@@ -122,6 +131,9 @@ fn every_place_of_a_line_has_its_own_offer() {
         ("group back ", ":dirs"),
         ("group back x ", ":dirs"),
         ("group back x --read ", ":dirs"),
+        ("skin ", &skins()),
+        ("skin cl", "classic"),
+        ("skin classic ", ""),
         ("why ", ":files"),
         ("why --profile hand ", ":files"),
         ("run ", ""),

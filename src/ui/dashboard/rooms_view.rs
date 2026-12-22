@@ -85,7 +85,7 @@ impl RoomsView {
                 at = rows.len()
             }
             let pointer = if i == selected {
-                "› ".fg(paint.straw()).bold()
+                "› ".fg(paint.accent()).bold()
             } else {
                 "  ".into()
             };

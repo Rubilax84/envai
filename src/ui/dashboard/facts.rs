@@ -1,5 +1,5 @@
 //! The lines under the sessions: where the profile applies, what codeglance
-//! did for it, and how it is set up. Each part opens with `section::heading`.
+//! did for it, and how it is set up. Each part opens with the skin's heading.
 
 use console::measure_text_width;
 use ratatui::style::{Color, Stylize};
@@ -26,17 +26,17 @@ impl Screen<'_> {
         let rows = listing::rows(profile, &self.rows.here.starts, self.home);
         if rows.is_empty() {
             let hint = "Not used in any folder. Press u to use it in this one.";
-            return vec![Line::from(Span::raw(hint).fg(self.paint.label()))];
+            return vec![Line::from(Span::raw(hint).fg(self.look.paint.label()))];
         }
         let last = rows.len() - 1;
         let line = |(n, row): (usize, &Row)| {
             let branch = if n == last { "╰ " } else { "├ " };
             let mut spans = vec![branch.fg(colour), Span::raw(row.place.clone())];
             if !row.note.is_empty() {
-                spans.push(format!("  {}", row.note).fg(self.paint.label()));
+                spans.push(format!("  {}", row.note).fg(self.look.paint.label()));
             }
             if row.here {
-                spans.push(format!("  {THIS_FOLDER}").fg(self.paint.role(Role::Bright)));
+                spans.push(format!("  {THIS_FOLDER}").fg(self.look.paint.role(Role::Bright)));
             }
             Line::from(spans)
         };
@@ -44,7 +44,7 @@ impl Screen<'_> {
     }
 
     pub(super) fn codeglance(&self, profile: &Profile) -> Vec<Line<'static>> {
-        let said = glance::code_map(self.seen, profile, self.paint);
+        let said = glance::code_map(self.seen, profile, &self.look.paint);
         said.into_iter().map(Line::from).collect()
     }
 
@@ -56,7 +56,7 @@ impl Screen<'_> {
         width: usize,
     ) -> Vec<Line<'static>> {
         let room = width.saturating_sub(LABEL + 1);
-        let fact = |label, value| fact(label, value, room, self.paint);
+        let fact = |label, value| fact(label, value, room, &self.look.paint);
         let mut lines = Vec::new();
         if let Some(company) = profile
             .identity
@@ -71,14 +71,14 @@ impl Screen<'_> {
         if profile.kind == Kind::Usual {
             lines.extend(fact(
                 "",
-                report::usual(agent.title()).fg(self.paint.label()),
+                report::usual(agent.title()).fg(self.look.paint.label()),
             ));
             return lines;
         }
         if !agent.is_managed() {
             lines.extend(fact(
                 "",
-                report::plain(agent.title()).fg(self.paint.label()),
+                report::plain(agent.title()).fg(self.look.paint.label()),
             ));
             return lines;
         }
@@ -90,7 +90,7 @@ impl Screen<'_> {
             }
             lines.extend(fact(name, Span::raw(value)));
             let found = report::meaning(name).filter(|_| explained);
-            means = means.or(found.map(|means| fact("", means.fg(self.paint.label()))));
+            means = means.or(found.map(|means| fact("", means.fg(self.look.paint.label()))));
         }
         lines.extend(means.into_iter().flatten());
         lines

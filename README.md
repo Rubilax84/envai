@@ -254,6 +254,7 @@ can reach, and narrows that where the agent allows it. The longer, exact answer 
   starts, the second opinion, and the quarantine.
 - [The base and the settings](docs/settings.md): what several projects
   share, and every setting of a profile.
+- [Skins](docs/skins.md): how the dashboard looks, and how to choose.
 - [How it works](docs/how-it-works.md): where everything is kept, what a
   launch is given, and where the edges are.
 - [Develop](docs/develop.md): trying it without touching your setup, the

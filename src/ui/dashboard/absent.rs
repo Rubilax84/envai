@@ -12,6 +12,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use super::next::{Facts, Next};
 use super::offer::Offer;
+use super::panel::bar;
 use super::screen::Screen;
 use super::tones::Role;
 use super::{Action, Mode};
@@ -38,22 +39,23 @@ impl Screen<'_> {
     }
 
     pub(super) fn absent_lines(&self, kind: AgentKind, selected: bool) -> Vec<Line<'static>> {
-        let bar = match selected {
-            true => "▌".fg(self.paint.role(Role::Bright)),
-            false => Span::raw(" "),
-        };
+        let bar = bar(selected, self.look.paint.role(Role::Bright), self.look);
         let title = kind.agent().title();
         let name = match selected {
-            true => title.fg(self.paint.role(Role::Bright)).bold(),
-            false => title.fg(self.paint.label()),
+            true => title.fg(self.look.paint.role(Role::Bright)).bold(),
+            false => title.fg(self.look.paint.label()),
         };
         let state = match self.seen.is_missing(kind) {
             true => "not installed",
             false => "installed, never started",
         };
         vec![
-            Line::from(vec![bar.clone(), " ○ ".fg(self.paint.label()), name]),
-            Line::from(vec![bar, Span::raw("   "), state.fg(self.paint.label())]),
+            Line::from(vec![bar.clone(), " ○ ".fg(self.look.paint.label()), name]),
+            Line::from(vec![
+                bar,
+                Span::raw("   "),
+                state.fg(self.look.paint.label()),
+            ]),
         ]
     }
 
@@ -84,9 +86,9 @@ impl Screen<'_> {
             ),
         };
         let head = Line::from(vec![
-            title.fg(self.paint.role(Role::Bright)).bold(),
+            title.fg(self.look.paint.role(Role::Bright)).bold(),
             Span::raw("  "),
-            state.fg(self.paint.label()),
+            state.fg(self.look.paint.label()),
         ]);
         let mut text = vec![head, Line::raw("")];
         text.extend(said.into_iter().map(Line::from));

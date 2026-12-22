@@ -1,10 +1,11 @@
 //! What everything on the screen is painted with: the tones as this terminal
-//! can show them, found out once and handed to all that draws.
+//! can show them, found out once for a skin and a depth of colour and handed
+//! to all that draws.
 
 use ratatui::style::{Color, Style};
 
 use super::colours::{Depth, Rgb, rgb_of};
-use super::tones::{Role, Tones};
+use super::tones::{HUES, Role, Tones};
 
 /// How much of a colour is left under a dialog; the rest is the shade.
 const SHADED_KEEPS: u16 = 25;
@@ -14,7 +15,7 @@ pub struct Paint {
     depth: Depth,
     /// By `Role::ALL`.
     roles: [Color; Role::ALL.len()],
-    hues: [Color; Tones::CLASSIC.hues.len()],
+    hues: [Color; HUES],
     shade: Rgb,
 }
 
@@ -23,17 +24,21 @@ impl Paint {
     pub(super) const PLAIN: Paint = Paint {
         depth: Depth::None,
         roles: [Color::Reset; Role::ALL.len()],
-        hues: [Color::Reset; Tones::CLASSIC.hues.len()],
-        shade: Tones::CLASSIC.shade,
+        hues: [Color::Reset; HUES],
+        shade: (0, 0, 0),
     };
 
-    pub fn new(tones: &Tones, depth: Depth) -> Self {
+    pub(super) fn new(tones: &Tones, depth: Depth) -> Self {
         Self {
             depth,
             roles: Role::ALL.map(|role| depth.paint(tones.of(role))),
             hues: tones.hues.map(|hue| depth.paint(hue)),
             shade: tones.shade,
         }
+    }
+
+    pub(super) fn depth(&self) -> Depth {
+        self.depth
     }
 
     pub fn role(&self, role: Role) -> Color {
@@ -63,6 +68,10 @@ impl Paint {
         Some(self.depth.paint(sunk))
     }
 
+    pub(super) fn accent(&self) -> Color {
+        self.role(Role::Accent)
+    }
+
     pub(super) fn straw(&self) -> Color {
         self.role(Role::Amber)
     }
@@ -90,19 +99,20 @@ impl Paint {
 #[cfg(test)]
 mod tests {
     use super::super::colours::{contrast, shown};
+    use super::super::skin::SKINS;
     use super::*;
 
     const DEPTHS: [Depth; 2] = [Depth::True, Depth::Indexed];
 
     fn paint(depth: Depth) -> Paint {
-        Paint::new(&Tones::CLASSIC, depth)
+        Paint::new(&SKINS[0].tones, depth)
     }
 
     #[test]
     fn a_role_has_its_own_tone_in_the_depth_of_the_terminal() {
         for depth in [Depth::None, Depth::Indexed, Depth::True] {
             for role in Role::ALL {
-                let tone = Tones::CLASSIC.of(role);
+                let tone = SKINS[0].tones.of(role);
                 assert_eq!(paint(depth).role(role), depth.paint(tone), "{role:?}");
             }
         }
@@ -118,7 +128,9 @@ mod tests {
 
     #[test]
     fn plain_is_what_a_terminal_without_colours_gets() {
-        assert_eq!(Paint::PLAIN, paint(Depth::None));
+        let (plain, none) = (Paint::PLAIN, paint(Depth::None));
+        assert_eq!((plain.depth, plain.roles), (none.depth, none.roles));
+        assert_eq!(plain.hues, none.hues);
     }
 
     #[test]

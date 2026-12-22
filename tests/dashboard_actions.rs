@@ -611,3 +611,30 @@ printf '%s\n' "$CODEX_HOME" "$PWD" "$#" "$@" > "$HOME/resumed"
         )
     );
 }
+
+const SKIN: &str = ".config/envai/skin";
+
+#[test]
+fn a_skin_chosen_in_the_dashboard_is_kept() {
+    let desk = Desk::new();
+    desk.drive(&[Step::Press(","), Step::Press("\\r"), Step::Until(SKIN)]);
+    assert_eq!(desk.read(SKIN), "classic");
+}
+
+#[test]
+fn a_kept_skin_this_envai_has_not_is_told_of_and_left_as_it_is() {
+    let desk = Desk::new();
+    desk.world.write(SKIN, "neon");
+    let shown = desk.drive(&[]);
+    assert!(shows(&shown, "no skin of the name in ~/.config/envai/skin"));
+    assert_eq!(desk.read(SKIN), "neon");
+}
+
+#[test]
+fn a_skin_that_cannot_be_kept_is_said_to_be_worn_until_the_end() {
+    let desk = Desk::new();
+    desk.world.write(&format!("{SKIN}/full"), "");
+    let shown = desk.drive(&[Step::Press(","), Step::Press("\\r"), Step::Shows("closes")]);
+    assert!(shows(&shown, "cannot read"));
+    assert!(shows(&shown, "classic is worn until envai closes"));
+}

@@ -5,13 +5,12 @@ use std::time::{Duration, SystemTime};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Style, Stylize};
-use ratatui::text::{Line, Span};
-use ratatui::widgets::{LineGauge, Paragraph, Wrap};
+use ratatui::text::Span;
+use ratatui::widgets::{Paragraph, Wrap};
 
 use super::level::{self, Level};
-use super::limits_display::{Display, share};
-use super::paint::Paint;
-use super::section::{self, heading};
+use super::limits_display::Display;
+use super::skin::Look;
 use super::tones::Role;
 use crate::core::limits::Window;
 use crate::core::text::printable;
@@ -24,21 +23,19 @@ const NAME: u16 = 5;
 const SHARE: u16 = 5;
 const GAUGE: u16 = 22;
 const GAP: u16 = 2;
-/// The filled part of a gauge is heavy, the empty part light: the gauge reads
-/// in a terminal with no colour too.
-const FILLED: &str = "━";
-const EMPTY: &str = "─";
 const NO_MESSAGE: &str = "no message in it";
 const RESET_UNKNOWN: &str = "reset unknown";
 const UNTOUCHED: &str = "not used yet";
 const REACHED: &str = "reached";
-pub(super) fn height(limits: &Display, width: u16, with_note: bool) -> u16 {
+
+/// With the heading over them.
+pub(super) fn height(limits: &Display, width: u16, with_note: bool, look: &Look) -> u16 {
     let note = limits.note(with_note).map_or(0, |note| {
         Paragraph::new(note)
             .wrap(Wrap { trim: true })
             .line_count(width) as u16
     });
-    section::HEIGHT + limits.rows() + note
+    look.skin.ornament.heading_height() + limits.rows() + note
 }
 
 pub(super) fn draw(
@@ -47,16 +44,18 @@ pub(super) fn draw(
     limits: &Display,
     now: SystemTime,
     with_note: bool,
-    paint: &Paint,
+    look: &Look,
 ) {
+    let (ornament, paint) = (look.skin.ornament, &look.paint);
     let label = Style::new().fg(paint.role(Role::Label));
     let [head, body, foot] = Layout::vertical([
-        Constraint::Length(section::HEIGHT),
+        Constraint::Length(ornament.heading_height()),
         Constraint::Length(limits.rows()),
         Constraint::Fill(1),
     ])
     .areas(area);
-    frame.render_widget(heading(LIMITS, head.width, paint), head);
+    let heading = ornament.heading(LIMITS, head.width, paint);
+    frame.render_widget(Paragraph::new(heading), head);
     let mut rows = body.rows();
     match limits {
         Display::Empty(text) => {
@@ -70,7 +69,7 @@ pub(super) fn draw(
             .into_iter()
             .zip(rows)
             {
-                window_row(frame, row, name, w.percent(), paint, |room| {
+                window_row(frame, row, name, w.percent(), look, |room| {
                     rest(w, now, unknown, room)
                 });
             }
@@ -80,7 +79,7 @@ pub(super) fn draw(
             let widest = names.iter().map(|n| n.chars().count()).max().unwrap_or(0);
             for ((w, name), row) in windows.iter().zip(names).zip(&mut rows) {
                 let name = format!("{name:widest$}");
-                window_row(frame, row, &name, Some(share(w)), paint, |room| {
+                window_row(frame, row, &name, Some(w.share()), look, |room| {
                     reset(w, now, room)
                 });
             }
@@ -136,7 +135,7 @@ fn window_row(
     area: Rect,
     name: &str,
     percent: Option<u8>,
-    paint: &Paint,
+    look: &Look,
     detail: impl FnOnce(usize) -> String,
 ) {
     let name_width = NAME.max(name.chars().count() as u16);
@@ -147,6 +146,7 @@ fn window_row(
         );
         return;
     }
+    let paint = &look.paint;
     let level = Level::of(percent);
     let parts = [
         Constraint::Length(name_width),
@@ -158,13 +158,9 @@ fn window_row(
         Layout::horizontal(parts).spacing(GAP).areas(area);
     let label = Style::new().fg(paint.role(Role::Label));
     frame.render_widget(Paragraph::new(name.to_owned()).style(label), name_area);
-    let gauge = LineGauge::default()
-        .filled_symbol(FILLED)
-        .unfilled_symbol(EMPTY)
-        .filled_style(Style::new().fg(level.colour(paint)))
-        .unfilled_style(Style::new().fg(paint.role(Role::Track)))
-        .label(Line::raw(""))
-        .ratio(f64::from(percent.unwrap_or(0)) / 100.0);
+    let (share, wide) = (percent.unwrap_or(0), gauge_area.width.into());
+    let ornament = look.skin.ornament;
+    let gauge = ornament.gauge(share, wide, level.colour(paint), paint);
     frame.render_widget(gauge, gauge_area);
     let share = Span::raw(level::said(percent))
         .fg(level.colour(paint))
@@ -253,11 +249,16 @@ mod tests {
     use ratatui::backend::TestBackend;
 
     use super::*;
+    use crate::ui::dashboard::{Depth, SKINS};
 
     const NOW: u64 = 1_796_000_000;
 
     fn now() -> SystemTime {
         SystemTime::UNIX_EPOCH + Duration::from_secs(NOW)
+    }
+
+    fn look() -> Look {
+        Look::new(SKINS, SKINS[0], Depth::None)
     }
 
     fn window(used: u64, resets: Option<i64>, cap: Option<u64>, reached: bool) -> Window {
@@ -282,14 +283,15 @@ mod tests {
             resets: None,
         };
         let limits = Display::Reported(vec![&window], String::new());
+        let look = look();
         let mut terminal = Terminal::new(TestBackend::new(60, 4)).unwrap();
         let drawn = terminal.draw(|frame| {
-            draw(frame, frame.area(), &limits, now(), false, &Paint::PLAIN);
+            draw(frame, frame.area(), &limits, now(), false, &look);
         });
         let buffer = drawn.unwrap().buffer;
         let row: String = (0..60).map(|x| buffer[(x, 2)].symbol()).collect();
         assert!(row.contains("━ "), "{row}");
-        assert!(row.contains("100%") && !row.contains(EMPTY), "{row}");
+        assert!(row.contains("100%") && !row.contains('─'), "{row}");
     }
 
     #[test]
@@ -366,15 +368,18 @@ mod tests {
 
     #[test]
     fn the_section_is_its_heading_and_one_line_where_there_is_no_data_and_grows_with_its_note() {
-        assert_eq!(height(&Display::Empty("none".into()), 60, true), 3);
-        assert_eq!(height(&Display::Claude(&Limits::default()), 80, true), 5);
+        assert_eq!(height(&Display::Empty("none".into()), 60, true, &look()), 3);
         assert_eq!(
-            height(&Display::Claude(&Limits::default()), 20, true),
+            height(&Display::Claude(&Limits::default()), 80, true, &look()),
+            5
+        );
+        assert_eq!(
+            height(&Display::Claude(&Limits::default()), 20, true, &look()),
             7,
             "the note wraps"
         );
         assert_eq!(
-            height(&Display::Claude(&Limits::default()), 20, false),
+            height(&Display::Claude(&Limits::default()), 20, false, &look()),
             4,
             "or is left out"
         );

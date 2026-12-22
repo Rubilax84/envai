@@ -630,7 +630,7 @@ fn the_screen_behind_an_open_dialog_is_shaded_and_comes_back_when_it_closes() {
     let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
     terminal.draw(|frame| board.draw(frame)).unwrap();
     let buffer = terminal.backend().buffer();
-    let own = [Role::Bright, Role::Label].map(|role| board.paint.role(role));
+    let own = [Role::Bright, Role::Label].map(|role| board.look.paint.role(role));
     let foot: Vec<_> = (0..120)
         .map(|x| &buffer[(x, 39)])
         .filter(|cell| !cell.symbol().trim().is_empty())
@@ -689,8 +689,8 @@ fn under_a_dialog_the_line_of_no_message_is_shaded_and_a_message_stays_bright() 
             "{message:?}: as bright as the keys"
         );
         let colour = match &message {
-            Ok(_) => board.paint.role(Role::Green),
-            Err(_) => board.paint.role(Role::Red),
+            Ok(_) => board.look.paint.role(Role::Green),
+            Err(_) => board.look.paint.role(Role::Red),
         };
         let buffer = drawn(&board);
         let text = (0..120)

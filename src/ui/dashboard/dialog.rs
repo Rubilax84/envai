@@ -35,13 +35,13 @@ impl Screen<'_> {
                 let around = talks::Around {
                     name: &name,
                     colour: self.colour(),
-                    paint: self.paint,
+                    look: self.look,
                     home: self.home,
                     now: self.seen.now,
                 };
                 return list.draw(&around, frame, body);
             }
-            Mode::Rooms(view) => return view.draw(self.seen, self.paint, frame, body),
+            Mode::Rooms(view) => return view.draw(self.seen, &self.look.paint, frame, body),
             Mode::Usage(first) => return self.draw_usage(*first, frame, body),
             Mode::Board(board) => return self.draw_board(board, frame, body),
             Mode::Quarantine(open) => {
@@ -49,7 +49,7 @@ impl Screen<'_> {
                     shelf: &self.seen.quarantine,
                     profiles: &self.rows.profiles,
                     home: self.home,
-                    paint: self.paint,
+                    paint: &self.look.paint,
                 };
                 return around.draw(open, frame, body);
             }
@@ -62,17 +62,24 @@ impl Screen<'_> {
                 };
                 return self.draw_groups(listed, &around, frame, body);
             }
+            Mode::Skins(open) => return open.draw(frame, body),
             Mode::Offer(offered) => {
-                return offer::draw(offered, &self.seen.codeglance, self.paint, frame, body);
+                return offer::draw(
+                    offered,
+                    &self.seen.codeglance,
+                    &self.look.paint,
+                    frame,
+                    body,
+                );
             }
             Mode::Confirm(question) => {
                 let (title, means, hint) = asked(question, &name, current, self.home);
-                (title, Line::from(means), hint, self.paint.clay())
+                (title, Line::from(means), hint, self.look.paint.clay())
             }
             Mode::Type(field, text) => {
                 let (title, hint) = wanted(*field, &name);
                 let colour = match field {
-                    Field::NewProfile => self.paint.straw(),
+                    Field::NewProfile => self.look.paint.accent(),
                     Field::Name | Field::Base | Field::Sites | Field::Servers | Field::NewGroup => {
                         self.colour()
                     }
@@ -89,11 +96,15 @@ impl Screen<'_> {
             .title(Line::from(title).bold());
         let room = area.width.saturating_sub(AROUND_TEXT - 1);
         let is_long = line.width() > room.into() || hint.chars().count() > room.into();
-        let mut text = vec![line, Line::raw(""), Line::from(hint.fg(self.paint.label()))];
+        let mut text = vec![
+            line,
+            Line::raw(""),
+            Line::from(hint.fg(self.look.paint.label())),
+        ];
         if is_long {
             text.remove(1);
         }
-        super::view::clear(frame, area, self.paint);
+        super::view::clear(frame, area, &self.look.paint);
         frame.render_widget(
             Paragraph::new(text).wrap(Wrap { trim: true }).block(block),
             area,
@@ -110,7 +121,7 @@ impl Screen<'_> {
         picker_view::Around {
             name,
             colour: self.colour(),
-            paint: self.paint,
+            look: self.look,
             here: &self.rows.here.dir,
             home: self.home,
             confined: record.is_some_and(|record| record.config.confine),

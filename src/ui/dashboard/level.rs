@@ -36,7 +36,7 @@ impl Level {
     pub(super) fn colour(self, paint: &Paint) -> Color {
         match self {
             Level::Unknown => paint.role(Role::Label),
-            Level::Low => paint.role(Role::Text),
+            Level::Low => paint.role(Role::Low),
             Level::Amber => paint.role(Role::Amber),
             Level::Red => paint.role(Role::Red),
         }
@@ -50,7 +50,7 @@ pub(super) fn said(percent: Option<u8>) -> String {
 #[cfg(test)]
 mod tests {
     use super::super::colours::Depth;
-    use super::super::tones::Tones;
+    use super::super::skin::drawn::BOTH;
     use super::*;
 
     #[test]
@@ -67,10 +67,11 @@ mod tests {
 
     #[test]
     fn each_level_has_the_colour_of_its_role() {
-        let paint = Paint::new(&Tones::CLASSIC, Depth::True);
+        // In this one no two of them are the same colour.
+        let paint = Paint::new(&BOTH[1].tones, Depth::True);
         for (level, role) in [
             (Level::Unknown, Role::Label),
-            (Level::Low, Role::Text),
+            (Level::Low, Role::Low),
             (Level::Amber, Role::Amber),
             (Level::Red, Role::Red),
         ] {

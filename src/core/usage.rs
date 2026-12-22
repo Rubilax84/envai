@@ -56,6 +56,17 @@ impl Reported {
             .is_some_and(|resets| i64::try_from(resets).is_ok_and(|t| t <= now))
     }
 
+    /// How much of it is used, as exactly as the agent told. What it tells is
+    /// not envai's to trust: there is no place past full.
+    pub fn used(&self) -> f64 {
+        self.percent.clamp(0.0, 100.0)
+    }
+
+    /// The same in whole percent, for a gauge.
+    pub fn share(&self) -> u8 {
+        self.used().round() as u8
+    }
+
     /// Nothing of it was used, so there is nothing to reset yet.
     pub fn is_untouched(&self) -> bool {
         self.percent == 0.0 && self.resets.is_none()
@@ -274,5 +285,30 @@ mod tests {
             windows: Vec::new(),
         };
         assert_eq!(codex.claude_windows(), None);
+    }
+
+    #[test]
+    fn a_told_share_is_whole_and_never_past_empty_or_full() {
+        for (percent, shown) in [
+            (0.0, 0),
+            (62.4, 62),
+            (62.5, 63),
+            (100.0, 100),
+            (100.6, 100),
+            (150.0, 100),
+            (1e9, 100),
+            (f64::INFINITY, 100),
+            (-5.0, 0),
+            (f64::NAN, 0),
+        ] {
+            let window = Reported {
+                group: None,
+                name: "week".into(),
+                percent,
+                minutes: Some(10_080),
+                resets: None,
+            };
+            assert_eq!(window.share(), shown, "{percent}");
+        }
     }
 }

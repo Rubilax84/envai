@@ -10,8 +10,8 @@ use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
 use super::next::{Facts, Next};
-use super::paint::Paint;
 use super::panel::{Panel, bar};
+use super::skin::Look;
 use super::view::tail;
 use super::{Action, Mode};
 use crate::core::fsutil::tilde;
@@ -89,7 +89,7 @@ impl Talks {
         let panel = Panel {
             title: format!(" Conversations of {} ", around.name),
             colour: around.colour,
-            paint: around.paint,
+            paint: &around.look.paint,
             width: WIDTH,
             head: self.heading(around),
             each: 2,
@@ -115,7 +115,7 @@ impl Talks {
     /// Where the selected one was, when, and whether it can be gone on with:
     /// said once, above the list, and not on every row.
     fn heading(&self, around: &Around) -> Vec<Line<'static>> {
-        let paint = around.paint;
+        let paint = &around.look.paint;
         let Known { talk, state } = &self.list[self.selected];
         let place = tilde(&talk.folder, around.home);
         let state = match state {
@@ -140,7 +140,7 @@ impl Talks {
 
     /// One line: how long ago, the title, and the folder's name at the right.
     fn row(&self, n: usize, around: &Around, width: usize, columns: Columns) -> Line<'static> {
-        let paint = around.paint;
+        let paint = &around.look.paint;
         let Known { talk, state } = &self.list[n];
         let selected = n == self.selected;
         let age = format!(" {:>AGE$}  ", short(talk.when, around.now));
@@ -152,7 +152,8 @@ impl Talks {
         };
         let place = tail(&name(&talk.folder, around.home), columns.place);
         let place = format!("{place:<0$}", columns.place);
-        let taken = 1 + age.chars().count() + GAP + columns.place + tag.width();
+        let bar = bar(selected, around.colour, around.look);
+        let taken = bar.width() + age.chars().count() + GAP + columns.place + tag.width();
         let room = width.saturating_sub(taken + SCROLLBAR);
         let title = format!("{:<room$}", head(&talk.title, room));
         let title = match selected {
@@ -161,7 +162,7 @@ impl Talks {
         };
         let gap = " ".repeat(GAP);
         Line::from(vec![
-            bar(selected, around.colour),
+            bar,
             age.fg(paint.label()),
             title,
             gap.into(),
@@ -236,7 +237,7 @@ pub(super) fn talk(facts: &Facts, talks: Talks, key: KeyCode) -> Next {
 pub(super) struct Around<'a> {
     pub name: &'a str,
     pub colour: Color,
-    pub paint: &'a Paint,
+    pub look: &'a Look,
     pub home: &'a Path,
     pub now: SystemTime,
 }

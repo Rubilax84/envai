@@ -1,31 +1,32 @@
 //! The dashboards that are drawn, each made anew for every size: drawing
 //! holds the scroll to what there is, so one drawn before is not the same.
-//! All of them stand at one moment, in a home of their own.
+//! All of them stand at one moment, in a home of their own. The library's own
+//! tests draw them in every skin, so its name is asked of the parent.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use envai::core::agent::AgentKind;
-use envai::core::codeglance::week::Week;
-use envai::core::config::NestConfig;
-use envai::core::folders::Folders;
-use envai::core::identity::{Identity, Login};
-use envai::core::limits::{Limits, Window};
-use envai::core::profile::{Kind, Link, Profile};
-use envai::core::registry::Record;
-use envai::core::release::Version;
-use envai::core::room::entry::{Entry, Kind as Said, Stance};
-use envai::core::room::list::{Details, RoomSummary, Snapshot};
-use envai::core::room::tail::Tail;
-use envai::core::room::turns::{Ending, State};
-use envai::core::sessions::Session;
-use envai::core::talks::Talk;
-use envai::core::usage::{Reported, Usage};
-use envai::core::utc;
-use envai::core::watch::quarantine::{Manifest, Noted};
-use envai::ui::dashboard::{Dashboard, FirstRun, Glance, Here, Item, Mode, Watching};
-use envai::ui::listing::{Reason, Starts};
+use super::envai::core::agent::AgentKind;
+use super::envai::core::codeglance::week::Week;
+use super::envai::core::config::NestConfig;
+use super::envai::core::folders::Folders;
+use super::envai::core::identity::{Identity, Login};
+use super::envai::core::limits::{Limits, Window};
+use super::envai::core::profile::{Kind, Link, Profile};
+use super::envai::core::registry::Record;
+use super::envai::core::release::Version;
+use super::envai::core::room::entry::{Entry, Kind as Said, Stance};
+use super::envai::core::room::list::{Details, RoomSummary, Snapshot};
+use super::envai::core::room::tail::Tail;
+use super::envai::core::room::turns::{Ending, State};
+use super::envai::core::sessions::Session;
+use super::envai::core::talks::Talk;
+use super::envai::core::usage::{Reported, Usage};
+use super::envai::core::utc;
+use super::envai::core::watch::quarantine::{Manifest, Noted};
+use super::envai::ui::dashboard::{Dashboard, FirstRun, Glance, Here, Item, Mode, Watching};
+use super::envai::ui::listing::{Reason, Starts};
 use ratatui::crossterm::event::KeyCode::{self, Char, Down, Enter, Home, PageDown};
 
 const NOW: u64 = 1_800_000_000;
@@ -125,6 +126,9 @@ pub const ALL: &[Board] = &[
     board("room-opening", ONE, |at| pressed(rooms(at), &[Enter])),
     board("room", SMALL_TOO, room),
     board("room-start", ONE, |at| pressed(room(at), &[Home])),
+    board("skins", SMALLEST_TOO, |at| {
+        pressed(browse(at), &[Char(',')])
+    }),
 ];
 
 /// A home with folders in it: some panels look at the disk.

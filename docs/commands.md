@@ -10,6 +10,8 @@ profile, `h` lists recent conversations, one a line: how long ago, the
 title and the folder's name. Above the list stand the selected one's whole
 folder, its time and whether it is open elsewhere or its folder is gone.
 Enter resumes one in its folder with the selected profile. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
+**,** opens [the skins](skins.md), how the
+dashboard looks. Left and Right move through the profiles as Up and Down do.
 Esc closes the current view. Press `q` on the main screen to leave envai. Opened in your home folder, it
 offers the profile's own folders to start Claude in: Claude asks to trust the
 home folder at every start, and any other folder once. A confined profile does
@@ -67,6 +69,7 @@ the usual one is the `claude` you install.
 | `ls-remote [program]` | the newest of each, and which this Mac has and who uses it |
 | `doctor [profile]` | check that it works and nothing else can use it; with no name, the profile `current` names here |
 | `scan [agent]` | [what the agent reads as instructions here](scan.md), checked; `--trust <file>...` trusts files as they are, `--trusted` lists them, `--judge` asks the second opinion on every file not judged yet, `--judge-preview <file>` shows what a judge would be sent, `--profile` for another one |
+| `skin [name]` | [how the dashboard looks](skins.md); alone, the skins there are and the one it wears |
 | `watch [on\|off\|restore <id>\|forget <id>]` | [read the instructions whenever they change](scan.md#the-watch) and move away what holds a danger; alone, its state and the quarantine |
 | `rm [profile]` | sign out and move it to the Trash |
 | `run -- <args>` | run the folder's Claude; or just `claude`. `--agent codex` or `--agent agy` for theirs |

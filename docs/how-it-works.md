@@ -6,6 +6,7 @@
 
 ```
 ~/.config/envai/nests.json           which folder uses what, and what it is called
+~/.config/envai/skin                 the dashboard's skin, once one is chosen (skins.md)
 ~/.config/envai/profiles/client/     a profile envai made
     bin/claude     Claude Code, an APFS clone that takes no extra disk
     home/          login, history, skills of its own

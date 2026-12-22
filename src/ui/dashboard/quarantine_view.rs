@@ -70,7 +70,7 @@ impl Around<'_> {
             WIDTH,
             title,
             lines,
-            self.paint.straw(),
+            self.paint.accent(),
             self.paint,
         );
         if let Some(ask) = &open.asking {
@@ -83,7 +83,7 @@ impl Around<'_> {
         let manifest = &item.manifest;
         let mark = if selected { "› " } else { "  " };
         let mut spans = vec![
-            mark.fg(self.paint.straw()).bold(),
+            mark.fg(self.paint.accent()).bold(),
             escaped(&item.when).fg(self.paint.label()),
             "  ".into(),
             path(&manifest.original, self.home).into(),
@@ -130,7 +130,7 @@ impl Around<'_> {
                 if changed.is_none() {
                     lines.push(Line::raw("Looking at its files…").fg(self.paint.label()));
                 }
-                (" Put it back? ", lines, self.paint.straw())
+                (" Put it back? ", lines, self.paint.accent())
             }
             Ask::Again(_, changed) => {
                 let lines = vec![
@@ -152,11 +152,11 @@ impl Around<'_> {
             Ask::On(first_run) => (
                 " Turn the watch on? ",
                 turning_on(first_run, self.paint),
-                self.paint.straw(),
+                self.paint.accent(),
             ),
             Ask::Off => {
                 let lines = vec![Line::raw(said::OFF_QUESTION)];
-                (" Turn the watch off? ", lines, self.paint.straw())
+                (" Turn the watch off? ", lines, self.paint.accent())
             }
         };
         let mut lines = lines;

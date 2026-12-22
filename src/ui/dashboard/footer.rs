@@ -5,8 +5,7 @@
 use ratatui::style::Stylize;
 use ratatui::text::{Line, Span, Text};
 
-use super::paint::Paint;
-use super::tones::Role;
+use super::skin::Look;
 
 pub(super) type Pair<'a> = (&'a str, &'a str);
 
@@ -25,14 +24,6 @@ pub(super) struct Row<'a> {
     pub pairs: Vec<Pair<'a>>,
 }
 
-/// A key and what it does.
-pub(super) fn key((key, what): Pair, paint: &Paint) -> [Span<'static>; 2] {
-    [
-        key.to_owned().fg(paint.role(Role::Bright)).bold(),
-        format!(" {what}").fg(paint.label()),
-    ]
-}
-
 fn width_of(spans: &[Span]) -> usize {
     spans.iter().map(Span::width).sum()
 }
@@ -43,18 +34,18 @@ pub(super) fn groups(
     left: &[Pair],
     right: &[Pair],
     width: usize,
-    paint: &Paint,
+    look: &Look,
 ) -> Vec<Line<'static>> {
     let first = Row {
         name: Span::default(),
         pairs: left.to_vec(),
     };
-    let mut lines = rows_of(&[first], width, None, paint);
+    let mut lines = rows_of(&[first], width, None, look);
     let second = Row {
         name: Span::default(),
         pairs: right.to_vec(),
     };
-    let mut second = rows_of(&[second], width, None, paint);
+    let mut second = rows_of(&[second], width, None, look);
     let beside = match (lines.last(), second.as_slice()) {
         (Some(last), [only]) => last.width() + APART + only.width() < width,
         _ => false,
@@ -77,8 +68,8 @@ pub(super) fn groups(
 
 /// Every row starts a line, its keys after the names, and goes on under its
 /// own keys where the width ends.
-pub(super) fn lay_out(rows: &[Row], width: usize, paint: &Paint) -> Text<'static> {
-    Text::from(rows_of(rows, width, None, paint))
+pub(super) fn lay_out(rows: &[Row], width: usize, look: &Look) -> Text<'static> {
+    Text::from(rows_of(rows, width, None, look))
 }
 
 /// At most `most` lines of each row, the last ending in `…` where keys were
@@ -87,7 +78,7 @@ pub(super) fn rows_of(
     rows: &[Row],
     width: usize,
     most: Option<usize>,
-    paint: &Paint,
+    look: &Look,
 ) -> Vec<Line<'static>> {
     let widest = rows.iter().map(|row| row.name.width()).max().unwrap_or(0);
     let indent = match widest {
@@ -104,12 +95,12 @@ pub(super) fn rows_of(
         ]);
         let mut empty = true;
         let mut made = 1;
-        for &pair in &row.pairs {
-            let pair = key(pair, paint);
+        for &(key, what) in &row.pairs {
+            let pair = look.skin.ornament.cap(key, what, &look.paint);
             let room = line.width() + BETWEEN.len() + width_of(&pair) <= width;
             if !empty && !room {
                 if most.is_some_and(|most| made >= most) {
-                    line.push_span(Span::raw(MORE).fg(paint.label()));
+                    line.push_span(Span::raw(MORE).fg(look.paint.label()));
                     break;
                 }
                 lines.push(std::mem::replace(&mut line, Line::raw(" ".repeat(indent))));

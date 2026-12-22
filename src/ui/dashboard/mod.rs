@@ -9,6 +9,7 @@ mod facts;
 mod footer;
 mod glance;
 mod groups;
+mod header;
 mod keys;
 mod level;
 mod limits_display;
@@ -29,11 +30,12 @@ mod rooms_seen;
 mod rooms_view;
 mod rows;
 mod screen;
-mod section;
 mod seen;
 mod session_rows;
 mod sessions_view;
 mod shade;
+mod skin;
+mod skin_picker;
 mod talks;
 mod tones;
 mod usage;
@@ -61,8 +63,12 @@ pub use rooms::RoomsView;
 pub(crate) use rooms_view::fit_words;
 pub use rows::Rows;
 pub use seen::Seen;
+#[cfg(test)]
+pub(crate) use skin::drawn::BOTH;
+pub use skin::{Look, SKINS, Skin};
+pub use skin_picker::SkinPicker;
 pub use talks::Talks;
-pub use tones::{Role, Tones};
+pub use tones::Role;
 
 /// What the person is typing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,6 +111,35 @@ pub enum Mode {
     Offer(Offer),
     Quarantine(Quarantine),
     Rooms(RoomsView),
+    Skins(SkinPicker),
+}
+
+/// How a mode stands to the main screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stands {
+    /// The main screen itself is what one looks at.
+    Board,
+    /// A screen of its own in place of the profiles.
+    Page,
+    /// Something asked or chosen over the profiles.
+    Dialog,
+}
+
+impl Mode {
+    fn stands(&self) -> Stands {
+        match self {
+            // The screen behind the skins is what one chooses by.
+            Mode::Browse | Mode::Skins(_) => Stands::Board,
+            Mode::Usage(_) | Mode::Quarantine(_) | Mode::Rooms(_) => Stands::Page,
+            Mode::Type(..)
+            | Mode::Confirm(_)
+            | Mode::Pick(_)
+            | Mode::Talk(_)
+            | Mode::Groups(_)
+            | Mode::Board(_)
+            | Mode::Offer(_) => Stands::Dialog,
+        }
+    }
 }
 
 /// What the person asked for; the command carries it out. A profile is
@@ -157,6 +192,8 @@ pub enum Action {
     Reveal(String),
     /// The watch turned on or off.
     Watch(bool),
+    /// The skin worn from now on, and kept for the next time.
+    Wear(&'static Skin),
 }
 
 /// Whether codeglance is installed, which version, which profiles' agents
@@ -208,9 +245,9 @@ pub struct Dashboard {
     pub seen: Seen,
     pub mode: Mode,
     pub message: Option<Result<String, String>>,
-    /// What it is drawn in: 24-bit colour until who runs it says what the
-    /// terminal can show.
-    pub paint: Paint,
+    /// What it is drawn in: the first skin in 24-bit colour, until who runs it
+    /// says which was chosen and what the terminal can show.
+    pub look: Look,
     pub(super) home: PathBuf,
 }
 
@@ -221,8 +258,16 @@ impl Dashboard {
             seen: Seen::new(),
             mode: Mode::Browse,
             message: None,
-            paint: Paint::new(&Tones::CLASSIC, Depth::True),
+            look: Look::new(SKINS, SKINS[0], Depth::True),
             home: home.to_path_buf(),
+        }
+    }
+
+    /// Skins open to choose from are drawn in it too.
+    pub fn wear(&mut self, look: Look) {
+        self.look = look;
+        if let Mode::Skins(open) = &mut self.mode {
+            open.look = look;
         }
     }
 }

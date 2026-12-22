@@ -13,7 +13,7 @@ use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
 use envai::core::sessions::Live;
 use envai::ui::dashboard::{
-    Action, Board, Dashboard, Depth, Field, Glance, Here, Mode, Offer, Paint, Question, Role, Tones,
+    Action, Board, Dashboard, Depth, Field, Glance, Here, Look, Mode, Offer, Question, Role, SKINS,
 };
 use envai::ui::listing::{self, Reason, Starts};
 use envai::ui::palette;
@@ -1432,9 +1432,9 @@ fn a_value_is_broken_where_its_place_ends() {
         cells[found.unwrap()].fg
     };
     let label = foreground(&board, "The version it runs");
-    assert_eq!(label, board.paint.role(Role::Label));
+    assert_eq!(label, board.look.paint.role(Role::Label));
     assert_ne!(foreground(&board, "abcdefgh"), label);
-    board.paint = Paint::new(&Tones::CLASSIC, Depth::None);
+    board.wear(Look::new(SKINS, SKINS[0], Depth::None));
     for text in ["The version it runs", "abcdefgh"] {
         assert_eq!(foreground(&board, text), ratatui::style::Color::Reset);
     }

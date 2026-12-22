@@ -108,7 +108,7 @@ pub fn describe(usage: &Usage, now: SystemTime) -> String {
                     let reset = w.resets.and_then(utc::moment).map(utc::written);
                     format!(
                         "{name} {}% used, reset {}",
-                        w.percent,
+                        w.used(),
                         reset.as_deref().unwrap_or("unknown")
                     )
                 })
@@ -215,6 +215,28 @@ mod tests {
             "half a told answer is not one"
         );
         assert!(describe(&Usage::Estimated { windows: half }, now()).starts_with("estimate · "));
+    }
+
+    #[test]
+    fn a_told_share_is_said_exactly_and_never_past_empty_or_full() {
+        use crate::core::usage::Reported;
+        for (percent, said) in [(42.5, "42.5"), (100.0, "100"), (150.0, "100"), (-5.0, "0")] {
+            let window = Reported {
+                group: None,
+                name: "week".into(),
+                percent,
+                minutes: Some(10_080),
+                resets: None,
+            };
+            let usage = Usage::Reported {
+                observed: "just now".into(),
+                windows: vec![window],
+            };
+            assert_eq!(
+                describe(&usage, now()),
+                format!("7d {said}% used, reset unknown · observed just now")
+            );
+        }
     }
 
     #[test]

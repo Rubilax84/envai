@@ -55,12 +55,6 @@ impl Headline {
     }
 }
 
-/// How much of a window the agent told of is used, in whole percent. What an
-/// agent tells is not envai's to trust: a gauge has no place past full.
-pub(super) fn share(window: &Reported) -> u8 {
-    window.percent.round().clamp(0.0, 100.0) as u8
-}
-
 /// Keep the source with its windows so estimates stay labelled.
 pub(super) enum Display<'a> {
     Claude(&'a Limits),
@@ -122,7 +116,7 @@ impl Display<'_> {
                 let fullest = |minutes| {
                     rows.iter()
                         .filter(|w| w.minutes == Some(minutes))
-                        .map(|w| share(w))
+                        .map(|w| w.share())
                         .max()
                 };
                 match (fullest(300), fullest(10080)) {
@@ -162,24 +156,6 @@ mod tests {
             percent,
             minutes: Some(minutes),
             resets: None,
-        }
-    }
-
-    #[test]
-    fn a_told_share_is_whole_and_never_past_empty_or_full() {
-        for (percent, shown) in [
-            (0.0, 0),
-            (62.4, 62),
-            (62.5, 63),
-            (100.0, 100),
-            (100.6, 100),
-            (150.0, 100),
-            (1e9, 100),
-            (f64::INFINITY, 100),
-            (-5.0, 0),
-            (f64::NAN, 0),
-        ] {
-            assert_eq!(share(&told(300, percent)), shown, "{percent}");
         }
     }
 

@@ -462,10 +462,10 @@ fn rooms_stances_use_distinct_colours() {
     let text = screen(&board, 160, 45);
     let buf = buffer(&board, 160, 45);
     for (name, colour) in [
-        ("open  ·", board.paint.hue(0)),
-        ("objects", board.paint.role(Role::Red)),
-        ("agrees with", board.paint.role(Role::Amber)),
-        ("agrees  ·", board.paint.role(Role::Green)),
+        ("open  ·", board.look.paint.hue(0)),
+        ("objects", board.look.paint.role(Role::Red)),
+        ("agrees with", board.look.paint.role(Role::Amber)),
+        ("agrees  ·", board.look.paint.role(Role::Green)),
     ] {
         let (y, x) = text
             .lines()
@@ -505,7 +505,7 @@ fn room_rows_use_one_status_muted_members_and_right_aligned_activity() {
         .0
         .chars()
         .count();
-    assert_eq!(buf[(x as u16, y as u16)].fg, b.paint.role(Role::Label));
+    assert_eq!(buf[(x as u16, y as u16)].fg, b.look.paint.role(Role::Label));
     for age in ["6 min ago", "1 h ago", "2 h ago"] {
         assert!(text.contains(&format!("{age} │")), "{text}");
     }

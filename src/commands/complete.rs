@@ -12,6 +12,7 @@ use crate::core::config::Key;
 use crate::core::fsutil::tilde;
 use crate::core::program::{CLAUDE, NAMES as PROGRAM_NAMES};
 use crate::core::text::printable;
+use crate::ui::dashboard::SKINS;
 use crate::ui::report;
 
 /// Told to a shell instead of names: these it knows better.
@@ -154,6 +155,10 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
         "channel" | "to" => several(&CHANNELS),
         "state" => several(&STATES),
         "setting" => several(&asking::WORDS),
+        "skin" => SKINS
+            .iter()
+            .map(|skin| (skin.name.to_owned(), skin.about.to_owned()))
+            .collect(),
         "group" => groups(app, line.profile),
         "program" => {
             let lines = ["stable", "latest"].map(|line| format!("{CLAUDE}@{line}"));

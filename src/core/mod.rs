@@ -68,6 +68,7 @@ pub mod shell;
 pub mod signed;
 pub mod sites;
 pub mod skill;
+pub mod skin_choice;
 pub mod staged;
 pub mod talks;
 pub mod text;

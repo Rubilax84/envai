@@ -10,6 +10,7 @@ use ratatui::text::{Line, Span};
 use super::paint::Paint;
 use super::panel::{Panel, bar};
 use super::picker::Picker;
+use super::skin::Look;
 use super::view::tail;
 use crate::core::folders::Right;
 use crate::core::fsutil::tilde;
@@ -18,7 +19,7 @@ use crate::core::text::printable;
 pub(super) struct Around<'a> {
     pub name: &'a str,
     pub colour: Color,
-    pub paint: &'a Paint,
+    pub look: &'a Look,
     pub here: &'a Path,
     pub home: &'a Path,
     pub confined: bool,
@@ -31,9 +32,9 @@ pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Re
             None => format!(" Folders {} may use ", around.name),
         },
         colour: around.colour,
-        paint: around.paint,
+        paint: &around.look.paint,
         width: super::panel::WIDTH,
-        head: heading(picker, around.confined, around.paint),
+        head: heading(picker, around.confined, &around.look.paint),
         each: 1,
         rows: picker.rows.len(),
         selected: picker.selected,
@@ -56,7 +57,7 @@ fn heading(picker: &Picker, confined: bool, paint: &Paint) -> Vec<Line<'static>>
 
 fn row(picker: &Picker, n: usize, around: &Around, width: usize) -> Line<'static> {
     let folder = &picker.rows[n];
-    let bar = bar(n == picker.selected, around.colour);
+    let bar = bar(n == picker.selected, around.colour, around.look);
     let name = match n {
         0 => tilde(folder, around.home),
         _ => format!("  {}", name_of(folder)),
@@ -72,7 +73,7 @@ fn row(picker: &Picker, n: usize, around: &Around, width: usize) -> Line<'static
         true => "  ◀ you are here",
         false => "",
     };
-    let paint = around.paint;
+    let paint = &around.look.paint;
     let mark = mark(picker, folder, paint);
     let taken = bar.width() + mark.width() + note.chars().count() + here.chars().count();
     let name = Span::raw(tail(&name, width.saturating_sub(taken + 1)));
@@ -85,7 +86,7 @@ fn row(picker: &Picker, n: usize, around: &Around, width: usize) -> Line<'static
         mark,
         name,
         note.fg(paint.label()),
-        here.fg(paint.straw()),
+        here.fg(paint.accent()),
     ])
 }
 

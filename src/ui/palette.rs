@@ -8,8 +8,9 @@ use std::time::Duration;
 use terminal_colorsaurus::{QueryOptions, ThemeMode, theme_mode};
 
 /// Three colours with a meaning each: straw leads the eye, moss is well,
-/// clay is wrong. Every profile has one of the hues, the same in each list and
-/// in the dashboard; their order is by how far apart they are.
+/// clay is wrong. Every profile has one of the hues, the same in each list;
+/// their order is by how far apart they are. The dashboard has colours of its
+/// own, in each of its skins.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Palette {
     pub straw: u8,

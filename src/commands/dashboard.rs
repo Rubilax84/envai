@@ -18,7 +18,7 @@ use super::rooms_watch;
 use super::surroundings::Surroundings;
 use super::{
     InitArgs, autorun, codeglance, codeglance_newer, config, doctor, group, ide, init, login,
-    outside, profile, quarantine, remove, run as launch, show, update, upgrade,
+    outside, profile, quarantine, remove, run as launch, show, skin, update, upgrade,
 };
 use crate::core::agent::AgentKind;
 use crate::core::codeglance as core_codeglance;
@@ -32,7 +32,7 @@ use crate::core::talks::Talk;
 use crate::core::text::printable;
 use crate::core::usage::Usage;
 use crate::core::watch::reveal;
-use crate::ui::dashboard::{Action, Dashboard, Depth, Glance, Here, Mode, Paint, Seen, Tones};
+use crate::ui::dashboard::{Action, Dashboard, Depth, Glance, Here, Look, Mode, SKINS, Seen};
 use crate::ui::{palette, screen, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
@@ -46,7 +46,9 @@ pub fn run(app: &App) -> Result<()> {
     let (profiles, here) = look(app)?;
     let mut board = Dashboard::new(profiles.list, here, app.home());
     palette::current();
-    board.paint = Paint::new(&Tones::CLASSIC, Depth::here());
+    let (worn, trouble) = skin::worn(app);
+    board.wear(Look::new(SKINS, worn, Depth::here()));
+    board.message = trouble.map(Err);
     board.seen.this_session = app.this_session();
     board.seen.newer = upgrade::known(app);
     board.seen.codeglance_newest = codeglance_newer::known(app);
@@ -249,6 +251,7 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Forget(..)
             | Action::Reveal(..)
             | Action::Watch(..)
+            | Action::Wear(..)
     )
 }
 
@@ -429,6 +432,8 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         Action::Forget(id) => quarantine::forget(&app.paths.config_dir, app.home(), id),
         Action::Reveal(id) => quarantine::reveal(&app.paths.config_dir, id, reveal::show),
         Action::Watch(on) => quarantine::switch(app, *on),
+        Action::Wear(skin) => skin::keep(app, skin)
+            .with_context(|| format!("{} is worn until envai closes", skin.name)),
     }
 }
 

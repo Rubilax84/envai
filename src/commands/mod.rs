@@ -52,6 +52,7 @@ mod scan;
 mod servers;
 mod show;
 mod skills;
+mod skin;
 mod strict;
 mod surroundings;
 mod uninstall;
@@ -222,6 +223,12 @@ enum Verb {
         setting: Option<String>,
         /// The profile, by default the one that starts here
         profile: Option<String>,
+    },
+    /// Show the skins of the dashboard, or choose the one it wears
+    Skin {
+        /// Its name; without it, all of them and which one is worn
+        #[arg(value_name = "NAME")]
+        skin: Option<String>,
     },
     /// Bring the newest envai itself
     Upgrade,
@@ -475,6 +482,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Approval { setting, profile }) => {
             approval::run(&app, setting.as_deref(), profile.as_deref())
         }
+        Some(Verb::Skin { skin }) => skin::run(&app, skin.as_deref()),
         Some(Verb::Upgrade) => upgrade::run(&app),
         Some(Verb::Versions) => show::versions(&app),
         Some(Verb::Install { program }) => install::run(&app, &program),

@@ -7,6 +7,7 @@ use super::board::Board;
 use super::next::{Facts, Next, Said};
 use super::offer::Offer;
 use super::picker::{Picked, Picker};
+use super::skin_picker::{self, SkinPicker};
 use super::{
     Action, Dashboard, Field, Mode, Quarantine, Question, absent, groups, profile_keys, quarantine,
     talks,
@@ -18,6 +19,10 @@ const PAGE: u16 = 5;
 impl Dashboard {
     /// What was typed is not lost with the action: it is there to be put right.
     pub fn answer(&mut self, action: &Action, outcome: Result<String, String>) {
+        // One that could not be kept is still worn until envai closes.
+        if let Action::Wear(skin) = action {
+            self.wear(self.look.wearing(skin));
+        }
         if outcome.is_err() {
             self.mode = match action {
                 Action::Rename(_, text) => Mode::Type(Field::Name, text.clone()),
@@ -79,6 +84,9 @@ impl Dashboard {
             KeyCode::Char('R') => self.mode = Mode::Rooms(super::RoomsView::new(&self.seen)),
             KeyCode::Char('L') => self.mode = Mode::Usage(0),
             KeyCode::Char(quarantine::KEY) => self.mode = Mode::Quarantine(Quarantine::default()),
+            KeyCode::Char(skin_picker::KEY) => {
+                self.mode = Mode::Skins(SkinPicker::of(self.look, rows.scroll.get()));
+            }
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
             KeyCode::Char('e') if self.seen.installed.is_some() => return Some(Action::Restart),
@@ -93,8 +101,10 @@ impl Dashboard {
                     self.mode = Mode::Offer(Offer::Upgrade { from, to });
                 }
             }
-            KeyCode::Up | KeyCode::Char('k') => rows.select(rows.selected.saturating_sub(1)),
-            KeyCode::Down | KeyCode::Char('j') => {
+            KeyCode::Up | KeyCode::Left | KeyCode::Char('k') => {
+                rows.select(rows.selected.saturating_sub(1))
+            }
+            KeyCode::Down | KeyCode::Right | KeyCode::Char('j') => {
                 rows.select((rows.selected + 1).min(rows.count().saturating_sub(1)));
             }
             KeyCode::PageDown => rows.scroll.set(rows.scroll.get().saturating_add(PAGE)),
@@ -134,6 +144,7 @@ fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
         Mode::Offer(offer) => offer.press(key),
         Mode::Rooms(view) => view.press(facts.seen, key),
         Mode::Quarantine(open) => open.press(facts, key),
+        Mode::Skins(open) => open.press(key),
     }
 }
 

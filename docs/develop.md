@@ -63,4 +63,5 @@ of its own; elsewhere those tests are left out.
 modifiers, in 24-bit colour, in 256 and in none. A change that means to leave
 the look alone leaves the pictures alone. One that means to change it renews
 them, and the diff shows what it changed:
-`ENVAI_RENEW_GOLDENS=1 cargo test --test goldens`.
+`ENVAI_RENEW_GOLDENS=1 cargo test --test goldens`. How the look is kept apart
+from the rest, and how a skin is added, is in [Skins](skins.md#how-it-is-built).

@@ -115,14 +115,14 @@ impl Screen<'_> {
         let off = match around.confined {
             true => Vec::new(),
             false => vec![Line::from(
-                " confine is off: all is open".fg(self.paint.straw()),
+                " confine is off: all is open".fg(self.look.paint.straw()),
             )],
         };
         let groups = self.rows.groups();
         let panel = Panel {
             title: format!(" Groups of {} ", around.name),
             colour: around.colour,
-            paint: self.paint,
+            paint: &self.look.paint,
             width: super::panel::WIDTH,
             head: off,
             each: 2,
@@ -132,7 +132,7 @@ impl Screen<'_> {
         panel.draw(frame, body, |n, width| {
             let name = &listed.names[n];
             let selected = n == listed.selected;
-            let bar = || bar(selected, around.colour);
+            let bar = || bar(selected, around.colour, self.look);
             let shown = Span::raw(name.clone());
             let shown = match selected {
                 true => shown.bold(),
@@ -144,10 +144,14 @@ impl Screen<'_> {
                 names.map(|name| format!("{name}{note}")).collect()
             };
             let all = [list(&folders.edit, ""), list(&folders.read, " (read)")].concat();
-            let below = tail(&all.join(", "), width.saturating_sub(4));
+            let below = tail(&all.join(", "), width.saturating_sub(bar().width() + 3));
             vec![
                 Line::from(vec![bar(), Span::raw("  "), shown]),
-                Line::from(vec![bar(), Span::raw("  "), below.fg(self.paint.label())]),
+                Line::from(vec![
+                    bar(),
+                    Span::raw("  "),
+                    below.fg(self.look.paint.label()),
+                ]),
             ]
         });
     }

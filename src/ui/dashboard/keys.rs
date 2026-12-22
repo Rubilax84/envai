@@ -52,10 +52,11 @@ const SETTINGS: [Pair; 6] = [
     ("w", "sites"),
     ("m", "mcp"),
 ];
+/// Said where there is more than one to choose from.
+const ANOTHER_SKIN: Pair = (",", "skins");
+const DRESSING: [Pair; 3] = [("↑↓", "see it"), ("enter", "wear it"), ("esc", "cancel")];
 /// The name of the second row, for what is done less often.
 const ALSO: &str = "also";
-/// From this height the keys of a second row all show; below it, one line.
-const TALL: u16 = 28;
 
 impl Screen<'_> {
     /// A key and its word stay together when the line is too narrow.
@@ -86,27 +87,28 @@ impl Screen<'_> {
                 ("esc", "close"),
             ]),
             Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
+            Mode::Skins(_) => inner(&DRESSING),
             Mode::Quarantine(open) if open.asking.is_some() => inner(&ASKED),
             Mode::Quarantine(_) if self.seen.quarantine.items.is_empty() => {
                 inner(&QUARANTINE_EMPTY)
             }
             Mode::Quarantine(_) => inner(&QUARANTINE),
-            _ => return self.board_keys(width, height),
+            Mode::Browse | Mode::Type(..) | Mode::Confirm(_) | Mode::Offer(_) => {
+                return self.board_keys(width, height);
+            }
         };
-        lay_out(&rows, width.into(), self.paint)
+        lay_out(&rows, width.into(), self.look)
     }
 
     fn board_keys(&self, width: u16, height: u16) -> Text<'static> {
-        let also_lines = match height >= TALL {
-            true => usize::MAX,
-            false => 1,
-        };
+        let arrangement = self.look.skin.arrangement;
+        let also_lines = arrangement.lines_of_more_keys(height);
         let (main, also) = match (self.rows.current(), self.rows.absent_selected()) {
             (Some(_), _) => (self.what_it_does(), self.also_it_does()),
             (None, Some(kind)) => (vec![self.absent_key(kind)], Vec::new()),
             (None, None) => (Vec::new(), Vec::new()),
         };
-        let mut lines = groups(&main, &GLOBAL, width.into(), self.paint);
+        let mut lines = groups(&main, &GLOBAL, width.into(), self.look);
         let ides = format!("set up {}", self.seen.ides.join(", "));
         let newer = match (&self.seen.installed, &self.seen.newer) {
             (Some(_), _) => Some(("e", "restart envai")),
@@ -116,17 +118,19 @@ impl Screen<'_> {
         let ides = (!self.seen.ides.is_empty()).then_some(("i", ides.as_str()));
         let codeglance = self.seen.codeglance_newer().map(|_| CODEGLANCE_NEWER);
         let envai: Vec<Pair> = newer.into_iter().chain(codeglance).chain(ides).collect();
+        let is_a_choice = self.look.skins().len() > 1;
         let rest: Vec<Pair> = also
             .into_iter()
             .chain(envai)
             .chain([QUARANTINED, ("L", "limits"), ("R", "rooms")])
+            .chain(is_a_choice.then_some(ANOTHER_SKIN))
             .collect();
         if !rest.is_empty() {
             let row = Row {
-                name: ALSO.fg(self.paint.label()),
+                name: ALSO.fg(self.look.paint.label()),
                 pairs: rest,
             };
-            lines.extend(rows_of(&[row], width.into(), Some(also_lines), self.paint));
+            lines.extend(rows_of(&[row], width.into(), Some(also_lines), self.look));
         }
         Text::from(lines)
     }

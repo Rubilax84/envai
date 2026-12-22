@@ -3,13 +3,14 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Flex, Layout, Rect};
 use ratatui::style::{Color, Style, Stylize};
-use ratatui::text::{Line, Text};
+use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{
     Block, BorderType, List, ListItem, ListState, Paragraph, Scrollbar, ScrollbarOrientation,
     ScrollbarState,
 };
 
 use super::paint::Paint;
+use super::skin::Look;
 
 /// How wide a panel is where it asks for nothing else.
 pub(super) const WIDTH: u16 = 68;
@@ -76,10 +77,12 @@ pub(super) fn centred(area: Rect, width: u16, height: u16) -> Rect {
     place
 }
 
-/// The selected row is marked by more than its weight.
-pub(super) fn bar(selected: bool, colour: Color) -> ratatui::text::Span<'static> {
+/// The selected row is marked by more than its weight; the others keep as
+/// much room.
+pub(super) fn bar(selected: bool, colour: Color, look: &Look) -> Span<'static> {
+    let bar = Span::raw(look.skin.ornament.bar());
     match selected {
-        true => "▌".fg(colour),
-        false => " ".into(),
+        true => bar.fg(colour),
+        false => " ".repeat(bar.width()).into(),
     }
 }

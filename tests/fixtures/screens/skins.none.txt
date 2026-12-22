@@ -1,0 +1,90 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+|
+  a40
+|  work  Claude Team  work@example.com
+  a2 b4 a34
+| ╭ Skins ─────────────────────────────╮
+  a2 b7 a31
+| │▌ classic  quiet greys, the list bes│
+  a3 b10 a27
+| ╰────────────────────────────────────╯
+  a40
+|
+  a40
+|  5 h     ━━━━━──────────────    30%
+  a33 b3 a4
+|
+  a40
+| ↑↓ see it   enter wear it   esc cancel
+  a1 b2 a10 b5 a11 b3 a8
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a32 b4 a64
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|▌ ○ work                  30%
+  a4 b4 a92
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  a65 b3 a32
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  a65 b3 a32
+|  ○ codex                 71%   an estimate from the last time the account was refused
+  a100
+|    Codex
+  a100
+|                                SESSIONS ─────────────────────────────────────────────────────────
+  a32 b8 a60
+|  ○ antigravity           34%
+  a100
+|    Antigravity                 ○ 1 d    Translate the help pages
+  a100
+|                ╭ Skins ───────────────────────────────────────────────────────────╮
+  a17 b7 a76
+|                │▌ classic  quiet greys, the list beside the details               │
+  a18 b10 a72
+|                ╰──────────────────────────────────────────────────────────────────╯──────────────
+  a100
+|
+  a100
+|                                ├ ~/api  by .envrc
+  a100
+|                                ╰ ~/shop  (this folder)
+  a100
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 b10 a58
+|
+  a100
+|                                on
+  a100
+|                                This week: 412 lookups, 9 files read whole
+  a100
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                               pgdn 14 more lines
+  a100
+|
+  a100
+| ↑↓ see it   enter wear it   esc cancel
+  a1 b2 a10 b5 a11 b3 a68

@@ -12,7 +12,7 @@ use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
 use envai::core::sessions::Session;
 use envai::core::talks::Talk;
-use envai::ui::dashboard::{Dashboard, Depth, Glance, Here, Paint, Role, Tones};
+use envai::ui::dashboard::{Dashboard, Depth, Glance, Here, Look, Role, SKINS};
 use envai::ui::listing::{Reason, Starts};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -311,7 +311,7 @@ fn a_limit_is_amber_from_60_and_red_from_85_and_the_number_says_so_too() {
             .count() as u16;
         buffer[(x, y as u16)].fg
     };
-    let paint = board().paint;
+    let paint = board().look.paint;
     let [text, amber, red] = [Role::Text, Role::Amber, Role::Red].map(|role| paint.role(role));
     assert_eq!(level(0), text);
     assert_eq!(level(59), text);
@@ -333,7 +333,7 @@ fn an_unread_limit_is_a_dash_in_the_muted_colour() {
     assert!(list_dash.trim_end().ends_with('—'));
     let x = list_dash.chars().position(|c| c == '—').unwrap() as u16;
     let y = list.iter().position(|l| l.contains("antigravity")).unwrap() as u16;
-    assert_eq!(buffer[(x, y)].fg, board.paint.role(Role::Label));
+    assert_eq!(buffer[(x, y)].fg, board.look.paint.role(Role::Label));
 }
 
 #[test]
@@ -519,7 +519,7 @@ fn a_narrow_footer_puts_the_global_keys_under_the_profiles() {
 #[test]
 fn the_selection_has_a_bar_in_the_profiles_colour_and_a_lighter_ground() {
     let mut board = board();
-    let paint = board.paint;
+    let paint = board.look.paint;
     let buffer = drawn(&board, 120, 40);
     let shown = text_of(&buffer);
     let y = shown
@@ -535,7 +535,7 @@ fn the_selection_has_a_bar_in_the_profiles_colour_and_a_lighter_ground() {
     assert_ne!(buffer[(5, main_y)].bg, paint.role(Role::Selected));
     assert_eq!(buffer[(60, 10)].bg, paint.role(Role::Ground));
 
-    board.paint = Paint::new(&Tones::CLASSIC, Depth::None);
+    board.wear(Look::new(SKINS, SKINS[0], Depth::None));
     let buffer = drawn(&board, 120, 40);
     assert_eq!(buffer[(0, y)].symbol(), "▌", "the bar needs no colour");
     for (x, y) in [(0, y), (5, y), (5, main_y)] {
@@ -923,4 +923,25 @@ fn codex_history_matches_by_id_and_blocks_open_or_missing_folders() {
     board.press(KeyCode::Down);
     assert!(board.press(KeyCode::Enter).is_none());
     assert!(screen(&board, 130, 40).contains("folder"));
+}
+
+#[test]
+fn every_arrow_moves_the_selection_no_further_than_the_ends() {
+    let mut board = board();
+    let last = board.rows.profiles.len() - 1;
+    for (back, on) in [
+        (KeyCode::Up, KeyCode::Down),
+        (KeyCode::Left, KeyCode::Right),
+        (KeyCode::Char('k'), KeyCode::Char('j')),
+    ] {
+        board.rows.selected = 0;
+        press(&mut board, on);
+        assert_eq!(board.rows.selected, 1, "{on:?}");
+        press(&mut board, back);
+        press(&mut board, back);
+        assert_eq!(board.rows.selected, 0, "{back:?}");
+        board.rows.selected = last;
+        press(&mut board, on);
+        assert_eq!(board.rows.selected, last, "{on:?}");
+    }
 }

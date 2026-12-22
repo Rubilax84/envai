@@ -81,7 +81,7 @@ pub(super) fn draw(offer: &Offer, glance: &Glance, paint: &Paint, frame: &mut Fr
     let (title, means, getting) = offer.said(glance);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(paint.straw()))
+        .border_style(Style::new().fg(paint.accent()))
         .padding(Padding::horizontal(1))
         .title(Line::from(title).bold());
     let runs = format!("It runs: {}", getting.line());

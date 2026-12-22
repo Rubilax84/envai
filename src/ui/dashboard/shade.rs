@@ -29,11 +29,11 @@ mod tests {
     use ratatui::style::Color;
 
     use super::super::colours::Depth;
-    use super::super::tones::Tones;
+    use super::super::skin::SKINS;
     use super::*;
 
     fn paint() -> Paint {
-        Paint::new(&Tones::CLASSIC, Depth::True)
+        Paint::new(&SKINS[0].tones, Depth::True)
     }
 
     fn one(fg: Color, bg: Color) -> Cell {

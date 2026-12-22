@@ -9,7 +9,8 @@ mod picture;
 
 use std::process::{Command, Stdio};
 
-use envai::ui::dashboard::{Depth, Paint, Tones};
+extern crate envai;
+use envai::ui::dashboard::{Depth, Look, SKINS};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
@@ -52,7 +53,7 @@ fn differences(kept_as: &str, depth: Depth) -> Vec<String> {
         let sizes = board.sizes.iter();
         let drawn = sizes.map(|&(width, height)| {
             let mut dashboard = (board.make)(&place);
-            dashboard.paint = Paint::new(&Tones::CLASSIC, depth);
+            dashboard.wear(Look::new(SKINS, SKINS[0], depth));
             let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
             terminal.draw(|frame| dashboard.draw(frame)).unwrap();
             let picture = picture::of(terminal.backend().buffer());
