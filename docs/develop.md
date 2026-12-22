@@ -37,6 +37,10 @@ of Mac links Core ML, so it is built on a Mac with the same script, and
 `scripts/formula.sh` then prints `Formula/envai.rb` for Homebrew, with the
 checksum published beside the program.
 
+Cargo keeps every earlier build of envai and of its hundred test programs in
+`target`, which grows to tens of gigabytes. `cargo clean -p envai` removes them
+and leaves what envai depends on built, so only envai itself is compiled again.
+
 `src/core` knows nothing of the terminal, `src/ui` draws and decides nothing,
 `src/commands` joins them. What is particular to Claude Code is in
 `src/core/claude.rs`, to Codex in `src/core/codex.rs`, to Antigravity in
