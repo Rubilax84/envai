@@ -56,12 +56,12 @@ pub static OPAQUE: Rule = Rule {
     why: "could not be read through, so what it holds was not checked (an archive, compiled code, a file over 1 MB)",
 };
 
-/// A pipe or a device where a file is named: reading it could wait for
+/// A pipe, a socket or a device where a file is named: reading it could wait for
 /// ever, so it is never opened.
 pub static NOT_A_FILE: Rule = Rule {
     id: "not-a-file",
     severity: Severity::Caution,
-    why: "is a pipe or a device, not a file, so it was not opened",
+    why: "is a pipe, a socket or a device, not a file, so it was not opened",
 };
 
 /// Too many files in one place to read: the rest were not looked at, and

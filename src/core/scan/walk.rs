@@ -73,7 +73,7 @@ pub struct Walked {
     pub files: Vec<Taken>,
     /// What is there and could not be read, and why.
     pub unreadable: Vec<(PathBuf, String)>,
-    /// What is named as a file and is none: a pipe or a device.
+    /// What is named as a file and is none: a pipe, a socket or a device.
     pub not_files: Vec<PathBuf>,
     /// The places it stopped in, having taken as many as it takes from one.
     pub stopped: Vec<PathBuf>,
@@ -127,17 +127,17 @@ impl Walker {
                 return self.tree(path);
             }
             if let Some(real) = self.real(path) {
-                self.take_file(path, real, &found, false);
+                self.take_file(path, real, found.file_type(), false);
             }
         }
     }
 
-    /// A regular file taken; anything else named as one (a pipe, a device)
-    /// only noted, never to be opened.
-    fn take_file(&mut self, path: &Path, real: PathBuf, found: &fs::Metadata, in_tree: bool) {
-        match found.is_file() {
+    /// A regular file taken; anything else named as one (a pipe, a socket, a
+    /// device) only noted, never to be opened. Both count.
+    fn take_file(&mut self, path: &Path, real: PathBuf, kind: fs::FileType, in_tree: bool) {
+        match kind.is_file() {
             true => self.take(path, real, in_tree),
-            false if self.seen.insert(real.clone()) => self.walked.not_files.push(real),
+            false if self.is_next(&real) => self.walked.not_files.push(real),
             false => {}
         }
     }
@@ -153,7 +153,7 @@ impl Walker {
             return;
         };
         if !found.is_dir() {
-            return self.take_file(root, real, &found, true);
+            return self.take_file(root, real, found.file_type(), true);
         }
         let mut folders = vec![(root.to_path_buf(), real)];
         while let Some((dir, real_dir)) = folders.pop() {
@@ -189,19 +189,16 @@ impl Walker {
                     self.walked.skipped.push(real_dir.join(name));
                     continue;
                 }
-                let (is_dir, real) = match kind.is_symlink() {
-                    false => (kind.is_dir(), real_dir.join(name)),
+                let (kind, real) = match kind.is_symlink() {
+                    false => (kind, real_dir.join(name)),
                     true => match self.found(&path).zip(self.real(&path)) {
-                        Some((found, real)) if found.is_dir() || found.is_file() => {
-                            (found.is_dir(), real)
-                        }
-                        _ => continue,
+                        Some((found, real)) => (found.file_type(), real),
+                        None => continue,
                     },
                 };
-                if is_dir {
-                    folders.push((path, real));
-                } else if kind.is_file() || kind.is_symlink() {
-                    self.take(&path, real, true);
+                match kind.is_dir() {
+                    true => folders.push((path, real)),
+                    false => self.take_file(&path, real, kind, true),
                 }
             }
         }
@@ -229,15 +226,18 @@ impl Walker {
     }
 
     fn take(&mut self, path: &Path, real: PathBuf, in_tree: bool) {
-        if self.seen.contains(&real) || !self.counted() {
-            return;
+        if self.is_next(&real) {
+            self.walked.files.push(Taken {
+                kind: Kind::of(path),
+                path: real,
+                in_tree,
+            });
         }
-        self.seen.insert(real.clone());
-        self.walked.files.push(Taken {
-            kind: Kind::of(path),
-            path: real,
-            in_tree,
-        });
+    }
+
+    /// Whether `real` was not met before and there is room for it.
+    fn is_next(&mut self, real: &Path) -> bool {
+        !self.seen.contains(real) && self.counted() && self.seen.insert(real.to_path_buf())
     }
 
     /// One more file or folder taken from the place, where there is room.
@@ -316,6 +316,36 @@ mod tests {
         );
         assert_eq!(names(&walked, &tree), ["a.md"]);
         assert_eq!(walked.not_files, [pipe.canonicalize().unwrap()], "once");
+    }
+
+    #[test]
+    fn a_pipe_a_socket_and_a_link_to_one_in_a_folder_are_noted_and_counted() {
+        let dir = tempfile::tempdir().unwrap();
+        let (tree, aside) = (dir.path().join("t"), dir.path().join("aside"));
+        write(&tree.join("a.md"));
+        fs::create_dir_all(&aside).unwrap();
+        let pipes = [tree.join("p.md"), aside.join("far.md")];
+        for pipe in &pipes {
+            let made = std::process::Command::new("mkfifo").arg(pipe).status();
+            assert!(made.unwrap().success());
+        }
+        let socket = tree.join("s");
+        let _listens = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+        symlink(&pipes[1], tree.join("link.md")).unwrap();
+        symlink(&pipes[0], tree.join("near.md")).unwrap();
+        symlink(tree.join("gone"), tree.join("dangling.md")).unwrap();
+        let places = [Place::Tree(tree.clone())];
+        let mut walked = walk(&places, LIMITS);
+        walked.not_files.sort();
+        let mut wanted = [&pipes[0], &pipes[1], &socket].map(|it| it.canonicalize().unwrap());
+        wanted.sort();
+        assert_eq!(walked.not_files, wanted, "each once, by its real path");
+        assert_eq!(names(&walked, &tree), ["a.md"]);
+        assert!(walked.unreadable.is_empty(), "{:?}", walked.unreadable);
+        assert!(walked.stopped.is_empty());
+        let few = walk(&places, Limits { files: 3 });
+        assert_eq!(few.files.len() + few.not_files.len(), 2, "and the folder");
+        assert_eq!(few.stopped, [tree]);
     }
 
     #[test]

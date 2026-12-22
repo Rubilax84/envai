@@ -84,7 +84,7 @@ pub enum Content {
     /// Neither text, nor a program, nor what only shows: what it holds
     /// cannot be read (an archive, compiled code); its SHA-256.
     Opaque(String),
-    /// No file of its own: a pipe or a device, never read.
+    /// No file of its own: a pipe, a socket or a device, never read.
     NotAFile,
     /// Could not be opened or read, and why.
     Unopened(String),
@@ -316,9 +316,14 @@ pub fn sha256(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
-/// The same, of a file read in pieces.
+/// The same, of a file read in pieces; of a regular file only, so it never
+/// waits on a pipe that took its place.
 pub fn sha256_of_file(path: &Path) -> io::Result<String> {
-    hashes::of_reader(&mut File::open(path)?)
+    let mut file = open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    hashes::of_reader(&mut file)
 }
 
 pub(super) fn limited(path: &Path, max: u64) -> io::Result<Vec<u8>> {
@@ -360,6 +365,20 @@ mod tests {
     }
 
     use std::path::PathBuf;
+
+    #[test]
+    fn only_a_regular_file_is_hashed_and_a_pipe_is_not_waited_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let (file, pipe) = (dir.path().join("a"), dir.path().join("p"));
+        fs::write(&file, "x").unwrap();
+        assert_eq!(sha256_of_file(&file).unwrap(), sha256(b"x"));
+        let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+        assert!(made.unwrap().success());
+        assert!(sha256_of_file(&pipe).is_err());
+        assert!(sha256_of_file(dir.path()).is_err(), "a folder");
+        assert!(sha256_of_file(Path::new("/dev/null")).is_err(), "a device");
+        assert!(sha256_of_file(&dir.path().join("gone")).is_err());
+    }
 
     #[test]
     fn a_program_in_a_folder_is_not_read_as_text_wherever_it_is_named() {
