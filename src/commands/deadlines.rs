@@ -49,7 +49,7 @@ impl Deadlines {
     }
 
     pub fn is_due(&self) -> bool {
-        self.asked.is_none_or(|at| at.elapsed() >= AGAIN)
+        self.aside.is_idle() && self.asked.is_none_or(|at| at.elapsed() >= AGAIN)
     }
 
     pub fn done(&self) -> Vec<Deadline> {

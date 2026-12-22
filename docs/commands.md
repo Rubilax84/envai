@@ -658,7 +658,10 @@ for that one request, sent nowhere else, over https with no redirect, and
 never written, printed or renewed. A token that expires within a minute is
 not used, so envai never races Claude Code to renew a login. The answer is
 reused for a minute and waited for at most five seconds; the dashboard asks
-again as soon as a reset it shows has passed, once for that reset.
+again as soon as a reset it shows has passed, once for that reset, and never
+while an answer is still to come. The Keychain too is waited for at most five
+seconds, as a locked one may ask you first; one that did not answer is left
+alone for ten minutes while the dashboard is open.
 
 Where the server cannot tell (no login, an expired token, no network, a
 refusal or an answer of another shape), the windows are estimated from the

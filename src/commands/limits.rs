@@ -102,6 +102,7 @@ impl Watch {
         });
     }
 
+    /// Never while an answer is still to come, so slow answers leave no queue.
     /// No sooner than an answer goes stale, unless a reset one of the
     /// `shown` answers names has passed by `now` (Unix seconds) since the
     /// last batch was sent. A reset already past when it was sent is waiting
@@ -110,6 +111,9 @@ impl Watch {
         let Some(asked) = self.asked else {
             return true;
         };
+        if !self.aside.is_idle() {
+            return false;
+        }
         asked.at.elapsed() >= FRESH
             || shown
                 .into_iter()
@@ -232,6 +236,31 @@ mod tests {
             }
         }
         assert_eq!(batches, 1, "one batch for the reset, none per look");
+    }
+
+    #[test]
+    fn while_an_answer_is_to_come_no_batch_is_due_however_late_it_is() {
+        let (go, gone) = std::sync::mpsc::channel::<()>();
+        let mut watch = Watch {
+            aside: Aside::start(move |(_, home, _)| {
+                let _ = gone.recv();
+                (home, Usage::Unavailable)
+            }),
+            asked: None,
+        };
+        let job = (AgentKind::Codex, PathBuf::from("/c"), PathBuf::new());
+        watch.aside.give(job);
+        asked(&mut watch, FRESH * 3, 1_000);
+        let shown = [reset_at(1_005)];
+        assert!(
+            !watch.is_due(&shown, 1_200),
+            "stale and reset, yet waited for"
+        );
+        go.send(()).unwrap();
+        while watch.done().is_empty() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(watch.is_due(&shown, 1_200), "answered: due at once");
     }
 
     #[test]

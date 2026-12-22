@@ -10,7 +10,6 @@ type Request = (Option<String>, Option<u64>);
 pub struct Watch {
     aside: Aside<Request, Snapshot>,
     asked: Option<(Instant, Option<String>)>,
-    busy: bool,
 }
 
 impl Watch {
@@ -21,12 +20,11 @@ impl Watch {
                 list.borrow_mut().scan(&rooms, name.as_deref(), mark)
             }),
             asked: None,
-            busy: false,
         }
     }
 
     pub fn ask_due(&mut self, open: Option<&str>, mark: Option<u64>, interval: Duration) {
-        if self.busy
+        if !self.aside.is_idle()
             || self
                 .asked
                 .as_ref()
@@ -37,13 +35,10 @@ impl Watch {
         let name = open.map(str::to_owned);
         self.aside.give((name.clone(), mark));
         self.asked = Some((Instant::now(), name));
-        self.busy = true;
     }
 
-    pub fn done(&mut self) -> Option<Snapshot> {
-        let answer = self.aside.done().pop()?;
-        self.busy = false;
-        Some(answer)
+    pub fn done(&self) -> Option<Snapshot> {
+        self.aside.done().pop()
     }
 }
 
@@ -75,7 +70,7 @@ mod tests {
         assert_eq!(initial.rows.len(), 1);
         assert!(initial.transcript.is_none());
         watch.ask_due(None, None, interval);
-        assert!(!watch.busy);
+        assert!(watch.aside.is_idle());
         watch.ask_due(Some("one"), None, interval);
         watch.ask_due(None, None, Duration::ZERO);
         assert_eq!(watch.asked.as_ref().unwrap().1.as_deref(), Some("one"));

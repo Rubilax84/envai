@@ -26,9 +26,6 @@ pub struct Watch {
     /// Each profile's cache goes to the worker and returns with its answer.
     histories: HashMap<PathBuf, CodexHistory>,
     asked: Option<Instant>,
-    /// Jobs given and not yet answered: while there are any, nothing more
-    /// is asked, so a slow pass never leaves a queue behind it.
-    outstanding: usize,
 }
 
 impl Watch {
@@ -48,7 +45,6 @@ impl Watch {
             histories: HashMap::new(),
             aside: Aside::start(work),
             asked: None,
-            outstanding: 0,
         }
     }
 
@@ -57,7 +53,6 @@ impl Watch {
             let history = self.histories.remove(&profile.home).unwrap_or_default();
             self.aside
                 .give((profile.agent, profile.home.clone(), history));
-            self.outstanding += 1;
         }
         // Drop profiles that are no longer on the board.
         self.histories.clear();
@@ -65,13 +60,12 @@ impl Watch {
     }
 
     pub fn is_due(&self) -> bool {
-        self.outstanding == 0 && self.asked.is_none_or(|at| at.elapsed() >= AGAIN)
+        self.aside.is_idle() && self.asked.is_none_or(|at| at.elapsed() >= AGAIN)
     }
 
     pub fn done(&mut self) -> Vec<Recent> {
-        let answers = self.aside.done();
-        self.outstanding = self.outstanding.saturating_sub(answers.len());
-        answers
+        self.aside
+            .done()
             .into_iter()
             .map(|(recent, history)| {
                 self.histories.insert(recent.0.clone(), history);
@@ -185,11 +179,11 @@ mod tests {
         let mut codex = claude("/c");
         codex.agent = AgentKind::Codex;
         watch.ask(std::slice::from_ref(&codex));
-        assert_eq!(watch.outstanding, 1);
+        assert!(!watch.aside.is_idle());
         assert_eq!(collect(&mut watch, 1), 1);
         codex.agent = AgentKind::Antigravity;
         watch.ask(&[codex]);
-        assert_eq!(watch.outstanding, 0, "nothing was given");
+        assert!(watch.aside.is_idle(), "nothing was given");
         assert!(!watch.is_due(), "asked a moment ago");
         long_ago(&mut watch);
         assert!(watch.is_due());

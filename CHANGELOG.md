@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- A run of the watch that fails leaves a line in its log that says why, so
+  `envai watch` and the dashboard no longer go on showing the last good run.
+  A run that moved something but could not write down what it found says both.
+- A Keychain, or a keyring on Linux, that does not answer is waited for five
+  seconds, not for ever: `envai ls`, `envai limits` and the dashboard no longer
+  hang on it. The login is then said not to be seen, rather than missing, and
+  the usage is estimated; the usage does not ask that Keychain again for ten
+  minutes while the dashboard is open. A Claude or a Codex asked who is signed
+  in is waited for thirty seconds.
+- The dashboard asks for usage again only once its last question was answered,
+  so slow answers no longer queue up.
+
 ## 0.41.0
 
 ### Changes
