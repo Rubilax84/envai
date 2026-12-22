@@ -8,11 +8,12 @@ use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
 use super::quarantine::{self, Noted};
+use super::recheck::{self, Now};
 use super::unit::{Unit, Units, movable};
 use crate::core::agent::AgentKind;
 use crate::core::scan::judge::Model;
 use crate::core::scan::opinion::{self, Budget};
-use crate::core::scan::{self, Bases, Place, Trusted};
+use crate::core::scan::{self, Bases, Finding, Place, Trusted};
 
 /// A profile the watch reads.
 #[derive(Debug, Clone)]
@@ -99,8 +100,24 @@ pub fn watch_paths(watched: &[Watched], home: &Path) -> Vec<PathBuf> {
 #[derive(Debug, Default)]
 pub struct Moving {
     pub found: Vec<Noted>,
+    /// The SHA-256 of each file something was found in, as it was read
+    /// then; none of one that could not be.
+    pub hashes: BTreeMap<PathBuf, String>,
     pub within: PathBuf,
     pub profile: PathBuf,
+}
+
+impl Moving {
+    /// One more danger in it. A file read twice keeps its first hash: where
+    /// it changed in between, what was found first may be gone from it, so
+    /// it is not as it was found.
+    fn note(&mut self, found: &Finding) {
+        if let Some(sha256) = &found.sha256 {
+            let first = self.hashes.entry(found.file.clone());
+            first.or_insert_with(|| sha256.clone());
+        }
+        self.found.push(found.into());
+    }
 }
 
 /// What a run would do.
@@ -182,18 +199,18 @@ pub fn survey(
         }
         let units = Units::of(&places, &each.profile, home);
         for found in dangers {
-            let noted = Noted::from(found);
+            let noted = || Noted::from(found);
             match units.unit(&found.file) {
                 Unit::Move { unit, within } => {
                     let moving = survey.moves.entry(unit).or_default();
                     moving.within = within;
                     moving.profile.clone_from(&each.profile);
-                    moving.found.push(noted);
+                    moving.note(found);
                 }
-                Unit::Tell(file) => survey.told.entry(file).or_default().push(noted),
+                Unit::Tell(file) => survey.told.entry(file).or_default().push(noted()),
                 Unit::Held(unit, why) => {
                     survey.held.insert(unit.clone(), why);
-                    survey.told.entry(unit).or_default().push(noted);
+                    survey.told.entry(unit).or_default().push(noted());
                 }
             }
         }
@@ -231,17 +248,22 @@ pub fn survey(
             if !why.is_empty() {
                 why.push_str("; ");
             }
-            why.push_str("the judge thinks this is dangerous");
+            why.push_str(JUDGED);
         }
     }
     survey
 }
 
+/// Why what only the judge finds stays in place.
+pub(super) const JUDGED: &str = "the judge thinks this is dangerous";
+
 fn judge_only(found: &[Noted]) -> bool {
-    !found.is_empty()
-        && found
-            .iter()
-            .all(|note| note.rule == opinion::JUDGE_MALICIOUS.id)
+    !found.is_empty() && found.iter().all(is_judges)
+}
+
+/// Whether the judge found it, no rule.
+pub(super) fn is_judges(noted: &Noted) -> bool {
+    noted.rule == opinion::JUDGE_MALICIOUS.id
 }
 
 /// Read-only snapshot of the last run, separate from restorable manifests.
@@ -276,18 +298,33 @@ pub struct Done {
     pub moved: Vec<(String, PathBuf)>,
     /// What could not be moved, and why: it is told of instead.
     pub failed: Vec<(PathBuf, String)>,
+    /// What was changed, trusted or deleted since it was found, and holds
+    /// no danger now: left as it is.
+    pub harmless: Vec<PathBuf>,
 }
 
 /// Each unit of `survey` moved into the quarantine, where it still may be:
-/// what became a link since the survey is left.
-pub fn apply(config_dir: &Path, survey: &Survey, now: SystemTime) -> Done {
+/// what became a link since the survey is left, and so is what holds no
+/// danger any more.
+pub fn apply(config_dir: &Path, home: &Path, survey: &Survey, now: SystemTime) -> Done {
     let mut done = Done::default();
     for (unit, moving) in &survey.moves {
+        let found = match recheck::again(config_dir, home, unit, moving) {
+            Now::Dangerous(found) => found,
+            Now::Unsure(why) => {
+                done.failed.push((unit.clone(), why));
+                continue;
+            }
+            Now::Harmless => {
+                done.harmless.push(unit.clone());
+                continue;
+            }
+        };
         if let Err(why) = movable(&moving.within, unit) {
             done.failed.push((unit.clone(), why));
             continue;
         }
-        match quarantine::put(config_dir, unit, &moving.found, &moving.profile, now) {
+        match quarantine::put(config_dir, unit, &found, &moving.profile, now) {
             Ok(id) => done.moved.push((id, unit.clone())),
             Err(error) => done.failed.push((unit.clone(), format!("{error:#}"))),
         }

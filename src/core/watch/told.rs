@@ -92,6 +92,7 @@ mod tests {
         let busy = Done {
             moved: Vec::new(),
             failed: vec![(unit.clone(), "busy".into())],
+            ..Done::default()
         };
         let now = of(&Survey::default(), &busy);
         assert!(is_new(&Told::new(), &now, &unit));
@@ -99,6 +100,7 @@ mod tests {
         let gone = Done {
             moved: Vec::new(),
             failed: vec![(unit.clone(), "no room".into())],
+            ..Done::default()
         };
         assert!(is_new(&now, &of(&Survey::default(), &gone), &unit));
     }

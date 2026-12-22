@@ -160,8 +160,9 @@ danger `too-many-files`, said at the place, and the next place is still
 read. `.git` and `node_modules` inside a folder are not read through, and
 each is the caution `skipped-folder`: no agent loads instructions from
 them, and whatever a hook, a server or a page runs from them is read as
-above. A link is read where it points, and a FIFO or a device is never
-opened (`not-a-file`).
+above. A link is read where it points, and a FIFO, a socket or a device,
+named by itself or found in a folder, is never opened (`not-a-file`). It
+counts towards the 20,000 too.
 
 `envai scan` shows the same list for the folder you are in, without starting
 anything: `envai scan codex`, or `--profile work` for another profile.
@@ -487,6 +488,15 @@ thing that holds it, such as a skill's folder, one version of a plugin, or
 one command, agent or rule file. A caution moves nothing. If only the judge
 reports danger, the watch leaves the item in place and says “the judge
 thinks this is dangerous”. Text in the file can steer a judge.
+
+**Right before a move** the watch looks again at each file it found something
+in, as a run can judge for minutes. Where all are as they were and none was
+trusted since, the thing is moved. Else the rules read it again: it is moved
+only if they still find a danger in it. A danger only the judge found, in a
+file changed since, is left for the next run to judge, and what cannot be read
+any more is left too; both are named in the log, the notice and the list of
+what was left. What was repaired, trusted or deleted meanwhile is only in the
+log (`changed meanwhile, no danger in it now`).
 
 **What stays in place.** The watch leaves `CLAUDE.md`, `AGENTS.md` and
 settings in place. It also leaves a file or an entire folder in place if

@@ -362,6 +362,12 @@ pub fn logged(survey: &Survey, done: &Done, home: &Path, took: Duration) -> Stri
     for (unit, why) in &done.failed {
         line.push_str(&format!("; not moved {}: {why}", shown(unit, home)));
     }
+    for unit in &done.harmless {
+        line.push_str(&format!(
+            "; {} changed meanwhile, no danger in it now",
+            shown(unit, home)
+        ));
+    }
     for (unit, why) in &survey.held {
         line.push_str(&format!("; left {}: {why}", shown(unit, home)));
     }
@@ -577,6 +583,7 @@ mod tests {
         let failed = Done {
             moved: vec![("1".into(), unit("m"))],
             failed: vec![(unit("c"), "busy".into())],
+            ..Done::default()
         };
         assert_eq!(
             notice(&survey, &failed, home, all).unwrap(),
@@ -585,6 +592,7 @@ mod tests {
         let only_failed = Done {
             moved: Vec::new(),
             failed: vec![(unit("c"), "busy".into())],
+            ..Done::default()
         };
         assert_eq!(
             notice(&Survey::default(), &only_failed, home, all).unwrap(),
@@ -603,6 +611,22 @@ mod tests {
             notice(&without_why, &done, home, all).unwrap(),
             "left ~/.claude/skills/d in place, dangerous: envai watch"
         );
+    }
+
+    #[test]
+    fn a_unit_repaired_during_the_run_is_in_the_log_and_in_no_notice() {
+        let home = Path::new("/h");
+        let done = Done {
+            harmless: vec!["/h/.claude/skills/a".into()],
+            ..Done::default()
+        };
+        let line = logged(&Survey::default(), &done, home, Duration::ZERO);
+        assert!(line.starts_with("moved 0, told of 0, could not move 0,"));
+        assert!(
+            line.ends_with("; ~/.claude/skills/a changed meanwhile, no danger in it now"),
+            "{line}"
+        );
+        assert_eq!(notice(&Survey::default(), &done, home, |_| true), None);
     }
 
     #[test]

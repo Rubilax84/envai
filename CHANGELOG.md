@@ -2,8 +2,18 @@
 
 ## Unreleased
 
+### Changes
+
+- A pipe, a socket or a device inside a folder an agent reads is told of
+  (`not-a-file`), as one named by itself was already. It is a caution, but a
+  strict start refuses what could not be read, so a strict folder with one in
+  its skills no longer starts until it is taken out.
+
 ### Fixes
 
+- The watch looks again at what it found right before it moves it. What was
+  repaired, trusted or deleted during the run stays, and the log says so; what
+  was changed and is still dangerous is moved.
 - A run of the watch that fails leaves a line in its log that says why, so
   `envai watch` and the dashboard no longer go on showing the last good run.
   A run that moved something but could not write down what it found says both.

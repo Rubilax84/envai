@@ -9,6 +9,7 @@ pub mod log;
 pub mod notifier;
 pub mod notify;
 pub mod quarantine;
+mod recheck;
 pub mod refused;
 pub mod reveal;
 pub mod service;

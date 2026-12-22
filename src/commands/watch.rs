@@ -111,7 +111,7 @@ fn checked(app: &App) -> Result<(String, Result<()>)> {
     };
     let started = Instant::now();
     let survey = surveyed(app, true)?;
-    let done = sweep::apply(config_dir, &survey, SystemTime::now());
+    let done = sweep::apply(config_dir, app.home(), &survey, SystemTime::now());
     let mut line = said::logged(&survey, &done, app.home(), started.elapsed());
     let (before, now) = (told::before(config_dir), told::of(&survey, &done));
     let new = |unit: &std::path::Path| told::is_new(&before, &now, unit);

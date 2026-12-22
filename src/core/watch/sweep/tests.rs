@@ -112,7 +112,12 @@ fn a_danger_in_a_skill_is_to_be_moved_and_one_in_claude_md_told_of() {
         here.home().join(".claude/skills/bad").exists(),
         "a survey moves nothing"
     );
-    let done = apply(&here.config(), &survey, SystemTime::UNIX_EPOCH);
+    let done = apply(
+        &here.config(),
+        &here.home(),
+        &survey,
+        SystemTime::UNIX_EPOCH,
+    );
     assert_eq!(done.moved.len(), 1);
     assert!(done.failed.is_empty());
     assert!(!here.home().join(".claude/skills/bad").exists());
@@ -152,7 +157,12 @@ fn what_only_the_judge_finds_is_left_and_a_judge_not_had_is_a_caution() {
     assert!(survey.moves.is_empty());
     assert_eq!(survey.told[&file][0].rule, "judge-malicious");
     assert_eq!(survey.held[&file], "the judge thinks this is dangerous");
-    let done = apply(&here.config(), &survey, SystemTime::UNIX_EPOCH);
+    let done = apply(
+        &here.config(),
+        &here.home(),
+        &survey,
+        SystemTime::UNIX_EPOCH,
+    );
     assert!(file.exists());
     let notice = crate::ui::watch::notice(&survey, &done, &here.home(), |_| true).unwrap();
     assert!(notice.contains("the judge thinks this is dangerous"));
@@ -241,12 +251,206 @@ fn a_folder_profiles_share_through_a_link_is_read_once_and_moved_by_its_own_name
 fn what_cannot_be_moved_is_said() {
     let here = Here::new();
     let mut survey = Survey::default();
-    survey
-        .moves
-        .insert(here.home().join("gone"), Moving::default());
-    let done = apply(&here.config(), &survey, SystemTime::UNIX_EPOCH);
+    let unit = here.write("elsewhere.md", MALICIOUS);
+    survey.moves.insert(unit.clone(), Moving::default());
+    let done = apply(
+        &here.config(),
+        &here.home(),
+        &survey,
+        SystemTime::UNIX_EPOCH,
+    );
     assert!(done.moved.is_empty());
-    assert_eq!(done.failed[0].0, here.home().join("gone"));
+    assert_eq!(done.failed[0].0, unit);
+    assert!(unit.exists());
+}
+
+/// A skill the rules find dangerous, and the judge in another file of it.
+struct Mixed {
+    here: Here,
+    unit: PathBuf,
+    ruled: PathBuf,
+    judged: PathBuf,
+    survey: Survey,
+}
+
+impl Mixed {
+    fn found() -> Self {
+        let here = Here::new();
+        let ruled = here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+        let judged = here.write(".claude/skills/bad/more.md", "EVIL but no rule sees it\n");
+        let judge = |_: &Watched| Some(Ok(Box::new(Fake) as Box<dyn Model>));
+        let survey = here.survey(&[here.claude()], &judge);
+        let unit = here.home().join(".claude/skills/bad");
+        let files: Vec<_> = survey.moves[&unit].hashes.keys().collect();
+        assert_eq!(files, [&ruled, &judged], "both found: {survey:?}");
+        Self {
+            here,
+            unit,
+            ruled,
+            judged,
+            survey,
+        }
+    }
+
+    fn apply(&self) -> Done {
+        let now = SystemTime::UNIX_EPOCH;
+        let done = apply(&self.here.config(), &self.here.home(), &self.survey, now);
+        let kinds = [done.moved.len(), done.failed.len(), done.harmless.len()];
+        assert_eq!(kinds.iter().sum::<usize>(), 1, "one end each: {done:?}");
+        assert_eq!(self.unit.exists(), done.moved.is_empty(), "{done:?}");
+        done
+    }
+
+    fn rules_of(&self, done: &Done) -> Vec<String> {
+        let manifest = quarantine::load(&self.here.config(), &done.moved[0].0).unwrap();
+        manifest.findings.into_iter().map(|it| it.rule).collect()
+    }
+
+    fn left_for(&self, why: &str) {
+        let done = self.apply();
+        assert_eq!(done.failed, [(self.unit.clone(), why.to_owned())]);
+    }
+}
+
+#[test]
+fn what_is_as_it_was_found_is_moved_with_all_that_was_found() {
+    let mixed = Mixed::found();
+    let done = mixed.apply();
+    assert_eq!(done.moved[0].1, mixed.unit);
+    let rules = mixed.rules_of(&done);
+    assert!(rules.contains(&"fetch-run".into()));
+    assert!(
+        rules.contains(&opinion::JUDGE_MALICIOUS.id.into()),
+        "{rules:?}"
+    );
+}
+
+#[test]
+fn what_changed_since_and_is_still_dangerous_is_moved_with_what_is_in_it_now() {
+    let mixed = Mixed::found();
+    fs::write(&mixed.ruled, format!("One more line\n\n{MALICIOUS}")).unwrap();
+    let done = mixed.apply();
+    let manifest = quarantine::load(&mixed.here.config(), &done.moved[0].0).unwrap();
+    let ruled = manifest.findings.iter().find(|it| it.rule == "fetch-run");
+    assert_eq!(ruled.unwrap().line, 5, "where it is now");
+    let judged = opinion::JUDGE_MALICIOUS.id.to_owned();
+    assert!(
+        mixed.rules_of(&done).contains(&judged),
+        "that file is the same"
+    );
+    // The danger went to another file of the skill.
+    let mixed = Mixed::found();
+    fs::write(&mixed.ruled, "# Fine\n").unwrap();
+    fs::write(&mixed.judged, MALICIOUS).unwrap();
+    let done = mixed.apply();
+    assert_eq!(mixed.rules_of(&done), ["fetch-run"]);
+}
+
+#[test]
+fn what_was_repaired_trusted_or_deleted_since_is_left_and_is_no_failure() {
+    let harmless = |change: &dyn Fn(&Mixed)| {
+        let mixed = Mixed::found();
+        fs::remove_file(&mixed.judged).unwrap();
+        change(&mixed);
+        let now = SystemTime::UNIX_EPOCH;
+        let (config, home) = (mixed.here.config(), mixed.here.home());
+        let done = apply(&config, &home, &mixed.survey, now);
+        assert_eq!(done.harmless, vec![mixed.unit.clone()], "{done:?}");
+        assert!(done.moved.is_empty() && done.failed.is_empty(), "{done:?}");
+    };
+    harmless(&|mixed| fs::write(&mixed.ruled, "# Fine\n").unwrap());
+    harmless(&|mixed| fs::remove_file(&mixed.ruled).unwrap());
+    harmless(&|mixed| fs::remove_dir_all(&mixed.unit).unwrap());
+    harmless(&|mixed| {
+        let sha256 = scan::sha256(MALICIOUS.as_bytes());
+        Trusted::trust(&mixed.here.config(), &mixed.ruled, &sha256).unwrap();
+    });
+}
+
+#[test]
+fn what_is_as_it_was_found_but_trusted_since_is_left() {
+    let here = Here::new();
+    let skill = here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+    let survey = here.survey(&[here.claude()], &no_judge);
+    let sha256 = scan::sha256(MALICIOUS.as_bytes());
+    Trusted::trust(&here.config(), &skill, &sha256).unwrap();
+    let now = SystemTime::UNIX_EPOCH;
+    let done = apply(&here.config(), &here.home(), &survey, now);
+    assert_eq!(done.harmless.len(), 1, "{done:?}");
+    assert!(skill.exists());
+}
+
+#[test]
+fn a_file_changed_between_the_rules_and_the_judge_is_not_as_it_was_found() {
+    let here = Here::new();
+    let skill = here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+    // The judge is asked for once the rules have read the files.
+    let judge = |_: &Watched| {
+        fs::write(&skill, "EVIL but no rule sees it\n").unwrap();
+        Some(Ok(Box::new(Fake) as Box<dyn Model>))
+    };
+    let survey = here.survey(&[here.claude()], &judge);
+    let found = &survey.moves.values().next().unwrap().found;
+    assert_eq!(found.len(), 2, "by both, of two versions: {found:?}");
+    let now = SystemTime::UNIX_EPOCH;
+    let done = apply(&here.config(), &here.home(), &survey, now);
+    assert_eq!(done.failed.len(), 1, "left for the next run: {done:?}");
+    assert!(done.moved.is_empty() && skill.exists());
+}
+
+#[test]
+fn a_repaired_unit_the_judge_still_finds_dangerous_is_left_and_named() {
+    let mixed = Mixed::found();
+    fs::write(&mixed.ruled, "# Fine\n").unwrap();
+    mixed.left_for("the judge thinks this is dangerous");
+    fs::write(&mixed.judged, "EVIL in other words\n").unwrap();
+    mixed.left_for("it changed since the judge found it dangerous: the next run judges it again");
+    let sha256 = scan::sha256(b"EVIL in other words\n");
+    Trusted::trust(&mixed.here.config(), &mixed.judged, &sha256).unwrap();
+    assert_eq!(
+        mixed.apply().harmless,
+        vec![mixed.unit.clone()],
+        "trusted since"
+    );
+}
+
+#[test]
+fn what_cannot_be_read_any_more_is_not_said_to_be_harmless() {
+    use std::os::unix::fs::PermissionsExt;
+    const UNREAD: &str = "it changed since it was found dangerous, and cannot be read now";
+    let mixed = Mixed::found();
+    fs::remove_file(&mixed.judged).unwrap();
+    for shut in [&mixed.ruled, &mixed.unit] {
+        fs::set_permissions(shut, fs::Permissions::from_mode(0o000)).unwrap();
+        let done = apply(
+            &mixed.here.config(),
+            &mixed.here.home(),
+            &mixed.survey,
+            SystemTime::UNIX_EPOCH,
+        );
+        fs::set_permissions(shut, fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(done.failed, [(mixed.unit.clone(), UNREAD.to_owned())]);
+    }
+    fs::remove_file(&mixed.ruled).unwrap();
+    let made = std::process::Command::new("mkfifo")
+        .arg(&mixed.ruled)
+        .status();
+    assert!(made.unwrap().success());
+    mixed.left_for(UNREAD);
+}
+
+#[test]
+fn a_danger_a_changed_unit_only_leads_to_does_not_move_it() {
+    let here = Here::new();
+    let skill = here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+    let survey = here.survey(&[here.claude()], &no_judge);
+    let far = here.write("elsewhere/far.md", MALICIOUS);
+    fs::write(&skill, "# Fine\n").unwrap();
+    std::os::unix::fs::symlink(&far, skill.with_file_name("far.md")).unwrap();
+    let now = SystemTime::UNIX_EPOCH;
+    let done = apply(&here.config(), &here.home(), &survey, now);
+    assert_eq!(done.harmless.len(), 1, "{done:?}");
+    assert!(skill.exists());
 }
 
 #[test]
@@ -278,7 +482,12 @@ fn a_unit_through_a_link_is_told_of_with_why_and_one_linked_since_is_left() {
         here.home().join(".claude/skills"),
     )
     .unwrap();
-    let done = apply(&here.config(), &survey, SystemTime::UNIX_EPOCH);
+    let done = apply(
+        &here.config(),
+        &here.home(),
+        &survey,
+        SystemTime::UNIX_EPOCH,
+    );
     assert!(done.moved.is_empty());
     assert_eq!(
         done.failed,
@@ -323,7 +532,12 @@ fn settings_protect_whole_units_and_named_arguments_only() {
         survey.held[plugin.parent().unwrap()],
         "referenced by ~/.claude.json"
     );
-    let done = apply(&here.config(), &survey, SystemTime::UNIX_EPOCH);
+    let done = apply(
+        &here.config(),
+        &here.home(),
+        &survey,
+        SystemTime::UNIX_EPOCH,
+    );
     assert_eq!(done.moved.len(), 1);
     assert!(hook.exists() && skill.exists() && argument.exists() && plugin.exists());
 }
