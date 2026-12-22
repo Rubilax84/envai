@@ -167,7 +167,10 @@ pub fn of_file(found: &[&Finding], home: &Path) -> Vec<String> {
             line => format!("line {line}  "),
         };
         lines.push(format!("  {mark} {at}{}", rule(finding)));
-        lines.push(format!("      {}", dim(&finding.excerpt)));
+        // What was found may be the rule's own words: they are said once.
+        if finding.excerpt != finding.rule.why {
+            lines.push(format!("      {}", dim(&finding.excerpt)));
+        }
     }
     lines
 }
@@ -254,6 +257,20 @@ mod tests {
             "{mixed}"
         );
         assert!(!listing(&found, "Claude", home, 0).contains("rules only"));
+    }
+
+    #[test]
+    fn what_was_found_is_shown_unless_it_is_the_rule_said_again() {
+        let odd = caution();
+        let why = odd.rule.why;
+        let again = Finding {
+            excerpt: why.into(),
+            ..caution()
+        };
+        let said = of_file(&[&odd, &again], Path::new("/h"));
+        assert_eq!(said.len(), 4, "{said:?}");
+        assert!(said[2].contains("odd"), "{said:?}");
+        assert_eq!(said.join("\n").matches(why).count(), 2, "{said:?}");
     }
 
     #[test]

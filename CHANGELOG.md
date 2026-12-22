@@ -13,6 +13,7 @@
 
 ### Fixes
 
+- `envai scan` says once why a file or a folder was not read, not twice.
 - `envai recall` no longer forgets a session for good after one failed read of
   the folder it ran in: the next search reads it again. Sessions an older envai
   lost that way come back.
