@@ -53,7 +53,7 @@ pub fn run(app: &App, agent: Option<AgentKind>, json: bool) -> Result<()> {
 }
 
 /// `read` of each of `items`, each on a thread of its own, in their order.
-fn side_by_side<T: Sync, R: Send>(items: &[T], read: impl Fn(&T) -> R + Sync) -> Vec<R> {
+pub fn side_by_side<T: Sync, R: Send>(items: &[T], read: impl Fn(&T) -> R + Sync) -> Vec<R> {
     std::thread::scope(|scope| {
         let reading: Vec<_> = items
             .iter()

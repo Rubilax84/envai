@@ -11,6 +11,14 @@ use std::process::{Child, ChildStdin, ChildStdout, Stdio};
 use serde_json::{Value, json};
 use support::cli::{Cli, said};
 
+/// A home whose Claude has a login file with no login in it: `room start`
+/// looks at each member's usage limit, and so asks no Keychain and no server.
+fn world() -> Cli {
+    let cli = Cli::new();
+    cli.world.write(".claude/.credentials.json", "{}");
+    cli
+}
+
 fn envai(cli: &Cli, args: &[&str]) -> (bool, String) {
     said(&cli.envai(args).output().unwrap())
 }
@@ -116,7 +124,7 @@ impl Drop for Agent {
 
 #[test]
 fn a_room_opens_with_the_three_agents_unless_told_otherwise() {
-    let cli = Cli::new();
+    let cli = world();
     let opened = ok(&cli, &["room", "open", "idea", "--topic", "Name the app"]);
     assert!(
         opened.contains("Claude (claude), Codex (codex), Antigravity (agy)"),
@@ -133,7 +141,7 @@ fn a_room_opens_with_the_three_agents_unless_told_otherwise() {
 
 #[test]
 fn a_room_is_refused_for_a_bad_name_member_or_twice() {
-    let cli = Cli::new();
+    let cli = world();
     two_member_room(&cli);
     let twice = fails(&cli, &["room", "open", "plan", "--topic", "again"]);
     assert!(twice.contains("already"), "{twice}");
@@ -152,12 +160,12 @@ fn a_room_is_refused_for_a_bad_name_member_or_twice() {
 
 #[test]
 fn two_agents_discuss_until_they_agree_and_the_first_sums_up() {
-    let cli = Cli::new();
+    let cli = world();
     two_member_room(&cli);
     let mut claude = Agent::start(&cli);
     let mut codex = Agent::start(&cli);
     let tools = claude.ask("tools/list", json!({}));
-    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 3);
+    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 4);
 
     let joined = claude.says("room_join", json!({ "room": "plan", "name": "Клод" }));
     assert!(
@@ -215,7 +223,7 @@ fn two_agents_discuss_until_they_agree_and_the_first_sums_up() {
 
 #[test]
 fn a_member_cannot_be_joined_twice_at_once() {
-    let cli = Cli::new();
+    let cli = world();
     two_member_room(&cli);
     let mut first = Agent::start(&cli);
     first.says("room_join", json!({ "room": "plan", "name": "Клод" }));
@@ -250,7 +258,7 @@ esac
 
 /// A room of Antigravity and Codex, `agy` being `script`.
 fn room_with_agy(script: &str) -> Cli {
-    let cli = Cli::new();
+    let cli = world();
     let agy = cli.world.write("usual/agy", script);
     std::fs::set_permissions(agy, std::fs::Permissions::from_mode(0o755)).unwrap();
     open_with_agy(&cli, "r");
@@ -348,7 +356,7 @@ fn start_says_how_to_add_the_server_where_antigravity_will_not() {
 
 #[test]
 fn start_reports_an_agent_that_ends_without_speaking() {
-    let cli = Cli::new();
+    let cli = world();
     ok(
         &cli,
         &[
@@ -423,7 +431,7 @@ fn start_tells_how_long_a_turn_may_take_and_takes_another_limit() {
 
 #[test]
 fn an_opened_room_counts_its_rounds_in_words() {
-    let cli = Cli::new();
+    let cli = world();
     let one = ok(
         &cli,
         &["room", "open", "one", "--topic", "t", "--rounds", "1"],
@@ -438,7 +446,7 @@ fn an_opened_room_counts_its_rounds_in_words() {
 
 #[test]
 fn room_turn_limits_apply_to_open_start_and_the_stored_setup() {
-    let cli = Cli::new();
+    let cli = world();
     for wrong in ["0", "21", "-1", "soon"] {
         for args in [
             vec!["room", "open", "bad", "--topic", "t", "--turn-limit", wrong],
@@ -509,7 +517,7 @@ fn room_turn_limits_apply_to_open_start_and_the_stored_setup() {
 
 #[test]
 fn start_goes_through_envai_where_the_folder_has_a_profile() {
-    let cli = Cli::new();
+    let cli = world();
     ok(&cli, &["use", "codex-work"]);
     ok(
         &cli,
@@ -537,7 +545,7 @@ fn listed(cli: &Cli, command: &str) {
 
 #[test]
 fn start_refuses_a_server_of_the_rooms_name_that_is_not_envai() {
-    let cli = Cli::new();
+    let cli = world();
     ok(
         &cli,
         &[
@@ -559,7 +567,7 @@ fn start_refuses_a_server_of_the_rooms_name_that_is_not_envai() {
 
 #[test]
 fn start_takes_antigravity_listing_this_envai() {
-    let cli = Cli::new();
+    let cli = world();
     ok(
         &cli,
         &[
@@ -579,7 +587,7 @@ fn start_takes_antigravity_listing_this_envai() {
 
 #[test]
 fn restarting_skips_the_dropped_agent_even_for_server_checks() {
-    let cli = Cli::new();
+    let cli = world();
     ok(
         &cli,
         &[
@@ -599,7 +607,7 @@ fn restarting_skips_the_dropped_agent_even_for_server_checks() {
 
 #[test]
 fn start_starts_nobody_in_a_closed_room() {
-    let cli = Cli::new();
+    let cli = world();
     ok(
         &cli,
         &[
@@ -699,7 +707,7 @@ fn signalled(child: &Child, signal: &str) {
 #[test]
 fn a_room_stopped_by_a_signal_leaves_no_agent_nor_what_it_started() {
     for signal in ["-TERM", "-HUP", "-INT", "-QUIT"] {
-        let cli = Cli::new();
+        let cli = world();
         let (mut child, pids) = room_running(&cli, "");
         assert_eq!(pids.len(), 4);
         assert!(pids.iter().all(|pid| is_alive(pid)), "{signal}");
@@ -726,7 +734,7 @@ fn a_room_stopped_by_a_signal_leaves_no_agent_nor_what_it_started() {
 #[test]
 fn a_signal_ignored_from_the_start_says_nothing_of_another() {
     for (ignored, heeded) in [("INT", "-QUIT"), ("QUIT", "-INT")] {
-        let cli = Cli::new();
+        let cli = world();
         let (mut child, pids) = room_running(&cli, &format!("trap '' {ignored};"));
         signalled(&child, &format!("-{ignored}"));
         std::thread::sleep(std::time::Duration::from_millis(1200));
@@ -741,7 +749,7 @@ fn a_signal_ignored_from_the_start_says_nothing_of_another() {
 
 #[test]
 fn agents_are_stopped_also_where_nothing_can_be_printed_any_more() {
-    let cli = Cli::new();
+    let cli = world();
     let (mut child, pids) = room_running(&cli, "");
     drop((child.stdout.take(), child.stderr.take()));
     signalled(&child, "-HUP");
@@ -753,7 +761,7 @@ fn agents_are_stopped_also_where_nothing_can_be_printed_any_more() {
 
 #[test]
 fn a_room_started_to_outlive_its_terminal_does() {
-    let cli = Cli::new();
+    let cli = world();
     let (mut child, pids) = room_running(&cli, "trap '' HUP;");
     signalled(&child, "-HUP");
     std::thread::sleep(std::time::Duration::from_millis(1500));
@@ -765,7 +773,7 @@ fn a_room_started_to_outlive_its_terminal_does() {
 
 #[test]
 fn no_rooms_and_unreadable_rooms_are_told_apart() {
-    let cli = Cli::new();
+    let cli = world();
     let none = cli.envai(&["room", "list"]).output().unwrap();
     assert!(none.status.success() && none.stdout.is_empty());
     let said = String::from_utf8_lossy(&none.stderr).into_owned();
@@ -783,7 +791,7 @@ fn no_rooms_and_unreadable_rooms_are_told_apart() {
 
 #[test]
 fn room_list_orders_activity_and_keeps_one_safe_line_per_room() {
-    let cli = Cli::new();
+    let cli = world();
     let codes = "\x1b]52;c;aGk=\x07\x1b[2J\u{009b}\u{202e}";
     for name in ["a-closed", "b-due", "z", "y-quiet"] {
         ok(
@@ -839,4 +847,342 @@ fn room_list_orders_activity_and_keeps_one_safe_line_per_room() {
     assert!(rows[3].contains("too few left  A (dropped), B"));
     assert!(!listing.contains(['\x1b', '\x07', '\u{009b}', '\u{202e}']));
     assert!(ok(&cli, &["room", "--help"]).contains("List rooms"));
+}
+
+fn in_an_hour() -> u64 {
+    let now = std::time::SystemTime::now();
+    now.duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() + 3600
+}
+
+fn now_written() -> String {
+    format!(
+        "{}Z",
+        envai::core::utc::written(std::time::SystemTime::now())
+    )
+}
+
+/// The Codex home at `home` last told that `percent` of its window is used.
+fn codex_used(cli: &Cli, home: &str, percent: u32, resets: u64) {
+    let told = json!({ "timestamp": now_written(), "type": "event_msg", "payload": {
+        "type": "token_count", "rate_limits": { "primary": {
+            "used_percent": percent, "window_minutes": 300, "resets_at": resets } } } });
+    let file = format!("{home}/sessions/2026/12/05/rollout-2026-12-05T10-00-00-a.jsonl");
+    cli.world.write(&file, &format!("{told}\n"));
+}
+
+/// Claude was refused by its account within this hour.
+fn claude_refused(cli: &Cli) {
+    let refused = json!({ "type": "assistant", "timestamp": now_written(),
+        "isApiErrorMessage": true, "error": "rate_limit", "quotaLimits": {
+            "status": "rejected", "resetsAt": in_an_hour(), "rateLimitType": "five_hour" } });
+    let file = ".claude/projects/-work-app/a.jsonl";
+    cli.world.write(file, &format!("{refused}\n"));
+}
+
+/// An `agy` that is signed in and tells `left` of each of two groups.
+fn agy_left(cli: &Cli, left: [f32; 2]) {
+    let group = |name: &str, left: f32| {
+        json!({ "name": name, "buckets": [{ "window": "5h", "remaining_fraction": left,
+            "reset_time": "2999-12-20T13:19:03Z" }] })
+    };
+    let groups = [group("Gemini Models", left[0]), group("Others", left[1])];
+    let told = json!({ "command": { "data": { "groups": groups } } });
+    let script = format!(
+        "#!/bin/sh\ncase \"$*\" in *'usage --json') echo '{told}'; exit ;; esac\n{}",
+        ADDING_AGY.trim_start_matches("#!/bin/sh\n")
+    );
+    let agy = cli.world.write("usual/agy", &script);
+    std::fs::set_permissions(agy, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let token = ".gemini/antigravity-cli/antigravity-oauth-token";
+    cli.world.write(token, "token");
+}
+
+/// The room `r` of Claude, Codex and Antigravity.
+fn room_of_three(cli: &Cli) {
+    ok(
+        cli,
+        &[
+            "room", "open", "r", "--topic", "t", "--member", "L=claude", "--member", "K=codex",
+            "--member", "A=agy",
+        ],
+    );
+}
+
+fn log_of(cli: &Cli, name: &str) -> String {
+    cli.file(&format!(".config/envai/rooms/{name}/log.jsonl"))
+}
+
+/// Which agents were started for a room, by their commands.
+fn started(cli: &Cli) -> Vec<String> {
+    let calls = cli.calls(&cli.world.home).into_iter();
+    let calls = calls.filter(|call| call.contains("room_join with room"));
+    let mut names: Vec<String> = calls
+        .map(|call| call.split('|').next().unwrap().to_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn a_member_with_no_limit_left_is_not_called_and_the_others_go_on() {
+    let cli = world();
+    room_of_three(&cli);
+    codex_used(&cli, ".codex", 100, in_an_hour());
+    agy_left(&cli, [0.0, 0.5]);
+    let said = start(&cli, "r");
+    let until = "its usage limit is spent until 20";
+    assert!(
+        said.contains(&format!("K is not called: {until}")),
+        "{said}"
+    );
+    assert!(said.contains("Started L, A in "), "{said}");
+    assert!(!said.contains("K can read"), "{said}");
+    assert!(said.contains(&format!("K dropped: {until}")), "{said}");
+    assert!(
+        !said.contains("Read the decision"),
+        "none was written: {said}"
+    );
+    assert_eq!(started(&cli), ["agy", "claude"]);
+    let first: Value = serde_json::from_str(log_of(&cli, "r").lines().next().unwrap()).unwrap();
+    assert_eq!(
+        (&first["from"], &first["kind"]),
+        (&json!("K"), &json!("dropped"))
+    );
+}
+
+#[test]
+fn the_profile_of_this_folder_is_the_one_whose_limit_counts() {
+    let cli = world();
+    ok(&cli, &["use", "codex-work"]);
+    codex_used(&cli, ".codex", 100, in_an_hour());
+    for (name, percent) in [("free", 99), ("spent", 100)] {
+        codex_used(&cli, ".codex-work", percent, in_an_hour());
+        open_with_claude(&cli, name);
+        let (good, said) = envai(&cli, &["room", "start", name]);
+        assert_eq!(good, name == "free", "{said}");
+    }
+    // The terminal names another than the usual one.
+    let other = world();
+    codex_used(&other, ".codex", 100, in_an_hour());
+    open_with_claude(&other, "r");
+    let mut named = other.envai(&["room", "start", "r"]);
+    named.env("CODEX_HOME", other.world.home.join(".codex-work"));
+    let (good, said) = said(&named.output().unwrap());
+    assert!(good && said.contains("Started K, L in"), "{said}");
+}
+
+fn open_with_claude(cli: &Cli, name: &str) {
+    ok(
+        cli,
+        &[
+            "room", "open", name, "--topic", "t", "--member", "K=codex", "--member", "L=claude",
+        ],
+    );
+}
+
+#[test]
+fn a_member_whose_limit_is_not_known_to_be_spent_is_called() {
+    let cli = world();
+    let odd = [("odd", u64::MAX), ("late", i64::MAX as u64)];
+    for (name, resets) in [("reset", in_an_hour() - 7200)].into_iter().chain(odd) {
+        codex_used(&cli, ".codex", 100, resets);
+        open_with_claude(&cli, name);
+        assert!(start(&cli, name).contains("Started K, L in"), "{name}");
+    }
+    // A reading that cannot be made.
+    let sessions = cli.world.home.join(".codex/sessions");
+    std::fs::remove_dir_all(&sessions).unwrap();
+    std::fs::write(&sessions, "").unwrap();
+    open_with_claude(&cli, "unreadable");
+    assert!(start(&cli, "unreadable").contains("Started K, L in"));
+}
+
+#[test]
+fn a_room_whose_members_are_all_spent_waits_and_drops_nobody() {
+    let cli = world();
+    room_of_three(&cli);
+    codex_used(&cli, ".codex", 100, in_an_hour());
+    claude_refused(&cli);
+    agy_left(&cli, [0.0, 0.0]);
+    let said = fails(&cli, &["room", "start", "r"]);
+    assert!(
+        said.contains("no member of the room r can be called now"),
+        "{said}"
+    );
+    for member in ["L", "K", "A"] {
+        let line = format!("\n  {member}: its usage limit is spent until 2");
+        assert!(said.contains(&line), "{said}");
+    }
+    assert!(
+        said.contains("  A: its usage limit is spent until 2999-12-20 "),
+        "{said}"
+    );
+    assert!(said.contains("Nobody was started or dropped"), "{said}");
+    // An agent that speaks for two is spent for both.
+    ok(
+        &cli,
+        &[
+            "room", "open", "two", "--topic", "t", "--member", "X=codex", "--member", "Y=codex",
+        ],
+    );
+    let both = fails(&cli, &["room", "start", "two"]);
+    assert!(
+        both.contains("\n  X: its") && both.contains("\n  Y: its"),
+        "{both}"
+    );
+    assert!(said.contains("envai room start r"), "{said}");
+    assert_eq!((log_of(&cli, "r"), started(&cli).len()), (String::new(), 0));
+}
+
+#[test]
+fn a_discussion_needs_two_who_can_be_called_and_a_summary_one() {
+    let cli = world();
+    open_with_claude(&cli, "r");
+    codex_used(&cli, ".codex", 100, in_an_hour());
+    let said = fails(&cli, &["room", "start", "r"]);
+    assert!(
+        said.contains("only L of the room r can be called now"),
+        "{said}"
+    );
+    assert!(
+        said.contains("\n  K: its usage limit is spent until 20"),
+        "{said}"
+    );
+    assert_eq!((log_of(&cli, "r"), started(&cli).len()), (String::new(), 0));
+
+    // All is said, and K owes the summary.
+    let log = cli.world.home.join(".config/envai/rooms/r/log.jsonl");
+    let agreed = |id: u32, from: &str| {
+        let entry = json!({ "id": id, "at": 1, "from": from, "kind": "say", "stance": "agree",
+            "text": "yes" });
+        format!("{entry}\n")
+    };
+    std::fs::write(log, agreed(1, "K") + &agreed(2, "L")).unwrap();
+    let said = start(&cli, "r");
+    assert!(
+        said.contains("K is not called") && said.contains("Started L in"),
+        "{said}"
+    );
+    assert_eq!(started(&cli), ["claude"]);
+}
+
+/// A Claude that joins the review `r.2` as L and writes its summary.
+const ALONE: &str = r#"#!/bin/sh
+echo "claude||$*" >> "$HOME/calls"
+call() { printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$1" "$2"; }
+{ call room_join '{"room":"r.2","name":"L"}'; call room_post '{"text":"1. egg","stance":"agree"}'; } |
+  "$ENVAI" room serve
+"#;
+
+#[test]
+fn one_member_left_corrects_the_decision_by_itself() {
+    use envai::core::room::{chain, entry::Stance, floor::post, review, store::Rooms};
+    let cli = world();
+    open_with_claude(&cli, "r");
+    let rooms = Rooms::at(cli.world.home.join(".config/envai/rooms"));
+    for (name, text) in [("K", "yes"), ("L", "yes"), ("K", "1. nest")] {
+        post(&rooms.room("r").unwrap(), name, text, Stance::Agree).unwrap();
+    }
+    let reason = review::Reason {
+        fact: "the name is taken".into(),
+        asked: None,
+        by: review::By::Person,
+    };
+    chain::reopen(&rooms, "r", reason).unwrap();
+    codex_used(&cli, ".codex", 100, in_an_hour());
+    let claude = cli.world.write(
+        "usual/claude",
+        &ALONE.replace("$ENVAI", env!("CARGO_BIN_EXE_envai")),
+    );
+    std::fs::set_permissions(claude, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let said = ok(&cli, &["room", "start", "r.2"]);
+    assert!(
+        said.contains("K is not called") && said.contains("Started L in"),
+        "{said}"
+    );
+    assert!(
+        said.ends_with("\n\nRead the decision: envai room decision r.2\n"),
+        "{said}"
+    );
+    let told = cli.file(".config/envai/rooms/r.2/agents/L.log");
+    assert!(
+        told.contains("you correct the decision by yourself"),
+        "{told}"
+    );
+    let decision = ok(&cli, &["room", "decision", "r"]);
+    assert!(decision.contains("written by one member, not agreed by the others"));
+    assert!(decision.ends_with("\n1. egg\n"), "{decision}");
+
+    // Without the first room there is nothing to review.
+    chain::reopen(
+        &rooms,
+        "r",
+        review::Reason {
+            fact: "another".into(),
+            asked: None,
+            by: review::By::Person,
+        },
+    )
+    .unwrap();
+    let _ = started(&cli);
+    std::fs::remove_dir_all(rooms.dir().join("r")).unwrap();
+    listed(&cli, "/bin/sh");
+    let refused = fails(&cli, &["room", "start", "r.3"]);
+    assert!(refused.contains("the room r is missing"), "{refused}");
+    assert_eq!(
+        (log_of(&cli, "r.3"), started(&cli).len()),
+        (String::new(), 0)
+    );
+}
+
+#[test]
+fn a_start_that_fails_after_the_limits_were_read_drops_nobody() {
+    let cli = world();
+    room_of_three(&cli);
+    codex_used(&cli, ".codex", 100, in_an_hour());
+    // Each stops the start later than the one before.
+    let agents = cli.world.home.join(".config/envai/rooms/r/agents");
+    listed(&cli, "/bin/sh");
+    let refused = fails(&cli, &["room", "start", "r"]);
+    assert!(refused.contains("which is not envai"), "{refused}");
+    listed(&cli, env!("CARGO_BIN_EXE_envai"));
+    std::fs::create_dir_all(agents.join("A.log")).unwrap();
+    let refused = fails(&cli, &["room", "start", "r"]);
+    assert!(
+        refused.contains("cannot write") && refused.contains("A.log"),
+        "{refused}"
+    );
+    assert_eq!((log_of(&cli, "r"), started(&cli).len()), (String::new(), 0));
+    std::fs::remove_dir(agents.join("A.log")).unwrap();
+    assert!(start(&cli, "r").contains("K is not called"));
+}
+
+#[test]
+fn a_room_that_went_on_while_it_was_started_keeps_its_members() {
+    use envai::core::room::{entry::Stance, floor::post, store::Rooms};
+    let cli = world();
+    room_of_three(&cli);
+    codex_used(&cli, ".codex", 100, in_an_hour());
+    listed(&cli, env!("CARGO_BIN_EXE_envai"));
+    let rooms = Rooms::at(cli.world.home.join(".config/envai/rooms"));
+    let room = rooms.room("r").unwrap();
+    let seat = room.take_seat("L").unwrap();
+    let mut starting = cli.envai(&["room", "start", "r"]);
+    starting.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut starting = starting.spawn().unwrap();
+    let mut lines = BufReader::new(starting.stdout.take().unwrap()).lines();
+    let waits = lines.any(|line| line.unwrap().starts_with("Waiting for the agents"));
+    post(&room, "L", "still here", Stance::Open).unwrap();
+    drop(seat);
+    let ended = starting.wait_with_output().unwrap();
+    let said = String::from_utf8_lossy(&ended.stderr).into_owned();
+    assert!(waits && !ended.status.success(), "{said}");
+    assert!(
+        said.contains("somebody spoke in the room r while"),
+        "{said}"
+    );
+    assert_eq!(
+        (log_of(&cli, "r").lines().count(), started(&cli).len()),
+        (1, 0)
+    );
 }

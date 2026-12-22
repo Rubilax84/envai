@@ -27,6 +27,10 @@ Select a room with ↑ or ↓ and press Enter. Press **s** for the summary,
 End to follow new messages or Esc to return to the list. For a snapshot
 of all rooms, run `envai room list`.
 
+For the outcome alone, run `envai room decision NAME`. If you learn something
+new that matters to it, [reopen the room](room.md#come-back-to-a-decision)
+with `envai room reopen NAME --fact "..."`.
+
 ## Compare usage
 
 Press **L** on the dashboard, scroll with the arrow keys or j/k, and press

@@ -2,6 +2,7 @@
 //! server, until they agree or the rounds run out. envai keeps the room and
 //! starts the agents; the agents only ever talk to the room.
 
+pub mod chain;
 pub mod entry;
 pub mod floor;
 pub mod guest;
@@ -9,6 +10,8 @@ pub mod guests;
 pub mod list;
 pub mod mcp;
 pub mod reach;
+pub mod review;
+pub mod spent;
 pub mod store;
 pub mod tail;
 pub mod turns;

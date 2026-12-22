@@ -159,7 +159,11 @@ and are kept from changing it, and you can speak too. See [Rooms](docs/room.md).
 ```
 envai room open cache --topic "How should the cache be invalidated?"
 envai room start cache
+envai room decision cache
 ```
+
+If a new fact turns up later, `envai room reopen cache --fact "..."` has them
+review the decision.
 
 ## Every day
 

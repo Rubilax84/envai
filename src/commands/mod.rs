@@ -40,6 +40,8 @@ mod recent_talks;
 mod remote;
 mod remove;
 mod room;
+mod room_limits;
+mod room_review;
 mod room_server;
 mod room_signals;
 mod room_start;

@@ -355,6 +355,7 @@ mod tests {
     fn three(dir: &Path, program: &[&str]) -> (Room, Party) {
         let setup = Setup {
             turn_limit: 5,
+            review: None,
             topic: "t".into(),
             members: vec![member("a"), member("b"), member("c")],
             rounds: 2,

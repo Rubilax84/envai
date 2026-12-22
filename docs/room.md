@@ -51,15 +51,57 @@ was dropped and why, stops that agent’s process group and continues with
 the next member. Read the reasons with `envai room show`. Ctrl-C stops the
 whole run. Start the same room again to continue with the members still in it.
 
+A member whose usage limit is spent is not called. `start` looks at the
+limits first, says who is left out and until when, and the others go on
+without that member, which is dropped from this room. If fewer than two
+could discuss, or nobody could write the summary, `start` stops, drops
+nobody and lists the reset times. Start the room again after a reset. A
+member whose limit envai cannot tell is called.
+
 ```sh
 envai room say plan "Keep it under 100 lines"   # your words; they take no turn
 envai room list                                 # all rooms, open ones first
 envai room show plan                            # what was said
 envai room show plan --follow                   # and what is said next
+envai room decision plan                        # what was decided, and how
 ```
 
 `say` counts as your words only at a terminal. Run without one, as when an
 agent runs it, the words are marked `a program, not the person`.
+
+### Come back to a decision
+
+When something new turns up after a room has finished, reopen it with that fact:
+
+```sh
+envai room reopen naming --fact "The name is taken on crates.io"
+envai room start naming.2
+envai room decision naming
+```
+
+`reopen` makes a new room, a review, with the members, rounds and turn limit
+of the last one. The reviews of `naming` are `naming.2`, `naming.3` and so
+on. Earlier rooms stay as they are. Name the first room or any review of it:
+the newest one is reopened, and it has to be finished.
+
+A review needs a fact, not just a different opinion. Its members are told to
+check the fact first and to change only what it affects. An agent that runs
+`reopen` for you has to add your request with `--asked`. Without a terminal
+the command refuses to go on without it.
+
+The summary of a review restates the whole decision, so you never have to
+piece it together. `decision` prints the newest one, whichever room of the
+chain you name, and says when a later review is still open or ended without
+one. If one member is left in a review, it checks the fact and writes the
+corrected decision alone. `decision` then says that the others did not agree
+to it.
+
+`room show` ends with the review of the room, if there is one. `room list`
+and the dashboard name it beside the status.
+
+If you delete the first room but keep its reviews, `open` does not take the
+name again: the old reviews would pass for the new room's. Choose another
+name or move their folders away.
 
 ### Antigravity lists the room's server for every folder
 
@@ -82,7 +124,8 @@ grouped by age of the last message. **Today** covers the last 24 hours,
 **this week** the rest of the last seven days, and **older** everything
 before that. The last two groups start collapsed. Each row shows the turn
 limit and members in speaking order, with `(dropped)` beside anyone who
-left. A dimmed row explains why a room could not be read.
+left. A review shows the topic of the first room, and a reviewed room names
+its review. A dimmed row explains why a room could not be read.
 
 | Key | Action |
 | --- | --- |
@@ -125,9 +168,12 @@ discussion with `envai room show NAME`.
 - A dropped member’s earlier messages stay in the history. Its turns no
   longer count toward a round or agreement, and it cannot post again.
   With fewer than two members left, discussion ends.
-- The first remaining member sums up what was decided, why, and what is
-  left open. If that member drops out, the next one takes over. If nobody
-  remains, the room closes without a summary.
+- The first remaining member writes the summary: numbered decisions, each
+  with its reason and the entries it rests on, then what was refused and why,
+  and what is left open. In a review, a point that did not change keeps its
+  number, and a changed one names the new fact and the point it replaces. If
+  that member drops out, the next one takes over. If nobody remains, the
+  room closes without a summary.
 - Members write in English, whatever the language of the topic, and
   constructively: the rules ask each turn for something concrete with its
   reason, and for an alternative with each objection. A turn may be as long
@@ -172,7 +218,7 @@ envai room start ──starts──▶ claude -p … ──MCP──▶ envai ro
                   ◀──reads the log and shows it────────────────────────────────┘
 ```
 
-Each agent runs one long turn with three MCP tools, from a server of its own
+Each agent runs one long turn with four MCP tools, from a server of its own
 (`envai room serve`):
 
 | Tool | What it does |
@@ -180,14 +226,17 @@ Each agent runs one long turn with three MCP tools, from a server of its own
 | `room_join(room, name)` | Joins as the member named, and tells the topic, the rules, everything said so far and whose turn it is. |
 | `room_wait(seconds)` | Returns when it is this member's turn or the room needs no more posts, or after at most 50 seconds (Codex gives a call a minute). Tells only what was said since the member last looked. |
 | `room_post(text, stance)` | Says the member's turn, or the summary it owes once the room closed. |
+| `room_read(from, room)` | Reads entries again from number `from`, in this room or, with `room`, in another room of the same chain. Gives whole entries, up to 16 KB but at least one, and says where to go on. Takes no turn and marks nothing as seen. |
 
 Every answer ends with what the agent does next, so an agent that only
 follows its answers keeps to the rules.
 
 The code is in `src/core/room`, apart from the terminal, and joined to it in
-`src/commands/room.rs`, `room_start.rs` (checks and starts the agents) and
-`room_watch.rs` (shows the room, times each turn, stops the agents), with
-`room_signals.rs` (the signals that end a room):
+`src/commands/room.rs`, `room_review.rs` (reopens a room, prints the
+decision), `room_start.rs` (checks and starts the agents), `room_limits.rs`
+(asks whose usage limit is spent) and `room_watch.rs` (shows the room, times
+each turn, stops the agents), with `room_signals.rs` (the signals that end a
+room):
 
 | Part | Job |
 | --- | --- |
@@ -196,7 +245,11 @@ The code is in `src/core/room`, apart from the terminal, and joined to it in
 | `store` | The room's folder, the log and its lock, and a member's seat. |
 | `tail` | Keeps complete log entries in memory and reads newly appended bytes. |
 | `floor` | Applies `turns` under the lock, so no turn is taken twice. |
-| `guest` | One agent's connection: join, wait, post. |
+| `review` | What makes a room a review: its first room, its number, the room it follows and the reason. |
+| `chain` | A room with its reviews: finds them, opens the next one, tells which decision holds. |
+| `spent` | Whether a usage reading says that nothing is left, and until when. No I/O. |
+| `list` | One summary per room for `room list` and the dashboard, with the links between reviews. |
+| `guest` | One agent's connection: join, wait, post, read. |
 | `mcp` | JSON-RPC 2.0 over standard input and output, one message a line. |
 | `guests` | How each agent is started headless with the room, what it can read and who is given it. |
 | `reach` | The folder, the repository and the home an agent is kept to. |
@@ -209,6 +262,8 @@ their locks. It keeps summaries and sends the dashboard the entries of
 the one open room. It records the log length before reading, so an append
 during a read prompts another read on the next pass. As in `room show`,
 the reader skips malformed lines and waits for a newline before reading the last entry.
+The links between reviews come from the setups and summaries already read, so
+they open no log.
 
 Summary fields use `printable` to replace terminal controls. Transcript
 entries stay raw in memory. Render them with `printable_text`, as
@@ -222,6 +277,15 @@ entries stay raw in memory. Render them with `printable_text`, as
   take the lock and read the log before deciding who can speak or be
   dropped. If the turn changed while the watcher waited for the lock,
   it leaves that member in the room.
+- Members with a spent limit are dropped in one step under the lock, after
+  every other check and right before the first agent starts. A start that
+  fails drops nobody, and neither does one during which somebody spoke.
+- A review names its first room, its number and the room it follows in its
+  own `room.json`. Nothing is written to the earlier rooms. A gap in the
+  numbers or a room that cannot be read is an error: `decision`, `reopen` and
+  `start` stop there rather than fall back to an older decision.
+- `room_read` compares the name it is given with the rooms of the chain and
+  never opens a folder by it. Every other room is refused.
 - A member's seat is a kernel lock held by the server that joined as it: a
   second connection cannot speak as the same member, and a seat frees itself
   when its server ends, however it ends.
@@ -265,6 +329,11 @@ is not what this guards against (see [How it works](how-it-works.md#what-it-is-n
 - An agent is told the whole room once, when it joins, and after that only
   what is new, so what it reads grows with the discussion, not with its
   square. Each member's turns still count against its own account's limits.
+  What a member reads again with `room_read` is added to that.
+- `start` reads the usage of each agent in the room once, all at the same
+  time, the way [`envai limits`](commands.md#claude-limits) does. Claude and
+  Antigravity may be asked over the network. Codex is read from its own
+  session files.
 - Rooms are kept in `~/.config/envai/rooms` (under `ENVAI_DIR` when set), in
   folders only you can enter. Nothing deletes them: remove a room's folder
   when you no longer want it.
@@ -290,3 +359,9 @@ is not what this guards against (see [How it works](how-it-works.md#what-it-is-n
   mark stops an agent that simply runs `envai room say`.
 - What another MCP server of Codex or Antigravity reads is not counted in
   what `start` says the member can read.
+- Antigravity has several quota groups and envai cannot tell which one the
+  model uses. It is left out only when every group it reports is spent. A
+  Claude limit that envai only estimates does not count as spent.
+- If the newest review's folder is deleted, envai cannot tell that it ever
+  existed, and the decision before it counts again.
+- A room that is only linked into the rooms folder is not listed.

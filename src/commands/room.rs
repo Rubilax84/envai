@@ -12,9 +12,10 @@ use console::measure_text_width;
 
 use super::app::App;
 use super::ask;
-use super::room_start;
+use super::{room_review, room_start};
 use crate::core::agent::AgentKind;
 use crate::core::paths::Paths;
+use crate::core::room::chain::{self, Chain};
 use crate::core::room::entry::{Entry, Member, Setup, checked_turn_limit, default_turn_limit};
 use crate::core::room::floor::{self, Voice};
 use crate::core::room::guest::Guest;
@@ -24,7 +25,7 @@ use crate::core::room::store::{Room, Rooms};
 use crate::core::room::tail::Tail;
 use crate::core::room::turns::{State, state};
 use crate::core::room::view;
-use crate::core::text::printable_text;
+use crate::core::text::{printable, printable_text};
 use crate::ui::ago;
 use crate::ui::dashboard::fit_words;
 
@@ -61,6 +62,9 @@ pub enum RoomVerb {
     },
     /// Start each remaining member's agent in this folder, read-only, and show the
     /// room until it closes
+    ///
+    /// A member whose usage limit is spent is left out of the room and the
+    /// others go on; where too few are left, nobody is started.
     Start {
         name: String,
         /// Override the room's own limit for this run (1 to 20 minutes).
@@ -81,6 +85,26 @@ pub enum RoomVerb {
     /// Said without a terminal, as when an agent runs it, it is marked as a
     /// program's words, not yours.
     Say { name: String, text: String },
+    /// Reopen a finished room as a review, for a new fact about what it decided
+    ///
+    /// Makes a new room, with the members, rounds and turn limit of the last
+    /// one: NAME.2, then NAME.3. The earlier rooms stay as they are.
+    Reopen {
+        /// The room, or any review of it
+        name: String,
+        /// What is new since the decision and matters to it
+        #[arg(long, value_name = "TEXT")]
+        fact: String,
+        /// What the person asked for; needed without a terminal, as when an
+        /// agent runs it
+        #[arg(long, value_name = "TEXT")]
+        asked: Option<String>,
+    },
+    /// Print the decision that holds now, of a room and its reviews
+    Decision {
+        /// The room, or any review of it
+        name: String,
+    },
     /// The MCP server an agent reaches the rooms through
     #[command(hide = true)]
     Serve {
@@ -115,12 +139,16 @@ pub fn run(app: &App, verb: RoomVerb) -> Result<()> {
             }
             room_start::run(app, &rooms, &room)
         }
-        RoomVerb::Show { name, follow } => show(&rooms.room(&name)?, follow),
+        RoomVerb::Show { name, follow } => show(&rooms, &rooms.room(&name)?, follow),
         RoomVerb::Say { name, text } => {
             let said = floor::interject(&rooms.room(&name)?, voice(), &text)?;
             println!("Said in {name} as #{}, by {}", said.id, said.from);
             Ok(())
         }
+        RoomVerb::Reopen { name, fact, asked } => {
+            room_review::reopen(&rooms, &name, voice(), fact, asked)
+        }
+        RoomVerb::Decision { name } => room_review::decision(&rooms, &name),
         RoomVerb::Serve { dir } => serve(dir.map_or(rooms, Rooms::at)),
     }
 }
@@ -204,8 +232,9 @@ fn open(
         members,
         rounds,
         turn_limit,
+        review: None,
     };
-    let room = rooms.open_new(name, setup)?;
+    let room = chain::open(rooms, name, setup)?;
     let names: Vec<String> = room
         .setup
         .members
@@ -244,14 +273,34 @@ fn member(said: &str) -> Result<Member> {
     })
 }
 
-fn show(room: &Room, follow: bool) -> Result<()> {
+fn show(rooms: &Rooms, room: &Room, follow: bool) -> Result<()> {
     let mut shown = Shown::default();
     loop {
         let over = shown.more(room)?.awaited().is_none();
+        if over {
+            reviewed(rooms, room);
+        }
         if over || !follow {
             return Ok(());
         }
         thread::sleep(LOOK_EVERY);
+    }
+}
+
+/// Names the review of a room that is over. Where the reviews do not fit
+/// together, that is said: what was shown may not hold any more.
+fn reviewed(rooms: &Rooms, room: &Room) {
+    match Chain::of(rooms, &room.name) {
+        Ok(chain) => {
+            if let Some(next) = chain.after(room) {
+                let next = &next.name;
+                println!("— reviewed in {next}: envai room show {next}");
+            }
+        }
+        Err(error) => {
+            let error = printable(&format!("{error:#}"));
+            println!("— cannot tell whether it was reviewed: {error}");
+        }
     }
 }
 

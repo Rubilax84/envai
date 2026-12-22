@@ -67,6 +67,8 @@ fn row(name: &str, topic: &str, state: State, age: u64) -> RoomSummary {
             has_summary: state.awaited().is_none(),
             state,
             count: 4,
+            review: None,
+            next: None,
         }),
     }
 }
@@ -641,4 +643,18 @@ fn reader_styles_printable_markdown_and_indents_wrapped_lists() {
     );
     assert_eq!(text.matches("│   wrap").count(), 2, "{text}");
     assert!(text.contains("│    wrap"), "{text}");
+}
+
+#[test]
+fn a_reviewed_room_names_its_review_beside_its_status() {
+    let mut board = board_for_list();
+    let mut reviewed = row("naming", "A name", closed(false), 60);
+    reviewed.details.as_mut().unwrap().next = Some("naming.2".into());
+    board.seen.rooms.rows = Some(vec![reviewed, row("naming.2", "A name", TURN, 5)]);
+    let text = screen(&board, 80, 24);
+    assert!(
+        text.contains("everyone agreed · reviewed in naming.2 · 12 min a turn"),
+        "{text}"
+    );
+    assert_eq!(text.matches("reviewed in").count(), 1, "{text}");
 }

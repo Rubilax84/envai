@@ -3,6 +3,8 @@
 use std::time::{Duration, SystemTime};
 
 const DAY: u64 = 24 * 60 * 60;
+/// The last second of the year 9999.
+const LAST_DATE: u64 = 253_402_300_799;
 
 /// `time` in whole seconds of the Unix time, as resets are named; a time
 /// before 1970 is 0.
@@ -38,6 +40,12 @@ pub fn parse(text: &str) -> Option<SystemTime> {
     let secs = days * DAY + hour * 3600 + minute * 60 + second;
     let since = Duration::from_secs(secs) + Duration::from_millis(millis);
     Some(SystemTime::UNIX_EPOCH + since)
+}
+
+/// The moment `seconds` after 1970. None after the year 9999, as only a
+/// damaged file gives: to write it as a date would take for ever.
+pub fn moment(seconds: u64) -> Option<SystemTime> {
+    (seconds <= LAST_DATE).then(|| SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
 }
 
 /// The other way round, to the second and without a zone, as a moment is
@@ -131,4 +139,19 @@ fn days_since_1970(year: u64, month: u64, day: u64) -> u64 {
     let years: u64 = (1970..year).map(days_of).sum();
     let months: u64 = (1..month).map(|m| days_in(year, m)).sum();
     years + months + day - 1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_moment_is_told_up_to_the_last_year_of_four_digits() {
+        let written = |seconds| moment(seconds).map(written);
+        assert_eq!(written(0).as_deref(), Some("1970-01-01T00:00:00"));
+        let last = Some("9999-12-31T23:59:59");
+        assert_eq!(written(LAST_DATE).as_deref(), last);
+        assert_eq!(written(LAST_DATE + 1), None);
+        assert_eq!(written(u64::MAX), None);
+    }
 }

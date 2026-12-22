@@ -13,18 +13,21 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
+use super::room_limits::Called;
 use super::room_server;
 use super::room_signals::CalledOff;
 use super::room_watch::{LOOK_EVERY, Party, follow, minutes};
 use super::scan;
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::{PRIVATE_FILE, private_dir, tilde};
-use crate::core::room::entry::Member;
+use crate::core::room::chain::Chain;
+use crate::core::room::entry::{Kind, Member};
+use crate::core::room::floor;
 use crate::core::room::guest::MOST_WAIT;
 use crate::core::room::guests::{self, Server};
 use crate::core::room::reach::{Reach, Reads};
 use crate::core::room::store::{Room, Rooms, seat_taken};
-use crate::core::room::turns::{dropped, state};
+use crate::core::room::turns::{State, dropped, state};
 
 /// How long the agents are given to end by themselves once all is said.
 const WIND_DOWN: Duration = Duration::from_secs(30);
@@ -34,53 +37,39 @@ const LOGS: &str = "agents";
 const SEATS_FREE: Duration = Duration::from_secs(MOST_WAIT.as_secs() + 10);
 
 pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
+    if room.setup.review.is_some() {
+        // What it reviews has to be there for its members to read.
+        Chain::of(rooms, &room.name)?;
+    }
     let limit = Duration::from_secs(u64::from(room.setup.turn_limit) * 60);
     let envai = std::env::current_exe().context("cannot tell where envai is")?;
     let entries = room.entries()?;
-    if state(&room.setup, &entries).awaited().is_none() {
+    let stands = state(&room.setup, &entries);
+    if stands.awaited().is_none() {
         bail!(
             "the room {name} is closed: read it with envai room show {name}",
             name = room.name
         )
     }
-    let members: Vec<_> = room
-        .setup
-        .members
-        .iter()
-        .filter(|m| !dropped(&entries, &m.name))
-        .collect();
+    let members = room.setup.members.iter();
+    let members = members.filter(|m| !dropped(&entries, &m.name)).collect();
     drop(entries);
-    let server = Server::for_one_run(server_command(&envai, rooms.dir()));
-    for &member in &members {
-        room_server::check(app, member.agent, &envai)?;
-    }
-    // Before the scan below, which stops an agent whose server is gone.
-    for &member in &members {
-        room_server::connect(app, member.agent, &envai)?;
-    }
-    let reach = Reach::of(&app.cwd, app.home());
-    for &member in &members {
-        println!("{}", disclosed(member, &reach));
-    }
-    // Every check is made before any agent starts.
-    let mut commands = Vec::new();
-    for &member in &members {
-        let guest = guests::of(member.agent);
-        let args = guest.args(
-            &guests::prompt(&room.name, &member.name, room.setup.turn_limit),
-            &server,
-            &reach,
-        );
-        commands.push((member, agent_command(app, &envai, member.agent, &args)?));
-    }
-    vacated(room, members, SEATS_FREE)?;
+    let called = Called::of(app, room, &stands, members)?;
+    // Every check is made before any agent starts or is dropped.
+    let commands = checked_commands(app, rooms, room, &envai, &called.members)?;
+    vacated(room, called.members, SEATS_FREE)?;
     let logs = room.dir.join(LOGS);
     private_dir(&logs)?;
-    // Before the first agent, which nothing else would end.
-    let mut party = Party::new(CalledOff::by_signal()?);
+    let mut ready = Vec::new();
     for (member, mut command) in commands {
         let log = logs.join(format!("{}.log", member.name));
         with_output_in(&mut command, &log)?.current_dir(&app.cwd);
+        ready.push((member, command, log));
+    }
+    // Before the first agent, which nothing else would end.
+    let mut party = Party::new(CalledOff::by_signal()?);
+    leave_out(room, &stands, &called.spent)?;
+    for (member, mut command, log) in ready {
         party.start(member, &mut command, log)?;
     }
     println!(
@@ -95,7 +84,64 @@ pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
         Ok(()) => WIND_DOWN,
         Err(_) => Duration::ZERO,
     });
-    ended
+    ended?;
+    if room.entries()?.iter().any(|e| e.kind == Kind::Summary) {
+        println!("\nRead the decision: envai room decision {}", room.name);
+    }
+    Ok(())
+}
+
+/// What starts the agent of each of `members`, once all that could stop one
+/// of them was looked at.
+fn checked_commands<'a>(
+    app: &App,
+    rooms: &Rooms,
+    room: &Room,
+    envai: &Path,
+    members: &[&'a Member],
+) -> Result<Vec<(&'a Member, Command)>> {
+    let server = Server::for_one_run(server_command(envai, rooms.dir()));
+    for member in members {
+        room_server::check(app, member.agent, envai)?;
+    }
+    // Before the scan below, which stops an agent whose server is gone.
+    for member in members {
+        room_server::connect(app, member.agent, envai)?;
+    }
+    let reach = Reach::of(&app.cwd, app.home());
+    for member in members {
+        println!("{}", disclosed(member, &reach));
+    }
+    let mut commands = Vec::new();
+    for &member in members {
+        let prompt = guests::prompt(&room.name, &member.name, room.setup.turn_limit);
+        let args = guests::of(member.agent).args(&prompt, &server, &reach);
+        commands.push((member, agent_command(app, envai, member.agent, &args)?));
+    }
+    Ok(commands)
+}
+
+/// Drops the members with no limit left, so that no turn waits for them. A
+/// room that went on since it was looked at may need them after all.
+fn leave_out(room: &Room, stands: &State, spent: &[(&Member, String)]) -> Result<()> {
+    if spent.is_empty() {
+        return Ok(());
+    }
+    let uncalled: Vec<_> = spent
+        .iter()
+        .map(|(member, why)| (member.name.as_str(), why.as_str()))
+        .collect();
+    if !floor::drop_uncalled(room, stands, &uncalled)? {
+        bail!(
+            "somebody spoke in the room {name} while it was being started, so nobody was started \
+             or dropped. Start it again: envai room start {name}",
+            name = room.name
+        )
+    }
+    for (name, why) in uncalled {
+        println!("{name} is not called: {why}");
+    }
+    Ok(())
 }
 
 /// Waits until no member is in the room from an earlier run, for `most` in
@@ -199,6 +245,7 @@ mod tests {
         };
         let setup = Setup {
             turn_limit: 5,
+            review: None,
             topic: "t".into(),
             members: vec![member("a"), member("b")],
             rounds: 1,

@@ -316,6 +316,7 @@ mod tests {
         );
         let allowed = &args[args.iter().position(|a| a == "--allowedTools").unwrap() + 1];
         assert!(allowed.contains("mcp__envai-room-1__room_post"));
+        assert!(allowed.contains("mcp__envai-room-1__room_read"));
         assert!(!allowed.contains("Bash"));
         assert!(args.contains(&"--strict-mcp-config".to_owned()));
         assert!(args.windows(2).any(|w| w == ["--tools", "Read,Grep,Glob"]));
@@ -350,6 +351,7 @@ mod tests {
         let settings: serde_json::Value = serde_json::from_str(&args[3]).unwrap();
         let allowed = &settings["permissions"]["allow"];
         assert_eq!(allowed[2], "mcp(envai-room/room_post)");
+        assert_eq!(allowed[3], "mcp(envai-room/room_read)");
         let denied = settings["permissions"]["deny"].to_string();
         assert!(denied.contains("command(*)") && denied.contains("write_file(*)"));
         assert!(of(AgentKind::Claude).brings_server() && of(AgentKind::Codex).brings_server());

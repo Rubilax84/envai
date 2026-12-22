@@ -2,13 +2,11 @@
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
-use std::fs;
-use std::io::ErrorKind;
 use std::sync::Arc;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 
-use super::entry::{Entry, Kind, Setup, checked_name};
+use super::entry::{Entry, Kind, Setup};
 use super::store::{LOG, Rooms, log_mark, read_log};
 use super::tail::Tail;
 use super::turns::{self, Ending, State};
@@ -31,6 +29,17 @@ pub struct Details {
     pub from: Option<String>,
     pub has_summary: bool,
     pub count: usize,
+    pub review: Option<Link>,
+    /// The review opened of this room.
+    pub next: Option<String>,
+}
+
+/// Where a review stands: the room its chain began with, and the one it
+/// was opened of.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Link {
+    pub root: String,
+    pub follows: String,
 }
 
 /// The same order for the command and the dashboard. Within a group
@@ -64,7 +73,16 @@ impl RoomSummary {
 }
 
 impl Details {
+    /// Where the room stands, and the review of it, if there is one.
     pub fn status(&self) -> String {
+        let stands = self.stands();
+        match &self.next {
+            Some(next) => format!("{stands} · reviewed in {next}"),
+            None => stands,
+        }
+    }
+
+    fn stands(&self) -> String {
         match self.state {
             State::Turn { speaker, round } => {
                 format!("waiting on {} · round {round}", self.members[speaker])
@@ -94,7 +112,9 @@ impl Details {
     }
 }
 
-fn summarize(setup: &Setup, entries: &[Entry]) -> Details {
+fn summarize(name: &str, setup: &Setup, entries: &[Entry]) -> Details {
+    // A copied folder says it is a review that it is not.
+    let review = setup.review.as_ref().filter(|review| review.name() == name);
     Details {
         turn_limit: setup.turn_limit,
         topic: printable(setup.topic.lines().next().unwrap_or_default()),
@@ -109,6 +129,42 @@ fn summarize(setup: &Setup, entries: &[Entry]) -> Details {
         from: entries.last().map(|e| printable(&e.from)),
         has_summary: entries.iter().any(|e| e.kind == Kind::Summary),
         count: entries.len(),
+        review: review.map(|review| Link {
+            root: review.root.clone(),
+            follows: review.follows.clone(),
+        }),
+        next: None,
+    }
+}
+
+/// Shows each review under the topic of the room its chain began with, and
+/// names it at the room it was opened of. Told from the rows alone; one that
+/// is not there, or cannot be read, leaves the others as they are.
+fn link(rows: &mut [RoomSummary]) {
+    let mut topics = BTreeMap::new();
+    let mut nexts = BTreeMap::new();
+    for row in rows.iter() {
+        let Ok(details) = &row.details else {
+            continue;
+        };
+        match &details.review {
+            Some(review) => {
+                nexts.insert(review.follows.clone(), row.name.clone());
+            }
+            None => {
+                topics.insert(row.name.clone(), details.topic.clone());
+            }
+        }
+    }
+    for row in rows {
+        let Ok(details) = &mut row.details else {
+            continue;
+        };
+        details.next = nexts.remove(&row.name);
+        let root = details.review.as_ref().map(|review| &review.root);
+        if let Some(topic) = root.and_then(|root| topics.get(root)) {
+            details.topic.clone_from(topic);
+        }
     }
 }
 
@@ -147,30 +203,17 @@ impl List {
         displayed: Option<u64>,
         mut after_read: impl FnMut(),
     ) -> Result<Snapshot> {
-        let unreadable = || format!("cannot read {}", rooms.dir().display());
-        let dir = match fs::read_dir(rooms.dir()) {
-            Ok(dir) => dir,
-            Err(error) if error.kind() == ErrorKind::NotFound => {
-                *self = Self::default();
-                return Ok(Snapshot::default());
-            }
-            Err(error) => return Err(error).with_context(unreadable),
-        };
-        let items = dir
-            .collect::<std::io::Result<Vec<_>>>()
-            .with_context(unreadable)?;
+        let names = rooms.names()?;
         let mut snapshot = Snapshot::default();
         let mut opened = self.open.take().filter(|t| Some(t.name.as_str()) == open);
         let mut previous = std::mem::take(&mut self.cached);
-        for item in items {
-            let Ok(name) = item.file_name().into_string() else {
-                continue;
-            };
-            if checked_name(&name).is_err() || !item.file_type().is_ok_and(|t| t.is_dir()) {
+        for name in names {
+            let dir = rooms.dir().join(&name);
+            if !dir.symlink_metadata().is_ok_and(|t| t.is_dir()) {
                 continue;
             }
             let selected = open == Some(&name);
-            let path = item.path().join(LOG);
+            let path = dir.join(LOG);
             if let Some((mark, details)) = previous.remove(&name)
                 && if selected {
                     displayed == Some(mark) && opened.as_ref().is_some_and(|t| t.unchanged(&path))
@@ -204,7 +247,7 @@ impl List {
                         Arc::new(read_log(&room)?)
                     };
                     after_read();
-                    let details = summarize(&room.setup, &log.entries);
+                    let details = summarize(&name, &room.setup, &log.entries);
                     self.cached
                         .insert(name.clone(), (log.mark, details.clone()));
                     Ok(details)
@@ -213,6 +256,7 @@ impl List {
             snapshot.rows.push(RoomSummary { name, details });
         }
         snapshot.rows.sort_by(|a, b| a.name.cmp(&b.name));
+        link(&mut snapshot.rows);
         Ok(snapshot)
     }
 }
@@ -223,6 +267,7 @@ pub(crate) fn setup() -> Setup {
     use crate::core::agent::AgentKind;
     Setup {
         turn_limit: 5,
+        review: None,
         topic: "first\nsecond".into(),
         members: ["a", "b"]
             .into_iter()
@@ -238,6 +283,7 @@ pub(crate) fn setup() -> Setup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use std::io::Write;
 
     fn entry(id: u64, kind: Kind) -> Entry {
@@ -396,7 +442,7 @@ mod tests {
         setup.members[0].name = codes.into();
         let mut e = entry(1, Kind::Say);
         e.from = codes.into();
-        let details = summarize(&setup, &[e]);
+        let details = summarize("r", &setup, &[e]);
         let safe = "�]52;c;aGk=��[2J��";
         assert_eq!(details.topic, safe);
         assert_eq!(details.members[0], safe);
@@ -445,5 +491,91 @@ mod tests {
         assert_eq!(now.transcript.unwrap().entries[0].text, "world");
         list.scan(&rooms, None, None).unwrap();
         assert!(list.open.is_none());
+    }
+
+    /// The room `r`, reviewed twice.
+    fn reviewed(rooms: &Rooms) {
+        use super::super::chain::reopen;
+        use super::super::review::{By, Reason};
+        rooms.open_new("r", setup()).unwrap();
+        for name in ["r", "r.2", "r.3"] {
+            let path = rooms.dir().join(name).join(LOG);
+            append(&path, entry(1, Kind::Dropped));
+            append(&path, entry(2, Kind::Summary));
+            if name != "r.3" {
+                let reason = Reason {
+                    fact: "f".into(),
+                    asked: None,
+                    by: By::Person,
+                };
+                reopen(rooms, "r", reason).unwrap();
+            }
+        }
+    }
+
+    fn details(rows: &[RoomSummary]) -> BTreeMap<&str, &Details> {
+        rows.iter()
+            .filter_map(|row| Some((row.name.as_str(), row.details.as_ref().ok()?)))
+            .collect()
+    }
+
+    #[test]
+    fn a_review_has_the_first_topic_and_a_reviewed_room_names_the_next() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().join("rooms"));
+        reviewed(&rooms);
+        // A copy says of itself that it is r.2.
+        let copy = rooms.dir().join("copy");
+        fs::create_dir(&copy).unwrap();
+        fs::copy(rooms.dir().join("r.2/room.json"), copy.join("room.json")).unwrap();
+        let mut list = List::default();
+        for look in ["read", "kept"] {
+            let rows = list.scan(&rooms, None, None).unwrap().rows;
+            let rows = details(&rows);
+            for name in ["r", "r.2", "r.3"] {
+                assert_eq!(rows[name].topic, "first", "{look} {name}");
+            }
+            assert_eq!(
+                rows["r"].status(),
+                "too few left · reviewed in r.2",
+                "{look}"
+            );
+            assert_eq!(rows["r.2"].next.as_deref(), Some("r.3"), "{look}");
+            assert_eq!(rows["r.3"].status(), "too few left", "{look}");
+            assert!(rows["copy"].topic.starts_with("A review of the room r."));
+        }
+        // Gone or unreadable, the rest is told as it was.
+        fs::remove_dir_all(rooms.dir().join("r")).unwrap();
+        fs::write(rooms.dir().join("r.3/room.json"), "{").unwrap();
+        let rows = List::default().scan(&rooms, None, None).unwrap().rows;
+        let rows = details(&rows);
+        assert!(rows["r.2"].topic.starts_with("A review of the room r."));
+        assert_eq!(rows["r.2"].next, None);
+    }
+
+    #[test]
+    fn telling_of_reviews_reads_each_log_once_and_an_unchanged_one_never() {
+        use super::super::tail::BYTES;
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().join("rooms"));
+        reviewed(&rooms);
+        let logs = ["r", "r.2", "r.3"].map(|name| rooms.room(name).unwrap().mark());
+        let mut list = List::default();
+        BYTES.set(0);
+        list.scan(&rooms, None, None).unwrap();
+        assert_eq!(BYTES.get() as u64, logs.iter().sum::<u64>());
+        BYTES.set(0);
+        list.scan(&rooms, None, None).unwrap();
+        assert_eq!(BYTES.get(), 0);
+    }
+
+    #[test]
+    fn a_folder_that_is_only_linked_here_is_not_listed() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().join("rooms"));
+        let room = rooms.open_new("r", setup()).unwrap();
+        std::os::unix::fs::symlink(&room.dir, rooms.dir().join("linked")).unwrap();
+        let rows = List::default().scan(&rooms, None, None).unwrap().rows;
+        assert_eq!(details(&rows).into_keys().collect::<Vec<_>>(), ["r"]);
     }
 }

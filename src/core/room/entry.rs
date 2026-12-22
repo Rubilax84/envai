@@ -3,6 +3,7 @@
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
+use super::review::Review;
 use crate::core::agent::AgentKind;
 use crate::core::text::is_plain_name;
 
@@ -36,6 +37,9 @@ pub struct Setup {
     /// Minutes per turn, including the summary.
     #[serde(default = "default_turn_limit", deserialize_with = "read_minutes")]
     pub turn_limit: u32,
+    /// Set where the room looks again at what an earlier one decided.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review: Option<Review>,
 }
 
 pub fn default_turn_limit() -> u32 {
@@ -61,9 +65,7 @@ impl Setup {
         if self.topic.trim().is_empty() {
             bail!("a room needs a topic")
         }
-        if self.topic.len() > MOST_TEXT {
-            bail!("the topic is longer than {} KB", MOST_TEXT / 1024)
-        }
+        checked_size("topic", &self.topic)?;
         if !MEMBERS.contains(&self.members.len()) {
             bail!(
                 "a room has {} to {} members",
@@ -89,7 +91,8 @@ impl Setup {
                 bail!("two members are called {}", member.name)
             }
         }
-        Ok(self)
+        let review = self.review.map(Review::checked).transpose()?;
+        Ok(Self { review, ..self })
     }
 
     pub fn member(&self, name: &str) -> Option<usize> {
@@ -174,17 +177,27 @@ pub struct Entry {
 
 /// A message's text as a room keeps it: not empty, not too long.
 pub fn checked_text(text: &str) -> Result<&str> {
+    checked_words("message", text)
+}
+
+/// The same for the text called `what`.
+pub fn checked_words<'a>(what: &str, text: &'a str) -> Result<&'a str> {
     let text = text.trim();
     if text.is_empty() {
-        bail!("the message is empty")
+        bail!("the {what} is empty")
     }
+    checked_size(what, text)?;
+    Ok(text)
+}
+
+fn checked_size(what: &str, text: &str) -> Result<()> {
     if text.len() > MOST_TEXT {
         bail!(
-            "the message is longer than {} KB: say it shorter",
-            MOST_TEXT / 1024
+            "the {what} is longer than it may be: it has {} bytes and may have {MOST_TEXT}",
+            text.len()
         )
     }
-    Ok(text)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -201,6 +214,7 @@ mod tests {
     fn setup(members: Vec<Member>, rounds: u32) -> Setup {
         Setup {
             turn_limit: 5,
+            review: None,
             topic: "topic".into(),
             members,
             rounds,
@@ -255,6 +269,53 @@ mod tests {
         assert!(checked_text(" \n ").is_err());
         assert!(checked_text(&"x".repeat(MOST_TEXT + 1)).is_err());
         assert!(checked_text(&"x".repeat(MOST_TEXT)).is_ok());
+    }
+
+    #[test]
+    fn a_text_too_long_is_told_its_size_and_the_most_it_may_have() {
+        let long = "ї".repeat(MOST_TEXT / 2 + 1);
+        let topic = Setup {
+            topic: long.clone(),
+            ..setup(vec![member("a"), member("b")], 3)
+        };
+        let errors = [
+            ("message", checked_text(&long).unwrap_err()),
+            ("topic", topic.checked().unwrap_err()),
+        ];
+        for (what, error) in errors {
+            let expected = format!(
+                "the {what} is longer than it may be: it has 16386 bytes and may have 16384"
+            );
+            assert_eq!(error.to_string(), expected);
+        }
+    }
+
+    #[test]
+    fn a_setup_without_a_review_is_written_and_read_as_before_there_were_any() {
+        let plain = setup(vec![member("a"), member("b")], 3);
+        let before = concat!(
+            r#"{"topic":"topic","members":[{"name":"a","agent":"codex"},"#,
+            r#"{"name":"b","agent":"codex"}],"rounds":3,"turn_limit":5}"#
+        );
+        assert_eq!(serde_json::to_string(&plain).unwrap(), before);
+        assert_eq!(serde_json::from_str::<Setup>(before).unwrap(), plain);
+    }
+
+    #[test]
+    fn a_setup_is_refused_for_a_fault_in_its_review() {
+        let of = |root: &str| Setup {
+            review: Some(Review {
+                root: root.into(),
+                number: 2,
+                follows: "r".into(),
+                fact: "new".into(),
+                asked: None,
+                by: crate::core::room::review::By::Person,
+            }),
+            ..setup(vec![member("a"), member("b")], 3)
+        };
+        assert!(of("r").checked().is_ok());
+        assert!(of("../r").checked().is_err());
     }
 
     #[test]

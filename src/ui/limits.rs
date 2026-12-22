@@ -105,10 +105,7 @@ pub fn describe(usage: &Usage, now: SystemTime) -> String {
                     if w.is_untouched() {
                         return format!("{name} 0% used");
                     }
-                    let reset = w
-                        .resets
-                        .filter(|n| *n < 253402300800)
-                        .map(|n| utc::written(SystemTime::UNIX_EPOCH + Duration::from_secs(n)));
+                    let reset = w.resets.and_then(utc::moment).map(utc::written);
                     format!(
                         "{name} {}% used, reset {}",
                         w.percent,
@@ -218,6 +215,35 @@ mod tests {
             "half a told answer is not one"
         );
         assert!(describe(&Usage::Estimated { windows: half }, now()).starts_with("estimate · "));
+    }
+
+    #[test]
+    fn a_reset_no_calendar_has_is_said_to_be_unknown() {
+        use crate::core::usage::Reported;
+        let resets = [
+            (Some(NOW), "2026-11-30T00:53:20"),
+            (Some(253_402_300_799), "9999-12-31T23:59:59"),
+            (Some(253_402_300_800), "unknown"),
+            (Some(u64::MAX), "unknown"),
+            (None, "unknown"),
+        ];
+        for (resets, told) in resets {
+            let window = Reported {
+                group: None,
+                name: "week".into(),
+                percent: 7.0,
+                minutes: Some(10_080),
+                resets,
+            };
+            let usage = Usage::Reported {
+                observed: "just now".into(),
+                windows: vec![window],
+            };
+            assert_eq!(
+                describe(&usage, now()),
+                format!("7d 7% used, reset {told} · observed just now")
+            );
+        }
     }
 
     #[test]

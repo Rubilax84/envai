@@ -62,6 +62,26 @@ pub fn drop_awaited(room: &Room, expected: &State, reason: &str) -> Result<bool>
     Ok(true)
 }
 
+/// Drops the members who will not be called, each with why, in one step: none
+/// of them where the room no longer stands as `expected`, and nobody twice.
+pub fn drop_uncalled(room: &Room, expected: &State, uncalled: &[(&str, &str)]) -> Result<bool> {
+    let mut leaving = Vec::new();
+    for (name, reason) in uncalled {
+        leaving.push((name, mask_discussion(checked_text(reason)?)));
+    }
+    let held = room.hold()?;
+    let mut entries = held.entries()?;
+    if &state(&room.setup, &entries) != expected {
+        return Ok(false);
+    }
+    for (name, reason) in leaving {
+        if !dropped(&entries, name) {
+            entries.push(held.add(&entries, name, Kind::Dropped, None, &reason)?);
+        }
+    }
+    Ok(true)
+}
+
 /// Who speaks between the turns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Voice {
@@ -98,6 +118,7 @@ mod tests {
         };
         let setup = Setup {
             turn_limit: 5,
+            review: None,
             topic: "t".into(),
             members: vec![member("a"), member("b")],
             rounds,
@@ -202,5 +223,44 @@ mod tests {
         assert!(!drop_awaited(&room, &turn, "late").unwrap());
         post(&room, "a", "summary", Agree).unwrap();
         assert!(!drop_awaited(&room, &turn, "later").unwrap());
+    }
+
+    #[test]
+    fn the_uncalled_leave_in_one_step_masked_and_only_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room(dir.path(), 3);
+        let stands = state(&room.setup, &[]);
+        let secret = format!("ghp_{}", "a1B2c3D4e5".repeat(4));
+        let long = "x".repeat(crate::core::room::entry::MOST_TEXT + 1);
+        assert!(drop_uncalled(&room, &stands, &[("a", "spent"), ("b", &long)]).is_err());
+        assert!(
+            room.entries().unwrap().is_empty(),
+            "one of them was dropped"
+        );
+
+        let both = [("b", secret.as_str()), ("b", "again")];
+        assert!(drop_uncalled(&room, &stands, &both).unwrap());
+        let entries = room.entries().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(
+            (entries[0].from.as_str(), entries[0].kind),
+            ("b", Kind::Dropped)
+        );
+        assert_eq!(entries[0].text, "[masked]");
+        assert_eq!(post(&room, "a", "done", Agree).unwrap().kind, Kind::Summary);
+    }
+
+    #[test]
+    fn nobody_is_left_out_of_a_room_that_went_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room(dir.path(), 3);
+        let stands = state(&room.setup, &[]);
+        post(&room, "a", "still here", Object).unwrap();
+        assert!(!drop_uncalled(&room, &stands, &[("a", "spent")]).unwrap());
+        assert_eq!(room.entries().unwrap().len(), 1);
+        // What the person says moves no turn.
+        let stands = state(&room.setup, &room.entries().unwrap());
+        interject(&room, Voice::Person, "go on").unwrap();
+        assert!(drop_uncalled(&room, &stands, &[("a", "spent")]).unwrap());
     }
 }

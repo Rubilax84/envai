@@ -1,6 +1,6 @@
 //! The room as an MCP server on standard input and output (JSON-RPC 2.0, one
 //! message a line), which Claude, Codex and Antigravity all start alike. It
-//! has three tools, and nothing it is sent reaches anything but the room.
+//! has four tools, and nothing it is sent reaches anything but the room.
 
 use std::io::{BufRead, Write};
 use std::time::Duration;
@@ -14,7 +14,7 @@ use super::guest::{Guest, MOST_WAIT};
 /// The name agents list the server under.
 pub const SERVER: &str = "envai-room";
 /// Its tools, by name.
-pub const TOOLS: [&str; 3] = ["room_join", "room_wait", "room_post"];
+pub const TOOLS: [&str; 4] = ["room_join", "room_wait", "room_post", "room_read"];
 /// What is answered when the client names no protocol version.
 const PROTOCOL: &str = "2025-06-18";
 /// The longest request line answered; a longer one is refused.
@@ -22,7 +22,8 @@ const MOST_LINE: usize = 64 * 1024;
 
 const INSTRUCTIONS: &str = "A room where several agents discuss one topic in turns. Call \
 room_join with the room and the name you were given, then follow what each answer says to \
-do next: room_wait for your turn, room_post on it, until you are told you are done.";
+do next: room_wait for your turn, room_post on it, until you are told you are done. \
+room_read shows again what was said, if you need it.";
 
 /// Answers requests from `input` on `output` until the input ends.
 pub fn serve(guest: &mut Guest, input: impl BufRead, mut output: impl Write) -> Result<()> {
@@ -114,6 +115,18 @@ fn tools() -> Value {
                 },
                 "required": ["text", "stance"]
             }
+        },
+        {
+            "name": "room_read",
+            "description": "Read again what was said, whole entries from the number you give, up to 16 KB at a time. It takes no turn. In a review it also reads the earlier rooms.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "from": { "type": "integer", "minimum": 1, "description": "The number of the first entry, 1 for the beginning" },
+                    "room": { "type": "string", "description": "An earlier room of this review; your own room if left out" }
+                },
+                "required": ["from"]
+            }
         }
     ])
 }
@@ -130,6 +143,7 @@ fn called(guest: &mut Guest, params: &Value) -> Value {
         "room_post" => text_of(args, "stance")
             .and_then(Stance::parse)
             .and_then(|stance| guest.post(text_of(args, "text")?, stance)),
+        "room_read" => entry_number(args).and_then(|from| guest.read(from, earlier_room(args)?)),
         _ => Err(anyhow::anyhow!("no tool {name}")),
     };
     match done {
@@ -145,6 +159,18 @@ fn text_of<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
     match args[key].as_str() {
         Some(text) => Ok(text),
         None => bail!("{key} is missing"),
+    }
+}
+
+fn entry_number(args: &Value) -> Result<u64> {
+    let from = args["from"].as_u64();
+    from.context("from is missing: the number of the first entry to read, 1 for the beginning")
+}
+
+fn earlier_room(args: &Value) -> Result<Option<&str>> {
+    match &args["room"] {
+        Value::Null => Ok(None),
+        _ => text_of(args, "room").map(Some),
     }
 }
 
@@ -168,6 +194,7 @@ mod tests {
         };
         let setup = Setup {
             turn_limit: 5,
+            review: None,
             topic: "t".into(),
             members: vec![member("a"), member("b")],
             rounds: 2,
@@ -251,7 +278,7 @@ mod tests {
     }
 
     #[test]
-    fn it_lists_its_three_tools() {
+    fn it_lists_its_four_tools() {
         let dir = tempfile::tempdir().unwrap();
         let mut guest = guest(dir.path());
         let list = r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#;
@@ -262,7 +289,8 @@ mod tests {
             .iter()
             .map(|tool| tool["name"].as_str().unwrap())
             .collect();
-        assert_eq!(names, ["room_join", "room_wait", "room_post"]);
+        assert_eq!(names, TOOLS);
+        assert_eq!(names, ["room_join", "room_wait", "room_post", "room_read"]);
     }
 
     #[test]
@@ -314,5 +342,27 @@ mod tests {
         serve(&mut guest, input.as_bytes(), &mut output).unwrap();
         let lines: Vec<&str> = std::str::from_utf8(&output).unwrap().lines().collect();
         assert_eq!(lines, [r#"{"id":1,"jsonrpc":"2.0","result":{}}"#]);
+    }
+
+    #[test]
+    fn a_room_is_read_from_a_number_and_only_by_a_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut guest = guest(dir.path());
+        call(&mut guest, "room_join", json!({ "room": "r", "name": "a" }));
+        let mut read = |args: Value| {
+            let answer = call(&mut guest, "room_read", args);
+            let text = answer["content"][0]["text"].as_str().unwrap().to_owned();
+            (text, answer["isError"].as_bool().unwrap())
+        };
+        let nothing = "Nothing has been said in the room r yet.".to_owned();
+        assert_eq!(read(json!({ "from": 1 })), (nothing.clone(), false));
+        assert_eq!(read(json!({ "from": 1, "room": "r" })), (nothing, false));
+        for from in [json!({}), json!({ "from": -1 }), json!({ "from": "x" })] {
+            let (text, error) = read(from);
+            assert!(error && text.starts_with("from is missing"), "{text}");
+        }
+        for room in [json!(7), json!("other"), json!("../r"), json!("")] {
+            assert!(read(json!({ "from": 1, "room": room })).1, "{room}");
+        }
     }
 }

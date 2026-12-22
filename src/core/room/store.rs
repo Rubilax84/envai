@@ -12,6 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result, anyhow, bail};
 
 use super::entry::{Entry, Kind, Setup, Stance, checked_name};
+use super::review::Review;
 use super::tail::Tail;
 use crate::core::fsutil::{
     PRIVATE_DIR, PRIVATE_FILE, lock_file, private_dir, temp_sibling, write_atomic,
@@ -44,11 +45,17 @@ impl Rooms {
     /// A new room, made whole before it has its name: of several opened by
     /// one name at once, one is. One of the same name is not replaced, nor is
     /// any folder with something in it. What looks like a secret in the topic
-    /// is masked, as in what is said later.
+    /// or in why a review was opened is masked, as in what is said later.
     pub fn open_new(&self, name: &str, setup: Setup) -> Result<Room> {
         // Checked as it is kept: what is masked may have grown.
         let topic = mask_discussion(&setup.topic);
-        let setup = Setup { topic, ..setup }.checked()?;
+        let review = setup.review.map(Review::masked);
+        let setup = Setup {
+            topic,
+            review,
+            ..setup
+        };
+        let setup = setup.checked()?;
         let dir = self.dir.join(checked_name(name)?);
         private_dir(&self.dir)?;
         let made = Unnamed::beside(&dir)?;
@@ -61,6 +68,24 @@ impl Rooms {
             dir,
             setup,
         })
+    }
+
+    /// What in the folder has a name a room may have, not looked into; none
+    /// where the folder is not there yet.
+    pub fn names(&self) -> Result<Vec<String>> {
+        let unreadable = || format!("cannot read {}", self.dir.display());
+        let items = match fs::read_dir(&self.dir) {
+            Ok(items) => items,
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(error).with_context(unreadable),
+        };
+        let mut names = Vec::new();
+        for item in items {
+            let name = item.with_context(unreadable)?.file_name();
+            names.extend(name.into_string().ok());
+        }
+        names.retain(|name| checked_name(name).is_ok());
+        Ok(names)
     }
 
     pub fn room(&self, name: &str) -> Result<Room> {
@@ -298,6 +323,7 @@ mod tests {
         };
         Setup {
             turn_limit: 5,
+            review: None,
             topic: "topic".into(),
             members: vec![member("a"), member("b")],
             rounds: 3,
@@ -347,6 +373,47 @@ mod tests {
             .open_new("plan", setup)
             .unwrap();
         assert_eq!(room.setup.topic, "who may use [masked] here");
+    }
+
+    #[test]
+    fn a_secret_in_why_a_review_was_opened_is_masked_before_it_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().into());
+        let secret = format!("ghp_{}", "a1B2c3D4e5".repeat(4));
+        let review = Review {
+            root: "plan".into(),
+            number: 2,
+            follows: "plan".into(),
+            fact: format!("{secret} leaked"),
+            asked: Some(format!("drop {secret}")),
+            by: crate::core::room::review::By::Program,
+        };
+        let review = Some(review);
+        rooms
+            .open_new("plan.2", Setup { review, ..setup() })
+            .unwrap();
+        let kept = fs::read_to_string(rooms.dir().join("plan.2").join(SETUP)).unwrap();
+        assert!(!kept.contains(&secret), "{kept}");
+        let kept = rooms.room("plan.2").unwrap().setup.review.unwrap();
+        assert_eq!(kept.fact, "[masked] leaked");
+        assert_eq!(kept.asked.as_deref(), Some("drop [masked]"));
+    }
+
+    #[test]
+    fn the_names_in_the_folder_are_those_a_room_may_have() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().join("rooms"));
+        assert!(rooms.names().unwrap().is_empty(), "no folder yet");
+        fs::write(rooms.dir(), "").unwrap();
+        let said = rooms.names().unwrap_err().to_string();
+        assert!(said.starts_with("cannot read "), "{said}");
+        fs::remove_file(rooms.dir()).unwrap();
+        rooms.open_new("plan", setup()).unwrap();
+        fs::write(rooms.dir().join("plan.2"), "").unwrap();
+        fs::write(rooms.dir().join(".hidden"), "").unwrap();
+        let mut names = rooms.names().unwrap();
+        names.sort();
+        assert_eq!(names, ["plan", "plan.2"]);
     }
 
     #[test]

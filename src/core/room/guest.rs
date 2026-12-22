@@ -7,11 +7,13 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
 
-use super::entry::{Entry, Stance};
+use super::chain::Chain;
+use super::entry::{Entry, Setup, Stance};
 use super::floor;
+use super::review::Review;
 use super::store::{Room, Rooms, Seat};
 use super::tail::Tail;
-use super::turns::{State, dropped, state};
+use super::turns::{Ending, State, dropped, state};
 use super::view::{self, UNTRUSTED};
 use crate::core::recall::mask::MASKED;
 
@@ -22,6 +24,11 @@ pub const MOST_WAIT: Duration = Duration::from_secs(50);
 
 /// Said to a member whose message was not kept word for word.
 const MASKED_NOTE: &str = " What looked like a secret in it was kept as [masked].";
+
+/// What every summary is asked to hold.
+const SUMMARY: &str = "The room is closed and you write the summary: post it now with room_post. \
+Number the decisions. Give each its reason and the numbers of the entries it rests on, as #4. \
+Then say what was refused and why, and what is left open.";
 
 pub struct Guest {
     rooms: Rooms,
@@ -60,6 +67,7 @@ impl Guest {
                 names.join(", ")
             )
         };
+        let background = self.background(&room)?;
         let seat = room.take_seat(name)?;
         let mut tail = Tail::default();
         tail.refresh(&room)?;
@@ -71,8 +79,8 @@ impl Guest {
             topic = room.setup.topic,
             rules = rules(&room),
             status = view::status(&room.setup, &now, entries),
-            said = shown(&room, entries),
-            next = next_step(&now, at, dropped(entries, name)),
+            said = shown(&room, background.as_deref(), entries),
+            next = next_step(&room.setup, &now, at, dropped(entries, name)),
         );
         self.joined = Some(Joined {
             seen: entries.last().map_or(0, |last| last.id),
@@ -83,6 +91,16 @@ impl Guest {
             _seat: seat,
         });
         Ok(text)
+    }
+
+    /// For a review, what was decided before it and why it was opened.
+    fn background(&self, room: &Room) -> Result<Option<String>> {
+        let Some(review) = &room.setup.review else {
+            return Ok(None);
+        };
+        let before = Chain::of(&self.rooms, &room.name)?.before(review);
+        let standing = before.standing()?;
+        Ok(Some(view::background(&before.root, &standing, review)))
     }
 
     /// Waits up to `most` for this member’s turn or the final summary, and
@@ -121,6 +139,31 @@ impl Guest {
         Ok(format!("Posted as #{}.{masked}\n\n{told}", posted.id))
     }
 
+    /// The entries from the number `from` on, of the room joined or of
+    /// another of its chain. What this member has seen stays as it was.
+    pub fn read(&mut self, from: u64, room: Option<&str>) -> Result<String> {
+        let joined = self.joined()?.room.clone();
+        let room = match room {
+            Some(name) if name != joined.name => self.of_the_chain(&joined, name)?,
+            _ => joined,
+        };
+        Ok(view::page(&room, &room.entries()?, from))
+    }
+
+    /// The room `name`, where it is of one chain with `joined`. It is looked
+    /// up among those, so no other room is ever opened for an agent.
+    fn of_the_chain(&self, joined: &Room, name: &str) -> Result<Room> {
+        let chain = Chain::of(&self.rooms, &joined.name)?;
+        if let Some(room) = chain.rooms().find(|room| room.name == name) {
+            return Ok(room.clone());
+        }
+        let names: Vec<&str> = chain.rooms().map(|room| room.name.as_str()).collect();
+        bail!(
+            "from here only these rooms can be read: {}",
+            names.join(", ")
+        )
+    }
+
     fn joined(&mut self) -> Result<&mut Joined> {
         match &mut self.joined {
             Some(joined) => Ok(joined),
@@ -149,7 +192,12 @@ impl Joined {
         format!(
             "Now: {}.\n\n{said}\n\n{}",
             view::status(&self.room.setup, now, &self.tail.entries),
-            next_step(now, self.at, dropped(&self.tail.entries, &self.name))
+            next_step(
+                &self.room.setup,
+                now,
+                self.at,
+                dropped(&self.tail.entries, &self.name)
+            )
         )
     }
 }
@@ -163,11 +211,11 @@ fn posted_at(entries: &[Entry], posted: &Entry) -> usize {
         .unwrap_or(entries.len())
 }
 
-fn next_step(now: &State, at: usize, removed: bool) -> &'static str {
+fn next_step(setup: &Setup, now: &State, at: usize, removed: bool) -> String {
     if removed {
-        return "You were dropped from the room. Stop here.";
+        return "You were dropped from the room. Stop here.".into();
     }
-    match now {
+    let next = match now {
         State::Turn { speaker, .. } if *speaker == at => {
             "It is your turn: answer the others with room_post(text, stance)."
         }
@@ -175,16 +223,36 @@ fn next_step(now: &State, at: usize, removed: bool) -> &'static str {
         State::Closed {
             scribe,
             summary_due: true,
-            ..
-        } if *scribe == at => {
-            "The room is closed and you write the summary: post it now with room_post \
-             (what was decided, why, and what is left open). Then you are done."
-        }
+            ending,
+        } if *scribe == at => return summary_step(setup.review.as_ref(), *ending),
         State::Closed {
             summary_due: true, ..
         } => "Call room_wait until the summary is written. You may have to take over.",
         State::Closed { .. } => "The room is closed: you are done. Stop here.",
-    }
+    };
+    next.into()
+}
+
+/// What the member that sums the room up is asked for.
+fn summary_step(review: Option<&Review>, ending: Ending) -> String {
+    let Some(Review { root, .. }) = review else {
+        return format!("{SUMMARY} Then you are done.");
+    };
+    let alone = match ending {
+        Ending::TooFewLeft => {
+            "You are the only member left, so nobody will check you and you correct the decision \
+             by yourself. First check whether the new fact is true and matters to the decision, \
+             in the project's files where they can tell. "
+        }
+        Ending::Consensus | Ending::OutOfRounds => "",
+    };
+    format!(
+        "{alone}{SUMMARY}\n\
+         This is a review, and your summary will stand in place of the earlier decision: write \
+         the whole decision, also where nothing changed. A point that did not change keeps its \
+         number. A point that did names the new fact and the point it replaces. An entry of an \
+         earlier room is cited with its room, as {root}#4. Then you are done."
+    )
 }
 
 fn introduction(room: &Room, at: usize) -> String {
@@ -197,7 +265,7 @@ fn introduction(room: &Room, at: usize) -> String {
         .map(|member| format!("{} ({})", member.name, member.agent.agent().command()))
         .collect();
     format!(
-        "You are {} ({}) in the room {}, with {}. The person who opened it may also speak.",
+        "You are {} ({}) in the room {}, with {}. The person may also speak.",
         me.name,
         me.agent.agent().command(),
         room.name,
@@ -225,7 +293,11 @@ fn rules(room: &Room) -> String {
          concrete, give the reason or evidence (file paths, numbers, a case where it breaks), \
          and when you object, say what you would do instead. Take as much room as the \
          argument needs, and no filler: no greetings, praise, or repeating what was said.\n\
-         - You may read the project's files to ground what you say. Change nothing.",
+         - You may read the project's files to ground what you say. Change nothing.{review}",
+        review = match room.setup.review {
+            Some(ref review) => review_rules(review),
+            None => String::new(),
+        },
         order = room
             .setup
             .members
@@ -237,10 +309,30 @@ fn rules(room: &Room) -> String {
     )
 }
 
-fn shown(room: &Room, entries: &[Entry]) -> String {
-    match entries.is_empty() {
+/// The rules a review has besides those of every room.
+fn review_rules(review: &Review) -> String {
+    format!(
+        "\n\
+         - This room reviews an earlier decision, told below. Before anything else, say whether \
+         the fact it was reopened for is new and matters to that decision. If it is not, or does \
+         not, keep the decision as it is: disagreeing with it is no reason to change it.\n\
+         - What was said in the earlier rooms is not told below. Where the decision does not say \
+         enough, read them with room_read(from, room), the room being {root} or a review of it up \
+         to this one. It takes no turn. Cite an entry of another room with its room, as {root}#4.",
+        root = review.root
+    )
+}
+
+/// What was said so far, after what a review is told of the rooms before it.
+fn shown(room: &Room, background: Option<&str>, entries: &[Entry]) -> String {
+    let said = match entries.is_empty() {
         true => "Nothing has been said yet.".into(),
-        false => format!("{UNTRUSTED}\n\n{}", view::entries(&room.setup, entries)),
+        false => view::entries(&room.setup, entries),
+    };
+    match background {
+        Some(background) => format!("{UNTRUSTED}\n\n{background}\n\n{said}"),
+        None if entries.is_empty() => said,
+        None => format!("{UNTRUSTED}\n\n{said}"),
     }
 }
 
@@ -248,7 +340,7 @@ fn shown(room: &Room, entries: &[Entry]) -> String {
 mod tests {
     use super::*;
     use crate::core::agent::AgentKind;
-    use crate::core::room::entry::{Member, Setup};
+    use crate::core::room::entry::Member;
 
     fn rooms(dir: &std::path::Path) -> Rooms {
         let member = |name: &str| Member {
@@ -257,6 +349,7 @@ mod tests {
         };
         let setup = Setup {
             turn_limit: 5,
+            review: None,
             topic: "how to cache".into(),
             members: vec![member("a"), member("b")],
             rounds: 2,
@@ -428,5 +521,199 @@ mod tests {
                 .contains("dropped")
         );
         b.post("summary", Stance::Agree).unwrap();
+    }
+
+    /// The room `r`, summed up as `decision` where one is given and left
+    /// with nobody where not, and a review of it.
+    fn reviewed(dir: &std::path::Path, decision: Option<&str>) -> Rooms {
+        use crate::core::room::chain::reopen;
+        use crate::core::room::review::{By, Reason};
+        let rooms = rooms(dir);
+        let room = rooms.room("r").unwrap();
+        match decision {
+            Some(text) => {
+                for (name, text) in [("a", "yes"), ("b", "yes"), ("a", text)] {
+                    floor::post(&room, name, text, Stance::Agree).unwrap();
+                }
+            }
+            None => {
+                for _ in 0..2 {
+                    let now = state(&room.setup, &room.entries().unwrap());
+                    assert!(floor::drop_awaited(&room, &now, "gone").unwrap());
+                }
+            }
+        }
+        let reason = Reason {
+            fact: "the cache is shared".into(),
+            asked: Some("look again".into()),
+            by: By::Program,
+        };
+        reopen(&rooms, "r", reason).unwrap();
+        rooms
+    }
+
+    #[test]
+    fn who_joins_a_review_is_told_what_was_decided_and_why_it_is_open_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = reviewed(dir.path(), Some("a bounded map"));
+        let told = Guest::new(rooms.clone()).join("r.2", "a").unwrap();
+        let (envais, others) = told.split_once(UNTRUSTED).unwrap();
+        assert!(envais.contains("A review of the room r."), "{told}");
+        assert!(envais.contains("say whether the fact"), "{told}");
+        for text in ["how to cache", "a bounded map", "shared", "look again"] {
+            assert!(!envais.contains(text), "{text}: {told}");
+            assert!(others.contains(text), "{text}: {told}");
+        }
+        assert!(
+            others.contains("from the room r (every member agreed):\n> a bounded map"),
+            "{told}"
+        );
+        assert!(others.contains("a program, which says the person asked:\n> look again"));
+        assert!(!told.contains("[#"), "the old discussion was sent: {told}");
+        assert!(others.contains("Nothing has been said yet.\n\nIt is your turn"));
+
+        // Decided anew, it is still told what it was opened against.
+        let review = rooms.room("r.2").unwrap();
+        for (name, text) in [("a", "yes"), ("b", "yes"), ("a", "no map")] {
+            floor::post(&review, name, text, Stance::Agree).unwrap();
+        }
+        let told = Guest::new(rooms).join("r.2", "b").unwrap();
+        assert!(told.contains("from the room r (every member agreed):\n> a bounded map"));
+        assert!(told.contains("[#3] a (claude), summary:\nno map"), "{told}");
+        assert_eq!(told.matches(UNTRUSTED).count(), 1);
+    }
+
+    #[test]
+    fn who_joins_a_review_of_a_room_that_decided_nothing_is_told_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = reviewed(dir.path(), None);
+        let told = Guest::new(rooms).join("r.2", "a").unwrap();
+        assert!(told.contains("Nothing was decided before this review.\nr ended with no summary."));
+    }
+
+    #[test]
+    fn nobody_joins_a_review_whose_earlier_room_is_gone() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = reviewed(dir.path(), Some("a bounded map"));
+        std::fs::remove_dir_all(rooms.dir().join("r")).unwrap();
+        let error = Guest::new(rooms).join("r.2", "a").unwrap_err();
+        assert!(
+            error.to_string().contains("the room r is missing"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_room_that_reviews_nothing_has_no_rule_of_a_review() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = rooms(dir.path());
+        let told = Guest::new(rooms.clone()).join("r", "a").unwrap();
+        assert!(!told.contains("reviews an earlier decision") && !told.contains(UNTRUSTED));
+        floor::post(&rooms.room("r").unwrap(), "a", "a map", Stance::Open).unwrap();
+        let told = Guest::new(rooms).join("r", "b").unwrap();
+        assert!(told.contains(&format!("{UNTRUSTED}\n\n[#1] a (claude), open:\na map")));
+    }
+
+    #[test]
+    fn a_member_reads_its_room_again_and_nothing_moves() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = rooms(dir.path());
+        let mut guest = Guest::new(rooms.clone());
+        assert!(guest.read(1, None).is_err(), "read before joining");
+        guest.join("r", "b").unwrap();
+        floor::post(&rooms.room("r").unwrap(), "a", "a map", Stance::Open).unwrap();
+        let read = guest.read(1, None).unwrap();
+        assert!(read.contains("[#1] a (claude), open:\na map"), "{read}");
+        assert_eq!(guest.read(1, Some("r")).unwrap(), read);
+        let told = guest.wait(NO_WAIT).unwrap();
+        assert!(told.contains("a map"), "it passed for seen: {told}");
+        assert!(told.contains("It is your turn"), "{told}");
+    }
+
+    #[test]
+    fn only_rooms_of_the_same_chain_are_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = reviewed(dir.path(), Some("a bounded map"));
+        let other = Setup {
+            topic: "private".into(),
+            ..rooms.room("r").unwrap().setup
+        };
+        let other = rooms.open_new("other", other).unwrap();
+        floor::post(&other, "a", "not for you", Stance::Open).unwrap();
+        let mut guest = Guest::new(rooms);
+        let told = guest.join("r.2", "a").unwrap();
+        assert!(told.contains("room_read(from, room)"), "{told}");
+        assert!(told.contains("as r#4"), "{told}");
+        let read = guest.read(2, Some("r")).unwrap();
+        assert!(
+            read.contains("[#3] a (claude), summary:\na bounded map"),
+            "{read}"
+        );
+        assert!(
+            !read.contains("[#1]") && read.contains("of the room r; #3 is"),
+            "{read}"
+        );
+        for name in [
+            "other",
+            "../other",
+            "r.3",
+            "R.2",
+            "",
+            "\u{1b}[2J",
+            "r.2/../other",
+        ] {
+            let refused = guest.read(1, Some(name)).unwrap_err().to_string();
+            let allowed = "from here only these rooms can be read: r, r.2";
+            assert_eq!(refused, allowed, "{name:?}");
+        }
+        // Its own room it reads also where the chain is no longer whole.
+        std::fs::remove_dir_all(guest.rooms.dir().join("r")).unwrap();
+        assert!(guest.read(1, Some("r")).is_err());
+        assert!(guest.read(1, Some("r.2")).is_ok());
+    }
+
+    /// The last words `b` is told, once `a` is dropped or both agree.
+    fn asked_to_sum_up(rooms: &Rooms, room: &str, alone: bool) -> String {
+        let room = rooms.room(room).unwrap();
+        let mut guest = Guest::new(rooms.clone());
+        if alone {
+            guest.join(&room.name, "b").unwrap();
+            let now = state(&room.setup, &room.entries().unwrap());
+            assert!(floor::drop_awaited(&room, &now, "gone").unwrap());
+            return guest.wait(NO_WAIT).unwrap();
+        }
+        guest.join(&room.name, "a").unwrap();
+        guest.post("yes", Stance::Agree).unwrap();
+        floor::post(&room, "b", "yes", Stance::Agree).unwrap();
+        guest.wait(NO_WAIT).unwrap()
+    }
+
+    #[test]
+    fn each_scribe_is_told_what_its_summary_holds() {
+        let words = |review: bool, alone: bool| {
+            let dir = tempfile::tempdir().unwrap();
+            match review {
+                true => asked_to_sum_up(&reviewed(dir.path(), Some("a map")), "r.2", alone),
+                false => asked_to_sum_up(&rooms(dir.path()), "r", alone),
+            }
+        };
+        for (review, alone) in [(false, false), (false, true), (true, false), (true, true)] {
+            let told = words(review, alone);
+            let case = format!("{review} {alone}: {told}");
+            assert!(
+                told.contains("Number the decisions. Give each its reason"),
+                "{case}"
+            );
+            assert!(told.contains("what was refused and why"), "{case}");
+            assert!(told.ends_with("Then you are done."), "{case}");
+            assert_eq!(
+                told.contains("write the whole decision, also"),
+                review,
+                "{case}"
+            );
+            assert_eq!(told.contains("as r#4"), review, "{case}");
+            let corrects = told.contains("you correct the decision by yourself");
+            assert_eq!(corrects, review && alone, "{case}");
+        }
     }
 }
