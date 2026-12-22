@@ -1,14 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.43.0
 
 ### Changes
 
 - `envai room reopen NAME --fact "..."` reviews what a finished room decided.
   The review is a new room, `NAME.2`, and the earlier one stays as it is. An
   agent that runs it has to pass on what you asked for with `--asked`.
-- `envai room decision NAME` prints the decision that holds now, of a room and its
-  reviews, and how it was reached.
+- `envai room decision NAME` prints the decision that holds now, of a room and
+  its reviews, and how it was reached.
 - `envai room start` leaves out a member whose usage limit is spent and says
   until when. If too few are left to go on, it starts nobody and drops nobody.
 - Members of a room can read earlier entries again, and in a review the
@@ -18,6 +18,7 @@
 - `envai room show`, `envai room list` and the dashboard name the review of a
   room, and a review is listed under the topic of the first room.
 - `envai room open` refuses a name whose earlier reviews are still there.
+- A topic or a message that is too long is refused with its exact size.
 
 ## 0.42.0
 
