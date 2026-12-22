@@ -6,12 +6,20 @@
 #![cfg(target_os = "macos")]
 
 mod ffi;
+mod unigram;
+mod vocab;
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use anyhow::{Result, anyhow, bail};
-use tokenizers::{Tokenizer, TruncationParams};
+use anyhow::{Context, Result, anyhow, bail};
+use tokenizers::{
+    DecoderWrapper, NormalizerWrapper, PostProcessorWrapper, PreTokenizerWrapper, TokenizerImpl,
+    TruncationParams,
+};
+
+use unigram::Unigram;
 
 pub const DIMS: usize = 384;
 /// Folder name under the models directory and key for the on-disk vector cache.
@@ -25,6 +33,15 @@ const SEQ_LEN: usize = 128;
 const PAD_TOKEN_ID: i32 = 1;
 const QUERY_PREFIX: &str = "query: ";
 const PASSAGE_PREFIX: &str = "passage: ";
+
+/// The `tokenizers` crate's, but for the model, which envai keeps smaller.
+type Tokenizer = TokenizerImpl<
+    Unigram,
+    NormalizerWrapper,
+    PreTokenizerWrapper,
+    PostProcessorWrapper,
+    DecoderWrapper,
+>;
 
 pub struct Model {
     dir: PathBuf,
@@ -94,8 +111,9 @@ impl Loaded {
 }
 
 fn open_tokenizer(path: &Path) -> Result<Tokenizer> {
-    let mut tokenizer = Tokenizer::from_file(path)
-        .map_err(|error| anyhow!("loading `{}`: {error}", path.display()))?;
+    let loading = || format!("loading `{}`", path.display());
+    let written = fs::read(path).with_context(loading)?;
+    let mut tokenizer: Tokenizer = serde_json::from_slice(&written).with_context(loading)?;
     tokenizer
         .with_truncation(Some(TruncationParams {
             max_length: SEQ_LEN,
@@ -134,7 +152,6 @@ fn reject_non_finite(vector: Vec<f32>) -> Result<Vec<f32>> {
 mod tests {
     use super::*;
     use serde::Deserialize;
-    use std::fs;
 
     #[test]
     fn truncate_chars_respects_utf8_boundaries() {
