@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::{Duration, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use super::process_tools;
 use super::release::Version;
 use super::text::{printable, text_or_nothing};
 use super::utc;
@@ -62,15 +62,7 @@ pub struct Ps;
 impl Processes for Ps {
     fn started(&self, numbers: &[u32]) -> BTreeMap<u32, String> {
         let list: Vec<_> = numbers.iter().map(u32::to_string).collect();
-        let ps = Command::new("/bin/ps")
-            .args(["-o", "pid=,lstart=", "-p", &list.join(",")])
-            .env("TZ", "UTC")
-            .env("LC_ALL", "C")
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output();
-        let text = ps.map_or(Vec::new(), |ps| ps.stdout);
-        let text = String::from_utf8_lossy(&text);
+        let text = process_tools::said("/bin/ps", &["-o", "pid=,lstart=", "-p", &list.join(",")]);
         let of = |line: &str| {
             let (number, started) = line.trim().split_once(' ')?;
             Some((number.parse().ok()?, words(started)))

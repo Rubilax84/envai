@@ -4,6 +4,7 @@
 use std::cell::Cell;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
+use std::time::Instant;
 
 pub struct Aside<Job, Answer> {
     jobs: Sender<Job>,
@@ -40,7 +41,18 @@ impl<Job: Send + 'static, Answer: Send + 'static> Aside<Job, Answer> {
 
     /// What is done by now, the oldest first.
     pub fn done(&self) -> Vec<Answer> {
-        let answers: Vec<_> = self.answers.try_iter().collect();
+        self.done_by(Instant::now())
+    }
+
+    /// The same, the first of them waited for until `until`. With no job
+    /// unanswered nothing is waited for.
+    pub fn done_by(&self, until: Instant) -> Vec<Answer> {
+        if self.is_idle() {
+            return Vec::new();
+        }
+        let left = until.saturating_duration_since(Instant::now());
+        let first = self.answers.recv_timeout(left).ok();
+        let answers: Vec<_> = first.into_iter().chain(self.answers.try_iter()).collect();
         self.waiting.set(self.waiting.get() - answers.len());
         answers
     }
@@ -83,5 +95,24 @@ mod tests {
         go.send(()).unwrap();
         assert_eq!(taken(), [2]);
         assert!(aside.is_idle());
+    }
+
+    #[test]
+    fn an_answer_is_waited_for_no_longer_than_said_and_not_where_none_is_to_come() {
+        let (go, gone) = channel::<()>();
+        let aside = Aside::start(move |job: u8| {
+            let _ = gone.recv();
+            job
+        });
+        let began = Instant::now();
+        let ages = began + Duration::from_secs(3600);
+        assert!(aside.done_by(ages).is_empty(), "nothing was given");
+        aside.give(1);
+        let short = Duration::from_millis(50);
+        assert!(aside.done_by(Instant::now() + short).is_empty());
+        assert!(began.elapsed() >= short, "it was waited for");
+        go.send(()).unwrap();
+        assert_eq!(aside.done_by(ages), [1], "taken as it comes");
+        assert!(began.elapsed() < Duration::from_secs(60));
     }
 }

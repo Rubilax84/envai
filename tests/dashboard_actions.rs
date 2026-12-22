@@ -272,6 +272,32 @@ fn codeglance_is_installed_given_to_an_agent_and_its_board_shown() {
     assert!(!shows(&shown, "You are envai on this board"), "{shown}");
 }
 
+/// The board is asked beside the screen: closed and left while codeglance
+/// still thinks, it holds neither the keys nor what they do.
+#[test]
+fn keys_are_answered_while_codeglance_is_slow_to_show_its_board() {
+    let desk = Desk::new();
+    antigravity(&desk);
+    desk.program(
+        ".cargo/bin/codeglance",
+        "#!/bin/sh\n[ \"$1\" = board ] || exit 0\n\
+         touch \"$HOME/asked\"; sleep 4; touch \"$HOME/answered\"\n",
+    );
+    desk.program(
+        ".local/bin/agy",
+        "#!/bin/sh\n[ -e \"$HOME/answered\" ] || touch \"$HOME/in-time\"\ntouch \"$HOME/given\"\n",
+    );
+    desk.drive(&[
+        Step::Press("j"),
+        Step::Press("t"),
+        Step::Until("asked"),
+        Step::Press("\\033"),
+        Step::Press("a"),
+        Step::Until("given"),
+    ]);
+    assert!(desk.world.home.join("in-time").exists());
+}
+
 #[test]
 fn a_board_codeglance_refuses_is_said_and_not_shown() {
     let desk = Desk::new();

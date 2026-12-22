@@ -751,7 +751,7 @@ the watch and `envai scan --judge` can pick up deferred files. The tamper check 
 stat. The watch's plan took 27 seconds the first time on a large Mac and half a second
 once its answers were kept. A run judges for at most 10 minutes. The log is
 kept under 256 KB. The dashboard looks at the quarantine every 3 seconds (one
-folder listing and a small note for each thing); it compares bytes only when
+folder listing and a small note for each thing), beside the screen; it compares bytes only when
 you ask to put one back.
 
 **Known gaps.**

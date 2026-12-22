@@ -7,10 +7,10 @@
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::codex_threads::{self, Window};
+use super::process_tools::said;
 use super::sessions::{Live, Session};
 
 /// How the processes of one agent are told: its program, and what it is
@@ -58,14 +58,8 @@ pub struct System {
 
 impl System {
     fn listed(&self) -> &str {
-        self.listed.get_or_init(|| {
-            let ps = quiet("/bin/ps")
-                .args(["-xww", "-o", "pid=,etime=,args="])
-                .output();
-            ps.map_or(String::new(), |ps| {
-                String::from_utf8_lossy(&ps.stdout).into_owned()
-            })
-        })
+        self.listed
+            .get_or_init(|| said("/bin/ps", &["-xww", "-o", "pid=,etime=,args="]))
     }
 }
 
@@ -83,12 +77,10 @@ impl Processes for System {
         let Some(program) = first_there(&LSOF) else {
             return BTreeMap::new();
         };
-        let lsof = quiet(program)
-            .args(["-n", "-P", "-w", "-Fpfn", "-p", &list.join(",")])
-            .output();
-        lsof.map_or(BTreeMap::new(), |lsof| {
-            opened(&String::from_utf8_lossy(&lsof.stdout))
-        })
+        opened(&said(
+            program,
+            &["-n", "-P", "-w", "-Fpfn", "-p", &list.join(",")],
+        ))
     }
 }
 
@@ -102,15 +94,6 @@ pub fn first_there<'a>(places: &[&'a str]) -> Option<&'a str> {
         .iter()
         .copied()
         .find(|place| Path::new(place).is_file())
-}
-
-fn quiet(program: &str) -> Command {
-    let mut command = Command::new(program);
-    command
-        .env("LC_ALL", "C")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null());
-    command
 }
 
 /// The sessions of the `watched` agent at work in these profiles; without

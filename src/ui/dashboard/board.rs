@@ -2,7 +2,7 @@
 //! codeglance shows it: who is there, which files each claimed, what they
 //! noted. Read again while it is open; Esc closes it.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
@@ -59,8 +59,11 @@ impl Dashboard {
         }
     }
 
-    pub fn show_board(&mut self, said: Result<String, String>) {
-        if let Mode::Board(board) = &mut self.mode {
+    /// The board of `dir`, where it is the one still open.
+    pub fn show_board(&mut self, dir: &Path, said: Result<String, String>) {
+        if let Mode::Board(board) = &mut self.mode
+            && board.dir == dir
+        {
             board.said = Some(said);
         }
     }

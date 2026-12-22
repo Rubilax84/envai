@@ -8,6 +8,7 @@ use serde_json::json;
 
 use super::app::App;
 use super::limits;
+use super::live;
 use super::upgrade;
 use crate::core::account::{self, Account};
 use crate::core::agent::AgentKind;
@@ -105,7 +106,7 @@ fn identity(app: &App, profile: &Path) -> Identity {
 
 pub fn list(app: &App, json: bool) -> Result<()> {
     let profiles = app.profiles_with_accounts()?;
-    let live = app.live(&profiles.list);
+    let live = live::now(&app.paths, &profiles.list);
     if json {
         println!(
             "{}",

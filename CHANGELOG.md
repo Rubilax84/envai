@@ -34,6 +34,17 @@
   in is waited for thirty seconds.
 - The dashboard asks for usage again only once its last question was answered,
   so slow answers no longer queue up.
+- `envai recall` finds Antigravity conversations by their folder again on a Mac
+  whose `sqlite3` refuses databases Antigravity has closed. They were found
+  only with `--everywhere`. The first search reads them all, once: about five
+  seconds for 400 of them.
+- The dashboard answers keys while it looks who is at work, what is in the
+  quarantine and what an open codeglance board says. A slow `lsof` or
+  codeglance held it before. `ps` and `lsof` are waited for five seconds, by
+  `envai ls` too.
+- `envai recall` with the search model takes about a tenth of the memory it
+  took for the model (36 MB instead of 338) and loads it six times faster. The
+  order of the answers is the same. For a single match no model is loaded.
 
 ## 0.41.0
 

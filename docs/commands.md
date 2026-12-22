@@ -274,7 +274,9 @@ are), and the folder it ran in is the first `file://` URI of
 conversation whose database is missing or cannot be read, or any on a machine
 with no `/usr/bin/sqlite3`, is found only with `--everywhere`; the next search
 tries it again. Databases that answer slowly or fail are waited for about four
-seconds a search in all, and those not reached then are left for the next one.
+seconds a search in all (a failure counts for a tenth of a second at least),
+and those not reached then are left for the next one. A database Antigravity
+has closed is read as a file nobody writes to, which leaves nothing beside it.
 Only the newest 500 conversations are searched, addressed by the first eight
 characters of their id (`0a1b2c3d antigravity #3`).
 
@@ -391,7 +393,9 @@ term bags are kept in envai's cache with owner-only permissions so repeated
 searches stay fast. On a Mac, `envai recall --get-model` downloads a 113 MB Core
 ML model once so `envai recall` reorders its top hits by meaning on the CPU, finding answers even when you ask in different words. Passage vectors
 are cached owner-only in each profile's folder and removed with it; without the
-model, or on Linux, recall stays keyword-only.
+model, or on Linux, recall stays keyword-only. The model is loaded only where
+two entries or more matched: about 40 MB of memory and 40 ms. Where it cannot
+answer, the hits come in keyword order and a line beside them says why.
 
 `envai recall --tune` fine-tunes that model on your own sessions, on your Mac,
 and recall switches to the result only if it finds clearly more. It says what

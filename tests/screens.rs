@@ -1941,9 +1941,15 @@ fn once_installed_a_switches_it_and_t_opens_the_board() {
     assert_eq!(board.mode, Mode::Board(Board::of(root("shop"))));
     assert_eq!(board.board_due(false), Some(root("shop")), "read at once");
     assert!(screen(&board, 100, 24).contains("Reading the board…"));
-    board.show_board(Ok(
-        "At the board now: codex 5 (2 min).\nClaimed:\n- src/a.rs · codex 5 · 9 min left".into(),
-    ));
+    board.show_board(&root("blog"), Ok("another folder's".into()));
+    assert!(screen(&board, 100, 24).contains("Reading the board…"));
+    board.show_board(
+        &root("shop"),
+        Ok(
+            "At the board now: codex 5 (2 min).\nClaimed:\n- src/a.rs · codex 5 · 9 min left"
+                .into(),
+        ),
+    );
     assert_eq!(board.board_due(false), None);
     assert_eq!(board.board_due(true), Some(root("shop")), "and again later");
     let shown = screen(&board, 100, 24);
@@ -1958,7 +1964,10 @@ fn once_installed_a_switches_it_and_t_opens_the_board() {
         narrow.contains("9 min left") && narrow.contains("Claimed:"),
         "{narrow}"
     );
-    board.show_board(Err("No board here: not in a repository".into()));
+    board.show_board(
+        &root("shop"),
+        Err("No board here: not in a repository".into()),
+    );
     assert!(screen(&board, 100, 24).contains("No board here: not in a repository"));
     for key in [Char('q'), Enter, Char('a'), Down] {
         assert_eq!(board.press(key), None, "{key:?}");
@@ -1967,7 +1976,7 @@ fn once_installed_a_switches_it_and_t_opens_the_board() {
     assert_eq!(board.press(Esc), None);
     assert_eq!(board.mode, Mode::Browse);
     let mut browsing = installed("work", &[]);
-    browsing.show_board(Ok("lost".into()));
+    browsing.show_board(&root("shop"), Ok("lost".into()));
     assert_eq!(browsing.mode, Mode::Browse, "a late answer opens nothing");
 }
 

@@ -11,11 +11,11 @@ use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
 use super::app::App;
 use super::codeglance_weeks::Weeks;
-use super::coordination_repo::Repo;
 use super::deadlines::Deadlines;
 use super::limits;
 use super::recent_talks;
 use super::rooms_watch;
+use super::surroundings::Surroundings;
 use super::{
     InitArgs, autorun, codeglance, codeglance_newer, config, doctor, group, ide, init, login,
     outside, profile, quarantine, remove, run as launch, show, update, upgrade,
@@ -35,7 +35,7 @@ use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Mode, Seen};
 use crate::ui::{palette, screen, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
-/// How old the news of who is at work may be.
+/// How old the rooms, the installed envai and the shown ages may be.
 const LOOK: Duration = Duration::from_secs(3);
 
 pub fn run(app: &App) -> Result<()> {
@@ -156,6 +156,7 @@ fn session(
     board: &mut Dashboard,
     mut watch: Watch,
 ) -> Result<()> {
+    let mut around = Surroundings::start(&app.paths);
     let mut looked: Option<Instant> = None;
     // Drawn only where what it shows may have changed: a key, a resize,
     // news from beside the screen, a fresh look, or an answer to read.
@@ -165,18 +166,14 @@ fn session(
         let (open, mark) = board.seen.rooms.request();
         watch.rooms.ask_due(open, mark, LOOK);
         changed |= watch.hand_in(&mut board.seen);
+        around.ask_due(board, || codeglance::program(app));
+        changed |= around.hand_in(board);
         let stale = looked.is_none_or(|at| at.elapsed() >= LOOK);
-        if let Some(dir) = board.board_due(stale) {
-            board.show_board(read_board(app, &dir));
-        }
         changed |= stale;
         if stale {
-            board.seen.live = app.live(&board.rows.profiles);
             board.seen.now = SystemTime::now();
             let installed = watch.installed.as_mut();
             board.seen.installed = installed.and_then(|it| it.look().cloned());
-            board.seen.quarantine =
-                quarantine::shelf(&app.paths.config_dir, &board.seen.quarantine);
             looked = Some(Instant::now());
         }
         if changed {
@@ -207,6 +204,7 @@ fn session(
         }
         board.rows.reload(profiles.list, here);
         look_around(app, &mut board.seen, &board.rows.profiles, watch.weeks);
+        around.forget();
         looked = None;
         board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
@@ -290,13 +288,6 @@ fn glance(app: &App, profiles: &[Profile]) -> Glance {
         waiting,
         install,
     }
-}
-
-fn read_board(app: &App, dir: &Path) -> Result<String, String> {
-    let program = codeglance::program(app).ok_or("codeglance is not installed")?;
-    crate::core::codeglance::board(&program, dir)
-        .map(|text| super::coordination::annotated(text, &Repo::locate(dir), &[], &[]))
-        .map_err(|error| format!("No board here: {error:#}"))
 }
 
 /// Gives the terminal to another program and takes it back.

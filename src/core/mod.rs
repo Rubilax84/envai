@@ -48,6 +48,7 @@ pub mod outside_live;
 pub mod own_signing;
 pub mod paths;
 pub mod platform;
+mod process_tools;
 pub mod profile;
 pub mod program;
 pub mod programs;
