@@ -10,11 +10,10 @@ use ratatui::style::Stylize;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
-use super::colours::{Role, role};
 use super::next::{Facts, Next};
 use super::offer::Offer;
 use super::screen::Screen;
-use super::view::label;
+use super::tones::Role;
 use super::{Action, Mode};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
@@ -40,21 +39,21 @@ impl Screen<'_> {
 
     pub(super) fn absent_lines(&self, kind: AgentKind, selected: bool) -> Vec<Line<'static>> {
         let bar = match selected {
-            true => "▌".fg(role(Role::Bright)),
+            true => "▌".fg(self.paint.role(Role::Bright)),
             false => Span::raw(" "),
         };
         let title = kind.agent().title();
         let name = match selected {
-            true => title.fg(role(Role::Bright)).bold(),
-            false => title.fg(label()),
+            true => title.fg(self.paint.role(Role::Bright)).bold(),
+            false => title.fg(self.paint.label()),
         };
         let state = match self.seen.is_missing(kind) {
             true => "not installed",
             false => "installed, never started",
         };
         vec![
-            Line::from(vec![bar.clone(), " ○ ".fg(label()), name]),
-            Line::from(vec![bar, Span::raw("   "), state.fg(label())]),
+            Line::from(vec![bar.clone(), " ○ ".fg(self.paint.label()), name]),
+            Line::from(vec![bar, Span::raw("   "), state.fg(self.paint.label())]),
         ]
     }
 
@@ -85,9 +84,9 @@ impl Screen<'_> {
             ),
         };
         let head = Line::from(vec![
-            title.fg(role(Role::Bright)).bold(),
+            title.fg(self.paint.role(Role::Bright)).bold(),
             Span::raw("  "),
-            state.fg(label()),
+            state.fg(self.paint.label()),
         ]);
         let mut text = vec![head, Line::raw("")];
         text.extend(said.into_iter().map(Line::from));

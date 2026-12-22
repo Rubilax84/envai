@@ -12,8 +12,9 @@ use envai::core::os::THIS_COMPUTER;
 use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
 use envai::core::sessions::Live;
-use envai::ui::dashboard::colours::Role;
-use envai::ui::dashboard::{Action, Board, Dashboard, Field, Glance, Here, Mode, Offer, Question};
+use envai::ui::dashboard::{
+    Action, Board, Dashboard, Depth, Field, Glance, Here, Mode, Offer, Paint, Question, Role, Tones,
+};
 use envai::ui::listing::{self, Reason, Starts};
 use envai::ui::palette;
 use envai::ui::report;
@@ -1420,24 +1421,22 @@ fn a_value_is_broken_where_its_place_ends() {
     let broken = screen(&board, 16 + 14, 120);
     assert!(broken.contains("Company   abcdefgh "), "{broken}");
     assert!(broken.contains("           ijklmnop"), "{broken}");
-    let mut terminal = Terminal::new(TestBackend::new(100, 70)).unwrap();
-    terminal.draw(|frame| board.draw(frame)).unwrap();
-    let buffer = terminal.backend().buffer();
-    let foreground = |text: &str| {
+    let foreground = |board: &Dashboard, text: &str| {
+        let mut terminal = Terminal::new(TestBackend::new(100, 70)).unwrap();
+        terminal.draw(|frame| board.draw(frame)).unwrap();
+        let buffer = terminal.backend().buffer();
         let cells = buffer.content();
         let at = |n: usize| cells[n..n + text.len()].iter().map(|c| c.symbol());
         let found = (0..cells.len() - text.len())
             .find(|&n| at(n).eq(text.split("").skip(1).take(text.len())));
         cells[found.unwrap()].fg
     };
-    let label = foreground("The version it runs");
-    let value = foreground("abcdefgh");
-    if palette::wants_colours() {
-        assert_eq!(label, envai::ui::dashboard::colours::role(Role::Label));
-        assert_ne!(value, label);
-    } else {
-        assert_eq!(label, ratatui::style::Color::Reset);
-        assert_eq!(value, ratatui::style::Color::Reset);
+    let label = foreground(&board, "The version it runs");
+    assert_eq!(label, board.paint.role(Role::Label));
+    assert_ne!(foreground(&board, "abcdefgh"), label);
+    board.paint = Paint::new(&Tones::CLASSIC, Depth::None);
+    for text in ["The version it runs", "abcdefgh"] {
+        assert_eq!(foreground(&board, text), ratatui::style::Color::Reset);
     }
 }
 

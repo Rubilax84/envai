@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+| ╭ Conversations of codex ────────────────────────────────────────────────────────────────────────╮
+  a1 c1 d24 c73 a1
+| │ 2 of 30  ~/gone  2 h ago  the folder is gone                                                   │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │     1 h  Try the new layout                                                         gone  gone↑│
+  a1 c98 a1
+| │                                                                                               █│
+  a1 c98 a1
+| │▌    2 h  Try the new layout                                                         gone  gone█│
+  a1 c11 d73 c14 a1
+|▌│                                                                                               █│
+  a1 c98 a1
+|▌│     3 h  Try the new layout                                                         gone  gone█│
+  a1 c98 a1
+| │                                                                                               █│
+  a1 c98 a1
+| │     4 h  Try the new layout                                                         gone  gone█│
+  a1 c98 a1
+| │                                                                                               █│
+  a1 c98 a1
+| │     5 h  Try the new layout                                                         gone  gone█│
+  a1 c98 a1
+| │                                                                                               ║│
+  a1 c98 a1
+| │     6 h  Try the new layout                                                         gone  gone║│
+  a1 c98 a1
+| │                                                                                               ║│
+  a1 c98 a1
+| │     7 h  Try the new layout                                                         gone  gone║│
+  a1 c98 a1
+| │                                                                                               ║│
+  a1 c98 a1
+| │     8 h  Try the new layout                                                         gone  gone║│
+  a1 c98 a1
+| │                                                                                               ║│
+  a1 c98 a1
+| │     9 h  Try the new layout                                                         gone  gone║│
+  a1 c98 a1
+| │                                                                                               ║│
+  a1 c98 a1
+| │    10 h  Try the new layout                                                         gone  gone║│
+  a1 c98 a1
+| │                                                                                               ║│
+  a1 c98 a1
+| │                                                                                               ↓│
+  a1 c98 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
+|
+  a100
+| enter resume   esc close
+  c1 d5 c10 d3 c81

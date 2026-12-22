@@ -1,0 +1,76 @@
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 246 on 234
+i 255 on 234 BOLD
+j 251 on 234 BOLD
+k 203 on 234 BOLD
+l 116 on 234 ITALIC
+m 179 on 234 BOLD
+n 114 on 234 BOLD
+o 246 on 234 BOLD
+|
+  a100
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
+  a1 b5 c42 a35 c12 d4 a1
+|
+  a100
+|╭ Rooms / search · 9 entries · 0% ─────────────────────────────────────────────────────────────────╮
+  e1 f33 e66
+|│ Topic · 12 min a turn                                                                            │
+  e1 g1 f21 g76 e1
+|│ How should we rank search results?                                                               │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #1  Ada  open  ·  59 min ago                                                                     │
+  e1 g1 h4 i3 f6 h15 g69 e1
+|│ Start with exact ones.                                                                           │
+  e1 g12 j5 g81 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #2  Lin  objects  ·  58 min ago                                                                  │
+  e1 g1 h4 i3 k9 h15 g66 e1
+|│ A filename can hide one.                                                                         │
+  e1 g3 l8 g87 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #3  Ada  agrees with a change  ·  57 min ago                                                     │
+  e1 g1 h4 i3 m22 h15 g53 e1
+|│ Then                                                                                             │
+  e1 g1 j4 g93 e1
+|│ - only to break ties                                                                             │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #4  Lin  agrees  ·  56 min ago                                                                   │
+  e1 g1 h4 i3 n8 h15 g67 e1
+|│ Good.                                                                                            │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #5  Sam  message  ·  55 min ago                                                                  │
+  e1 g1 h4 i3 j9 h15 g66 e1
+|│ Noted.                                                                                           │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #6  Sam  dropped  ·  54 min ago                                                                  │
+  e1 g1 h4 i3 k9 h15 g66 e1
+|│ did not speak in time                                                                            │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #7  envai  program  ·  53 min ago                                                                │
+  e1 g1 h4 i5 o9 h15 g64 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
+  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i3 h5 g34

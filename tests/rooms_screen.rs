@@ -7,7 +7,7 @@ use envai::core::room::entry::{Entry, Kind, Stance};
 use envai::core::room::list::{Details, RoomSummary, Snapshot};
 use envai::core::room::tail::Tail;
 use envai::core::room::turns::{Ending, State};
-use envai::ui::dashboard::{Dashboard, Here, Mode};
+use envai::ui::dashboard::{Dashboard, Here, Mode, Role};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::KeyCode::*;
@@ -449,7 +449,6 @@ fn board_for_list() -> Dashboard {
 
 #[test]
 fn rooms_stances_use_distinct_colours() {
-    use envai::ui::dashboard::colours::{Role, hue, role};
     let mut board = board();
     let mut log = transcript();
     log.entries.push(entry(
@@ -463,10 +462,10 @@ fn rooms_stances_use_distinct_colours() {
     let text = screen(&board, 160, 45);
     let buf = buffer(&board, 160, 45);
     for (name, colour) in [
-        ("open  ·", hue(0)),
-        ("objects", role(Role::Red)),
-        ("agrees with", role(Role::Amber)),
-        ("agrees  ·", role(Role::Green)),
+        ("open  ·", board.paint.hue(0)),
+        ("objects", board.paint.role(Role::Red)),
+        ("agrees with", board.paint.role(Role::Amber)),
+        ("agrees  ·", board.paint.role(Role::Green)),
     ] {
         let (y, x) = text
             .lines()
@@ -482,7 +481,6 @@ fn rooms_stances_use_distinct_colours() {
 
 #[test]
 fn room_rows_use_one_status_muted_members_and_right_aligned_activity() {
-    use envai::ui::dashboard::colours::{Role, role};
     let mut b = board_for_list();
     let text = screen(&b, 80, 24);
     let buf = buffer(&b, 80, 24);
@@ -507,7 +505,7 @@ fn room_rows_use_one_status_muted_members_and_right_aligned_activity() {
         .0
         .chars()
         .count();
-    assert_eq!(buf[(x as u16, y as u16)].fg, role(Role::Label));
+    assert_eq!(buf[(x as u16, y as u16)].fg, b.paint.role(Role::Label));
     for age in ["6 min ago", "1 h ago", "2 h ago"] {
         assert!(text.contains(&format!("{age} │")), "{text}");
     }

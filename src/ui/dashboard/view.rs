@@ -2,12 +2,13 @@
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
 
-use super::colours::{Role, hue, role};
+use super::paint::Paint;
 use super::screen::Screen;
+use super::tones::Role;
 use crate::core::fsutil::tilde;
 use crate::core::release::Version;
 
@@ -30,7 +31,7 @@ const MESSAGE_LINES: u16 = 4;
 impl Screen<'_> {
     pub(super) fn draw(&self, frame: &mut Frame) {
         let width = frame.area().width;
-        frame.render_widget(Block::new().style(ground()), frame.area());
+        frame.render_widget(Block::new().style(self.paint.ground()), frame.area());
         let keys = self.keys(width, frame.area().height);
         let message = self.message_text();
         let wanted = message.line_count(width).clamp(1, MESSAGE_LINES.into()) as u16;
@@ -46,7 +47,8 @@ impl Screen<'_> {
         frame.render_widget(message, said);
         frame.render_widget(Paragraph::new(keys), footer);
         if self.has_dialog() {
-            super::shade::behind(frame.buffer_mut(), self.behind_dialog(header, body, said));
+            let behind = self.behind_dialog(header, body, said);
+            super::shade::behind(frame.buffer_mut(), behind, self.paint);
         }
         self.draw_dialog(frame, body);
     }
@@ -70,23 +72,26 @@ impl Screen<'_> {
 
     /// The selected profile's own.
     pub(super) fn colour(&self) -> Color {
-        hue(self.rows.selected)
+        self.paint.hue(self.rows.selected)
     }
 
     fn draw_header(&self, frame: &mut Frame, area: Rect) {
         let [_, area] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
-        let mut title = vec![Span::raw(" "), "envai".fg(role(Role::Bright)).bold()];
-        title.push(format!(" {}", Version::of_envai()).fg(label()));
+        let mut title = vec![
+            Span::raw(" "),
+            "envai".fg(self.paint.role(Role::Bright)).bold(),
+        ];
+        title.push(format!(" {}", Version::of_envai()).fg(self.paint.label()));
         if let Some(installed) = &self.seen.installed {
-            title.push(format!("  {installed} is installed").fg(straw()));
+            title.push(format!("  {installed} is installed").fg(self.paint.straw()));
         } else if let Some(newer) = &self.seen.newer {
-            title.push(format!("  {newer} is out").fg(straw()));
+            title.push(format!("  {newer} is out").fg(self.paint.straw()));
         }
         if let Some(hint) = self.seen.quarantine.hint() {
-            title.push(format!("  {hint}").fg(clay()));
+            title.push(format!("  {hint}").fg(self.paint.clay()));
         }
         if let Some(badge) = super::rooms::badge(self.seen.rooms.rows.as_deref()) {
-            title.push(format!("  {badge}").fg(clay()));
+            title.push(format!("  {badge}").fg(self.paint.clay()));
         }
         let title = Line::from(title);
         let halves = [Constraint::Length(title.width() as u16), Constraint::Min(0)];
@@ -105,15 +110,19 @@ impl Screen<'_> {
             };
             let joint = if uses.is_empty() { " uses " } else { " and " };
             uses.extend([
-                joint.fg(label()),
-                self.rows.profiles[n].name.clone().fg(hue(n)).bold(),
+                joint.fg(self.paint.label()),
+                self.rows.profiles[n]
+                    .name
+                    .clone()
+                    .fg(self.paint.hue(n))
+                    .bold(),
             ]);
         }
         uses.push(Span::raw(" "));
         let taken: usize = uses.iter().map(Span::width).sum();
         let room = usize::from(right.width).saturating_sub(taken + 1);
         let dir = tail(&tilde(&self.rows.here.dir, self.home), room);
-        let place = std::iter::once(dir.fg(label())).chain(uses);
+        let place = std::iter::once(dir.fg(self.paint.label())).chain(uses);
         frame.render_widget(
             Paragraph::new(Line::from_iter(place)).right_aligned(),
             right,
@@ -148,8 +157,8 @@ impl Screen<'_> {
 
     fn message_text(&self) -> Paragraph<'static> {
         let (message, colour) = match &self.message {
-            Some(Ok(message)) => (plain(message), moss()),
-            Some(Err(message)) => (format!("✗ {}", plain(message)), clay()),
+            Some(Ok(message)) => (plain(message), self.paint.moss()),
+            Some(Err(message)) => (format!("✗ {}", plain(message)), self.paint.clay()),
             None => (String::new(), Color::Reset),
         };
         let lines = message.lines().map(|line| Line::from(format!(" {line}")));
@@ -176,29 +185,8 @@ pub(super) fn tail(text: &str, width: usize) -> String {
     }
 }
 
-pub(super) fn straw() -> Color {
-    role(Role::Amber)
-}
-
-pub(super) fn moss() -> Color {
-    role(Role::Green)
-}
-
-pub(super) fn clay() -> Color {
-    role(Role::Red)
-}
-
-pub(super) fn label() -> Color {
-    role(Role::Label)
-}
-
-/// What every cell of the screen starts as.
-fn ground() -> Style {
-    Style::new().fg(role(Role::Text)).bg(role(Role::Ground))
-}
-
 /// A dialog's place, blank and on the ground again.
-pub(super) fn clear(frame: &mut Frame, area: Rect) {
+pub(super) fn clear(frame: &mut Frame, area: Rect, paint: &Paint) {
     frame.render_widget(Clear, area);
-    frame.render_widget(Block::new().style(ground()), area);
+    frame.render_widget(Block::new().style(paint.ground()), area);
 }

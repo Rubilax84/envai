@@ -1,0 +1,72 @@
+== 100x30
+a 251 on 234
+b 255 on 234 BOLD
+c 246 on 234
+d 215 on 234 BOLD
+e 75 on 234
+f 203 on 234
+g 215 on 234
+h 255 on 235
+i 246 on 235
+j 255 on 235 BOLD
+k 251 on 235
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%
+  a1 c3 e4 a18 f3 a71
+|    Claude Max 5x               Codex  installed, never started
+  a4 c13 a15 b5 a2 c24 a37
+|
+  a100
+|  ○ work                  30%   Codex is installed but was never started, so it has no profile
+  a1 c3 g4 a92
+|    Claude Team                 yet.
+  a4 c11 a85
+|                                Enter starts codex in ~/shop; its profile is listed once it has
+  a100
+|▌ ○ Codex                       run.
+  h1 i3 j5 k21 a70
+|▌   installed, never started
+  h1 k3 i24 k2 a70
+|
+  k30 a70
+|  ○ Antigravity
+  a1 c14 a85
+|    not installed
+  a4 c13 a83
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+| enter start                                                               n new   t board   q quit
+  a1 b5 c6 a63 b1 c4 a3 b1 c6 a3 b1 c5 a1
+| also  ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a60

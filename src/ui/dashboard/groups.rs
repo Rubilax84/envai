@@ -12,7 +12,7 @@ use super::next::{Facts, Next};
 use super::panel::{Panel, bar};
 use super::picker::Picker;
 use super::screen::Screen;
-use super::view::{label, straw, tail};
+use super::view::tail;
 use super::{Action, Field, Mode, Question};
 use crate::core::fsutil::tilde;
 use crate::core::groups::{self, Groups, checked_name};
@@ -114,12 +114,15 @@ impl Screen<'_> {
     ) {
         let off = match around.confined {
             true => Vec::new(),
-            false => vec![Line::from(" confine is off: all is open".fg(straw()))],
+            false => vec![Line::from(
+                " confine is off: all is open".fg(self.paint.straw()),
+            )],
         };
         let groups = self.rows.groups();
         let panel = Panel {
             title: format!(" Groups of {} ", around.name),
             colour: around.colour,
+            paint: self.paint,
             width: super::panel::WIDTH,
             head: off,
             each: 2,
@@ -144,7 +147,7 @@ impl Screen<'_> {
             let below = tail(&all.join(", "), width.saturating_sub(4));
             vec![
                 Line::from(vec![bar(), Span::raw("  "), shown]),
-                Line::from(vec![bar(), Span::raw("  "), below.fg(label())]),
+                Line::from(vec![bar(), Span::raw("  "), below.fg(self.paint.label())]),
             ]
         });
     }

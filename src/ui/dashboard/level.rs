@@ -4,7 +4,8 @@
 
 use ratatui::style::Color;
 
-use super::colours::{Role, role};
+use super::paint::Paint;
+use super::tones::Role;
 
 /// From this share on, a limit is said in amber.
 pub(super) const AMBER_AT: u8 = 60;
@@ -32,12 +33,12 @@ impl Level {
     }
 
     /// Text in it, and the filled part of a gauge.
-    pub(super) fn colour(self) -> Color {
+    pub(super) fn colour(self, paint: &Paint) -> Color {
         match self {
-            Level::Unknown => role(Role::Label),
-            Level::Low => role(Role::Text),
-            Level::Amber => role(Role::Amber),
-            Level::Red => role(Role::Red),
+            Level::Unknown => paint.role(Role::Label),
+            Level::Low => paint.role(Role::Text),
+            Level::Amber => paint.role(Role::Amber),
+            Level::Red => paint.role(Role::Red),
         }
     }
 }
@@ -48,6 +49,8 @@ pub(super) fn said(percent: Option<u8>) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::colours::Depth;
+    use super::super::tones::Tones;
     use super::*;
 
     #[test]
@@ -60,6 +63,19 @@ mod tests {
         assert_eq!(level(85), Level::Red);
         assert_eq!(level(100), Level::Red);
         assert_eq!(Level::of(None), Level::Unknown);
+    }
+
+    #[test]
+    fn each_level_has_the_colour_of_its_role() {
+        let paint = Paint::new(&Tones::CLASSIC, Depth::True);
+        for (level, role) in [
+            (Level::Unknown, Role::Label),
+            (Level::Low, Role::Text),
+            (Level::Amber, Role::Amber),
+            (Level::Red, Role::Red),
+        ] {
+            assert_eq!(level.colour(&paint), paint.role(role), "{level:?}");
+        }
     }
 
     #[test]

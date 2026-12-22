@@ -1,0 +1,78 @@
+== 100x30
+a 251 on 234
+b 255 on 234 BOLD
+c 246 on 234
+d 215 on 234 BOLD
+e 75 on 234
+f 203 on 234
+g 251 on 234 BOLD
+h 243 on 234
+i 215 on 235
+j 246 on 235
+k 215 on 235 BOLD
+l 251 on 235
+m 179 on 234
+n 179 on 234 BOLD
+o 115 on 234
+p 176 on 234
+q 114 on 234
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 g6 a1 h59 a2
+|▌ ○ work                  30%
+  i1 j3 k4 l22 a70
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
+|  ○ codex                 71%   an estimate from the last time the account was refused
+  a1 c3 o5 a17 m3 a3 c66 a2
+|    Codex
+  a4 c5 a91
+|                                SESSIONS ─────────────────────────────────────────────────────────
+  a32 g8 a1 h57 a2
+|  ○ antigravity           34%
+  a1 c3 p11 a85
+|    Antigravity                 ○ 1 d    Translate the help pages
+  a4 c11 a17 c5 a63
+|                                ○ 3 d    Plan the March release
+  a32 c5 a63
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 g10 a1 h55 a2
+|
+  a100
+|                                on
+  a32 q2 a66
+|                                This week: 412 lookups, 9 files read whole
+  a32 c42 a26
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 g5 a1 h60 a2
+|
+  a100
+|                                Company   Example Ltd
+  a32 c10 a58
+|                                                                               pgdn 12 more lines
+  a78 c20 a2
+|
+  a100
+| enter open   u stop using here   o own login   h history   r rename   a codeglance
+  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a17
+|                                                                           n new   t board   q quit
+  a75 b1 c4 a3 b1 c6 a3 b1 c5 a1
+| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
+  a1 c4 a2 b1 c20 a3 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c5 a3 b1 c8 a3 b1 c8 a4
+|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
+  a7 b1 c7 a3 b1 c6 a3 b1 c4 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a20

@@ -1,0 +1,70 @@
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 246 on 234
+i 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
+  a1 b5 c42 a35 c12 d4 a1
+|
+  a100
+|╭ Rooms / search ──────────────────────────────────────────────────────────────────────────────────╮
+  e1 f16 e83
+|│ looking…                                                                                         │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
+  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i3 h5 g34

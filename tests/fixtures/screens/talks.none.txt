@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                  92%   codex  Codex  codex@example.com
+  a32 b5 a63
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|  ● work                 100%
+  a100
+|    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
+  a65 b3 a32
+|                                week    ━━───────────────────    12%  resets in 3 d
+  a65 b3 a32
+|▌ ● codex                 71%   Codex's own report · 3 min ago
+  a4 b5 a91
+|▌   Codex
+  a100
+| ╭ Conversations of codex ────────────────────────────────────────────────────────────────────────╮
+  a1 c1 d24 c73 a1
+| │ 2 of 3  ~/api  1 h ago  open now, in another window                                            │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │   5 min  Sort the orders by day                                                     shop       │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │▌    1 h  Tune the cache of the API                                                  api   open │
+  a1 c11 d73 c14 a1
+| │                                                                                                │
+  a1 c98 a1
+| │     9 d  Try the new layout                                                         gone  gone │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 b10 a58
+|
+  a100
+|                                on
+  a100
+|                                Codex waits for your OK: type /hooks in Codex
+  a100
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                                pgdn 4 more lines
+  a100
+|
+  a100
+| enter resume   esc close
+  c1 d5 c10 d3 c81

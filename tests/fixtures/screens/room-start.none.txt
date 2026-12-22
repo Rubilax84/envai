@@ -1,0 +1,66 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+e Reset on Reset ITALIC
+|
+  a100
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|╭ Rooms / search · 9 entries · 0% ─────────────────────────────────────────────────────────────────╮
+  c1 d33 c66
+|│ Topic · 12 min a turn                                                                            │
+  c2 d21 c77
+|│ How should we rank search results?                                                               │
+  c100
+|│                                                                                                  │
+  c100
+|│ #1  Ada  open  ·  59 min ago                                                                     │
+  c6 d9 c85
+|│ Start with exact ones.                                                                           │
+  c13 d5 c82
+|│                                                                                                  │
+  c100
+|│ #2  Lin  objects  ·  58 min ago                                                                  │
+  c6 d12 c82
+|│ A filename can hide one.                                                                         │
+  c4 e8 c88
+|│                                                                                                  │
+  c100
+|│ #3  Ada  agrees with a change  ·  57 min ago                                                     │
+  c6 d25 c69
+|│ Then                                                                                             │
+  c2 d4 c94
+|│ - only to break ties                                                                             │
+  c100
+|│                                                                                                  │
+  c100
+|│ #4  Lin  agrees  ·  56 min ago                                                                   │
+  c6 d11 c83
+|│ Good.                                                                                            │
+  c100
+|│                                                                                                  │
+  c100
+|│ #5  Sam  message  ·  55 min ago                                                                  │
+  c6 d12 c82
+|│ Noted.                                                                                           │
+  c100
+|│                                                                                                  │
+  c100
+|│ #6  Sam  dropped  ·  54 min ago                                                                  │
+  c6 d12 c82
+|│ did not speak in time                                                                            │
+  c100
+|│                                                                                                  │
+  c100
+|│ #7  envai  program  ·  53 min ago                                                                │
+  c6 d14 c80
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  c100
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
+  c1 d2 c10 d9 c8 d8 c8 d1 c11 d3 c39

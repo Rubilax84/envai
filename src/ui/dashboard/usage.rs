@@ -1,6 +1,6 @@
 use super::panel::centred;
 use super::screen::Screen;
-use super::view::{clear, straw};
+use super::view::clear;
 use crate::core::text::printable;
 use crate::ui::limits;
 use ratatui::Frame;
@@ -18,7 +18,7 @@ impl Screen<'_> {
             .skip(first.min(profiles.len().saturating_sub(1)))
         {
             let title = format!("{}   {}", printable(&p.name), p.agent.agent().title());
-            lines.push(Line::from(title).bold().fg(straw()));
+            lines.push(Line::from(title).bold().fg(self.paint.straw()));
             let summary = self
                 .seen
                 .usage
@@ -33,14 +33,14 @@ impl Screen<'_> {
         }
         let block = Block::bordered()
             .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(straw()))
+            .border_style(Style::new().fg(self.paint.straw()))
             .padding(Padding::horizontal(1))
             .title(" Usage and limits · UTC ");
         let text = Paragraph::new(lines).wrap(Wrap { trim: true });
         let width = body.width.min(106);
         let height = (text.line_count(width.saturating_sub(4)) as u16).saturating_add(2);
         let area = centred(body, width, height.min(body.height));
-        clear(frame, area);
+        clear(frame, area, self.paint);
         frame.render_widget(text.block(block), area);
     }
 }

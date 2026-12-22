@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a32 b4 a64
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|▌ ○ work                  30%
+  a4 b4 a92
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  a65 b3 a32
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  a65 b3 a32
+|  ○ codex                 71%   an estimate from the last time the account was refused
+  a100
+|    Codex
+  a100
+|                                SESSIONS ─────────────────────────────────────────────────────────
+  a32 b8 a60
+|  ○ antigravity     ╭ Remove work? ────────────────────────────────────────────╮
+  a20 c1 d14 c45 a20
+|    Antigravity     │ It signs out and goes to the Trash.                      │
+  a20 c60 a20
+|                    │                                                          │
+  a20 c60 a20
+|                    │ y remove   any other key cancels                         │
+  a20 c60 a20
+|                    ╰──────────────────────────────────────────────────────────╯──────────────────
+  a20 c60 a20
+|
+  a100
+|                                ├ ~/api  by .envrc
+  a100
+|                                ╰ ~/shop  (this folder)
+  a100
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 b10 a58
+|
+  a100
+|                                on
+  a100
+|                                                                               pgdn 17 more lines
+  a100
+|
+  a100
+| enter open   u stop using here   o own login   h history   r rename   a codeglance
+  c1 d5 c8 d1 c19 d1 c13 d1 c11 d1 c10 d1 c28
+|                                                                           n new   t board   q quit
+  c75 d1 c7 d1 c9 d1 c6
+| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
+  c7 d1 c23 d1 c12 d1 c10 d1 c10 d1 c8 d1 c11 d1 c12
+|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
+  c7 d1 c10 d1 c9 d1 c7 d1 c10 d1 c14 d1 c10 d1 c26

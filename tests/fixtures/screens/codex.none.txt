@@ -1,0 +1,63 @@
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                  92%   codex  Codex  codex@example.com
+  a32 b5 a63
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|  ● work                 100%
+  a100
+|    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
+  a65 b3 a32
+|                                week    ━━───────────────────    12%  resets in 3 d
+  a65 b3 a32
+|▌ ● codex                 71%   Codex's own report · 3 min ago
+  a4 b5 a91
+|▌   Codex
+  a100
+|                                SESSIONS ─────────────────────────────────────────────────────────
+  a32 b8 a60
+|  ○ antigravity           34%
+  a100
+|    Antigravity                 ● 10 min api
+  a100
+|
+  a100
+|                                WHERE IT APPLIES ─────────────────────────────────────────────────
+  a32 b16 a52
+|
+  a100
+|                                Not used in any folder. Press u to use it in this one.
+  a100
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 b10 a58
+|
+  a100
+|                                on
+  a100
+|                                Codex waits for your OK: type /hooks in Codex
+  a100
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                                pgdn 4 more lines
+  a100
+|
+  a100
+| enter open   u use here   o own login   h history   r rename   a codeglance
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a35
+|                                                                           n new   t board   q quit
+  a75 b1 a7 b1 a9 b1 a6
+| also  s use everywhere else   l sign out   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a23 b1 a12 b1 a10 b1 a14 b1 a10 b1 a18

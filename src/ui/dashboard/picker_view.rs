@@ -7,9 +7,10 @@ use ratatui::layout::Rect;
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
+use super::paint::Paint;
 use super::panel::{Panel, bar};
 use super::picker::Picker;
-use super::view::{label, moss, straw, tail};
+use super::view::tail;
 use crate::core::folders::Right;
 use crate::core::fsutil::tilde;
 use crate::core::text::printable;
@@ -17,6 +18,7 @@ use crate::core::text::printable;
 pub(super) struct Around<'a> {
     pub name: &'a str,
     pub colour: Color,
+    pub paint: &'a Paint,
     pub here: &'a Path,
     pub home: &'a Path,
     pub confined: bool,
@@ -29,8 +31,9 @@ pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Re
             None => format!(" Folders {} may use ", around.name),
         },
         colour: around.colour,
+        paint: around.paint,
         width: super::panel::WIDTH,
-        head: heading(picker, around.confined),
+        head: heading(picker, around.confined, around.paint),
         each: 1,
         rows: picker.rows.len(),
         selected: picker.selected,
@@ -38,12 +41,12 @@ pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Re
     panel.draw(frame, body, |n, width| vec![row(picker, n, around, width)]);
 }
 
-fn heading(picker: &Picker, confined: bool) -> Vec<Line<'static>> {
+fn heading(picker: &Picker, confined: bool, paint: &Paint) -> Vec<Line<'static>> {
     let (edit, read) = (picker.folders.edit.len(), picker.folders.read.len());
     let below = match (confined, &picker.group) {
-        (false, _) => " confine is off: all is open".fg(straw()),
+        (false, _) => " confine is off: all is open".fg(paint.straw()),
         (true, None) => "".into(),
-        (true, Some(_)) => " A session in an edit folder may use them all".fg(label()),
+        (true, Some(_)) => " A session in an edit folder may use them all".fg(paint.label()),
     };
     vec![
         Line::from(format!(" {edit} to edit, {read} to read")),
@@ -69,28 +72,35 @@ fn row(picker: &Picker, n: usize, around: &Around, width: usize) -> Line<'static
         true => "  ◀ you are here",
         false => "",
     };
-    let mark = mark(picker, folder);
+    let paint = around.paint;
+    let mark = mark(picker, folder, paint);
     let taken = bar.width() + mark.width() + note.chars().count() + here.chars().count();
     let name = Span::raw(tail(&name, width.saturating_sub(taken + 1)));
     let name = match n == picker.selected {
         true => name.bold(),
         false => name,
     };
-    Line::from(vec![bar, mark, name, note.fg(label()), here.fg(straw())])
+    Line::from(vec![
+        bar,
+        mark,
+        name,
+        note.fg(paint.label()),
+        here.fg(paint.straw()),
+    ])
 }
 
 /// What a folder has from one above stands in brackets.
-fn mark(picker: &Picker, folder: &Path) -> Span<'static> {
+fn mark(picker: &Picker, folder: &Path, paint: &Paint) -> Span<'static> {
     let word = |right| match right {
         Right::Edit => "edit",
         Right::Read => "read",
     };
     if let Some(right) = picker.folders.given(folder) {
-        return format!("  {}   ", word(right)).fg(moss()).bold();
+        return format!("  {}   ", word(right)).fg(paint.moss()).bold();
     }
     match picker.folders.inherited(folder) {
-        Some((right, _)) => format!(" ({})  ", word(right)).fg(label()),
-        None => "   -     ".fg(label()),
+        Some((right, _)) => format!(" ({})  ", word(right)).fg(paint.label()),
+        None => "   -     ".fg(paint.label()),
     }
 }
 

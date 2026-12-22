@@ -1,0 +1,142 @@
+== 80x24
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #452727 on #101215
+e #453424 on #101215 BOLD
+f #6CB6FF on #1A1D21
+g #6CB6FF on #1A1D21 BOLD
+h #C5C8CC on #1A1D21
+i #E5B04A on #23272C BOLD
+j #ECEEF0 on #23272C BOLD
+k #C5C8CC on #23272C BOLD
+l #8A9097 on #23272C BOLD
+m #ECEEF0 on #1A1D21 BOLD
+n #8A9097 on #1A1D21
+o #8A9097 on #1A1D21 DIM
+p #ECEEF0 on #1A1D21 BOLD | DIM
+|
+  a80
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary               ~/shop uses work
+  a1 b5 c6 d36 a15 c12 e4 a1
+|
+  a80
+|╭ Rooms ───────────────────────────────────────────────────────────────────────╮
+  f1 g7 f72
+|│ open                                                                         │
+  f1 h1 g76 h1 f1
+|│ › search  How should we rank search results?                       6 min ago │
+  f1 h1 i2 j6 k59 l9 h1 f1
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)          │
+  f1 h1 k26 l16 k2 l4 k1 l4 k1 l13 k9 h1 f1
+|│ awaiting summary                                                             │
+  f1 h1 g76 h1 f1
+|│   storage  Keeping history on disk                                   1 h ago │
+  f1 h3 m7 h60 n7 h1 f1
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)               │
+  f1 h22 n16 h2 n4 h1 n4 h1 n13 h15 f1
+|│ today                                                                        │
+  f1 h1 g76 h1 f1
+|│   layout  Keyboard navigation                                        2 h ago │
+  f1 h3 m6 h61 n7 h1 f1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  f1 h18 n16 h2 n4 h1 n4 h1 n13 h19 f1
+|│   ▸ this week (1)                                                            │
+  f1 h3 g15 h60 f1
+|│ unreadable                                                                   │
+  f1 h1 g76 h1 f1
+|│   broken  Could not read the room setup                                      │
+  f1 h1 o2 p6 o68 h1 f1
+|│                                                                              │
+  f1 h78 f1
+|│                                                                              │
+  f1 h78 f1
+|│                                                                              │
+  f1 h78 f1
+|│                                                                              │
+  f1 h78 f1
+|│                                                                              │
+  f1 h78 f1
+|╰──────────────────────────────────────────────────────────────────────────────╯
+  f80
+|
+  a80
+| ↑↓ move   enter read   → expand   ← collapse   esc close
+  h1 m2 n5 h3 m5 n5 h3 m1 n7 h3 m1 n9 h3 m3 n6 h23
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #452727 on #101215
+e #453424 on #101215 BOLD
+f #6CB6FF on #1A1D21
+g #6CB6FF on #1A1D21 BOLD
+h #C5C8CC on #1A1D21
+i #E5B04A on #23272C BOLD
+j #ECEEF0 on #23272C BOLD
+k #C5C8CC on #23272C BOLD
+l #8A9097 on #23272C BOLD
+m #ECEEF0 on #1A1D21 BOLD
+n #8A9097 on #1A1D21
+o #8A9097 on #1A1D21 DIM
+p #ECEEF0 on #1A1D21 BOLD | DIM
+|
+  a100
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
+  a1 b5 c6 d36 a35 c12 e4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  f1 g7 f92
+|│ open                                                                                             │
+  f1 h1 g96 h1 f1
+|│ › search  How should we rank search results?                                           6 min ago │
+  f1 h1 i2 j6 k79 l9 h1 f1
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)                              │
+  f1 h1 k26 l16 k2 l4 k1 l4 k1 l13 k29 h1 f1
+|│ awaiting summary                                                                                 │
+  f1 h1 g96 h1 f1
+|│   storage  Keeping history on disk                                                       1 h ago │
+  f1 h3 m7 h80 n7 h1 f1
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)                                   │
+  f1 h22 n16 h2 n4 h1 n4 h1 n13 h35 f1
+|│ today                                                                                            │
+  f1 h1 g96 h1 f1
+|│   layout  Keyboard navigation                                                            2 h ago │
+  f1 h3 m6 h81 n7 h1 f1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  f1 h18 n16 h2 n4 h1 n4 h1 n13 h39 f1
+|│   ▸ this week (1)                                                                                │
+  f1 h3 g15 h80 f1
+|│ unreadable                                                                                       │
+  f1 h1 g96 h1 f1
+|│   broken  Could not read the room setup                                                          │
+  f1 h1 o2 p6 o88 h1 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  f100
+|
+  a100
+| ↑↓ move   enter read   → expand   ← collapse   esc close
+  h1 m2 n5 h3 m5 n5 h3 m1 n7 h3 m1 n9 h3 m3 n6 h43

@@ -5,6 +5,7 @@ use std::path::Path;
 
 use ratatui::Frame;
 
+use super::paint::Paint;
 use super::{Dashboard, Mode, Rows, Seen};
 
 pub(super) struct Screen<'a> {
@@ -13,6 +14,7 @@ pub(super) struct Screen<'a> {
     pub mode: &'a Mode,
     pub message: &'a Option<Result<String, String>>,
     pub home: &'a Path,
+    pub paint: &'a Paint,
 }
 
 impl<'a> Screen<'a> {
@@ -23,6 +25,7 @@ impl<'a> Screen<'a> {
             mode: &dashboard.mode,
             message: &dashboard.message,
             home: &dashboard.home,
+            paint: &dashboard.paint,
         }
     }
 }

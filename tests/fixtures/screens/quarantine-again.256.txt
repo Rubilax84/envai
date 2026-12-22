@@ -1,0 +1,76 @@
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 235 on 233
+f 179 on 234
+g 179 on 234 BOLD
+h 251 on 234
+i 114 on 234 BOLD
+j 246 on 234
+k 203 on 234
+l 203 on 234 BOLD
+m 246 on 234 BOLD
+n 251 on 234 BOLD
+o 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0  2 in quarantine: press !                                             ~/shop uses work
+  a1 b5 c32 a45 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 d6 a1 e59 a2
+|▌ ○ work                  30%
+  a1 c3 d4 a92
+|▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
+  a1 f1 g12 f85 a1
+| │ The watch is on                                                                                │
+  a1 f1 h14 i2 h80 f1 a1
+| │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
+  a1 f1 h1 j10 h85 f1 a1
+| │ The quarantine: 2 in it                                                                        │
+  a1 f1 h1 j16 h79 f1 a1
+| │                                                                                                │
+  a1 f1 h96 f1 a1
+| │ Left in place last run:                                                                        │
+  a1 f1 h96 f1 a1
+| │   ~/docs/ol╭ Changed since it was moved ──────────────────────────────────────────╮            │
+  a1 f1 h12 k1 l28 k43 h12 f1 a1
+| │            │ Its files are not as they were moved: SKILL.md                       │            │
+  a1 f1 h12 k1 h70 k1 h12 f1 a1
+| │ › 2027-01-1│ Put it back all the same?                                            │o           │
+  a1 f1 h1 g2 m9 k1 h70 k1 l1 h11 f1 a1
+| │   2027-01-1│                                                                      │            │
+  a1 f1 h1 g2 j9 k1 h70 k1 h12 f1 a1
+| │            │ y yes · any other key no                                             │            │
+  a1 f1 h12 k1 h1 j24 h45 k1 h12 f1 a1
+| │ Found in it╰──────────────────────────────────────────────────────────────────────╯            │
+  a1 f1 h1 n11 k72 h12 f1 a1
+| │   ~/.work/skills/demo/SKILL.md:7  rule-one                                                     │
+  a1 f1 h35 k8 h53 f1 a1
+| │     the text of line seven                                                                     │
+  a1 f1 h1 j26 h69 f1 a1
+| │   ~/.work/skills/demo/run.sh  rule-two                                                         │
+  a1 f1 h31 k8 h57 f1 a1
+| │     the text it was found in                                                                   │
+  a1 f1 h1 j28 h67 f1 a1
+| │ It was read in ~/.work                                                                         │
+  a1 f1 h1 j22 h73 f1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 f98 a1
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 d5 a1 e60 a2
+|                                                                               pgdn 14 more lines
+  a78 c20 a2
+|
+  a100
+| y yes   any other key no
+  h1 o1 j4 h3 o13 j3 h75

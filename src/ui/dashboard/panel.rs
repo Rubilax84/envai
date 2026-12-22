@@ -9,7 +9,7 @@ use ratatui::widgets::{
     ScrollbarState,
 };
 
-use super::view::label;
+use super::paint::Paint;
 
 /// How wide a panel is where it asks for nothing else.
 pub(super) const WIDTH: u16 = 68;
@@ -18,6 +18,7 @@ const BORDERS: u16 = 2;
 pub(super) struct Panel<'a> {
     pub title: String,
     pub colour: Color,
+    pub paint: &'a Paint,
     /// The most it takes of the screen's width.
     pub width: u16,
     /// What stands above the rows and does not move with them.
@@ -45,7 +46,7 @@ impl<'a> Panel<'a> {
             .border_style(Style::new().fg(self.colour))
             .title(Line::from(self.title).bold());
         let inner = block.inner(area);
-        super::view::clear(frame, area);
+        super::view::clear(frame, area, self.paint);
         frame.render_widget(block, area);
         let parts = [Constraint::Length(head), Constraint::Min(1)];
         let [above, list] = Layout::vertical(parts).areas(inner);
@@ -57,7 +58,7 @@ impl<'a> Panel<'a> {
             let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
                 .begin_symbol(Some("↑"))
                 .end_symbol(Some("↓"))
-                .style(Style::new().fg(label()));
+                .style(Style::new().fg(self.paint.label()));
             let mut state = ScrollbarState::new(self.rows).position(self.selected);
             frame.render_stateful_widget(bar, list, &mut state);
         }

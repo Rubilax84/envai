@@ -1,0 +1,118 @@
+== 80x24
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a80
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary               ~/shop uses work
+  a1 b5 a69 b4 a1
+|
+  a80
+|╭ Rooms ───────────────────────────────────────────────────────────────────────╮
+  c1 d7 c72
+|│ open                                                                         │
+  c2 d76 c2
+|│ › search  How should we rank search results?                       6 min ago │
+  c2 d76 c2
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)          │
+  c2 d76 c2
+|│ awaiting summary                                                             │
+  c2 d76 c2
+|│   storage  Keeping history on disk                                   1 h ago │
+  c4 d7 c69
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)               │
+  c80
+|│ today                                                                        │
+  c2 d76 c2
+|│   layout  Keyboard navigation                                        2 h ago │
+  c4 d6 c70
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  c80
+|│   ▸ this week (1)                                                            │
+  c4 d15 c61
+|│ unreadable                                                                   │
+  c2 d76 c2
+|│   broken  Could not read the room setup                                      │
+  c2 a2 b6 a68 c2
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|╰──────────────────────────────────────────────────────────────────────────────╯
+  c80
+|
+  a80
+| ↑↓ move   enter read   → expand   ← collapse   esc close
+  c1 d2 c8 d5 c8 d1 c10 d1 c12 d3 c29
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  c1 d7 c92
+|│ open                                                                                             │
+  c2 d96 c2
+|│ › search  How should we rank search results?                                           6 min ago │
+  c2 d96 c2
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)                              │
+  c2 d96 c2
+|│ awaiting summary                                                                                 │
+  c2 d96 c2
+|│   storage  Keeping history on disk                                                       1 h ago │
+  c4 d7 c89
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)                                   │
+  c100
+|│ today                                                                                            │
+  c2 d96 c2
+|│   layout  Keyboard navigation                                                            2 h ago │
+  c4 d6 c90
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  c100
+|│   ▸ this week (1)                                                                                │
+  c4 d15 c81
+|│ unreadable                                                                                       │
+  c2 d96 c2
+|│   broken  Could not read the room setup                                                          │
+  c2 a2 b6 a88 c2
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  c100
+|
+  a100
+| ↑↓ move   enter read   → expand   ← collapse   esc close
+  c1 d2 c8 d5 c8 d1 c10 d1 c12 d3 c49

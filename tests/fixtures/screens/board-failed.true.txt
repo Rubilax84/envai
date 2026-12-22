@@ -1,0 +1,86 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #452727 on #101215
+g #3B3D3F on #101215 BOLD
+h #24272B on #101215
+i #453424 on #121517
+j #2C2F32 on #121517
+k #453424 on #121517 BOLD
+l #3B3D3F on #121517
+m #43371F on #101215
+n #43371F on #101215 BOLD
+o #293F34 on #101215
+p #423241 on #101215
+q #E5B04A on #1A1D21
+r #E5B04A on #1A1D21 BOLD
+s #C5C8CC on #1A1D21
+t #F0716B on #1A1D21
+u #453424 on #101215
+v #444648 on #101215
+w #2B3D2F on #101215
+x #ECEEF0 on #1A1D21 BOLD
+y #8A9097 on #1A1D21
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 g6 a1 h59 a2
+|▌ ○ work                  30%
+  i1 j3 k4 l22 a70
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
+|  ○ codex                 71%   an estimate from the last time the account was refused
+  a1 c3 o5 a17 m3 a3 c66 a2
+|    Codex
+  a4 c5 a91
+|                                SESSIONS ─────────────────────────────────────────────────────────
+  a32 g8 a1 h57 a2
+|  ○ antigravity           34%
+  a1 c3 p11 a85
+|    Antigravity                 ○ 1 d    Translate the help pages
+  a4 c11 a17 c5 a63
+|     ╭ Board of ~/shop ───────────────────────────────────────────────────────────────────────╮
+  a5 q1 r17 q72 a5
+|     │ codeglance did not answer                                                              │
+  a5 q1 s1 t25 s62 q1 a5
+|     ╰────────────────────────────────────────────────────────────────────────────────────────╯───
+  a5 q90 h3 a2
+|
+  a100
+|                                ├ ~/api  by .envrc
+  a32 u2 a5 c11 a50
+|                                ╰ ~/shop  (this folder)
+  a32 u2 a6 v15 a45
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 g10 a1 h55 a2
+|
+  a100
+|                                on
+  a32 w2 a66
+|                                This week: 412 lookups, 9 files read whole
+  a32 c42 a26
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 g5 a1 h60 a2
+|                                                                               pgdn 14 more lines
+  a78 c20 a2
+|
+  a100
+| esc close
+  s1 x3 y6 s90

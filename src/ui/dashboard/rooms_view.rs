@@ -10,22 +10,23 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, List, ListItem, ListState, Padding, Paragraph, Wrap};
 
 use super::Seen;
-use super::colours::{Role, hue, role};
+use super::paint::Paint;
 use super::rooms::{Item, Page, Position, RoomsView};
-use super::view::{clay, clear, label, moss, straw};
+use super::tones::Role;
+use super::view::clear;
 use crate::core::room::entry::{Entry, Kind, Stance};
 use crate::core::room::list::RoomSummary;
 use crate::core::text::{printable, printable_text};
 use crate::ui::ago;
 
 impl RoomsView {
-    pub(super) fn draw(&self, seen: &Seen, frame: &mut Frame, body: Rect) {
+    pub(super) fn draw(&self, seen: &Seen, paint: &Paint, frame: &mut Frame, body: Rect) {
         let block = Block::bordered()
             .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(hue(0)))
+            .border_style(Style::new().fg(paint.hue(0)))
             .padding(Padding::horizontal(1));
         let area = block.inner(body);
-        clear(frame, body);
+        clear(frame, body, paint);
         if area.is_empty() {
             return;
         }
@@ -57,16 +58,16 @@ impl RoomsView {
         };
         frame.render_widget(block.title(Line::from(title).bold()), body);
         if let Some((page, first)) = page {
-            return read(page, first, frame, area);
+            return read(page, first, paint, frame, area);
         }
         if self.reading() {
-            return waiting(seen, frame, area);
+            return waiting(seen, paint, frame, area);
         }
         let (items, selected) = self.items(seen);
         if items.is_empty() {
             return match seen.rooms.rows {
-                None => unknown(seen, frame, area),
-                Some(_) => say("No rooms yet", frame, area),
+                None => unknown(seen, paint, frame, area),
+                Some(_) => say("No rooms yet", paint, frame, area),
             };
         }
         let mut rows = Vec::new();
@@ -78,13 +79,13 @@ impl RoomsView {
                 && group != Some(g)
             {
                 group = Some(g);
-                rows.push(ListItem::new(Line::from(g.label()).fg(hue(0)).bold()));
+                rows.push(ListItem::new(Line::from(g.label()).fg(paint.hue(0)).bold()));
             }
             if i == selected {
                 at = rows.len()
             }
             let pointer = if i == selected {
-                "› ".fg(straw()).bold()
+                "› ".fg(paint.straw()).bold()
             } else {
                 "  ".into()
             };
@@ -93,13 +94,16 @@ impl RoomsView {
                     let arrow = if *expanded { "▾" } else { "▸" };
                     ListItem::new(Line::from(vec![
                         pointer,
-                        format!("{arrow} {} ({count})", g.label()).fg(hue(0)).bold(),
+                        format!("{arrow} {} ({count})", g.label())
+                            .fg(paint.hue(0))
+                            .bold(),
                     ]))
                 }
-                Item::Room(_, room) => row(pointer, room, seen.now, area.width),
+                Item::Room(_, room) => row(pointer, room, seen.now, area.width, paint),
             });
         }
-        let list = List::new(rows).highlight_style(Style::new().bg(role(Role::Selected)).bold());
+        let list =
+            List::new(rows).highlight_style(Style::new().bg(paint.role(Role::Selected)).bold());
         frame.render_stateful_widget(
             list,
             area,
@@ -133,12 +137,13 @@ fn row(
     room: &RoomSummary,
     now: SystemTime,
     width: u16,
+    paint: &Paint,
 ) -> ListItem<'static> {
-    let name = room.name.clone().fg(role(Role::Bright)).bold();
+    let name = room.name.clone().fg(paint.role(Role::Bright)).bold();
     let details = match &room.details {
         Err(error) => {
             return ListItem::new(Line::from(vec![pointer, name, format!("  {error}").into()]))
-                .fg(label())
+                .fg(paint.label())
                 .dim();
         }
         Ok(details) => details,
@@ -151,9 +156,9 @@ fn row(
     let gap = remaining.saturating_sub(measure_text_width(&topic));
     head.push_span(topic);
     head.push_span(" ".repeat(gap));
-    head.push_span(last.fg(label()));
+    head.push_span(last.fg(paint.label()));
     let mut below = Line::from(format!("  {}", details.status()));
-    below.push_span(format!(" · {} min a turn", details.turn_limit).fg(label()));
+    below.push_span(format!(" · {} min a turn", details.turn_limit).fg(paint.label()));
     let mut lines = vec![head];
     // A long roster can span more than one line. Keep each drop mark
     // beside its member and the limit beside the status.
@@ -170,30 +175,30 @@ fn row(
         } else {
             below.push_span(space);
         }
-        below.push_span(format!("{member}{comma}").fg(label()));
+        below.push_span(format!("{member}{comma}").fg(paint.label()));
     }
     lines.push(below);
     ListItem::new(lines)
 }
 
 /// Not looked yet, or the look failed, and why.
-fn unknown(seen: &Seen, frame: &mut Frame, area: Rect) {
+fn unknown(seen: &Seen, paint: &Paint, frame: &mut Frame, area: Rect) {
     match &seen.rooms.unreadable {
         Some(why) => {
             let told = Paragraph::new(why.as_str()).wrap(Wrap { trim: false });
-            frame.render_widget(told.fg(clay()), area);
+            frame.render_widget(told.fg(paint.clay()), area);
         }
-        None => say("looking…", frame, area),
+        None => say("looking…", paint, frame, area),
     }
 }
 
-fn say(message: &str, frame: &mut Frame, area: Rect) {
-    frame.render_widget(Paragraph::new(message).fg(label()), area);
+fn say(message: &str, paint: &Paint, frame: &mut Frame, area: Rect) {
+    frame.render_widget(Paragraph::new(message).fg(paint.label()), area);
 }
 
-fn waiting(seen: &Seen, frame: &mut Frame, area: Rect) {
+fn waiting(seen: &Seen, paint: &Paint, frame: &mut Frame, area: Rect) {
     let Some(rows) = seen.rooms.rows.as_deref() else {
-        return unknown(seen, frame, area);
+        return unknown(seen, paint, frame, area);
     };
     let name = seen.rooms.request().0;
     let message = match rows.iter().find(|r| Some(r.name.as_str()) == name) {
@@ -204,12 +209,12 @@ fn waiting(seen: &Seen, frame: &mut Frame, area: Rect) {
             .map_or("looking…", String::as_str),
         None => "Room no longer available",
     };
-    say(message, frame, area);
+    say(message, paint, frame, area);
 }
 
-fn read(page: Page<'_>, first: Position, frame: &mut Frame, mut area: Rect) {
+fn read(page: Page<'_>, first: Position, paint: &Paint, frame: &mut Frame, mut area: Rect) {
     for index in first.block..=page.log.entries.len() {
-        let part = page.paragraph(index);
+        let part = page.paragraph(index, paint);
         let skip = if index == first.block { first.line } else { 0 };
         let lines = (part.line_count(area.width) - skip).min(area.height.into()) as u16;
         frame.render_widget(
@@ -228,26 +233,29 @@ fn read(page: Page<'_>, first: Position, frame: &mut Frame, mut area: Rect) {
 }
 
 impl Page<'_> {
+    /// How many it takes, whatever they are painted in.
     pub(super) fn lines(&self, block: usize) -> usize {
-        self.paragraph(block).line_count(self.width).max(1)
+        self.paragraph(block, &Paint::PLAIN)
+            .line_count(self.width)
+            .max(1)
     }
 
-    fn paragraph(&self, block: usize) -> Paragraph<'static> {
+    fn paragraph(&self, block: usize, paint: &Paint) -> Paragraph<'static> {
         let mut lines = Vec::new();
         let text = if block == 0 {
             lines.push(
                 Line::from(format!("Topic · {} min a turn", self.log.turn_limit))
-                    .fg(hue(0))
+                    .fg(paint.hue(0))
                     .bold(),
             );
             &self.log.topic
         } else {
             let entry = &self.log.entries[block - 1];
-            lines.push(heading(entry, self.now));
+            lines.push(heading(entry, self.now, paint));
             &entry.text
         };
         for line in printable_text(text).replace('\t', "    ").lines() {
-            markdown(&mut lines, line, self.width.into());
+            markdown(&mut lines, line, self.width.into(), paint);
         }
         if block < self.log.entries.len() {
             lines.push(Line::default());
@@ -256,35 +264,35 @@ impl Page<'_> {
     }
 }
 
-fn heading(entry: &Entry, now: SystemTime) -> Line<'static> {
+fn heading(entry: &Entry, now: SystemTime, paint: &Paint) -> Line<'static> {
     let (kind, colour): (&str, Color) = match entry.kind {
-        Kind::Dropped => ("dropped", clay()),
-        Kind::Program => ("program", label()),
-        Kind::Human => ("person", hue(3)),
-        Kind::Summary => ("summary", moss()),
+        Kind::Dropped => ("dropped", paint.clay()),
+        Kind::Program => ("program", paint.label()),
+        Kind::Human => ("person", paint.hue(3)),
+        Kind::Summary => ("summary", paint.moss()),
         Kind::Say => match entry.stance {
             Some(s) => (
                 s.word(),
                 match s {
-                    Stance::Agree => moss(),
-                    Stance::Amend => straw(),
-                    Stance::Object => clay(),
-                    Stance::Open => hue(0),
+                    Stance::Agree => paint.moss(),
+                    Stance::Amend => paint.straw(),
+                    Stance::Object => paint.clay(),
+                    Stance::Open => paint.hue(0),
                 },
             ),
-            None => ("message", role(Role::Text)),
+            None => ("message", paint.role(Role::Text)),
         },
     };
     Line::from(vec![
-        format!("#{}  ", entry.id).fg(label()),
-        printable(&entry.from).fg(role(Role::Bright)).bold(),
+        format!("#{}  ", entry.id).fg(paint.label()),
+        printable(&entry.from).fg(paint.role(Role::Bright)).bold(),
         format!("  {kind}").fg(colour).bold(),
-        format!("  ·  {}", ago::last_message(Some(entry.at), now)).fg(label()),
+        format!("  ·  {}", ago::last_message(Some(entry.at), now)).fg(paint.label()),
     ])
 }
 
 /// Parse only balanced, same-line markers in already printable text.
-fn inline(mut text: &str) -> Line<'static> {
+fn inline(mut text: &str, paint: &Paint) -> Line<'static> {
     let mut line = Line::default();
     while !text.is_empty() {
         let marker = match (text.find("**"), text.find('`')) {
@@ -302,7 +310,7 @@ fn inline(mut text: &str) -> Line<'static> {
             line.push_span(if marker == "**" {
                 inside.to_owned().bold()
             } else {
-                inside.to_owned().fg(hue(4)).italic()
+                inside.to_owned().fg(paint.hue(4)).italic()
             });
             text = after;
         } else {
@@ -313,11 +321,11 @@ fn inline(mut text: &str) -> Line<'static> {
     line
 }
 
-fn markdown(lines: &mut Vec<Line<'static>>, text: &str, width: usize) {
+fn markdown(lines: &mut Vec<Line<'static>>, text: &str, width: usize, paint: &Paint) {
     if text.starts_with('#')
         && let Some(title) = text.trim_start_matches('#').strip_prefix(' ')
     {
-        lines.push(inline(title).bold());
+        lines.push(inline(title, paint).bold());
         return;
     }
     let indent = if text.starts_with("- ") || text.starts_with("* ") {
@@ -330,7 +338,7 @@ fn markdown(lines: &mut Vec<Line<'static>>, text: &str, width: usize) {
     } else {
         0
     };
-    let line = inline(text);
+    let line = inline(text, paint);
     if indent == 0 || indent >= width || line.width() <= width {
         lines.push(line);
         return;

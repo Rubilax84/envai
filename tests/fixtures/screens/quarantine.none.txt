@@ -1,0 +1,118 @@
+== 80x24
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a80
+| envai 0.0.0  2 in quarantine: press !                         ~/shop uses work
+  a1 b5 a69 b4 a1
+|
+  a80
+|  ○ main  Claude Max 5x                                                     92%
+  a80
+|▌╭ Quarantine ────────────────────────────────────────────────────────────────╮
+  a1 c1 d12 c65 a1
+| │ The watch is on                                                            │
+  a1 c15 d2 c61 a1
+| │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
+  a1 c78 a1
+| │ The quarantine: 2 in it                                                    │
+  a1 c78 a1
+| │                                                                            │
+  a1 c78 a1
+| │ Left in place last run:                                                    │
+  a1 c78 a1
+| │   ~/docs/old.md (it is in use)                                             │
+  a1 c78 a1
+| │                                                                            │
+  a1 c78 a1
+| │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude           │
+  a1 c2 d2 c74 a1
+| │ rule-one, rule-two                                                         │
+  a1 c78 a1
+| │ › 2027-01-10 13:00:02 +02:00  ~/.main/commands/deploy.md  main · Claude    │
+  a1 c2 d71 c5 a1
+| │ rule-three                                                                 │
+  a1 c2 d10 c66 a1
+| │                                                                            │
+  a1 c78 a1
+| │ Found in it:                                                               │
+  a1 c2 d12 c64 a1
+| │   ~/.main/commands/deploy.md:3  rule-three                                 │
+  a1 c78 a1
+| │     the text of line three                                                 │
+  a1 c78 a1
+| ╰────────────────────────────────────────────────────────────────────────────╯
+  a1 c78 a1
+|
+  a80
+| ↑↓ move   r put back   x delete   o show in folder   w watch on or off
+  c1 d2 c8 d1 c12 d1 c10 d1 c18 d1 c25
+| esc close
+  c1 d3 c76
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0  2 in quarantine: press !                                             ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a32 b4 a64
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|▌ ○ work                  30%
+  a4 b4 a92
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  a65 b3 a32
+| ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
+  a1 c1 d12 c85 a1
+| │ The watch is on                                                                                │
+  a1 c15 d2 c81 a1
+| │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
+  a1 c98 a1
+| │ The quarantine: 2 in it                                                                        │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │ Left in place last run:                                                                        │
+  a1 c98 a1
+| │   ~/docs/old.md (it is in use)                                                                 │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude  rule-one, rule-two           │
+  a1 c2 d2 c94 a1
+| │ › 2027-01-10 13:00:02 +02:00  ~/.main/commands/deploy.md  main · Claude  rule-three            │
+  a1 c2 d83 c13 a1
+| │                                                                                                │
+  a1 c98 a1
+| │ Found in it:                                                                                   │
+  a1 c2 d12 c84 a1
+| │   ~/.main/commands/deploy.md:3  rule-three                                                     │
+  a1 c98 a1
+| │     the text of line three                                                                     │
+  a1 c98 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
+|                                on
+  a100
+|                                This week: 412 lookups, 9 files read whole
+  a100
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                               pgdn 14 more lines
+  a100
+|
+  a100
+| ↑↓ move   r put back   x delete   o show in folder   w watch on or off   esc close
+  c1 d2 c8 d1 c12 d1 c10 d1 c18 d1 c19 d3 c23

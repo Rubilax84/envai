@@ -1,0 +1,70 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #6CB6FF on #1A1D21
+f #6CB6FF on #1A1D21 BOLD
+g #C5C8CC on #1A1D21
+h #8A9097 on #1A1D21
+i #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  e1 f7 e92
+|│ No rooms yet                                                                                     │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| ↑↓ move   enter read   → expand   ← collapse   esc close
+  g1 i2 h5 g3 i5 h5 g3 i1 h7 g3 i1 h9 g3 i3 h6 g43

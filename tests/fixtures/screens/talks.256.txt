@@ -1,0 +1,75 @@
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 235 on 233
+f 236 on 233 BOLD
+g 115 on 234
+h 115 on 234 BOLD
+i 246 on 234
+j 251 on 234
+k 114 on 234
+l 251 on 234 BOLD
+m 179 on 234
+n 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   codex  Codex  codex@example.com
+  a1 c3 a22 c3 a3 d5 a2 c5 a2 c17 a37
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 d6 a1 e59 a2
+|  ● work                 100%
+  a25 c4 a71
+|    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
+  a4 c11 a17 c5 a3 c14 e7 a4 f3 a2 c28 a2
+|                                week    ━━───────────────────    12%  resets in 3 d
+  a32 c5 a5 e19 a4 d3 a2 c28 a2
+|▌ ● codex                 71%   Codex's own report · 3 min ago
+  a4 d5 a17 c3 a3 c66 a2
+|▌   Codex
+  a4 c5 a91
+| ╭ Conversations of codex ────────────────────────────────────────────────────────────────────────╮
+  a1 g1 h24 g73 a1
+| │ 2 of 3  ~/api  1 h ago  open now, in another window                                            │
+  a1 g1 i9 j5 i9 k29 j44 g1 a1
+| │                                                                                                │
+  a1 g1 j96 g1 a1
+| │   5 min  Sort the orders by day                                                     shop       │
+  a1 g1 j1 i9 j75 i4 j7 g1 a1
+| │                                                                                                │
+  a1 g1 j96 g1 a1
+| │▌    1 h  Tune the cache of the API                                                  api   open │
+  a1 g2 i9 l73 j2 i4 k6 j1 g1 a1
+| │                                                                                                │
+  a1 g1 j96 g1 a1
+| │     9 d  Try the new layout                                                         gone  gone │
+  a1 g1 j1 i9 j75 i4 m6 j1 g1 a1
+| │                                                                                                │
+  a1 g1 j96 g1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 g98 a1
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 d10 a1 e55 a2
+|
+  a100
+|                                on
+  a32 c2 a66
+|                                Codex waits for your OK: type /hooks in Codex
+  a32 c45 a23
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 d5 a1 e60 a2
+|                                                                                pgdn 4 more lines
+  a79 c19 a2
+|
+  a100
+| enter resume   esc close
+  j1 n5 i7 j3 n3 i6 j75

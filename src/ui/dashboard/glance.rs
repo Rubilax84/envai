@@ -6,24 +6,24 @@ use ratatui::style::Stylize;
 use ratatui::text::Span;
 
 use super::Seen;
-use super::view::{label, moss, straw};
+use super::paint::Paint;
 use crate::core::codeglance::codex_trust;
 use crate::core::codeglance::week::Week;
 use crate::core::profile::Profile;
 
 /// The state, then the week where it was counted.
-pub(super) fn code_map(seen: &Seen, profile: &Profile) -> Vec<Span<'static>> {
+pub(super) fn code_map(seen: &Seen, profile: &Profile, paint: &Paint) -> Vec<Span<'static>> {
     let state = match (
         seen.codeglance.installed,
         seen.codeglance.on.contains(&profile.home),
     ) {
-        (false, _) => "not installed".fg(label()),
-        (true, true) => "on".fg(moss()),
+        (false, _) => "not installed".fg(paint.label()),
+        (true, true) => "on".fg(paint.moss()),
         (true, false) => Span::raw("off"),
     };
     let waits = seen.codeglance.waiting.contains(&profile.home);
-    let asked = waits.then(|| codex_trust::ASK.fg(straw()));
-    let week = seen.week(profile).map(|week| said(week).fg(label()));
+    let asked = waits.then(|| codex_trust::ASK.fg(paint.straw()));
+    let week = seen.week(profile).map(|week| said(week).fg(paint.label()));
     std::iter::once(state).chain(asked).chain(week).collect()
 }
 

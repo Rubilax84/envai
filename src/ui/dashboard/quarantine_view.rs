@@ -11,9 +11,9 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
+use super::paint::Paint;
 use super::panel::centred;
 use super::quarantine::{Ask, Item, Quarantine, Shelf, Watching};
-use super::view::{clay, label, moss, straw};
 use crate::core::fsutil::tilde;
 use crate::core::profile::Profile;
 use crate::core::scan::{escaped, shown};
@@ -35,12 +35,13 @@ pub(super) struct Around<'a> {
     pub shelf: &'a Shelf,
     pub profiles: &'a [Profile],
     pub home: &'a Path,
+    pub paint: &'a Paint,
 }
 
 impl Around<'_> {
     pub(super) fn draw(&self, open: &Quarantine, frame: &mut Frame, body: Rect) {
         let shelf = self.shelf;
-        let mut lines = header(shelf);
+        let mut lines = header(shelf, self.paint);
         lines.push(Line::raw(""));
         lines.extend(
             said::left_lines(&shelf.left, self.home)
@@ -48,20 +49,30 @@ impl Around<'_> {
                 .map(Line::raw),
         );
         match open.current(shelf) {
-            None => lines.extend(empty(shelf.watch)),
+            None => lines.extend(empty(shelf.watch, self.paint)),
             Some(selected) => {
                 for item in &shelf.items {
                     lines.push(self.row(item, item.id == selected.id));
                 }
                 lines.push(Line::raw(""));
                 lines.push(Line::raw("Found in it:").bold());
-                lines.extend(findings(&selected.manifest.findings, self.home));
+                lines.extend(findings(&selected.manifest.findings, self.home, self.paint));
                 let from = said::provenance(&selected.manifest, self.home);
-                lines.extend(from.map(|from| Line::raw(format!("It was {from}")).fg(label())));
+                lines.extend(
+                    from.map(|from| Line::raw(format!("It was {from}")).fg(self.paint.label())),
+                );
             }
         }
         let title = Line::from(" Quarantine ").bold();
-        let area = boxed(frame, body, WIDTH, title, lines, straw());
+        let area = boxed(
+            frame,
+            body,
+            WIDTH,
+            title,
+            lines,
+            self.paint.straw(),
+            self.paint,
+        );
         if let Some(ask) = &open.asking {
             self.draw_question(ask, frame, area);
         }
@@ -72,15 +83,18 @@ impl Around<'_> {
         let manifest = &item.manifest;
         let mark = if selected { "› " } else { "  " };
         let mut spans = vec![
-            mark.fg(straw()).bold(),
-            escaped(&item.when).fg(label()),
+            mark.fg(self.paint.straw()).bold(),
+            escaped(&item.when).fg(self.paint.label()),
             "  ".into(),
             path(&manifest.original, self.home).into(),
         ];
         if let Some(whose) = self.whose(manifest.profile.as_deref(), &manifest.original) {
-            spans.extend(["  ".into(), whose.fg(label())]);
+            spans.extend(["  ".into(), whose.fg(self.paint.label())]);
         }
-        spans.extend(["  ".into(), escaped(&said::rules(manifest)).fg(clay())]);
+        spans.extend([
+            "  ".into(),
+            escaped(&said::rules(manifest)).fg(self.paint.clay()),
+        ]);
         let line = Line::from(spans);
         match selected {
             true => line.bold(),
@@ -114,36 +128,40 @@ impl Around<'_> {
                     None => vec![Line::raw(GONE)],
                 };
                 if changed.is_none() {
-                    lines.push(Line::raw("Looking at its files…").fg(label()));
+                    lines.push(Line::raw("Looking at its files…").fg(self.paint.label()));
                 }
-                (" Put it back? ", lines, straw())
+                (" Put it back? ", lines, self.paint.straw())
             }
             Ask::Again(_, changed) => {
                 let lines = vec![
                     Line::raw(said::changed(changed)),
                     Line::raw(said::CHANGED_QUESTION),
                 ];
-                (" Changed since it was moved ", lines, clay())
+                (" Changed since it was moved ", lines, self.paint.clay())
             }
             Ask::Forget(id) => {
                 let lines = match shelf.item(id) {
                     Some(item) => vec![
                         Line::raw(said::forget_question(&item.manifest.original, self.home)),
-                        Line::raw(said::NO_UNDO).fg(clay()).bold(),
+                        Line::raw(said::NO_UNDO).fg(self.paint.clay()).bold(),
                     ],
                     None => vec![Line::raw(GONE)],
                 };
-                (" Delete for good? ", lines, clay())
+                (" Delete for good? ", lines, self.paint.clay())
             }
-            Ask::On(first_run) => (" Turn the watch on? ", turning_on(first_run), straw()),
+            Ask::On(first_run) => (
+                " Turn the watch on? ",
+                turning_on(first_run, self.paint),
+                self.paint.straw(),
+            ),
             Ask::Off => {
                 let lines = vec![Line::raw(said::OFF_QUESTION)];
-                (" Turn the watch off? ", lines, straw())
+                (" Turn the watch off? ", lines, self.paint.straw())
             }
         };
         let mut lines = lines;
         lines.push(Line::raw(""));
-        lines.push(Line::raw("y yes · any other key no").fg(label()));
+        lines.push(Line::raw("y yes · any other key no").fg(self.paint.label()));
         boxed(
             frame,
             over,
@@ -151,6 +169,7 @@ impl Around<'_> {
             Line::from(title).bold(),
             lines,
             colour,
+            self.paint,
         );
     }
 
@@ -159,17 +178,17 @@ impl Around<'_> {
             Line::raw(said::restore_question(&item.manifest.original, self.home)),
             Line::raw(format!("It was moved at {} for:", escaped(&item.when))),
         ];
-        lines.extend(findings(&item.manifest.findings, self.home));
+        lines.extend(findings(&item.manifest.findings, self.home, self.paint));
         lines
     }
 }
 
 /// The watch, its last run, and how many there are.
-fn header(shelf: &Shelf) -> Vec<Line<'static>> {
+fn header(shelf: &Shelf, paint: &Paint) -> Vec<Line<'static>> {
     let watch = match shelf.watch {
-        Watching::On => "on".fg(moss()),
-        Watching::Off => "off".fg(label()),
-        Watching::Outside => "turned off outside envai".fg(clay()),
+        Watching::On => "on".fg(paint.moss()),
+        Watching::Off => "off".fg(paint.label()),
+        Watching::Outside => "turned off outside envai".fg(paint.clay()),
     };
     let last = shelf.last.as_deref().map_or("none yet".to_owned(), escaped);
     let count = match shelf.items.len() {
@@ -178,22 +197,22 @@ fn header(shelf: &Shelf) -> Vec<Line<'static>> {
     };
     vec![
         Line::from(vec!["The watch is ".into(), watch.bold()]),
-        Line::from(vec!["Last run: ".fg(label()), last.into()]),
-        Line::from(vec!["The quarantine: ".fg(label()), count.into()]),
+        Line::from(vec!["Last run: ".fg(paint.label()), last.into()]),
+        Line::from(vec!["The quarantine: ".fg(paint.label()), count.into()]),
     ]
 }
 
-fn empty(watch: Watching) -> Vec<Line<'static>> {
+fn empty(watch: Watching, paint: &Paint) -> Vec<Line<'static>> {
     let how = match watch {
         Watching::On => "The watch moves here what holds a danger, and tells you.",
         Watching::Off => "The watch is off: press w to turn it on.",
         Watching::Outside => "Press w to turn the watch on again.",
     };
-    vec![Line::raw(EMPTY).bold(), Line::raw(how).fg(label())]
+    vec![Line::raw(EMPTY).bold(), Line::raw(how).fg(paint.label())]
 }
 
 /// Each finding: where, which rule, and the text it was found in.
-fn findings(found: &[Noted], home: &Path) -> Vec<Line<'static>> {
+fn findings(found: &[Noted], home: &Path, paint: &Paint) -> Vec<Line<'static>> {
     let place = |noted: &Noted| match noted.line {
         0 => path(&noted.file, home),
         n => format!("{}:{n}", path(&noted.file, home)),
@@ -204,31 +223,34 @@ fn findings(found: &[Noted], home: &Path) -> Vec<Line<'static>> {
                 "  ".into(),
                 place(noted).into(),
                 "  ".into(),
-                escaped(&noted.rule).fg(clay()),
+                escaped(&noted.rule).fg(paint.clay()),
             ]),
-            Line::raw(format!("    {}", shown(&noted.excerpt))).fg(label()),
+            Line::raw(format!("    {}", shown(&noted.excerpt))).fg(paint.label()),
         ]
     });
     lines.collect()
 }
 
-fn turning_on(first_run: &Option<Result<super::FirstRun, String>>) -> Vec<Line<'static>> {
+fn turning_on(
+    first_run: &Option<Result<super::FirstRun, String>>,
+    paint: &Paint,
+) -> Vec<Line<'static>> {
     match first_run {
-        None => vec![Line::raw("Looking at what a first run would move…").fg(label())],
+        None => vec![Line::raw("Looking at what a first run would move…").fg(paint.label())],
         Some(Err(why)) => vec![
             Line::raw(format!(
                 "Cannot tell what a first run would do: {}",
                 escaped(why)
             ))
-            .fg(clay()),
-            Line::raw("Nothing can be turned on until it can.").fg(label()),
+            .fg(paint.clay()),
+            Line::raw("Nothing can be turned on until it can.").fg(paint.label()),
         ],
         Some(Ok(first_run)) => vec![
             Line::raw(format!(
                 "A first run moves {} to the quarantine and tells of {}.",
                 first_run.moves, first_run.told
             )),
-            Line::raw("`envai watch on` in a terminal lists each one.").fg(label()),
+            Line::raw("`envai watch on` in a terminal lists each one.").fg(paint.label()),
             Line::raw("Turn the watch on?"),
         ],
     }
@@ -246,6 +268,7 @@ fn boxed(
     title: Line<'static>,
     lines: Vec<Line<'static>>,
     colour: Color,
+    paint: &Paint,
 ) -> Rect {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
@@ -257,7 +280,7 @@ fn boxed(
     let inside = width.saturating_sub(AROUND);
     let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
     let area = centred(body, width, height.min(body.height));
-    super::view::clear(frame, area);
+    super::view::clear(frame, area, paint);
     frame.render_widget(text.block(block), area);
     area
 }

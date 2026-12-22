@@ -1,0 +1,78 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #452727 on #101215
+g #3B3D3F on #101215 BOLD
+h #24272B on #101215
+i #453424 on #121517
+j #2C2F32 on #121517
+k #453424 on #121517 BOLD
+l #3B3D3F on #121517
+m #E5B04A on #1A1D21
+n #C5C8CC on #1A1D21
+o #E5B04A on #1A1D21 BOLD
+p #ECEEF0 on #1A1D21 BOLD
+q #8A9097 on #1A1D21
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 g6 a1 h59 a2
+|▌ ○ work                  30%
+  i1 j3 k4 l22 a70
+|▌╭ Usage and limits · UTC ────────────────────────────────────────────────────────────────────────╮
+  i1 m98 a1
+| │ main   Claude                                                                                  │
+  l1 m1 n1 o13 n82 m1 a1
+| │ Reading usage…                                                                                 │
+  a1 m1 n96 m1 a1
+| │                                                                                                │
+  a1 m1 n96 m1 a1
+| │ work   Claude                                                                                  │
+  a1 m1 n1 o13 n82 m1 a1
+| │ estimate · 5 h 300k tokens, resets in 2 h 10 min · week 650k tokens, reset not known (tokens   │
+  a1 m1 n96 m1 a1
+| │ counted from its transcripts)                                                                  │
+  a1 m1 n96 m1 a1
+| │                                                                                                │
+  a1 m1 n96 m1 a1
+| │ codex   Codex                                                                                  │
+  a1 m1 n1 o13 n82 m1 a1
+| │ 5h 71% used, reset 2027-01-15T09:00:00 · 7d 12% used, reset 2027-01-18T08:00:00 · observed     │
+  a1 m1 n96 m1 a1
+| │ 2027-01-15T07:57:00                                                                            │
+  a1 m1 n96 m1 a1
+| │                                                                                                │
+  a1 m1 n96 m1 a1
+| │ antigravity   Antigravity                                                                      │
+  a1 m1 n1 o25 n70 m1 a1
+| │ Gemini 5h 12% used, reset 2027-01-15T10:00:00 · Gemini 7d 88% used, reset 2027-01-19T08:00:00  │
+  a1 m1 n96 m1 a1
+| │ · Claude and GPT 5h 34% used, reset unknown · Claude and GPT 7d 0% used · observed             │
+  a1 m1 n96 m1 a1
+| │ 2027-01-15T07:57:00                                                                            │
+  a1 m1 n96 m1 a1
+| │                                                                                                │
+  a1 m1 n96 m1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 m98 a1
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 g5 a1 h60 a2
+|                                                                               pgdn 14 more lines
+  a78 c20 a2
+|
+  a100
+| ↑↓ profiles   esc close
+  n1 p2 q9 n3 p3 q6 n76

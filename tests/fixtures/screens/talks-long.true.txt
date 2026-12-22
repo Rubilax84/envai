@@ -1,0 +1,74 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #7FD1A0 on #1A1D21
+f #7FD1A0 on #1A1D21 BOLD
+g #8A9097 on #1A1D21
+h #C5C8CC on #1A1D21
+i #E5B04A on #1A1D21
+j #C5C8CC on #1A1D21 BOLD
+k #293F34 on #121517
+l #3B3D3F on #121517
+m #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+| ╭ Conversations of codex ────────────────────────────────────────────────────────────────────────╮
+  a1 e1 f24 e73 a1
+| │ 2 of 30  ~/gone  2 h ago  the folder is gone                                                   │
+  a1 e1 g10 h6 g9 i20 h51 e1 a1
+| │                                                                                                │
+  a1 e1 h96 e1 a1
+| │     1 h  Try the new layout                                                         gone  gone↑│
+  a1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               █│
+  a1 e1 h95 g1 e1 a1
+| │▌    2 h  Try the new layout                                                         gone  gone█│
+  a1 e2 g9 j73 h2 g4 i6 g1 e1 a1
+|▌│                                                                                               █│
+  k1 e1 h95 g1 e1 a1
+|▌│     3 h  Try the new layout                                                         gone  gone█│
+  k1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               █│
+  l1 e1 h95 g1 e1 a1
+| │     4 h  Try the new layout                                                         gone  gone█│
+  a1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               █│
+  a1 e1 h95 g1 e1 a1
+| │     5 h  Try the new layout                                                         gone  gone█│
+  a1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               ║│
+  a1 e1 h95 g1 e1 a1
+| │     6 h  Try the new layout                                                         gone  gone║│
+  a1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               ║│
+  a1 e1 h95 g1 e1 a1
+| │     7 h  Try the new layout                                                         gone  gone║│
+  a1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               ║│
+  a1 e1 h95 g1 e1 a1
+| │     8 h  Try the new layout                                                         gone  gone║│
+  a1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               ║│
+  a1 e1 h95 g1 e1 a1
+| │     9 h  Try the new layout                                                         gone  gone║│
+  a1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               ║│
+  a1 e1 h95 g1 e1 a1
+| │    10 h  Try the new layout                                                         gone  gone║│
+  a1 e1 h1 g9 h75 g4 i6 g1 e1 a1
+| │                                                                                               ║│
+  a1 e1 h95 g1 e1 a1
+| │                                                                                               ↓│
+  a1 e1 h95 g1 e1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 e98 a1
+|
+  a100
+| enter resume   esc close
+  h1 m5 g7 h3 m3 g6 h75

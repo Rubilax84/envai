@@ -8,10 +8,11 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{LineGauge, Paragraph, Wrap};
 
-use super::colours::{Role, role};
 use super::level::{self, Level};
-use super::limits_display::Display;
+use super::limits_display::{Display, share};
+use super::paint::Paint;
 use super::section::{self, heading};
+use super::tones::Role;
 use crate::core::limits::Window;
 use crate::core::text::printable;
 use crate::core::usage::Reported;
@@ -46,15 +47,16 @@ pub(super) fn draw(
     limits: &Display,
     now: SystemTime,
     with_note: bool,
+    paint: &Paint,
 ) {
-    let label = Style::new().fg(role(Role::Label));
+    let label = Style::new().fg(paint.role(Role::Label));
     let [head, body, foot] = Layout::vertical([
         Constraint::Length(section::HEIGHT),
         Constraint::Length(limits.rows()),
         Constraint::Fill(1),
     ])
     .areas(area);
-    frame.render_widget(heading(LIMITS, head.width), head);
+    frame.render_widget(heading(LIMITS, head.width, paint), head);
     let mut rows = body.rows();
     match limits {
         Display::Empty(text) => {
@@ -68,7 +70,7 @@ pub(super) fn draw(
             .into_iter()
             .zip(rows)
             {
-                window_row(frame, row, name, w.percent(), |room| {
+                window_row(frame, row, name, w.percent(), paint, |room| {
                     rest(w, now, unknown, room)
                 });
             }
@@ -78,7 +80,7 @@ pub(super) fn draw(
             let widest = names.iter().map(|n| n.chars().count()).max().unwrap_or(0);
             for ((w, name), row) in windows.iter().zip(names).zip(&mut rows) {
                 let name = format!("{name:widest$}");
-                window_row(frame, row, &name, Some(w.percent.round() as u8), |room| {
+                window_row(frame, row, &name, Some(share(w)), paint, |room| {
                     reset(w, now, room)
                 });
             }
@@ -134,6 +136,7 @@ fn window_row(
     area: Rect,
     name: &str,
     percent: Option<u8>,
+    paint: &Paint,
     detail: impl FnOnce(usize) -> String,
 ) {
     let name_width = NAME.max(name.chars().count() as u16);
@@ -153,17 +156,19 @@ fn window_row(
     ];
     let [name_area, gauge_area, share_area, rest_area] =
         Layout::horizontal(parts).spacing(GAP).areas(area);
-    let label = Style::new().fg(role(Role::Label));
+    let label = Style::new().fg(paint.role(Role::Label));
     frame.render_widget(Paragraph::new(name.to_owned()).style(label), name_area);
     let gauge = LineGauge::default()
         .filled_symbol(FILLED)
         .unfilled_symbol(EMPTY)
-        .filled_style(Style::new().fg(level.colour()))
-        .unfilled_style(Style::new().fg(role(Role::Track)))
+        .filled_style(Style::new().fg(level.colour(paint)))
+        .unfilled_style(Style::new().fg(paint.role(Role::Track)))
         .label(Line::raw(""))
         .ratio(f64::from(percent.unwrap_or(0)) / 100.0);
     frame.render_widget(gauge, gauge_area);
-    let share = Span::raw(level::said(percent)).fg(level.colour()).bold();
+    let share = Span::raw(level::said(percent))
+        .fg(level.colour(paint))
+        .bold();
     frame.render_widget(Paragraph::new(share).right_aligned(), share_area);
     let said = detail(rest_area.width.into());
     let said = Paragraph::new(said).style(label);
@@ -244,6 +249,9 @@ mod tests {
     use crate::core::limits::Limits;
     use std::time::Duration;
 
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+
     use super::*;
 
     const NOW: u64 = 1_796_000_000;
@@ -263,6 +271,26 @@ mod tests {
     }
 
     const WIDE: usize = 60;
+
+    #[test]
+    fn a_window_told_past_full_is_drawn_full() {
+        let window = Reported {
+            name: "window".into(),
+            group: None,
+            percent: 150.0,
+            minutes: Some(300),
+            resets: None,
+        };
+        let limits = Display::Reported(vec![&window], String::new());
+        let mut terminal = Terminal::new(TestBackend::new(60, 4)).unwrap();
+        let drawn = terminal.draw(|frame| {
+            draw(frame, frame.area(), &limits, now(), false, &Paint::PLAIN);
+        });
+        let buffer = drawn.unwrap().buffer;
+        let row: String = (0..60).map(|x| buffer[(x, 2)].symbol()).collect();
+        assert!(row.contains("━ "), "{row}");
+        assert!(row.contains("100%") && !row.contains(EMPTY), "{row}");
+    }
 
     #[test]
     fn where_it_does_not_fit_whole_parts_go_and_no_word_is_cut() {

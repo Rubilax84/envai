@@ -1,0 +1,87 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #452727 on #101215
+g #293F34 on #101215 BOLD
+h #3B3D3F on #101215 BOLD
+i #24272B on #101215
+j #453424 on #101215
+k #43371F on #101215
+l #43371F on #101215 BOLD
+m #293F34 on #121517
+n #293F34 on #121517 BOLD
+o #3B3D3F on #121517
+p #43371F on #121517
+q #2C2F32 on #121517
+r #7FD1A0 on #1A1D21
+s #7FD1A0 on #1A1D21 BOLD
+t #8A9097 on #1A1D21
+u #C5C8CC on #1A1D21
+v #86C98A on #1A1D21
+w #C5C8CC on #1A1D21 BOLD
+x #E5B04A on #1A1D21
+y #2B3D2F on #101215
+z #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   codex  Codex  codex@example.com
+  a1 c3 e4 a18 f3 a3 g5 a2 c5 a2 c17 a37
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 h6 a1 i59 a2
+|  ● work                 100%
+  a1 j7 a17 f4 a71
+|    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
+  a4 c11 a17 c5 a3 k14 i7 a4 l3 a2 c28 a2
+|                                week    ━━───────────────────    12%  resets in 3 d
+  a32 c5 a5 i19 a4 h3 a2 c28 a2
+|▌ ● codex                 71%   Codex's own report · 3 min ago
+  m4 n5 o17 p3 o1 a2 c66 a2
+|▌   Codex
+  m1 o3 q5 o21 a70
+| ╭ Conversations of codex ────────────────────────────────────────────────────────────────────────╮
+  o1 r1 s24 r73 a1
+| │ 2 of 3  ~/api  1 h ago  open now, in another window                                            │
+  a1 r1 t9 u5 t9 v29 u44 r1 a1
+| │                                                                                                │
+  a1 r1 u96 r1 a1
+| │   5 min  Sort the orders by day                                                     shop       │
+  a1 r1 u1 t9 u75 t4 u7 r1 a1
+| │                                                                                                │
+  a1 r1 u96 r1 a1
+| │▌    1 h  Tune the cache of the API                                                  api   open │
+  a1 r2 t9 w73 u2 t4 v6 u1 r1 a1
+| │                                                                                                │
+  a1 r1 u96 r1 a1
+| │     9 d  Try the new layout                                                         gone  gone │
+  a1 r1 u1 t9 u75 t4 x6 u1 r1 a1
+| │                                                                                                │
+  a1 r1 u96 r1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 r98 a1
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 h10 a1 i55 a2
+|
+  a100
+|                                on
+  a32 y2 a66
+|                                Codex waits for your OK: type /hooks in Codex
+  a32 k45 a23
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 h5 a1 i60 a2
+|                                                                                pgdn 4 more lines
+  a79 c19 a2
+|
+  a100
+| enter resume   esc close
+  u1 z5 t7 u3 z3 t6 u75

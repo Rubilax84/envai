@@ -5,10 +5,10 @@ use console::measure_text_width;
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
-use super::colours::{Role, role};
 use super::glance;
+use super::paint::Paint;
 use super::screen::Screen;
-use super::view::label;
+use super::tones::Role;
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
 use crate::ui::listing::{self, Row};
@@ -26,17 +26,17 @@ impl Screen<'_> {
         let rows = listing::rows(profile, &self.rows.here.starts, self.home);
         if rows.is_empty() {
             let hint = "Not used in any folder. Press u to use it in this one.";
-            return vec![Line::from(Span::raw(hint).fg(label()))];
+            return vec![Line::from(Span::raw(hint).fg(self.paint.label()))];
         }
         let last = rows.len() - 1;
         let line = |(n, row): (usize, &Row)| {
             let branch = if n == last { "╰ " } else { "├ " };
             let mut spans = vec![branch.fg(colour), Span::raw(row.place.clone())];
             if !row.note.is_empty() {
-                spans.push(format!("  {}", row.note).fg(label()));
+                spans.push(format!("  {}", row.note).fg(self.paint.label()));
             }
             if row.here {
-                spans.push(format!("  {THIS_FOLDER}").fg(role(Role::Bright)));
+                spans.push(format!("  {THIS_FOLDER}").fg(self.paint.role(Role::Bright)));
             }
             Line::from(spans)
         };
@@ -44,7 +44,7 @@ impl Screen<'_> {
     }
 
     pub(super) fn codeglance(&self, profile: &Profile) -> Vec<Line<'static>> {
-        let said = glance::code_map(self.seen, profile);
+        let said = glance::code_map(self.seen, profile, self.paint);
         said.into_iter().map(Line::from).collect()
     }
 
@@ -55,7 +55,8 @@ impl Screen<'_> {
         explained: bool,
         width: usize,
     ) -> Vec<Line<'static>> {
-        let fact = |label, value| fact(label, value, width.saturating_sub(LABEL + 1));
+        let room = width.saturating_sub(LABEL + 1);
+        let fact = |label, value| fact(label, value, room, self.paint);
         let mut lines = Vec::new();
         if let Some(company) = profile
             .identity
@@ -68,11 +69,17 @@ impl Screen<'_> {
         lines.extend(fact("Home", Span::raw(tilde(&profile.home, self.home))));
         let agent = profile.agent.agent();
         if profile.kind == Kind::Usual {
-            lines.extend(fact("", report::usual(agent.title()).fg(label())));
+            lines.extend(fact(
+                "",
+                report::usual(agent.title()).fg(self.paint.label()),
+            ));
             return lines;
         }
         if !agent.is_managed() {
-            lines.extend(fact("", report::plain(agent.title()).fg(label())));
+            lines.extend(fact(
+                "",
+                report::plain(agent.title()).fg(self.paint.label()),
+            ));
             return lines;
         }
         let record = profile.record.clone().unwrap_or_default();
@@ -83,7 +90,7 @@ impl Screen<'_> {
             }
             lines.extend(fact(name, Span::raw(value)));
             let found = report::meaning(name).filter(|_| explained);
-            means = means.or(found.map(|means| fact("", means.fg(label()))));
+            means = means.or(found.map(|means| fact("", means.fg(self.paint.label()))));
         }
         lines.extend(means.into_iter().flatten());
         lines
@@ -91,10 +98,15 @@ impl Screen<'_> {
 }
 
 /// What does not fit goes on under the value, not under the label.
-fn fact(name: &'static str, value: Span<'static>, room: usize) -> Vec<Line<'static>> {
+fn fact(
+    name: &'static str,
+    value: Span<'static>,
+    room: usize,
+    paint: &Paint,
+) -> Vec<Line<'static>> {
     let line = |(n, text): (usize, String)| {
         let name = if n == 0 { name } else { "" };
-        let name = format!("{name:<LABEL$} ").fg(label());
+        let name = format!("{name:<LABEL$} ").fg(paint.label());
         Line::from(vec![name, Span::styled(text, value.style)])
     };
     let rows = in_rows(&value.content, room).into_iter().enumerate();

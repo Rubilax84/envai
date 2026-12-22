@@ -1,0 +1,410 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0                     ~/shop
+  a1 b5 a34
+|
+  a40
+|
+  a40
+|  No profiles yet. Press n to make one
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|               n new   t board   q quit
+  a15 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a6
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a80
+| envai 0.0.0                                                             ~/shop
+  a1 b5 a74
+|
+  a80
+|
+  a80
+|  No profiles yet. Press n to make one.
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|                                                       n new   t board   q quit
+  a55 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a46
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a99
+| envai 0.0.0                                                                                ~/shop
+  a1 b5 a93
+|
+  a99
+|
+  a99
+|  No profiles yet. Press n to make one.
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|                                                                          n new   t board   q quit
+  a74 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a65
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                                 ~/shop
+  a1 b5 a94
+|
+  a100
+|                                No profiles yet. Press n to make one.
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|                                                                           n new   t board   q quit
+  a75 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a66
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a128
+| envai 0.0.0                                                                                                             ~/shop
+  a1 b5 a122
+|
+  a128
+|                                No profiles yet. Press n to make one.
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|                                                                                                       n new   t board   q quit
+  a103 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a94
+== 200x60
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a200
+| envai 0.0.0                                                                                                                                                                                     ~/shop
+  a1 b5 a194
+|
+  a200
+|                                No profiles yet. Press n to make one.
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|                                                                                                                                                                               n new   t board   q quit
+  a175 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a166

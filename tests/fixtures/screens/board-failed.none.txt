@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a32 b4 a64
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|▌ ○ work                  30%
+  a4 b4 a92
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  a65 b3 a32
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  a65 b3 a32
+|  ○ codex                 71%   an estimate from the last time the account was refused
+  a100
+|    Codex
+  a100
+|                                SESSIONS ─────────────────────────────────────────────────────────
+  a32 b8 a60
+|  ○ antigravity           34%
+  a100
+|    Antigravity                 ○ 1 d    Translate the help pages
+  a100
+|     ╭ Board of ~/shop ───────────────────────────────────────────────────────────────────────╮
+  a5 c1 d17 c72 a5
+|     │ codeglance did not answer                                                              │
+  a5 c90 a5
+|     ╰────────────────────────────────────────────────────────────────────────────────────────╯───
+  a5 c90 a5
+|
+  a100
+|                                ├ ~/api  by .envrc
+  a100
+|                                ╰ ~/shop  (this folder)
+  a100
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 b10 a58
+|
+  a100
+|                                on
+  a100
+|                                This week: 412 lookups, 9 files read whole
+  a100
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                               pgdn 14 more lines
+  a100
+|
+  a100
+| esc close
+  c1 d3 c96

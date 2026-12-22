@@ -1,0 +1,71 @@
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 203 on 234
+i 255 on 234 BOLD
+j 246 on 234
+|
+  a100
+| envai 0.0.0  rooms: ?                                                             ~/shop uses work
+  a1 b5 c16 a61 c12 d4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  e1 f7 e92
+|│ the rooms cannot be read                                                                         │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|│                                                                                                  │
+  e1 g1 h96 g1 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| ↑↓ move   enter read   → expand   ← collapse   esc close
+  g1 i2 j5 g3 i5 j5 g3 i1 j7 g3 i1 j9 g3 i3 j6 g43

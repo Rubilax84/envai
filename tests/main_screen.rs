@@ -12,8 +12,7 @@ use envai::core::profile::{Kind, Link, Profile};
 use envai::core::registry::Record;
 use envai::core::sessions::Session;
 use envai::core::talks::Talk;
-use envai::ui::dashboard::colours::{Role, hue, role};
-use envai::ui::dashboard::{Dashboard, Glance, Here};
+use envai::ui::dashboard::{Dashboard, Depth, Glance, Here, Paint, Role, Tones};
 use envai::ui::listing::{Reason, Starts};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -312,7 +311,8 @@ fn a_limit_is_amber_from_60_and_red_from_85_and_the_number_says_so_too() {
             .count() as u16;
         buffer[(x, y as u16)].fg
     };
-    let (text, amber, red) = (role(Role::Text), role(Role::Amber), role(Role::Red));
+    let paint = board().paint;
+    let [text, amber, red] = [Role::Text, Role::Amber, Role::Red].map(|role| paint.role(role));
     assert_eq!(level(0), text);
     assert_eq!(level(59), text);
     assert_eq!(level(60), amber);
@@ -333,7 +333,7 @@ fn an_unread_limit_is_a_dash_in_the_muted_colour() {
     assert!(list_dash.trim_end().ends_with('—'));
     let x = list_dash.chars().position(|c| c == '—').unwrap() as u16;
     let y = list.iter().position(|l| l.contains("antigravity")).unwrap() as u16;
-    assert_eq!(buffer[(x, y)].fg, role(Role::Label));
+    assert_eq!(buffer[(x, y)].fg, board.paint.role(Role::Label));
 }
 
 #[test]
@@ -518,7 +518,9 @@ fn a_narrow_footer_puts_the_global_keys_under_the_profiles() {
 
 #[test]
 fn the_selection_has_a_bar_in_the_profiles_colour_and_a_lighter_ground() {
-    let buffer = drawn(&board(), 120, 40);
+    let mut board = board();
+    let paint = board.paint;
+    let buffer = drawn(&board, 120, 40);
     let shown = text_of(&buffer);
     let y = shown
         .lines()
@@ -526,17 +528,20 @@ fn the_selection_has_a_bar_in_the_profiles_colour_and_a_lighter_ground() {
         .unwrap() as u16;
     let bar = &buffer[(0, y)];
     assert_eq!(bar.symbol(), "▌");
-    assert_eq!(bar.fg, hue(1));
-    assert_eq!(buffer[(5, y)].bg, role(Role::Selected));
+    assert_eq!(bar.fg, paint.hue(1));
+    assert_eq!(buffer[(5, y)].bg, paint.role(Role::Selected));
     let main_y = shown.lines().position(|l| l.contains(" main")).unwrap() as u16;
     assert_ne!(buffer[(0, main_y)].symbol(), "▌");
-    if envai::ui::palette::wants_colours() {
-        assert_ne!(buffer[(5, main_y)].bg, role(Role::Selected));
-    } else {
-        assert_eq!(buffer[(5, main_y)].bg, ratatui::style::Color::Reset);
-        assert_eq!(buffer[(5, y)].bg, ratatui::style::Color::Reset);
+    assert_ne!(buffer[(5, main_y)].bg, paint.role(Role::Selected));
+    assert_eq!(buffer[(60, 10)].bg, paint.role(Role::Ground));
+
+    board.paint = Paint::new(&Tones::CLASSIC, Depth::None);
+    let buffer = drawn(&board, 120, 40);
+    assert_eq!(buffer[(0, y)].symbol(), "▌", "the bar needs no colour");
+    for (x, y) in [(0, y), (5, y), (5, main_y)] {
+        assert_eq!(buffer[(x, y)].fg, ratatui::style::Color::Reset);
+        assert_eq!(buffer[(x, y)].bg, ratatui::style::Color::Reset);
     }
-    assert_eq!(buffer[(60, 10)].bg, role(Role::Ground));
 }
 
 #[test]

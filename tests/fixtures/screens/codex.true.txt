@@ -1,0 +1,81 @@
+== 100x30
+a #C5C8CC on #1A1D21
+b #ECEEF0 on #1A1D21 BOLD
+c #8A9097 on #1A1D21
+d #F0A35E on #1A1D21 BOLD
+e #6CB6FF on #1A1D21
+f #F0716B on #1A1D21
+g #7FD1A0 on #1A1D21 BOLD
+h #C5C8CC on #1A1D21 BOLD
+i #6B727A on #1A1D21
+j #F0A35E on #1A1D21
+k #E5B04A on #1A1D21
+l #E5B04A on #1A1D21 BOLD
+m #7FD1A0 on #23272C
+n #7FD1A0 on #23272C BOLD
+o #C5C8CC on #23272C
+p #E5B04A on #23272C
+q #8A9097 on #23272C
+r #E39BD4 on #1A1D21
+s #86C98A on #1A1D21
+t #ECEEF0 on #1A1D21
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   codex  Codex  codex@example.com
+  a1 c3 e4 a18 f3 a3 g5 a2 c5 a2 c17 a37
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 h6 a1 i59 a2
+|  ● work                 100%
+  a1 j7 a17 f4 a71
+|    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
+  a4 c11 a17 c5 a3 k14 i7 a4 l3 a2 c28 a2
+|                                week    ━━───────────────────    12%  resets in 3 d
+  a32 c5 a5 i19 a4 h3 a2 c28 a2
+|▌ ● codex                 71%   Codex's own report · 3 min ago
+  m4 n5 o17 p3 o1 a2 c66 a2
+|▌   Codex
+  m1 o3 q5 o21 a70
+|                                SESSIONS ─────────────────────────────────────────────────────────
+  o30 a2 h8 a1 i57 a2
+|  ○ antigravity           34%
+  a1 c3 r11 a85
+|    Antigravity                 ● 10 min api
+  a4 c11 a17 s1 c7 a1 t3 a56
+|
+  a100
+|                                WHERE IT APPLIES ─────────────────────────────────────────────────
+  a32 h16 a1 i49 a2
+|
+  a100
+|                                Not used in any folder. Press u to use it in this one.
+  a32 c54 a14
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 h10 a1 i55 a2
+|
+  a100
+|                                on
+  a32 s2 a66
+|                                Codex waits for your OK: type /hooks in Codex
+  a32 k45 a23
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 h5 a1 i60 a2
+|                                                                                pgdn 4 more lines
+  a79 c19 a2
+|
+  a100
+| enter open   u use here   o own login   h history   r rename   a codeglance
+  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a24
+|                                                                           n new   t board   q quit
+  a75 b1 c4 a3 b1 c6 a3 b1 c5 a1
+| also  s use everywhere else   l sign out   x remove   ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c20 a3 b1 c9 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a12

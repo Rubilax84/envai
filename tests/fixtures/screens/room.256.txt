@@ -1,0 +1,140 @@
+== 80x24
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 246 on 234
+i 255 on 234 BOLD
+j 114 on 234 BOLD
+k 251 on 234 BOLD
+l 203 on 234 BOLD
+m 246 on 234 BOLD
+n 176 on 234 BOLD
+|
+  a80
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary               ~/shop uses work
+  a1 b5 c42 a15 c12 d4 a1
+|
+  a80
+|╭ Rooms / search · 9 entries · 100% ───────────────────────────────────────────╮
+  e1 f35 e44
+|│ #4  Lin  agrees  ·  56 min ago                                               │
+  e1 g1 h4 i3 j8 h15 g47 e1
+|│ Good.                                                                        │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│ #5  Sam  message  ·  55 min ago                                              │
+  e1 g1 h4 i3 k9 h15 g46 e1
+|│ Noted.                                                                       │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│ #6  Sam  dropped  ·  54 min ago                                              │
+  e1 g1 h4 i3 l9 h15 g46 e1
+|│ did not speak in time                                                        │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│ #7  envai  program  ·  53 min ago                                            │
+  e1 g1 h4 i5 m9 h15 g44 e1
+|│ the room is over                                                             │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│ #8  Eve  person  ·  52 min ago                                               │
+  e1 g1 h4 i3 n8 h15 g47 e1
+|│ Go on.                                                                       │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│ #9  Ada  summary  ·  51 min ago                                              │
+  e1 g1 h4 i3 j9 h15 g46 e1
+|│ Exact ones first.                                                            │
+  e1 g78 e1
+|╰──────────────────────────────────────────────────────────────────────────────╯
+  e80
+|
+  a80
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
+  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i3 h5 g14
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 116 on 234 ITALIC
+i 246 on 234
+j 255 on 234 BOLD
+k 179 on 234 BOLD
+l 251 on 234 BOLD
+m 114 on 234 BOLD
+n 203 on 234 BOLD
+o 246 on 234 BOLD
+p 176 on 234 BOLD
+|
+  a100
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
+  a1 b5 c42 a35 c12 d4 a1
+|
+  a100
+|╭ Rooms / search · 9 entries · 100% ───────────────────────────────────────────────────────────────╮
+  e1 f35 e64
+|│ A filename can hide one.                                                                         │
+  e1 g3 h8 g87 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #3  Ada  agrees with a change  ·  57 min ago                                                     │
+  e1 g1 i4 j3 k22 i15 g53 e1
+|│ Then                                                                                             │
+  e1 g1 l4 g93 e1
+|│ - only to break ties                                                                             │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #4  Lin  agrees  ·  56 min ago                                                                   │
+  e1 g1 i4 j3 m8 i15 g67 e1
+|│ Good.                                                                                            │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #5  Sam  message  ·  55 min ago                                                                  │
+  e1 g1 i4 j3 l9 i15 g66 e1
+|│ Noted.                                                                                           │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #6  Sam  dropped  ·  54 min ago                                                                  │
+  e1 g1 i4 j3 n9 i15 g66 e1
+|│ did not speak in time                                                                            │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #7  envai  program  ·  53 min ago                                                                │
+  e1 g1 i4 j5 o9 i15 g64 e1
+|│ the room is over                                                                                 │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #8  Eve  person  ·  52 min ago                                                                   │
+  e1 g1 i4 j3 p8 i15 g67 e1
+|│ Go on.                                                                                           │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ #9  Ada  summary  ·  51 min ago                                                                  │
+  e1 g1 i4 j3 m9 i15 g66 e1
+|│ Exact ones first.                                                                                │
+  e1 g98 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
+  g1 j2 i7 g3 j9 i5 g3 j8 i5 g3 j1 i8 g3 j3 i5 g34

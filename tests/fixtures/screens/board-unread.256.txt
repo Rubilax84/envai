@@ -1,0 +1,73 @@
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 235 on 233
+f 236 on 233 BOLD
+g 179 on 234
+h 179 on 234 BOLD
+i 251 on 234
+j 246 on 234
+k 238 on 233
+l 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 d6 a1 e59 a2
+|▌ ○ work                  30%
+  a1 c3 d4 a92
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
+|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  a32 c5 a3 c13 e8 a4 f3 a2 c28 a2
+|  ○ codex                 71%   an estimate from the last time the account was refused
+  a1 c3 a22 c3 a3 c66 a2
+|    Codex
+  a4 c5 a91
+|                                SESSIONS ─────────────────────────────────────────────────────────
+  a32 d8 a1 e57 a2
+|  ○ antigravity           34%
+  a1 c3 a96
+|    Antigravity                 ○ 1 d    Translate the help pages
+  a4 c11 a17 c5 a63
+|     ╭ Board of ~/shop ───────────────────────────────────────────────────────────────────────╮
+  a5 g1 h17 g72 a5
+|     │ Reading the board…                                                                     │
+  a5 g1 i1 j18 i69 g1 a5
+|     ╰────────────────────────────────────────────────────────────────────────────────────────╯───
+  a5 g90 e3 a2
+|
+  a100
+|                                ├ ~/api  by .envrc
+  a39 c11 a50
+|                                ╰ ~/shop  (this folder)
+  a40 k15 a45
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 d10 a1 e55 a2
+|
+  a100
+|                                on
+  a32 c2 a66
+|                                This week: 412 lookups, 9 files read whole
+  a32 c42 a26
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 d5 a1 e60 a2
+|                                                                               pgdn 14 more lines
+  a78 c20 a2
+|
+  a100
+| esc close
+  i1 l3 j6 i90

@@ -12,8 +12,8 @@ use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::next::Next;
+use super::paint::Paint;
 use super::panel::centred;
-use super::view::{label, straw};
 use super::{Action, Glance};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance;
@@ -77,11 +77,11 @@ impl Offer {
 }
 
 /// What it is and how it is installed, before it is.
-pub(super) fn draw(offer: &Offer, glance: &Glance, frame: &mut Frame, body: Rect) {
+pub(super) fn draw(offer: &Offer, glance: &Glance, paint: &Paint, frame: &mut Frame, body: Rect) {
     let (title, means, getting) = offer.said(glance);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(straw()))
+        .border_style(Style::new().fg(paint.straw()))
         .padding(Padding::horizontal(1))
         .title(Line::from(title).bold());
     let runs = format!("It runs: {}", getting.line());
@@ -90,9 +90,9 @@ pub(super) fn draw(offer: &Offer, glance: &Glance, frame: &mut Frame, body: Rect
     let text = vec![
         Line::raw(means),
         Line::raw(""),
-        Line::raw(runs).fg(label()),
+        Line::raw(runs).fg(paint.label()),
         Line::raw(""),
-        Line::from(HINT.fg(label())),
+        Line::from(HINT.fg(paint.label())),
     ];
     let text = Paragraph::new(text).wrap(Wrap { trim: true });
     let width = WIDTH
@@ -100,6 +100,6 @@ pub(super) fn draw(offer: &Offer, glance: &Glance, frame: &mut Frame, body: Rect
         .min(body.width.saturating_sub(2));
     let lines = text.line_count(width.saturating_sub(AROUND)) as u16;
     let area = centred(body, width, lines.saturating_add(BORDERS).min(body.height));
-    super::view::clear(frame, area);
+    super::view::clear(frame, area, paint);
     frame.render_widget(text.block(block), area);
 }

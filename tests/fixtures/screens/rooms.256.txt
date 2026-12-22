@@ -1,0 +1,140 @@
+== 80x24
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 179 on 235 BOLD
+i 255 on 235 BOLD
+j 251 on 235 BOLD
+k 246 on 235 BOLD
+l 255 on 234 BOLD
+m 246 on 234
+n 246 on 234 DIM
+o 255 on 234 BOLD | DIM
+|
+  a80
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary               ~/shop uses work
+  a1 b5 c42 a15 c12 d4 a1
+|
+  a80
+|╭ Rooms ───────────────────────────────────────────────────────────────────────╮
+  e1 f7 e72
+|│ open                                                                         │
+  e1 g1 f76 g1 e1
+|│ › search  How should we rank search results?                       6 min ago │
+  e1 g1 h2 i6 j59 k9 g1 e1
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)          │
+  e1 g1 j26 k16 j2 k4 j1 k4 j1 k13 j9 g1 e1
+|│ awaiting summary                                                             │
+  e1 g1 f76 g1 e1
+|│   storage  Keeping history on disk                                   1 h ago │
+  e1 g3 l7 g60 m7 g1 e1
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)               │
+  e1 g22 m16 g2 m4 g1 m4 g1 m13 g15 e1
+|│ today                                                                        │
+  e1 g1 f76 g1 e1
+|│   layout  Keyboard navigation                                        2 h ago │
+  e1 g3 l6 g61 m7 g1 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  e1 g18 m16 g2 m4 g1 m4 g1 m13 g19 e1
+|│   ▸ this week (1)                                                            │
+  e1 g3 f15 g60 e1
+|│ unreadable                                                                   │
+  e1 g1 f76 g1 e1
+|│   broken  Could not read the room setup                                      │
+  e1 g1 n2 o6 n68 g1 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|╰──────────────────────────────────────────────────────────────────────────────╯
+  e80
+|
+  a80
+| ↑↓ move   enter read   → expand   ← collapse   esc close
+  g1 l2 m5 g3 l5 m5 g3 l1 m7 g3 l1 m9 g3 l3 m6 g23
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 179 on 235 BOLD
+i 255 on 235 BOLD
+j 251 on 235 BOLD
+k 246 on 235 BOLD
+l 255 on 234 BOLD
+m 246 on 234
+n 246 on 234 DIM
+o 255 on 234 BOLD | DIM
+|
+  a100
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
+  a1 b5 c42 a35 c12 d4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  e1 f7 e92
+|│ open                                                                                             │
+  e1 g1 f96 g1 e1
+|│ › search  How should we rank search results?                                           6 min ago │
+  e1 g1 h2 i6 j79 k9 g1 e1
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)                              │
+  e1 g1 j26 k16 j2 k4 j1 k4 j1 k13 j29 g1 e1
+|│ awaiting summary                                                                                 │
+  e1 g1 f96 g1 e1
+|│   storage  Keeping history on disk                                                       1 h ago │
+  e1 g3 l7 g80 m7 g1 e1
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)                                   │
+  e1 g22 m16 g2 m4 g1 m4 g1 m13 g35 e1
+|│ today                                                                                            │
+  e1 g1 f96 g1 e1
+|│   layout  Keyboard navigation                                                            2 h ago │
+  e1 g3 l6 g81 m7 g1 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  e1 g18 m16 g2 m4 g1 m4 g1 m13 g39 e1
+|│   ▸ this week (1)                                                                                │
+  e1 g3 f15 g80 e1
+|│ unreadable                                                                                       │
+  e1 g1 f96 g1 e1
+|│   broken  Could not read the room setup                                                          │
+  e1 g1 n2 o6 n88 g1 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| ↑↓ move   enter read   → expand   ← collapse   esc close
+  g1 l2 m5 g3 l5 m5 g3 l1 m7 g3 l1 m9 g3 l3 m6 g43

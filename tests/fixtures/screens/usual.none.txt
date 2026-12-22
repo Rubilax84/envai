@@ -1,0 +1,410 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+|
+  a40
+|  main  Claude Max 5x
+  a2 b4 a34
+|  main@example.com
+  a40
+|  login ends in 2 d
+  a40
+|  /login in Claude renews it
+  a40
+|
+  a40
+|
+  a40
+| enter open   u use here   o own login
+  a1 b5 a8 b1 a12 b1 a12
+| h history   r rename   a codeglance
+  a1 b1 a11 b1 a10 b1 a15
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a80
+| envai 0.0.0                                                   ~/shop uses work
+  a1 b5 a69 b4 a1
+|
+  a80
+|▌ ○ main  Claude Max 5x                                                     92%
+  a4 b4 a72
+|  ○ work  Claude Team                                                       30%
+  a80
+|  ○ codex  Codex                                                            71%
+  a80
+|  ○ antigravity  Antigravity                                                34%
+  a80
+|
+  a80
+|  main  Claude Max 5x  main@example.com  login ends in 2 d
+  a2 b4 a74
+|  /login in Claude renews it
+  a80
+|
+  a80
+|  LIMITS ─────────────────────────────────────────────────────────────────────
+  a2 b6 a72
+|
+  a80
+|  5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
+  a35 b3 a42
+|  week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+  a35 b3 a42
+|
+  a80
+|  SESSIONS ───────────────────────────────────────────────────────────────────
+  a2 b8 a70
+|
+  a80
+|  Looking for its conversations…
+  a80
+|
+  a80
+|
+  a80
+| enter open   u use here   o own login   h history   r rename   a codeglance
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a15
+|                                                       n new   t board   q quit
+  a55 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a46
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a99
+| envai 0.0.0                                                                      ~/shop uses work
+  a1 b5 a88 b4 a1
+|
+  a99
+|▌ ○ main  Claude Max 5x                                                                        92%
+  a4 b4 a91
+|  ○ work  Claude Team                                                                          30%
+  a99
+|  ○ codex  Codex                                                                               71%
+  a99
+|  ○ antigravity  Antigravity                                                                   34%
+  a99
+|
+  a99
+|  main  Claude Max 5x  main@example.com  login ends in 2 d
+  a2 b4 a93
+|  /login in Claude renews it
+  a99
+|
+  a99
+|  LIMITS ────────────────────────────────────────────────────────────────────────────────────────
+  a2 b6 a91
+|
+  a99
+|  5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
+  a35 b3 a61
+|  week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+  a35 b3 a61
+|  an estimate from the last time the account was refused
+  a99
+|
+  a99
+|  SESSIONS ──────────────────────────────────────────────────────────────────────────────────────
+  a2 b8 a89
+|
+  a99
+|  Looking for its conversations…
+  a99
+|
+  a99
+|  WHERE IT APPLIES ──────────────────────────────────────────────────────────────────────────────
+  a2 b16 a81
+|
+  a99
+|  ╰ everywhere else
+  a99
+|
+  a99
+|                                                                               pgdn 8 more lines
+  a99
+|
+  a99
+| enter open   u use here   o own login   h history   r rename   a codeglance
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a34
+|                                                                          n new   t board   q quit
+  a74 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a65
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
+  a4 b4 a24 b4 a64
+|▌   Claude Max 5x  login ends   /login in Claude renews it
+  a100
+|
+  a100
+|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|    Claude Team  login ended
+  a100
+|                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k · 2 h 10 min
+  a65 b3 a32
+|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+  a65 b3 a32
+|    Codex                       an estimate from the last time the account was refused
+  a100
+|
+  a100
+|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────
+  a32 b8 a60
+|    Antigravity
+  a100
+|                                Looking for its conversations…
+  a100
+|
+  a100
+|                                WHERE IT APPLIES ─────────────────────────────────────────────────
+  a32 b16 a52
+|
+  a100
+|                                ╰ everywhere else
+  a100
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 b10 a58
+|
+  a100
+|                                off
+  a100
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                                pgdn 3 more lines
+  a100
+|
+  a100
+| enter open   u use here   o own login   h history   r rename   a codeglance
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a35
+|                                                                           n new   t board   q quit
+  a75 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a66
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a128
+| envai 0.0.0                                                                                                   ~/shop uses work
+  a1 b5 a117 b4 a1
+|
+  a128
+|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
+  a4 b4 a24 b4 a92
+|▌   Claude Max 5x  login ends   /login in Claude renews it
+  a128
+|
+  a128
+|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
+  a32 b6 a90
+|    Claude Team  login ended
+  a128
+|                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
+  a65 b3 a60
+|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+  a65 b3 a60
+|    Codex                       an estimate from the last time the account was refused
+  a128
+|
+  a128
+|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
+  a32 b8 a88
+|    Antigravity
+  a128
+|                                Looking for its conversations…
+  a128
+|
+  a128
+|                                WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────
+  a32 b16 a80
+|
+  a128
+|                                ╰ everywhere else
+  a128
+|
+  a128
+|                                CODEGLANCE ───────────────────────────────────────────────────────────────────────────────────
+  a32 b10 a86
+|
+  a128
+|                                off
+  a128
+|
+  a128
+|                                SETUP ────────────────────────────────────────────────────────────────────────────────────────
+  a32 b5 a91
+|
+  a128
+|                                Home      ~/.main
+  a128
+|                                          Your usual Claude. envai leaves it as it is.
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+| enter open   u use here   o own login   h history   r rename   a codeglance                           n new   t board   q quit
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a38 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a94
+== 200x60
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a200
+| envai 0.0.0                                                                                                                                                                           ~/shop uses work
+  a1 b5 a189 b4 a1
+|
+  a200
+|▌ ○ main                  92%   main  Claude Max 5x  main@example.com  login ends in 2 d
+  a4 b4 a24 b4 a164
+|▌   Claude Max 5x  login ends   /login in Claude renews it
+  a200
+|
+  a200
+|  ○ work                  30%   LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b6 a162
+|    Claude Team  login ended
+  a200
+|                                5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min
+  a65 b3 a132
+|  ○ codex                 71%   week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown
+  a65 b3 a132
+|    Codex                       an estimate from the last time the account was refused
+  a200
+|
+  a200
+|  ○ antigravity           34%   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b8 a160
+|    Antigravity
+  a200
+|                                Looking for its conversations…
+  a200
+|
+  a200
+|                                WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b16 a152
+|
+  a200
+|                                ╰ everywhere else
+  a200
+|
+  a200
+|                                CODEGLANCE ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b10 a158
+|
+  a200
+|                                off
+  a200
+|
+  a200
+|                                SETUP ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b5 a163
+|
+  a200
+|                                Home      ~/.main
+  a200
+|                                          Your usual Claude. envai leaves it as it is.
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+| enter open   u use here   o own login   h history   r rename   a codeglance                                                                                                   n new   t board   q quit
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a110 b1 a7 b1 a9 b1 a6
+| also  ! quarantine   L limits   R rooms
+  a7 b1 a14 b1 a10 b1 a166

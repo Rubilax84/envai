@@ -32,7 +32,7 @@ use crate::core::talks::Talk;
 use crate::core::text::printable;
 use crate::core::usage::Usage;
 use crate::core::watch::reveal;
-use crate::ui::dashboard::{Action, Dashboard, Glance, Here, Mode, Seen};
+use crate::ui::dashboard::{Action, Dashboard, Depth, Glance, Here, Mode, Paint, Seen, Tones};
 use crate::ui::{palette, screen, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
@@ -46,6 +46,7 @@ pub fn run(app: &App) -> Result<()> {
     let (profiles, here) = look(app)?;
     let mut board = Dashboard::new(profiles.list, here, app.home());
     palette::current();
+    board.paint = Paint::new(&Tones::CLASSIC, Depth::here());
     board.seen.this_session = app.this_session();
     board.seen.newer = upgrade::known(app);
     board.seen.codeglance_newest = codeglance_newer::known(app);

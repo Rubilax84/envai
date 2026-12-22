@@ -9,9 +9,8 @@ use envai::core::identity::{Identity, Login};
 use envai::core::profile::{Kind, Profile};
 use envai::core::registry::Record;
 use envai::core::watch::quarantine::{Manifest, Noted};
-use envai::ui::dashboard::colours::{Role, role};
 use envai::ui::dashboard::{
-    Action, Ask, Dashboard, Due, FirstRun, Here, Item, Mode, Quarantine, Shelf, Watching,
+    Action, Ask, Dashboard, Due, FirstRun, Here, Item, Mode, Quarantine, Role, Shelf, Watching,
 };
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -631,7 +630,7 @@ fn the_screen_behind_an_open_dialog_is_shaded_and_comes_back_when_it_closes() {
     let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
     terminal.draw(|frame| board.draw(frame)).unwrap();
     let buffer = terminal.backend().buffer();
-    let own = [role(Role::Bright), role(Role::Label)];
+    let own = [Role::Bright, Role::Label].map(|role| board.paint.role(role));
     let foot: Vec<_> = (0..120)
         .map(|x| &buffer[(x, 39)])
         .filter(|cell| !cell.symbol().trim().is_empty())
@@ -690,8 +689,8 @@ fn under_a_dialog_the_line_of_no_message_is_shaded_and_a_message_stays_bright() 
             "{message:?}: as bright as the keys"
         );
         let colour = match &message {
-            Ok(_) => role(Role::Green),
-            Err(_) => role(Role::Red),
+            Ok(_) => board.paint.role(Role::Green),
+            Err(_) => board.paint.role(Role::Red),
         };
         let buffer = drawn(&board);
         let text = (0..120)

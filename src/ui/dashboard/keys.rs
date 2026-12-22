@@ -8,7 +8,6 @@ use ratatui::text::Text;
 use super::Mode;
 use super::footer::{Pair, Row, groups, lay_out, rows_of};
 use super::screen::Screen;
-use super::view::label;
 use crate::core::profile::Kind;
 use crate::core::talks::has_history;
 
@@ -94,7 +93,7 @@ impl Screen<'_> {
             Mode::Quarantine(_) => inner(&QUARANTINE),
             _ => return self.board_keys(width, height),
         };
-        lay_out(&rows, width.into())
+        lay_out(&rows, width.into(), self.paint)
     }
 
     fn board_keys(&self, width: u16, height: u16) -> Text<'static> {
@@ -107,7 +106,7 @@ impl Screen<'_> {
             (None, Some(kind)) => (vec![self.absent_key(kind)], Vec::new()),
             (None, None) => (Vec::new(), Vec::new()),
         };
-        let mut lines = groups(&main, &GLOBAL, width.into());
+        let mut lines = groups(&main, &GLOBAL, width.into(), self.paint);
         let ides = format!("set up {}", self.seen.ides.join(", "));
         let newer = match (&self.seen.installed, &self.seen.newer) {
             (Some(_), _) => Some(("e", "restart envai")),
@@ -124,10 +123,10 @@ impl Screen<'_> {
             .collect();
         if !rest.is_empty() {
             let row = Row {
-                name: ALSO.fg(label()),
+                name: ALSO.fg(self.paint.label()),
                 pairs: rest,
             };
-            lines.extend(rows_of(&[row], width.into(), Some(also_lines)));
+            lines.extend(rows_of(&[row], width.into(), Some(also_lines), self.paint));
         }
         Text::from(lines)
     }

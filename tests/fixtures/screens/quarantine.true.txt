@@ -1,0 +1,151 @@
+== 80x24
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #452727 on #101215
+e #453424 on #101215 BOLD
+f #24384C on #101215
+g #453424 on #121517
+h #E5B04A on #1A1D21
+i #E5B04A on #1A1D21 BOLD
+j #3B3D3F on #121517
+k #C5C8CC on #1A1D21
+l #86C98A on #1A1D21 BOLD
+m #8A9097 on #1A1D21
+n #F0716B on #1A1D21
+o #8A9097 on #1A1D21 BOLD
+p #C5C8CC on #1A1D21 BOLD
+q #F0716B on #1A1D21 BOLD
+r #ECEEF0 on #1A1D21 BOLD
+|
+  a80
+| envai 0.0.0  2 in quarantine: press !                         ~/shop uses work
+  a1 b5 c6 d26 a25 c12 e4 a1
+|
+  a80
+|  ○ main  Claude Max 5x                                                     92%
+  a1 c3 f4 a2 c13 a53 d3 a1
+|▌╭ Quarantine ────────────────────────────────────────────────────────────────╮
+  g1 h1 i12 h65 j1
+| │ The watch is on                                                            │
+  a1 h1 k14 l2 k60 h1 a1
+| │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
+  a1 h1 k1 m10 k65 h1 a1
+| │ The quarantine: 2 in it                                                    │
+  a1 h1 k1 m16 k59 h1 a1
+| │                                                                            │
+  a1 h1 k76 h1 a1
+| │ Left in place last run:                                                    │
+  a1 h1 k76 h1 a1
+| │   ~/docs/old.md (it is in use)                                             │
+  a1 h1 k76 h1 a1
+| │                                                                            │
+  a1 h1 k76 h1 a1
+| │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude           │
+  a1 h1 k1 i2 m26 k23 m13 k11 h1 a1
+| │ rule-one, rule-two                                                         │
+  a1 h1 k1 n18 k57 h1 a1
+| │ › 2027-01-10 13:00:02 +02:00  ~/.main/commands/deploy.md  main · Claude    │
+  a1 h1 k1 i2 o26 p30 o13 k4 h1 a1
+| │ rule-three                                                                 │
+  a1 h1 k1 q10 k65 h1 a1
+| │                                                                            │
+  a1 h1 k76 h1 a1
+| │ Found in it:                                                               │
+  a1 h1 k1 p12 k63 h1 a1
+| │   ~/.main/commands/deploy.md:3  rule-three                                 │
+  a1 h1 k33 n10 k33 h1 a1
+| │     the text of line three                                                 │
+  a1 h1 k1 m26 k49 h1 a1
+| ╰────────────────────────────────────────────────────────────────────────────╯
+  a1 h78 a1
+|
+  a80
+| ↑↓ move   r put back   x delete   o show in folder   w watch on or off
+  k1 r2 m5 k3 r1 m9 k3 r1 m7 k3 r1 m15 k3 r1 m16 k9
+| esc close
+  k1 r3 m6 k70
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #452727 on #101215
+e #453424 on #101215 BOLD
+f #24384C on #101215
+g #3B3D3F on #101215 BOLD
+h #24272B on #101215
+i #453424 on #121517
+j #2C2F32 on #121517
+k #453424 on #121517 BOLD
+l #3B3D3F on #121517
+m #E5B04A on #1A1D21
+n #E5B04A on #1A1D21 BOLD
+o #C5C8CC on #1A1D21
+p #86C98A on #1A1D21 BOLD
+q #8A9097 on #1A1D21
+r #F0716B on #1A1D21
+s #8A9097 on #1A1D21 BOLD
+t #C5C8CC on #1A1D21 BOLD
+u #F0716B on #1A1D21 BOLD
+v #2B3D2F on #101215
+w #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0  2 in quarantine: press !                                             ~/shop uses work
+  a1 b5 c6 d26 a45 c12 e4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a1 c3 f4 a18 d3 a3 e4 a2 c11 a2 c16 a2 c19 a12
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 g6 a1 h59 a2
+|▌ ○ work                  30%
+  i1 j3 k4 l22 a70
+|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
+  i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
+| ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
+  l1 m1 n12 m85 a1
+| │ The watch is on                                                                                │
+  a1 m1 o14 p2 o80 m1 a1
+| │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
+  a1 m1 o1 q10 o85 m1 a1
+| │ The quarantine: 2 in it                                                                        │
+  a1 m1 o1 q16 o79 m1 a1
+| │                                                                                                │
+  a1 m1 o96 m1 a1
+| │ Left in place last run:                                                                        │
+  a1 m1 o96 m1 a1
+| │   ~/docs/old.md (it is in use)                                                                 │
+  a1 m1 o96 m1 a1
+| │                                                                                                │
+  a1 m1 o96 m1 a1
+| │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude  rule-one, rule-two           │
+  a1 m1 o1 n2 q26 o23 q13 o2 r18 o11 m1 a1
+| │ › 2027-01-10 13:00:02 +02:00  ~/.main/commands/deploy.md  main · Claude  rule-three            │
+  a1 m1 o1 n2 s26 t30 s13 t2 u10 o12 m1 a1
+| │                                                                                                │
+  a1 m1 o96 m1 a1
+| │ Found in it:                                                                                   │
+  a1 m1 o1 t12 o83 m1 a1
+| │   ~/.main/commands/deploy.md:3  rule-three                                                     │
+  a1 m1 o33 r10 o53 m1 a1
+| │     the text of line three                                                                     │
+  a1 m1 o1 q26 o69 m1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 m98 a1
+|                                on
+  a32 v2 a66
+|                                This week: 412 lookups, 9 files read whole
+  a32 c42 a26
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 g5 a1 h60 a2
+|                                                                               pgdn 14 more lines
+  a78 c20 a2
+|
+  a100
+| ↑↓ move   r put back   x delete   o show in folder   w watch on or off   esc close
+  o1 w2 q5 o3 w1 q9 o3 w1 q7 o3 w1 q15 o3 w1 q16 o3 w3 q6 o17

@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                                 ~/shop
+  a1 b5 a94
+|
+  a100
+|                                No profiles yet. Press n to make one.
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|                    ╭ Name of the new profile ─────────────────────────────────╮
+  a20 c1 d25 c34 a20
+|                    │ ▏                                                        │
+  a20 c60 a20
+|                    │                                                          │
+  a20 c60 a20
+|                    │ enter make it and sign in   esc cancel                   │
+  a20 c60 a20
+|                    ╰──────────────────────────────────────────────────────────╯
+  a20 c60 a20
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|                                                                           n new   t board   q quit
+  c75 d1 c7 d1 c9 d1 c6
+| also  ! quarantine   L limits   R rooms
+  c7 d1 c14 d1 c10 d1 c66

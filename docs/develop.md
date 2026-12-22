@@ -57,3 +57,10 @@ needs a Claude signed in and the network, and no gate runs it. A new `doctor` ch
 On a Mac, `tests/dashboard_actions.rs` drives the dashboard itself in a terminal
 of its own through `/usr/bin/expect`, with fake installers and agents in a home
 of its own; elsewhere those tests are left out.
+
+`tests/goldens` holds every screen of the dashboard to the pictures in
+`tests/fixtures/screens`, cell for cell: the text, both colours and the
+modifiers, in 24-bit colour, in 256 and in none. A change that means to leave
+the look alone leaves the pictures alone. One that means to change it renews
+them, and the diff shows what it changed:
+`ENVAI_RENEW_GOLDENS=1 cargo test --test goldens`.

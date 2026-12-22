@@ -5,8 +5,8 @@
 use ratatui::style::Stylize;
 use ratatui::text::{Line, Span, Text};
 
-use super::colours::{Role, role};
-use super::view::label;
+use super::paint::Paint;
+use super::tones::Role;
 
 pub(super) type Pair<'a> = (&'a str, &'a str);
 
@@ -26,10 +26,10 @@ pub(super) struct Row<'a> {
 }
 
 /// A key and what it does.
-pub(super) fn key((key, what): Pair) -> [Span<'static>; 2] {
+pub(super) fn key((key, what): Pair, paint: &Paint) -> [Span<'static>; 2] {
     [
-        key.to_owned().fg(role(Role::Bright)).bold(),
-        format!(" {what}").fg(label()),
+        key.to_owned().fg(paint.role(Role::Bright)).bold(),
+        format!(" {what}").fg(paint.label()),
     ]
 }
 
@@ -39,17 +39,22 @@ fn width_of(spans: &[Span]) -> usize {
 
 /// The first group at the left, the second at the right of its last line;
 /// where they do not fit side by side, the second goes under the first.
-pub(super) fn groups(left: &[Pair], right: &[Pair], width: usize) -> Vec<Line<'static>> {
+pub(super) fn groups(
+    left: &[Pair],
+    right: &[Pair],
+    width: usize,
+    paint: &Paint,
+) -> Vec<Line<'static>> {
     let first = Row {
         name: Span::default(),
         pairs: left.to_vec(),
     };
-    let mut lines = rows_of(&[first], width, None);
+    let mut lines = rows_of(&[first], width, None, paint);
     let second = Row {
         name: Span::default(),
         pairs: right.to_vec(),
     };
-    let mut second = rows_of(&[second], width, None);
+    let mut second = rows_of(&[second], width, None, paint);
     let beside = match (lines.last(), second.as_slice()) {
         (Some(last), [only]) => last.width() + APART + only.width() < width,
         _ => false,
@@ -72,13 +77,18 @@ pub(super) fn groups(left: &[Pair], right: &[Pair], width: usize) -> Vec<Line<'s
 
 /// Every row starts a line, its keys after the names, and goes on under its
 /// own keys where the width ends.
-pub(super) fn lay_out(rows: &[Row], width: usize) -> Text<'static> {
-    Text::from(rows_of(rows, width, None))
+pub(super) fn lay_out(rows: &[Row], width: usize, paint: &Paint) -> Text<'static> {
+    Text::from(rows_of(rows, width, None, paint))
 }
 
 /// At most `most` lines of each row, the last ending in `…` where keys were
 /// left out.
-pub(super) fn rows_of(rows: &[Row], width: usize, most: Option<usize>) -> Vec<Line<'static>> {
+pub(super) fn rows_of(
+    rows: &[Row],
+    width: usize,
+    most: Option<usize>,
+    paint: &Paint,
+) -> Vec<Line<'static>> {
     let widest = rows.iter().map(|row| row.name.width()).max().unwrap_or(0);
     let indent = match widest {
         0 => 1,
@@ -95,11 +105,11 @@ pub(super) fn rows_of(rows: &[Row], width: usize, most: Option<usize>) -> Vec<Li
         let mut empty = true;
         let mut made = 1;
         for &pair in &row.pairs {
-            let pair = key(pair);
+            let pair = key(pair, paint);
             let room = line.width() + BETWEEN.len() + width_of(&pair) <= width;
             if !empty && !room {
                 if most.is_some_and(|most| made >= most) {
-                    line.push_span(Span::raw(MORE).fg(label()));
+                    line.push_span(Span::raw(MORE).fg(paint.label()));
                     break;
                 }
                 lines.push(std::mem::replace(&mut line, Line::raw(" ".repeat(indent))));

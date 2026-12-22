@@ -1,0 +1,69 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #E5B04A on #1A1D21
+e #E5B04A on #1A1D21 BOLD
+f #C5C8CC on #1A1D21
+g #8A9097 on #1A1D21
+h #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                                 ~/shop
+  a1 b5 c6 a81 c6 a1
+|
+  a100
+|                                No profiles yet. Press n to make one.
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|                    ╭ Name of the new profile ─────────────────────────────────╮
+  a20 d1 e25 d34 c18 a2
+|                    │ ▏                                                        │
+  a20 d1 f1 d1 f56 d1 c18 a2
+|                    │                                                          │
+  a20 d1 f58 d1 c18 a2
+|                    │ enter make it and sign in   esc cancel                   │
+  a20 d1 f1 g38 f19 d1 c18 a2
+|                    ╰──────────────────────────────────────────────────────────╯
+  a20 d60 c18 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a32 c66 a2
+|
+  a100
+|                                                                           n new   t board   q quit
+  f75 h1 g4 f3 h1 g6 f3 h1 g5 f1
+| also  ! quarantine   L limits   R rooms
+  f1 g4 f2 h1 g11 f3 h1 g7 f3 h1 g6 f60

@@ -8,12 +8,11 @@ use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
-use super::colours::{Role, role};
 use super::facts::{CODEGLANCE, SETUP, WHERE};
 use super::limits_display::display;
 use super::screen::Screen;
 use super::section::{self, heading};
-use super::view::{clay, label, straw};
+use super::tones::Role;
 use super::{limits_view, session_rows, sessions_view};
 use crate::core::identity::Login;
 use crate::core::profile::Profile;
@@ -45,7 +44,7 @@ impl Screen<'_> {
             match self.rows.absent_selected() {
                 Some(kind) => self.draw_absent(kind, frame, area),
                 None => {
-                    let said = Paragraph::new(NO_PROFILES).fg(label());
+                    let said = Paragraph::new(NO_PROFILES).fg(self.paint.label());
                     frame.render_widget(said, area.inner(MARGIN));
                 }
             }
@@ -76,10 +75,17 @@ impl Screen<'_> {
         carve(&mut area, 1);
         let wanted = limits_view::height(&limits, area.width, with_note);
         let limits_area = carve(&mut area, wanted);
-        limits_view::draw(frame, limits_area, &limits, self.seen.now, with_note);
+        limits_view::draw(
+            frame,
+            limits_area,
+            &limits,
+            self.seen.now,
+            with_note,
+            self.paint,
+        );
         carve(&mut area, 1);
         let line = carve(&mut area, section::HEIGHT);
-        frame.render_widget(heading(SESSIONS, line.width), line);
+        frame.render_widget(heading(SESSIONS, line.width, self.paint), line);
         let spare = area
             .height
             .saturating_sub(restarts.len() as u16 + 1 + MIN_REST);
@@ -91,15 +97,15 @@ impl Screen<'_> {
                     true => LOOKING,
                     false => NO_SESSIONS,
                 };
-                frame.render_widget(Paragraph::new(said).fg(label()), table);
+                frame.render_widget(Paragraph::new(said).fg(self.paint.label()), table);
             }
             false => {
                 let shown = &rows[..usize::from(shown).min(rows.len())];
-                sessions_view::draw(frame, table, shown, colour);
+                sessions_view::draw(frame, table, shown, colour, self.paint);
             }
         }
         for restart in restarts {
-            let line = Paragraph::new(restart).fg(straw());
+            let line = Paragraph::new(restart).fg(self.paint.straw());
             frame.render_widget(line, carve(&mut area, 1));
         }
         carve(&mut area, 1);
@@ -111,22 +117,22 @@ impl Screen<'_> {
     fn title(&self, profile: &Profile, colour: Color, width: usize) -> Vec<Line<'static>> {
         let account = listing::account(profile);
         let account = match profile.identity.login {
-            Login::Absent => account.fg(clay()),
-            Login::Held | Login::Unseen => account.fg(label()),
+            Login::Absent => account.fg(self.paint.clay()),
+            Login::Held | Login::Unseen => account.fg(self.paint.label()),
         };
         let mut spans = vec![
             profile.name.clone().fg(colour).bold(),
             Span::raw("  "),
-            listing::tag(profile).fg(label()),
+            listing::tag(profile).fg(self.paint.label()),
             Span::raw("  "),
             account,
         ];
         let mut lines = Vec::new();
         if let Some(ending) = self.seen.ending(profile) {
             let (text, tint) = match &ending {
-                Ending::Later(left) => (format!("login for {left}"), label()),
-                Ending::Soon(left) => (format!("login ends in {left}"), straw()),
-                Ending::Over => ("login ended".to_owned(), clay()),
+                Ending::Later(left) => (format!("login for {left}"), self.paint.label()),
+                Ending::Soon(left) => (format!("login ends in {left}"), self.paint.straw()),
+                Ending::Over => ("login ended".to_owned(), self.paint.clay()),
             };
             let ends = text.fg(tint);
             let fits = Line::from(spans.clone()).width() + GAP.len() + ends.width() <= width;
@@ -135,7 +141,7 @@ impl Screen<'_> {
                 false => lines.push(Line::from(ends)),
             }
             if ending.is_pressing() {
-                lines.push(Line::from(Span::raw(RENEW).fg(label())));
+                lines.push(Line::from(Span::raw(RENEW).fg(self.paint.label())));
             }
         }
         lines.insert(0, Line::from(spans));
@@ -145,13 +151,13 @@ impl Screen<'_> {
     /// Where it applies, codeglance and setup, scrolled when they overflow.
     fn draw_rest(&self, frame: &mut Frame, area: Rect, profile: &Profile, colour: Color) {
         let page = |explained: bool| {
-            let mut lines = section::lines(WHERE, area.width).to_vec();
+            let mut lines = section::lines(WHERE, area.width, self.paint).to_vec();
             lines.extend(self.places(profile, colour));
             lines.push(Line::raw(""));
-            lines.extend(section::lines(CODEGLANCE, area.width));
+            lines.extend(section::lines(CODEGLANCE, area.width, self.paint));
             lines.extend(self.codeglance(profile));
             lines.push(Line::raw(""));
-            lines.extend(section::lines(SETUP, area.width));
+            lines.extend(section::lines(SETUP, area.width, self.paint));
             lines.extend(self.facts(profile, explained, area.width.into()));
             lines
         };
@@ -183,7 +189,7 @@ impl Screen<'_> {
                 1 => " pgdn 1 more line ".to_owned(),
                 more => format!(" pgdn {more} more lines "),
             };
-            let hint = Paragraph::new(Line::from(more).fg(role(Role::Label)));
+            let hint = Paragraph::new(Line::from(more).fg(self.paint.role(Role::Label)));
             frame.render_widget(hint.right_aligned(), hint_area);
         }
     }

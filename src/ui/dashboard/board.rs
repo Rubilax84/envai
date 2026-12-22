@@ -12,9 +12,9 @@ use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::next::Next;
+use super::paint::Paint;
 use super::panel::centred;
 use super::screen::Screen;
-use super::view::{clay, label, straw};
 use super::{Dashboard, Mode};
 use crate::core::fsutil::tilde;
 
@@ -72,13 +72,13 @@ impl Dashboard {
 impl Screen<'_> {
     pub(super) fn draw_board(&self, board: &Board, frame: &mut Frame, body: Rect) {
         let lines: Vec<Line<'static>> = match &board.said {
-            None => vec![Line::raw("Reading the board…").fg(label())],
-            Some(Err(why)) => vec![Line::raw(why.clone()).fg(clay())],
-            Some(Ok(said)) => said.lines().map(styled).collect(),
+            None => vec![Line::raw("Reading the board…").fg(self.paint.label())],
+            Some(Err(why)) => vec![Line::raw(why.clone()).fg(self.paint.clay())],
+            Some(Ok(said)) => said.lines().map(|line| styled(line, self.paint)).collect(),
         };
         let block = Block::bordered()
             .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(straw()))
+            .border_style(Style::new().fg(self.paint.straw()))
             .padding(Padding::horizontal(1))
             .title(Line::from(format!(" Board of {} ", tilde(&board.dir, self.home))).bold());
         let text = Paragraph::new(lines).wrap(Wrap { trim: false });
@@ -86,12 +86,12 @@ impl Screen<'_> {
         let inside = width.saturating_sub(AROUND);
         let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
         let area = centred(body, width, height.min(body.height));
-        super::view::clear(frame, area);
+        super::view::clear(frame, area, self.paint);
         frame.render_widget(text.block(block), area);
     }
 }
 
-fn styled(line: &str) -> Line<'static> {
+fn styled(line: &str, paint: &Paint) -> Line<'static> {
     let line = Line::raw(line.to_owned());
     if HEADINGS
         .iter()
@@ -99,7 +99,7 @@ fn styled(line: &str) -> Line<'static> {
     {
         line.bold()
     } else if line.to_string().starts_with(ORIENTATION) {
-        line.fg(label())
+        line.fg(paint.label())
     } else {
         line
     }

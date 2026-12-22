@@ -2,7 +2,7 @@
 
 mod absent;
 mod board;
-pub mod colours;
+mod colours;
 mod details;
 mod dialog;
 mod facts;
@@ -16,6 +16,7 @@ mod limits_view;
 mod list;
 mod next;
 mod offer;
+mod paint;
 mod panel;
 mod picker;
 mod picker_view;
@@ -34,6 +35,7 @@ mod session_rows;
 mod sessions_view;
 mod shade;
 mod talks;
+mod tones;
 mod usage;
 mod view;
 
@@ -49,8 +51,10 @@ use crate::core::release::Version;
 use crate::core::talks::Talk;
 use crate::ui::listing::Starts;
 pub use board::Board;
+pub use colours::Depth;
 pub use groups::Listed;
 pub use offer::Offer;
+pub use paint::Paint;
 pub use picker::Picker;
 pub use quarantine::{Ask, Due, FirstRun, Item, Quarantine, Shelf, Watching};
 pub use rooms::RoomsView;
@@ -58,6 +62,7 @@ pub(crate) use rooms_view::fit_words;
 pub use rows::Rows;
 pub use seen::Seen;
 pub use talks::Talks;
+pub use tones::{Role, Tones};
 
 /// What the person is typing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,6 +208,9 @@ pub struct Dashboard {
     pub seen: Seen,
     pub mode: Mode,
     pub message: Option<Result<String, String>>,
+    /// What it is drawn in: 24-bit colour until who runs it says what the
+    /// terminal can show.
+    pub paint: Paint,
     pub(super) home: PathBuf,
 }
 
@@ -213,6 +221,7 @@ impl Dashboard {
             seen: Seen::new(),
             mode: Mode::Browse,
             message: None,
+            paint: Paint::new(&Tones::CLASSIC, Depth::True),
             home: home.to_path_buf(),
         }
     }

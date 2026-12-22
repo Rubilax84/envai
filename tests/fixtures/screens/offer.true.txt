@@ -1,0 +1,81 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #452727 on #101215
+g #3B3D3F on #101215 BOLD
+h #24272B on #101215
+i #453424 on #121517
+j #2C2F32 on #121517
+k #453424 on #121517 BOLD
+l #3B3D3F on #121517
+m #452727 on #121517
+n #293F34 on #101215
+o #E5B04A on #1A1D21
+p #E5B04A on #1A1D21 BOLD
+q #C5C8CC on #1A1D21
+r #423241 on #101215
+s #8A9097 on #1A1D21
+t #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                    —   work  Claude  not signed in
+  a1 c3 e4 a20 c1 a3 d4 a2 c6 a2 f13 a41
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 g6 a1 h59 a2
+|▌ ○ work                    —
+  i1 j3 k4 l20 j1 l1 a70
+|▌   not signed in               no limit data for this agent
+  i1 l3 m13 l13 a2 c66 a2
+|
+  l30 a70
+|  ○ codex           ╭ Install codeglance? ─────────────────────────────────────╮──────────────────
+  a1 c3 n5 a11 o1 p21 o38 h18 a2
+|    login not seen  │ codeglance gives your agents a map of the code, so they  │
+  a4 c14 a2 o1 q58 o1 a20
+|                    │ read the lines they need instead of whole files, and a   │
+  a20 o1 q58 o1 a20
+|  ○ antigravity     │ board the agents working in one folder share: who is     │
+  a1 c3 r11 a5 o1 q58 o1 a20
+|    Antigravity     │ there, which files each is changing, and notes for each  │
+  a4 c11 a5 o1 q58 o1 a20
+|                    │ other.                                                   │──────────────────
+  a20 o1 q58 o1 h18 a2
+|                    │                                                          │
+  a20 o1 q58 o1 a20
+|                    │ It runs: cargo install --locked codeglance               │
+  a20 o1 q1 s42 q15 o1 a20
+|                    │                                                          │
+  a20 o1 q58 o1 a20
+|                    │ y install   any other key cancels                        │
+  a20 o1 q1 s33 q24 o1 a20
+|                    ╰──────────────────────────────────────────────────────────╯──────────────────
+  a20 o60 h18 a2
+|
+  a100
+|                                not installed
+  a32 c13 a55
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 g5 a1 h60 a2
+|                                                                               pgdn 13 more lines
+  a78 c20 a2
+|
+  a100
+| enter open   u stop using here   o own login   h history   r rename   a codeglance
+  q1 t5 s5 q3 t1 s16 q3 t1 s10 q3 t1 s8 q3 t1 s7 q3 t1 s11 q17
+|                                                                           n new   t board   q quit
+  q75 t1 s4 q3 t1 s6 q3 t1 s5 q1
+| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders
+  q1 s4 q2 t1 s20 q3 t1 s8 q3 t1 s7 q3 t1 s7 q3 t1 s5 q3 t1 s8 q3 t1 s8 q5
+|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
+  q7 t1 s7 q3 t1 s6 q3 t1 s4 q3 t1 s7 q3 t1 s11 q3 t1 s7 q3 t1 s6 q20

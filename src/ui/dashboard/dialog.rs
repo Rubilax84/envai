@@ -10,7 +10,7 @@ use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::panel::centred;
 use super::screen::Screen;
-use super::view::{clay, label, straw, tail};
+use super::view::tail;
 use super::{Field, Mode, Question, groups, offer, picker_view, quarantine_view, talks};
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
@@ -35,12 +35,13 @@ impl Screen<'_> {
                 let around = talks::Around {
                     name: &name,
                     colour: self.colour(),
+                    paint: self.paint,
                     home: self.home,
                     now: self.seen.now,
                 };
                 return list.draw(&around, frame, body);
             }
-            Mode::Rooms(view) => return view.draw(self.seen, frame, body),
+            Mode::Rooms(view) => return view.draw(self.seen, self.paint, frame, body),
             Mode::Usage(first) => return self.draw_usage(*first, frame, body),
             Mode::Board(board) => return self.draw_board(board, frame, body),
             Mode::Quarantine(open) => {
@@ -48,6 +49,7 @@ impl Screen<'_> {
                     shelf: &self.seen.quarantine,
                     profiles: &self.rows.profiles,
                     home: self.home,
+                    paint: self.paint,
                 };
                 return around.draw(open, frame, body);
             }
@@ -61,16 +63,16 @@ impl Screen<'_> {
                 return self.draw_groups(listed, &around, frame, body);
             }
             Mode::Offer(offered) => {
-                return offer::draw(offered, &self.seen.codeglance, frame, body);
+                return offer::draw(offered, &self.seen.codeglance, self.paint, frame, body);
             }
             Mode::Confirm(question) => {
                 let (title, means, hint) = asked(question, &name, current, self.home);
-                (title, Line::from(means), hint, clay())
+                (title, Line::from(means), hint, self.paint.clay())
             }
             Mode::Type(field, text) => {
                 let (title, hint) = wanted(*field, &name);
                 let colour = match field {
-                    Field::NewProfile => straw(),
+                    Field::NewProfile => self.paint.straw(),
                     Field::Name | Field::Base | Field::Sites | Field::Servers | Field::NewGroup => {
                         self.colour()
                     }
@@ -87,11 +89,11 @@ impl Screen<'_> {
             .title(Line::from(title).bold());
         let room = area.width.saturating_sub(AROUND_TEXT - 1);
         let is_long = line.width() > room.into() || hint.chars().count() > room.into();
-        let mut text = vec![line, Line::raw(""), Line::from(hint.fg(label()))];
+        let mut text = vec![line, Line::raw(""), Line::from(hint.fg(self.paint.label()))];
         if is_long {
             text.remove(1);
         }
-        super::view::clear(frame, area);
+        super::view::clear(frame, area, self.paint);
         frame.render_widget(
             Paragraph::new(text).wrap(Wrap { trim: true }).block(block),
             area,
@@ -108,6 +110,7 @@ impl Screen<'_> {
         picker_view::Around {
             name,
             colour: self.colour(),
+            paint: self.paint,
             here: &self.rows.here.dir,
             home: self.home,
             confined: record.is_some_and(|record| record.config.confine),

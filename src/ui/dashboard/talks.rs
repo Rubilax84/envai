@@ -10,8 +10,9 @@ use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
 use super::next::{Facts, Next};
+use super::paint::Paint;
 use super::panel::{Panel, bar};
-use super::view::{label, moss, straw, tail};
+use super::view::tail;
 use super::{Action, Mode};
 use crate::core::fsutil::tilde;
 use crate::core::sessions::Session;
@@ -88,6 +89,7 @@ impl Talks {
         let panel = Panel {
             title: format!(" Conversations of {} ", around.name),
             colour: around.colour,
+            paint: around.paint,
             width: WIDTH,
             head: self.heading(around),
             each: 2,
@@ -113,33 +115,40 @@ impl Talks {
     /// Where the selected one was, when, and whether it can be gone on with:
     /// said once, above the list, and not on every row.
     fn heading(&self, around: &Around) -> Vec<Line<'static>> {
+        let paint = around.paint;
         let Known { talk, state } = &self.list[self.selected];
         let place = tilde(&talk.folder, around.home);
         let state = match state {
             State::Closed => Span::raw(""),
-            State::Open => "  open now, in another window".fg(moss()),
-            State::Stranded => "  the folder is gone".fg(straw()),
+            State::Open => "  open now, in another window".fg(paint.moss()),
+            State::Stranded => "  the folder is gone".fg(paint.straw()),
         };
         let at = format!(" {} of {}  ", self.selected + 1, self.list.len());
         let when = format!("  {} ago", since(talk.when, around.now));
         let room = usize::from(WIDTH).saturating_sub(at.chars().count() + when.chars().count());
         let place = tail(&place, room.saturating_sub(BORDERS + state.width()));
         vec![
-            Line::from(vec![at.fg(label()), place.into(), when.fg(label()), state]),
+            Line::from(vec![
+                at.fg(paint.label()),
+                place.into(),
+                when.fg(paint.label()),
+                state,
+            ]),
             Line::default(),
         ]
     }
 
     /// One line: how long ago, the title, and the folder's name at the right.
     fn row(&self, n: usize, around: &Around, width: usize, columns: Columns) -> Line<'static> {
+        let paint = around.paint;
         let Known { talk, state } = &self.list[n];
         let selected = n == self.selected;
         let age = format!(" {:>AGE$}  ", short(talk.when, around.now));
         let tag = match (columns.tagged, state) {
             (false, _) => Span::raw(""),
             (true, State::Closed) => Span::raw(" ".repeat(TAG)),
-            (true, State::Open) => format!("{:>TAG$}", "open").fg(moss()),
-            (true, State::Stranded) => format!("{:>TAG$}", "gone").fg(straw()),
+            (true, State::Open) => format!("{:>TAG$}", "open").fg(paint.moss()),
+            (true, State::Stranded) => format!("{:>TAG$}", "gone").fg(paint.straw()),
         };
         let place = tail(&name(&talk.folder, around.home), columns.place);
         let place = format!("{place:<0$}", columns.place);
@@ -153,10 +162,10 @@ impl Talks {
         let gap = " ".repeat(GAP);
         Line::from(vec![
             bar(selected, around.colour),
-            age.fg(label()),
+            age.fg(paint.label()),
             title,
             gap.into(),
-            place.fg(label()),
+            place.fg(paint.label()),
             tag,
         ])
     }
@@ -227,6 +236,7 @@ pub(super) fn talk(facts: &Facts, talks: Talks, key: KeyCode) -> Next {
 pub(super) struct Around<'a> {
     pub name: &'a str,
     pub colour: Color,
+    pub paint: &'a Paint,
     pub home: &'a Path,
     pub now: SystemTime,
 }

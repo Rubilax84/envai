@@ -7,9 +7,10 @@ use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Row, Table};
 
-use super::colours::{Role, role};
+use super::paint::Paint;
 use super::session_rows::SessionRow;
 use super::talks::head;
+use super::tones::Role;
 use super::view::tail;
 
 /// `● 4 min`, `○ 11 h`: a dot and the longest age.
@@ -56,7 +57,13 @@ impl Columns {
     }
 }
 
-pub(super) fn draw(frame: &mut Frame, area: Rect, rows: &[SessionRow], colour: Color) {
+pub(super) fn draw(
+    frame: &mut Frame,
+    area: Rect,
+    rows: &[SessionRow],
+    colour: Color,
+    paint: &Paint,
+) {
     let area = Rect {
         width: area.width.min(WIDEST),
         ..area
@@ -68,27 +75,26 @@ pub(super) fn draw(frame: &mut Frame, area: Rect, rows: &[SessionRow], colour: C
         .split(area)
         .get(1)
         .map_or(0, |title| usize::from(title.width));
-    let label = || role(Role::Label);
     let table_rows = rows.iter().map(|row| {
         let (dot, dot_colour) = match row.running {
-            true => ("●", role(Role::Green)),
-            false => ("○", label()),
+            true => ("●", paint.role(Role::Green)),
+            false => ("○", paint.label()),
         };
         let state = Line::from(vec![
             Span::raw(dot).fg(dot_colour),
-            Span::raw(format!(" {}", row.age)).fg(label()),
+            Span::raw(format!(" {}", row.age)).fg(paint.label()),
         ]);
         let title = match row.running || row.current {
-            true => head(&row.title, title_width).fg(role(Role::Bright)),
-            false => head(&row.title, title_width).fg(role(Role::Text)),
+            true => head(&row.title, title_width).fg(paint.role(Role::Bright)),
+            false => head(&row.title, title_width).fg(paint.role(Role::Text)),
         };
         let mut cells = vec![Cell::from(state), Cell::from(title)];
         if columns.folder {
             let folder = tail(&row.folder, FOLDER.into());
-            cells.push(Cell::from(folder.fg(label())));
+            cells.push(Cell::from(folder.fg(paint.label())));
         }
         if columns.app {
-            cells.push(Cell::from(row.app.fg(label())));
+            cells.push(Cell::from(row.app.fg(paint.label())));
         }
         let mark = if row.current { THIS } else { "" };
         cells.push(Cell::from(mark.fg(colour).bold()));

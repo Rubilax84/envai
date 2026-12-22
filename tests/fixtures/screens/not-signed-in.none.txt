@@ -1,0 +1,410 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+|
+  a40
+|  work  Claude  not signed in
+  a2 b4 a34
+|
+  a40
+|  LIMITS ─────────────────────────────
+  a2 b6 a32
+|
+  a40
+|  no limit data for this agent
+  a40
+|
+  a40
+| enter open   u stop using here
+  a1 b5 a8 b1 a25
+| o own login   h history   r rename
+  a1 b1 a13 b1 a11 b1 a12
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a80
+| envai 0.0.0                                                   ~/shop uses work
+  a1 b5 a69 b4 a1
+|
+  a80
+|  ○ main  Claude Max 5x                                                       —
+  a80
+|▌ ○ work  not signed in                                                       —
+  a4 b4 a72
+|  ○ codex  login not seen                                                     —
+  a80
+|  ○ antigravity  Antigravity                                                  —
+  a80
+|
+  a80
+|  work  Claude  not signed in
+  a2 b4 a74
+|
+  a80
+|  LIMITS ─────────────────────────────────────────────────────────────────────
+  a2 b6 a72
+|
+  a80
+|  no limit data for this agent
+  a80
+|
+  a80
+|  SESSIONS ───────────────────────────────────────────────────────────────────
+  a2 b8 a70
+|
+  a80
+|  ○ 1 d    Translate the help pages              ~/docs
+  a80
+|  ○ 3 d    Plan the March release                ~/notes
+  a80
+|
+  a80
+|                                                           pgdn 22 more lines
+  a80
+|
+  a80
+| enter open   u stop using here   o own login   h history   r rename
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a19
+| a codeglance                                          n new   t board   q quit
+  a1 b1 a53 b1 a7 b1 a9 b1 a6
+| also  s use everywhere else   l sign in   v update   d doctor   b base …
+  a7 b1 a23 b1 a11 b1 a10 b1 a10 b1 a14
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a99
+| envai 0.0.0                                                                      ~/shop uses work
+  a1 b5 a88 b4 a1
+|
+  a99
+|  ○ main  Claude Max 5x                                                                          —
+  a99
+|▌ ○ work  not signed in                                                                          —
+  a4 b4 a91
+|  ○ codex  login not seen                                                                        —
+  a99
+|  ○ antigravity  Antigravity                                                                     —
+  a99
+|
+  a99
+|  work  Claude  not signed in
+  a2 b4 a93
+|
+  a99
+|  LIMITS ────────────────────────────────────────────────────────────────────────────────────────
+  a2 b6 a91
+|
+  a99
+|  no limit data for this agent
+  a99
+|
+  a99
+|  SESSIONS ──────────────────────────────────────────────────────────────────────────────────────
+  a2 b8 a89
+|
+  a99
+|  ○ 1 d    Translate the help pages                     ~/docs                 —
+  a99
+|  ○ 3 d    Plan the March release                       ~/notes                —
+  a99
+|
+  a99
+|  WHERE IT APPLIES ──────────────────────────────────────────────────────────────────────────────
+  a2 b16 a81
+|
+  a99
+|  ├ ~/api  by .envrc
+  a99
+|  ╰ ~/shop  (this folder)
+  a99
+|
+  a99
+|                                                                              pgdn 17 more lines
+  a99
+|
+  a99
+| enter open   u stop using here   o own login   h history   r rename   a codeglance
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a10 b1 a27
+|                                                                          n new   t board   q quit
+  a74 b1 a7 b1 a9 b1 a6
+| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders
+  a7 b1 a23 b1 a11 b1 a10 b1 a10 b1 a8 b1 a11 b1 a12
+|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a25
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                    —   work  Claude  not signed in
+  a32 b4 a64
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|▌ ○ work                    —
+  a4 b4 a92
+|▌   not signed in               no limit data for this agent
+  a100
+|
+  a100
+|  ○ codex                   —   SESSIONS ─────────────────────────────────────────────────────────
+  a32 b8 a60
+|    login not seen
+  a100
+|                                ○ 1 d    Translate the help pages
+  a100
+|  ○ antigravity             —   ○ 3 d    Plan the March release
+  a100
+|    Antigravity
+  a100
+|                                WHERE IT APPLIES ─────────────────────────────────────────────────
+  a32 b16 a52
+|
+  a100
+|                                ├ ~/api  by .envrc
+  a100
+|                                ╰ ~/shop  (this folder)
+  a100
+|
+  a100
+|                                CODEGLANCE ───────────────────────────────────────────────────────
+  a32 b10 a58
+|
+  a100
+|                                not installed
+  a100
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                               pgdn 13 more lines
+  a100
+|
+  a100
+| enter open   u stop using here   o own login   h history   r rename   a codeglance
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a10 b1 a28
+|                                                                           n new   t board   q quit
+  a75 b1 a7 b1 a9 b1 a6
+| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders
+  a7 b1 a23 b1 a11 b1 a10 b1 a10 b1 a8 b1 a11 b1 a13
+|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a26
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a128
+| envai 0.0.0                                                                                                   ~/shop uses work
+  a1 b5 a117 b4 a1
+|
+  a128
+|  ○ main                    —   work  Claude  not signed in
+  a32 b4 a92
+|    Claude Max 5x
+  a128
+|                                LIMITS ───────────────────────────────────────────────────────────────────────────────────────
+  a32 b6 a90
+|▌ ○ work                    —
+  a4 b4 a120
+|▌   not signed in               no limit data for this agent
+  a128
+|
+  a128
+|  ○ codex                   —   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
+  a32 b8 a88
+|    login not seen
+  a128
+|                                ○ 1 d    Translate the help pages                    ~/docs                 —
+  a128
+|  ○ antigravity             —   ○ 3 d    Plan the March release                      ~/notes                —
+  a128
+|    Antigravity
+  a128
+|                                WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────
+  a32 b16 a80
+|
+  a128
+|                                ├ ~/api  by .envrc
+  a128
+|                                ╰ ~/shop  (this folder)
+  a128
+|
+  a128
+|                                CODEGLANCE ───────────────────────────────────────────────────────────────────────────────────
+  a32 b10 a86
+|
+  a128
+|                                not installed
+  a128
+|
+  a128
+|                                SETUP ────────────────────────────────────────────────────────────────────────────────────────
+  a32 b5 a91
+|
+  a128
+|                                Home      ~/.work
+  a128
+|                                Claude    installed on the first start (usual)
+  a128
+|                                Base      ~/notes
+  a128
+|                                          nothing to share
+  a128
+|                                Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  a128
+|                                          edit ~/api
+  a128
+|                                          read ~/docs
+  a128
+|                                Groups    storefront: ~/shop, ~/api; to read ~/docs
+  a128
+|                                Sites     any
+  a128
+|                                MCP       any
+  a128
+|                                Parents   not read
+  a128
+|
+  a128
+| enter open   u stop using here   o own login   h history   r rename   a codeglance                    n new   t board   q quit
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a10 b1 a31 b1 a7 b1 a9 b1 a6
+| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders   g groups   w sites   m mcp
+  a7 b1 a23 b1 a11 b1 a10 b1 a10 b1 a8 b1 a11 b1 a11 b1 a10 b1 a9 b1 a8
+|       x remove   ! quarantine   L limits   R rooms
+  a7 b1 a10 b1 a14 b1 a10 b1 a83
+== 200x60
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a200
+| envai 0.0.0                                                                                                                                                                           ~/shop uses work
+  a1 b5 a189 b4 a1
+|
+  a200
+|  ○ main                    —   work  Claude  not signed in
+  a32 b4 a164
+|    Claude Max 5x
+  a200
+|                                LIMITS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b6 a162
+|▌ ○ work                    —
+  a4 b4 a192
+|▌   not signed in               no limit data for this agent
+  a200
+|
+  a200
+|  ○ codex                   —   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b8 a160
+|    login not seen
+  a200
+|                                ○ 1 d    Translate the help pages                                    ~/docs                 —
+  a200
+|  ○ antigravity             —   ○ 3 d    Plan the March release                                      ~/notes                —
+  a200
+|    Antigravity
+  a200
+|                                WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b16 a152
+|
+  a200
+|                                ├ ~/api  by .envrc
+  a200
+|                                ╰ ~/shop  (this folder)
+  a200
+|
+  a200
+|                                CODEGLANCE ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b10 a158
+|
+  a200
+|                                not installed
+  a200
+|
+  a200
+|                                SETUP ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  a32 b5 a163
+|
+  a200
+|                                Home      ~/.work
+  a200
+|                                Claude    installed on the first start (usual)
+  a200
+|                                          The version it runs. Usual is the one outside envai.
+  a200
+|                                Base      ~/notes
+  a200
+|                                          nothing to share
+  a200
+|                                          A folder of skills and rules that profiles share.
+  a200
+|                                Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  a200
+|                                          edit ~/api
+  a200
+|                                          read ~/docs
+  a200
+|                                          What Claude may read and change.
+  a200
+|                                Groups    storefront: ~/shop, ~/api; to read ~/docs
+  a200
+|                                          A session in a folder of one may use the others.
+  a200
+|                                Sites     any
+  a200
+|                                          What its commands may reach on the network.
+  a200
+|                                MCP       any
+  a200
+|                                          The servers it takes along. No limit holds them.
+  a200
+|                                Parents   not read
+  a200
+|                                          CLAUDE.md files of the folders above.
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+| enter open   u stop using here   o own login   h history   r rename   a codeglance                                                                                            n new   t board   q quit
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a10 b1 a103 b1 a7 b1 a9 b1 a6
+| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders   g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a23 b1 a11 b1 a10 b1 a10 b1 a8 b1 a11 b1 a11 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a35

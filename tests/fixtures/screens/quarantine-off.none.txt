@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0  2 in quarantine: press !                                             ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
+  a32 b4 a64
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|▌ ○ work                  30%
+  a4 b4 a92
+|▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
+  a1 c1 d12 c85 a1
+| │ The watch is on                                                                                │
+  a1 c15 d2 c81 a1
+| │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
+  a1 c98 a1
+| │ The quarantine: 2 in it                                                                        │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │ Left in place last run:                                                                        │
+  a1 c98 a1
+| │   ~/docs/ol╭ Turn the watch off? ─────────────────────────────────────────────────╮            │
+  a1 c14 d21 c63 a1
+| │            │ Turn the watch off? Nothing reads the agents' instructions until     │            │
+  a1 c98 a1
+| │ › 2027-01-1│ they start.                                                          │o           │
+  a1 c2 d11 c72 d1 c12 a1
+| │   2027-01-1│                                                                      │            │
+  a1 c2 d2 c94 a1
+| │            │ y yes · any other key no                                             │            │
+  a1 c98 a1
+| │ Found in it╰──────────────────────────────────────────────────────────────────────╯            │
+  a1 c2 d11 c85 a1
+| │   ~/.work/skills/demo/SKILL.md:7  rule-one                                                     │
+  a1 c98 a1
+| │     the text of line seven                                                                     │
+  a1 c98 a1
+| │   ~/.work/skills/demo/run.sh  rule-two                                                         │
+  a1 c98 a1
+| │     the text it was found in                                                                   │
+  a1 c98 a1
+| │ It was read in ~/.work                                                                         │
+  a1 c98 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|                                                                               pgdn 14 more lines
+  a100
+|
+  a100
+| y yes   any other key no
+  c1 d1 c7 d13 c78

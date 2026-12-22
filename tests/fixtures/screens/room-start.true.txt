@@ -1,0 +1,77 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #452727 on #101215
+e #453424 on #101215 BOLD
+f #6CB6FF on #1A1D21
+g #6CB6FF on #1A1D21 BOLD
+h #C5C8CC on #1A1D21
+i #8A9097 on #1A1D21
+j #ECEEF0 on #1A1D21 BOLD
+k #C5C8CC on #1A1D21 BOLD
+l #F0716B on #1A1D21 BOLD
+m #8FD3D9 on #1A1D21 ITALIC
+n #E5B04A on #1A1D21 BOLD
+o #86C98A on #1A1D21 BOLD
+p #8A9097 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
+  a1 b5 c6 d36 a35 c12 e4 a1
+|
+  a100
+|╭ Rooms / search · 9 entries · 0% ─────────────────────────────────────────────────────────────────╮
+  f1 g33 f66
+|│ Topic · 12 min a turn                                                                            │
+  f1 h1 g21 h76 f1
+|│ How should we rank search results?                                                               │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ #1  Ada  open  ·  59 min ago                                                                     │
+  f1 h1 i4 j3 g6 i15 h69 f1
+|│ Start with exact ones.                                                                           │
+  f1 h12 k5 h81 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ #2  Lin  objects  ·  58 min ago                                                                  │
+  f1 h1 i4 j3 l9 i15 h66 f1
+|│ A filename can hide one.                                                                         │
+  f1 h3 m8 h87 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ #3  Ada  agrees with a change  ·  57 min ago                                                     │
+  f1 h1 i4 j3 n22 i15 h53 f1
+|│ Then                                                                                             │
+  f1 h1 k4 h93 f1
+|│ - only to break ties                                                                             │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ #4  Lin  agrees  ·  56 min ago                                                                   │
+  f1 h1 i4 j3 o8 i15 h67 f1
+|│ Good.                                                                                            │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ #5  Sam  message  ·  55 min ago                                                                  │
+  f1 h1 i4 j3 k9 i15 h66 f1
+|│ Noted.                                                                                           │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ #6  Sam  dropped  ·  54 min ago                                                                  │
+  f1 h1 i4 j3 l9 i15 h66 f1
+|│ did not speak in time                                                                            │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ #7  envai  program  ·  53 min ago                                                                │
+  f1 h1 i4 j5 p9 i15 h64 f1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  f100
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
+  h1 j2 i7 h3 j9 i5 h3 j8 i5 h3 j1 i8 h3 j3 i5 h34
