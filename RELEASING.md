@@ -111,6 +111,9 @@ scripts/build-release.sh
 scripts/publish-macos.sh vX.Y.Z
 ```
 
+`publish-macos.sh` runs clippy and the whole suite on the Mac first and uploads
+nothing unless both pass. It wants the tag checked out with nothing changed.
+
 Then, at once, the signatures. `envai upgrade` refuses a release it expects
 signed until they are there (see "The signing key" below):
 
