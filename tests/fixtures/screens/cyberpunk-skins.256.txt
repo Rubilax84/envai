@@ -1,0 +1,121 @@
+== 40x12
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+f 226 on 233 BOLD
+g 231 on 233 BOLD
+h 61 on 233
+| envai ◤        ~/shop uses work  10:00
+  a7 b1 c8 d12 e4 c1 d7
+|  work  Claude Team  work@example.com
+  c2 e4 c2 d11 c2 d16 c3
+|  login for 18 d 12 h
+  c2 d19 c19
+| ╭ Skins ─────────────────────────────╮
+  c1 b1 f7 b30 c1
+| │  classic    quiet greys, the list b│
+  c1 b1 c13 d23 b1 c1
+| │█ cyberpunk  yellow slabs on violet,│
+  c1 b2 g12 d23 b1 c1
+| ╰────────────────────────────────────╯
+  c1 b38 c1
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯    65%
+  c2 d5 c2 b13 h7 c4 f3 c4
+| +3 others                     65% week
+  d10 c21 b9
+|
+  c40
+|  ↑↓ ◤ see it    enter ◤ wear it
+  c1 a4 b1 c10 a7 b1 c16
+|  esc ◤ cancel
+  c1 a5 b1 c33
+== 100x30
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 226 on 233 BOLD
+i 45 on 234
+j 153 on 234
+k 231 on 234 BOLD
+l 104 on 234
+m 203 on 234
+n 61 on 234
+o 203 on 234 BOLD
+p 226 on 17
+q 153 on 17
+r 231 on 17 BOLD
+s 208 on 17
+t 61 on 17
+u 104 on 17
+v 226 on 17 BOLD
+w 233 on 17
+x 49 on 234
+y 226 on 234
+z 226 on 234 BOLD
+A 205 on 234
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                 resets in      week                    resets in
+  c2 h6 c14 f7 c17 f9 c6 f4 c20 f9 c6
+|
+  c100
+|▌  main
+  i1 j2 k4 j93
+|▌  Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j6 m16 n1 j2 o3 j2 m10 j5 i7 n10 j2 k3 j17
+|█  work
+  p1 q2 r4 q93
+|█  Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%                ◢
+  p1 q21 s5 t12 q2 r3 q2 u10 q5 p11 t6 q2 v3 q16 w1
+|▌  codex
+  x1 j2 k5 j92
+|▌  Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  x1 j2 l5 j14 y12 n5 j2 z3 j2 l3 j12 x2 n15 j2 k3 j2 l3 j12
+|▌  antigravity
+  A1 j2 k11 j86
+|▌  Antigravity  ╭ Skins ───────────────────────────────────────────────────────────╮ 4 d
+  A1 j2 l11 j2 b1 h7 b60 j1 m3 j12
+|                │  classic    quiet greys, the list beside the details             │
+  c16 b1 c13 f40 c13 b1 c16
+|                │█ cyberpunk  yellow slabs on violet, all limits in a table        │
+  c16 b2 e12 f45 c8 b1 c16
+| Sessions of wor╰──────────────────────────────────────────────────────────────────╯
+  a16 b68 c16
+|
+  c100
+|  ▫ Translate the help pages                                              ~/docs                1 d
+  c2 f1 c71 f6 c16 f3 c1
+|  ▫ Plan the March release                                                ~/notes               3 d
+  c2 f1 c71 f7 c15 f3 c1
+|
+  c100
+|    h all history
+  c4 h1 f12 c83
+|
+  c100
+|
+  c100
+|
+  c100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  ↑↓ ◤ see it    enter ◤ wear it    esc ◤ cancel
+  c1 a4 b1 c10 a7 b1 c11 a5 b1 c59

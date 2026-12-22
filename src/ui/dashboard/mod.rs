@@ -5,10 +5,12 @@ mod all_keys;
 mod board;
 mod colours;
 mod details;
+mod details_page;
 mod dialog;
 mod facts;
 mod footer;
 mod glance;
+mod glimpse;
 mod groups;
 mod header;
 mod key_table;
@@ -39,6 +41,8 @@ mod rooms_seen;
 mod rooms_view;
 mod rows;
 mod screen;
+mod scroll;
+mod scrollbar;
 mod seen;
 mod session_rows;
 mod sessions_view;
@@ -67,6 +71,7 @@ use crate::ui::listing::Starts;
 pub use all_keys::AllKeys;
 pub use board::Board;
 pub use colours::Depth;
+pub use details_page::DetailsPage;
 pub use groups::Listed;
 pub use offer::Offer;
 pub use paint::Paint;
@@ -126,6 +131,8 @@ pub enum Mode {
     Groups(Listed),
     Board(Board),
     Usage(usize),
+    /// All of the selected profile.
+    Details(DetailsPage),
     /// Every key of the main screen.
     Keys(AllKeys),
     Offer(Offer),
@@ -159,6 +166,7 @@ impl Mode {
             // The screen behind the skins is what one chooses by.
             Mode::Browse | Mode::Skins(_) => Stands::Board,
             Mode::Usage(_)
+            | Mode::Details(_)
             | Mode::Keys(_)
             | Mode::Quarantine(_)
             | Mode::Rooms(_)

@@ -31,6 +31,9 @@ impl Screen<'_> {
         frame.render_widget(message, zones.said);
         let keys = footer::held_to(keys, zones.footer.height.into());
         frame.render_widget(Paragraph::new(keys), zones.footer);
+        let ornament = self.look.skin.ornament;
+        let rule = ornament.rule(zones.rule.width, &self.look.paint);
+        frame.render_widget(rule, zones.rule);
         for behind in self.shaded(&zones) {
             super::shade::behind(frame.buffer_mut(), behind, &self.look.paint);
         }
@@ -38,9 +41,10 @@ impl Screen<'_> {
     }
 
     /// What fades behind what stands over the screen. The keys below are its
-    /// own and stay bright, and so does a message, which speaks of it; the
-    /// line kept for a message that is not there fades, so the bright foot is
-    /// the keys alone.
+    /// own and stay bright, and so does a message, which speaks of it. The
+    /// line kept for a message that is not there fades with the header, so
+    /// the bright foot is the keys alone; under a page that leaves the header
+    /// bright it would be a dark band in the middle of the screen.
     fn shaded(&self, zones: &Zones) -> Vec<Rect> {
         let header = match self.mode.stands() {
             Stands::Board => return Vec::new(),
@@ -54,7 +58,7 @@ impl Screen<'_> {
         };
         let mut shaded = vec![zones.body];
         shaded.extend(header.then_some(zones.header));
-        shaded.extend(silent.then_some(zones.said));
+        shaded.extend((header && silent).then_some(zones.said));
         shaded
     }
 

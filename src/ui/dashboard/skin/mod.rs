@@ -10,6 +10,7 @@
 mod classic;
 #[cfg(test)]
 mod contracts;
+mod cyberpunk;
 #[cfg(test)]
 pub(super) mod drawn;
 mod look;
@@ -21,7 +22,7 @@ use std::fmt;
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::Color;
+use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
 pub use look::Look;
@@ -31,7 +32,7 @@ use super::screen::Screen;
 use super::tones::Tones;
 
 /// The skins there are to choose from; the first is the one envai starts in.
-pub static SKINS: &[&Skin] = &[&classic::SKIN];
+pub static SKINS: &[&Skin] = &[&classic::SKIN, &cyberpunk::SKIN];
 
 /// Known by its name: no two in a list share one.
 pub struct Skin {
@@ -85,6 +86,36 @@ pub(super) trait Ornament: Sync {
 
     /// What stands before the selected entry of a list.
     fn bar(&self) -> &'static str;
+
+    /// What points at the row a key acts on, where rows have no bar.
+    fn pointer(&self) -> &'static str;
+
+    /// A key said inside a dialog, in the dialog's own quiet words unless the
+    /// skin draws its keys there too.
+    fn hint(&self, key: &str, what: &str, paint: &Paint) -> Vec<Span<'static>> {
+        vec![format!("{key} {what}").fg(paint.label())]
+    }
+
+    /// The line over the keys, where the skin's zones keep a row for it.
+    fn rule(&self, _width: u16, _paint: &Paint) -> Line<'static> {
+        Line::default()
+    }
+}
+
+/// A heading with a few words at its side, where there is room for them.
+pub(super) fn noted(
+    mut heading: Vec<Line<'static>>,
+    note: &str,
+    width: u16,
+    paint: &Paint,
+) -> Vec<Line<'static>> {
+    let note = format!(" {note}").fg(paint.label());
+    if let Some(first) = heading.first_mut()
+        && first.width() + note.width() <= width.into()
+    {
+        first.push_span(note);
+    }
+    heading
 }
 
 /// Where the parts stand: the whole of the frame but what stands over it.
@@ -99,6 +130,10 @@ pub(super) trait Arrangement: Sync {
 
     /// Whether the header fades while a page stands over the body.
     fn page_dims_header(&self) -> bool;
+
+    /// Whether the selected profile's details stand on the main screen. Where
+    /// they do not, its keys tell of the page that has them.
+    fn shows_details(&self) -> bool;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,6 +142,66 @@ pub(super) struct Zones {
     pub body: Rect,
     /// The message under the body.
     pub said: Rect,
+    /// The skin's line over the keys; empty where it has none.
+    pub rule: Rect,
     /// The keys.
     pub footer: Rect,
+}
+
+impl Zones {
+    /// The first row of the footer given to the rule, where the footer has
+    /// more than its keys need.
+    fn with_rule(self, keys: u16) -> Self {
+        let rule = u16::from(self.footer.height > keys);
+        Self {
+            rule: Rect {
+                height: rule,
+                ..self.footer
+            },
+            footer: Rect {
+                y: self.footer.y + rule,
+                height: self.footer.height - rule,
+                ..self.footer
+            },
+            ..self
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_note_stands_beside_a_heading_only_where_it_fits() {
+        let beside = |width| {
+            let heading = vec![Line::raw("Rooms"), Line::raw("")];
+            let noted = noted(heading, "open", width, &Paint::PLAIN);
+            assert_eq!(noted.len(), 2);
+            noted[0].to_string()
+        };
+        assert_eq!(beside(10), "Rooms open");
+        assert_eq!(beside(9), "Rooms");
+        assert!(noted(Vec::new(), "open", 9, &Paint::PLAIN).is_empty());
+    }
+
+    #[test]
+    fn the_rule_takes_only_a_row_the_keys_do_not_need() {
+        let with = |height, keys| {
+            let footer = Rect::new(0, 20, 80, height);
+            let zones = Zones {
+                header: Rect::ZERO,
+                body: Rect::ZERO,
+                said: Rect::ZERO,
+                rule: Rect::ZERO,
+                footer,
+            };
+            let zones = zones.with_rule(keys);
+            let rows = |place: Rect| (place.y, place.height);
+            (rows(zones.rule), rows(zones.footer))
+        };
+        assert_eq!(with(3, 2), ((20, 1), (21, 2)));
+        assert_eq!(with(2, 2), ((20, 0), (20, 2)));
+        assert_eq!(with(1, 2), ((20, 0), (20, 1)));
+    }
 }

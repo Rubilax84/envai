@@ -1,0 +1,64 @@
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|  Limits              5 hours                 resets in      week                    resets in
+  b2 c6 b92
+|
+  b100
+|   main
+  b3 c4 b93
+|   Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  b41 c3 b36 c3 b17
+|   work
+  b3 c4 b93
+|   Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%
+  b41 c3 b36 c3 b17
+|█  Codex
+  b3 c5 b92
+|█  installed, never started
+  b100
+|   Antigravity
+  b3 c11 b86
+|   not installed
+  b100
+|
+  b100
+|
+  b100
+|
+  b100
+|  Codex  installed, never started
+  b2 c5 b93
+|
+  b100
+|  Codex is installed but was never started, so it has no profile yet.
+  b100
+|  Enter starts codex in ~/shop; its profile is listed once it has run.
+  b100
+|
+  b100
+|
+  b100
+|
+  b100
+|
+  b100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  enter ◤ start                                            , ◤ settings    ? ◤ all keys    q ◤ quit
+  b1 a7 b50 a3 b13 a3 b13 a3 b7

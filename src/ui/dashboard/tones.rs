@@ -24,11 +24,17 @@ pub enum Role {
     Green,
     /// The unfilled part of a gauge.
     Track,
+    /// The ground of an entry that is not selected.
+    Panel,
+    /// The ground of a key or a heading.
+    Cap,
+    /// What is written on a cap.
+    OnCap,
 }
 
 impl Role {
     /// In the order they are declared in.
-    pub(super) const ALL: [Role; 11] = [
+    pub(super) const ALL: [Role; 14] = [
         Role::Ground,
         Role::Selected,
         Role::Text,
@@ -40,6 +46,9 @@ impl Role {
         Role::Red,
         Role::Green,
         Role::Track,
+        Role::Panel,
+        Role::Cap,
+        Role::OnCap,
     ];
 }
 
@@ -58,6 +67,9 @@ pub(super) struct Tones {
     pub red: Rgb,
     pub green: Rgb,
     pub track: Rgb,
+    pub panel: Rgb,
+    pub cap: Rgb,
+    pub on_cap: Rgb,
     /// By a profile's place in the list; the ninth has the first again.
     pub hues: [Rgb; HUES],
     /// What the screen behind a dialog sinks into: darker than the ground, so
@@ -79,6 +91,9 @@ impl Tones {
             Role::Red => self.red,
             Role::Green => self.green,
             Role::Track => self.track,
+            Role::Panel => self.panel,
+            Role::Cap => self.cap,
+            Role::OnCap => self.on_cap,
         }
     }
 }

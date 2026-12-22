@@ -5,12 +5,11 @@ c 246 on 234
 d 215 on 234 BOLD
 e 75 on 234 BOLD
 f 179 on 234
+g 203 on 234
 |
   a40
 | envai 0.0.0           ~/shop uses work
   a1 b5 c6 a11 c12 d4 a1
-|
-  a40
 |
   a40
 |  main  Claude Max 5x
@@ -23,6 +22,8 @@ f 179 on 234
   a2 c26 a12
 |
   a40
+| +3 others                      92% 5 h
+  c10 a22 g8
 |
   a40
 | enter open   u use here   h history

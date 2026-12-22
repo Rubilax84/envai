@@ -19,7 +19,7 @@ pub(super) struct Screen<'a> {
 
 impl<'a> Screen<'a> {
     /// While the skins are open the selected one is what all is drawn in.
-    fn of(dashboard: &'a Dashboard) -> Self {
+    pub(super) fn of(dashboard: &'a Dashboard) -> Self {
         let look = match dashboard.mode.front() {
             Mode::Skins(open) => &open.look,
             _ => &dashboard.look,

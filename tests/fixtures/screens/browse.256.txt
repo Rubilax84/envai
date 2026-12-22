@@ -5,12 +5,11 @@ c 246 on 234
 d 215 on 234 BOLD
 e 251 on 234 BOLD
 f 243 on 234
+g 179 on 234
 |
   a40
 | envai 0.0.0           ~/shop uses work
   a1 b5 c6 a11 c12 d4 a1
-|
-  a40
 |
   a40
 |  work  Claude Team  work@example.com
@@ -23,6 +22,8 @@ f 243 on 234
   a2 e6 a1 f29 a2
 |
   a40
+| +3 others                     65% week
+  c10 a21 g9
 |
   a40
 | enter open   u stop using here

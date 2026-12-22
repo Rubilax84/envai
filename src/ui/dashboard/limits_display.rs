@@ -1,5 +1,5 @@
 //! Which windows the dashboard can show and where their shares came from.
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use super::{Seen, level};
 use crate::core::agent::AgentKind;
@@ -19,6 +19,7 @@ const ABOUT_DASH: &str = "— no refusal seen yet, so the share is not known";
 /// The lengths every agent's windows have so far, in minutes.
 const FIVE_HOURS: u64 = 300;
 const WEEK: u64 = 10_080;
+const DAY: u64 = 1_440;
 const NO_DATA: &str = "no limit data for this agent";
 
 /// The sentence under the gauges, where one is needed.
@@ -128,6 +129,34 @@ fn reported<'a>(seen: &'a Seen, profile: &Profile, title: &str) -> Display<'a> {
     Display::Reported(current, format!("{title}'s own report · {age}"))
 }
 
+/// One window as it is told of: which one, how full, and when it resets.
+struct Told {
+    share: Option<u8>,
+    minutes: u64,
+    name: Option<String>,
+    resets: Option<u64>,
+}
+
+/// A column of a table of limits: the tightest of the windows that belong in
+/// it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct Column {
+    /// None where no share is known.
+    pub percent: Option<u8>,
+    /// How long until it resets, where that is told.
+    resets_in: Option<String>,
+    /// Which window it is, where it is not the one the column is named by.
+    window: Option<String>,
+}
+
+impl Column {
+    /// `4 d 14 h`, and before it the window's own name where it has one.
+    pub(super) fn resets(&self) -> String {
+        let parts = [&self.window, &self.resets_in].map(|part| part.as_deref());
+        parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
+    }
+}
+
 fn has_reset(window: &Window, now: SystemTime) -> bool {
     window
         .resets
@@ -138,30 +167,66 @@ impl Display<'_> {
     /// The window that is used most at `now`, the longer of two used alike.
     /// One that has reset tells nothing any more.
     pub(super) fn headline(&self, now: SystemTime) -> Headline {
-        let told: Vec<(u8, u64, Option<String>)> = match self {
+        let told = self.told(now).into_iter();
+        told.filter(|told| told.share.is_some())
+            .max_by_key(|told| (told.share, told.minutes))
+            .map_or_else(Headline::default, |told| Headline {
+                percent: told.share,
+                window: told.name,
+            })
+    }
+
+    /// The windows shorter than a day, and the longer ones with those whose
+    /// length is not told: each is in one of the two, so the tightest of all
+    /// is in sight.
+    pub(super) fn columns(&self, now: SystemTime) -> [Column; 2] {
+        let (short, long): (Vec<_>, Vec<_>) = self
+            .told(now)
+            .into_iter()
+            .partition(|told| (1..DAY).contains(&told.minutes));
+        [short, long].map(|windows| {
+            let tightest = windows.into_iter().max_by_key(|told| told.share);
+            tightest.map_or_else(Column::default, |told| Column {
+                percent: told.share,
+                window: told
+                    .name
+                    .filter(|_| ![FIVE_HOURS, WEEK].contains(&told.minutes)),
+                resets_in: told.resets.and_then(|at| {
+                    let at = SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(at))?;
+                    Some(ago::since(now, at))
+                }),
+            })
+        })
+    }
+
+    /// Every window that has not reset since it was read.
+    fn told(&self, now: SystemTime) -> Vec<Told> {
+        match self {
             Self::Claude(limits) => [
                 (&limits.five_hours, FIVE_HOURS, "5 h"),
                 (&limits.week, WEEK, "week"),
             ]
             .into_iter()
             .filter(|(window, ..)| !has_reset(window, now))
-            .filter_map(|(window, minutes, name)| {
-                Some((window.percent()?, minutes, Some(name.to_owned())))
+            .map(|(window, minutes, name)| Told {
+                share: window.percent(),
+                minutes,
+                name: Some(name.to_owned()),
+                resets: window.resets.and_then(|at| at.try_into().ok()),
             })
             .collect(),
             // Those that have reset were left out by `reported`.
             Self::Reported(rows, _) => rows
                 .iter()
-                .map(|window| (window.share(), window.minutes.unwrap_or(0), length(window)))
+                .map(|window| Told {
+                    share: Some(window.share()),
+                    minutes: window.minutes.unwrap_or(0),
+                    name: length(window),
+                    resets: window.resets,
+                })
                 .collect(),
             Self::Empty(_) => Vec::new(),
-        };
-        told.into_iter()
-            .max_by_key(|(share, minutes, _)| (*share, *minutes))
-            .map_or_else(Headline::default, |(share, _, window)| Headline {
-                percent: Some(share),
-                window,
-            })
+        }
     }
 
     pub(super) fn rows(&self) -> u16 {
@@ -317,5 +382,67 @@ mod tests {
             ..both
         };
         assert_eq!(about(&half), Some(ABOUT_SHARE), "half told is an estimate");
+    }
+
+    /// What it says of its reset, the blanks that hold together made plain.
+    fn spaced(column: &Column) -> String {
+        column.resets().replace('\u{a0}', " ")
+    }
+
+    #[test]
+    fn a_column_has_the_tightest_of_its_windows_and_when_it_resets() {
+        let of = |windows: &[Reported]| {
+            let [short, long] =
+                Display::Reported(windows.iter().collect(), String::new()).columns(now());
+            let said = |column: Column| (column.percent, spaced(&column));
+            (said(short), said(long))
+        };
+        let resets = |window: Reported, secs: i64| Reported {
+            resets: Some((NOW + secs) as u64),
+            ..window
+        };
+        let none = (None, String::new());
+        assert_eq!(of(&[]), (none.clone(), none.clone()));
+        let five_hours = resets(told(300, 11.0), 2 * 3600);
+        let week = resets(told(10_080, 40.0), 3 * 86_400);
+        assert_eq!(
+            of(&[five_hours.clone(), week.clone()]),
+            ((Some(11), "2 h".into()), (Some(40), "3 d".into()))
+        );
+        assert_eq!(
+            of(&[five_hours, told(60, 80.0), week]).0,
+            (Some(80), "60 min".into()),
+            "it is named where it is not the column's own, and has no reset"
+        );
+        assert_eq!(of(&[told(DAY - 1, 7.0)]).1, none);
+        let day = resets(told(DAY, 7.0), 3600);
+        assert_eq!(
+            of(&[day]),
+            (none.clone(), (Some(7), "1440 min · 1 h".into()))
+        );
+        let unnamed = Reported {
+            minutes: None,
+            group: Some("Gemini".into()),
+            ..told(0, 7.0)
+        };
+        assert_eq!(of(&[unnamed]), (none, (Some(7), "window".into())));
+    }
+
+    #[test]
+    fn claude_s_columns_leave_out_what_has_reset() {
+        let window = |percent, resets| Window {
+            reported: Some(percent),
+            resets: Some(NOW + resets),
+            ..Window::default()
+        };
+        let limits = Limits {
+            five_hours: window(92, 0),
+            week: window(40, 60),
+        };
+        let [short, long] = Display::Claude(&limits).columns(now());
+        assert_eq!(short, Column::default());
+        assert_eq!((long.percent, spaced(&long)), (Some(40), "1 min".into()));
+        let empty = Display::Empty("none".into()).columns(now());
+        assert_eq!(empty, [Column::default(), Column::default()]);
     }
 }

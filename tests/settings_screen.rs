@@ -253,13 +253,19 @@ fn a_letter_that_moved_here_does_nothing_on_the_main_screen() {
         (AgentKind::Claude, Kind::Own),
         (AgentKind::Codex, Kind::Made),
     ] {
-        for key in "bcfgwmsia".chars() {
+        for key in "bcfgwmsa".chars() {
             let mut board = board_of(vec![profile(agent, kind, None)]);
             board.seen.ides = vec!["VS Code".into()];
             assert_eq!(board.press(Char(key)), None, "{key}");
             assert_eq!(board.mode, Mode::Browse, "{key}");
             assert_eq!(board.message, None, "{key}");
         }
+        // The key that set up the editors has the details now, and only shows.
+        let mut board = board_of(vec![profile(agent, kind, None)]);
+        board.seen.ides = vec!["VS Code".into()];
+        assert_eq!(board.press(Char('i')), None);
+        assert!(matches!(board.mode, Mode::Details(_)));
+        assert_eq!(board.message, None);
     }
     let footer = shown(&plain());
     for gone in [

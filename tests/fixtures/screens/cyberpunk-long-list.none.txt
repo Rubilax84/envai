@@ -1,0 +1,416 @@
+== 40x12
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b21 c4 b8
+|  client-37  Claude Pro
+  b2 c9 b29
+|  client-37@example.com
+  b40
+|
+  b40
+|   Limits  ◤
+  b2 a9 b29
+|
+  b40
+| +63 others
+  b40
+|
+  b40
+|  enter ◤ open    u ◤ use here
+  b1 a7 b9 a3 b20
+|  h ◤ history    i ◤ details
+  b1 a3 b12 a3 b21
+|                           , ◤ settings
+  b26 a3 b11
+|               ? ◤ all keys    q ◤ quit
+  b14 a3 b13 a3 b7
+== 80x24
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤                                                ~/shop uses work  10:00
+  a7 b61 c4 b8
+|
+  b80
+|  ○ client-32  Claude Pro                                                     ↑
+  b80
+|  ○ client-33  Claude Pro                                                     ║
+  b80
+|  ○ client-34  Claude Pro                                                     ║
+  b80
+|  ○ client-35  Claude Pro                                                     █
+  b80
+|  ○ client-36  Claude Pro                                                     ║
+  b80
+|█ ○ client-37  Claude Pro                                                     ↓
+  b4 c9 b67
+|
+  b80
+|  client-37  Claude Pro  client-37@example.com
+  b2 c9 b69
+|
+  b80
+|   Limits  ◤
+  b2 a9 b69
+|
+  b80
+|  reading Claude usage…
+  b80
+|
+  b80
+|   Sessions  ◤
+  b2 a11 b67
+|
+  b80
+|  Looking for its conversations…
+  b80
+|
+  b80
+|                                                           pgdn 15 more lines
+  b80
+|
+  b80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details
+  b1 a7 b9 a3 b13 a3 b12 a3 b29
+|                                       , ◤ settings    ? ◤ all keys    q ◤ quit
+  b38 a3 b13 a3 b13 a3 b7
+== 99x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤                                                                   ~/shop uses work  10:00
+  a7 b80 c4 b8
+|
+  b99
+|  ○ client-30  Claude Pro                                                                        ↑
+  b99
+|  ○ client-31  Claude Pro                                                                        ║
+  b99
+|  ○ client-32  Claude Pro                                                                        ║
+  b99
+|  ○ client-33  Claude Pro                                                                        ║
+  b99
+|  ○ client-34  Claude Pro                                                                        █
+  b99
+|  ○ client-35  Claude Pro                                                                        ║
+  b99
+|  ○ client-36  Claude Pro                                                                        ║
+  b99
+|█ ○ client-37  Claude Pro                                                                        ↓
+  b4 c9 b86
+|
+  b99
+|  client-37  Claude Pro  client-37@example.com
+  b2 c9 b88
+|
+  b99
+|   Limits  ◤
+  b2 a9 b88
+|
+  b99
+|  reading Claude usage…
+  b99
+|
+  b99
+|   Sessions  ◤
+  b2 a11 b86
+|
+  b99
+|  Looking for its conversations…
+  b99
+|
+  b99
+|   Where it applies  ◤
+  b2 a19 b78
+|
+  b99
+|  Not used in any folder. Press u to use it in this one.
+  b99
+|
+  b99
+|                                                                              pgdn 11 more lines
+  b99
+|
+  b99
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b99
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details
+  b1 a7 b9 a3 b13 a3 b12 a3 b48
+|                                                          , ◤ settings    ? ◤ all keys    q ◤ quit
+  b57 a3 b13 a3 b13 a3 b7
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|  Limits              5 hours                resets in      week                   resets in
+  b2 c6 b92
+|
+  b100
+|   client-34                                                                                       ↑
+  b3 c9 b88
+|   Claude Pro         reading Claude usage…                                                        ║
+  b100
+|   client-35                                                                                       ║
+  b3 c9 b88
+|   Claude Pro         reading Claude usage…                                                        ║
+  b100
+|   client-36                                                                                       ║
+  b3 c9 b88
+|   Claude Pro         reading Claude usage…                                                        █
+  b100
+|█  client-37                                                                                       ║
+  b3 c9 b88
+|█  Claude Pro         reading Claude usage…                                                        ║
+  b100
+| +60 others                                                                                        ↓
+  b100
+|
+  b100
+| Sessions of client-37  ◤
+  a24 b76
+|
+  b100
+|    Looking for its conversations…
+  b100
+|
+  b100
+|    h all history
+  b4 c1 b95
+|
+  b100
+|
+  b100
+|
+  b100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details
+  b1 a7 b9 a3 b13 a3 b12 a3 b49
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  b58 a3 b13 a3 b13 a3 b7
+== 128x40
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b82
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b66
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b84
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                      10:00
+  a43 b20 c4 b61
+|                                          ◤  ◢◤
+  a42 b86
+|
+  b128
+|  Limits                    5 hours                           resets in      week                              resets in
+  b2 c6 b120
+|
+  b128
+|   client-29                                                                                                                   ↑
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
+  b128
+|   client-30                                                                                                                   ║
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
+  b128
+|   client-31                                                                                                                   ║
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
+  b128
+|   client-32                                                                                                                   ║
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
+  b128
+|   client-33                                                                                                                   ║
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              █
+  b128
+|   client-34                                                                                                                   █
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              █
+  b128
+|   client-35                                                                                                                   █
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
+  b128
+|   client-36                                                                                                                   ║
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
+  b128
+|█  client-37                                                                                                                   ║
+  b3 c9 b116
+|█  Claude Pro               reading Claude usage…                                                                              ║
+  b128
+| +55 others                                                                                                                    ↓
+  b128
+|
+  b128
+|
+  b128
+| Sessions of client-37  ◤
+  a24 b104
+|
+  b128
+|    Looking for its conversations…
+  b128
+|
+  b128
+|    h all history
+  b4 c1 b123
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  b1 a7 b9 a3 b13 a3 b12 a3 b35 a3 b13 a3 b13 a3 b7
+== 200x60
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b154
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b138
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b156
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                                                                                              10:00
+  a43 b20 c4 b133
+|                                          ◤  ◢◤
+  a42 b158
+|
+  b200
+|  Limits                    5 hours                                                resets in                     week                                                   resets in
+  b2 c6 b192
+|
+  b200
+|   client-19                                                                                                                                                                                           ↑
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-20                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-21                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-22                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-23                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-24                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-25                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-26                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-27                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-28                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-29                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-30                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-31                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-32                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-33                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-34                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-35                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-36                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|█  client-37                                                                                                                                                                                           ║
+  b3 c9 b188
+|█  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+| +45 others                                                                                                                                                                                            ↓
+  b200
+|
+  b200
+|
+  b200
+| Sessions of client-37  ◤
+  a24 b176
+|
+  b200
+|    Looking for its conversations…
+  b200
+|
+  b200
+|    h all history
+  b4 c1 b195
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b200
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details                                                                                                   , ◤ settings    ? ◤ all keys    q ◤ quit
+  b1 a7 b9 a3 b13 a3 b12 a3 b107 a3 b13 a3 b13 a3 b7

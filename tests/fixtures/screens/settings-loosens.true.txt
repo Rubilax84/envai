@@ -29,7 +29,7 @@ k #ECEEF0 on #1A1D21 BOLD
 | │ y yes   any other key cancels      │
   a1 g1 i1 j29 i6 g1 a1
 | ╰────────────────────────────────────╯
-  a1 g38 a1
+  c1 g38 e1
 |
   a40
 | y yes   any other key no

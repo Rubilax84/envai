@@ -2,8 +2,6 @@
 //! now, in the words of `key_table`, under the selected profile, envai and
 //! the screens. The three stand side by side where there is room for them.
 
-use std::cell::Cell;
-
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
@@ -14,6 +12,7 @@ use super::key_table::{self, Section};
 use super::next::{Facts, Next};
 use super::panel::Panel;
 use super::screen::Screen;
+use super::scroll::Scroll;
 use super::tones::Role;
 
 /// The key that opens the page, and closes it.
@@ -25,31 +24,20 @@ const EDGES: usize = 2;
 const BORDERS: u16 = 2;
 /// The columns of the screen a panel leaves free.
 const FREE: u16 = 2;
-/// Lines a page key moves it by.
-const PAGE: usize = 5;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AllKeys {
-    /// The first line shown, where they do not all fit. Drawing brings it
-    /// back to the last that leaves no empty line.
-    top: Cell<usize>,
+    scroll: Scroll,
 }
 
 impl AllKeys {
     /// No key does here what it does on the main screen.
     pub(super) fn press(self, key: KeyCode) -> Next {
-        let top = self.top.get();
-        let top = match key {
-            KeyCode::Esc | KeyCode::Char('q' | KEY) => return Next::default(),
-            KeyCode::Up => top.saturating_sub(1),
-            KeyCode::Down => top.saturating_add(1),
-            KeyCode::PageUp => top.saturating_sub(PAGE),
-            KeyCode::PageDown => top.saturating_add(PAGE),
-            _ => top,
-        };
-        Next::to(Mode::Keys(Self {
-            top: Cell::new(top),
-        }))
+        if matches!(key, KeyCode::Esc | KeyCode::Char('q' | KEY)) {
+            return Next::default();
+        }
+        self.scroll.press(key);
+        Next::to(Mode::Keys(self))
     }
 }
 
@@ -57,8 +45,7 @@ pub(super) fn draw(open: &AllKeys, screen: &Screen, frame: &mut Frame, body: Rec
     let width = usize::from(body.width.saturating_sub(FREE + BORDERS));
     let lines = page(screen, width.saturating_sub(EDGES));
     let shown = usize::from(body.height.saturating_sub(BORDERS));
-    let top = open.top.get().min(lines.len().saturating_sub(shown));
-    open.top.set(top);
+    let top = open.scroll.held_to(lines.len(), shown);
     // A list is moved no further than its selected row needs.
     let last_shown = match top {
         0 => 0,

@@ -9,6 +9,7 @@ g #F0A35E on #1A1D21
 h #C5C8CC on #1A1D21
 i #ECEEF0 on #1A1D21 BOLD
 j #8A9097 on #1A1D21
+k #43371F on #101215
 |
   a40
 | envai 0.0.0           ~/shop uses work
@@ -28,7 +29,7 @@ j #8A9097 on #1A1D21
 | │                                   ↓│
   a1 e1 h35 j1 e1 a1
 | ╰────────────────────────────────────╯
-  a1 e38 a1
+  c1 e38 k1
 |
   a40
 | ↑↓ move   enter change   esc close

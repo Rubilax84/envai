@@ -7,8 +7,6 @@ b Reset on Reset BOLD
   a1 b5 a29 b4 a1
 |
   a40
-|
-  a40
 |  work  Claude Team  work@example.com
   a2 b4 a34
 |  login for 18 d 12 h
@@ -18,6 +16,8 @@ b Reset on Reset BOLD
 |  LIMITS ─────────────────────────────
   a2 b6 a32
 |
+  a40
+| +3 others                     65% week
   a40
 |
   a40

@@ -9,33 +9,34 @@ g #C5C8CC on #1A1D21
 h #C5C8CC on #1A1D21 BOLD
 i #6B727A on #1A1D21
 j #8A9097 on #1A1D21
-k #ECEEF0 on #1A1D21 BOLD
-l #3B3D3F on #101215 BOLD
+k #3B3D3F on #101215 BOLD
+l #ECEEF0 on #1A1D21 BOLD
 m #24272B on #101215
+n #43371F on #101215
 |
   a40
 | envai 0.0.0           ~/shop uses work
   a1 b5 c6 a11 c12 d4 a1
 |
   a40
-|      ╭ Keys ────────────────────╮
-  a6 e1 f6 e21 a6
-|  work│ WORK ────────────────   ↑│com
-  a2 d4 e1 g1 h4 g1 i16 g3 j1 e1 c3 a3
-|  logi│                         █│
-  a2 c4 e1 g25 j1 e1 a6
-|      │ enter open              ║│
-  a6 e1 g1 k5 j5 g14 j1 e1 a6
-|  LIMI│ u     stop using here   ║│────
-  a2 l4 e1 g1 k5 j16 g3 j1 e1 m4 a2
-|      │ h     history           ↓│
-  a6 e1 g1 k5 j8 g11 j1 e1 a6
-|  5 h ╰──────────────────────────╯0%
-  a2 c4 e28 l2 a4
+|  work╭ Keys ────────────────────╮com
+  a2 d4 e1 f6 e21 c3 a3
+|  logi│ WORK ────────────────   ↑│
+  a2 c4 e1 g1 h4 g1 i16 g3 j1 e1 a6
+|      │                         █│
+  a6 e1 g25 j1 e1 a6
+|  LIMI│ enter open              ║│────
+  a2 k4 e1 g1 l5 j5 g14 j1 e1 m4 a2
+|      │ u     stop using here   ║│
+  a6 e1 g1 l5 j16 g3 j1 e1 a6
+|  5 h │ h     history           ↓│0%
+  a2 c4 e1 g1 l5 j8 g11 j1 e1 k2 a4
+| +3 ot╰──────────────────────────╯ week
+  c6 e28 n6
 |
   a40
 | esc close
-  g1 k3 j6 g30
+  g1 l3 j6 g30
 == 100x30
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD
@@ -80,26 +81,26 @@ y #2B3D2F on #101215
   i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   l30 a2 c5 a3 n13 h8 a4 o3 a2 c28 a2
-|  ○ codex             71% 5 h   an estimate from the last time the account was refused
-  a1 c3 p5 a13 n7 a3 c66 a2
-|    Codex       ╭ Keys ─────────────────────────────────────────────────────────────╮
-  a4 c5 a7 q1 r6 q62 a15
-|                │ WORK ────────────────    ENVAI ──────────────────    SCREENS ──── │─────────────
-  a16 q1 s1 t4 s1 u16 s4 t5 s1 u18 s4 t7 s1 u4 s1 q1 h13 a2
-|  ○ antigravity │                                                                   │
-  a1 c3 v11 a1 q1 s67 q1 a15
-|    Antigravity │ enter open               n         new               t board      │
-  a4 c11 a1 q1 s1 w5 x5 s15 w9 x4 s15 w1 x6 s6 q1 a15
-|                │ u     stop using here    o         own login         ! quarantine │
-  a16 q1 s1 w5 x16 s4 w9 x10 s9 w1 x11 s1 q1 a15
+|  ○ codex       ╭ Keys ─────────────────────────────────────────────────────────────╮d
+  a1 c3 p5 a7 q1 r6 q62 c13 a2
+|    Codex       │ WORK ────────────────    ENVAI ──────────────────    SCREENS ──── │
+  a4 c5 a7 q1 s1 t4 s1 u16 s4 t5 s1 u18 s4 t7 s1 u4 s1 q1 a15
+|                │                                                                   │─────────────
+  a16 q1 s67 q1 h13 a2
+|  ○ antigravity │ enter open               n         new               t board      │
+  a1 c3 v11 a1 q1 s1 w5 x5 s15 w9 x4 s15 w1 x6 s6 q1 a15
+|    Antigravity │ u     stop using here    o         own login         ! quarantine │
+  a4 c11 a1 q1 s1 w5 x16 s4 w9 x10 s9 w1 x11 s1 q1 a15
 |                │ h     history            ↑↓←→ k j  move              L limits     │
   a16 q1 s1 w5 x8 s12 w9 x5 s14 w1 x7 s5 q1 a15
-|                │ r     rename             pgup pgdn scroll details    R rooms      │─────────────
-  a16 q1 s1 w5 x7 s13 w9 x15 s4 w1 x6 s6 q1 h13 a2
-|                │ l     sign out           q         quit              , settings   │
-  a16 q1 s1 w5 x9 s11 w9 x5 s14 w1 x9 s3 q1 a15
-|                │ v     update                                         ? all keys   │
-  a16 q1 s1 w5 x7 s41 w1 x9 s3 q1 a15
+|                │ i     details            pgup pgdn scroll details    R rooms      │
+  a16 q1 s1 w5 x8 s12 w9 x15 s4 w1 x6 s6 q1 a15
+|                │ r     rename             q         quit              , settings   │─────────────
+  a16 q1 s1 w5 x7 s13 w9 x5 s14 w1 x9 s3 q1 h13 a2
+|                │ l     sign out                                       ? all keys   │
+  a16 q1 s1 w5 x9 s39 w1 x9 s3 q1 a15
+|                │ v     update                                                      │
+  a16 q1 s1 w5 x7 s54 q1 a15
 |                │ d     doctor                                                      │
   a16 q1 s1 w5 x7 s54 q1 a15
 |                │ x     remove                                                      │

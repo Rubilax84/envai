@@ -13,6 +13,7 @@ use super::app::App;
 use super::codeglance_weeks::Weeks;
 use super::deadlines::Deadlines;
 use super::limits;
+use super::local_zone::LocalZone;
 use super::recent_talks;
 use super::rooms_watch;
 use super::surroundings::Surroundings;
@@ -71,6 +72,7 @@ pub fn run(app: &App) -> Result<()> {
         limits: &mut limit_watch,
         recent: &mut recent_watch,
         rooms: rooms_watch::Watch::start(room::rooms_of(&app.paths)),
+        zone: LocalZone::start(),
     };
     let result = session(app, &mut terminal, &mut board, watch);
     ratatui::restore();
@@ -97,6 +99,7 @@ struct Watch<'a> {
     limits: &'a mut limits::Watch,
     recent: &'a mut recent_talks::Watch,
     rooms: rooms_watch::Watch,
+    zone: LocalZone,
 }
 
 impl Watch<'_> {
@@ -116,6 +119,7 @@ impl Watch<'_> {
         if self.recent.is_due(&seen.live) {
             self.recent.ask(profiles, &seen.live);
         }
+        self.zone.ask_due();
     }
 
     /// What was found out beside the screen since the last look; whether
@@ -145,6 +149,10 @@ impl Watch<'_> {
         }
         for (home, talks) in self.recent.done() {
             seen.remember(home, talks);
+            heard = true;
+        }
+        if let Some(offset) = self.zone.done() {
+            seen.utc_offset = Some(offset);
             heard = true;
         }
         match self.rooms.done() {
@@ -595,6 +603,7 @@ mod tests {
             limits: &mut limits,
             recent: &mut recent,
             rooms: rooms_watch::Watch::start(crate::core::room::store::Rooms::at(PathBuf::new())),
+            zone: LocalZone::start(),
         };
         let here = Here {
             dir: PathBuf::new(),

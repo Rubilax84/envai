@@ -9,8 +9,8 @@ d Reset on Reset BOLD
   a1 b5 a29 b4 a1
 |
   a40
-|
-  a40
+|  work  Claude Team  work@example.com
+  a2 b4 a34
 | ╭ Rename work ───────────────────────╮
   a1 c1 d13 c24 a1
 | │ work▏                              │

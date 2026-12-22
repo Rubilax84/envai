@@ -7,8 +7,6 @@ b Reset on Reset BOLD
   a1 b5 a29 b4 a1
 |
   a40
-|
-  a40
 |  main  Claude Max 5x
   a2 b4 a34
 |  main@example.com
@@ -18,6 +16,8 @@ b Reset on Reset BOLD
 |  /login in Claude renews it
   a40
 |
+  a40
+| +3 others                      92% 5 h
   a40
 |
   a40

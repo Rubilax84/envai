@@ -11,9 +11,10 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
+use super::footer::{BETWEEN, Pair, hints};
 use super::next::Next;
-use super::paint::Paint;
 use super::panel::centred;
+use super::skin::Look;
 use super::{Action, Glance};
 use crate::core::agent::AgentKind;
 use crate::core::codeglance;
@@ -25,7 +26,7 @@ const WIDTH: u16 = 60;
 /// The borders and the padding beside the text.
 const AROUND: u16 = 4;
 const BORDERS: u16 = 2;
-const HINT: &str = "y install   any other key cancels";
+const HINT: [Pair; 2] = [("y", "install"), ("any other key", "cancels")];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Offer {
@@ -77,7 +78,8 @@ impl Offer {
 }
 
 /// What it is and how it is installed, before it is.
-pub(super) fn draw(offer: &Offer, glance: &Glance, paint: &Paint, frame: &mut Frame, body: Rect) {
+pub(super) fn draw(offer: &Offer, glance: &Glance, look: &Look, frame: &mut Frame, body: Rect) {
+    let paint = &look.paint;
     let (title, means, getting) = offer.said(glance);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
@@ -92,7 +94,7 @@ pub(super) fn draw(offer: &Offer, glance: &Glance, paint: &Paint, frame: &mut Fr
         Line::raw(""),
         Line::raw(runs).fg(paint.label()),
         Line::raw(""),
-        Line::from(HINT.fg(paint.label())),
+        hints(&HINT, BETWEEN, look),
     ];
     let text = Paragraph::new(text).wrap(Wrap { trim: true });
     let width = WIDTH

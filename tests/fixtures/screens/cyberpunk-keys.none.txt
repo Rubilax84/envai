@@ -1,0 +1,98 @@
+== 40x12
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+d Reset on Reset DIM
+e Reset on Reset BOLD | DIM
+f Reset on Reset BOLD | DIM | REVERSED
+| envai ◤        ~/shop uses work  10:00
+  a7 b21 c4 b8
+|  ○ m╭ Keys ───────────────────────╮5 h
+  d5 b1 c6 b24 d4
+|█ ○ w│  Work  ◤                   ↑│eek
+  d4 e1 b2 a7 b22 d4
+|     │                            █│
+  d5 b31 d4
+|  wor│  enter ◤ open              ║│m
+  d2 e3 b2 a7 b22 d4
+|  log│  u ◤     stop using here   ║│
+  d5 b2 a3 b26 d4
+|     │  h ◤     history           ║│
+  d5 b2 a3 b26 d4
+|   Li│  i ◤     details           ║│
+  d2 f3 b2 a3 b26 d4
+|     │  r ◤     rename            ↓│
+  d5 b2 a3 b26 d4
+|  5 h╰─────────────────────────────╯
+  d5 b31 d4
+|
+  b40
+|  esc ◤ close
+  b1 a5 b34
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+d Reset on Reset DIM
+e Reset on Reset BOLD | DIM
+f Reset on Reset BOLD | DIM | REVERSED
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|  Limits              5 hours                 resets in      week                    resets in
+  d2 e6 d92
+|
+  d100
+|   main
+  d3 e4 d93
+|   Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  d41 e3 d36 e3 d17
+|█  work    ╭ Keys ──────────────────────────────────────────────────────────────────────╮
+  d3 e4 d4 b1 c6 b71 d11
+|█  Claude T│  Work  ◤                     Envai  ◤                       Screens  ◤     │
+  d11 b2 a7 b21 a8 b23 a10 b7 d11
+|   codex   │                                                                            │
+  d3 e5 d3 b78 d11
+|   Codex   │  enter ◤ open                n ◤         new                t ◤ board      │
+  d11 b2 a7 b21 a3 b28 a3 b14 d11
+|   antigrav│  u ◤     stop using here     o ◤         own login          ! ◤ quarantine │
+  d3 e8 b2 a3 b25 a3 b28 a3 b14 d11
+|   Antigrav│  h ◤     history             ↑↓←→ k j ◤  move               L ◤ limits     │
+  d11 b2 a3 b25 a10 b21 a3 b14 d11
+|           │  i ◤     details             pgup pgdn ◤ scroll details     R ◤ rooms      │
+  d11 b2 a3 b25 a11 b20 a3 b14 d11
+|           │  r ◤     rename              q ◤         quit               , ◤ settings   │
+  d11 b2 a3 b25 a3 b28 a3 b14 d11
+| Sessions o│  l ◤     sign out                                           ? ◤ all keys   │
+  f11 b2 a3 b56 a3 b14 d11
+|           │  v ◤     update                                                            │
+  d11 b2 a3 b73 d11
+|  ▫ Transla│  d ◤     doctor                                                            │       1 d
+  d11 b2 a3 b73 d11
+|  ▫ Plan th│  x ◤     remove                                                            │       3 d
+  d11 b2 a3 b73 d11
+|           ╰────────────────────────────────────────────────────────────────────────────╯
+  d11 b78 d11
+|    h all history
+  d4 e1 d95
+|
+  d100
+|
+  d100
+|
+  d100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  esc ◤ close
+  b1 a5 b94

@@ -143,6 +143,7 @@ pub(super) fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
             )),
             _ => Next::to(Mode::Usage(first)),
         },
+        Mode::Details(page) => page.press(key),
         Mode::Keys(open) => open.press(key),
         Mode::Offer(offer) => offer.press(key),
         Mode::Rooms(view) => view.press(facts.seen, key),

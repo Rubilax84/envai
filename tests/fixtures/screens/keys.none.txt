@@ -9,20 +9,20 @@ d Reset on Reset BOLD
   a1 b5 a29 b4 a1
 |
   a40
-|      ╭ Keys ────────────────────╮
-  a6 c1 d6 c21 a6
-|  work│ WORK ────────────────   ↑│com
-  a2 b4 c2 d4 c22 a6
-|  logi│                         █│
+|  work╭ Keys ────────────────────╮com
+  a2 b4 c1 d6 c21 a6
+|  logi│ WORK ────────────────   ↑│
+  a6 c2 d4 c22 a6
+|      │                         █│
   a6 c28 a6
-|      │ enter open              ║│
-  a6 c2 d5 c21 a6
-|  LIMI│ u     stop using here   ║│────
+|  LIMI│ enter open              ║│────
   a2 b4 c2 d5 c21 a6
-|      │ h     history           ↓│
+|      │ u     stop using here   ║│
   a6 c2 d5 c21 a6
-|  5 h ╰──────────────────────────╯0%
-  a6 c28 b2 a4
+|  5 h │ h     history           ↓│0%
+  a6 c2 d5 c21 b2 a4
+| +3 ot╰──────────────────────────╯ week
+  a6 c28 a6
 |
   a40
 | esc close
@@ -50,26 +50,26 @@ d Reset on Reset BOLD
   a65 b3 a32
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
   a65 b3 a32
-|  ○ codex             71% 5 h   an estimate from the last time the account was refused
-  a100
-|    Codex       ╭ Keys ─────────────────────────────────────────────────────────────╮
+|  ○ codex       ╭ Keys ─────────────────────────────────────────────────────────────╮d
   a16 c1 d6 c62 a15
-|                │ WORK ────────────────    ENVAI ──────────────────    SCREENS ──── │─────────────
+|    Codex       │ WORK ────────────────    ENVAI ──────────────────    SCREENS ──── │
   a16 c2 d4 c21 d5 c23 d7 c7 a15
-|  ○ antigravity │                                                                   │
+|                │                                                                   │─────────────
   a16 c69 a15
-|    Antigravity │ enter open               n         new               t board      │
+|  ○ antigravity │ enter open               n         new               t board      │
   a16 c2 d5 c20 d9 c19 d1 c13 a15
-|                │ u     stop using here    o         own login         ! quarantine │
+|    Antigravity │ u     stop using here    o         own login         ! quarantine │
   a16 c2 d5 c20 d9 c19 d1 c13 a15
 |                │ h     history            ↑↓←→ k j  move              L limits     │
   a16 c2 d5 c20 d9 c19 d1 c13 a15
-|                │ r     rename             pgup pgdn scroll details    R rooms      │─────────────
+|                │ i     details            pgup pgdn scroll details    R rooms      │
   a16 c2 d5 c20 d9 c19 d1 c13 a15
-|                │ l     sign out           q         quit              , settings   │
+|                │ r     rename             q         quit              , settings   │─────────────
   a16 c2 d5 c20 d9 c19 d1 c13 a15
-|                │ v     update                                         ? all keys   │
+|                │ l     sign out                                       ? all keys   │
   a16 c2 d5 c48 d1 c13 a15
+|                │ v     update                                                      │
+  a16 c2 d5 c62 a15
 |                │ d     doctor                                                      │
   a16 c2 d5 c62 a15
 |                │ x     remove                                                      │

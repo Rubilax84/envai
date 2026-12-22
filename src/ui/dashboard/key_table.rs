@@ -26,8 +26,20 @@ impl Section {
 enum Footer {
     Shows,
     LeavesOut,
+    /// Only where the main screen has no details of its own.
+    ShowsWithoutDetails,
 }
-use Footer::{LeavesOut, Shows};
+use Footer::{LeavesOut, Shows, ShowsWithoutDetails};
+
+impl Footer {
+    fn has_it(self, facts: &Facts) -> bool {
+        match self {
+            Shows => true,
+            LeavesOut => false,
+            ShowsWithoutDetails => !facts.shows_details(),
+        }
+    }
+}
 
 struct Key {
     section: Section,
@@ -53,7 +65,7 @@ const fn key(
 }
 
 /// In the order they stand in, on the page and in the footer.
-static KEYS: [Key; 21] = [
+static KEYS: [Key; 22] = [
     key(Section::Profile, "enter", Shows, |facts| {
         match facts.rows.absent_selected() {
             Some(kind) if facts.seen.is_missing(kind) => Some("install"),
@@ -73,6 +85,9 @@ static KEYS: [Key; 21] = [
     key(Section::Profile, "h", Shows, |facts| {
         let profile = facts.rows.current()?;
         has_history(profile.agent).then_some("history")
+    }),
+    key(Section::Profile, "i", ShowsWithoutDetails, |facts| {
+        facts.rows.current().map(|_| "details")
     }),
     key(Section::Profile, "r", LeavesOut, |facts| {
         facts.rows.current().map(|_| "rename")
@@ -148,7 +163,7 @@ fn said(facts: &Facts, wanted: impl Fn(&Key) -> bool) -> Vec<(Section, Pair<'sta
 
 /// The keys the footer has room for: the main ones, and what is offered now.
 pub(super) fn in_the_footer(facts: &Facts) -> Vec<(Section, Pair<'static>)> {
-    said(facts, |key| key.footer == Shows)
+    said(facts, |key| key.footer.has_it(facts))
 }
 
 /// All that do something now, of one section.
@@ -312,5 +327,18 @@ mod tests {
         assert!(names(on("restart", None, &[])).contains("e restart envai"));
         let lacking = names(on("codex", None, &[AgentKind::Codex]));
         assert!(lacking.starts_with("enter install · "), "{lacking}");
+    }
+
+    #[test]
+    fn the_details_key_is_in_the_footer_where_the_screen_has_no_details() {
+        for skin in crate::ui::dashboard::skin::drawn::every_skin() {
+            let has_details = skin.arrangement.shows_details();
+            let of = |name| footer(&board(name, skin, Depth::None));
+            let told = |keys: &[Pair]| keys.contains(&("i", "details"));
+            assert_eq!(told(&of("browse")), !has_details, "{skin:?}");
+            assert!(!told(&of("never-started")), "{skin:?}: it has no page");
+            let page = on_the_page(&board("browse", skin, Depth::None));
+            assert!(told(&page), "{skin:?}");
+        }
     }
 }

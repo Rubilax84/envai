@@ -1,0 +1,78 @@
+== 100x30
+a 232 on 58 BOLD
+b 58 on 232
+c 237 on 232
+d 236 on 232
+e 238 on 232 BOLD
+f 235 on 232
+g 235 on 232 BOLD
+h 58 on 232 BOLD
+i 23 on 232
+j 234 on 232
+k 232 on 232
+l 203 on 233
+m 203 on 233 BOLD
+n 153 on 233
+o 233 on 226 BOLD
+p 226 on 233
+q 104 on 233
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                 resets in      week                    resets in
+  c2 h6 c14 f7 c17 f9 c6 f4 c20 f9 c6
+|
+  c100
+|▌  main
+  i1 c2 e4 c93
+|▌  Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  i1 c2 f13 c6 f16 j1 c2 g3 c2 f10 c5 i7 j10 c2 e3 c17
+|█  work
+  b1 c2 e4 c93
+|█  Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%                ◢
+  b1 c21 f5 j12 c2 e3 c2 f10 c5 b11 j6 c2 h3 c16 k1
+|▌  codex
+  f1 c2 e5 c92
+|▌  Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  f1 c2 f5 c14 b12 j5 c2 h3 c2 f3 c12 f2 j15 c2 e3 c2 f3 c12
+|▌  antigravity      ╭ Remove work? ────────────────────────────────────────────╮
+  d1 c2 e11 c6 l1 m14 l45 c20
+|▌  Antigravity      │ It signs out and goes to the Trash.                      │88%  4 d
+  d1 c2 f11 c6 l1 n58 l1 g3 c2 f3 c12
+|                    │                                                          │
+  c20 l1 n58 l1 c20
+|                    │  y ◤ remove    any other key ◤ cancels                   │
+  c20 l1 n1 o3 p1 n7 q3 o15 p1 n27 l1 c20
+| Sessions of work  ◤╰──────────────────────────────────────────────────────────╯
+  a19 b1 l60 c20
+|
+  c100
+|  ▫ Translate the help pages                                              ~/docs                1 d
+  c2 f1 c71 f6 c16 f3 c1
+|  ▫ Plan the March release                                                ~/notes               3 d
+  c2 f1 c71 f7 c15 f3 c1
+|
+  c100
+|    h all history
+  c4 h1 f12 c83
+|
+  c100
+|
+  c100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  p100
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  n1 o7 p1 n8 o3 p1 n19 o3 p1 n11 o3 p1 n41
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  n58 o3 p1 n12 o3 p1 n12 o3 p1 n6

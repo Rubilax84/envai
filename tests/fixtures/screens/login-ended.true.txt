@@ -6,12 +6,11 @@ d #F0A35E on #1A1D21 BOLD
 e #F0716B on #1A1D21
 f #C5C8CC on #1A1D21 BOLD
 g #6B727A on #1A1D21
+h #E5B04A on #1A1D21
 |
   a40
 | envai 0.0.0           ~/shop uses work
   a1 b5 c6 a11 c12 d4 a1
-|
-  a40
 |
   a40
 |  work  Claude Team  work@example.com
@@ -24,6 +23,8 @@ g #6B727A on #1A1D21
   a40
 |  LIMITS ─────────────────────────────
   a2 f6 a1 g29 a2
+| +3 others                     65% week
+  c10 a21 h9
 |
   a40
 | enter open   u stop using here

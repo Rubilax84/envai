@@ -1,0 +1,228 @@
+== 40x12
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b21 c4 b8
+|  work  Claude Team  work@example.com
+  b2 c4 b34
+|  login for 18 d 12 h
+  b40
+|
+  b40
+|   Limits  ◤
+  b2 a9 b29
+|
+  b40
+|  5 h    ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%
+  b33 c3 b4
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯    65%
+  b33 c3 b4
+|                     pgdn 52 more lines
+  b40
+|
+  b40
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page
+  b1 a4 b11 a11 b13
+|  esc ◤ back
+  b1 a5 b34
+== 80x24
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤                                                ~/shop uses work  10:00
+  a7 b61 c4 b8
+|
+  b80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  b2 c4 b74
+|
+  b80
+|   Limits  ◤
+  b2 a9 b69
+|
+  b80
+|  5 h    ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%  300k tokens · resets in 2 h 10 min
+  b35 c3 b42
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  b35 c3 b42
+|  an estimate from the last time the account was refused
+  b80
+|
+  b80
+|   Sessions  ◤
+  b2 a11 b67
+|
+  b80
+|  ○ 1 d    Translate the help pages              ~/docs
+  b80
+|  ○ 3 d    Plan the March release                ~/notes
+  b80
+|
+  b80
+|   Where it applies  ◤
+  b2 a19 b59
+|
+  b80
+|  ├ ~/api  by .envrc
+  b80
+|  ╰ ~/shop  (this folder)
+  b80
+|
+  b80
+|                                                             pgdn 26 more lines
+  b80
+|
+  b80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
+  b1 a4 b11 a11 b9 a5 b39
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  b2 c4 b94
+|
+  b100
+|   Limits  ◤
+  b2 a9 b89
+|
+  b100
+|  5 h    ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%  300k tokens · resets in 2 h 10 min
+  b35 c3 b62
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  b35 c3 b62
+|  an estimate from the last time the account was refused
+  b100
+|
+  b100
+|   Sessions  ◤
+  b2 a11 b87
+|
+  b100
+|  ○ 1 d    Translate the help pages                      ~/docs                 —
+  b100
+|  ○ 3 d    Plan the March release                        ~/notes                —
+  b100
+|
+  b100
+|   Where it applies  ◤
+  b2 a19 b79
+|
+  b100
+|  ├ ~/api  by .envrc
+  b100
+|  ╰ ~/shop  (this folder)
+  b100
+|
+  b100
+|   Codeglance  ◤
+  b2 a13 b85
+|
+  b100
+|                                                                                 pgdn 24 more lines
+  b100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
+  b1 a4 b11 a11 b9 a5 b59
+== 128x40
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b82
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b66
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b84
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                      10:00
+  a43 b20 c4 b61
+|                                          ◤  ◢◤
+  a42 b86
+|
+  b128
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  b2 c4 b122
+|
+  b128
+|   Limits  ◤
+  b2 a9 b117
+|
+  b128
+|  5 h    ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%  300k tokens · resets in 2 h 10 min
+  b35 c3 b90
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  b35 c3 b90
+|  an estimate from the last time the account was refused
+  b128
+|
+  b128
+|   Sessions  ◤
+  b2 a11 b115
+|
+  b128
+|  ○ 1 d    Translate the help pages                                    ~/docs                 —
+  b128
+|  ○ 3 d    Plan the March release                                      ~/notes                —
+  b128
+|
+  b128
+|   Where it applies  ◤
+  b2 a19 b107
+|
+  b128
+|  ├ ~/api  by .envrc
+  b128
+|  ╰ ~/shop  (this folder)
+  b128
+|
+  b128
+|   Codeglance  ◤
+  b2 a13 b113
+|
+  b128
+|  on
+  b128
+|  This week: 412 lookups, 9 files read whole
+  b128
+|
+  b128
+|   Setup  ◤
+  b2 a8 b118
+|
+  b128
+|  Company   Example Ltd
+  b128
+|  Home      ~/.work
+  b128
+|  Claude    installed on the first start (usual)
+  b128
+|            The version it runs. Usual is the one outside envai.
+  b128
+|  Base      ~/notes
+  b128
+|                                                                                                             pgdn 14 more lines
+  b128
+|
+  b128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
+  b1 a4 b11 a11 b9 a5 b87

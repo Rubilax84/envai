@@ -12,8 +12,6 @@ g #6B727A on #1A1D21
   a1 b5 c6 a11 c12 d4 a1
 |
   a40
-|
-  a40
 |  work  Claude  not signed in
   a2 d4 a2 c6 a2 e13 a11
 |
@@ -24,6 +22,8 @@ g #6B727A on #1A1D21
   a40
 |  reading Claude usage…
   a2 c36 a2
+| +3 others
+  c10 a30
 |
   a40
 | enter open   u stop using here

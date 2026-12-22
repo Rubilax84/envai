@@ -1,0 +1,235 @@
+== 40x12
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+d Reset on Reset DIM
+| envai ◤        ~/shop uses work  10:00
+  a7 b21 c4 b8
+| ╭ Settings ──────────────────────────╮
+  d1 b1 c10 b27 d1
+| │ Envai  ◤                          ↑│
+  d1 b1 a8 b29 d1
+| │                                   █│
+  d1 b38 d1
+| │█ skin                  cyberpunk  ║│
+  d1 b3 c20 b15 d1
+| │█   how this screen looks          ║│
+  d1 b38 d1
+| │                                   ║│
+  d1 b38 d1
+| │                                   ↓│
+  d1 b38 d1
+| ╰────────────────────────────────────╯
+  d1 b38 d1
+|
+  b40
+|  ↑↓ ◤ move    enter ◤ change
+  b1 a4 b9 a7 b19
+|  esc ◤ close
+  b1 a5 b34
+== 80x24
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+d Reset on Reset DIM
+| envai ◤                                                ~/shop uses work  10:00
+  a7 b61 c4 b8
+|
+  b80
+| ╭ Settings ──────────────────────────────────────────────────────────────────╮
+  d1 b1 c10 b67 d1
+|█│ Envai  ◤                                                                  ↑│
+  d1 b1 a8 b69 d1
+| │                                                                           █│
+  d1 b78 d1
+| │█ skin                  cyberpunk                                          █│
+  d1 b3 c20 b55 d1
+| │█   how this screen looks                                                  █│
+  d1 b78 d1
+| │  quarantine watch      off                                                █│
+  d1 b78 d1
+| │    moves dangerous instructions away before an agent reads them           █│
+  d1 b78 d1
+| │                                                                           █│
+  d1 b78 d1
+| │ Work  ◤                                                                   █│
+  d1 b1 a7 b70 d1
+| │                                                                           ║│
+  d1 b78 d1
+| │  use everywhere else   no                                                 ║│
+  d1 b78 d1
+| │    the profile of every folder that was given no other                    ║│
+  d1 b78 d1
+| │  codeglance            on                                                 ║│
+  d1 b78 d1
+| │    a map of the code and a board for the profile's agent                  ║│
+  d1 b78 d1
+| │  base                  ~/notes                                            ║│
+  d1 b78 d1
+| │    folder with shared skills, rules and settings, or none                 ║│
+  d1 b78 d1
+| │  channel               usual                                              ║│
+  d1 b78 d1
+| │    usual, stable, latest, or a version such as 2.1.330                    ↓│
+  d1 b78 d1
+| ╰────────────────────────────────────────────────────────────────────────────╯
+  d1 b78 d1
+|
+  b80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  ↑↓ ◤ move    enter ◤ change    esc ◤ close
+  b1 a4 b9 a7 b11 a5 b43
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+d Reset on Reset DIM
+e Reset on Reset BOLD | DIM | REVERSED
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  d1 b1 c10 b87 d1
+| │ Envai  ◤                                                                                      ↑│
+  d1 b1 a8 b89 d1
+| │                                                                                               █│
+  d1 b98 d1
+| │█ skin                  cyberpunk                                                              █│
+  d1 b3 c20 b75 d1
+|█│█   how this screen looks                                                                      █│
+  d1 b98 d1
+|█│  quarantine watch      off                                                                    █│
+  d1 b98 d1
+| │    moves dangerous instructions away before an agent reads them                               █│
+  d1 b98 d1
+| │                                                                                               █│
+  d1 b98 d1
+| │ Work  ◤                                                                                       █│
+  d1 b1 a7 b90 d1
+| │                                                                                               █│
+  d1 b98 d1
+| │  use everywhere else   no                                                                     ║│
+  d1 b98 d1
+| │    the profile of every folder that was given no other                                        ║│
+  d1 b98 d1
+| │  codeglance            on                                                                     ║│
+  e1 b98 d1
+| │    a map of the code and a board for the profile's agent                                      ║│
+  d1 b98 d1
+| │  base                  ~/notes                                                                ║│
+  d1 b98 d1
+| │    folder with shared skills, rules and settings, or none                                     ║│
+  d1 b98 d1
+| │  channel               usual                                                                  ║│
+  d1 b98 d1
+| │    usual, stable, latest, or a version such as 2.1.330                                        ║│
+  d1 b98 d1
+| │  confine               on                                                                     ║│
+  d1 b98 d1
+| │    keep Claude's file access inside the folder                                                ↓│
+  d1 b98 d1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  d1 b98 d1
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  ↑↓ ◤ move    enter ◤ change    esc ◤ close
+  b1 a4 b9 a7 b11 a5 b63
+== 128x40
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+d Reset on Reset DIM
+e Reset on Reset BOLD | DIM
+f Reset on Reset BOLD | DIM | REVERSED
+|                                              ◤  ◢◤
+  a46 b82
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b66
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b84
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                      10:00
+  a43 b20 c4 b61
+|                                          ◤  ◢◤
+  a42 b86
+|
+  b128
+|  Limits                    5 hours                            resets in      week                               resets in
+  d2 e6 d120
+|
+  d128
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+  d1 b1 c10 b115 d1
+| │ Envai  ◤                                                                                                                   │
+  d1 b1 a8 b117 d1
+| │                                                                                                                            │
+  d1 b126 d1
+|█│█ skin                  cyberpunk                   how this screen looks                                                   │
+  d1 b3 c20 b103 d1
+|█│  quarantine watch      off                         moves dangerous instructions away before an agent reads them            │
+  d1 b126 d1
+| │                                                                                                                            │
+  d1 b126 d1
+| │ Work  ◤                                                                                                                    │
+  d1 b1 a7 b118 d1
+| │                                                                                                                            │
+  d1 b126 d1
+| │  use everywhere else   no                          the profile of every folder that was given no other                     │
+  d1 b126 d1
+| │  codeglance            on                          a map of the code and a board for the profile's agent                   │
+  d1 b126 d1
+| │  base                  ~/notes                     folder with shared skills, rules and settings, or none                  │
+  d1 b126 d1
+| │  channel               usual                       usual, stable, latest, or a version such as 2.1.330                     │
+  d1 b126 d1
+| │  confine               on                          keep Claude's file access inside the folder                             │
+  d1 b126 d1
+| │  strict                off                         start an agent here only where every guarantee holds                    │
+  f1 b126 d1
+| │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
+  d1 b126 d1
+| │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │
+  d1 b126 d1
+| │  allow-edit            ~/api                       extra folders it may change while confined or sandboxed, comma          │
+  d1 b126 d1
+| │                                                    separated                                                               │
+  d1 b126 d1
+| │  allow-net             *.npmjs.org                 sites it may reach while confined or sandboxed: any, none, or a list    │
+  d1 b126 d1
+| │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
+  d1 b126 d1
+| │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
+  d1 b126 d1
+| │  inherit               off                         read CLAUDE.md of the parent folders too                                │
+  d1 b126 d1
+| │  env                   API_TOKEN (values hidden)   NAME=value pairs for Claude, comma separated                            │
+  d1 b126 d1
+| │  env-keep              none                        ANTHROPIC_* and CLAUDE_* variables let through                          │
+  d1 b126 d1
+| │  args                  --api-key=[masked]          arguments for every start, comma separated                              │
+  d1 b126 d1
+| │  gh-config             none                        folder of gh's GitHub login in the profile's folders, or none           │
+  d1 b126 d1
+| │  folder groups         storefront                  folders given together to a session started in one of them              │
+  d1 b126 d1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  d1 b126 d1
+|
+  d128
+|
+  b128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|  ↑↓ ◤ move    enter ◤ change    esc ◤ close
+  b1 a4 b9 a7 b11 a5 b91

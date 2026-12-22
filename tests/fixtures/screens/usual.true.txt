@@ -5,12 +5,11 @@ c #8A9097 on #1A1D21
 d #F0A35E on #1A1D21 BOLD
 e #6CB6FF on #1A1D21 BOLD
 f #E5B04A on #1A1D21
+g #F0716B on #1A1D21
 |
   a40
 | envai 0.0.0           ~/shop uses work
   a1 b5 c6 a11 c12 d4 a1
-|
-  a40
 |
   a40
 |  main  Claude Max 5x
@@ -23,6 +22,8 @@ f #E5B04A on #1A1D21
   a2 c26 a12
 |
   a40
+| +3 others                      92% 5 h
+  c10 a22 g8
 |
   a40
 | enter open   u use here   h history

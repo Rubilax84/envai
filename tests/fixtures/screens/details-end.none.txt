@@ -1,0 +1,94 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+|            read ~/docs
+  c40
+|            What Claude may read and
+  c40
+|            change.
+  c40
+|  Groups    storefront: ~/shop, ~/api;
+  c40
+|            to read ~/docs
+  c40
+|            A session in a folder of
+  c40
+|                     pgdn 11 more lines
+  c40
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  c1 d2 c10 d9 c8 d3 c7
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  on
+  c100
+|  This week: 412 lookups, 9 files read whole
+  c100
+|
+  c100
+|  SETUP ──────────────────────────────────────────────────────────────────────────────────────────
+  c2 d5 c93
+|
+  c100
+|  Company   Example Ltd
+  c100
+|  Home      ~/.work
+  c100
+|  Claude    installed on the first start (usual)
+  c100
+|            The version it runs. Usual is the one outside envai.
+  c100
+|  Base      ~/notes
+  c100
+|            nothing to share
+  c100
+|            A folder of skills and rules that profiles share.
+  c100
+|  Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  c100
+|            edit ~/api
+  c100
+|            read ~/docs
+  c100
+|            What Claude may read and change.
+  c100
+|  Groups    storefront: ~/shop, ~/api; to read ~/docs
+  c100
+|            A session in a folder of one may use the others.
+  c100
+|  Sites     any
+  c100
+|            What its commands may reach on the network.
+  c100
+|  MCP       any
+  c100
+|            The servers it takes along. No limit holds them.
+  c100
+|  Parents   not read
+  c100
+|            CLAUDE.md files of the folders above.
+  c100
+|                                                                                          pgup back
+  c100
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  c1 d2 c10 d9 c8 d3 c67

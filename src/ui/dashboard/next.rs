@@ -36,6 +36,11 @@ impl<'a> Facts<'a> {
         }
     }
 
+    /// Whether the main screen has the selected profile's details on it.
+    pub fn shows_details(&self) -> bool {
+        self.look.skin.arrangement.shows_details()
+    }
+
     /// Whether the profile starts a command this computer does not have.
     pub fn lacks_agent_of(&self, profile: &Profile) -> bool {
         profile.starts_own_command() && self.seen.is_missing(profile.agent)

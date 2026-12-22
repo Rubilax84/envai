@@ -1,0 +1,92 @@
+== 40x12
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b21 c4 b8
+|  work  Claude Team  work@example.com
+  b2 c4 b34
+|  login for 18 d 12 h
+  b40
+| ╭ Skins ─────────────────────────────╮
+  b2 c7 b31
+| │  classic    quiet greys, the list b│
+  b40
+| │█ cyberpunk  yellow slabs on violet,│
+  b3 c12 b25
+| ╰────────────────────────────────────╯
+  b40
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯    65%
+  b33 c3 b4
+| +3 others                     65% week
+  b40
+|
+  b40
+|  ↑↓ ◤ see it    enter ◤ wear it
+  b1 a4 b11 a7 b17
+|  esc ◤ cancel
+  b1 a5 b34
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|  Limits              5 hours                 resets in      week                    resets in
+  b2 c6 b92
+|
+  b100
+|   main
+  b3 c4 b93
+|   Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  b41 c3 b36 c3 b17
+|█  work
+  b3 c4 b93
+|█  Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%
+  b41 c3 b36 c3 b17
+|   codex
+  b3 c5 b92
+|   Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  b41 c3 b36 c3 b17
+|   antigravity
+  b3 c11 b86
+|   Antigravity  ╭ Skins ───────────────────────────────────────────────────────────╮ 4 d
+  b17 c7 b76
+|                │  classic    quiet greys, the list beside the details             │
+  b100
+|                │█ cyberpunk  yellow slabs on violet, all limits in a table        │
+  b18 c12 b70
+| Sessions of wor╰──────────────────────────────────────────────────────────────────╯
+  a16 b84
+|
+  b100
+|  ▫ Translate the help pages                                              ~/docs                1 d
+  b100
+|  ▫ Plan the March release                                                ~/notes               3 d
+  b100
+|
+  b100
+|    h all history
+  b4 c1 b95
+|
+  b100
+|
+  b100
+|
+  b100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  ↑↓ ◤ see it    enter ◤ wear it    esc ◤ cancel
+  b1 a4 b11 a7 b12 a5 b60

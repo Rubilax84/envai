@@ -112,7 +112,7 @@ impl Row<'_> {
 
 /// Whole words, or, where not even the first fits, as in a language that puts
 /// no spaces between them, as much of it as does.
-fn fitted(text: &str, width: usize) -> String {
+pub(super) fn fitted(text: &str, width: usize) -> String {
     match fit_words(text, width) {
         words if words == "…" => truncate_str(text, width, "…").into_owned(),
         words => words,

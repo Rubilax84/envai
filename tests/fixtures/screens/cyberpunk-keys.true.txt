@@ -1,0 +1,128 @@
+== 40x12
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #8F93C9 on #0B0A24
+e #FF9A2E on #0B0A24 BOLD
+f #323341 on #04040F
+g #252638 on #04040F
+h #073A45 on #04040F
+i #FCEE0A on #0B0A24 BOLD
+j #411420 on #04040F
+k #412811 on #0A091D
+l #252638 on #0A091D
+m #412811 on #0A091D BOLD
+n #403D08 on #0A091D
+o #323341 on #0A091D
+p #412811 on #04040F BOLD
+q #04040F on #403D08 BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b1 c8 d12 e4 c1 d7
+|  ○ m╭ Keys ───────────────────────╮5 h
+  f1 g3 h1 b1 i6 b24 j3 f1
+|█ ○ w│  Work  ◤                   ↑│eek
+  k1 l3 m1 b1 c1 a7 b1 c19 d1 b1 n3 o1
+|     │                            █│
+  f5 b1 c28 d1 b1 f4
+|  wor│  enter ◤ open              ║│m
+  f2 p3 b1 c1 a7 b1 c19 d1 b1 g1 f3
+|  log│  u ◤     stop using here   ║│
+  f2 g3 b1 c1 a3 b1 c23 d1 b1 f4
+|     │  h ◤     history           ║│
+  f5 b1 c1 a3 b1 c23 d1 b1 f4
+|   Li│  i ◤     details           ║│
+  f2 q3 b1 c1 a3 b1 c23 d1 b1 f4
+|     │  r ◤     rename            ↓│
+  f5 b1 c1 a3 b1 c23 d1 b1 f4
+|  5 h╰─────────────────────────────╯
+  f2 g3 b31 f4
+|
+  c40
+|  esc ◤ close
+  c1 a5 b1 c33
+== 100x30
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #FF3CAC on #0B0A24
+e #FFFFFF on #0B0A24 BOLD
+f #8F93C9 on #0B0A24
+g #FF9A2E on #0B0A24 BOLD
+h #323341 on #04040F
+i #403D08 on #04040F BOLD
+j #252638 on #04040F
+k #073A45 on #060614
+l #323341 on #060614
+m #414145 on #060614 BOLD
+n #252638 on #060614
+o #411420 on #060614
+p #1D1C34 on #060614
+q #411420 on #060614 BOLD
+r #403D08 on #0A091D
+s #323341 on #0A091D
+t #414145 on #0A091D BOLD
+u #FCEE0A on #0B0A24 BOLD
+v #04040F on #0A091D
+w #0C412E on #060614
+x #411031 on #060614
+y #04040F on #403D08 BOLD
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                 resets in      week                    resets in
+  h2 i6 h14 j7 h17 j9 h6 j4 h20 j9 h6
+|
+  h100
+|▌  main
+  k1 l2 m4 l93
+|▌  Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  k1 l2 n13 l6 o16 p1 l2 q3 l2 o10 l5 k7 p10 l2 m3 l17
+|█  work    ╭ Keys ──────────────────────────────────────────────────────────────────────╮
+  r1 s2 t4 s4 b1 u6 b71 s11
+|█  Claude T│  Work  ◤                     Envai  ◤                       Screens  ◤     │          ◢
+  r1 s10 b1 c1 a7 b1 c20 a8 b1 c22 a10 b1 c5 b1 s10 v1
+|▌  codex   │                                                                            │
+  w1 l2 m5 l3 b1 c76 b1 l11
+|▌  Codex   │  enter ◤ open                n ◤         new                t ◤ board      │
+  w1 l2 n5 l3 b1 c1 a7 b1 c20 a3 b1 c27 a3 b1 c12 b1 l11
+|▌  antigrav│  u ◤     stop using here     o ◤         own login          ! ◤ quarantine │
+  x1 l2 m8 b1 c1 a3 b1 c24 a3 b1 c27 a3 b1 c12 b1 l11
+|▌  Antigrav│  h ◤     history             ↑↓←→ k j ◤  move               L ◤ limits     │
+  x1 l2 n8 b1 c1 a3 b1 c24 a10 b1 c20 a3 b1 c12 b1 l11
+|           │  i ◤     details             pgup pgdn ◤ scroll details     R ◤ rooms      │
+  h11 b1 c1 a3 b1 c24 a11 b1 c19 a3 b1 c12 b1 h11
+|           │  r ◤     rename              q ◤         quit               , ◤ settings   │
+  h11 b1 c1 a3 b1 c24 a3 b1 c27 a3 b1 c12 b1 h11
+| Sessions o│  l ◤     sign out                                           ? ◤ all keys   │
+  y11 b1 c1 a3 b1 c55 a3 b1 c12 b1 h11
+|           │  v ◤     update                                                            │
+  h11 b1 c1 a3 b1 c71 b1 h11
+|  ▫ Transla│  d ◤     doctor                                                            │       1 d
+  h2 j1 h8 b1 c1 a3 b1 c71 b1 h7 j3 h1
+|  ▫ Plan th│  x ◤     remove                                                            │       3 d
+  h2 j1 h8 b1 c1 a3 b1 c71 b1 h7 j3 h1
+|           ╰────────────────────────────────────────────────────────────────────────────╯
+  h11 b78 h11
+|    h all history
+  h4 i1 j12 h83
+|
+  h100
+|
+  h100
+|
+  h100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  esc ◤ close
+  c1 a5 b1 c93

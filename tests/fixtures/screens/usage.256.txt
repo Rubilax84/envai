@@ -31,7 +31,7 @@ m 255 on 234 BOLD
 | │ account was refused                │
   a1 e1 f1 h34 f1 e1 a1
 | ╰────────────────────────────────────╯
-  a1 e38 a1
+  c1 e38 c1
 |
   a40
 | ↑↓ profiles   esc close

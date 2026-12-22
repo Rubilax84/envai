@@ -7,8 +7,6 @@ b Reset on Reset BOLD
   a1 b5 a29 b4 a1
 |
   a40
-|
-  a40
 |  work  Claude  not signed in
   a2 b4 a34
 |
@@ -18,6 +16,8 @@ b Reset on Reset BOLD
 |
   a40
 |  reading Claude usage…
+  a40
+| +3 others
   a40
 |
   a40

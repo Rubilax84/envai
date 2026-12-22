@@ -1,0 +1,67 @@
+== 100x30
+a Reset on Reset BOLD | DIM | REVERSED
+b Reset on Reset DIM
+c Reset on Reset BOLD | DIM
+d Reset on Reset
+e Reset on Reset BOLD
+f Reset on Reset BOLD | REVERSED
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|  Limits              5 hours                 resets in      week                    resets in
+  b2 c6 b92
+|
+  b100
+|   main
+  b3 c4 b93
+|   Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  b41 c3 b36 c3 b17
+|█  work
+  b3 c4 b93
+|█  Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%
+  b41 c3 b36 c3 b17
+|   codex
+  b3 c5 b92
+|   Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  b41 c3 b36 c3 b17
+|   antigravity      ╭ Remove work? ────────────────────────────────────────────╮
+  b3 c11 b6 d1 e14 d45 b20
+|   Antigravity      │ It signs out and goes to the Trash.                      │88%  4 d
+  b20 d60 c3 b17
+|                    │                                                          │
+  b20 d60 b20
+|                    │  y ◤ remove    any other key ◤ cancels                   │
+  b20 d2 f3 d11 f15 d29 b20
+| Sessions of work  ◤╰──────────────────────────────────────────────────────────╯
+  a19 b1 d60 b20
+|
+  b100
+|  ▫ Translate the help pages                                              ~/docs                1 d
+  b100
+|  ▫ Plan the March release                                                ~/notes               3 d
+  b100
+|
+  b100
+|    h all history
+  b4 c1 b95
+|
+  b100
+|
+  b100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  d100
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  d1 f7 d9 f3 d20 f3 d12 f3 d42
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  d58 f3 d13 f3 d13 f3 d7

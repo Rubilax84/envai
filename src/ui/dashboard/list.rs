@@ -4,16 +4,15 @@
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Style, Stylize};
+use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span, Text};
-use ratatui::widgets::{
-    List, ListItem, ListState, Scrollbar, ScrollbarOrientation, ScrollbarState,
-};
+use ratatui::widgets::{List, ListItem, ListState};
 
 use super::level::Level;
 use super::limits_display::display;
 use super::panel::bar;
 use super::screen::Screen;
+use super::scrollbar;
 use super::tones::Role;
 use crate::core::identity::Login;
 use crate::core::profile::Profile;
@@ -48,14 +47,10 @@ impl Screen<'_> {
         let mut state = ListState::default().with_selected(Some(self.rows.selected));
         frame.render_stateful_widget(List::new(items).highlight_style(selected), area, &mut state);
         if self.rows.count() as u16 * each > area.height {
-            let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
-                .begin_symbol(Some("↑"))
-                .end_symbol(Some("↓"))
-                .style(Style::new().fg(self.look.paint.role(Role::Label)));
-            let mut state = ScrollbarState::new(self.rows.count()).position(self.rows.selected);
             let [bar_area, _] =
                 Layout::horizontal([Constraint::Min(0), Constraint::Length(1)]).areas(area);
-            frame.render_stateful_widget(bar, bar_area, &mut state);
+            let (count, selected) = (self.rows.count(), self.rows.selected);
+            scrollbar::draw(count, selected, &self.look.paint, frame, bar_area);
         }
     }
 
@@ -104,11 +99,7 @@ impl Screen<'_> {
             true => name.fg(colour).bold(),
             false => name.fg(colour),
         };
-        let under = match profile.identity.login {
-            Login::Absent => Span::raw(NOT_SIGNED_IN).fg(self.look.paint.role(Role::Red)),
-            Login::Unseen => Span::raw(NOT_SEEN).fg(self.look.paint.role(Role::Label)),
-            Login::Held => Span::raw(listing::tag(profile)).fg(self.look.paint.role(Role::Label)),
-        };
+        let under = self.plan(profile, self.look.paint.label());
         let taken = bar.width() + dot.width() + name.width() + share.chars().count() + 1;
         let beside = match each == COMPACT && taken + 2 + under.width() < width {
             true => vec![Span::raw("  "), under.clone()],
@@ -130,9 +121,18 @@ impl Screen<'_> {
         }
     }
 
+    /// What stands under a profile's name, in `quiet` where all is well.
+    pub(super) fn plan(&self, profile: &Profile, quiet: Color) -> Span<'static> {
+        match profile.identity.login {
+            Login::Absent => Span::raw(NOT_SIGNED_IN).fg(self.look.paint.role(Role::Red)),
+            Login::Unseen => Span::raw(NOT_SEEN).fg(quiet),
+            Login::Held => Span::raw(listing::tag(profile)).fg(quiet),
+        }
+    }
+
     /// A login that ends soon or has ended is told in the list too, so it is
     /// seen without choosing the profile.
-    fn warning(&self, profile: &Profile) -> Option<Span<'static>> {
+    pub(super) fn warning(&self, profile: &Profile) -> Option<Span<'static>> {
         match self.seen.ending(profile)? {
             Ending::Soon(_) => Some(Span::raw(LOGIN_ENDS).fg(self.look.paint.straw())),
             Ending::Over => Some(Span::raw(LOGIN_ENDED).fg(self.look.paint.clay())),

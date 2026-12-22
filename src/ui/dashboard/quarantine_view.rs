@@ -11,9 +11,11 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
+use super::footer::{Pair, hints};
 use super::paint::Paint;
-use super::panel::centred;
+use super::panel::{centred, pointer};
 use super::quarantine::{Ask, Item, Quarantine, Shelf, Watching};
+use super::skin::Look;
 use crate::core::fsutil::tilde;
 use crate::core::profile::Profile;
 use crate::core::scan::{escaped, shown};
@@ -30,6 +32,8 @@ const BORDERS: u16 = 2;
 /// Where the watch is turned on and off.
 const SWITCH: &str = "   turn it on or off in the settings: esc, then ,";
 const EMPTY: &str = "Nothing in quarantine";
+const ANSWERS: [Pair; 2] = [("y", "yes"), ("any other key", "no")];
+const BETWEEN_ANSWERS: &str = " · ";
 const GONE: &str = "It is no longer in the quarantine.";
 
 /// What the quarantine is drawn with.
@@ -37,13 +41,13 @@ pub(super) struct Around<'a> {
     pub shelf: &'a Shelf,
     pub profiles: &'a [Profile],
     pub home: &'a Path,
-    pub paint: &'a Paint,
+    pub look: &'a Look,
 }
 
 impl Around<'_> {
     pub(super) fn draw(&self, open: &Quarantine, frame: &mut Frame, body: Rect) {
         let shelf = self.shelf;
-        let mut lines = header(shelf, self.paint);
+        let mut lines = header(shelf, &self.look.paint);
         lines.push(Line::raw(""));
         lines.extend(
             said::left_lines(&shelf.left, self.home)
@@ -51,17 +55,23 @@ impl Around<'_> {
                 .map(Line::raw),
         );
         match open.current(shelf) {
-            None => lines.extend(empty(shelf.watch, self.paint)),
+            None => lines.extend(empty(shelf.watch, &self.look.paint)),
             Some(selected) => {
                 for item in &shelf.items {
                     lines.push(self.row(item, item.id == selected.id));
                 }
                 lines.push(Line::raw(""));
                 lines.push(Line::raw("Found in it:").bold());
-                lines.extend(findings(&selected.manifest.findings, self.home, self.paint));
+                lines.extend(findings(
+                    &selected.manifest.findings,
+                    self.home,
+                    &self.look.paint,
+                ));
                 let from = said::provenance(&selected.manifest, self.home);
                 lines.extend(
-                    from.map(|from| Line::raw(format!("It was {from}")).fg(self.paint.label())),
+                    from.map(|from| {
+                        Line::raw(format!("It was {from}")).fg(self.look.paint.label())
+                    }),
                 );
             }
         }
@@ -72,8 +82,8 @@ impl Around<'_> {
             WIDTH,
             title,
             lines,
-            self.paint.accent(),
-            self.paint,
+            self.look.paint.accent(),
+            &self.look.paint,
         );
         self.draw_alone(open, frame, area);
     }
@@ -88,19 +98,22 @@ impl Around<'_> {
     /// When, where it was, whose it was, and why.
     fn row(&self, item: &Item, selected: bool) -> Line<'static> {
         let manifest = &item.manifest;
-        let mark = if selected { "› " } else { "  " };
         let mut spans = vec![
-            mark.fg(self.paint.accent()).bold(),
-            escaped(&item.when).fg(self.paint.label()),
+            // Of one style on every row, so a row keeps its cells when it is
+            // no longer the selected one.
+            pointer(selected, self.look)
+                .fg(self.look.paint.accent())
+                .bold(),
+            escaped(&item.when).fg(self.look.paint.label()),
             "  ".into(),
             path(&manifest.original, self.home).into(),
         ];
         if let Some(whose) = self.whose(manifest.profile.as_deref(), &manifest.original) {
-            spans.extend(["  ".into(), whose.fg(self.paint.label())]);
+            spans.extend(["  ".into(), whose.fg(self.look.paint.label())]);
         }
         spans.extend([
             "  ".into(),
-            escaped(&said::rules(manifest)).fg(self.paint.clay()),
+            escaped(&said::rules(manifest)).fg(self.look.paint.clay()),
         ]);
         let line = Line::from(spans);
         match selected {
@@ -135,40 +148,44 @@ impl Around<'_> {
                     None => vec![Line::raw(GONE)],
                 };
                 if changed.is_none() {
-                    lines.push(Line::raw("Looking at its files…").fg(self.paint.label()));
+                    lines.push(Line::raw("Looking at its files…").fg(self.look.paint.label()));
                 }
-                (" Put it back? ", lines, self.paint.accent())
+                (" Put it back? ", lines, self.look.paint.accent())
             }
             Ask::Again(_, changed) => {
                 let lines = vec![
                     Line::raw(said::changed(changed)),
                     Line::raw(said::CHANGED_QUESTION),
                 ];
-                (" Changed since it was moved ", lines, self.paint.clay())
+                (
+                    " Changed since it was moved ",
+                    lines,
+                    self.look.paint.clay(),
+                )
             }
             Ask::Forget(id) => {
                 let lines = match shelf.item(id) {
                     Some(item) => vec![
                         Line::raw(said::forget_question(&item.manifest.original, self.home)),
-                        Line::raw(said::NO_UNDO).fg(self.paint.clay()).bold(),
+                        Line::raw(said::NO_UNDO).fg(self.look.paint.clay()).bold(),
                     ],
                     None => vec![Line::raw(GONE)],
                 };
-                (" Delete for good? ", lines, self.paint.clay())
+                (" Delete for good? ", lines, self.look.paint.clay())
             }
             Ask::On(first_run) => (
                 " Turn the watch on? ",
-                turning_on(first_run, self.paint),
-                self.paint.accent(),
+                turning_on(first_run, &self.look.paint),
+                self.look.paint.accent(),
             ),
             Ask::Off => {
                 let lines = vec![Line::raw(said::OFF_QUESTION)];
-                (" Turn the watch off? ", lines, self.paint.accent())
+                (" Turn the watch off? ", lines, self.look.paint.accent())
             }
         };
         let mut lines = lines;
         lines.push(Line::raw(""));
-        lines.push(Line::raw("y yes · any other key no").fg(self.paint.label()));
+        lines.push(hints(&ANSWERS, BETWEEN_ANSWERS, self.look));
         boxed(
             frame,
             over,
@@ -176,7 +193,7 @@ impl Around<'_> {
             Line::from(title).bold(),
             lines,
             colour,
-            self.paint,
+            &self.look.paint,
         );
     }
 
@@ -185,7 +202,11 @@ impl Around<'_> {
             Line::raw(said::restore_question(&item.manifest.original, self.home)),
             Line::raw(format!("It was moved at {} for:", escaped(&item.when))),
         ];
-        lines.extend(findings(&item.manifest.findings, self.home, self.paint));
+        lines.extend(findings(
+            &item.manifest.findings,
+            self.home,
+            &self.look.paint,
+        ));
         lines
     }
 }

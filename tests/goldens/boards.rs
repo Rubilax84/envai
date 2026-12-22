@@ -54,6 +54,8 @@ const WIDE_TOO: &[Size] = &[(40, 12), (80, 24), (100, 30), (128, 40)];
 /// The header of these says more than 40 columns hold.
 const SMALL_TOO: &[Size] = &[(80, 24), (100, 30)];
 
+const FROM_SMALL: &[Size] = &[(80, 24), (100, 30), (128, 40), (200, 60)];
+
 pub struct Board {
     pub name: &'static str,
     pub sizes: &'static [Size],
@@ -72,6 +74,11 @@ pub const ALL: &[Board] = &[
     board("running", EVERY, running),
     board("long-list", EVERY, long_list),
     board("usual", EVERY, usual),
+    board("at-work", FROM_SMALL, at_work),
+    board("details", WIDE_TOO, |at| pressed(browse(at), &[Char('i')])),
+    board("details-end", SMALLEST_TOO, |at| {
+        pressed(running(at), &[&[Char('i')][..], &[PageDown; 9]].concat())
+    }),
     board("codex", ONE, codex),
     board("antigravity", ONE, antigravity),
     board("never-started", ONE, never_started),
@@ -211,6 +218,7 @@ impl Place {
     fn dashboard(&self, profiles: Vec<Profile>, here: Here) -> Dashboard {
         let mut dashboard = Dashboard::new(profiles, here, self.dir.path());
         dashboard.seen.now = ago(0);
+        dashboard.seen.utc_offset = Some(2 * HOUR as i64);
         // Looked at, and none there: the header has nothing to say of them.
         dashboard.seen.rooms.rows = Some(Vec::new());
         dashboard
@@ -453,6 +461,19 @@ fn running(at: &Place) -> Dashboard {
     ];
     seen.remember(work.clone(), talks);
     seen.measure(work, Some(limits(100, 65)));
+    dashboard
+}
+
+/// Sessions at work beside rooms: one open, one that owes its summary, and
+/// two that are decided.
+fn at_work(at: &Place) -> Dashboard {
+    let mut dashboard = running(at);
+    let rooms = [rooms(at), rooms_decided(at)];
+    let rooms = rooms.map(|rooms| rooms.seen.rooms.rows.unwrap());
+    let mut rooms = rooms.concat();
+    rooms.sort_by(|a, b| a.name.cmp(&b.name));
+    rooms.dedup_by(|a, b| a.name == b.name);
+    dashboard.seen.rooms.rows = Some(rooms);
     dashboard
 }
 

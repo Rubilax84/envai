@@ -4,6 +4,7 @@
 
 use std::collections::BTreeSet;
 
+use ratatui::buffer::Cell;
 use ratatui::layout::{Position, Rect};
 use ratatui::style::Color;
 use ratatui::text::Span;
@@ -89,7 +90,13 @@ fn the_zones_stand_in_the_frame_and_none_over_another() {
             for (message, keys) in [(1, 1), (1, 4), (4, 6), (4, 20)] {
                 let area = Rect::new(0, 0, width, height);
                 let zones = skin.arrangement.zones(area, message, keys);
-                let all = [zones.header, zones.body, zones.said, zones.footer];
+                let all = [
+                    zones.header,
+                    zones.body,
+                    zones.said,
+                    zones.rule,
+                    zones.footer,
+                ];
                 for (n, zone) in all.iter().enumerate() {
                     assert_eq!(area.intersection(*zone).area(), zone.area(), "{skin:?}");
                     let over = |other: &Rect| !zone.intersection(*other).is_empty();
@@ -123,14 +130,24 @@ fn every_text_reads_on_the_ground_and_what_a_list_says_on_the_selection() {
         let listed: Vec<_> = listed.chain(hues).collect();
         let green = [paint.role(Role::Green)];
         let (ground, selected) = (paint.role(Role::Ground), paint.role(Role::Selected));
-        assert_ne!(ground, selected, "{skin:?} {depth:?}");
-        for (texts, ground) in [(&listed[..], ground), (&listed, selected), (&green, ground)] {
+        let panel = paint.role(Role::Panel);
+        assert!(![ground, panel].contains(&selected), "{skin:?} {depth:?}");
+        let grounds = [
+            (&listed[..], ground),
+            (&listed, panel),
+            (&listed, selected),
+            (&green, ground),
+        ];
+        for (texts, ground) in grounds {
             for text in texts {
                 let seen = contrast(shown(*text), shown(ground));
                 assert!(seen >= TEXT_READS, "{skin:?} {text} on {ground}: {seen:.2}");
             }
         }
-        for ground in [ground, selected] {
+        let (cap, on_cap) = (paint.role(Role::Cap), paint.role(Role::OnCap));
+        let seen = contrast(shown(on_cap), shown(cap));
+        assert!(seen >= TEXT_READS, "{skin:?} on a cap: {seen:.2}");
+        for ground in [ground, panel, selected] {
             let seen = contrast(shown(paint.role(Role::Track)), shown(ground));
             assert!(seen >= SHAPE_READS, "{skin:?} track on {ground}: {seen:.2}");
         }
@@ -149,7 +166,14 @@ fn everything_drawn_reads_on_what_it_is_drawn_on() {
             for size in [(80, 24), (100, 30), (200, 60)] {
                 let buffer = draw(&board, size);
                 let cells = buffer.content.iter();
-                let seen = cells.filter(|cell| cell.symbol() != " " && own.contains(&cell.bg));
+                // A shape in the colour of the ground is a part cut out, not
+                // drawn on.
+                let ground = board.look.paint.role(Role::Ground);
+                let is_drawn = |cell: &&Cell| match cell.symbol() {
+                    " " | "\u{a0}" => false,
+                    symbol => !(is_shape(symbol) && cell.fg == ground),
+                };
+                let seen = cells.filter(is_drawn).filter(|cell| own.contains(&cell.bg));
                 pairs.extend(
                     seen.map(|cell| (shown(cell.fg), shown(cell.bg), is_shape(cell.symbol()))),
                 );
@@ -171,7 +195,8 @@ fn everything_drawn_reads_on_what_it_is_drawn_on() {
 fn a_shape_takes_one_cell_a_character_and_none_a_font_must_be_patched_for() {
     for skin in every_skin() {
         let ornament = skin.ornament;
-        let mut drawn = ornament.bar().to_owned();
+        let mut drawn = format!("{}{}", ornament.bar(), ornament.pointer());
+        drawn += &ornament.rule(20, &Paint::PLAIN).to_string();
         for line in ornament.heading("limits", 20, &Paint::PLAIN) {
             drawn += &line.to_string();
         }
@@ -181,7 +206,11 @@ fn a_shape_takes_one_cell_a_character_and_none_a_font_must_be_patched_for() {
         }
         for depth in [Depth::None, Depth::True] {
             let paint = Paint::new(&skin.tones, depth);
-            for span in ornament.cap("esc", "close", &paint) {
+            let keys = [
+                ornament.cap("esc", "close", &paint),
+                ornament.hint("esc", "close", &paint),
+            ];
+            for span in keys.into_iter().flatten() {
                 drawn += &span.content;
             }
         }
@@ -310,44 +339,64 @@ fn what_must_not_be_missed_is_seen_wherever_classic_shows_it() {
     }
 }
 
+#[test]
+fn a_message_stays_bright_under_a_dialog() {
+    for skin in every_skin() {
+        let mut board = board("confirm-remove", skin, Depth::True);
+        board.message = Some(Ok("Named afresh".into()));
+        let buffer = draw(&board, (100, 30));
+        let has = |row: &String| row.contains("Named afresh");
+        let row = rows(&buffer).iter().position(has).expect("it is told");
+        let ground = board.look.paint.role(Role::Ground);
+        assert_eq!(buffer[(99, row as u16)].bg, ground, "{skin:?}");
+    }
+}
+
 /// A page is a place of its own: a skin with its tabs in the header keeps
-/// them bright. What asks something is over all of it.
+/// them bright, and then nothing fades round the page. What asks something
+/// is over all of it.
 #[test]
 fn a_page_fades_the_header_where_the_skin_says_so_and_a_dialog_always() {
+    let area = Rect::new(0, 0, 100, 30);
+    let size = (area.width, area.height);
     for skin in every_skin() {
         let by_page = skin.arrangement.page_dims_header();
-        for (name, header_fades, body_fades) in [
-            ("browse", false, false),
-            ("skins", false, false),
-            ("rooms", by_page, true),
-            ("room-decision", by_page, true),
-            ("room-reopen", true, true),
-            ("usage", by_page, true),
-            ("keys", by_page, true),
-            ("quarantine", by_page, true),
-            ("confirm-remove", true, true),
-            ("type-name", true, true),
-            ("pick", true, true),
-            ("talks", true, true),
-            ("groups", true, true),
-            ("board", true, true),
-            ("offer", true, true),
-            ("settings", by_page, true),
-            ("settings-loosens", true, true),
-            ("watch-on", true, true),
+        let header = draw(&board("browse", skin, Depth::True), size)[(0, 0)].bg;
+        for (name, fades) in [
+            ("browse", false),
+            ("skins", false),
+            ("rooms", by_page),
+            ("room-decision", by_page),
+            ("room-reopen", true),
+            ("usage", by_page),
+            ("keys", by_page),
+            ("details", by_page),
+            ("quarantine", by_page),
+            ("confirm-remove", true),
+            ("type-name", true),
+            ("pick", true),
+            ("talks", true),
+            ("groups", true),
+            ("board", true),
+            ("offer", true),
+            ("settings", by_page),
+            ("settings-loosens", true),
+            ("watch-on", true),
         ] {
             let mut board = board(name, skin, Depth::True);
             board.message = None;
             let paint = board.look.paint;
-            let area = Rect::new(0, 0, 100, 30);
-            let buffer = draw(&board, (area.width, area.height));
+            let buffer = draw(&board, size);
             let keys = rows(&buffer).iter().rposition(|row| row.trim().is_empty());
             let said = keys.unwrap() as u16;
             let ground = paint.role(Role::Ground);
-            let sunk = paint.shaded(ground).unwrap();
-            let of = |fades| if fades { sunk } else { ground };
-            assert_eq!(buffer[(0, 0)].bg, of(header_fades), "{skin:?} {name}");
-            assert_eq!(buffer[(0, said)].bg, of(body_fades), "{skin:?} {name}");
+            let of = |colour, fades| match fades {
+                true => paint.shaded(colour).unwrap(),
+                false => colour,
+            };
+            let (top, foot) = (buffer[(0, 0)].bg, buffer[(0, said)].bg);
+            assert_eq!(top, of(header, fades), "{skin:?} {name}");
+            assert_eq!(foot, of(ground, fades), "{skin:?} {name}");
             assert_eq!(buffer[(0, 29)].bg, ground, "{skin:?} {name}: the keys");
         }
     }

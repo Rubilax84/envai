@@ -1,0 +1,84 @@
+== 100x30
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 226 on 233 BOLD
+i 45 on 234
+j 153 on 234
+k 231 on 234 BOLD
+l 104 on 234
+m 203 on 234
+n 61 on 234
+o 203 on 234 BOLD
+p 208 on 234
+q 226 on 234
+r 226 on 234 BOLD
+s 226 on 17
+t 153 on 17
+u 231 on 17 BOLD
+v 233 on 17
+w 205 on 234
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                 resets in      week                    resets in
+  c2 h6 c14 f7 c17 f9 c6 f4 c20 f9 c6
+|
+  c100
+|▌  main
+  i1 j2 k4 j93
+|▌  Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j6 m16 n1 j2 o3 j2 m10 j5 i7 n10 j2 k3 j17
+|▌  work
+  p1 j2 k4 j93
+|▌  Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%
+  p1 j2 l11 j8 p5 n12 j2 k3 j2 l10 j5 q11 n6 j2 r3 j17
+|█  Codex
+  s1 t2 u5 t92
+|█  installed, never started                                                                        ◢
+  s1 t98 v1
+|▌  Antigravity
+  w1 j2 k11 j86
+|▌  not installed
+  w1 j2 l13 j84
+|
+  c100
+|
+  c100
+|
+  c100
+|  Codex  installed, never started
+  c2 e5 c2 f24 c67
+|
+  c100
+|  Codex is installed but was never started, so it has no profile yet.
+  c100
+|  Enter starts codex in ~/shop; its profile is listed once it has run.
+  c100
+|
+  c100
+|
+  c100
+|
+  c100
+|
+  c100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  enter ◤ start                                            , ◤ settings    ? ◤ all keys    q ◤ quit
+  c1 a7 b1 c49 a3 b1 c12 a3 b1 c12 a3 b1 c6

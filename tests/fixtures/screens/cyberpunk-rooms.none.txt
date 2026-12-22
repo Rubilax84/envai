@@ -1,0 +1,120 @@
+== 80x24
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+d Reset on Reset DIM
+e Reset on Reset BOLD | DIM
+| envai ◤  rooms: 1 open · 1 awaiting summary            ~/shop uses work  10:00
+  a7 b61 c4 b8
+|
+  b80
+|╭ Rooms ───────────────────────────────────────────────────────────────────────╮
+  b1 c7 b72
+|│ open                                                                         │
+  b2 c76 b2
+|│ █ search  How should we rank search results?                       6 min ago │
+  b2 c76 b2
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)          │
+  b2 c76 b2
+|│ awaiting summary                                                             │
+  b2 c76 b2
+|│   storage  Keeping history on disk                                   1 h ago │
+  b4 c7 b69
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)               │
+  b80
+|│ today                                                                        │
+  b2 c76 b2
+|│   layout  Keyboard navigation                                        2 h ago │
+  b4 c6 b70
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  b80
+|│   ▸ this week (1)                                                            │
+  b4 c15 b61
+|│ unreadable                                                                   │
+  b2 c76 b2
+|│   broken  Could not read the room setup                                      │
+  b2 d2 e6 d68 b2
+|│                                                                              │
+  b80
+|│                                                                              │
+  b80
+|│                                                                              │
+  b80
+|│                                                                              │
+  b80
+|│                                                                              │
+  b80
+|╰──────────────────────────────────────────────────────────────────────────────╯
+  b80
+|
+  b80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    esc ◤ close
+  b1 a4 b9 a7 b9 a3 b13 a3 b11 a5 b15
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+d Reset on Reset DIM
+e Reset on Reset BOLD | DIM
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop  rooms: 1 open · 1 awaiting summary
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  b1 c7 b92
+|│ open                                                                                             │
+  b2 c96 b2
+|│ █ search  How should we rank search results?                                           6 min ago │
+  b2 c96 b2
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)                              │
+  b2 c96 b2
+|│ awaiting summary                                                                                 │
+  b2 c96 b2
+|│   storage  Keeping history on disk                                                       1 h ago │
+  b4 c7 b89
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)                                   │
+  b100
+|│ today                                                                                            │
+  b2 c96 b2
+|│   layout  Keyboard navigation                                                            2 h ago │
+  b4 c6 b90
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  b100
+|│   ▸ this week (1)                                                                                │
+  b4 c15 b81
+|│ unreadable                                                                                       │
+  b2 c96 b2
+|│   broken  Could not read the room setup                                                          │
+  b2 d2 e6 d88 b2
+|│                                                                                                  │
+  b100
+|│                                                                                                  │
+  b100
+|│                                                                                                  │
+  b100
+|│                                                                                                  │
+  b100
+|│                                                                                                  │
+  b100
+|│                                                                                                  │
+  b100
+|│                                                                                                  │
+  b100
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  b100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    esc ◤ close
+  b1 a4 b9 a7 b9 a3 b13 a3 b11 a5 b35

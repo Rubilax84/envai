@@ -1,0 +1,324 @@
+== 80x24
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤  rooms: 1 open · 1 awaiting summary            ~/shop uses work  10:00
+  a7 b61 c4 b8
+|
+  b80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  b80
+|█ ● work  Claude Team                                                  100% 5 h
+  b4 c4 b72
+|  ● codex  Codex                                                        71% 5 h
+  b80
+|  ○ antigravity  Antigravity                                           88% week
+  b80
+|
+  b80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  b2 c4 b74
+|
+  b80
+|   Limits  ◤
+  b2 a9 b69
+|
+  b80
+|  5 h    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮   100%  reached · 1.0M · 2 h 10 min
+  b34 c4 b42
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  b35 c3 b42
+|
+  b80
+|   Sessions  ◤
+  b2 a11 b67
+|
+  b80
+|  ● now    Add the storefront cart badge         ~/shop
+  b80
+|  ● 5 min  Why does the invoice total round twi… ~/shop                 ← this
+  b72 c6 b2
+|  ● 4 h    Review the order board migration      ~/shop
+  b80
+|  runs 2.1.100, restart for 2.1.132
+  b80
+|
+  b80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  b1 a7 b9 a3 b20 a3 b12 a3 b22
+|                                       , ◤ settings    ? ◤ all keys    q ◤ quit
+  b38 a3 b13 a3 b13 a3 b7
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop  rooms: 1 open · 1 awaiting summary
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|  Limits              5 hours                 resets in      week                    resets in
+  b2 c6 b92
+|
+  b100
+|   main
+  b3 c4 b93
+|   Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  b41 c3 b36 c3 b17
+|█  work ▪
+  b3 c4 b93
+|█  Claude Team        ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮ 100%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%
+  b40 c4 b36 c3 b17
+|   codex ▪
+  b3 c5 b92
+|   Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  b41 c3 b36 c3 b17
+|   antigravity
+  b3 c11 b86
+|   Antigravity        ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯  34%                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯  88%  4 d
+  b41 c3 b36 c3 b17
+|
+  b100
+|
+  b100
+| Sessions of work  ◤ 3 working                                  Rooms  ◤ what was decided
+  a19 b44 a8 b29
+|
+  b100
+|  ▪ Add the storefront cart bad… ~/shop                now     ▌ search                  6 min ago
+  b4 c28 b33 c6 b29
+|█ ▪ Why does the invoice total … ~/shop       this session     ▌ Waiting on Lin · round 2
+  b4 c28 b68
+|  ▪ Review the order board migr… ~/shop                4 h
+  b4 c28 b68
+|  ▫ Translate the help pages     ~/docs                1 d     ▌ storage                   1 h ago
+  b65 c7 b28
+|    runs 2.1.100, restart for 2.1.132                          ▌ Summary owed by Ada
+  b100
+|
+  b100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  b1 a7 b9 a3 b20 a3 b12 a3 b42
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  b58 a3 b13 a3 b13 a3 b7
+== 128x40
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b82
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop                              rooms: 1 open · 1 awaiting summary
+  a45 b11 c6 b66
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b84
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                      10:00
+  a43 b20 c4 b61
+|                                          ◤  ◢◤
+  a42 b86
+|
+  b128
+|  Limits                    5 hours                            resets in      week                               resets in
+  b2 c6 b120
+|
+  b128
+|   main
+  b3 c4 b121
+|   Claude Max 5x            ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  40%
+  b58 c3 b47 c3 b17
+|
+  b128
+|█  work ▪
+  b3 c4 b121
+|█  Claude Team              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮ 100%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  65%
+  b57 c4 b47 c3 b17
+|
+  b128
+|   codex ▪
+  b3 c5 b120
+|   Codex                    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯  71%  1 h            ▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  b58 c3 b47 c3 b17
+|
+  b128
+|   antigravity
+  b3 c11 b114
+|   Antigravity              ▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  34%                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯  88%  4 d
+  b58 c3 b47 c3 b17
+|
+  b128
+|
+  b128
+| Sessions of work  ◤ 3 working                                                   Rooms  ◤ what was decided
+  a19 b61 a8 b40
+|
+  b128
+|  ▪ Add the storefront cart badge                 ~/shop                now     ▌ search                             6 min ago
+  b4 c29 b49 c6 b40
+|█ ▪ Why does the invoice total round twice        ~/shop       this session     ▌ Waiting on Lin · round 2
+  b4 c38 b86
+|  ▪ Review the order board migration              ~/shop                4 h
+  b4 c32 b92
+|  ▫ Translate the help pages                      ~/docs                1 d     ▌ storage                              1 h ago
+  b82 c7 b39
+|    runs 2.1.100, restart for 2.1.132                                           ▌ Summary owed by Ada
+  b128
+|
+  b128
+|    h all history                                                               ▌ naming.2                             1 h ago
+  b4 c1 b77 c8 b38
+|                                                                                ▌ Call it perch, as nest is taken.
+  b128
+|                                                                                ▌ Everyone agreed
+  b128
+|
+  b128
+|                                                                                ▌ layout                               2 h ago
+  b82 c6 b40
+|                                                                                ▌ Everyone agreed
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details                    , ◤ settings    ? ◤ all keys    q ◤ quit
+  b1 a7 b9 a3 b20 a3 b12 a3 b28 a3 b13 a3 b13 a3 b7
+== 200x60
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b154
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop                                                                                                      rooms: 1 open · 1 awaiting summary
+  a45 b11 c6 b138
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b156
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                                                                                              10:00
+  a43 b20 c4 b133
+|                                          ◤  ◢◤
+  a42 b158
+|
+  b200
+|  Limits                    5 hours                                                resets in                      week                                                   resets in
+  b2 c6 b192
+|
+  b200
+|   main
+  b3 c4 b193
+|   Claude Max 5x            ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯  92%  2 h 10 min                     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  40%
+  b78 c3 b83 c3 b33
+|
+  b200
+|█  work ▪
+  b3 c4 b193
+|█  Claude Team              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮ 100%  2 h 10 min                     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  65%
+  b77 c4 b83 c3 b33
+|
+  b200
+|   codex ▪
+  b3 c5 b192
+|   Codex                    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯  71%  1 h                            ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  b78 c3 b83 c3 b33
+|
+  b200
+|   antigravity
+  b3 c11 b186
+|   Antigravity              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  34%                                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  88%  4 d
+  b78 c3 b83 c3 b33
+|
+  b200
+|
+  b200
+| Sessions of work  ◤ 3 working                                                                                                           Rooms  ◤ what was decided
+  a19 b117 a8 b56
+|
+  b200
+|  ▪ Add the storefront cart badge                                                   ~/shop                now                           ▌ search                                             6 min ago
+  b4 c29 b105 c6 b56
+|█ ▪ Why does the invoice total round twice                                          ~/shop       this session                           ▌ Waiting on Lin · round 2
+  b4 c38 b158
+|  ▪ Review the order board migration                                                ~/shop                4 h
+  b4 c32 b164
+|  ▫ Translate the help pages                                                        ~/docs                1 d                           ▌ storage                                              1 h ago
+  b138 c7 b55
+|    runs 2.1.100, restart for 2.1.132                                                                                                   ▌ Summary owed by Ada
+  b200
+|
+  b200
+|    h all history                                                                                                                       ▌ naming.2                                             1 h ago
+  b4 c1 b133 c8 b54
+|                                                                                                                                        ▌ Call it perch, as nest is taken.
+  b200
+|                                                                                                                                        ▌ Everyone agreed
+  b200
+|
+  b200
+|                                                                                                                                        ▌ layout                                               2 h ago
+  b138 c6 b56
+|                                                                                                                                        ▌ Everyone agreed
+  b200
+|
+  b200
+|                                                                                                                                        ▌ index                                                3 d ago
+  b138 c5 b57
+|                                                                                                                                        ▌ Everyone agreed
+  b200
+|
+  b200
+|                                                                                                                                        ▌ naming                                               3 d ago
+  b138 c6 b56
+|                                                                                                                                        ▌ Call it nest: short and free.
+  b200
+|                                                                                                                                        ▌ Everyone agreed · reviewed in naming.2
+  b200
+|
+  b200
+|                                                                                                                                        ▌ broken
+  b138 c6 b56
+|                                                                                                                                        ▌ cannot be read
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b200
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details                                                                                            , ◤ settings    ? ◤ all keys    q ◤ quit
+  b1 a7 b9 a3 b20 a3 b12 a3 b100 a3 b13 a3 b13 a3 b7

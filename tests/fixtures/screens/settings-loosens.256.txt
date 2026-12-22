@@ -28,7 +28,7 @@ j 255 on 234 BOLD
 | │ y yes   any other key cancels      │
   a1 f1 h1 i29 h6 f1 a1
 | ╰────────────────────────────────────╯
-  a1 f38 a1
+  c1 f38 c1
 |
   a40
 | y yes   any other key no

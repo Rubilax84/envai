@@ -17,12 +17,23 @@ Or from the shell:
 
 ```sh
 envai skin            # every skin, the worn one marked
-envai skin classic    # wear this one
+envai skin cyberpunk  # wear this one
 ```
 
 | Skin | |
 | --- | --- |
 | `classic` | quiet greys, the list beside the details; the one envai starts in |
+| `cyberpunk` | yellow slabs on violet; the limits of all profiles in one table, under it the selected one's sessions and what the rooms decided |
+
+`cyberpunk` wants 100 columns or more. Narrower, or too low for the table, it
+keeps its colours and shows the list over the details; its large logo stands
+from 30 lines. A profile always has its two lines there. Where they do not all
+fit, the table goes with the selection as the arrows move it, a bar at its right
+edge shows where in the list you are, and its last line says how many profiles
+are out of sight and how many of those have a limit used up.
+
+The main screen of `cyberpunk` has no details: `i` opens them as a page, as it
+does in every skin, and there the bottom line tells of the key.
 
 Dashboards already open keep the skin they started in.
 
@@ -61,8 +72,8 @@ no more than 64 bytes of a regular file are taken.
 | --- | --- |
 | `name`, `about` | the word it is chosen by, and one line about it |
 | `Tones` | the colour of each role, the hues of the profiles, the shade behind a dialog |
-| `Ornament` | a part's heading, a key's cap, a gauge, the bar before the selection |
-| `Arrangement` | the zones of the frame, the header, the body, whether a page dims the header |
+| `Ornament` | a part's heading, a key's cap and how a dialog says a key, a gauge, the bar before the selection and the pointer of a list without one, the line over the keys |
+| `Arrangement` | the zones of the frame, the header, the body, whether a page dims the header, whether the main screen has the details |
 
 A skin is handed the `Screen`, which can be read and not changed. The parts,
 such as the list, the limits, the sessions and the facts, are functions of the
@@ -87,18 +98,45 @@ them.
 - What every key of the main screen is called is in `key_table.rs` alone. The
   footer and the page of all keys are both made from it, and a test presses
   every key and looks for it there.
+  A key can be in the footer only where the skin's main screen has no
+  details: that is how `i` is told of, and no skin changes the list.
+- The page of details (`details_page.rs`) draws the same details as `classic`
+  has beside its list. Where they are higher than the screen they are drawn
+  whole beside it and the rows in sight are copied; `scroll.rs` holds how far
+  it is scrolled, for this page and the page of all keys.
+- Where the screen is too low for the list, its last line says how many
+  profiles are out of sight, how many of those have a limit used up, and the
+  selected one's tightest limit (`glimpse.rs`). It is so in every skin.
+- The time in a header is `Seen::now` with the offset of the person's clock,
+  which `src/commands/local_zone.rs` asks `date` for away from the screen, at
+  the start and once an hour. Drawing asks no clock, and no timer was added:
+  the loop draws every few seconds anyway.
+- What the rooms decided is what the loop already holds for the rooms page:
+  the person's own rooms, as the loop last looked at them. A skin that shows
+  them costs no further reading.
 - `src/core/skin_choice.rs` reads and writes the file and knows no skin;
   `src/commands/skin.rs` finds the skin of that name.
 
 ### Add one
 
-Write `src/ui/dashboard/skin/<name>.rs` with a `SKIN` in it, and name it in
-`skin/mod.rs`: its `mod` line and its place in `SKINS`. The picker, `envai
-skin`, Tab in the shell and the tests take it from there. A shape that needs
-room goes back to `stacked` on a small screen.
+Write `src/ui/dashboard/skin/<name>.rs` with a `SKIN` in it, or a folder of
+that name where it draws parts in its own way, as `cyberpunk` does, a file to a
+part. Name it in `skin/mod.rs`: its `mod` line and its place in `SKINS`. The
+picker, `envai skin`, Tab in the shell and the tests take it from there. A shape
+that needs room goes back to `stacked` on a small screen.
+
+The data for a part of its own comes ready to draw: `limits_display::display`
+with `columns` for a table of limits, `session_rows::of` for the sessions,
+`Screen::notices`, `folder`, `starting` and `time` for a header, `out_of_sight`
+and `scrollbar::draw` for a list that is cut. `noted` sets a few words beside a heading, and
+`Zones::with_rule` keeps a row for the ornament's line over the keys. What a
+part says must not differ from what the other skins say.
 
 `skin/contracts.rs` holds every skin in `SKINS` to its promises, on all the
 screens `tests/goldens` keeps and from 1x1 to 200x60. `skin/ribbon.rs`, a skin
 of another shape that only the tests know, is held to them too, so a promise
 cannot turn into a description of `classic`. The pictures in
-`tests/fixtures/screens` are of `classic` alone.
+`tests/fixtures/screens` are of `classic` on every screen, and of each other
+skin on the screens `OF_OTHERS` names in `tests/goldens/main.rs`, under its
+name: `cyberpunk-browse.true.txt`. `ENVAI_RENEW_GOLDENS=1 cargo test --test
+goldens` draws them anew; read the difference before keeping it.

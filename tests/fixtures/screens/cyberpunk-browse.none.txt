@@ -1,0 +1,416 @@
+== 40x12
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b21 c4 b8
+|  work  Claude Team  work@example.com
+  b2 c4 b34
+|  login for 18 d 12 h
+  b40
+|
+  b40
+|   Limits  ◤
+  b2 a9 b29
+|
+  b40
+| +3 others                     65% week
+  b40
+|
+  b40
+|  enter ◤ open    u ◤ stop using here
+  b1 a7 b9 a3 b20
+|  h ◤ history    i ◤ details
+  b1 a3 b12 a3 b21
+|                           , ◤ settings
+  b26 a3 b11
+|               ? ◤ all keys    q ◤ quit
+  b14 a3 b13 a3 b7
+== 80x24
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤                                                ~/shop uses work  10:00
+  a7 b61 c4 b8
+|
+  b80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  b80
+|█ ○ work  Claude Team                                                  65% week
+  b4 c4 b72
+|  ○ codex  Codex                                                        71% 5 h
+  b80
+|  ○ antigravity  Antigravity                                           88% week
+  b80
+|
+  b80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  b2 c4 b74
+|
+  b80
+|   Limits  ◤
+  b2 a9 b69
+|
+  b80
+|  5 h    ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%  300k tokens · resets in 2 h 10 min
+  b35 c3 b42
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  b35 c3 b42
+|
+  b80
+|   Sessions  ◤
+  b2 a11 b67
+|
+  b80
+|  ○ 1 d    Translate the help pages              ~/docs
+  b80
+|  ○ 3 d    Plan the March release                ~/notes
+  b80
+|
+  b80
+|                                                           pgdn 24 more lines
+  b80
+|
+  b80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  b1 a7 b9 a3 b20 a3 b12 a3 b22
+|                                       , ◤ settings    ? ◤ all keys    q ◤ quit
+  b38 a3 b13 a3 b13 a3 b7
+== 99x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+| envai ◤                                                                   ~/shop uses work  10:00
+  a7 b80 c4 b8
+|
+  b99
+|  ○ main                                                                                   92% 5 h
+  b99
+|    Claude Max 5x
+  b99
+|█ ○ work                                                                                  65% week
+  b4 c4 b91
+|█   Claude Team
+  b99
+|  ○ codex                                                                                  71% 5 h
+  b99
+|    Codex
+  b99
+|  ○ antigravity                                                                           88% week
+  b99
+|    Antigravity
+  b99
+|
+  b99
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  b2 c4 b93
+|
+  b99
+|   Limits  ◤
+  b2 a9 b88
+|
+  b99
+|  5 h    ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%  300k tokens · resets in 2 h 10 min
+  b35 c3 b61
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  b35 c3 b61
+|  an estimate from the last time the account was refused
+  b99
+|
+  b99
+|   Sessions  ◤
+  b2 a11 b86
+|
+  b99
+|  ○ 1 d    Translate the help pages                     ~/docs                 —
+  b99
+|  ○ 3 d    Plan the March release                       ~/notes                —
+  b99
+|
+  b99
+|   Where it applies  ◤
+  b2 a19 b78
+|                                                                              pgdn 23 more lines
+  b99
+|
+  b99
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b99
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  b1 a7 b9 a3 b20 a3 b12 a3 b41
+|                                                          , ◤ settings    ? ◤ all keys    q ◤ quit
+  b57 a3 b13 a3 b13 a3 b7
+== 100x30
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b54
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b56
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b20 c4 b33
+|                                          ◤  ◢◤
+  a42 b58
+|
+  b100
+|  Limits              5 hours                 resets in      week                    resets in
+  b2 c6 b92
+|
+  b100
+|   main
+  b3 c4 b93
+|   Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  b41 c3 b36 c3 b17
+|█  work
+  b3 c4 b93
+|█  Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%
+  b41 c3 b36 c3 b17
+|   codex
+  b3 c5 b92
+|   Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  b41 c3 b36 c3 b17
+|   antigravity
+  b3 c11 b86
+|   Antigravity        ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯  34%                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯  88%  4 d
+  b41 c3 b36 c3 b17
+|
+  b100
+|
+  b100
+| Sessions of work  ◤
+  a19 b81
+|
+  b100
+|  ▫ Translate the help pages                                              ~/docs                1 d
+  b100
+|  ▫ Plan the March release                                                ~/notes               3 d
+  b100
+|
+  b100
+|    h all history
+  b4 c1 b95
+|
+  b100
+|
+  b100
+|
+  b100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  b1 a7 b9 a3 b20 a3 b12 a3 b42
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  b58 a3 b13 a3 b13 a3 b7
+== 128x40
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b82
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b66
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b84
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                      10:00
+  a43 b20 c4 b61
+|                                          ◤  ◢◤
+  a42 b86
+|
+  b128
+|  Limits                    5 hours                            resets in      week                               resets in
+  b2 c6 b120
+|
+  b128
+|   main
+  b3 c4 b121
+|   Claude Max 5x            ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  40%
+  b58 c3 b47 c3 b17
+|
+  b128
+|█  work
+  b3 c4 b121
+|█  Claude Team              ▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  65%
+  b58 c3 b47 c3 b17
+|
+  b128
+|   codex
+  b3 c5 b120
+|   Codex                    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯  71%  1 h            ▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  b58 c3 b47 c3 b17
+|
+  b128
+|   antigravity
+  b3 c11 b114
+|   Antigravity              ▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  34%                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯  88%  4 d
+  b58 c3 b47 c3 b17
+|
+  b128
+|
+  b128
+| Sessions of work  ◤
+  a19 b109
+|
+  b128
+|  ▫ Translate the help pages                                                        ~/docs                1 d
+  b128
+|  ▫ Plan the March release                                                          ~/notes               3 d
+  b128
+|
+  b128
+|    h all history
+  b4 c1 b123
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|
+  b128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details                    , ◤ settings    ? ◤ all keys    q ◤ quit
+  b1 a7 b9 a3 b20 a3 b12 a3 b28 a3 b13 a3 b13 a3 b7
+== 200x60
+a Reset on Reset BOLD | REVERSED
+b Reset on Reset
+c Reset on Reset BOLD
+|                                              ◤  ◢◤
+  a46 b154
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b11 c6 b138
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b156
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                                                                                              10:00
+  a43 b20 c4 b133
+|                                          ◤  ◢◤
+  a42 b158
+|
+  b200
+|  Limits                    5 hours                                                resets in                      week                                                   resets in
+  b2 c6 b192
+|
+  b200
+|   main
+  b3 c4 b193
+|   Claude Max 5x            ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯  92%  2 h 10 min                     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  40%
+  b78 c3 b83 c3 b33
+|
+  b200
+|█  work
+  b3 c4 b193
+|█  Claude Team              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min                     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  65%
+  b78 c3 b83 c3 b33
+|
+  b200
+|   codex
+  b3 c5 b192
+|   Codex                    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯  71%  1 h                            ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  b78 c3 b83 c3 b33
+|
+  b200
+|   antigravity
+  b3 c11 b186
+|   Antigravity              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  34%                                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  88%  4 d
+  b78 c3 b83 c3 b33
+|
+  b200
+|
+  b200
+| Sessions of work  ◤
+  a19 b181
+|
+  b200
+|  ▫ Translate the help pages                                                        ~/docs                1 d
+  b200
+|  ▫ Plan the March release                                                          ~/notes               3 d
+  b200
+|
+  b200
+|    h all history
+  b4 c1 b195
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|
+  b200
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b200
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details                                                                                            , ◤ settings    ? ◤ all keys    q ◤ quit
+  b1 a7 b9 a3 b20 a3 b12 a3 b100 a3 b13 a3 b13 a3 b7

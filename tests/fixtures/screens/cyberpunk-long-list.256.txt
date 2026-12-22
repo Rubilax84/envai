@@ -1,0 +1,503 @@
+== 40x12
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+f 45 on 233 BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b1 c8 d12 e4 c1 d7
+|  client-37  Claude Pro
+  c2 f9 c2 d10 c17
+|  client-37@example.com
+  c2 d21 c17
+|
+  c40
+|   Limits  ◤
+  c2 a9 b1 c28
+|
+  c40
+| +63 others
+  d11 c29
+|
+  c40
+|  enter ◤ open    u ◤ use here
+  c1 a7 b1 c8 a3 b1 c19
+|  h ◤ history    i ◤ details
+  c1 a3 b1 c11 a3 b1 c20
+|                           , ◤ settings
+  c26 a3 b1 c10
+|               ? ◤ all keys    q ◤ quit
+  c14 a3 b1 c12 a3 b1 c6
+== 80x24
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+f 205 on 233
+g 147 on 233
+h 216 on 233
+i 191 on 233
+j 111 on 233
+k 45 on 17
+l 104 on 17
+m 45 on 17 BOLD
+n 153 on 17
+o 45 on 233 BOLD
+| envai ◤                                                ~/shop uses work  10:00
+  a7 b1 c48 d12 e4 c1 d7
+|
+  c80
+|  ○ client-32  Claude Pro                                                     ↑
+  c1 d3 f9 c2 d10 c53 d1 c1
+|  ○ client-33  Claude Pro                                                     ║
+  c1 d3 g9 c2 d10 c53 d1 c1
+|  ○ client-34  Claude Pro                                                     ║
+  c1 d3 h9 c2 d10 c53 d1 c1
+|  ○ client-35  Claude Pro                                                     █
+  c1 d3 i9 c2 d10 c53 d1 c1
+|  ○ client-36  Claude Pro                                                     ║
+  c1 d3 j9 c2 d10 c53 d1 c1
+|█ ○ client-37  Claude Pro                                                     ↓
+  k1 l3 m9 n2 l10 n53 l1 n1
+|
+  c80
+|  client-37  Claude Pro  client-37@example.com
+  c2 o9 c2 d10 c2 d21 c34
+|
+  c80
+|   Limits  ◤
+  c2 a9 b1 c68
+|
+  c80
+|  reading Claude usage…
+  c2 d76 c2
+|
+  c80
+|   Sessions  ◤
+  c2 a11 b1 c66
+|
+  c80
+|  Looking for its conversations…
+  c2 d76 c2
+|
+  c80
+|                                                           pgdn 15 more lines
+  c58 d20 c2
+|
+  c80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details
+  c1 a7 b1 c8 a3 b1 c12 a3 b1 c11 a3 b1 c28
+|                                       , ◤ settings    ? ◤ all keys    q ◤ quit
+  c38 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 99x30
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+f 208 on 233
+g 49 on 233
+h 205 on 233
+i 147 on 233
+j 216 on 233
+k 191 on 233
+l 111 on 233
+m 45 on 17
+n 104 on 17
+o 45 on 17 BOLD
+p 153 on 17
+q 45 on 233 BOLD
+| envai ◤                                                                   ~/shop uses work  10:00
+  a7 b1 c67 d12 e4 c1 d7
+|
+  c99
+|  ○ client-30  Claude Pro                                                                        ↑
+  c1 d3 f9 c2 d10 c72 d1 c1
+|  ○ client-31  Claude Pro                                                                        ║
+  c1 d3 g9 c2 d10 c72 d1 c1
+|  ○ client-32  Claude Pro                                                                        ║
+  c1 d3 h9 c2 d10 c72 d1 c1
+|  ○ client-33  Claude Pro                                                                        ║
+  c1 d3 i9 c2 d10 c72 d1 c1
+|  ○ client-34  Claude Pro                                                                        █
+  c1 d3 j9 c2 d10 c72 d1 c1
+|  ○ client-35  Claude Pro                                                                        ║
+  c1 d3 k9 c2 d10 c72 d1 c1
+|  ○ client-36  Claude Pro                                                                        ║
+  c1 d3 l9 c2 d10 c72 d1 c1
+|█ ○ client-37  Claude Pro                                                                        ↓
+  m1 n3 o9 p2 n10 p72 n1 p1
+|
+  c99
+|  client-37  Claude Pro  client-37@example.com
+  c2 q9 c2 d10 c2 d21 c53
+|
+  c99
+|   Limits  ◤
+  c2 a9 b1 c87
+|
+  c99
+|  reading Claude usage…
+  c2 d95 c2
+|
+  c99
+|   Sessions  ◤
+  c2 a11 b1 c85
+|
+  c99
+|  Looking for its conversations…
+  c2 d95 c2
+|
+  c99
+|   Where it applies  ◤
+  c2 a19 b1 c77
+|
+  c99
+|  Not used in any folder. Press u to use it in this one.
+  c2 d54 c43
+|
+  c99
+|                                                                              pgdn 11 more lines
+  c77 d20 c2
+|
+  c99
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b99
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details
+  c1 a7 b1 c8 a3 b1 c12 a3 b1 c11 a3 b1 c47
+|                                                          , ◤ settings    ? ◤ all keys    q ◤ quit
+  c57 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 100x30
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 226 on 233 BOLD
+i 216 on 234
+j 153 on 234
+k 231 on 234 BOLD
+l 104 on 234
+m 191 on 234
+n 111 on 234
+o 226 on 17
+p 153 on 17
+q 231 on 17 BOLD
+r 104 on 17
+s 233 on 17
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                resets in      week                   resets in
+  c2 h6 c14 f7 c16 f9 c6 f4 c19 f9 c8
+|
+  c100
+|▌  client-34                                                                                       ↑
+  i1 j2 k9 j86 c1 f1
+|▌  Claude Pro         reading Claude usage…                                                        ║
+  i1 j2 l10 j9 l21 j55 c1 f1
+|▌  client-35                                                                                       ║
+  m1 j2 k9 j86 c1 f1
+|▌  Claude Pro         reading Claude usage…                                                        ║
+  m1 j2 l10 j9 l21 j55 c1 f1
+|▌  client-36                                                                                       ║
+  n1 j2 k9 j86 c1 f1
+|▌  Claude Pro         reading Claude usage…                                                        █
+  n1 j2 l10 j9 l21 j55 c1 f1
+|█  client-37                                                                                       ║
+  o1 p2 q9 p86 c1 f1
+|█  Claude Pro         reading Claude usage…                                                      ◢ ║
+  o1 p21 r21 p54 s1 c1 f1
+| +60 others                                                                                        ↓
+  f11 c88 f1
+|
+  c100
+| Sessions of client-37  ◤
+  a24 b1 c75
+|
+  c100
+|    Looking for its conversations…
+  c4 f30 c66
+|
+  c100
+|    h all history
+  c4 h1 f12 c83
+|
+  c100
+|
+  c100
+|
+  c100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details
+  c1 a7 b1 c8 a3 b1 c12 a3 b1 c11 a3 b1 c48
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  c58 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 128x40
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 226 on 233 BOLD
+i 45 on 234
+j 153 on 234
+k 231 on 234 BOLD
+l 104 on 234
+m 208 on 234
+n 49 on 234
+o 205 on 234
+p 147 on 234
+q 216 on 234
+r 191 on 234
+s 111 on 234
+t 226 on 17
+u 153 on 17
+v 231 on 17 BOLD
+w 104 on 17
+x 233 on 17
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c77
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c66
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c79
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                      10:00
+  a43 b1 c2 d2 c8 f7 g4 c54 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c81
+|
+  c128
+|  Limits                    5 hours                           resets in      week                              resets in
+  c2 h6 c20 f7 c27 f9 c6 f4 c30 f9 c8
+|
+  c128
+|▌  client-29                                                                                                                   ↑
+  i1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  i1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-30                                                                                                                   ║
+  m1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  m1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-31                                                                                                                   ║
+  n1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  n1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-32                                                                                                                   ║
+  o1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  o1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-33                                                                                                                   ║
+  p1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              █
+  p1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-34                                                                                                                   █
+  q1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              █
+  q1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-35                                                                                                                   █
+  r1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  r1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-36                                                                                                                   ║
+  s1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  s1 j2 l10 j15 l21 j77 c1 f1
+|█  client-37                                                                                                                   ║
+  t1 u2 v9 u114 c1 f1
+|█  Claude Pro               reading Claude usage…                                                                            ◢ ║
+  t1 u27 w21 u76 x1 c1 f1
+| +55 others                                                                                                                    ↓
+  f11 c116 f1
+|
+  c128
+|
+  c128
+| Sessions of client-37  ◤
+  a24 b1 c103
+|
+  c128
+|    Looking for its conversations…
+  c4 f30 c94
+|
+  c128
+|    h all history
+  c4 h1 f12 c111
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  c1 a7 b1 c8 a3 b1 c12 a3 b1 c11 a3 b1 c34 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 200x60
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 226 on 233 BOLD
+i 191 on 234
+j 153 on 234
+k 231 on 234 BOLD
+l 104 on 234
+m 111 on 234
+n 45 on 234
+o 208 on 234
+p 49 on 234
+q 205 on 234
+r 147 on 234
+s 216 on 234
+t 226 on 17
+u 153 on 17
+v 231 on 17 BOLD
+w 104 on 17
+x 233 on 17
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c149
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c138
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c151
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                                                                                              10:00
+  a43 b1 c2 d2 c8 f7 g4 c126 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c153
+|
+  c200
+|  Limits                    5 hours                                                resets in                     week                                                   resets in
+  c2 h6 c20 f7 c48 f9 c21 f4 c51 f9 c23
+|
+  c200
+|▌  client-19                                                                                                                                                                                           ↑
+  i1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  i1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-20                                                                                                                                                                                           ║
+  m1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  m1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-21                                                                                                                                                                                           ║
+  n1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  n1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-22                                                                                                                                                                                           ║
+  o1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  o1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-23                                                                                                                                                                                           ║
+  p1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  p1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-24                                                                                                                                                                                           ║
+  q1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  q1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-25                                                                                                                                                                                           ║
+  r1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  r1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-26                                                                                                                                                                                           ║
+  s1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  s1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-27                                                                                                                                                                                           █
+  i1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  i1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-28                                                                                                                                                                                           █
+  m1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  m1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-29                                                                                                                                                                                           █
+  n1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  n1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-30                                                                                                                                                                                           █
+  o1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  o1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-31                                                                                                                                                                                           █
+  p1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  p1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-32                                                                                                                                                                                           █
+  q1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  q1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-33                                                                                                                                                                                           █
+  r1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  r1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-34                                                                                                                                                                                           ║
+  s1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  s1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-35                                                                                                                                                                                           ║
+  i1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  i1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-36                                                                                                                                                                                           ║
+  m1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  m1 j2 l10 j15 l21 j149 c1 f1
+|█  client-37                                                                                                                                                                                           ║
+  t1 u2 v9 u186 c1 f1
+|█  Claude Pro               reading Claude usage…                                                                                                                                                    ◢ ║
+  t1 u27 w21 u148 x1 c1 f1
+| +45 others                                                                                                                                                                                            ↓
+  f11 c188 f1
+|
+  c200
+|
+  c200
+| Sessions of client-37  ◤
+  a24 b1 c175
+|
+  c200
+|    Looking for its conversations…
+  c4 f30 c166
+|
+  c200
+|    h all history
+  c4 h1 f12 c183
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b200
+|  enter ◤ open    u ◤ use here    h ◤ history    i ◤ details                                                                                                   , ◤ settings    ? ◤ all keys    q ◤ quit
+  c1 a7 b1 c8 a3 b1 c12 a3 b1 c11 a3 b1 c106 a3 b1 c12 a3 b1 c12 a3 b1 c6

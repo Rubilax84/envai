@@ -1,6 +1,7 @@
 //! How keys are set along the bottom: in one line of two groups where the
 //! width allows, the second group under the first where it does not.
 
+use ratatui::style::Stylize;
 use ratatui::text::{Line, Span, Text};
 
 use super::skin::Look;
@@ -10,7 +11,7 @@ pub(super) type Pair<'a> = (&'a str, &'a str);
 /// Before the first key of a line.
 const EDGE: &str = " ";
 /// Between two keys of a line.
-const BETWEEN: &str = "   ";
+pub(super) const BETWEEN: &str = "   ";
 /// Between the two groups of a line, at the least.
 const APART: usize = 3;
 
@@ -19,15 +20,20 @@ fn width_of(spans: &[Span]) -> usize {
 }
 
 /// The first group at the left, the second at the right of its last line;
-/// where they do not fit side by side, the second goes under the first.
+/// where they do not fit side by side, the second goes under the first. Its
+/// last line is the fullest, as that one stays where there is little room.
 pub(super) fn groups(
     left: &[Pair],
     right: &[Pair],
     width: usize,
     look: &Look,
 ) -> Vec<Line<'static>> {
-    let mut lines = rows_of(left, width, look);
-    let mut second = rows_of(right, width, look);
+    let mut lines = rows_of(caps(left, look), width);
+    let from_the_end = caps(right, look).into_iter().rev().collect();
+    let mut second = packed(from_the_end, width);
+    second.reverse();
+    second.iter_mut().for_each(|row| row.reverse());
+    let mut second: Vec<Line> = second.into_iter().map(joined).collect();
     let beside = match (lines.last(), second.as_slice()) {
         (Some(last), [only]) => last.width() + APART + only.width() < width,
         _ => false,
@@ -50,7 +56,7 @@ pub(super) fn groups(
 
 /// One group, going on under itself where the width ends.
 pub(super) fn lay_out(pairs: &[Pair], width: usize, look: &Look) -> Text<'static> {
-    Text::from(rows_of(pairs, width, look))
+    Text::from(rows_of(caps(pairs, look), width))
 }
 
 /// No more lines than there is room for. The last always stays: the way out
@@ -62,26 +68,63 @@ pub(super) fn held_to(mut keys: Text<'static>, height: usize) -> Text<'static> {
     keys
 }
 
-fn rows_of(pairs: &[Pair], width: usize, look: &Look) -> Vec<Line<'static>> {
-    let start = || Line::raw(EDGE);
-    let mut lines = Vec::new();
-    let mut line = start();
-    let mut empty = true;
-    for &(key, what) in pairs {
-        let pair = look.skin.ornament.cap(key, what, &look.paint);
-        let room = line.width() + BETWEEN.len() + width_of(&pair) <= width;
-        if !empty && !room {
-            lines.push(std::mem::replace(&mut line, start()));
-            empty = true;
+/// The keys of a dialog, in one line of its text.
+pub(super) fn hints(pairs: &[Pair], between: &'static str, look: &Look) -> Line<'static> {
+    let (ornament, paint) = (look.skin.ornament, &look.paint);
+    let mut line = Line::default();
+    for (n, (key, what)) in pairs.iter().enumerate() {
+        if n > 0 {
+            line.push_span(between.fg(paint.label()));
         }
-        if !empty {
+        line.extend(ornament.hint(key, what, paint));
+    }
+    line
+}
+
+/// A key with its word, as the skin draws it.
+type Cap = Vec<Span<'static>>;
+
+fn caps(pairs: &[Pair], look: &Look) -> Vec<Cap> {
+    let (ornament, paint) = (look.skin.ornament, &look.paint);
+    let caps = pairs
+        .iter()
+        .map(|(key, what)| ornament.cap(key, what, paint));
+    caps.collect()
+}
+
+fn rows_of(caps: Vec<Cap>, width: usize) -> Vec<Line<'static>> {
+    packed(caps, width).into_iter().map(joined).collect()
+}
+
+/// As many to a row as fit, in their order; at least one, and one row where
+/// there are none.
+fn packed(caps: Vec<Cap>, width: usize) -> Vec<Vec<Cap>> {
+    let mut rows = vec![Vec::new()];
+    let mut used = EDGE.len();
+    for cap in caps {
+        let wide = BETWEEN.len() + width_of(&cap);
+        if let Some(row) = rows.last_mut()
+            && (row.is_empty() || used + wide <= width)
+        {
+            used += wide - if row.is_empty() { BETWEEN.len() } else { 0 };
+            row.push(cap);
+        } else {
+            used = EDGE.len() + wide - BETWEEN.len();
+            rows.push(vec![cap]);
+        }
+    }
+    rows
+}
+
+fn joined(row: Vec<Cap>) -> Line<'static> {
+    let mut line = Line::raw(EDGE);
+    for (n, cap) in row.into_iter().enumerate() {
+        if n > 0 {
             line.push_span(BETWEEN);
         }
-        line.extend(pair);
-        empty = false;
+        line.extend(cap);
     }
-    lines.push(line);
-    lines
+    line
 }
 
 #[cfg(test)]
@@ -102,5 +145,39 @@ mod tests {
         assert_eq!(held(3, 0), ["2"], "drawn into no row");
         assert_eq!(held(1, 1), ["0"]);
         assert!(held(0, 1).is_empty());
+    }
+
+    #[test]
+    fn the_second_group_is_fullest_at_its_end() {
+        let look = Look::new(
+            super::super::SKINS,
+            super::super::SKINS[0],
+            super::super::Depth::None,
+        );
+        let said = |left: &[Pair], right: &[Pair], width| -> Vec<String> {
+            let lines = groups(left, right, width, &look);
+            lines.iter().map(|line| line.to_string()).collect()
+        };
+        let (left, right) = (
+            [("a", "open")],
+            [("b", "one"), ("c", "two"), ("d", "three")],
+        );
+        let beside = said(&left, &right, 60);
+        assert_eq!(beside.len(), 1);
+        assert_eq!(beside[0].chars().count(), 59, "the last cell is free");
+        let under = said(&left, &right, 32);
+        assert_eq!(under.len(), 2, "{under:?}");
+        assert!(
+            under[1].ends_with("d three") && under[1].contains("b one"),
+            "{under:?}"
+        );
+        let split = said(&left, &right, 20);
+        assert_eq!(split.len(), 3, "{split:?}");
+        assert!(
+            split[1].trim() == "b one",
+            "the odd one is first: {split:?}"
+        );
+        assert!(split[2].trim().starts_with("c two"), "{split:?}");
+        assert!(split[2].ends_with("d three"), "{split:?}");
     }
 }

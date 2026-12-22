@@ -5,13 +5,12 @@ c #8A9097 on #1A1D21
 d #F0A35E on #1A1D21 BOLD
 e #C5C8CC on #1A1D21 BOLD
 f #6B727A on #1A1D21
-g #F0716B on #1A1D21
+g #E5B04A on #1A1D21
+h #F0716B on #1A1D21
 |
   a40
 | envai 0.0.0           ~/shop uses work
   a1 b5 c6 a11 c12 d4 a1
-|
-  a40
 |
   a40
 |  work  Claude Team  work@example.com
@@ -24,10 +23,12 @@ g #F0716B on #1A1D21
   a2 e6 a1 f29 a2
 |
   a40
+| +3 others                     65% week
+  c10 a21 g9
 | ✗ the installer stopped before it was
-  g38 a2
+  h38 a2
 |done, and left nothing. the installer
-  g37 a3
+  h37 a3
 |       , settings   ? all keys   q quit
   a7 b1 c9 a3 b1 c9 a3 b1 c5 a1
 == 100x30

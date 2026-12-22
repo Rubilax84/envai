@@ -1,0 +1,102 @@
+== 40x12
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+f 45 on 233
+g 45 on 233 BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b1 c8 d12 e4 c1 d7
+|╭ Rooms / naming · decision · 0% ──────╮
+  f1 g32 f7
+|│ Decision of naming.2, 2026-12-01     │
+  f1 c38 f1
+|│ 10:00: every member agreed           │
+  f1 c38 f1
+|│ It stands in place of what was       │
+  f1 c38 f1
+|│ decided up to naming.                │
+  f1 c38 f1
+|│ Reopened by the person.              │
+  f1 c38 f1
+|│ The new fact given:                  │
+  f1 c38 f1
+|╰──────────────────────────────────────╯
+  f40
+|
+  c40
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page
+  c1 a4 b1 c10 a11 b1 c12
+|  Home/End ◤ jump    esc ◤ back
+  c1 a10 b1 c8 a5 b1 c14
+== 100x30
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 45 on 233
+i 45 on 233 BOLD
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|╭ Rooms / naming · decision · 100% ────────────────────────────────────────────────────────────────╮
+  h1 i34 h65
+|│ Decision of naming.2, 2026-12-01 10:00: every member agreed                                      │
+  h1 c98 h1
+|│ It stands in place of what was decided up to naming.                                             │
+  h1 c98 h1
+|│ Reopened by the person.                                                                          │
+  h1 c98 h1
+|│ The new fact given:                                                                              │
+  h1 c98 h1
+|│ > the name nest is taken                                                                         │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│ Call it perch, as nest is taken.                                                                 │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│ - short, and free on every registry                                                              │
+  h1 c98 h1
+|│ - a bird goes back to it                                                                         │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|│                                                                                                  │
+  h1 c98 h1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  h100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    Home/End ◤ jump    esc ◤ back
+  c1 a4 b1 c10 a11 b1 c8 a10 b1 c8 a5 b1 c39

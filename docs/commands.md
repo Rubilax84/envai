@@ -24,7 +24,11 @@ The bottom line has the keys used most, and what is offered now: a newer
 envai or codeglance. **?** opens the page of all keys: the selected profile's,
 envai's, and the screens. Each is named by what it would do now, and one that
 would do nothing is left out. Up, Down and the page keys scroll it on a small
-terminal; Esc, `q` or **?** closes it. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
+terminal; Esc, `q` or **?** closes it. **i** opens the selected profile's details
+as a page of their own, scrolled the same way; Esc, `q` or **i** closes it.
+Where the terminal is too low for the list of profiles, a line at its place says
+how many others there are, how many of them have a limit used up, and the
+selected one's tightest limit. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
 **,** opens [the settings](settings.md#in-the-dashboard), with [the
 skins](skins.md), how the dashboard looks, among them. Left and Right move through the profiles as Up and Down do.
 Esc closes the current view. Press `q` on the main screen to leave envai. Opened in your home folder, it

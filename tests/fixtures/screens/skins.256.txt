@@ -5,28 +5,26 @@ c 246 on 234
 d 215 on 234 BOLD
 e 179 on 234
 f 179 on 234 BOLD
-g 243 on 234
-h 251 on 234 BOLD
 |
   a40
 | envai 0.0.0           ~/shop uses work
   a1 b5 c6 a11 c12 d4 a1
 |
   a40
-|
-  a40
 |  work  Claude Team  work@example.com
   a2 d4 a2 c11 a2 c16 a3
+|  login for 18 d 12 h
+  a2 c19 a19
 | ╭ Skins ─────────────────────────────╮
   a1 e1 f7 e30 a1
-| │▌ classic  quiet greys, the list bes│
-  a1 e2 b10 c25 e1 a1
+| │▌ classic    quiet greys, the list b│
+  a1 e2 b12 c23 e1 a1
+| │  cyberpunk  yellow slabs on violet,│
+  a1 e1 a13 c23 e1 a1
 | ╰────────────────────────────────────╯
   a1 e38 a1
-|
-  a40
-|  5 h     ━━━━━──────────────    30%
-  a2 c5 a8 g14 a4 h3 a4
+| +3 others                     65% week
+  c10 a21 e9
 |
   a40
 | ↑↓ see it   enter wear it   esc cancel
@@ -82,12 +80,12 @@ t 114 on 234
   a4 c11 a17 c5 a63
 |                ╭ Skins ───────────────────────────────────────────────────────────╮
   a16 n1 o7 n60 a16
-|                │▌ classic  quiet greys, the list beside the details               │
-  a16 n2 b10 c40 a15 n1 a16
-|                ╰──────────────────────────────────────────────────────────────────╯──────────────
-  a16 n68 h14 a2
-|
-  a100
+|                │▌ classic    quiet greys, the list beside the details             │
+  a16 n2 b12 c40 a13 n1 a16
+|                │  cyberpunk  yellow slabs on violet, all limits in a table        │──────────────
+  a16 n1 a13 c45 a8 n1 h14 a2
+|                ╰──────────────────────────────────────────────────────────────────╯
+  a16 n68 a16
 |                                ├ ~/api  by .envrc
   a32 r2 a5 c11 a50
 |                                ╰ ~/shop  (this folder)

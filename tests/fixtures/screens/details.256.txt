@@ -1,0 +1,270 @@
+== 40x12
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 251 on 234
+f 215 on 234 BOLD
+g 246 on 234
+h 251 on 234 BOLD
+i 243 on 234
+j 255 on 234 BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+|  work  Claude Team  work@example.com
+  e2 f4 e2 g11 e2 g16 e3
+|  login for 18 d 12 h
+  e2 g19 e19
+|
+  e40
+|  LIMITS ─────────────────────────────
+  e2 h6 e1 i29 e2
+|
+  e40
+|  5 h     ━━━━━──────────────    30%
+  e2 g5 e8 i14 e4 h3 e4
+|                     pgdn 53 more lines
+  e20 g20
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  e1 j2 g7 e3 j9 g5 e3 j3 g5 e2
+== 80x24
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 251 on 234
+f 215 on 234 BOLD
+g 246 on 234
+h 251 on 234 BOLD
+i 243 on 234
+j 179 on 234
+k 179 on 234 BOLD
+l 215 on 234
+m 255 on 234
+n 255 on 234 BOLD
+|
+  a80
+| envai 0.0.0                                                   ~/shop uses work
+  a1 b5 c6 a51 c12 d4 a1
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  e2 f4 e2 g11 e2 g16 e2 g19 e22
+|
+  e80
+|  LIMITS ─────────────────────────────────────────────────────────────────────
+  e2 h6 e1 i69 e2
+|
+  e80
+|  5 h     ━━━━━━───────────────    30%  300k tokens · resets in 2 h 10 min
+  e2 g5 e9 i15 e4 h3 e2 g38 e2
+|  week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  e2 g5 e3 j13 i8 e4 k3 e2 g38 e2
+|  an estimate from the last time the account was refused
+  e2 g76 e2
+|
+  e80
+|  SESSIONS ───────────────────────────────────────────────────────────────────
+  e2 h8 e1 i67 e2
+|
+  e80
+|  ○ 1 d    Translate the help pages              ~/docs
+  e2 g5 e42 g6 e25
+|  ○ 3 d    Plan the March release                ~/notes
+  e2 g5 e42 g7 e24
+|
+  e80
+|  WHERE IT APPLIES ───────────────────────────────────────────────────────────
+  e2 h16 e1 i59 e2
+|
+  e80
+|  ├ ~/api  by .envrc
+  e2 l2 e5 g11 e60
+|  ╰ ~/shop  (this folder)
+  e2 l2 e6 m15 e55
+|
+  e80
+|                                                             pgdn 26 more lines
+  e60 g20
+|
+  a80
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  e1 n2 g7 e3 n9 g5 e3 n3 g5 e42
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 251 on 234
+f 215 on 234 BOLD
+g 246 on 234
+h 251 on 234 BOLD
+i 243 on 234
+j 179 on 234
+k 179 on 234 BOLD
+l 215 on 234
+m 255 on 234
+n 114 on 234
+o 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  e2 f4 e2 g11 e2 g16 e2 g19 e42
+|
+  e100
+|  LIMITS ─────────────────────────────────────────────────────────────────────────────────────────
+  e2 h6 e1 i89 e2
+|
+  e100
+|  5 h     ━━━━━━───────────────    30%  300k tokens · resets in 2 h 10 min
+  e2 g5 e9 i15 e4 h3 e2 g58 e2
+|  week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  e2 g5 e3 j13 i8 e4 k3 e2 g58 e2
+|  an estimate from the last time the account was refused
+  e2 g96 e2
+|
+  e100
+|  SESSIONS ───────────────────────────────────────────────────────────────────────────────────────
+  e2 h8 e1 i87 e2
+|
+  e100
+|  ○ 1 d    Translate the help pages                      ~/docs                 —
+  e2 g5 e50 g6 e17 g1 e19
+|  ○ 3 d    Plan the March release                        ~/notes                —
+  e2 g5 e50 g7 e16 g1 e19
+|
+  e100
+|  WHERE IT APPLIES ───────────────────────────────────────────────────────────────────────────────
+  e2 h16 e1 i79 e2
+|
+  e100
+|  ├ ~/api  by .envrc
+  e2 l2 e5 g11 e80
+|  ╰ ~/shop  (this folder)
+  e2 l2 e6 m15 e75
+|
+  e100
+|  CODEGLANCE ─────────────────────────────────────────────────────────────────────────────────────
+  e2 h10 e1 i85 e2
+|
+  e100
+|  on
+  e2 n2 e96
+|  This week: 412 lookups, 9 files read whole
+  e2 g42 e56
+|
+  e100
+|  SETUP ──────────────────────────────────────────────────────────────────────────────────────────
+  e2 h5 e1 i90 e2
+|                                                                                 pgdn 20 more lines
+  e80 g20
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  e1 o2 g7 e3 o9 g5 e3 o3 g5 e62
+== 128x40
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 251 on 234
+f 215 on 234 BOLD
+g 246 on 234
+h 251 on 234 BOLD
+i 243 on 234
+j 179 on 234
+k 179 on 234 BOLD
+l 215 on 234
+m 255 on 234
+n 114 on 234
+o 255 on 234 BOLD
+|
+  a128
+| envai 0.0.0                                                                                                   ~/shop uses work
+  a1 b5 c6 a99 c12 d4 a1
+|
+  a128
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  e2 f4 e2 g11 e2 g16 e2 g19 e70
+|
+  e128
+|  LIMITS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  e2 h6 e1 i117 e2
+|
+  e128
+|  5 h     ━━━━━━───────────────    30%  300k tokens · resets in 2 h 10 min
+  e2 g5 e9 i15 e4 h3 e2 g86 e2
+|  week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
+  e2 g5 e3 j13 i8 e4 k3 e2 g86 e2
+|  an estimate from the last time the account was refused
+  e2 g124 e2
+|
+  e128
+|  SESSIONS ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  e2 h8 e1 i115 e2
+|
+  e128
+|  ○ 1 d    Translate the help pages                                    ~/docs                 —
+  e2 g5 e64 g6 e17 g1 e33
+|  ○ 3 d    Plan the March release                                      ~/notes                —
+  e2 g5 e64 g7 e16 g1 e33
+|
+  e128
+|  WHERE IT APPLIES ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+  e2 h16 e1 i107 e2
+|
+  e128
+|  ├ ~/api  by .envrc
+  e2 l2 e5 g11 e108
+|  ╰ ~/shop  (this folder)
+  e2 l2 e6 m15 e103
+|
+  e128
+|  CODEGLANCE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  e2 h10 e1 i113 e2
+|
+  e128
+|  on
+  e2 n2 e124
+|  This week: 412 lookups, 9 files read whole
+  e2 g42 e84
+|
+  e128
+|  SETUP ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  e2 h5 e1 i118 e2
+|
+  e128
+|  Company   Example Ltd
+  e2 g10 e116
+|  Home      ~/.work
+  e2 g10 e116
+|  Claude    installed on the first start (usual)
+  e2 g10 e116
+|            The version it runs. Usual is the one outside envai.
+  e2 g62 e64
+|  Base      ~/notes
+  e2 g10 e116
+|            nothing to share
+  e2 g10 e116
+|            A folder of skills and rules that profiles share.
+  e2 g59 e67
+|  Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  e2 g10 e116
+|            edit ~/api
+  e2 g10 e116
+|                                                                                                             pgdn 10 more lines
+  e108 g20
+|
+  a128
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  e1 o2 g7 e3 o9 g5 e3 o3 g5 e90

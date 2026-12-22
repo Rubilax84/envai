@@ -4,12 +4,10 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Flex, Layout, Rect};
 use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span, Text};
-use ratatui::widgets::{
-    Block, BorderType, List, ListItem, ListState, Paragraph, Scrollbar, ScrollbarOrientation,
-    ScrollbarState,
-};
+use ratatui::widgets::{Block, BorderType, List, ListItem, ListState, Paragraph};
 
 use super::paint::Paint;
+use super::scrollbar;
 use super::skin::Look;
 
 /// How wide a panel is where it asks for nothing else.
@@ -58,12 +56,7 @@ impl<'a> Panel<'a> {
         let mut state = ListState::default().with_selected(Some(self.selected));
         frame.render_stateful_widget(List::new(items), list, &mut state);
         if lines > list.height {
-            let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
-                .begin_symbol(Some("↑"))
-                .end_symbol(Some("↓"))
-                .style(Style::new().fg(self.paint.label()));
-            let mut state = ScrollbarState::new(self.rows).position(self.selected);
-            frame.render_stateful_widget(bar, list, &mut state);
+            scrollbar::draw(self.rows, self.selected, self.paint, frame, list);
         }
         area
     }
@@ -82,6 +75,15 @@ pub(super) fn centred(area: Rect, width: u16, height: u16) -> Rect {
         .flex(Flex::Center)
         .areas(row);
     place
+}
+
+/// What points at a row among lines of text; the others keep as much room.
+pub(super) fn pointer(selected: bool, look: &Look) -> Span<'static> {
+    let pointer = Span::raw(format!("{} ", look.skin.ornament.pointer()));
+    match selected {
+        true => pointer.fg(look.paint.accent()).bold(),
+        false => " ".repeat(pointer.width()).into(),
+    }
 }
 
 /// The selected row is marked by more than its weight; the others keep as

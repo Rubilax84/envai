@@ -16,6 +16,8 @@ fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/screens")
 }
 
+/// The file of a board; `board` begins with the skin where it is not the
+/// first one.
 fn file(board: &str, depth: &str) -> String {
     format!("{board}.{depth}.txt")
 }
@@ -67,7 +69,7 @@ pub fn verdict(wrong: &[String]) -> String {
 }
 
 /// The files there are and those the boards have, where they are not the same.
-pub fn strays(boards: &[&str], depths: &[&str]) -> Vec<String> {
+pub fn strays(boards: &[String], depths: &[&str]) -> Vec<String> {
     let there: BTreeSet<String> = std::fs::read_dir(dir())
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())

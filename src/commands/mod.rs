@@ -28,6 +28,7 @@ mod init;
 mod install;
 mod limits;
 mod live;
+mod local_zone;
 mod login;
 mod look;
 mod outside;

@@ -1,0 +1,428 @@
+== 40x12
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #8F93C9 on #0B0A24
+| envai ◤                  ~/shop  10:00
+  a7 b1 c18 d6 c1 d7
+|  No profiles yet. Press n to make one
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c2 d36 c2
+|
+  c40
+|
+  c40
+|                           , ◤ settings
+  c26 a3 b1 c10
+|               ? ◤ all keys    q ◤ quit
+  c14 a3 b1 c12 a3 b1 c6
+== 80x24
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #8F93C9 on #0B0A24
+| envai ◤                                                          ~/shop  10:00
+  a7 b1 c58 d6 c1 d7
+|
+  c80
+|  No profiles yet. Press n to make one.
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c2 d76 c2
+|
+  c80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|                                       , ◤ settings    ? ◤ all keys    q ◤ quit
+  c38 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 99x30
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #8F93C9 on #0B0A24
+| envai ◤                                                                             ~/shop  10:00
+  a7 b1 c77 d6 c1 d7
+|
+  c99
+|  No profiles yet. Press n to make one.
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c2 d95 c2
+|
+  c99
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b99
+|                                                          , ◤ settings    ? ◤ all keys    q ◤ quit
+  c57 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 100x30
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #FF3CAC on #0B0A24
+e #FFFFFF on #0B0A24 BOLD
+f #8F93C9 on #0B0A24
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤                                             10:00
+  a43 b1 c2 d2 c45 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  No profiles yet. Press n to make one.
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c2 f96 c2
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  c58 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 128x40
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #FF3CAC on #0B0A24
+e #FFFFFF on #0B0A24 BOLD
+f #8F93C9 on #0B0A24
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c77
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c66
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c79
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤                                                                         10:00
+  a43 b1 c2 d2 c73 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c81
+|
+  c128
+|  No profiles yet. Press n to make one.
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c2 f124 c2
+|
+  c128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|                                                                                       , ◤ settings    ? ◤ all keys    q ◤ quit
+  c86 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 200x60
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #FF3CAC on #0B0A24
+e #FFFFFF on #0B0A24 BOLD
+f #8F93C9 on #0B0A24
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c149
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c138
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c151
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤                                                                                                                                                 10:00
+  a43 b1 c2 d2 c145 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c153
+|
+  c200
+|  No profiles yet. Press n to make one.
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c2 f196 c2
+|
+  c200
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b200
+|                                                                                                                                                               , ◤ settings    ? ◤ all keys    q ◤ quit
+  c158 a3 b1 c12 a3 b1 c12 a3 b1 c6

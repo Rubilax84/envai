@@ -11,9 +11,11 @@ use ratatui::widgets::{Block, BorderType, List, ListItem, ListState, Padding, Pa
 
 use super::Seen;
 use super::paint::Paint;
+use super::panel::pointer;
 use super::rooms::{Page, Position, RoomsView};
 use super::rooms_list::Item;
 use super::rooms_row::Row;
+use super::skin::Look;
 use super::tones::Role;
 use super::view::clear;
 use crate::core::room::entry::{Entry, Kind, Stance};
@@ -42,7 +44,8 @@ pub(super) fn page_of_rooms(title: String, paint: &Paint, frame: &mut Frame, bod
 }
 
 impl RoomsView {
-    pub(super) fn draw(&self, seen: &Seen, paint: &Paint, frame: &mut Frame, body: Rect) {
+    pub(super) fn draw(&self, seen: &Seen, look: &Look, frame: &mut Frame, body: Rect) {
+        let paint = &look.paint;
         let area = inside(body);
         if area.is_empty() {
             return clear(frame, body, paint);
@@ -107,11 +110,7 @@ impl RoomsView {
             if i == selected {
                 at = rows.len()
             }
-            let pointer = if i == selected {
-                "› ".fg(paint.accent()).bold()
-            } else {
-                "  ".into()
-            };
+            let pointer = pointer(i == selected, look);
             rows.push(match item {
                 Item::Fold(g, count, expanded) => {
                     let arrow = if *expanded { "▾" } else { "▸" };

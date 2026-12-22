@@ -7,8 +7,6 @@ b Reset on Reset BOLD
   a1 b5 a29 b4 a1
 |
   a40
-|
-  a40
 |  work  Claude Team  work@example.com
   a2 b4 a34
 |  login ended
@@ -19,6 +17,8 @@ b Reset on Reset BOLD
   a40
 |  LIMITS ─────────────────────────────
   a2 b6 a32
+| +3 others                     65% week
+  a40
 |
   a40
 | enter open   u stop using here

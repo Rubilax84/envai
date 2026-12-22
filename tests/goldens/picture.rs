@@ -23,7 +23,9 @@ pub fn of(buffer: &Buffer) -> String {
     let width = usize::from(buffer.area.width);
     let mut rows: Vec<Vec<Cell>> = buffer.content.chunks(width).map(<[_]>::to_vec).collect();
     let header = &mut rows[usize::from(HEADER)];
-    *header = with_any_version(header, &Version::of_envai().to_string());
+    if says_version(header) {
+        *header = with_any_version(header, &Version::of_envai().to_string());
+    }
 
     let mut looks: Vec<Look> = Vec::new();
     let mut drawn = String::new();
@@ -40,6 +42,12 @@ pub fn of(buffer: &Buffer) -> String {
         .map(|(look, letter)| format!("{letter} {}\n", said(look)))
         .collect();
     format!("{legend}{drawn}")
+}
+
+/// Whether the skin names envai here, with the version after it.
+fn says_version(row: &[Cell]) -> bool {
+    let start = row.iter().take(BEFORE_VERSION.len()).map(symbol);
+    start.eq(BEFORE_VERSION.chars())
 }
 
 /// The header as it would be with `ANY_VERSION` in it: what the other
@@ -132,6 +140,15 @@ mod tests {
         for (version, gap) in [("0.43.0", 19), ("0.100.0", 18), ("1.0.0-rc1", 16)] {
             assert_eq!(with_any_version(&header(version, gap), version), steady);
         }
+    }
+
+    #[test]
+    fn a_header_that_names_no_envai_has_no_version_to_look_for() {
+        assert!(says_version(&header("0.43.0", 19)));
+        let mut buffer = Buffer::empty(Rect::new(0, 0, 40, 2));
+        buffer.set_string(0, 1, "███ ~/shop", Style::new());
+        assert!(!says_version(&buffer.content[40..]));
+        assert!(of(&buffer).contains("|███ ~/shop"));
     }
 
     #[test]

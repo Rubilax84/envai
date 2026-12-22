@@ -7,20 +7,20 @@ b Reset on Reset BOLD
   a1 b5 a29 b4 a1
 |
   a40
-|
-  a40
 |  work  Claude Team  work@example.com
   a2 b4 a34
+|  login for 18 d 12 h
+  a40
 | ╭ Skins ─────────────────────────────╮
   a2 b7 a31
-| │▌ classic  quiet greys, the list bes│
-  a3 b10 a27
+| │▌ classic    quiet greys, the list b│
+  a3 b12 a25
+| │  cyberpunk  yellow slabs on violet,│
+  a40
 | ╰────────────────────────────────────╯
   a40
-|
+| +3 others                     65% week
   a40
-|  5 h     ━━━━━──────────────    30%
-  a33 b3 a4
 |
   a40
 | ↑↓ see it   enter wear it   esc cancel
@@ -58,11 +58,11 @@ b Reset on Reset BOLD
   a100
 |                ╭ Skins ───────────────────────────────────────────────────────────╮
   a17 b7 a76
-|                │▌ classic  quiet greys, the list beside the details               │
-  a18 b10 a72
-|                ╰──────────────────────────────────────────────────────────────────╯──────────────
+|                │▌ classic    quiet greys, the list beside the details             │
+  a18 b12 a70
+|                │  cyberpunk  yellow slabs on violet, all limits in a table        │──────────────
   a100
-|
+|                ╰──────────────────────────────────────────────────────────────────╯
   a100
 |                                ├ ~/api  by .envrc
   a100

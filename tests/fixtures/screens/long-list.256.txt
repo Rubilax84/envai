@@ -12,8 +12,6 @@ g 243 on 234
   a1 b5 c6 a11 c12 d4 a1
 |
   a40
-|
-  a40
 |  client-37  Claude Pro
   a2 e9 a2 c10 a17
 |  client-37@example.com
@@ -24,6 +22,8 @@ g 243 on 234
   a2 f6 a1 g29 a2
 |
   a40
+| +63 others
+  c11 a29
 |
   a40
 | enter open   u use here   h history

@@ -1,0 +1,518 @@
+== 40x12
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b1 c8 d12 e4 c1 d7
+|  work  Claude Team  work@example.com
+  c2 e4 c2 d11 c2 d16 c3
+|  login for 18 d 12 h
+  c2 d19 c19
+|
+  c40
+|   Limits  ◤
+  c2 a9 b1 c28
+|
+  c40
+| +3 others                     65% week
+  d10 c21 b9
+|
+  c40
+|  enter ◤ open    u ◤ stop using here
+  c1 a7 b1 c8 a3 b1 c19
+|  h ◤ history    i ◤ details
+  c1 a3 b1 c11 a3 b1 c20
+|                           , ◤ settings
+  c26 a3 b1 c10
+|               ? ◤ all keys    q ◤ quit
+  c14 a3 b1 c12 a3 b1 c6
+== 80x24
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+f 45 on 233
+g 203 on 233
+h 208 on 17
+i 104 on 17
+j 208 on 17 BOLD
+k 153 on 17
+l 226 on 17
+m 49 on 233
+n 205 on 233
+o 61 on 233
+p 45 on 233 BOLD
+q 226 on 233 BOLD
+| envai ◤                                                ~/shop uses work  10:00
+  a7 b1 c48 d12 e4 c1 d7
+|
+  c80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  c1 d3 f4 c2 d13 c49 g7 c1
+|█ ○ work  Claude Team                                                  65% week
+  h1 i3 j4 k2 i11 k50 l8 k1
+|  ○ codex  Codex                                                        71% 5 h
+  c1 d3 m5 c2 d5 c56 b7 c1
+|  ○ antigravity  Antigravity                                           88% week
+  c1 d3 n11 c2 d11 c43 g8 c1
+|
+  c80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 e4 c2 d11 c2 d16 c2 d19 c22
+|
+  c80
+|   Limits  ◤
+  c2 a9 b1 c68
+|
+  c80
+|  5 h    ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%  300k tokens · resets in 2 h 10 min
+  c2 d5 c2 f7 o15 c4 p3 c2 d38 c2
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  c2 d5 c2 b14 o8 c4 q3 c2 d38 c2
+|
+  c80
+|   Sessions  ◤
+  c2 a11 b1 c66
+|
+  c80
+|  ○ 1 d    Translate the help pages              ~/docs
+  c2 d5 c42 d6 c25
+|  ○ 3 d    Plan the March release                ~/notes
+  c2 d5 c42 d7 c24
+|
+  c80
+|                                                           pgdn 24 more lines
+  c58 d20 c2
+|
+  c80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c21
+|                                       , ◤ settings    ? ◤ all keys    q ◤ quit
+  c38 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 99x30
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+f 45 on 233
+g 203 on 233
+h 208 on 17
+i 104 on 17
+j 208 on 17 BOLD
+k 153 on 17
+l 226 on 17
+m 49 on 233
+n 205 on 233
+o 61 on 233
+p 45 on 233 BOLD
+q 226 on 233 BOLD
+| envai ◤                                                                   ~/shop uses work  10:00
+  a7 b1 c67 d12 e4 c1 d7
+|
+  c99
+|  ○ main                                                                                   92% 5 h
+  c1 d3 f4 c83 g7 c1
+|    Claude Max 5x
+  c4 d13 c82
+|█ ○ work                                                                                  65% week
+  h1 i3 j4 k82 l8 k1
+|█   Claude Team
+  h1 k3 i11 k84
+|  ○ codex                                                                                  71% 5 h
+  c1 d3 m5 c82 b7 c1
+|    Codex
+  c4 d5 c90
+|  ○ antigravity                                                                           88% week
+  c1 d3 n11 c75 g8 c1
+|    Antigravity
+  c4 d11 c84
+|
+  c99
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 e4 c2 d11 c2 d16 c2 d19 c41
+|
+  c99
+|   Limits  ◤
+  c2 a9 b1 c87
+|
+  c99
+|  5 h    ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%  300k tokens · resets in 2 h 10 min
+  c2 d5 c2 f7 o15 c4 p3 c2 d57 c2
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  c2 d5 c2 b14 o8 c4 q3 c2 d57 c2
+|  an estimate from the last time the account was refused
+  c2 d95 c2
+|
+  c99
+|   Sessions  ◤
+  c2 a11 b1 c85
+|
+  c99
+|  ○ 1 d    Translate the help pages                     ~/docs                 —
+  c2 d5 c49 d6 c17 d1 c19
+|  ○ 3 d    Plan the March release                       ~/notes                —
+  c2 d5 c49 d7 c16 d1 c19
+|
+  c99
+|   Where it applies  ◤
+  c2 a19 b1 c77
+|                                                                              pgdn 23 more lines
+  c77 d20 c2
+|
+  c99
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b99
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c40
+|                                                          , ◤ settings    ? ◤ all keys    q ◤ quit
+  c57 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 100x30
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 226 on 233 BOLD
+i 45 on 234
+j 153 on 234
+k 231 on 234 BOLD
+l 104 on 234
+m 203 on 234
+n 61 on 234
+o 203 on 234 BOLD
+p 226 on 17
+q 153 on 17
+r 231 on 17 BOLD
+s 208 on 17
+t 61 on 17
+u 104 on 17
+v 226 on 17 BOLD
+w 233 on 17
+x 49 on 234
+y 226 on 234
+z 226 on 234 BOLD
+A 205 on 234
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                 resets in      week                    resets in
+  c2 h6 c14 f7 c17 f9 c6 f4 c20 f9 c6
+|
+  c100
+|▌  main
+  i1 j2 k4 j93
+|▌  Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j6 m16 n1 j2 o3 j2 m10 j5 i7 n10 j2 k3 j17
+|█  work
+  p1 q2 r4 q93
+|█  Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%                ◢
+  p1 q21 s5 t12 q2 r3 q2 u10 q5 p11 t6 q2 v3 q16 w1
+|▌  codex
+  x1 j2 k5 j92
+|▌  Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  x1 j2 l5 j14 y12 n5 j2 z3 j2 l3 j12 x2 n15 j2 k3 j2 l3 j12
+|▌  antigravity
+  A1 j2 k11 j86
+|▌  Antigravity        ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯  34%                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯  88%  4 d
+  A1 j2 l11 j8 A6 n11 j2 k3 j17 m15 n2 j2 o3 j2 m3 j12
+|
+  c100
+|
+  c100
+| Sessions of work  ◤
+  a19 b1 c80
+|
+  c100
+|  ▫ Translate the help pages                                              ~/docs                1 d
+  c2 f1 c71 f6 c16 f3 c1
+|  ▫ Plan the March release                                                ~/notes               3 d
+  c2 f1 c71 f7 c15 f3 c1
+|
+  c100
+|    h all history
+  c4 h1 f12 c83
+|
+  c100
+|
+  c100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c41
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  c58 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 128x40
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 226 on 233 BOLD
+i 45 on 234
+j 153 on 234
+k 231 on 234 BOLD
+l 104 on 234
+m 203 on 234
+n 61 on 234
+o 203 on 234 BOLD
+p 226 on 17
+q 153 on 17
+r 231 on 17 BOLD
+s 208 on 17
+t 61 on 17
+u 104 on 17
+v 226 on 17 BOLD
+w 233 on 17
+x 49 on 234
+y 226 on 234
+z 226 on 234 BOLD
+A 205 on 234
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c77
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c66
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c79
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                      10:00
+  a43 b1 c2 d2 c8 f7 g4 c54 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c81
+|
+  c128
+|  Limits                    5 hours                            resets in      week                               resets in
+  c2 h6 c20 f7 c28 f9 c6 f4 c31 f9 c6
+|
+  c128
+|▌  main
+  i1 j2 k4 j121
+|▌  Claude Max 5x            ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j12 m26 n2 j2 o3 j2 m10 j5 i11 n17 j2 k3 j17
+|
+  c128
+|█  work
+  p1 q2 r4 q121
+|█  Claude Team              ▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  65%                ◢
+  p1 q27 s8 t20 q2 r3 q2 u10 q5 p18 t10 q2 v3 q16 w1
+|
+  c128
+|▌  codex
+  x1 j2 k5 j120
+|▌  Codex                    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯  71%  1 h            ▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  x1 j2 l5 j20 y20 n8 j2 z3 j2 l3 j12 x3 n25 j2 k3 j2 l3 j12
+|
+  c128
+|▌  antigravity
+  A1 j2 k11 j114
+|▌  Antigravity              ▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  34%                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯  88%  4 d
+  A1 j2 l11 j14 A10 n18 j2 k3 j17 m25 n3 j2 o3 j2 m3 j12
+|
+  c128
+|
+  c128
+| Sessions of work  ◤
+  a19 b1 c108
+|
+  c128
+|  ▫ Translate the help pages                                                        ~/docs                1 d
+  c2 f1 c81 f6 c16 f3 c19
+|  ▫ Plan the March release                                                          ~/notes               3 d
+  c2 f1 c81 f7 c15 f3 c19
+|
+  c128
+|    h all history
+  c4 h1 f12 c111
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|
+  c128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details                    , ◤ settings    ? ◤ all keys    q ◤ quit
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c27 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 200x60
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 226 on 233 BOLD
+i 45 on 234
+j 153 on 234
+k 231 on 234 BOLD
+l 104 on 234
+m 203 on 234
+n 61 on 234
+o 203 on 234 BOLD
+p 226 on 17
+q 153 on 17
+r 231 on 17 BOLD
+s 208 on 17
+t 61 on 17
+u 104 on 17
+v 226 on 17 BOLD
+w 233 on 17
+x 49 on 234
+y 226 on 234
+z 226 on 234 BOLD
+A 205 on 234
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c149
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c138
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c151
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                                                                                              10:00
+  a43 b1 c2 d2 c8 f7 g4 c126 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c153
+|
+  c200
+|  Limits                    5 hours                                                resets in                      week                                                   resets in
+  c2 h6 c20 f7 c48 f9 c22 f4 c51 f9 c22
+|
+  c200
+|▌  main
+  i1 j2 k4 j193
+|▌  Claude Max 5x            ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯  92%  2 h 10 min                     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j12 m44 n4 j2 o3 j2 m10 j21 i19 n29 j2 k3 j33
+|
+  c200
+|█  work
+  p1 q2 r4 q193
+|█  Claude Team              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min                     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  65%                                ◢
+  p1 q27 s14 t34 q2 r3 q2 u10 q21 p31 t17 q2 v3 q32 w1
+|
+  c200
+|▌  codex
+  x1 j2 k5 j192
+|▌  Codex                    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯  71%  1 h                            ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  x1 j2 l5 j20 y34 n14 j2 z3 j2 l3 j28 x6 n42 j2 k3 j2 l3 j28
+|
+  c200
+|▌  antigravity
+  A1 j2 k11 j186
+|▌  Antigravity              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  34%                                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  88%  4 d
+  A1 j2 l11 j14 A16 n32 j2 k3 j33 m42 n6 j2 o3 j2 m3 j28
+|
+  c200
+|
+  c200
+| Sessions of work  ◤
+  a19 b1 c180
+|
+  c200
+|  ▫ Translate the help pages                                                        ~/docs                1 d
+  c2 f1 c81 f6 c16 f3 c91
+|  ▫ Plan the March release                                                          ~/notes               3 d
+  c2 f1 c81 f7 c15 f3 c91
+|
+  c200
+|    h all history
+  c4 h1 f12 c183
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b200
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details                                                                                            , ◤ settings    ? ◤ all keys    q ◤ quit
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c99 a3 b1 c12 a3 b1 c12 a3 b1 c6

@@ -11,7 +11,8 @@ i #F0716B on #1A1D21
 j #6B727A on #1A1D21
 k #F0716B on #1A1D21 BOLD
 l #C5C8CC on #1A1D21 BOLD
-m #ECEEF0 on #1A1D21 BOLD
+m #43371F on #101215
+n #ECEEF0 on #1A1D21 BOLD
 |
   a40
 | envai 0.0.0           ~/shop uses work
@@ -31,11 +32,11 @@ m #ECEEF0 on #1A1D21 BOLD
 | │ account was refused                │
   a1 e1 f1 h34 f1 e1 a1
 | ╰────────────────────────────────────╯
-  a1 e38 a1
+  c1 e38 m1
 |
   a40
 | ↑↓ profiles   esc close
-  f1 m2 h9 f3 m3 h6 f16
+  f1 n2 h9 f3 n3 h6 f16
 == 100x30
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD

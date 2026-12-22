@@ -1,0 +1,103 @@
+== 40x12
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #C5C8CC on #1A1D21
+f #8A9097 on #1A1D21
+g #ECEEF0 on #1A1D21 BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+|            read ~/docs
+  e2 f10 e28
+|            What Claude may read and
+  e2 f34 e4
+|            change.
+  e2 f17 e21
+|  Groups    storefront: ~/shop, ~/api;
+  e2 f10 e28
+|            to read ~/docs
+  e2 f10 e28
+|            A session in a folder of
+  e2 f34 e4
+|                     pgdn 11 more lines
+  e20 f20
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  e1 g2 f7 e3 g9 f5 e3 g3 f5 e2
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #C5C8CC on #1A1D21
+f #86C98A on #1A1D21
+g #8A9097 on #1A1D21
+h #C5C8CC on #1A1D21 BOLD
+i #6B727A on #1A1D21
+j #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  on
+  e2 f2 e96
+|  This week: 412 lookups, 9 files read whole
+  e2 g42 e56
+|
+  e100
+|  SETUP ──────────────────────────────────────────────────────────────────────────────────────────
+  e2 h5 e1 i90 e2
+|
+  e100
+|  Company   Example Ltd
+  e2 g10 e88
+|  Home      ~/.work
+  e2 g10 e88
+|  Claude    installed on the first start (usual)
+  e2 g10 e88
+|            The version it runs. Usual is the one outside envai.
+  e2 g62 e36
+|  Base      ~/notes
+  e2 g10 e88
+|            nothing to share
+  e2 g10 e88
+|            A folder of skills and rules that profiles share.
+  e2 g59 e39
+|  Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  e2 g10 e88
+|            edit ~/api
+  e2 g10 e88
+|            read ~/docs
+  e2 g10 e88
+|            What Claude may read and change.
+  e2 g42 e56
+|  Groups    storefront: ~/shop, ~/api; to read ~/docs
+  e2 g10 e88
+|            A session in a folder of one may use the others.
+  e2 g58 e40
+|  Sites     any
+  e2 g10 e88
+|            What its commands may reach on the network.
+  e2 g53 e45
+|  MCP       any
+  e2 g10 e88
+|            The servers it takes along. No limit holds them.
+  e2 g58 e40
+|  Parents   not read
+  e2 g10 e88
+|            CLAUDE.md files of the folders above.
+  e2 g47 e51
+|                                                                                          pgup back
+  e89 g11
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  e1 j2 g7 e3 j9 g5 e3 j3 g5 e62

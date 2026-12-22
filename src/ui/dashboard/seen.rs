@@ -30,6 +30,9 @@ pub struct Seen {
     /// When each profile's login runs out, where its Claude said.
     pub login_ends: BTreeMap<PathBuf, SystemTime>,
     pub now: SystemTime,
+    /// How many seconds the person's clock is before the universal time, once
+    /// that is known.
+    pub utc_offset: Option<i64>,
     pub codeglance: Glance,
     /// The newest codeglance out, as last learnt.
     pub codeglance_newest: Option<Version>,
@@ -60,6 +63,7 @@ impl Seen {
             live: Live::new(),
             login_ends: BTreeMap::new(),
             now: SystemTime::now(),
+            utc_offset: None,
             codeglance: Glance::default(),
             codeglance_newest: None,
             weeks: BTreeMap::new(),

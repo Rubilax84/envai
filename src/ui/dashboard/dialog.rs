@@ -8,6 +8,7 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
+use super::footer::{self, Pair};
 use super::panel::centred;
 use super::screen::Screen;
 use super::view::tail;
@@ -19,6 +20,9 @@ use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
 use crate::core::text::printable;
 
+const SAVE: Pair = ("enter", "save");
+const CANCEL: Pair = ("esc", "cancel");
+const REOPEN: [Pair; 2] = [("enter", "open the review"), CANCEL];
 const WIDTH: u16 = 60;
 /// The least it takes; a longer question takes what it needs.
 const HEIGHT: u16 = 5;
@@ -31,8 +35,10 @@ impl Screen<'_> {
         let current = self.rows.current();
         let name = current.map_or(String::new(), |profile| profile.name.clone());
         let width = centred(body, WIDTH, HEIGHT).width;
+        let hints = |pairs: &[Pair]| footer::hints(pairs, footer::BETWEEN, self.look);
         let (title, line, hint, colour) = match &self.mode {
             Mode::Browse => return,
+            Mode::Details(page) => return page.draw(self, frame, body),
             Mode::Pick(picker) => {
                 let around = self.around(&name);
                 return picker_view::draw(picker, &around, frame, body);
@@ -47,16 +53,16 @@ impl Screen<'_> {
                 };
                 return list.draw(&around, frame, body);
             }
-            Mode::Rooms(view) => return view.draw(self.seen, &self.look.paint, frame, body),
+            Mode::Rooms(view) => return view.draw(self.seen, self.look, frame, body),
             Mode::Decision(page) => return page.draw(&self.look.paint, frame, body),
             Mode::Reopen(open) => {
-                open.view.draw(self.seen, &self.look.paint, frame, body);
+                open.view.draw(self.seen, self.look, frame, body);
                 super::shade::behind(frame.buffer_mut(), body, &self.look.paint);
                 let colour = self.look.paint.hue(0);
                 (
                     format!(" Reopen {}: what is new ", open.name),
                     typed(&printable(&open.fact), width, colour),
-                    "enter open the review   esc cancel".into(),
+                    hints(&REOPEN),
                     colour,
                 )
             }
@@ -77,22 +83,12 @@ impl Screen<'_> {
             }
             Mode::Skins(open) => return open.draw(frame, body),
             Mode::Offer(offered) => {
-                return offer::draw(
-                    offered,
-                    &self.seen.codeglance,
-                    &self.look.paint,
-                    frame,
-                    body,
-                );
+                return offer::draw(offered, &self.seen.codeglance, self.look, frame, body);
             }
             Mode::Confirm(question) => {
                 let (title, means, hint) = asked(question, &name, current, self.home);
-                (
-                    title,
-                    Line::from(means),
-                    hint.into(),
-                    self.look.paint.clay(),
-                )
+                let hint = hints(&[hint, ("any other key", "cancels")]);
+                (title, Line::from(means), hint, self.look.paint.clay())
             }
             Mode::Type(field, text) => {
                 let (title, hint) = wanted(*field, &name);
@@ -104,6 +100,11 @@ impl Screen<'_> {
                     Field::Option(key) => &options::on_screen(*key, text),
                     Field::Name | Field::NewProfile | Field::NewGroup => text,
                 };
+                let mut hint = hints(&hint);
+                if let Field::Option(key) = field {
+                    let may_be = format!("{}{}", footer::BETWEEN, options::hint(*key));
+                    hint.push_span(may_be.fg(self.look.paint.label()));
+                }
                 (title, typed(text, width, colour), hint, colour)
             }
         };
@@ -113,12 +114,8 @@ impl Screen<'_> {
             .padding(Padding::horizontal(1))
             .title(Line::from(title).bold());
         let room = width.saturating_sub(AROUND_TEXT - 1);
-        let is_long = line.width() > room.into() || hint.chars().count() > room.into();
-        let mut text = vec![
-            line,
-            Line::raw(""),
-            Line::from(hint.fg(self.look.paint.label())),
-        ];
+        let is_long = line.width() > room.into() || hint.width() > room.into();
+        let mut text = vec![line, Line::raw(""), hint];
         if is_long {
             text.remove(1);
         }
@@ -137,7 +134,7 @@ impl Screen<'_> {
             shelf: &self.seen.quarantine,
             profiles: &self.rows.profiles,
             home: self.home,
-            paint: &self.look.paint,
+            look: self.look,
         }
     }
 
@@ -168,12 +165,12 @@ fn asked(
     name: &str,
     profile: Option<&Profile>,
     home: &Path,
-) -> (String, String, &'static str) {
+) -> (String, String, Pair<'static>) {
     match question {
         Question::SignOut => (
             format!(" Sign out of {name}? "),
             "To use it again you will have to sign in.".into(),
-            "y sign out   any other key cancels",
+            ("y", "sign out"),
         ),
         Question::Remove => {
             let means = match profile.filter(|p| p.kind == Kind::Found) {
@@ -183,40 +180,35 @@ fn asked(
                 ),
                 None => "It signs out and goes to the Trash.".into(),
             };
-            (
-                format!(" Remove {name}? "),
-                means,
-                "y remove   any other key cancels",
-            )
+            (format!(" Remove {name}? "), means, ("y", "remove"))
         }
         Question::Ungroup(group) => (
             format!(" Forget the group {group}? "),
             "Sessions no longer get its folders. The folders stay.".into(),
-            "y forget   any other key cancels",
+            ("y", "forget"),
         ),
         Question::Set(key, value, means) => (
             options::asked(*key, value, name),
             (*means).into(),
-            "y yes   any other key cancels",
+            ("y", "yes"),
         ),
     }
 }
 
-fn wanted(field: Field, name: &str) -> (String, String) {
-    let (title, hint) = match field {
-        Field::Name => (format!(" Rename {name} "), "enter save   esc cancel"),
+fn wanted(field: Field, name: &str) -> (String, Vec<Pair<'static>>) {
+    match field {
+        Field::Name => (format!(" Rename {name} "), vec![SAVE, CANCEL]),
         Field::Option(key) => {
-            let hint = format!("enter save   esc cancel   {}", options::hint(key));
-            return (format!(" {} of {name} ", key.name()), hint);
+            let title = format!(" {} of {name} ", key.name());
+            (title, vec![SAVE, CANCEL])
         }
         Field::NewGroup => (
             format!(" Name of the new group of {name} "),
-            "enter choose its folders   esc cancel",
+            vec![("enter", "choose its folders"), CANCEL],
         ),
         Field::NewProfile => (
             " Name of the new profile ".into(),
-            "enter make it and sign in   esc cancel",
+            vec![("enter", "make it and sign in"), CANCEL],
         ),
-    };
-    (title, hint.into())
+    }
 }

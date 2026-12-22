@@ -1,0 +1,422 @@
+== 80x24
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #8F93C9 on #0B0A24
+e #FF9A2E on #0B0A24 BOLD
+f #19E3FF on #0B0A24
+g #FF4D6B on #0B0A24
+h #FF9A2E on #241F5E
+i #FF9A2E on #241F5E BOLD
+j #C3C8EC on #241F5E
+k #8F93C9 on #241F5E
+l #FF4D6B on #241F5E
+m #2DFFA0 on #0B0A24
+n #FF3CAC on #0B0A24
+o #FF4D6B on #0B0A24 BOLD
+p #6F6AB8 on #0B0A24
+q #FCEE0A on #0B0A24 BOLD
+r #FFFFFF on #0B0A24
+| envai ◤  rooms: 1 open · 1 awaiting summary            ~/shop uses work  10:00
+  a7 b37 c12 d12 e4 c1 d7
+|
+  c80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  c1 d3 f4 c2 d13 c49 g7 c1
+|█ ● work  Claude Team                                                  100% 5 h
+  h4 i4 j2 k11 j50 l8 j1
+|  ● codex  Codex                                                        71% 5 h
+  c1 m8 c2 d5 c56 b7 c1
+|  ○ antigravity  Antigravity                                           88% week
+  c1 d3 n11 c2 d11 c43 g8 c1
+|
+  c80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 e4 c2 d11 c2 d16 c2 d19 c22
+|
+  c80
+|   Limits  ◤
+  c2 a9 b1 c68
+|
+  c80
+|  5 h    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮   100%  reached · 1.0M · 2 h 10 min
+  c2 d5 c2 g22 c3 o4 c2 d38 c2
+|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯    65%  650k tokens · reset unknown
+  c2 d5 c2 b14 p8 c4 q3 c2 d38 c2
+|
+  c80
+|   Sessions  ◤
+  c2 a11 b1 c66
+|
+  c80
+|  ● now    Add the storefront cart badge         ~/shop
+  c2 m1 d4 c4 r29 c9 d6 c25
+|  ● 5 min  Why does the invoice total round twi… ~/shop                 ← this
+  c2 m1 d6 c2 r37 c1 d6 c17 e6 c2
+|  ● 4 h    Review the order board migration      ~/shop
+  c2 m1 d4 c4 r32 c6 d6 c25
+|  runs 2.1.100, restart for 2.1.132
+  c2 b76 c2
+|
+  c80
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b80
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c21
+|                                       , ◤ settings    ? ◤ all keys    q ◤ quit
+  c38 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 100x30
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #FF3CAC on #0B0A24
+e #FFFFFF on #0B0A24 BOLD
+f #8F93C9 on #0B0A24
+g #FF9A2E on #0B0A24 BOLD
+h #FCEE0A on #0B0A24 BOLD
+i #19E3FF on #151339
+j #C3C8EC on #151339
+k #FFFFFF on #151339 BOLD
+l #8F93C9 on #151339
+m #FF4D6B on #151339
+n #6F6AB8 on #151339
+o #FF4D6B on #151339 BOLD
+p #FCEE0A on #241F5E
+q #C3C8EC on #241F5E
+r #FFFFFF on #241F5E BOLD
+s #2DFFA0 on #241F5E
+t #FF4D6B on #241F5E
+u #FF4D6B on #241F5E BOLD
+v #6F6AB8 on #241F5E
+w #FCEE0A on #241F5E BOLD
+x #0B0A24 on #241F5E
+y #2DFFA0 on #151339
+z #FCEE0A on #151339
+A #FCEE0A on #151339 BOLD
+B #FF3CAC on #151339
+C #2DFFA0 on #0B0A24
+D #8F93C9 on #241F5E
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop  rooms: 1 open · 1 awaiting summary
+  a45 b1 c2 d2 c6 e6 c2 b34 c2
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                 resets in      week                    resets in
+  c2 h6 c14 f7 c17 f9 c6 f4 c20 f9 c6
+|
+  c100
+|▌  main
+  i1 j2 k4 j93
+|▌  Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j6 m16 n1 j2 o3 j2 m10 j5 i7 n10 j2 k3 j17
+|█  work ▪
+  p1 q2 r4 s2 q91
+|█  Claude Team        ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮ 100%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%                ◢
+  p1 q21 t17 q1 u4 q2 t10 q5 p11 v6 q2 w3 q16 x1
+|▌  codex ▪
+  y1 j2 k5 y2 j90
+|▌  Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  y1 j2 l5 j14 z12 n5 j2 A3 j2 l3 j12 y2 n15 j2 k3 j2 l3 j12
+|▌  antigravity
+  B1 j2 k11 j86
+|▌  Antigravity        ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯  34%                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯  88%  4 d
+  B1 j2 l11 j8 B6 n11 j2 k3 j17 m15 n2 j2 o3 j2 m3 j12
+|
+  c100
+|
+  c100
+| Sessions of work  ◤ 3 working                                  Rooms  ◤ what was decided
+  a19 b1 f10 c33 a8 b1 f17 c11
+|
+  c100
+|  ▪ Add the storefront cart bad… ~/shop                now     ▌ search                  6 min ago
+  c2 C1 c1 e28 c1 f6 c16 C3 c5 b2 e6 c18 f9 c2
+|█ ▪ Why does the invoice total … ~/shop       this session     ▌ Waiting on Lin · round 2
+  p1 q1 s1 q1 r28 q1 D6 q7 s12 q1 c4 b26 c11
+|  ▪ Review the order board migr… ~/shop                4 h
+  c2 C1 c1 e28 c1 f6 c16 C3 c42
+|  ▫ Translate the help pages     ~/docs                1 d     ▌ storage                   1 h ago
+  c2 f1 c30 f6 c16 f3 c5 b2 e7 c19 f7 c2
+|    runs 2.1.100, restart for 2.1.132                          ▌ Summary owed by Ada
+  c4 b33 c26 b21 c16
+|
+  c100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c41
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  c58 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 128x40
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #FF3CAC on #0B0A24
+e #FFFFFF on #0B0A24 BOLD
+f #8F93C9 on #0B0A24
+g #FF9A2E on #0B0A24 BOLD
+h #FCEE0A on #0B0A24 BOLD
+i #19E3FF on #151339
+j #C3C8EC on #151339
+k #FFFFFF on #151339 BOLD
+l #8F93C9 on #151339
+m #FF4D6B on #151339
+n #6F6AB8 on #151339
+o #FF4D6B on #151339 BOLD
+p #FCEE0A on #241F5E
+q #C3C8EC on #241F5E
+r #FFFFFF on #241F5E BOLD
+s #2DFFA0 on #241F5E
+t #FF4D6B on #241F5E
+u #FF4D6B on #241F5E BOLD
+v #6F6AB8 on #241F5E
+w #FCEE0A on #241F5E BOLD
+x #0B0A24 on #241F5E
+y #2DFFA0 on #151339
+z #FCEE0A on #151339
+A #FCEE0A on #151339 BOLD
+B #FF3CAC on #151339
+C #2DFFA0 on #0B0A24
+D #8F93C9 on #241F5E
+E #6F6AB8 on #0B0A24
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c77
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop                              rooms: 1 open · 1 awaiting summary
+  a45 b1 c2 d2 c6 e6 c30 b34 c2
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c79
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                      10:00
+  a43 b1 c2 d2 c8 f7 g4 c54 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c81
+|
+  c128
+|  Limits                    5 hours                            resets in      week                               resets in
+  c2 h6 c20 f7 c28 f9 c6 f4 c31 f9 c6
+|
+  c128
+|▌  main
+  i1 j2 k4 j121
+|▌  Claude Max 5x            ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j12 m26 n2 j2 o3 j2 m10 j5 i11 n17 j2 k3 j17
+|
+  c128
+|█  work ▪
+  p1 q2 r4 s2 q119
+|█  Claude Team              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮ 100%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  65%                ◢
+  p1 q27 t28 q1 u4 q2 t10 q5 p18 v10 q2 w3 q16 x1
+|
+  c128
+|▌  codex ▪
+  y1 j2 k5 y2 j118
+|▌  Codex                    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯  71%  1 h            ▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  y1 j2 l5 j20 z20 n8 j2 A3 j2 l3 j12 y3 n25 j2 k3 j2 l3 j12
+|
+  c128
+|▌  antigravity
+  B1 j2 k11 j114
+|▌  Antigravity              ▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  34%                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯  88%  4 d
+  B1 j2 l11 j14 B10 n18 j2 k3 j17 m25 n3 j2 o3 j2 m3 j12
+|
+  c128
+|
+  c128
+| Sessions of work  ◤ 3 working                                                   Rooms  ◤ what was decided
+  a19 b1 f10 c50 a8 b1 f17 c22
+|
+  c128
+|  ▪ Add the storefront cart badge                 ~/shop                now     ▌ search                             6 min ago
+  c2 C1 c1 e29 c17 f6 c16 C3 c5 b2 e6 c29 f9 c2
+|█ ▪ Why does the invoice total round twice        ~/shop       this session     ▌ Waiting on Lin · round 2
+  p1 q1 s1 q1 r38 q8 D6 q7 s12 q1 c4 b26 c22
+|  ▪ Review the order board migration              ~/shop                4 h
+  c2 C1 c1 e32 c14 f6 c16 C3 c53
+|  ▫ Translate the help pages                      ~/docs                1 d     ▌ storage                              1 h ago
+  c2 f1 c47 f6 c16 f3 c5 b2 e7 c30 f7 c2
+|    runs 2.1.100, restart for 2.1.132                                           ▌ Summary owed by Ada
+  c4 b33 c43 b21 c27
+|
+  c128
+|    h all history                                                               ▌ naming.2                             1 h ago
+  c4 h1 f12 c63 E2 e8 c29 f7 c2
+|                                                                                ▌ Call it perch, as nest is taken.
+  c80 E2 c46
+|                                                                                ▌ Everyone agreed
+  c80 E2 f15 c31
+|
+  c128
+|                                                                                ▌ layout                               2 h ago
+  c80 E2 e6 c31 f7 c2
+|                                                                                ▌ Everyone agreed
+  c80 E2 f15 c31
+|
+  c128
+|
+  c128
+|
+  c128
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b128
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details                    , ◤ settings    ? ◤ all keys    q ◤ quit
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c27 a3 b1 c12 a3 b1 c12 a3 b1 c6
+== 200x60
+a #0B0A24 on #FCEE0A BOLD
+b #FCEE0A on #0B0A24
+c #C3C8EC on #0B0A24
+d #FF3CAC on #0B0A24
+e #FFFFFF on #0B0A24 BOLD
+f #8F93C9 on #0B0A24
+g #FF9A2E on #0B0A24 BOLD
+h #FCEE0A on #0B0A24 BOLD
+i #19E3FF on #151339
+j #C3C8EC on #151339
+k #FFFFFF on #151339 BOLD
+l #8F93C9 on #151339
+m #FF4D6B on #151339
+n #6F6AB8 on #151339
+o #FF4D6B on #151339 BOLD
+p #FCEE0A on #241F5E
+q #C3C8EC on #241F5E
+r #FFFFFF on #241F5E BOLD
+s #2DFFA0 on #241F5E
+t #FF4D6B on #241F5E
+u #FF4D6B on #241F5E BOLD
+v #6F6AB8 on #241F5E
+w #FCEE0A on #241F5E BOLD
+x #0B0A24 on #241F5E
+y #2DFFA0 on #151339
+z #FCEE0A on #151339
+A #FCEE0A on #151339 BOLD
+B #FF3CAC on #151339
+C #2DFFA0 on #0B0A24
+D #8F93C9 on #241F5E
+E #6F6AB8 on #0B0A24
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c149
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop                                                                                                      rooms: 1 open · 1 awaiting summary
+  a45 b1 c2 d2 c6 e6 c102 b34 c2
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c151
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                                                                                                                              10:00
+  a43 b1 c2 d2 c8 f7 g4 c126 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c153
+|
+  c200
+|  Limits                    5 hours                                                resets in                      week                                                   resets in
+  c2 h6 c20 f7 c48 f9 c22 f4 c51 f9 c22
+|
+  c200
+|▌  main
+  i1 j2 k4 j193
+|▌  Claude Max 5x            ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯  92%  2 h 10 min                     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j12 m44 n4 j2 o3 j2 m10 j21 i19 n29 j2 k3 j33
+|
+  c200
+|█  work ▪
+  p1 q2 r4 s2 q191
+|█  Claude Team              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮ 100%  2 h 10 min                     ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  65%                                ◢
+  p1 q27 t48 q1 u4 q2 t10 q21 p31 v17 q2 w3 q32 x1
+|
+  c200
+|▌  codex ▪
+  y1 j2 k5 y2 j190
+|▌  Codex                    ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯  71%  1 h                            ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  y1 j2 l5 j20 z34 n14 j2 A3 j2 l3 j28 y6 n42 j2 k3 j2 l3 j28
+|
+  c200
+|▌  antigravity
+  B1 j2 k11 j186
+|▌  Antigravity              ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  34%                                 ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  88%  4 d
+  B1 j2 l11 j14 B16 n32 j2 k3 j33 m42 n6 j2 o3 j2 m3 j28
+|
+  c200
+|
+  c200
+| Sessions of work  ◤ 3 working                                                                                                           Rooms  ◤ what was decided
+  a19 b1 f10 c106 a8 b1 f17 c38
+|
+  c200
+|  ▪ Add the storefront cart badge                                                   ~/shop                now                           ▌ search                                             6 min ago
+  c2 C1 c1 e29 c51 f6 c16 C3 c27 b2 e6 c45 f9 c2
+|█ ▪ Why does the invoice total round twice                                          ~/shop       this session                           ▌ Waiting on Lin · round 2
+  p1 q1 s1 q1 r38 q42 D6 q7 s12 q1 c26 b26 c38
+|  ▪ Review the order board migration                                                ~/shop                4 h
+  c2 C1 c1 e32 c48 f6 c16 C3 c91
+|  ▫ Translate the help pages                                                        ~/docs                1 d                           ▌ storage                                              1 h ago
+  c2 f1 c81 f6 c16 f3 c27 b2 e7 c46 f7 c2
+|    runs 2.1.100, restart for 2.1.132                                                                                                   ▌ Summary owed by Ada
+  c4 b33 c99 b21 c43
+|
+  c200
+|    h all history                                                                                                                       ▌ naming.2                                             1 h ago
+  c4 h1 f12 c119 E2 e8 c45 f7 c2
+|                                                                                                                                        ▌ Call it perch, as nest is taken.
+  c136 E2 c62
+|                                                                                                                                        ▌ Everyone agreed
+  c136 E2 f15 c47
+|
+  c200
+|                                                                                                                                        ▌ layout                                               2 h ago
+  c136 E2 e6 c47 f7 c2
+|                                                                                                                                        ▌ Everyone agreed
+  c136 E2 f15 c47
+|
+  c200
+|                                                                                                                                        ▌ index                                                3 d ago
+  c136 E2 e5 c48 f7 c2
+|                                                                                                                                        ▌ Everyone agreed
+  c136 E2 f15 c47
+|
+  c200
+|                                                                                                                                        ▌ naming                                               3 d ago
+  c136 E2 e6 c47 f7 c2
+|                                                                                                                                        ▌ Call it nest: short and free.
+  c136 E2 c62
+|                                                                                                                                        ▌ Everyone agreed · reviewed in naming.2
+  c136 E2 f38 c24
+|
+  c200
+|                                                                                                                                        ▌ broken
+  c136 E2 e6 c56
+|                                                                                                                                        ▌ cannot be read
+  c136 E2 f14 c48
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|
+  c200
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b200
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details                                                                                            , ◤ settings    ? ◤ all keys    q ◤ quit
+  c1 a7 b1 c8 a3 b1 c19 a3 b1 c11 a3 b1 c99 a3 b1 c12 a3 b1 c12 a3 b1 c6

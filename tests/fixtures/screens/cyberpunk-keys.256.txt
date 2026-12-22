@@ -1,0 +1,117 @@
+== 40x12
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 104 on 233
+e 208 on 233 BOLD
+f 237 on 232
+g 235 on 232
+h 23 on 232
+i 226 on 233 BOLD
+j 235 on 232 BOLD
+k 58 on 232
+l 232 on 58 BOLD
+| envai ◤        ~/shop uses work  10:00
+  a7 b1 c8 d12 e4 c1 d7
+|  ○ m╭ Keys ───────────────────────╮5 h
+  f1 g3 h1 b1 i6 b24 g3 f1
+|█ ○ w│  Work  ◤                   ↑│eek
+  g4 j1 b1 c1 a7 b1 c19 d1 b1 k3 f1
+|     │                            █│
+  f5 b1 c28 d1 b1 f4
+|  wor│  enter ◤ open              ║│m
+  f2 j3 b1 c1 a7 b1 c19 d1 b1 g1 f3
+|  log│  u ◤     stop using here   ║│
+  f2 g3 b1 c1 a3 b1 c23 d1 b1 f4
+|     │  h ◤     history           ║│
+  f5 b1 c1 a3 b1 c23 d1 b1 f4
+|   Li│  i ◤     details           ║│
+  f2 l3 b1 c1 a3 b1 c23 d1 b1 f4
+|     │  r ◤     rename            ↓│
+  f5 b1 c1 a3 b1 c23 d1 b1 f4
+|  5 h╰─────────────────────────────╯
+  f2 g3 b31 f4
+|
+  c40
+|  esc ◤ close
+  c1 a5 b1 c33
+== 100x30
+a 233 on 226 BOLD
+b 226 on 233
+c 153 on 233
+d 205 on 233
+e 231 on 233 BOLD
+f 104 on 233
+g 208 on 233 BOLD
+h 237 on 232
+i 58 on 232 BOLD
+j 235 on 232
+k 23 on 232
+l 238 on 232 BOLD
+m 234 on 232
+n 235 on 232 BOLD
+o 58 on 232
+p 226 on 233 BOLD
+q 232 on 232
+r 236 on 232
+s 232 on 58 BOLD
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                 resets in      week                    resets in
+  h2 i6 h14 j7 h17 j9 h6 j4 h20 j9 h6
+|
+  h100
+|▌  main
+  k1 h2 l4 h93
+|▌  Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  k1 h2 j13 h6 j16 m1 h2 n3 h2 j10 h5 k7 m10 h2 l3 h17
+|█  work    ╭ Keys ──────────────────────────────────────────────────────────────────────╮
+  o1 h2 l4 h4 b1 p6 b71 h11
+|█  Claude T│  Work  ◤                     Envai  ◤                       Screens  ◤     │          ◢
+  o1 h10 b1 c1 a7 b1 c20 a8 b1 c22 a10 b1 c5 b1 h10 q1
+|▌  codex   │                                                                            │
+  j1 h2 l5 h3 b1 c76 b1 h11
+|▌  Codex   │  enter ◤ open                n ◤         new                t ◤ board      │
+  j1 h2 j5 h3 b1 c1 a7 b1 c20 a3 b1 c27 a3 b1 c12 b1 h11
+|▌  antigrav│  u ◤     stop using here     o ◤         own login          ! ◤ quarantine │
+  r1 h2 l8 b1 c1 a3 b1 c24 a3 b1 c27 a3 b1 c12 b1 h11
+|▌  Antigrav│  h ◤     history             ↑↓←→ k j ◤  move               L ◤ limits     │
+  r1 h2 j8 b1 c1 a3 b1 c24 a10 b1 c20 a3 b1 c12 b1 h11
+|           │  i ◤     details             pgup pgdn ◤ scroll details     R ◤ rooms      │
+  h11 b1 c1 a3 b1 c24 a11 b1 c19 a3 b1 c12 b1 h11
+|           │  r ◤     rename              q ◤         quit               , ◤ settings   │
+  h11 b1 c1 a3 b1 c24 a3 b1 c27 a3 b1 c12 b1 h11
+| Sessions o│  l ◤     sign out                                           ? ◤ all keys   │
+  s11 b1 c1 a3 b1 c55 a3 b1 c12 b1 h11
+|           │  v ◤     update                                                            │
+  h11 b1 c1 a3 b1 c71 b1 h11
+|  ▫ Transla│  d ◤     doctor                                                            │       1 d
+  h2 j1 h8 b1 c1 a3 b1 c71 b1 h7 j3 h1
+|  ▫ Plan th│  x ◤     remove                                                            │       3 d
+  h2 j1 h8 b1 c1 a3 b1 c71 b1 h7 j3 h1
+|           ╰────────────────────────────────────────────────────────────────────────────╯
+  h11 b78 h11
+|    h all history
+  h4 i1 j12 h83
+|
+  h100
+|
+  h100
+|
+  h100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  b100
+|  esc ◤ close
+  c1 a5 b1 c93

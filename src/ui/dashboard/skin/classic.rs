@@ -31,6 +31,10 @@ const TONES: Tones = Tones {
     red: (0xf0, 0x71, 0x6b),
     green: (0x86, 0xc9, 0x8a),
     track: (0x6b, 0x72, 0x7a),
+    // It paints no panel and no cap: its entries and keys stand on the ground.
+    panel: (0x1a, 0x1d, 0x21),
+    cap: (0xe5, 0xb0, 0x4a),
+    on_cap: (0x1a, 0x1d, 0x21),
     // Main, work, Codex and Antigravity first, as the issue names them;
     // the rest in order of how far apart they stand.
     hues: [
@@ -97,6 +101,10 @@ impl Ornament for Plain {
     fn bar(&self) -> &'static str {
         "▌"
     }
+
+    fn pointer(&self) -> &'static str {
+        "›"
+    }
 }
 
 struct Beside;
@@ -122,6 +130,10 @@ impl Arrangement for Beside {
     }
 
     fn page_dims_header(&self) -> bool {
+        true
+    }
+
+    fn shows_details(&self) -> bool {
         true
     }
 }

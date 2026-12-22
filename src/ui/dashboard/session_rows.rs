@@ -17,6 +17,8 @@ use crate::ui::listing;
 /// A session with no message in it yet, or one whose conversation is not
 /// found.
 pub(super) const UNTITLED: &str = "untitled";
+const LOOKING: &str = "Looking for its conversations…";
+const NO_SESSIONS: &str = "No conversations kept for this profile yet";
 /// Sessions of a terminal; the others say which app they run in.
 const TERMINAL: &str = "terminal";
 /// The app of a conversation that is not running: nothing says.
@@ -50,8 +52,16 @@ pub(super) fn restarts(seen: &Seen, profile: &Profile) -> Vec<String> {
 
 /// Were its conversations not looked for yet? Never so for an agent whose
 /// conversations envai does not list.
-pub(super) fn are_looked_for(seen: &Seen, profile: &Profile) -> bool {
+fn are_looked_for(seen: &Seen, profile: &Profile) -> bool {
     has_history(profile.agent) && !seen.recent.contains_key(&profile.home)
+}
+
+/// Said where it has no session to list.
+pub(super) fn why_none(seen: &Seen, profile: &Profile) -> &'static str {
+    match are_looked_for(seen, profile) {
+        true => LOOKING,
+        false => NO_SESSIONS,
+    }
 }
 
 /// The running first, each group newest first.

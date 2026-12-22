@@ -28,6 +28,9 @@ pub(super) static SKIN: Skin = Skin {
         red: (0xff, 0x80, 0x90),
         green: (0x70, 0xe0, 0x80),
         track: (0x68, 0x80, 0x98),
+        panel: (0x0e, 0x1a, 0x2a),
+        cap: (0x4c, 0xe0, 0xe0),
+        on_cap: (0x08, 0x10, 0x1c),
         hues: [
             (0x60, 0xd0, 0xff),
             (0xff, 0xb0, 0x60),
@@ -79,6 +82,14 @@ impl Ornament for Wide {
     fn bar(&self) -> &'static str {
         "█▌"
     }
+
+    fn pointer(&self) -> &'static str {
+        "▸"
+    }
+
+    fn rule(&self, width: u16, paint: &Paint) -> Line<'static> {
+        Line::from("═".repeat(width.into()).fg(paint.accent()))
+    }
 }
 
 struct Row;
@@ -87,7 +98,7 @@ impl Arrangement for Row {
     fn zones(&self, area: Rect, message: u16, keys: u16) -> Zones {
         let is_small = area.width < LEAST_WIDTH || area.height < LEAST_HEIGHT;
         let header = if is_small { HEADER_WHEN_SMALL } else { HEADER };
-        stacked::zones(area, header, message, keys)
+        stacked::zones(area, header, message, keys + 1).with_rule(keys)
     }
 
     fn draw_header(&self, screen: &Screen, frame: &mut Frame, area: Rect) {
@@ -131,5 +142,9 @@ impl Arrangement for Row {
 
     fn page_dims_header(&self) -> bool {
         false
+    }
+
+    fn shows_details(&self) -> bool {
+        true
     }
 }

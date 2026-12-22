@@ -14,8 +14,8 @@ i 255 on 234 BOLD
   a1 b5 c6 a11 c12 d4 a1
 |
   a40
-|
-  a40
+|  work  Claude Team  work@example.com
+  a2 d4 a2 c11 a2 c16 a3
 | ╭ Rename work ───────────────────────╮
   a1 e1 f13 e24 a1
 | │ work▏                              │
@@ -25,7 +25,7 @@ i 255 on 234 BOLD
 | │ enter save   esc cancel            │
   a1 e1 g1 h23 g12 e1 a1
 | ╰────────────────────────────────────╯
-  a1 e38 a1
+  c1 e38 c1
 |
   a40
 | enter open   u stop using here

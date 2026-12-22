@@ -1,0 +1,94 @@
+== 100x30
+a #04040F on #403D08 BOLD
+b #403D08 on #04040F
+c #323341 on #04040F
+d #411031 on #04040F
+e #414145 on #04040F BOLD
+f #252638 on #04040F
+g #412811 on #04040F BOLD
+h #403D08 on #04040F BOLD
+i #073A45 on #060614
+j #323341 on #060614
+k #414145 on #060614 BOLD
+l #252638 on #060614
+m #411420 on #060614
+n #1D1C34 on #060614
+o #411420 on #060614 BOLD
+p #403D08 on #0A091D
+q #323341 on #0A091D
+r #414145 on #0A091D BOLD
+s #412811 on #0A091D
+t #1D1C34 on #0A091D
+u #252638 on #0A091D
+v #403D08 on #0A091D BOLD
+w #04040F on #0A091D
+x #0C412E on #060614
+y #403D08 on #060614
+z #403D08 on #060614 BOLD
+A #411031 on #060614
+B #FF4D6B on #0B0A24
+C #FF4D6B on #0B0A24 BOLD
+D #C3C8EC on #0B0A24
+E #0B0A24 on #FCEE0A BOLD
+F #FCEE0A on #0B0A24
+G #8F93C9 on #0B0A24
+|                                              ◤  ◢◤
+  a46 b1 c2 d2 c49
+|   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
+  a45 b1 c2 d2 c6 e6 c38
+|   ██▀▀   ██  ▀▀██ ██  ██  ██▀▀██ ██        ◤  ◢◤
+  a44 b1 c2 d2 c51
+|   ▀▀▀▀▀▀ ▀▀    ▀▀   ▀▀    ▀▀  ▀▀ ▀▀       ◤  ◢◤        starts work                          10:00
+  a43 b1 c2 d2 c8 f7 g4 c26 f5 c2
+|                                          ◤  ◢◤
+  a42 b1 c2 d2 c53
+|
+  c100
+|  Limits              5 hours                 resets in      week                    resets in
+  c2 h6 c14 f7 c17 f9 c6 f4 c20 f9 c6
+|
+  c100
+|▌  main
+  i1 j2 k4 j93
+|▌  Claude Max 5x      ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯  92%  2 h 10 min     ▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯  40%
+  i1 j2 l13 j6 m16 n1 j2 o3 j2 m10 j5 i7 n10 j2 k3 j17
+|█  work
+  p1 q2 r4 q93
+|█  Claude Team        ▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯  30%  2 h 10 min     ▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯  65%                ◢
+  p1 q21 s5 t12 q2 r3 q2 u10 q5 p11 t6 q2 v3 q16 w1
+|▌  codex
+  x1 j2 k5 j92
+|▌  Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
+  x1 j2 l5 j14 y12 n5 j2 z3 j2 l3 j12 x2 n15 j2 k3 j2 l3 j12
+|▌  antigravity      ╭ Remove work? ────────────────────────────────────────────╮
+  A1 j2 k11 j6 B1 C14 B45 j20
+|▌  Antigravity      │ It signs out and goes to the Trash.                      │88%  4 d
+  A1 j2 l11 j6 B1 D58 B1 o3 j2 m3 j12
+|                    │                                                          │
+  c20 B1 D58 B1 c20
+|                    │  y ◤ remove    any other key ◤ cancels                   │
+  c20 B1 D1 E3 F1 D7 G3 E15 F1 D27 B1 c20
+| Sessions of work  ◤╰──────────────────────────────────────────────────────────╯
+  a19 b1 B60 c20
+|
+  c100
+|  ▫ Translate the help pages                                              ~/docs                1 d
+  c2 f1 c71 f6 c16 f3 c1
+|  ▫ Plan the March release                                                ~/notes               3 d
+  c2 f1 c71 f7 c15 f3 c1
+|
+  c100
+|    h all history
+  c4 h1 f12 c83
+|
+  c100
+|
+  c100
+|
+  c100
+|▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+  F100
+|  enter ◤ open    u ◤ stop using here    h ◤ history    i ◤ details
+  D1 E7 F1 D8 E3 F1 D19 E3 F1 D11 E3 F1 D41
+|                                                           , ◤ settings    ? ◤ all keys    q ◤ quit
+  D58 E3 F1 D12 E3 F1 D12 E3 F1 D6

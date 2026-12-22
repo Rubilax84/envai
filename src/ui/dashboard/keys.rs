@@ -46,6 +46,7 @@ const DECISION: [Pair; 4] = [
     ("Home/End", "jump"),
     ("esc", "back"),
 ];
+const DETAILS: [Pair; 3] = [("↑↓", "scroll"), ("PgUp/PgDn", "page"), ("esc", "back")];
 const DRESSING: [Pair; 3] = [("↑↓", "see it"), ("enter", "wear it"), ("esc", "cancel")];
 
 /// Those that do something where the person is in the rooms.
@@ -89,6 +90,7 @@ impl Screen<'_> {
             Mode::Rooms(view) => inner(&rooms_keys(view, self.seen)),
             Mode::Decision(_) => inner(&DECISION),
             Mode::Reopen(_) => inner(&TYPING),
+            Mode::Details(_) => inner(&DETAILS),
             Mode::Keys(_) => inner(&ALL_KEYS),
             Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
             Mode::Skins(_) => inner(&DRESSING),
