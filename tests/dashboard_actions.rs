@@ -251,6 +251,7 @@ fn codeglance_is_installed_given_to_an_agent_and_its_board_shown() {
         Step::Press("y"),
         Step::Until("agy-calls"),
         Step::Press("t"),
+        Step::Shows("claimed-by-alice"),
         Step::Press("\\033"),
     ]);
     assert_eq!(
@@ -311,6 +312,7 @@ fn a_board_codeglance_refuses_is_said_and_not_shown() {
         Step::Press("y"),
         Step::Until(".cargo/bin/codeglance"),
         Step::Press("t"),
+        Step::Shows("here:"),
         Step::Press("\\033"),
     ]);
     for words in [
