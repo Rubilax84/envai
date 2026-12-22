@@ -151,6 +151,11 @@ pub struct Seat {
     _file: File,
 }
 
+/// Why a member cannot take the seat somebody is in.
+pub fn seat_taken(name: &str) -> anyhow::Error {
+    anyhow!("{name} is in the room already, from another connection")
+}
+
 impl Room {
     /// Everything said so far. A line that is not an entry (one cut short
     /// by a full disk) is passed over.
@@ -176,15 +181,19 @@ impl Room {
 
     /// Takes the seat of the member `name`, without waiting.
     pub fn take_seat(&self, name: &str) -> Result<Seat> {
+        self.seat_if_free(name)?.ok_or_else(|| seat_taken(name))
+    }
+
+    /// The seat of the member `name`, or none while somebody is in it. A
+    /// seat that cannot be opened is an error: waiting would not free it.
+    pub fn seat_if_free(&self, name: &str) -> Result<Option<Seat>> {
         let dir = self.dir.join(SEATS);
         private_dir(&dir)?;
         let path = dir.join(checked_name(name)?);
         let file = lock_file(&path).with_context(|| format!("cannot open {}", path.display()))?;
         match file.try_lock() {
-            Ok(()) => Ok(Seat { _file: file }),
-            Err(TryLockError::WouldBlock) => {
-                bail!("{name} is in the room already, from another connection")
-            }
+            Ok(()) => Ok(Some(Seat { _file: file })),
+            Err(TryLockError::WouldBlock) => Ok(None),
             Err(TryLockError::Error(error)) => {
                 Err(error).with_context(|| format!("cannot lock {}", path.display()))
             }

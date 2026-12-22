@@ -23,7 +23,7 @@ use crate::core::room::entry::Member;
 use crate::core::room::guest::MOST_WAIT;
 use crate::core::room::guests::{self, Server};
 use crate::core::room::reach::{Reach, Reads};
-use crate::core::room::store::{Room, Rooms};
+use crate::core::room::store::{Room, Rooms, seat_taken};
 use crate::core::room::turns::{dropped, state};
 
 /// How long the agents are given to end by themselves once all is said.
@@ -99,7 +99,8 @@ pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
 }
 
 /// Waits until no member is in the room from an earlier run, for `most` in
-/// all: an agent started sooner is refused its own seat and leaves.
+/// all: an agent started sooner is refused its own seat and leaves. A seat
+/// that cannot be opened is told of at once.
 fn vacated<'a>(
     room: &Room,
     members: impl IntoIterator<Item = &'a Member>,
@@ -109,9 +110,9 @@ fn vacated<'a>(
     let mut told = false;
     for member in members {
         // The seat is let go at once, for the agent to take.
-        while let Err(taken) = room.take_seat(&member.name).map(drop) {
+        while room.seat_if_free(&member.name)?.is_none() {
             if Instant::now() >= until {
-                return Err(taken);
+                return Err(seat_taken(&member.name));
             }
             if !told {
                 println!("Waiting for the agents of an earlier run to leave the room");
@@ -229,6 +230,21 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(refused.contains("b is in the room already"), "{refused}");
+    }
+
+    #[test]
+    fn a_seat_that_cannot_be_opened_is_not_waited_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let room = room_of_two(dir.path());
+        std::fs::create_dir_all(room.dir.join("seats/b")).unwrap();
+        let asked = Instant::now();
+        let refused = vacated(&room, &room.setup.members, Duration::from_secs(20)).unwrap_err();
+        assert!(asked.elapsed() < Duration::from_secs(10), "it waited");
+        let refused = format!("{refused:#}");
+        assert!(
+            refused.contains("cannot open") && refused.contains("seats/b"),
+            "{refused}"
+        );
     }
 
     #[test]

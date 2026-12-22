@@ -45,6 +45,8 @@
 - `envai recall` with the search model takes about a tenth of the memory it
   took for the model (36 MB instead of 338) and loads it six times faster. The
   order of the answers is the same. For a single match no model is loaded.
+- `envai room start` stops at once where a member's seat cannot be opened. It
+  waited a minute for it before, as for one that is taken.
 
 ## 0.41.0
 

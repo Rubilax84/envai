@@ -280,7 +280,8 @@ is not what this guards against (see [How it works](how-it-works.md#what-it-is-n
 - Codex and Antigravity keep the other MCP servers their own settings list. A
   tool of one that you already approved there can be used in a room too.
 - A room started again right after it was stopped may wait up to a minute for
-  the agents of the earlier run to leave; `start` says so.
+  the agents of the earlier run to leave; `start` says so. A seat it cannot
+  open stops it at once.
 - Antigravity's limits are its own permission rules, not a sandbox of the
   system as Codex has, and it can read any file you can.
 - A program that gives itself a terminal can still speak as the person. The
