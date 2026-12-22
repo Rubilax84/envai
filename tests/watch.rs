@@ -321,6 +321,75 @@ fn the_watch_is_turned_on_only_when_the_person_says_so_and_off_again() {
     assert!(!said.contains("outside envai"), "off by the person: {said}");
 }
 
+/// The lines of the watch's log.
+fn logged(here: &Here) -> Vec<String> {
+    let log = fs::read_to_string(here.scan_dir().join("watch.log")).unwrap_or_default();
+    log.lines().map(str::to_owned).collect()
+}
+
+#[test]
+fn a_run_that_fails_is_the_last_run_shown_and_says_why() {
+    let here = Here::new();
+    let (went, _) = here.run(&["watch", "--run"]);
+    assert!(went);
+    assert_eq!(logged(&here).len(), 1, "a good run: one line");
+    let skill = here.bad_skill();
+    let list = here.scan_dir().with_file_name("nests.json");
+    let before = fs::read(&list).ok();
+    fs::write(&list, "not a list").unwrap();
+    let (went, said) = here.run(&["watch", "--run"]);
+    assert!(!went && said.contains("nests.json"), "{said}");
+    let lines = logged(&here);
+    assert_eq!(lines.len(), 2, "one line more: {lines:?}");
+    assert!(
+        lines[1].contains(" failed, nothing was moved: ") && lines[1].contains("nests.json"),
+        "{lines:?}"
+    );
+    assert!(skill.exists(), "nothing moved, as it says");
+    match before {
+        Some(before) => fs::write(&list, before).unwrap(),
+        None => fs::remove_file(&list).unwrap(),
+    }
+    let (_, status) = here.run(&["watch"]);
+    assert!(status.contains("failed, nothing was moved"), "{status}");
+    let (went, _) = here.run(&["watch", "--run"]);
+    assert!(went && logged(&here).len() == 3 && !skill.exists());
+}
+
+#[test]
+fn a_run_that_cannot_take_its_lock_says_so_in_the_log() {
+    let here = Here::new();
+    fs::create_dir_all(here.scan_dir().join("watch.lock")).unwrap();
+    let (went, said) = here.run(&["watch", "--run"]);
+    assert!(!went, "{said}");
+    let lines = logged(&here);
+    assert!(
+        lines.len() == 1 && lines[0].contains(" failed, nothing was moved: "),
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn a_run_that_moved_but_could_not_keep_what_it_found_says_both_in_one_line() {
+    let here = Here::new();
+    let skill = here.bad_skill();
+    // A folder stands where the file would be written.
+    fs::create_dir_all(here.scan_dir().join("watch-told.json/in")).unwrap();
+    let (went, said) = here.run(&["watch", "--run"]);
+    assert!(!went, "{said}");
+    assert!(!skill.exists(), "moved all the same");
+    let lines = logged(&here);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(
+        lines[0].contains(" moved 1,") && lines[0].contains("; could not keep what it found: "),
+        "{lines:?}"
+    );
+    assert!(
+        here.scan_dir().join("watch-left.json").exists(),
+        "the rest is kept"
+    );
+}
+
 #[test]
 fn a_run_while_another_goes_leaves_at_once() {
     let here = Here::new();
@@ -333,6 +402,7 @@ fn a_run_while_another_goes_leaves_at_once() {
     assert!(skill.exists(), "nothing moved");
     let (_, status) = here.run(&["watch"]);
     assert!(status.contains("another run was going"), "{status}");
+    assert_eq!(logged(&here).len(), 1);
     drop(held);
     here.run(&["watch", "--run"]);
     assert!(!skill.exists(), "moved once the other is done");

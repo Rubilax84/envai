@@ -518,7 +518,9 @@ copied. What cannot be renamed there (it lies on another disk, say) stays
 where it is, and is told of.
 
 **Notifications.** Every run writes one line to its log: what it moved, told
-of, could not move and cautioned, and how long it took (`took 2.4 s`). Its last
+of, could not move and cautioned, and how long it took (`took 2.4 s`). A run
+that fails writes why (`failed, nothing was moved: ...`), and one that could
+not write down what it found says so after what it moved. The log's last
 line is the last run `envai watch` and the dashboard show, with its time. A run that moved or
 found something also shows one notice (a macOS notification, `notify-send` on
 Linux); a run that finds nothing shows none. The system starts a run whenever

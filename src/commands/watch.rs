@@ -92,11 +92,22 @@ fn settings_for(judged: bool, read: impl FnOnce() -> Settings) -> Option<Setting
         .filter(|settings| settings.judge != Choice::Off)
 }
 
-/// `envai watch --run`, as the system starts it.
+/// `envai watch --run`, as the system starts it. However it goes, it leaves
+/// one line in the log: nobody sees what it prints, and without one the last
+/// good run would go on being shown as the last.
 fn watch_once(app: &App) -> Result<()> {
     let config_dir = &app.paths.config_dir;
+    let (line, ended) = checked(app).unwrap_or_else(|error| (said::failed(&error), Err(error)));
+    let logged = log::append(config_dir, SystemTime::now(), &line);
+    ended.and(logged)
+}
+
+/// One run: its line for the log, and what went wrong once it had moved what
+/// it had to. An error is a run that moved nothing.
+fn checked(app: &App) -> Result<(String, Result<()>)> {
+    let config_dir = &app.paths.config_dir;
     let Some(_held) = lock::take(config_dir)? else {
-        return log::append(config_dir, SystemTime::now(), said::BUSY);
+        return Ok((said::BUSY.into(), Ok(())));
     };
     let started = Instant::now();
     let survey = surveyed(app, true)?;
@@ -111,12 +122,19 @@ fn watch_once(app: &App) -> Result<()> {
     if let Some(how) = shown.as_ref().and_then(said::how_shown) {
         line.push_str(&format!("; {how}"));
     }
-    log::append(config_dir, SystemTime::now(), &line)?;
-    if let Some(shown) = &shown {
-        refused::keep(config_dir, shown.refused.as_deref())?;
+    // Each is kept whether or not another could be.
+    let kept = [
+        shown.map_or(Ok(()), |shown| {
+            refused::keep(config_dir, shown.refused.as_deref())
+        }),
+        told::keep(config_dir, &now),
+        sweep::remember(config_dir, &survey, &done),
+    ];
+    let kept: Result<()> = kept.into_iter().collect();
+    if let Err(error) = &kept {
+        line.push_str(&format!("; {}", said::not_kept(error)));
     }
-    told::keep(config_dir, &now)?;
-    sweep::remember(config_dir, &survey, &done)
+    Ok((line, kept))
 }
 
 /// What a click on a notice runs, on macOS: this envai's watch in Terminal.

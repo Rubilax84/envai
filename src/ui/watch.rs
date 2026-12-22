@@ -400,6 +400,17 @@ pub fn refused(why: &str) -> String {
 
 pub const BUSY: &str = "another run was going: this one left";
 
+/// The log's line for a run that ended before it moved anything.
+pub fn failed(why: &anyhow::Error) -> String {
+    format!("failed, nothing was moved: {why:#}")
+}
+
+/// What the log says after a run's own words when it could not write down
+/// what the next run and `envai watch` go by.
+pub fn not_kept(why: &anyhow::Error) -> String {
+    format!("could not keep what it found: {why:#}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
