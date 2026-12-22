@@ -17,7 +17,7 @@ pub const SERVER: &str = "envai-room";
 pub const TOOLS: [&str; 3] = ["room_join", "room_wait", "room_post"];
 /// What is answered when the client names no protocol version.
 const PROTOCOL: &str = "2025-06-18";
-/// The longest request line read; a longer one is refused.
+/// The longest request line answered; a longer one is refused.
 const MOST_LINE: usize = 64 * 1024;
 
 const INSTRUCTIONS: &str = "A room where several agents discuss one topic in turns. Call \
@@ -42,13 +42,17 @@ pub fn serve(guest: &mut Guest, input: impl BufRead, mut output: impl Write) -> 
 
 /// The answer to one line, or none for a notification.
 pub fn answer(guest: &mut Guest, line: &str) -> Option<Value> {
-    if line.len() > MOST_LINE {
-        return Some(failure(Value::Null, -32600, "the request is too long"));
-    }
     let Ok(request) = serde_json::from_str::<Value>(line) else {
         return Some(failure(Value::Null, -32700, "the request is not JSON"));
     };
+    if !request.is_object() {
+        return Some(failure(Value::Null, -32600, "the request is not an object"));
+    }
     let id = request.get("id").cloned()?;
+    // Told under its own id, or the one who asked would wait on.
+    if line.len() > MOST_LINE {
+        return Some(failure(id, -32600, "the request is too long"));
+    }
     let method = request["method"].as_str().unwrap_or_default();
     let params = &request["params"];
     let result = match method {
@@ -219,11 +223,31 @@ mod tests {
             answer(&mut guest, "{nope").unwrap()["error"]["code"],
             -32700
         );
-        let long = format!(
-            r#"{{"id":1,"method":"ping","x":"{}"}}"#,
-            "a".repeat(MOST_LINE)
+        let of = |head: &str, length: usize| {
+            let end = r#""}"#;
+            format!("{head}{}{end}", "a".repeat(length - head.len() - end.len()))
+        };
+        let asked = r#"{"id":"x7","method":"ping","x":""#;
+        let long = answer(&mut guest, &of(asked, MOST_LINE + 1)).unwrap();
+        assert_eq!(
+            (&long["id"], &long["error"]["code"]),
+            (&json!("x7"), &json!(-32600))
         );
-        assert_eq!(answer(&mut guest, &long).unwrap()["error"]["code"], -32600);
+        let fits = answer(&mut guest, &of(asked, MOST_LINE)).unwrap();
+        assert_eq!(fits["result"], json!({}));
+        let note = of(r#"{"method":"note","x":""#, MOST_LINE + 1);
+        assert!(answer(&mut guest, &note).is_none(), "nobody waits for it");
+        let cut = &of(asked, MOST_LINE + 9)[..MOST_LINE + 1];
+        let cut = answer(&mut guest, cut).unwrap();
+        assert_eq!(
+            (&cut["id"], &cut["error"]["code"]),
+            (&Value::Null, &json!(-32700))
+        );
+        let several = answer(&mut guest, r#"[{"id":1,"method":"ping"}]"#).unwrap();
+        assert_eq!(
+            (&several["id"], &several["error"]["code"]),
+            (&Value::Null, &json!(-32600))
+        );
     }
 
     #[test]

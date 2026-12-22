@@ -50,6 +50,9 @@
   says so on standard error.
 - `envai room start` stops at once where a member's seat cannot be opened. It
   waited a minute for it before, as for one that is taken.
+- A request over 64 KB is refused by a room's server under its own id, so the
+  agent that sent it is not left waiting. A request that is no object is
+  refused too, not passed over.
 
 ## 0.41.0
 
