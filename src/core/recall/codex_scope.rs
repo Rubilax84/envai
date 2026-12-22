@@ -66,6 +66,7 @@ const ROLLOUTS: Sessions = Sessions {
     book: CODEX_BOOK,
     files: rollout_files,
     cwd_of: session_cwd,
+    patience: None,
 };
 
 /// The rollouts of a Codex home, the most recently written first.

@@ -11,6 +11,9 @@
 
 ### Fixes
 
+- `envai recall` no longer forgets a session for good after one failed read of
+  the folder it ran in: the next search reads it again. Sessions an older envai
+  lost that way come back.
 - The watch looks again at what it found right before it moves it. What was
   repaired, trusted or deleted during the run stays, and the log says so; what
   was changed and is still dangerous is moved.

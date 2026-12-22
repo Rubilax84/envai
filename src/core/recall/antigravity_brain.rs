@@ -99,9 +99,11 @@ pub fn address_of(path: &Path) -> Option<Address> {
 }
 
 /// The folder the conversation ran in (`antigravity_db`).
-pub fn session_cwd(path: &Path) -> Option<PathBuf> {
-    let id = session_id(path)?;
-    let home = path.ancestors().nth(TRANSCRIPT.len() + 2)?;
+pub fn session_cwd(path: &Path) -> std::io::Result<Option<PathBuf>> {
+    let home = path.ancestors().nth(TRANSCRIPT.len() + 2);
+    let (Some(id), Some(home)) = (session_id(path), home) else {
+        return Ok(None);
+    };
     antigravity_db::workspace(&home.join(CONVERSATIONS_DIR).join(format!("{id}.db")))
 }
 

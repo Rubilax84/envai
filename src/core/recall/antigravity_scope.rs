@@ -9,6 +9,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use super::antigravity_brain::{BRAIN_DIR, TRANSCRIPT, session_cwd};
 use super::codex_scope::same_dir;
@@ -20,6 +21,9 @@ use crate::core::{antigravity, claude};
 
 /// The newest this many conversations of the home are looked at.
 pub const CONVERSATIONS_WALKED: usize = 500;
+/// How long slow and failing databases are waited for in one call, all
+/// together: the one that uses it up may take its own limit past it.
+const DATABASES_WAIT: Duration = Duration::from_secs(4);
 
 /// The Antigravity homes in scope: at most the usual one (see the module doc).
 pub fn antigravity_homes_in_scope(home: &Path, claude_caller: &Path) -> Vec<PathBuf> {
@@ -46,6 +50,7 @@ const CONVERSATIONS: Sessions = Sessions {
     book: ANTIGRAVITY_BOOK,
     files: transcript_files,
     cwd_of: session_cwd,
+    patience: Some(DATABASES_WAIT),
 };
 
 /// The transcripts of the newest `CONVERSATIONS_WALKED` conversations, by

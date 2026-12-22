@@ -269,18 +269,18 @@ fn the_session_folder_comes_from_the_first_line_only() {
         "a.jsonl",
         &[meta.clone(), message("user", "input_text", "hi")],
     );
-    assert_eq!(session_cwd(&found).unwrap(), std::path::Path::new("/w/app"));
+    assert_eq!(session_cwd(&found).unwrap(), Some("/w/app".into()));
     let late = write(
         "b.jsonl",
         &[line("turn_context", json!({ "cwd": "/w/other" })), meta],
     );
     assert!(
-        session_cwd(&late).is_none(),
+        session_cwd(&late).unwrap().is_none(),
         "session_meta must open the rollout"
     );
     let no_cwd = write("c.jsonl", &[line("session_meta", json!({ "id": "x" }))]);
-    assert!(session_cwd(&no_cwd).is_none());
-    assert!(session_cwd(&dir.path().join("missing.jsonl")).is_none());
+    assert!(session_cwd(&no_cwd).unwrap().is_none());
+    assert!(session_cwd(&dir.path().join("missing.jsonl")).is_err());
 }
 
 /// `--show` reads a rollout as no search does: a shell call keeps its

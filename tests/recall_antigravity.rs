@@ -153,6 +153,27 @@ fn a_conversation_in_this_folder_is_found_and_shown_with_its_command_masked() {
 }
 
 #[test]
+fn a_database_that_cannot_be_read_hides_its_conversation_only_that_time() {
+    let world = World::new();
+    let app = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    write_conversation(&world, "5a1b2c3d", &app, "latekettle");
+    let db = format!("{HOME}/conversations/{}.db", full_id("5a1b2c3d"));
+    let db = world.home.join(db);
+    let whole = std::fs::read(&db).unwrap();
+    let found = || {
+        let told = run_envai(&world, &app, &["recall", "latekettle"], &[]);
+        stdout_of(&told).contains("5a1b2c3d")
+    };
+    std::fs::write(&db, "no database at all, only text").unwrap();
+    assert!(!found());
+    std::fs::write(&db, whole).unwrap();
+    assert!(found(), "the transcript itself did not change");
+    std::fs::remove_file(&db).unwrap();
+    assert!(found(), "then remembered");
+}
+
+#[test]
 fn a_conversation_in_another_folder_needs_everywhere() {
     let world = World::new();
     let app = world.root();

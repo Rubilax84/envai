@@ -5,7 +5,7 @@
 //! wherever in the line it stands, and memory stays a buffer and one path.
 
 use std::fs::File;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
 /// How many lines are looked at: summaries and snapshots may come first.
@@ -18,24 +18,24 @@ const CWD_KEY: &[u8] = b"cwd";
 
 /// The folder the transcript at `path` ran in; none when none of its first
 /// `HEAD_LINES` lines within `HEAD_BYTES` records one.
-pub(super) fn recorded_cwd(path: &Path) -> Option<PathBuf> {
-    let file = File::open(path).ok()?;
+pub(super) fn recorded_cwd(path: &Path) -> io::Result<Option<PathBuf>> {
+    let file = File::open(path)?;
     first_cwd(BufReader::new(file.take(HEAD_BYTES)))
 }
 
-fn first_cwd(mut head: impl BufRead) -> Option<PathBuf> {
+fn first_cwd(mut head: impl BufRead) -> io::Result<Option<PathBuf>> {
     let mut scan = Scan::default();
     loop {
-        let buffer = head.fill_buf().ok()?;
+        let buffer = head.fill_buf()?;
         if buffer.is_empty() {
-            return None;
+            return Ok(None);
         }
         let read = buffer.len();
         for &byte in buffer {
             match scan.step(byte) {
                 Step::On => {}
-                Step::Found(cwd) => return Some(cwd),
-                Step::Stop => return None,
+                Step::Found(cwd) => return Ok(Some(cwd)),
+                Step::Stop => return Ok(None),
             }
         }
         head.consume(read);
@@ -183,7 +183,7 @@ mod tests {
     use super::*;
 
     fn cwd_of(head: &str) -> Option<PathBuf> {
-        first_cwd(head.as_bytes())
+        first_cwd(head.as_bytes()).unwrap()
     }
 
     fn written(dir: &Path, name: &str, body: &str) -> PathBuf {
@@ -210,8 +210,8 @@ mod tests {
         assert_eq!(cwd_of(""), None);
         let dir = tempfile::tempdir().unwrap();
         let file = written(dir.path(), "a.jsonl", &head);
-        assert_eq!(recorded_cwd(&file), Some(PathBuf::from("/w/app")));
-        assert_eq!(recorded_cwd(&dir.path().join("missing.jsonl")), None);
+        assert_eq!(recorded_cwd(&file).unwrap(), Some(PathBuf::from("/w/app")));
+        assert!(recorded_cwd(&dir.path().join("missing.jsonl")).is_err());
     }
 
     #[test]
@@ -228,7 +228,7 @@ mod tests {
                 assert!(line.len() > size, "{name}");
                 let file = written(dir.path(), &format!("{name}{size}.jsonl"), &(line + "\n"));
                 assert_eq!(
-                    recorded_cwd(&file),
+                    recorded_cwd(&file).unwrap(),
                     Some(PathBuf::from("/w/app")),
                     "{name} {size}"
                 );
@@ -287,6 +287,6 @@ mod tests {
             "big.jsonl",
             &format!("{{\"pad\":\"{pad}\",{}\n", &user("/w/app")[1..]),
         );
-        assert_eq!(recorded_cwd(&file), None, "past the bytes read");
+        assert_eq!(recorded_cwd(&file).unwrap(), None, "past the bytes read");
     }
 }

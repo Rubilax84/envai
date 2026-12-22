@@ -6,7 +6,9 @@
 
 use std::cmp::Reverse;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use super::cache::Stamp;
 use super::cwd_book::CwdBook;
@@ -19,7 +21,10 @@ pub(super) struct Sessions<'a> {
     pub format: Format,
     pub book: &'a str,
     pub files: fn(&Path) -> Vec<PathBuf>,
-    pub cwd_of: fn(&Path) -> Option<PathBuf>,
+    pub cwd_of: fn(&Path) -> io::Result<Option<PathBuf>>,
+    /// How long slow reads of folders may take in all, where another
+    /// program is asked for each; none where a file is simply read.
+    pub patience: Option<Duration>,
 }
 
 impl Sessions<'_> {
@@ -31,8 +36,7 @@ impl Sessions<'_> {
         everywhere: bool,
         cache_dir: &Path,
     ) -> Vec<TranscriptRef> {
-        let mut here =
-            (!everywhere).then(|| (ThisFolder::new(cwd), CwdBook::open(cache_dir, self.book)));
+        let mut here = (!everywhere).then(|| (ThisFolder::new(cwd), self.open_book(cache_dir)));
         let mut found = Vec::new();
         for home in homes {
             for path in (self.files)(home) {
@@ -66,5 +70,41 @@ impl Sessions<'_> {
         }
         found.sort_by_key(|t| (Reverse(t.modified), t.path.clone()));
         found
+    }
+
+    fn open_book(&self, cache_dir: &Path) -> CwdBook {
+        let book = CwdBook::open(cache_dir, self.book);
+        match self.patience {
+            Some(most) => book.patient_for(most),
+            None => book,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ROLLOUT: &str = "rollout-2026-12-01T10-00-00-0195a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl";
+
+    #[test]
+    fn sessions_with_no_patience_left_are_not_read_and_others_always_are() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(ROLLOUT), "{}\n").unwrap();
+        let found = |patience| {
+            let sessions = Sessions {
+                format: Format::Codex,
+                book: "book.json",
+                files: |home| vec![home.join(ROLLOUT)],
+                cwd_of: |_| Ok(Some("/w/app".into())),
+                patience,
+            };
+            let homes = [dir.path().to_path_buf()];
+            let found = sessions.in_scope(&homes, Path::new("/w/app"), false, Path::new(""));
+            found.len()
+        };
+        assert_eq!(found(Some(Duration::ZERO)), 0);
+        assert_eq!(found(Some(Duration::from_secs(9))), 1);
+        assert_eq!(found(None), 1);
     }
 }

@@ -2,26 +2,38 @@
 //! folder scope reads a file's first lines once, not on every call. One file
 //! per agent beside the recall cache, private like it (0700 directory, 0600
 //! file), each entry valid while the file's length and mtime are the ones
-//! recorded: the same invalidation as the term cache.
+//! recorded: the same invalidation as the term cache. A read that failed is
+//! not remembered: it says nothing of the folder, and the next call reads
+//! again.
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
 use super::cache::Stamp;
 use crate::core::fsutil;
 
-/// Codex rollouts' book.
-pub const CODEX_BOOK: &str = "codex-cwds-v1.json";
+/// Codex rollouts' book. Each book has a new name since a failed read is no
+/// longer remembered as no folder, which the older ones may hold.
+pub const CODEX_BOOK: &str = "codex-cwds-v2.json";
 /// The folders Antigravity conversations ran in, read from their databases.
-pub const ANTIGRAVITY_BOOK: &str = "antigravity-cwds-v1.json";
-/// Claude transcripts' book: v2 since a first line over 64 KB no longer
-/// hides the folder, which v1 remembered as none.
-pub const CLAUDE_BOOK: &str = "claude-cwds-v2.json";
+pub const ANTIGRAVITY_BOOK: &str = "antigravity-cwds-v2.json";
+/// Claude transcripts' book.
+pub const CLAUDE_BOOK: &str = "claude-cwds-v3.json";
 /// Books an older envai kept, which the mask sweep deletes.
-pub const RETIRED_BOOKS: &[&str] = &["claude-cwds-v1.json"];
+pub const RETIRED_BOOKS: &[&str] = &[
+    "claude-cwds-v1.json",
+    "claude-cwds-v2.json",
+    "codex-cwds-v1.json",
+    "antigravity-cwds-v1.json",
+];
+
+/// A read that takes less, and does not fail, is no reason to stop reading.
+const SLOW: Duration = Duration::from_millis(250);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Known {
@@ -37,6 +49,23 @@ impl Known {
     }
 }
 
+/// How long the slow and the failed reads of one call may take in all.
+struct Patience {
+    left: Duration,
+}
+
+impl Patience {
+    fn is_out(&self) -> bool {
+        self.left.is_zero()
+    }
+
+    fn spend(&mut self, took: Duration, has_failed: bool) {
+        if has_failed || took >= SLOW {
+            self.left = self.left.saturating_sub(took);
+        }
+    }
+}
+
 /// The remembered folders, read once per call and written back only when
 /// something changed. Rollouts not looked up this call are forgotten.
 pub struct CwdBook {
@@ -44,6 +73,8 @@ pub struct CwdBook {
     known: BTreeMap<PathBuf, Known>,
     seen: BTreeMap<PathBuf, Known>,
     changed: bool,
+    /// None where reads are waited for however long they take.
+    patience: Option<Patience>,
 }
 
 impl CwdBook {
@@ -60,30 +91,63 @@ impl CwdBook {
             known,
             seen: BTreeMap::new(),
             changed: false,
+            patience: None,
         }
     }
 
-    /// The folder `path` ran in: remembered while its stamp holds, else `read`.
+    /// The same, but once slow and failed reads took `most` in all, what is
+    /// not remembered is not read in this call any more.
+    pub fn patient_for(mut self, most: Duration) -> Self {
+        self.patience = Some(Patience { left: most });
+        self
+    }
+
+    /// The folder `path` ran in: remembered while its stamp holds, else
+    /// `read`. Where it cannot be read, the one it had when it was read last:
+    /// a session that goes on is still in its folder.
     pub fn cwd(
         &mut self,
         path: &Path,
         stamp: Stamp,
-        read: impl FnOnce(&Path) -> Option<PathBuf>,
+        read: impl FnOnce(&Path) -> io::Result<Option<PathBuf>>,
     ) -> Option<PathBuf> {
-        let known = match self.known.get(path).filter(|known| known.holds_for(stamp)) {
-            Some(known) => known.clone(),
-            None => {
-                self.changed = true;
-                Known {
-                    length: stamp.length,
-                    written: stamp.written.to_string(),
-                    cwd: read(path),
+        let before = self.known.get(path).cloned();
+        let known = match before {
+            Some(known) if known.holds_for(stamp) => known,
+            // Kept under its old stamp, so the next call reads again.
+            before => match self.read(path, read) {
+                Some(cwd) => {
+                    self.changed = true;
+                    Known {
+                        length: stamp.length,
+                        written: stamp.written.to_string(),
+                        cwd,
+                    }
                 }
-            }
+                None => before?,
+            },
         };
         let cwd = known.cwd.clone();
         self.seen.insert(path.to_path_buf(), known);
         cwd
+    }
+
+    /// What `read` says of `path`; none where it fails or there is no
+    /// patience left for it.
+    fn read(
+        &mut self,
+        path: &Path,
+        read: impl FnOnce(&Path) -> io::Result<Option<PathBuf>>,
+    ) -> Option<Option<PathBuf>> {
+        if self.patience.as_ref().is_some_and(Patience::is_out) {
+            return None;
+        }
+        let began = Instant::now();
+        let told = read(path);
+        if let Some(patience) = &mut self.patience {
+            patience.spend(began.elapsed(), told.is_err());
+        }
+        told.ok()
     }
 
     /// Best effort, like the term cache: a failed write only means reading again.
@@ -122,7 +186,7 @@ mod tests {
         let mut book = CwdBook::open(dir, CODEX_BOOK);
         let cwd = book.cwd(Path::new(path), stamp, |_| {
             reads.set(reads.get() + 1);
-            Some(PathBuf::from("/w/app"))
+            Ok(Some(PathBuf::from("/w/app")))
         });
         book.save();
         cwd
@@ -177,14 +241,94 @@ mod tests {
         assert_eq!(kept.keys().collect::<Vec<_>>(), [Path::new("/r/b.jsonl")]);
 
         let mut book = CwdBook::open(&cache, CODEX_BOOK);
-        assert_eq!(book.cwd(Path::new("/r/none.jsonl"), STAMP, |_| None), None);
+        assert_eq!(
+            book.cwd(Path::new("/r/none.jsonl"), STAMP, |_| Ok(None)),
+            None
+        );
         book.save();
         let mut book = CwdBook::open(&cache, CODEX_BOOK);
         let cwd = book.cwd(Path::new("/r/none.jsonl"), STAMP, |_| panic!("re-read"));
         assert_eq!(cwd, None, "a rollout with no folder is remembered too");
 
         let mut book = CwdBook::open(Path::new(""), CODEX_BOOK);
-        book.cwd(Path::new("/r/a.jsonl"), STAMP, |_| None);
+        book.cwd(Path::new("/r/a.jsonl"), STAMP, |_| Ok(None));
         book.save();
+    }
+
+    fn fails(_: &Path) -> io::Result<Option<PathBuf>> {
+        Err(io::ErrorKind::TimedOut.into())
+    }
+
+    #[test]
+    fn a_failed_read_is_not_remembered_and_the_next_call_reads_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = Path::new("/r/a.jsonl");
+        let mut book = CwdBook::open(dir.path(), CODEX_BOOK);
+        assert_eq!(book.cwd(path, STAMP, fails), None);
+        book.save();
+        let reads = Cell::new(0);
+        let cwd = look(dir.path(), "/r/a.jsonl", STAMP, &reads);
+        assert_eq!((cwd, reads.get()), (Some("/w/app".into()), 1));
+    }
+
+    #[test]
+    fn a_session_that_goes_on_keeps_its_folder_where_it_cannot_be_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let (path, reads) = (Path::new("/r/a.jsonl"), Cell::new(0));
+        look(dir.path(), "/r/a.jsonl", STAMP, &reads);
+        let longer = Stamp {
+            length: 101,
+            ..STAMP
+        };
+        for n in 0..2 {
+            let mut book = CwdBook::open(dir.path(), CODEX_BOOK);
+            let cwd = book.cwd(path, longer, fails);
+            assert_eq!(cwd, Some("/w/app".into()), "of the read before");
+            // Another one is news, so the book is written.
+            let other = PathBuf::from(format!("/r/{n}.jsonl"));
+            book.cwd(&other, STAMP, |_| Ok(None));
+            book.save();
+        }
+        look(dir.path(), "/r/a.jsonl", longer, &reads);
+        assert_eq!(reads.get(), 2, "and it is read again");
+        look(dir.path(), "/r/a.jsonl", longer, &reads);
+        assert_eq!(reads.get(), 2, "then remembered");
+    }
+
+    #[test]
+    fn once_patience_is_out_only_what_is_remembered_is_told() {
+        let dir = tempfile::tempdir().unwrap();
+        let reads = Cell::new(0);
+        look(dir.path(), "/r/known.jsonl", STAMP, &reads);
+        let most = Duration::from_millis(1);
+        let mut book = CwdBook::open(dir.path(), CODEX_BOOK).patient_for(most);
+        let slow = |_: &Path| {
+            std::thread::sleep(Duration::from_millis(5));
+            fails(Path::new(""))
+        };
+        assert_eq!(book.cwd(Path::new("/r/slow.jsonl"), STAMP, slow), None);
+        let unread = book.cwd(Path::new("/r/b.jsonl"), STAMP, |_| panic!("read"));
+        assert_eq!(unread, None);
+        let known = book.cwd(Path::new("/r/known.jsonl"), STAMP, |_| panic!("read"));
+        assert_eq!(known, Some("/w/app".into()));
+        book.save();
+        look(dir.path(), "/r/b.jsonl", STAMP, &reads);
+        assert_eq!(reads.get(), 2, "the one passed over is read the next time");
+    }
+
+    #[test]
+    fn slow_and_failed_reads_use_patience_up_and_quick_ones_do_not() {
+        let mut patience = Patience { left: SLOW * 2 };
+        let quick = SLOW - Duration::from_millis(1);
+        for _ in 0..100 {
+            patience.spend(quick, false);
+        }
+        assert_eq!(patience.left, SLOW * 2);
+        patience.spend(SLOW, false);
+        assert!(!patience.is_out());
+        patience.spend(quick, true);
+        assert!(!patience.is_out());
+        patience.spend(quick, true);
+        assert!(patience.is_out());
     }
 }

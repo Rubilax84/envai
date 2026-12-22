@@ -128,12 +128,10 @@ impl MetaPayload {
 }
 
 /// The folder the session ran in, from its first line (`session_meta`).
-pub fn session_cwd(path: &Path) -> Option<PathBuf> {
+pub fn session_cwd(path: &Path) -> std::io::Result<Option<PathBuf>> {
     let mut first = Vec::new();
-    BufReader::new(File::open(path).ok()?)
-        .read_until(b'\n', &mut first)
-        .ok()?;
-    metadata(&first)?.cwd
+    BufReader::new(File::open(path)?).read_until(b'\n', &mut first)?;
+    Ok(metadata(&first).and_then(|meta| meta.cwd))
 }
 
 pub(crate) fn metadata(first: &[u8]) -> Option<MetaPayload> {

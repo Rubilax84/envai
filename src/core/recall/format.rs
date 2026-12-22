@@ -47,13 +47,15 @@ impl Format {
 
     /// The folder the session of the transcript at `path` ran in, as the
     /// transcript (or Antigravity's database beside it) records it: only
-    /// the first lines that carry it are read.
+    /// the first lines that carry it are read. None where it cannot be read
+    /// too, so what is remembered of it goes through `CwdBook`.
     pub fn cwd(self, path: &Path) -> Option<PathBuf> {
-        match self {
+        let told = match self {
             Format::Claude => head_cwd::recorded_cwd(path),
             Format::Codex => codex_rollout::session_cwd(path),
             Format::Antigravity => antigravity_brain::session_cwd(path),
-        }
+        };
+        told.ok().flatten()
     }
 
     /// The address a transcript at `path` is listed under.

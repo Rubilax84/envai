@@ -271,10 +271,12 @@ under `brain/<id>/`, the transcript Antigravity keeps in
 metadata Antigravity adds to it, the answers, and the calls the way Claude's
 are), and the folder it ran in is the first `file://` URI of
 `conversations/<id>.db`, read with the system's own `sqlite3`, read-only. A
-conversation with no database, or a Mac with no `/usr/bin/sqlite3`, is in no
-folder and found only with `--everywhere`. Only the newest 500 conversations
-are searched, addressed by the first eight characters of their id
-(`0a1b2c3d antigravity #3`).
+conversation whose database is missing or cannot be read, or any on a machine
+with no `/usr/bin/sqlite3`, is found only with `--everywhere`; the next search
+tries it again. Databases that answer slowly or fail are waited for about four
+seconds a search in all, and those not reached then are left for the next one.
+Only the newest 500 conversations are searched, addressed by the first eight
+characters of their id (`0a1b2c3d antigravity #3`).
 
 A search can be narrowed. `--since` keeps only entries written since then: a
 span back from now (`30m`, `3h`, `2d`, `1w`) or a day (`2026-12-08`, from

@@ -3,9 +3,10 @@
 //! protobuf in its `trajectory_metadata_blob` table; nothing else it keeps
 //! names the folder of every conversation. The file is read by the system's
 //! own `sqlite3`, read-only and with no start-up file of the person's, so
-//! envai needs no SQLite of its own; where there is none, a conversation is
-//! in no folder and found only with `--everywhere`.
+//! envai needs no SQLite of its own; where there is none, a conversation's
+//! folder cannot be read and it is found only with `--everywhere`.
 
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -23,13 +24,21 @@ const SQLITE_WAIT: Duration = Duration::from_secs(2);
 /// Far more than the hex of any metadata blob: a URI and a few fields.
 const ANSWER_BYTES: usize = 1024 * 1024;
 
-/// The folder the conversation whose database is `db` ran in.
-pub(super) fn workspace(db: &Path) -> Option<PathBuf> {
-    if !db.is_absolute() || !db.is_file() {
-        return None;
+/// What `sqlite3` says of a database that keeps no such blob at all.
+const NO_BLOB: &[u8] = b"no such ";
+
+/// The folder the conversation whose database is `db` ran in; none where the
+/// database names none.
+pub(super) fn workspace(db: &Path) -> io::Result<Option<PathBuf>> {
+    if !db.is_absolute() {
+        return Ok(None);
+    }
+    if !db.metadata()?.is_file() {
+        return Err(ErrorKind::InvalidData.into());
     }
     let blob = answer(&mut query(db), SQLITE_WAIT)?;
-    folder_of(&first_file_uri(&blob, 0)?)
+    let uri = blob.and_then(|blob| first_file_uri(&blob, 0));
+    Ok(uri.and_then(|uri| folder_of(&uri)))
 }
 
 /// The system's `sqlite3` asked for the blob, read-only and with no
@@ -50,14 +59,20 @@ fn query(db: &Path) -> Command {
     sqlite
 }
 
-/// The bytes whose hex `command` printed, if it ended well within `wait`;
-/// what it prints is kept to `ANSWER_BYTES`.
-fn answer(command: &mut Command, wait: Duration) -> Option<Vec<u8>> {
-    let out = bounded::output(command, wait, ANSWER_BYTES).ok()?;
-    if !out.status.success() {
-        return None;
+/// The bytes whose hex `command` printed, none where it says there are no
+/// such ones; an error unless it ended well within `wait`. What it prints is
+/// kept to `ANSWER_BYTES`.
+fn answer(command: &mut Command, wait: Duration) -> io::Result<Option<Vec<u8>>> {
+    let out = bounded::output(command, wait, ANSWER_BYTES)?;
+    if out.status.success() {
+        return Ok(std::str::from_utf8(&out.stdout)
+            .ok()
+            .and_then(|hex| from_hex(hex.trim())));
     }
-    from_hex(std::str::from_utf8(&out.stdout).ok()?.trim())
+    match out.stderr.windows(NO_BLOB.len()).any(|at| at == NO_BLOB) {
+        true => Ok(None),
+        false => Err(io::Error::other("sqlite3 failed")),
+    }
 }
 
 /// The path a `file://` URI names, its `%XX` escapes decoded; none unless
@@ -208,30 +223,33 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn an_answer_is_its_hex_and_a_failure_none() {
+    fn an_answer_is_its_hex_or_that_there_is_none_and_a_failure_is_neither() {
         let wait = Duration::from_secs(5);
         assert_eq!(
-            answer(&mut sh("printf '6869\\n'"), wait),
+            answer(&mut sh("printf '6869\\n'"), wait).unwrap(),
             Some(b"hi".to_vec())
         );
-        assert_eq!(answer(&mut sh("printf 6869; exit 1"), wait), None);
-        assert_eq!(
-            answer(&mut Command::new("/nonexistent/sqlite3"), wait),
-            None
-        );
+        assert_eq!(answer(&mut sh("printf zz"), wait).unwrap(), None);
+        assert_eq!(answer(&mut sh("printf ''"), wait).unwrap(), Some(vec![]));
+        let without = "echo 'Error: in prepare, no such table: t' >&2; exit 1";
+        assert_eq!(answer(&mut sh(without), wait).unwrap(), None);
+        let locked = "printf 6869; echo 'database is locked' >&2; exit 5";
+        assert!(answer(&mut sh(locked), wait).is_err());
+        assert!(answer(&mut Command::new("/nonexistent/sqlite3"), wait).is_err());
     }
 
     #[test]
     fn an_sqlite3_past_its_time_is_killed() {
         let started = std::time::Instant::now();
         let late = answer(&mut sh("printf 6869; sleep 5"), Duration::from_millis(100));
-        assert_eq!(late, None);
+        assert!(late.is_err());
         assert!(started.elapsed() < Duration::from_secs(3));
     }
 
     #[test]
     fn a_database_that_is_not_there_or_not_absolute_names_no_folder() {
-        assert_eq!(workspace(Path::new("relative.db")), None);
-        assert_eq!(workspace(Path::new("/nonexistent/x.db")), None);
+        assert_eq!(workspace(Path::new("relative.db")).unwrap(), None);
+        assert!(workspace(Path::new("/nonexistent/x.db")).is_err());
+        assert!(workspace(Path::new("/tmp")).is_err(), "a folder");
     }
 }
