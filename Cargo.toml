@@ -48,6 +48,11 @@ tempfile = "3.27.0"
 name = "tune_interrupt"
 harness = false
 
+# Runs itself again as the program it tests, as its file says.
+[[test]]
+name = "closed_pipe"
+harness = false
+
 # Tests keep line numbers in a panic, not full debug information: the
 # 90-odd test programs each carry the whole crate, and full debug
 # information made one test build take tens of ГБ.

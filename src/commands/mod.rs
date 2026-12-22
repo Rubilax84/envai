@@ -3,6 +3,7 @@ mod approval;
 mod ask;
 mod autorun;
 mod before;
+pub mod closed_pipe;
 mod codeglance;
 mod codeglance_approval;
 mod codeglance_newer;

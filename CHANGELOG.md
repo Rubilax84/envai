@@ -18,6 +18,8 @@
   lost that way come back.
 - An `envai copy start` stopped half way no longer leaves a part of a copy that
   nothing shows and that keeps its name: the next `start` removes it.
+- A command whose output nobody reads any more, as in `envai ls | head -1`,
+  ends silently with status 141 instead of the message and status of a crash.
 - The watch looks again at what it found right before it moves it. What was
   repaired, trusted or deleted during the run stays, and the log says so; what
   was changed and is still dangerous is moved.
