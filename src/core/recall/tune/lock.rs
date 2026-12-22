@@ -2,18 +2,17 @@
 //! scratch folders and race it for the model it installs. The lock is the
 //! kernel's (`flock`), so a run that dies, however it dies, releases it.
 
-use std::fs::{File, TryLockError};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 
-use crate::core::fsutil::lock_file;
+use crate::core::fsutil::{Locked, lock_file};
 
 const LOCK_FILE: &str = "lock";
 
 /// Held for as long as the value lives.
 pub struct RunLock {
-    _file: File,
+    _locked: Locked,
 }
 
 impl RunLock {
@@ -32,31 +31,10 @@ impl RunLock {
     pub fn try_take(dir: &Path) -> Result<Option<Self>> {
         let path = dir.join(LOCK_FILE);
         let file = lock_file(&path).with_context(|| format!("opening {}", path.display()))?;
-        match file.try_lock() {
-            Ok(()) => Ok(Some(Self { _file: file })),
-            Err(TryLockError::WouldBlock) => Ok(None),
-            Err(TryLockError::Error(error)) => {
-                Err(error).with_context(|| format!("locking {}", path.display()))
-            }
-        }
+        let locked = Locked::if_free(&file);
+        let locked = locked.with_context(|| format!("locking {}", path.display()))?;
+        Ok(locked.map(|locked| Self { _locked: locked }))
     }
-}
-
-/// Retakes a lock a test just released. Sibling tests in the same process
-/// spawn children; one forked while the lock was held keeps it until its
-/// `exec` closes the (close-on-exec) descriptor, microseconds later. A real
-/// run is not affected: its children are exec'd while it holds the lock.
-#[cfg(test)]
-pub(super) fn retake<T>(take: impl Fn() -> Result<T>) -> T {
-    const ATTEMPTS: u32 = 200;
-    const PAUSE: std::time::Duration = std::time::Duration::from_millis(10);
-    for _ in 1..ATTEMPTS {
-        if let Ok(taken) = take() {
-            return taken;
-        }
-        std::thread::sleep(PAUSE);
-    }
-    take().unwrap()
 }
 
 #[cfg(test)]
@@ -73,7 +51,7 @@ mod tests {
             "{refused}"
         );
         drop(first);
-        retake(|| RunLock::take(dir.path()));
+        RunLock::take(dir.path()).unwrap();
     }
 
     #[test]

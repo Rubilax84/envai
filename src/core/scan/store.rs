@@ -4,7 +4,7 @@
 //! or cannot be read, is empty: nothing is trusted or remembered from it.
 //! Where empty would allow more than what was written, it is `read` instead.
 
-use std::fs::{self, File, TryLockError};
+use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::thread;
@@ -14,7 +14,7 @@ use anyhow::{Context, Result};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::core::fsutil::{is_dangling, lock_file, private_dir, write_atomic};
+use crate::core::fsutil::{Locked, is_dangling, lock_file, private_dir, write_atomic};
 
 /// The scan's folder in envai's.
 const DIR: &str = "scan";
@@ -58,19 +58,17 @@ pub fn save<T: Serialize>(config_dir: &Path, name: &str, value: &T) -> Result<()
 }
 
 /// The lock `name` in the scan's folder, waited for up to `most`; none where
-/// another run holds it longer. It is let go when the file is dropped,
-/// however the run that holds it ends.
-pub fn lock(config_dir: &Path, name: &str, most: Duration) -> Result<Option<File>> {
+/// another run holds it longer.
+pub fn lock(config_dir: &Path, name: &str, most: Duration) -> Result<Option<Locked>> {
     private_dir(&config_dir.join(DIR))?;
     let file = lock_file(&file(config_dir, name))?;
     let until = Instant::now() + most;
     loop {
-        match file.try_lock() {
-            Ok(()) => return Ok(Some(file)),
-            Err(TryLockError::Error(error)) => return Err(error.into()),
-            Err(TryLockError::WouldBlock) if Instant::now() >= until => return Ok(None),
-            Err(TryLockError::WouldBlock) => thread::sleep(STEP),
+        let locked = Locked::if_free(&file)?;
+        if locked.is_some() || Instant::now() >= until {
+            return Ok(locked);
         }
+        thread::sleep(STEP);
     }
 }
 

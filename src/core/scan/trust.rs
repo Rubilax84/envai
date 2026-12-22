@@ -7,13 +7,13 @@
 mod times;
 
 use std::collections::BTreeMap;
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result};
 
 use super::{sha256_of_file, store};
+use crate::core::fsutil::Locked;
 use times::{Times, seconds};
 
 const FILE: &str = "trusted.json";
@@ -25,7 +25,7 @@ const WAIT: Duration = Duration::from_secs(5);
 
 /// The store held for one change: it is read and written by nobody else
 /// meanwhile, so no change is lost to another.
-fn held(config_dir: &Path) -> Result<File> {
+fn held(config_dir: &Path) -> Result<Locked> {
     store::lock(config_dir, LOCK, WAIT)?
         .context("another envai is changing what is trusted: try again in a moment")
 }

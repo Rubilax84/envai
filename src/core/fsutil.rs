@@ -75,6 +75,34 @@ pub fn lock_file(path: &Path) -> io::Result<fs::File> {
     Ok(file)
 }
 
+/// A file lock held for as long as the value lives, however the run ends.
+pub struct Locked(fs::File);
+
+impl Locked {
+    /// Waits for as long as somebody else holds it.
+    pub fn wait_for(file: fs::File) -> io::Result<Self> {
+        file.lock()?;
+        Ok(Self(file))
+    }
+
+    /// None while somebody else holds it.
+    pub fn if_free(file: &fs::File) -> io::Result<Option<Self>> {
+        match file.try_lock() {
+            Ok(()) => Ok(Some(Self(file.try_clone()?))),
+            Err(fs::TryLockError::WouldBlock) => Ok(None),
+            Err(fs::TryLockError::Error(error)) => Err(error),
+        }
+    }
+}
+
+/// Given up by word: a program just being started holds the same open file
+/// for a moment, and closing this one alone would leave it locked.
+impl Drop for Locked {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 /// Writes through a temporary file, so a reader never sees half of it.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     write_with_mode(path, bytes, PRIVATE_FILE)
@@ -277,6 +305,24 @@ pub fn url_path(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_lock_given_up_is_free_though_a_program_being_started_has_its_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let open = || lock_file(&dir.path().join("lock")).unwrap();
+        for waited in [false, true] {
+            let file = open();
+            let held_by_a_child = file.try_clone().unwrap();
+            let locked = match waited {
+                true => Locked::wait_for(file).unwrap(),
+                false => Locked::if_free(&file).unwrap().unwrap(),
+            };
+            assert!(Locked::if_free(&open()).unwrap().is_none(), "held");
+            drop(locked);
+            assert!(Locked::if_free(&open()).unwrap().is_some(), "given up");
+            drop(held_by_a_child);
+        }
+    }
 
     /// An agent that saves in the milliseconds between envai's write of the
     /// new text and its replacing the file is not written over.

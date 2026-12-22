@@ -218,7 +218,7 @@ mod tests {
         );
         assert!(first.tmp().join("in-use").exists());
         drop(first);
-        let second = super::super::lock::retake(|| TuneDir::open(&tune, me(root.path())));
+        let second = TuneDir::open(&tune, me(root.path())).unwrap();
         assert!(!second.tmp().join("in-use").exists());
     }
 

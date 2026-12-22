@@ -3,7 +3,7 @@
 //! added to. Several agents' servers write it at once, so every change is
 //! made under the kernel's lock on `lock`.
 
-use std::fs::{self, DirBuilder, File, OpenOptions, TryLockError};
+use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
@@ -15,7 +15,7 @@ use super::entry::{Entry, Kind, Setup, Stance, checked_name};
 use super::review::Review;
 use super::tail::Tail;
 use crate::core::fsutil::{
-    PRIVATE_DIR, PRIVATE_FILE, lock_file, private_dir, temp_sibling, write_atomic,
+    Locked, PRIVATE_DIR, PRIVATE_FILE, lock_file, private_dir, temp_sibling, write_atomic,
 };
 use crate::core::recall::mask::mask_discussion;
 
@@ -167,21 +167,13 @@ pub struct Room {
 /// The room held for one change: nobody else reads or writes it meanwhile.
 pub struct Held<'a> {
     room: &'a Room,
-    _lock: File,
+    _lock: Locked,
 }
 
 /// A member's seat, held for as long as the value lives: a second server
 /// cannot speak as the same member.
 pub struct Seat {
-    file: File,
-}
-
-/// Given up by word: a program just being started holds the same open file
-/// for a moment, and closing this one alone would leave the seat taken.
-impl Drop for Seat {
-    fn drop(&mut self) {
-        let _ = self.file.unlock();
-    }
+    _lock: Locked,
 }
 
 /// Why a member cannot take the seat somebody is in.
@@ -204,11 +196,11 @@ impl Room {
     pub fn hold(&self) -> Result<Held<'_>> {
         let path = self.dir.join(LOCK);
         let file = lock_file(&path).with_context(|| format!("cannot open {}", path.display()))?;
-        file.lock()
-            .with_context(|| format!("cannot lock {}", path.display()))?;
+        let lock =
+            Locked::wait_for(file).with_context(|| format!("cannot lock {}", path.display()))?;
         Ok(Held {
             room: self,
-            _lock: file,
+            _lock: lock,
         })
     }
 
@@ -224,13 +216,9 @@ impl Room {
         private_dir(&dir)?;
         let path = dir.join(checked_name(name)?);
         let file = lock_file(&path).with_context(|| format!("cannot open {}", path.display()))?;
-        match file.try_lock() {
-            Ok(()) => Ok(Some(Seat { file })),
-            Err(TryLockError::WouldBlock) => Ok(None),
-            Err(TryLockError::Error(error)) => {
-                Err(error).with_context(|| format!("cannot lock {}", path.display()))
-            }
-        }
+        let lock = Locked::if_free(&file);
+        let lock = lock.with_context(|| format!("cannot lock {}", path.display()))?;
+        Ok(lock.map(|lock| Seat { _lock: lock }))
     }
 }
 
@@ -589,9 +577,7 @@ mod tests {
         let seat = room.take_seat("a").unwrap();
         assert!(room.take_seat("a").is_err());
         assert!(room.take_seat("b").is_ok());
-        let held_by_a_child = seat.file.try_clone().unwrap();
         drop(seat);
         assert!(room.take_seat("a").is_ok());
-        drop(held_by_a_child);
     }
 }

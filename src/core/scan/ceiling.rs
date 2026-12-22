@@ -6,7 +6,6 @@
 //! is counted before it is asked and the lock let go at once: the model
 //! answers with nothing held, and one that fails still counts.
 
-use std::fs::File;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -15,6 +14,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use super::store;
+use crate::core::fsutil::Locked;
 
 /// The questions asked, by whom they were paid for.
 const CALLS: &str = "judge-spent.json";
@@ -123,7 +123,7 @@ fn full<'a>(own: impl Iterator<Item = &'a Asked>, bytes: usize) -> Option<String
         .then(|| format!("a judge is sent at most {MOST_MB} MB in 24 hours on one account"))
 }
 
-fn held(config_dir: &Path) -> Result<File> {
+fn held(config_dir: &Path) -> Result<Locked> {
     store::lock(config_dir, LOCK, WAIT)?.context("another run holds the count")
 }
 

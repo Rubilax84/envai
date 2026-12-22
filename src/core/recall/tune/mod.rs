@@ -186,7 +186,7 @@ mod tests {
             "a running run's folders stay"
         );
         drop(held);
-        lock::retake(|| clear_left_over(&tune));
+        clear_left_over(&tune).unwrap();
         assert!(left.iter().all(|dir| !dir.exists()));
         assert!(tune.join("venv").exists(), "the venv is kept");
     }

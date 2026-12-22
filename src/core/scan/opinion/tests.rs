@@ -8,6 +8,11 @@ use super::*;
 use crate::core::scan::judge::{Question, Reply};
 use crate::core::scan::{ceiling, store};
 
+/// Time enough to begin a question on a busy computer, and one that takes
+/// longer than that.
+const TIME: Duration = Duration::from_millis(1500);
+const LATER: Duration = Duration::from_millis(1600);
+
 /// A judge that says malicious of a file with EVIL in it, suspicious of
 /// one with ODD, and fails a question with FAIL in it; it counts what it is
 /// asked, and fails its test when told to.
@@ -19,6 +24,10 @@ struct Fake {
     broken_test: bool,
     late_test: bool,
     slow: Option<Duration>,
+    /// It answers nobody before so many ask at the same time.
+    together: usize,
+    asking: AtomicUsize,
+    most_asking: AtomicUsize,
     /// Where it loads its own instructions.
     own: Vec<PathBuf>,
 }
@@ -57,6 +66,7 @@ impl Model for Fake {
         if let Some(slow) = self.slow {
             std::thread::sleep(slow);
         }
+        self.wait_for_the_others();
         if question.user.contains("FAIL") {
             bail!("timed out")
         }
@@ -86,6 +96,20 @@ impl Model for Fake {
             answer: format!(r#"{{"files": [{}]}}"#, said.join(",")),
             ..Reply::default()
         })
+    }
+}
+
+impl Fake {
+    /// Asked one after another they would never be so many, so it gives up
+    /// after a while.
+    fn wait_for_the_others(&self) {
+        let now = self.asking.fetch_add(1, Ordering::SeqCst) + 1;
+        self.most_asking.fetch_max(now, Ordering::SeqCst);
+        let until = Instant::now() + Duration::from_secs(10);
+        while self.most_asking.load(Ordering::SeqCst) < self.together && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        self.asking.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -316,12 +340,12 @@ fn what_is_left_when_the_time_is_up_waits() {
     let big = "ODD ".repeat(judge::CHUNK / 4 - 10);
     let files = [here.file("a.md", &big), here.file("b.md", &big)];
     let judge = Fake {
-        slow: Some(Duration::from_millis(400)),
+        slow: Some(LATER),
         ..Fake::default()
     };
     let budget = Budget {
         files: None,
-        time: Some(Duration::from_millis(250)),
+        time: Some(TIME),
         at_once: 1,
         apart: false,
         new_only: false,
@@ -365,10 +389,8 @@ fn before_a_start_each_file_is_its_own_question_asked_side_by_side() {
     let files: Vec<PathBuf> = (0..3)
         .map(|n| here.file(&format!("{n}.md"), &format!("note {n}")))
         .collect();
-    let slow = Some(Duration::from_millis(300));
-    let started = Instant::now();
     let judge = Fake {
-        slow,
+        together: 3,
         ..Fake::default()
     };
     let apart = Budget {
@@ -377,17 +399,12 @@ fn before_a_start_each_file_is_its_own_question_asked_side_by_side() {
     };
     assert!(here.judged(&judge, &files, apart).is_empty());
     assert_eq!(judge.asked.load(Ordering::Relaxed), 3, "a question each");
-    // Three questions of 0.3 s side by side, and the test before: two rounds.
-    let took = started.elapsed();
-    assert!(took < Duration::from_millis(900), "{took:?}");
+    assert_eq!(judge.most_asking.load(Ordering::SeqCst), 3, "side by side");
     let fresh = Here::new();
     let files: Vec<PathBuf> = (0..3)
         .map(|n| fresh.file(&format!("{n}.md"), &format!("note {n}")))
         .collect();
-    let judge = Fake {
-        slow,
-        ..Fake::default()
-    };
+    let judge = Fake::default();
     let packed = Budget {
         apart: false,
         ..apart
@@ -405,18 +422,16 @@ fn many_questions_asked_at_once_each_get_their_answer() {
         .collect();
     files.push(here.file("e.md", "EVIL"));
     let judge = Fake {
-        slow: Some(Duration::from_millis(300)),
+        together: 4,
         ..Fake::default()
     };
-    let started = Instant::now();
     let found = here.judged(&judge, &files, Budget::ALL);
     assert_eq!(rules(&found), ["judge-malicious"]);
     assert_eq!(judge.asked.load(Ordering::Relaxed), 6);
-    // Six questions of 0.3 s, four at a time: two rounds, not six.
-    assert!(
-        started.elapsed() < Duration::from_millis(1500),
-        "{:?}",
-        started.elapsed()
+    assert_eq!(
+        judge.most_asking.load(Ordering::SeqCst),
+        4,
+        "four at a time"
     );
 }
 
@@ -461,12 +476,12 @@ fn a_large_file_not_judged_whole_in_time_waits() {
     let piece = format!("{}\n", "x".repeat(99)).repeat(400);
     let file = here.file("big.md", &format!("{piece}{piece}EVIL\n"));
     let judge = Fake {
-        slow: Some(Duration::from_millis(400)),
+        slow: Some(LATER),
         ..Fake::default()
     };
     let budget = Budget {
         files: None,
-        time: Some(Duration::from_millis(250)),
+        time: Some(TIME),
         at_once: 1,
         apart: false,
         new_only: false,

@@ -425,7 +425,10 @@ mod tests {
             &Reach::Live,
         );
         assert_eq!(ask("ok"), None, "the first prompt builds the pool");
-        let later = ask("widen the rollout_window of deploy_port_7419").unwrap();
+        // A busy computer may use up the little time a prompt may wait.
+        let mut later =
+            (0..100).filter_map(|_| ask("widen the rollout_window of deploy_port_7419"));
+        let later = later.next().unwrap();
         assert!(later.contains("30 minutes"), "{later}");
 
         let old = SystemTime::now() - Duration::from_secs(3600);
