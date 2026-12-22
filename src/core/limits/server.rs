@@ -9,15 +9,15 @@
 //! goes wrong (no login, no network, a refusal, an answer of another shape)
 //! is the same `None`, so nothing of the token reaches an error.
 
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::path::Path;
 use std::time::Duration;
 
 use serde::Deserialize;
 use ureq::Agent;
 
+use super::keychain;
 use super::windows::{Limits, Window};
-use crate::core::{claude, identity, net, utc};
+use crate::core::{net, utc};
 
 const ADDRESS: &str = "https://api.anthropic.com/api/oauth/usage";
 /// The header Claude Code sends with its login's token.
@@ -52,18 +52,7 @@ fn stored(profile: &Path) -> Option<Vec<u8>> {
     if let Ok(bytes) = std::fs::read(profile.join(CREDENTIALS)) {
         return Some(bytes);
     }
-    if !cfg!(target_os = "macos") {
-        return None;
-    }
-    let home = PathBuf::from(std::env::var_os("HOME")?);
-    let service = claude::keychain_service(profile, &home);
-    let found = Command::new(identity::SECURITY)
-        .args(["find-generic-password", "-s", &service, "-w"])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    found.status.success().then_some(found.stdout)
+    keychain::login(profile)
 }
 
 #[derive(Deserialize)]

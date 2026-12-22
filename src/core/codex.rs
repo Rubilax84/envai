@@ -10,6 +10,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
 
+use super::account;
 use super::agent::{
     Account, Beside, Home, Installable, Instructions, Judging, McpHost, Outside, SignsIn,
 };
@@ -150,8 +151,9 @@ impl Outside for Codex {
     }
 
     fn how_signed_in(&self, profile: &Path, home: &Path) -> Result<Option<String>> {
-        let said = self.at_work(profile, home, home).args(ASK).output();
-        let said = said.context("cannot start Codex")?;
+        let mut asking = self.at_work(profile, home, home);
+        let said = account::told(asking.args(ASK), account::WAIT)
+            .context("cannot ask Codex who is signed in")?;
         let text = [said.stdout, said.stderr].concat();
         Ok(said_login(&String::from_utf8_lossy(&text)))
     }

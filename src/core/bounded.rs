@@ -6,7 +6,7 @@
 
 use std::io::{self, ErrorKind, Read};
 use std::os::unix::process::CommandExt;
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
@@ -49,6 +49,19 @@ pub fn output_grouped(
     run(command, input, limit, most, kill_group)
 }
 
+/// How `command` ended, if it ended within `limit`. It is given nothing to
+/// read, and what it prints goes nowhere: envai reads no byte of it.
+pub fn status(command: &mut Command, limit: Duration) -> io::Result<ExitStatus> {
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut child = when_not_busy(|| command.spawn())?;
+    in_time(&mut child, Instant::now() + limit, |child| {
+        let _ = child.kill();
+    })
+}
+
 fn kill_group(child: &mut Child) {
     signal_group(child, Signal::KILL);
 }
@@ -73,17 +86,7 @@ fn run(
     let deadline = Instant::now() + limit;
     let stdout = reading(child.stdout.take(), most);
     let stderr = reading(child.stderr.take(), most);
-    let status = match ended(&mut child, deadline) {
-        Some(status) => status,
-        None => {
-            kill(&mut child);
-            let _ = child.wait();
-            return Err(io::Error::new(
-                ErrorKind::TimedOut,
-                "it did not answer in time",
-            ));
-        }
-    };
+    let status = in_time(&mut child, deadline, kill)?;
     // What it left running would hold the pipes past the time.
     kill(&mut child);
     let left = || deadline.saturating_duration_since(Instant::now());
@@ -96,7 +99,16 @@ fn run(
     })
 }
 
-fn ended(child: &mut Child, deadline: Instant) -> Option<std::process::ExitStatus> {
+/// How `child` ended by `deadline`; killed past it.
+fn in_time(child: &mut Child, deadline: Instant, kill: fn(&mut Child)) -> io::Result<ExitStatus> {
+    ended(child, deadline).ok_or_else(|| {
+        kill(child);
+        let _ = child.wait();
+        io::Error::new(ErrorKind::TimedOut, "it did not answer in time")
+    })
+}
+
+fn ended(child: &mut Child, deadline: Instant) -> Option<ExitStatus> {
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return Some(status),
@@ -173,6 +185,19 @@ mod tests {
         assert_eq!(said.status.code(), Some(3));
         let cut = output(&mut sh("printf abcdef"), Duration::from_secs(5), 3).unwrap();
         assert_eq!(cut.stdout, b"abc");
+    }
+
+    #[test]
+    fn how_it_ended_is_told_within_the_time_and_a_late_one_is_killed() {
+        let long = Duration::from_secs(5);
+        assert_eq!(status(&mut sh("exit 3"), long).unwrap().code(), Some(3));
+        assert!(status(&mut sh("printf secret"), long).unwrap().success());
+        let begun = Instant::now();
+        let late = status(&mut sh("exec sleep 30"), Duration::from_millis(100));
+        assert_eq!(late.unwrap_err().kind(), ErrorKind::TimedOut);
+        assert!(begun.elapsed() < Duration::from_secs(10));
+        let gone = status(&mut Command::new("/no/such/program"), long);
+        assert_eq!(gone.unwrap_err().kind(), ErrorKind::NotFound);
     }
 
     #[test]

@@ -11,6 +11,7 @@
 //! kept in envai's cache (`store`) and only what was written since is read
 //! (`scan`); an answer younger than `FRESH` is given again without reading.
 
+mod keychain;
 mod scan;
 pub mod server;
 mod store;

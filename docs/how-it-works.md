@@ -25,7 +25,9 @@ profile gets no files.
   the profile. macOS Keychain keys the login by that path, so a copied or moved
   one is signed out; on Linux Claude keeps it in the profile's
   `.credentials.json`. envai asks the Keychain, or on Linux the Secret Service
-  through `secret-tool`, whether a login exists and never reads it. When the login ends is what the profile's own Claude says to
+  through `secret-tool`, whether a login exists. It reads one only to ask
+  Anthropic how much of the limits is used, and keeps it nowhere (see
+  `envai limits` in [commands.md](commands.md)). When the login ends is what the profile's own Claude says to
   `claude auth status`: `envai status` shows it, and the dashboard marks a
   profile whose login ends within a week. It asks each signed-in profile in the
   background when it opens, every hour and after anything it starts.

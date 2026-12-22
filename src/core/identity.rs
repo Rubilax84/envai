@@ -5,14 +5,19 @@ use std::ffi::OsString;
 use std::fs;
 use std::io::{Error, ErrorKind};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::time::Duration;
 
+use super::bounded;
 use super::os::Os;
 use super::programs;
 use super::secret_service::{SECRET_TOOL, SecretService};
 
 const KEYCHAINS: &str = "Library/Keychains";
 pub(crate) const SECURITY: &str = "/usr/bin/security";
+/// The longest the system's store of logins is waited for: a store that is
+/// locked may ask the person first, and nobody may be there to answer.
+pub(crate) const STORE_WAIT: Duration = Duration::from_secs(5);
 
 /// Who a profile belongs to, read from what its agent wrote there. It takes
 /// no process and no network, so every profile can be shown at once.
@@ -73,6 +78,21 @@ impl Login {
         }
     }
 
+    /// Whether `asking` a store ended well, as it does where the login is
+    /// held; unseen when it did not answer within `limit`. Where it ended
+    /// badly, or could not be started, `other` says what that means there.
+    pub(super) fn of_store(
+        asking: &mut Command,
+        limit: Duration,
+        other: impl FnOnce() -> Self,
+    ) -> Self {
+        match bounded::status(asking, limit) {
+            Ok(status) if status.success() => Login::Held,
+            Err(error) if error.kind() == ErrorKind::TimedOut => Login::Unseen,
+            _ => other(),
+        }
+    }
+
     /// Kept in either place is kept; unseen in either may be there.
     pub fn or(self, other: impl FnOnce() -> Self) -> Self {
         match self {
@@ -106,15 +126,13 @@ pub struct Keychain<'a> {
 impl Logins for Keychain<'_> {
     fn find(&self, service: &str, account: Option<&str>) -> Login {
         let account = account.map(|account| ["-a", account]);
-        let found = Command::new(SECURITY)
+        let mut asking = Command::new(SECURITY);
+        asking
             .args(["find-generic-password", "-s", service])
-            .args(account.iter().flatten())
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|status| status.success());
-        Login::of_keychain(found, &self.home.join(KEYCHAINS))
+            .args(account.iter().flatten());
+        Login::of_store(&mut asking, STORE_WAIT, || {
+            Login::of_keychain(false, &self.home.join(KEYCHAINS))
+        })
     }
 }
 
@@ -156,5 +174,26 @@ impl Logins for SystemLogins<'_> {
             Self::Keychain(keychain) => keychain.find(service, account),
             Self::SecretService(secrets) => secrets.find(service, account),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_store_that_does_not_answer_is_unseen_not_empty() {
+        let asked = |script, limit| {
+            let mut sh = Command::new("/bin/sh");
+            sh.args(["-c", script]);
+            Login::of_store(&mut sh, limit, || Login::Absent)
+        };
+        let late = asked("exec sleep 30", Duration::from_millis(100));
+        assert_eq!(late, Login::Unseen);
+        assert_eq!(asked("exit 0", STORE_WAIT), Login::Held);
+        assert_eq!(asked("exit 1", STORE_WAIT), Login::Absent);
+        let gone = &mut Command::new("/no/such/program");
+        let gone = Login::of_store(gone, STORE_WAIT, || Login::Absent);
+        assert_eq!(gone, Login::Absent, "it could not be started");
     }
 }
