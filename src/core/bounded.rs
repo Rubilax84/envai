@@ -5,6 +5,7 @@
 //! waited on past the time either; what was printed until then is kept.
 
 use std::io::{self, ErrorKind, Read};
+use std::iter;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
@@ -16,6 +17,11 @@ use rustix::process::{Pid, Signal, kill_process_group};
 
 use super::fsutil::when_not_busy;
 
+/// How long between two looks at whether a program has ended. Most answer
+/// within a few milliseconds and are waited on by commands that take little
+/// more themselves, so the first looks are close together.
+const CLOSE_POLL: Duration = Duration::from_millis(1);
+const CLOSE_LOOKS: usize = 50;
 const POLL: Duration = Duration::from_millis(10);
 
 /// What `command` printed (at most `most` bytes of each stream) and how it
@@ -101,18 +107,24 @@ fn run(
 
 /// How `child` ended by `deadline`; killed past it.
 fn in_time(child: &mut Child, deadline: Instant, kill: fn(&mut Child)) -> io::Result<ExitStatus> {
-    ended(child, deadline).ok_or_else(|| {
+    ended(child, deadline, thread::sleep).ok_or_else(|| {
         kill(child);
         let _ = child.wait();
         io::Error::new(ErrorKind::TimedOut, "it did not answer in time")
     })
 }
 
-fn ended(child: &mut Child, deadline: Instant) -> Option<ExitStatus> {
+/// How `child` ended by `deadline`; `rest` passes the time between two looks.
+fn ended(
+    child: &mut Child,
+    deadline: Instant,
+    mut rest: impl FnMut(Duration),
+) -> Option<ExitStatus> {
+    let mut polls = iter::repeat_n(CLOSE_POLL, CLOSE_LOOKS).chain(iter::repeat(POLL));
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return Some(status),
-            Ok(None) if Instant::now() < deadline => thread::sleep(POLL),
+            Ok(None) if Instant::now() < deadline => rest(polls.next()?),
             _ => return None,
         }
     }
@@ -198,6 +210,29 @@ mod tests {
         assert!(begun.elapsed() < Duration::from_secs(10));
         let gone = status(&mut Command::new("/no/such/program"), long);
         assert_eq!(gone.unwrap_err().kind(), ErrorKind::NotFound);
+    }
+
+    #[test]
+    fn it_is_looked_at_often_at_first_and_seldom_later() {
+        let mut child = sh("exec sleep 30").spawn().unwrap();
+        let pid = Pid::from_child(&child);
+        let mut rests = Vec::new();
+        let long = Instant::now() + Duration::from_secs(60);
+        let how = ended(&mut child, long, |time| {
+            rests.push(time);
+            if rests.len() == CLOSE_LOOKS + 2 {
+                rustix::process::kill_process(pid, Signal::KILL).unwrap();
+            }
+        });
+        assert!(how.is_some_and(|status| !status.success()));
+        let (first, later) = rests.split_at(CLOSE_LOOKS);
+        assert!(first.iter().all(|time| *time == CLOSE_POLL), "{first:?}");
+        assert!(later.iter().all(|time| *time == POLL), "{later:?}");
+        let mut late = sh("exec sleep 30").spawn().unwrap();
+        let none = ended(&mut late, Instant::now(), |_| panic!("its time is over"));
+        assert_eq!(none, None);
+        late.kill().unwrap();
+        late.wait().unwrap();
     }
 
     #[test]
