@@ -46,6 +46,10 @@ for one run, in the same range. The next run uses the stored limit again.
 envai room start plan --turn-limit 3
 ```
 
+Where the scan finds something that needs a look, `start` says it once for
+all agents, and again only when it changes (see
+[scan.md](scan.md#danger-and-caution)). A danger stops the start every time.
+
 If the time runs out or the agent exits without posting, envai records who
 was dropped and why, stops that agent’s process group and continues with
 the next member. Read the reasons with `envai room show`. Ctrl-C stops the
@@ -89,6 +93,9 @@ check the fact first and to change only what it affects. An agent that runs
 `reopen` for you has to add your request with `--asked`. Without a terminal
 the command refuses to go on without it.
 
+In the dashboard, press **o** on a finished room and type the fact. It opens
+the same review and starts no agent.
+
 The summary of a review restates the whole decision, so you never have to
 piece it together. `decision` prints the newest one, whichever room of the
 chain you name, and says when a later review is still open or ended without
@@ -124,8 +131,17 @@ grouped by age of the last message. **Today** covers the last 24 hours,
 **this week** the rest of the last seven days, and **older** everything
 before that. The last two groups start collapsed. Each row shows the turn
 limit and members in speaking order, with `(dropped)` beside anyone who
-left. A review shows the topic of the first room, and a reviewed room names
-its review. A dimmed row explains why a room could not be read.
+left. A dimmed row explains why a room could not be read.
+
+A finished room says on a second line what it decided: the first line of its
+summary that is not a heading. On a low screen that line takes the place of
+the status, the turn limit and the members.
+
+A room and its reviews stand together, where the newest of them belongs. The
+earlier ones follow under it, newest first, one quiet line each. A room that
+cannot be read stands with the other unreadable ones, and the rest of its
+chain stays together. The number beside a collapsed group counts every room
+in it.
 
 | Key | Action |
 | --- | --- |
@@ -135,8 +151,14 @@ its review. A dimmed row explains why a room could not be read.
 | PgUp / PgDn | Scroll a page |
 | Home / End | Go to the beginning or end |
 | s | Jump to the summary if one has been written |
+| d | Show the decision that holds for the room and its reviews, as `envai room decision` prints it. Esc goes back |
+| o | Reopen the room: type what is new and press Enter. The list selects the review, and a note says how to start its agents |
 | Esc | Return to the list with the same room selected, then to the dashboard |
 | q | Return directly to the dashboard |
+
+**d** and **o** work in the list and in the reader. Where nothing is decided
+yet, or the newest room of the chain is still open, they say so in the words
+of the commands. Neither starts an agent.
 
 An open room starts at the latest message and follows new entries. Scroll
 up to keep your place, then press End to follow again. A closed room opens
@@ -248,7 +270,7 @@ room):
 | `review` | What makes a room a review: its first room, its number, the room it follows and the reason. |
 | `chain` | A room with its reviews: finds them, opens the next one, tells which decision holds. |
 | `spent` | Whether a usage reading says that nothing is left, and until when. No I/O. |
-| `list` | One summary per room for `room list` and the dashboard, with the links between reviews. |
+| `list` | One summary per room for `room list` and the dashboard, with the links between reviews and the decision in one line. |
 | `guest` | One agent's connection: join, wait, post, read. |
 | `mcp` | JSON-RPC 2.0 over standard input and output, one message a line. |
 | `guests` | How each agent is started headless with the room, what it can read and who is given it. |
@@ -262,8 +284,17 @@ their locks. It keeps summaries and sends the dashboard the entries of
 the one open room. It records the log length before reading, so an append
 during a read prompts another read on the next pass. As in `room show`,
 the reader skips malformed lines and waits for a newline before reading the last entry.
-The links between reviews come from the setups and summaries already read, so
-they open no log.
+The links between reviews and the decision in a row come from the setups and
+summaries already read, so they open no log. Of a decision at most 200
+characters are kept.
+
+The dashboard's part is in `src/ui/dashboard`: `rooms_list` (what stands
+where, chains included), `rooms_row` (one row), `rooms` and `rooms_view` (the
+list and the reader), `rooms_asked` (what **d** and **o** ask, and where the
+answer leads), `rooms_decision` and `rooms_reopen` (the page and the line
+they open). The chain is read or written once, on the key press, by
+`room_review.rs`, never while drawing. After it the worker is asked for a new
+list at once.
 
 Summary fields use `printable` to replace terminal controls. Transcript
 entries stay raw in memory. Render them with `printable_text`, as

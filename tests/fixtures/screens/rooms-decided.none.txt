@@ -1,0 +1,232 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+|╭ Rooms ───────────────────────────────╮
+  c1 d7 c32
+|│ today                                │
+  c2 d36 c2
+|│ › naming.2  What do we…      1 h ago │
+  c2 d36 c2
+|│   decided: Call it perch, as nest…   │
+  c2 d36 c2
+|│   └ naming  decided: Call…   3 d ago │
+  c40
+|╰──────────────────────────────────────╯
+  c40
+|
+  a40
+| ↑↓ move   enter read   d decision
+  c1 d2 c8 d5 c8 d1 c15
+| o reopen   esc close
+  c1 d1 c10 d3 c25
+== 80x24
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a80
+| envai 0.0.0                                                   ~/shop uses work
+  a1 b5 a69 b4 a1
+|
+  a80
+|╭ Rooms ───────────────────────────────────────────────────────────────────────╮
+  c1 d7 c72
+|│ today                                                                        │
+  c2 d76 c2
+|│ › naming.2  What do we call it?                                      1 h ago │
+  c2 d76 c2
+|│   decided: Call it perch, as nest is taken.                                  │
+  c2 d76 c2
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  c2 d76 c2
+|│   └ naming  decided: Call it nest: short and free.                   3 d ago │
+  c80
+|│   layout  Keyboard navigation                                        2 h ago │
+  c4 d6 c70
+|│   decided: Arrows move, Enter opens, Esc goes back.                          │
+  c80
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|│                                                                              │
+  c80
+|╰──────────────────────────────────────────────────────────────────────────────╯
+  c80
+|
+  a80
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c29
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  c1 d7 c92
+|│ today                                                                                            │
+  c2 d96 c2
+|│ › naming.2  What do we call it?                                                          1 h ago │
+  c2 d96 c2
+|│   decided: Call it perch, as nest is taken.                                                      │
+  c2 d96 c2
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  c2 d96 c2
+|│   └ naming  decided: Call it nest: short and free.                                       3 d ago │
+  c100
+|│   layout  Keyboard navigation                                                            2 h ago │
+  c4 d6 c90
+|│   decided: Arrows move, Enter opens, Esc goes back.                                              │
+  c100
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  c100
+|
+  a100
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c49
+== 128x40
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a128
+| envai 0.0.0                                                                                                   ~/shop uses work
+  a1 b5 a117 b4 a1
+|
+  a128
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+  c1 d7 c120
+|│ today                                                                                                                        │
+  c2 d124 c2
+|│ › naming.2  What do we call it?                                                                                      1 h ago │
+  c2 d124 c2
+|│   decided: Call it perch, as nest is taken.                                                                                  │
+  c2 d124 c2
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                                                   │
+  c2 d124 c2
+|│   └ naming  decided: Call it nest: short and free.                                                                   3 d ago │
+  c128
+|│   layout  Keyboard navigation                                                                                        2 h ago │
+  c4 d6 c118
+|│   decided: Arrows move, Enter opens, Esc goes back.                                                                          │
+  c128
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                                                   │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|│                                                                                                                              │
+  c128
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  c128
+|
+  a128
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c77

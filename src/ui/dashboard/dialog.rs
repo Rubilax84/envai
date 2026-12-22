@@ -4,7 +4,7 @@ use std::path::Path;
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Style, Stylize};
+use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
@@ -17,6 +17,7 @@ use super::{
 };
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
+use crate::core::text::printable;
 
 const WIDTH: u16 = 60;
 /// The least it takes; a longer question takes what it needs.
@@ -47,6 +48,18 @@ impl Screen<'_> {
                 return list.draw(&around, frame, body);
             }
             Mode::Rooms(view) => return view.draw(self.seen, &self.look.paint, frame, body),
+            Mode::Decision(page) => return page.draw(&self.look.paint, frame, body),
+            Mode::Reopen(open) => {
+                open.view.draw(self.seen, &self.look.paint, frame, body);
+                super::shade::behind(frame.buffer_mut(), body, &self.look.paint);
+                let colour = self.look.paint.hue(0);
+                (
+                    format!(" Reopen {}: what is new ", open.name),
+                    typed(&printable(&open.fact), width, colour),
+                    "enter open the review   esc cancel".into(),
+                    colour,
+                )
+            }
             Mode::Usage(first) => return self.draw_usage(*first, frame, body),
             Mode::Keys(open) => return all_keys::draw(open, self, frame, body),
             Mode::Board(board) => return self.draw_board(board, frame, body),
@@ -91,9 +104,7 @@ impl Screen<'_> {
                     Field::Option(key) => &options::on_screen(*key, text),
                     Field::Name | Field::NewProfile | Field::NewGroup => text,
                 };
-                let room = width.saturating_sub(AROUND_TEXT);
-                let typed = vec![Span::raw(tail(text, room.into())), "▏".fg(colour)];
-                (title, Line::from(typed), hint, colour)
+                (title, typed(text, width, colour), hint, colour)
             }
         };
         let block = Block::bordered()
@@ -144,6 +155,12 @@ impl Screen<'_> {
             confined: record.is_some_and(|record| record.config.confine),
         }
     }
+}
+
+/// The end of `text`, which is being typed, in a dialog of this width.
+fn typed(text: &str, width: u16, colour: Color) -> Line<'static> {
+    let room = width.saturating_sub(AROUND_TEXT);
+    Line::from(vec![Span::raw(tail(text, room.into())), "▏".fg(colour)])
 }
 
 fn asked(

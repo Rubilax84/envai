@@ -18,7 +18,8 @@ use super::rooms_watch;
 use super::surroundings::Surroundings;
 use super::{
     InitArgs, autorun, codeglance, codeglance_newer, config, doctor, gh_config, group, ide, init,
-    login, outside, profile, quarantine, remove, run as launch, show, skin, update, upgrade,
+    login, outside, profile, quarantine, remove, room, room_review, run as launch, show, skin,
+    update, upgrade,
 };
 use crate::core::agent::AgentKind;
 use crate::core::codeglance as core_codeglance;
@@ -69,7 +70,7 @@ pub fn run(app: &App) -> Result<()> {
         deadlines: &mut deadlines,
         limits: &mut limit_watch,
         recent: &mut recent_watch,
-        rooms: rooms_watch::Watch::start(super::room::rooms_of(&app.paths)),
+        rooms: rooms_watch::Watch::start(room::rooms_of(&app.paths)),
     };
     let result = session(app, &mut terminal, &mut board, watch);
     ratatui::restore();
@@ -210,6 +211,7 @@ fn session(
         board.rows.reload(profiles.list, here);
         look_around(app, &mut board.seen, &board.rows.profiles, watch.weeks);
         around.forget();
+        watch.rooms.forget();
         looked = None;
         board.answer(&action, outcome.map_err(|error| format!("{error:#}")));
     }
@@ -248,6 +250,7 @@ fn takes_terminal(action: &Action) -> bool {
             | Action::Reveal(..)
             | Action::Watch(..)
             | Action::Wear(..)
+            | Action::Room(..)
     )
 }
 
@@ -448,6 +451,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
         Action::Forget(id) => quarantine::forget(&app.paths.config_dir, app.home(), id),
         Action::Reveal(id) => quarantine::reveal(&app.paths.config_dir, id, reveal::show),
         Action::Watch(on) => quarantine::switch(app, *on),
+        Action::Room(asked) => room_review::answer(&room::rooms_of(&app.paths), asked),
         Action::Wear(skin) => skin::keep(app, skin)
             .with_context(|| format!("{} is worn until envai closes", skin.name)),
     }
@@ -556,6 +560,7 @@ mod tests {
     use std::sync::mpsc::channel;
 
     use super::*;
+    use crate::ui::dashboard::RoomAsk;
 
     #[test]
     fn codex_resume_accepts_only_plain_ids() {
@@ -636,5 +641,11 @@ mod tests {
         assert_eq!(of(Key::AllowRecall, "on", true), NEXT_START);
         assert_eq!(of(Key::AllowRecall, "on", false), KEPT_FOR_CONFINE);
         assert_eq!(of(Key::AllowRecall, "off", false), NEXT_START);
+    }
+
+    #[test]
+    fn what_is_asked_of_a_room_is_answered_without_leaving_the_screen() {
+        let asked = RoomAsk::Decision("r".into());
+        assert!(!takes_terminal(&Action::Room(asked)));
     }
 }

@@ -2,6 +2,7 @@
 //! this folder (its profile, its checks), told to take part in the room, and
 //! watched (`room_watch`) until the room ends or is called off.
 
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::os::unix::fs::OpenOptionsExt;
@@ -17,7 +18,7 @@ use super::room_limits::Called;
 use super::room_server;
 use super::room_signals::CalledOff;
 use super::room_watch::{LOOK_EVERY, Party, follow, minutes};
-use super::scan;
+use super::scan::{self, Passed};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::{PRIVATE_FILE, private_dir, tilde};
 use crate::core::room::chain::Chain;
@@ -28,6 +29,8 @@ use crate::core::room::guests::{self, Server};
 use crate::core::room::reach::{Reach, Reads};
 use crate::core::room::store::{Room, Rooms, seat_taken};
 use crate::core::room::turns::{State, dropped, state};
+use crate::core::scan::{Finding, last_said};
+use crate::ui::scan::rules_only;
 
 /// How long the agents are given to end by themselves once all is said.
 const WIND_DOWN: Duration = Duration::from_secs(30);
@@ -113,12 +116,71 @@ fn checked_commands<'a>(
         println!("{}", disclosed(member, &reach));
     }
     let mut commands = Vec::new();
+    let mut passed = Vec::new();
     for &member in members {
         let prompt = guests::prompt(&room.name, &member.name, room.setup.turn_limit);
         let args = guests::of(member.agent).args(&prompt, &server, &reach);
-        commands.push((member, agent_command(app, envai, member.agent, &args)?));
+        let (command, scanned) = agent_command(app, envai, member.agent, &args)?;
+        commands.push((member, command));
+        passed.extend(scanned.map(|scanned| (member.agent, scanned)));
+    }
+    if let Some(line) = scanned(&app.paths.config_dir, &app.cwd, &passed) {
+        eprintln!("{line}");
     }
     Ok(commands)
+}
+
+/// What the scan let pass for these agents, in one line: its cautions where
+/// they are not those of the last start in `folder`, else the files that no
+/// judge saw, the first time they are met. A danger never comes here: it
+/// stopped the start.
+fn scanned(config_dir: &Path, folder: &Path, passed: &[(AgentKind, Passed)]) -> Option<String> {
+    let of_all = || passed.iter().map(|(_, passed)| passed);
+    let found: Vec<&Finding> = of_all().flat_map(|passed| &passed.cautions).collect();
+    if !last_said::is_news(config_dir, folder, &found) {
+        let unjudged = of_all().map(|passed| passed.unjudged_new).sum();
+        return rules_only(unjudged).map(|why| format!("scan: {why}"));
+    }
+    let mut agents: Vec<&str> = Vec::new();
+    let mut commands: Vec<&str> = Vec::new();
+    for (agent, passed) in passed {
+        // Two members can be the same agent.
+        let title = agent.agent().title();
+        if !passed.cautions.is_empty() && !agents.contains(&title) {
+            agents.push(title);
+            commands.push(&passed.shown_by);
+        }
+    }
+    let places: BTreeSet<_> = found
+        .iter()
+        .map(|finding| last_said::place(finding))
+        .collect();
+    let warnings = match places.len() {
+        1 => "1 warning".into(),
+        count => format!("{count} warnings"),
+    };
+    let show = match (commands.len(), places.len()) {
+        (1, 1) => "shows it",
+        (1, _) => "shows them",
+        _ => "show them",
+    };
+    // The agents share files, so no number of them is right.
+    let unjudged = match of_all().any(|passed| passed.unjudged > 0) {
+        true => " (some files were checked by rules only)",
+        false => "",
+    };
+    let (agents, commands) = (and(&agents), and(&commands));
+    Some(format!(
+        "scan: {warnings} for {agents}, {commands} {show}{unjudged}"
+    ))
+}
+
+/// `a, b and c`.
+fn and(names: &[&str]) -> String {
+    match names.split_last() {
+        Some((last, before)) if !before.is_empty() => format!("{} and {last}", before.join(", ")),
+        _ => names.concat(),
+    }
 }
 
 /// Drops the members with no limit left, so that no turn waits for them. A
@@ -199,21 +261,28 @@ fn server_command(envai: &Path, rooms: &Path) -> Vec<String> {
 
 /// The agent as `claude`, `codex` or `agy` typed in this folder starts it:
 /// through envai where the folder has a profile for it, else its own
-/// program, once envai's scan finds no danger in what it would read.
-fn agent_command(app: &App, envai: &Path, agent: AgentKind, args: &[String]) -> Result<Command> {
+/// program, once envai's scan finds no danger in what it would read; then
+/// also what the scan let pass. `envai run` scans by itself and tells of it
+/// in the agent's own log.
+fn agent_command(
+    app: &App,
+    envai: &Path,
+    agent: AgentKind,
+    args: &[String],
+) -> Result<(Command, Option<Passed>)> {
     if app.place_of(agent)?.is_some() || app.kept_by_terminal(agent)? {
         let mut command = Command::new(envai);
         command.args(["run", "--agent", agent.agent().command(), "--"]);
         command.args(args);
-        return Ok(command);
+        return Ok((command, None));
     }
     let said: Vec<OsString> = args.iter().map(OsString::from).collect();
-    scan::guard_unmanaged(app, agent, &said)?;
+    let passed = scan::passed_unmanaged(app, agent, &said)?;
     let program = agent.program(std::env::var_os("PATH"), app.home());
     let program = program.with_context(|| format!("{} is not installed", agent.agent().title()))?;
     let mut command = Command::new(program);
     command.args(args);
-    Ok(command)
+    Ok((command, Some(passed)))
 }
 
 /// `command` given nothing to read, and all it prints kept in `log`.
@@ -237,6 +306,7 @@ fn log_file(path: &Path) -> Result<File> {
 mod tests {
     use super::*;
     use crate::core::room::entry::Setup;
+    use crate::core::scan::UNOPENED;
 
     fn room_of_two(dir: &Path) -> Room {
         let member = |name: &str| Member {
@@ -323,5 +393,75 @@ mod tests {
     fn the_server_is_told_its_folder() {
         let said = server_command(Path::new("/bin/envai"), Path::new("/r"));
         assert_eq!(said, ["/bin/envai", "room", "serve", "--dir", "/r"]);
+    }
+
+    #[test]
+    fn names_are_said_as_a_person_lists_them() {
+        assert_eq!(and(&[]), "");
+        assert_eq!(and(&["a"]), "a");
+        assert_eq!(and(&["a", "b"]), "a and b");
+        assert_eq!(and(&["a", "b", "c"]), "a, b and c");
+    }
+
+    fn passed(lines: &[usize], shown_by: &str, unjudged: usize, unjudged_new: usize) -> Passed {
+        let found = |line: &usize| Finding {
+            file: "/w/AGENTS.md".into(),
+            line: *line,
+            rule: &UNOPENED,
+            excerpt: String::new(),
+            sha256: None,
+        };
+        Passed {
+            cautions: lines.iter().map(found).collect(),
+            shown_by: shown_by.into(),
+            unjudged,
+            unjudged_new,
+        }
+    }
+
+    #[test]
+    fn what_passed_is_said_in_one_line_for_the_agents_it_is_about() {
+        let dir = tempfile::tempdir().unwrap();
+        let said = |passed: Vec<(AgentKind, Passed)>| scanned(dir.path(), Path::new("/w"), &passed);
+        let (claude, codex) = (AgentKind::Claude, AgentKind::Codex);
+        assert_eq!(said(vec![]), None);
+        assert_eq!(said(vec![(claude, passed(&[], "", 0, 0))]), None);
+        // Files no judge saw are told of once by themselves.
+        let unseen = said(vec![
+            (claude, passed(&[], "", 0, 2)),
+            (codex, passed(&[], "", 0, 1)),
+        ]);
+        let unseen = unseen.unwrap();
+        assert_eq!(
+            unseen,
+            "scan: checked by rules only: 3 files the judge did not see"
+        );
+        let one = said(vec![
+            (claude, passed(&[1], "envai scan", 0, 0)),
+            (claude, passed(&[1], "envai scan", 0, 0)),
+            (codex, passed(&[], "", 0, 0)),
+        ]);
+        assert_eq!(
+            one.unwrap(),
+            "scan: 1 warning for Claude, envai scan shows it"
+        );
+        let two = said(vec![(claude, passed(&[1, 2], "envai scan", 1, 1))]);
+        assert_eq!(
+            two.unwrap(),
+            "scan: 2 warnings for Claude, envai scan shows them \
+             (some files were checked by rules only)"
+        );
+        // The same again, and files that are new.
+        let same = |new| said(vec![(claude, passed(&[2, 1], "envai scan", 1, new))]);
+        assert_eq!(same(0), None);
+        assert!(same(1).unwrap().contains("1 file the judge did not see"));
+        let both = said(vec![
+            (claude, passed(&[1, 2], "envai scan", 0, 0)),
+            (codex, passed(&[2, 3], "envai scan codex", 0, 0)),
+        ]);
+        assert_eq!(
+            both.unwrap(),
+            "scan: 3 warnings for Claude and Codex, envai scan and envai scan codex show them"
+        );
     }
 }

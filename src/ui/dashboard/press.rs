@@ -7,10 +7,11 @@ use super::board::Board;
 use super::next::{Facts, Next, Said};
 use super::offer::Offer;
 use super::picker::{Picked, Picker};
+use super::rooms_asked::answered;
 use super::settings::{self, Settings};
 use super::{
-    Action, AllKeys, Dashboard, Field, Mode, Quarantine, Question, absent, all_keys, groups,
-    options, profile_keys, quarantine, talks,
+    Action, AllKeys, Dashboard, Field, Mode, Quarantine, Question, RoomsView, absent, all_keys,
+    groups, options, profile_keys, quarantine, talks,
 };
 
 /// Lines a page key moves the details by.
@@ -22,6 +23,11 @@ impl Dashboard {
         // One that could not be kept is still worn until envai closes.
         if let Action::Wear(skin) = action {
             self.wear(self.look.wearing(skin));
+        }
+        if let Action::Room(asked) = action {
+            let next = answered(std::mem::take(&mut self.mode), asked, outcome);
+            self.apply(next);
+            return;
         }
         if outcome.is_err()
             && let Some(dialog) = self.reopened(action)
@@ -54,22 +60,18 @@ impl Dashboard {
     }
 
     pub fn press(&mut self, key: KeyCode) -> Option<Action> {
-        let in_rooms = matches!(self.mode, Mode::Rooms(_));
         let next = match std::mem::take(&mut self.mode) {
             Mode::Browse => return self.browse(key),
             mode => step(&Facts::of(self), mode, key),
         };
-        if in_rooms {
-            self.seen.rooms.select(match &next.mode {
-                Mode::Rooms(view) => view.open_room(),
-                _ => None,
-            });
-        }
         self.apply(next)
     }
 
     fn apply(&mut self, next: Next) -> Option<Action> {
         self.mode = next.mode;
+        // The room that is read is followed, also behind what stands over it.
+        let read = self.mode.rooms().and_then(RoomsView::open_room);
+        self.seen.rooms.select(read);
         match next.said {
             Said::Kept => {}
             Said::Cleared => self.message = None,
@@ -83,7 +85,7 @@ impl Dashboard {
         let rows = &mut self.rows;
         match key {
             KeyCode::Char('q') => return Some(Action::Quit),
-            KeyCode::Char('R') => self.mode = Mode::Rooms(super::RoomsView::new(&self.seen)),
+            KeyCode::Char('R') => self.mode = Mode::Rooms(RoomsView::new(&self.seen)),
             KeyCode::Char('L') => self.mode = Mode::Usage(0),
             KeyCode::Char(quarantine::KEY) => self.mode = Mode::Quarantine(Quarantine::default()),
             KeyCode::Char(settings::KEY) => self.mode = Mode::Settings(Settings::default()),
@@ -144,6 +146,8 @@ pub(super) fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
         Mode::Keys(open) => open.press(key),
         Mode::Offer(offer) => offer.press(key),
         Mode::Rooms(view) => view.press(facts.seen, key),
+        Mode::Decision(page) => page.press(key),
+        Mode::Reopen(open) => open.press(key),
         Mode::Quarantine(open) => open.press(facts, key),
         Mode::Watch(open) => open.press_alone(key),
         Mode::Skins(open) => open.press(key),
@@ -156,13 +160,20 @@ fn type_in(facts: &Facts, key: KeyCode, field: Field, mut text: String) -> Next 
         KeyCode::Esc => return Next::default().or_cleared(),
         KeyCode::Enter if field.is_a_name() && text.is_empty() => {}
         KeyCode::Enter => return typed(facts, field, text),
+        key => edit(&mut text, key),
+    }
+    Next::to(Mode::Type(field, text))
+}
+
+/// What a key does to a line being typed.
+pub(super) fn edit(text: &mut String, key: KeyCode) {
+    match key {
         KeyCode::Backspace => {
             text.pop();
         }
         KeyCode::Char(c) => text.push(c),
         _ => {}
     }
-    Next::to(Mode::Type(field, text))
 }
 
 fn typed(facts: &Facts, field: Field, text: String) -> Next {

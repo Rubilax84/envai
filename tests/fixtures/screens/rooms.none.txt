@@ -49,8 +49,8 @@ d Reset on Reset BOLD
   c80
 |
   a80
-| ↑↓ move   enter read   → expand   ← collapse   esc close
-  c1 d2 c8 d5 c8 d1 c10 d1 c12 d3 c29
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c29
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -114,5 +114,5 @@ d Reset on Reset BOLD
   c100
 |
   a100
-| ↑↓ move   enter read   → expand   ← collapse   esc close
-  c1 d2 c8 d5 c8 d1 c10 d1 c12 d3 c49
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c49

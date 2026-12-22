@@ -320,6 +320,8 @@ fn a_page_fades_the_header_where_the_skin_says_so_and_a_dialog_always() {
             ("browse", false, false),
             ("skins", false, false),
             ("rooms", by_page, true),
+            ("room-decision", by_page, true),
+            ("room-reopen", true, true),
             ("usage", by_page, true),
             ("keys", by_page, true),
             ("quarantine", by_page, true),

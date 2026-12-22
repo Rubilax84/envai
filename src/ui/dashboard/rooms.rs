@@ -6,11 +6,12 @@ use std::time::SystemTime;
 use ratatui::crossterm::event::KeyCode;
 
 use super::next::Next;
-use super::{Mode, Seen};
+use super::rooms_asked::asked;
+use super::rooms_list::{Group, Item, arranged};
+use super::{Action, Mode, Seen};
 use crate::core::room::entry::Kind;
 use crate::core::room::list::{Phase, RoomSummary};
 use crate::core::room::tail::Tail;
-use crate::core::utc::unix_seconds;
 
 pub(super) fn badge(rows: Option<&[RoomSummary]>) -> Option<String> {
     let Some(rows) = rows else {
@@ -25,80 +26,24 @@ pub(super) fn badge(rows: Option<&[RoomSummary]>) -> Option<String> {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Group {
-    Open,
-    Awaiting,
-    Today,
-    Week,
-    Older,
-    Unreadable,
-}
-
-impl Group {
-    fn of(row: &RoomSummary, now: SystemTime) -> Self {
-        const DAY: u64 = 24 * 60 * 60;
-        match row.phase() {
-            Phase::Open => Self::Open,
-            Phase::Awaiting => Self::Awaiting,
-            Phase::Unreadable => Self::Unreadable,
-            Phase::Closed => {
-                let at = row
-                    .details
-                    .as_ref()
-                    .ok()
-                    .and_then(|d| d.last_at)
-                    .unwrap_or_default();
-                let age = (unix_seconds(now) as u64).saturating_sub(at);
-                if age < DAY {
-                    Self::Today
-                } else if age < 7 * DAY {
-                    Self::Week
-                } else {
-                    Self::Older
-                }
-            }
-        }
-    }
-
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Open => "open",
-            Self::Awaiting => "awaiting summary",
-            Self::Today => "today",
-            Self::Week => "this week",
-            Self::Older => "older",
-            Self::Unreadable => "unreadable",
-        }
-    }
-    pub(super) fn folds(self) -> bool {
-        matches!(self, Self::Week | Self::Older)
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Choice {
     Room(String),
     Fold(Group),
 }
 
-pub(super) enum Item<'a> {
-    Fold(Group, usize, bool),
-    Room(Group, &'a RoomSummary),
-}
-
 impl Item<'_> {
     fn choice(&self) -> Choice {
         match self {
             Self::Fold(group, ..) => Choice::Fold(*group),
-            Self::Room(_, room) => Choice::Room(room.name.clone()),
+            Self::Room { room, .. } => Choice::Room(room.name.clone()),
         }
     }
 
     fn matches(&self, choice: &Choice) -> bool {
         match (self, choice) {
             (Self::Fold(group, ..), Choice::Fold(g)) => group == g,
-            (Self::Room(_, room), Choice::Room(name)) => room.name == *name,
+            (Self::Room { room, .. }, Choice::Room(name)) => room.name == *name,
             _ => false,
         }
     }
@@ -130,24 +75,16 @@ impl RoomsView {
         }
     }
 
+    /// What the list has, and which of it is selected.
     pub(super) fn items<'a>(&self, seen: &'a Seen) -> (Vec<Item<'a>>, usize) {
-        let mut rows: Vec<_> = seen.rooms.rows.iter().flatten().collect();
-        rows.sort_by_key(|row| row.order());
-        let mut items = Vec::new();
-        let group = |r: &&RoomSummary| Group::of(r, seen.now);
-        for part in rows.chunk_by(|a, b| group(a) == group(b)) {
-            let g = group(&part[0]);
-            if g.folds() {
-                // If the selected room just aged into this group, keep it visible.
-                let expanded = self.expanded.contains(&g)
-                    || matches!(self.choice.get(),Some(Choice::Room(name)) if part.iter().any(|r|r.name==*name));
-                items.push(Item::Fold(g, part.len(), expanded));
-                if !expanded {
-                    continue;
-                }
-            }
-            items.extend(part.iter().map(|row| Item::Room(g, row)));
-        }
+        // A selected room that just aged into a folded group stays visible.
+        let is_open = |group: Group, rooms: &[&RoomSummary]| {
+            let mut names = rooms.iter().map(|room| &room.name);
+            self.expanded.contains(&group)
+                || matches!(self.choice.get(), Some(Choice::Room(it)) if names.any(|name| name == it))
+        };
+        let rows = seen.rooms.rows.as_deref().unwrap_or_default();
+        let items = arranged(rows, seen.now, is_open);
         let selected = if let Some(first) = items.first() {
             let choice = self.choice.get_or_init(|| first.choice());
             items
@@ -160,9 +97,35 @@ impl RoomsView {
         (items, selected)
     }
 
+    /// The room the person is on or reads, where it can be read.
+    pub(super) fn room<'a>(&self, seen: &'a Seen) -> Option<&'a RoomSummary> {
+        let (items, at) = self.items(seen);
+        let Some(Item::Room { room, .. }) = items.get(at) else {
+            return None;
+        };
+        // The one that is read may be gone, and another selected instead.
+        let is_it = self.open_room().is_none_or(|name| name == room.name);
+        (is_it && room.details.is_ok()).then_some(room)
+    }
+
+    /// The list with the room `name` selected, also before it is known.
+    pub(super) fn on(self, name: &str) -> Self {
+        Self {
+            choice: OnceCell::from(Choice::Room(name.into())),
+            reader: None,
+            ..self
+        }
+    }
+
     pub(super) fn press(mut self, seen: &Seen, key: KeyCode) -> Next {
         if key == KeyCode::Char('q') {
-            return Next::default();
+            return Next::default().or_cleared();
+        }
+        if let Some(asked) = self.room(seen).and_then(|room| asked(key, &room.name)) {
+            return Next {
+                action: Some(Action::Room(asked)),
+                ..Next::to(Mode::Rooms(self))
+            };
         }
         if let Some(reader) = &mut self.reader {
             if key == KeyCode::Esc {
@@ -171,11 +134,11 @@ impl RoomsView {
                 reader.press(log, seen.now, key);
             }
         } else if key == KeyCode::Esc {
-            return Next::default();
+            return Next::default().or_cleared();
         } else {
             self.browse(seen, key);
         }
-        Next::to(Mode::Rooms(self))
+        Next::to(Mode::Rooms(self)).or_cleared()
     }
 
     fn browse(&mut self, seen: &Seen, key: KeyCode) {
@@ -196,7 +159,7 @@ impl RoomsView {
                 Item::Fold(g, ..) => {
                     self.expanded.insert(*g);
                 }
-                Item::Room(_, room) => {
+                Item::Room { room, .. } => {
                     let Ok(details) = &room.details else { return };
                     self.reader = Some(Reader {
                         top: match room.phase() {
@@ -213,7 +176,7 @@ impl RoomsView {
             },
             KeyCode::Left => {
                 let g = match item {
-                    Item::Room(g, _) | Item::Fold(g, ..) => *g,
+                    Item::Room { group, .. } | Item::Fold(group, ..) => *group,
                 };
                 if g.folds() {
                     self.expanded.remove(&g);

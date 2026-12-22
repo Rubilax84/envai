@@ -60,8 +60,8 @@ o 255 on 234 BOLD | DIM
   e80
 |
   a80
-| ↑↓ move   enter read   → expand   ← collapse   esc close
-  g1 l2 m5 g3 l5 m5 g3 l1 m7 g3 l1 m9 g3 l3 m6 g23
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  g1 l2 m5 g3 l5 m5 g3 l1 m9 g3 l1 m7 g3 l3 m6 g23
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -136,5 +136,5 @@ o 255 on 234 BOLD | DIM
   e100
 |
   a100
-| ↑↓ move   enter read   → expand   ← collapse   esc close
-  g1 l2 m5 g3 l5 m5 g3 l1 m7 g3 l1 m9 g3 l3 m6 g43
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  g1 l2 m5 g3 l5 m5 g3 l1 m9 g3 l1 m7 g3 l3 m6 g43

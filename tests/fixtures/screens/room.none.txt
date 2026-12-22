@@ -11,8 +11,6 @@ d Reset on Reset BOLD
   a80
 |╭ Rooms / search · 9 entries · 100% ───────────────────────────────────────────╮
   c1 d35 c44
-|│ #4  Lin  agrees  ·  56 min ago                                               │
-  c6 d11 c63
 |│ Good.                                                                        │
   c80
 |│                                                                              │
@@ -49,8 +47,10 @@ d Reset on Reset BOLD
   c80
 |
   a80
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
-  c1 d2 c10 d9 c8 d8 c8 d1 c11 d3 c19
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen
+  c1 d2 c10 d9 c8 d8 c8 d1 c11 d1 c12 d1 c8
+| esc list
+  c1 d3 c76
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -115,5 +115,5 @@ e Reset on Reset ITALIC
   c100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
-  c1 d2 c10 d9 c8 d8 c8 d1 c11 d3 c39
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
+  c1 d2 c10 d9 c8 d8 c8 d1 c11 d1 c12 d1 c10 d3 c15

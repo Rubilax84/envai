@@ -4,11 +4,12 @@
 
 use ratatui::text::Text;
 
-use super::Mode;
 use super::footer::{Pair, groups, lay_out};
 use super::key_table::{Section, in_the_footer};
 use super::next::Facts;
+use super::rooms_list::Item;
 use super::screen::Screen;
+use super::{Mode, RoomsView, Seen};
 
 const PICKING: [Pair; 5] = [
     ("space", "edit, read or neither"),
@@ -39,7 +40,43 @@ const ALL_KEYS: [Pair; 1] = [("esc", "close")];
 const SETTINGS: [Pair; 3] = [("↑↓", "move"), ("enter", "change"), ("esc", "close")];
 /// Under a line being typed over another page than the main screen.
 const TYPING: [Pair; 2] = [("enter", "done"), ("esc", "cancel")];
+const DECISION: [Pair; 4] = [
+    ("↑↓", "scroll"),
+    ("PgUp/PgDn", "page"),
+    ("Home/End", "jump"),
+    ("esc", "back"),
+];
 const DRESSING: [Pair; 3] = [("↑↓", "see it"), ("enter", "wear it"), ("esc", "cancel")];
+
+/// Those that do something where the person is in the rooms.
+fn rooms_keys(view: &RoomsView, seen: &Seen) -> Vec<Pair<'static>> {
+    let mut keys = Vec::new();
+    let (items, at) = view.items(seen);
+    match items.get(at) {
+        _ if view.reading() => keys.extend([
+            ("↑↓", "scroll"),
+            ("PgUp/PgDn", "page"),
+            ("Home/End", "jump"),
+            ("s", "summary"),
+        ]),
+        None => {}
+        Some(Item::Fold(_, _, is_open)) => {
+            let word = if *is_open { "collapse" } else { "expand" };
+            keys.extend([("↑↓", "move"), ("enter", word)]);
+        }
+        Some(Item::Room { group, room, .. }) => {
+            keys.push(("↑↓", "move"));
+            keys.extend(room.details.is_ok().then_some(("enter", "read")));
+            keys.extend(group.folds().then_some(("←", "collapse")));
+        }
+    }
+    if view.room(seen).is_some() {
+        keys.extend([("d", "decision"), ("o", "reopen")]);
+    }
+    keys.push(("esc", if view.reading() { "list" } else { "close" }));
+    keys
+}
+
 impl Screen<'_> {
     /// A key and its word stay together when the line is too narrow.
     pub(super) fn keys(&self, width: u16) -> Text<'static> {
@@ -49,20 +86,9 @@ impl Screen<'_> {
             Mode::Groups(_) => inner(&GROUPING),
             Mode::Talk(_) => inner(&TALKING),
             Mode::Board(_) => inner(&BOARD),
-            Mode::Rooms(view) if view.reading() => inner(&[
-                ("↑↓", "scroll"),
-                ("PgUp/PgDn", "page"),
-                ("Home/End", "jump"),
-                ("s", "summary"),
-                ("esc", "list"),
-            ]),
-            Mode::Rooms(_) => inner(&[
-                ("↑↓", "move"),
-                ("enter", "read"),
-                ("→", "expand"),
-                ("←", "collapse"),
-                ("esc", "close"),
-            ]),
+            Mode::Rooms(view) => inner(&rooms_keys(view, self.seen)),
+            Mode::Decision(_) => inner(&DECISION),
+            Mode::Reopen(_) => inner(&TYPING),
             Mode::Keys(_) => inner(&ALL_KEYS),
             Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
             Mode::Skins(_) => inner(&DRESSING),

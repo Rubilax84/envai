@@ -66,5 +66,5 @@ i #ECEEF0 on #1A1D21 BOLD
   e100
 |
   a100
-| ↑↓ move   enter read   → expand   ← collapse   esc close
-  g1 i2 h5 g3 i5 h5 g3 i1 h7 g3 i1 h9 g3 i3 h6 g43
+| esc close
+  g1 i3 h6 g90

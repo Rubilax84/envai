@@ -39,6 +39,11 @@ impl Watch {
         self.asked = Some((Instant::now(), name));
     }
 
+    /// What was read may have changed: the next look is due at once.
+    pub fn forget(&mut self) {
+        self.asked = None;
+    }
+
     pub fn done(&self) -> Option<Result<Snapshot>> {
         self.aside.done().pop()
     }
@@ -90,5 +95,10 @@ mod tests {
         let next = answer(&mut watch).transcript.unwrap();
         assert_eq!(next.entries, [entry]);
         assert!(next.mark > first.mark);
+        watch.ask_due(Some("one"), Some(next.mark), interval);
+        assert!(watch.aside.is_idle(), "it is not due yet");
+        watch.forget();
+        watch.ask_due(Some("one"), Some(next.mark), interval);
+        assert_eq!(answer(&mut watch).rows.len(), 1);
     }
 }

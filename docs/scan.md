@@ -207,6 +207,16 @@ there: a file with a thousand matches costs no more than one with five.
   exact version, and a word of code that mixes Latin letters with Cyrillic
   or Greek ones that look the same.
 
+`envai room start` says the cautions of the agents it scans itself in one
+line, `scan: 3 warnings for Claude and Codex, envai scan and envai scan codex
+show them`, and only when they are not those of its last start in the folder.
+What was last said is kept in `~/.config/envai/scan/last-said.json` as hashes
+of the folder and of the rules, files and lines, for the last 100 folders
+(under 20 KB). If it cannot be read, the line is said again. A danger is
+never shortened or remembered: it stops the start in full each time. An agent
+with a profile is started by `envai run`, which scans by itself and writes
+into the agent's log in the room's `agents` folder.
+
 | Secret rule | Severity | What it means |
 | --- | --- | --- |
 | `secret-import` | Danger | An `@` import resolves outside both project and profile, or names a sensitive path such as SSH or cloud credentials, a keychain, a browser profile or an `.env` file. The finding names the importing file. The judge never receives the target’s contents. |

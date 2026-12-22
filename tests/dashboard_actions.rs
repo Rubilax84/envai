@@ -6,8 +6,13 @@
 
 mod support;
 
+use envai::core::agent::AgentKind;
 use envai::core::nest::Nest;
 use envai::core::os::THIS_COMPUTER;
+use envai::core::room::entry::{Member, Setup, Stance};
+use envai::core::room::floor::post;
+use envai::core::room::review::By;
+use envai::core::room::store::Rooms;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -715,4 +720,53 @@ fn an_option_is_set_from_the_settings_and_a_token_is_never_shown() {
         kept.contains("tok-5f1c") && kept.contains("confine"),
         "{kept}"
     );
+}
+
+#[test]
+fn a_room_is_reopened_from_the_list_and_no_agent_starts() {
+    let desk = Desk::new();
+    desk.program(
+        "bin/claude",
+        "#!/bin/sh\necho \"$*\" >> \"$HOME/started\"\n",
+    );
+    let rooms = Rooms::at(desk.world.home.join(".config/envai/rooms"));
+    let members = ["A", "B"].map(|name| Member {
+        name: name.into(),
+        agent: AgentKind::Claude,
+    });
+    let setup = Setup {
+        topic: "Name it".into(),
+        members: members.into(),
+        rounds: 2,
+        turn_limit: 5,
+        review: None,
+    };
+    let room = rooms.open_new("name", setup).unwrap();
+    for (member, text) in [("A", "yes"), ("B", "yes"), ("A", "Call it nest.")] {
+        post(&room, member, text, Stance::Agree).unwrap();
+    }
+    let shown = desk.drive(&[
+        Step::Press("R"),
+        Step::Press("d"),
+        Step::Press("\\033"),
+        Step::Press("o"),
+        Step::Press("It is taken\\r"),
+        Step::Until(".config/envai/rooms/name.2/room.json"),
+        Step::Press("q"),
+    ]);
+    for words in [
+        "decided: Call it nest.",
+        "every member agreed",
+        "Reopen name: what is new",
+        "Opened name.2, a review of name.",
+        "envai room start name.2",
+    ] {
+        assert!(shows(&shown, words), "{words}: {shown}");
+    }
+    let review = rooms.room("name.2").unwrap().setup.review.unwrap();
+    assert_eq!(
+        (review.fact.as_str(), review.by),
+        ("It is taken", By::Person)
+    );
+    assert!(!desk.world.home.join("started").exists());
 }

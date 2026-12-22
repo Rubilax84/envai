@@ -8,11 +8,11 @@ f 75 on 234 BOLD
 g 251 on 234
 h 246 on 234
 i 255 on 234 BOLD
-j 114 on 234 BOLD
-k 251 on 234 BOLD
-l 203 on 234 BOLD
-m 246 on 234 BOLD
-n 176 on 234 BOLD
+j 251 on 234 BOLD
+k 203 on 234 BOLD
+l 246 on 234 BOLD
+m 176 on 234 BOLD
+n 114 on 234 BOLD
 |
   a80
 | envai 0.0.0  rooms: 1 open · 1 awaiting summary               ~/shop uses work
@@ -21,46 +21,46 @@ n 176 on 234 BOLD
   a80
 |╭ Rooms / search · 9 entries · 100% ───────────────────────────────────────────╮
   e1 f35 e44
-|│ #4  Lin  agrees  ·  56 min ago                                               │
-  e1 g1 h4 i3 j8 h15 g47 e1
 |│ Good.                                                                        │
   e1 g78 e1
 |│                                                                              │
   e1 g78 e1
 |│ #5  Sam  message  ·  55 min ago                                              │
-  e1 g1 h4 i3 k9 h15 g46 e1
+  e1 g1 h4 i3 j9 h15 g46 e1
 |│ Noted.                                                                       │
   e1 g78 e1
 |│                                                                              │
   e1 g78 e1
 |│ #6  Sam  dropped  ·  54 min ago                                              │
-  e1 g1 h4 i3 l9 h15 g46 e1
+  e1 g1 h4 i3 k9 h15 g46 e1
 |│ did not speak in time                                                        │
   e1 g78 e1
 |│                                                                              │
   e1 g78 e1
 |│ #7  envai  program  ·  53 min ago                                            │
-  e1 g1 h4 i5 m9 h15 g44 e1
+  e1 g1 h4 i5 l9 h15 g44 e1
 |│ the room is over                                                             │
   e1 g78 e1
 |│                                                                              │
   e1 g78 e1
 |│ #8  Eve  person  ·  52 min ago                                               │
-  e1 g1 h4 i3 n8 h15 g47 e1
+  e1 g1 h4 i3 m8 h15 g47 e1
 |│ Go on.                                                                       │
   e1 g78 e1
 |│                                                                              │
   e1 g78 e1
 |│ #9  Ada  summary  ·  51 min ago                                              │
-  e1 g1 h4 i3 j9 h15 g46 e1
+  e1 g1 h4 i3 n9 h15 g46 e1
 |│ Exact ones first.                                                            │
   e1 g78 e1
 |╰──────────────────────────────────────────────────────────────────────────────╯
   e80
 |
   a80
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
-  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i3 h5 g14
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen
+  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i1 h9 g3 i1 h7 g1
+| esc list
+  g1 i3 h5 g71
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -136,5 +136,5 @@ p 176 on 234 BOLD
   e100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
-  g1 j2 i7 g3 j9 i5 g3 j8 i5 g3 j1 i8 g3 j3 i5 g34
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
+  g1 j2 i7 g3 j9 i5 g3 j8 i5 g3 j1 i8 g3 j1 i9 g3 j1 i7 g3 j3 i5 g10

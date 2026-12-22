@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  c1 d7 c92
+|│ today                                                                                            │
+  c2 d96 c2
+|│ › naming.2  What do we call it?                                                          1 h ago │
+  c2 d96 c2
+|│   decided: Call it perch, as nest is taken.                                                      │
+  c2 d96 c2
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  c2 d96 c2
+|│   └ naming  decided: Call it nest: short and free.                                       3 d ago │
+  c100
+|│   layout  Keyboard navigation                                                            2 h ago │
+  c4 d6 c90
+|│   decided: Arrows move, Enter opens, Esc goes back.                                              │
+  c100
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  c100
+| Opened naming.3, a review of naming.
+  c100
+| Start its agents here: envai room start naming.3
+  c100
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c49

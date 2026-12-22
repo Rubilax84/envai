@@ -1,0 +1,268 @@
+== 40x12
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 179 on 235 BOLD
+i 255 on 235 BOLD
+j 251 on 235 BOLD
+k 246 on 235 BOLD
+l 246 on 234
+m 255 on 234 BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+|╭ Rooms ───────────────────────────────╮
+  e1 f7 e32
+|│ today                                │
+  e1 g1 f36 g1 e1
+|│ › naming.2  What do we…      1 h ago │
+  e1 g1 h2 i8 j19 k7 g1 e1
+|│   decided: Call it perch, as nest…   │
+  e1 g1 j2 k9 j25 g1 e1
+|│   └ naming  decided: Call…   3 d ago │
+  e1 g1 l36 g1 e1
+|╰──────────────────────────────────────╯
+  e40
+|
+  a40
+| ↑↓ move   enter read   d decision
+  g1 m2 l5 g3 m5 l5 g3 m1 l9 g6
+| o reopen   esc close
+  g1 m1 l7 g3 m3 l6 g19
+== 80x24
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 179 on 235 BOLD
+i 255 on 235 BOLD
+j 251 on 235 BOLD
+k 246 on 235 BOLD
+l 246 on 234
+m 255 on 234 BOLD
+|
+  a80
+| envai 0.0.0                                                   ~/shop uses work
+  a1 b5 c6 a51 c12 d4 a1
+|
+  a80
+|╭ Rooms ───────────────────────────────────────────────────────────────────────╮
+  e1 f7 e72
+|│ today                                                                        │
+  e1 g1 f76 g1 e1
+|│ › naming.2  What do we call it?                                      1 h ago │
+  e1 g1 h2 i8 j59 k7 g1 e1
+|│   decided: Call it perch, as nest is taken.                                  │
+  e1 g1 j2 k9 j65 g1 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  e1 g1 j17 k16 j2 k4 j1 k4 j1 k13 j18 g1 e1
+|│   └ naming  decided: Call it nest: short and free.                   3 d ago │
+  e1 g1 l76 g1 e1
+|│   layout  Keyboard navigation                                        2 h ago │
+  e1 g3 m6 g61 l7 g1 e1
+|│   decided: Arrows move, Enter opens, Esc goes back.                          │
+  e1 g3 l9 g66 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  e1 g18 l16 g2 l4 g1 l4 g1 l13 g19 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|│                                                                              │
+  e1 g78 e1
+|╰──────────────────────────────────────────────────────────────────────────────╯
+  e80
+|
+  a80
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m3 l6 g23
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 179 on 235 BOLD
+i 255 on 235 BOLD
+j 251 on 235 BOLD
+k 246 on 235 BOLD
+l 246 on 234
+m 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  e1 f7 e92
+|│ today                                                                                            │
+  e1 g1 f96 g1 e1
+|│ › naming.2  What do we call it?                                                          1 h ago │
+  e1 g1 h2 i8 j79 k7 g1 e1
+|│   decided: Call it perch, as nest is taken.                                                      │
+  e1 g1 j2 k9 j85 g1 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  e1 g1 j17 k16 j2 k4 j1 k4 j1 k13 j38 g1 e1
+|│   └ naming  decided: Call it nest: short and free.                                       3 d ago │
+  e1 g1 l96 g1 e1
+|│   layout  Keyboard navigation                                                            2 h ago │
+  e1 g3 m6 g81 l7 g1 e1
+|│   decided: Arrows move, Enter opens, Esc goes back.                                              │
+  e1 g3 l9 g86 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  e1 g18 l16 g2 l4 g1 l4 g1 l13 g39 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m3 l6 g43
+== 128x40
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 179 on 235 BOLD
+i 255 on 235 BOLD
+j 251 on 235 BOLD
+k 246 on 235 BOLD
+l 246 on 234
+m 255 on 234 BOLD
+|
+  a128
+| envai 0.0.0                                                                                                   ~/shop uses work
+  a1 b5 c6 a99 c12 d4 a1
+|
+  a128
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+  e1 f7 e120
+|│ today                                                                                                                        │
+  e1 g1 f124 g1 e1
+|│ › naming.2  What do we call it?                                                                                      1 h ago │
+  e1 g1 h2 i8 j107 k7 g1 e1
+|│   decided: Call it perch, as nest is taken.                                                                                  │
+  e1 g1 j2 k9 j113 g1 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                                                   │
+  e1 g1 j17 k16 j2 k4 j1 k4 j1 k13 j66 g1 e1
+|│   └ naming  decided: Call it nest: short and free.                                                                   3 d ago │
+  e1 g1 l124 g1 e1
+|│   layout  Keyboard navigation                                                                                        2 h ago │
+  e1 g3 m6 g109 l7 g1 e1
+|│   decided: Arrows move, Enter opens, Esc goes back.                                                                          │
+  e1 g3 l9 g114 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                                                   │
+  e1 g18 l16 g2 l4 g1 l4 g1 l13 g67 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|│                                                                                                                              │
+  e1 g126 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e128
+|
+  a128
+| ↑↓ move   enter read   d decision   o reopen   esc close
+  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m3 l6 g71

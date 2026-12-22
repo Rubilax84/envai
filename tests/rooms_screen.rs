@@ -4,10 +4,10 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use envai::core::room::entry::{Entry, Kind, Stance};
-use envai::core::room::list::{Details, RoomSummary, Snapshot};
+use envai::core::room::list::{Details, Link, RoomSummary, Snapshot};
 use envai::core::room::tail::Tail;
 use envai::core::room::turns::{Ending, State};
-use envai::ui::dashboard::{Dashboard, Here, Mode, Role};
+use envai::ui::dashboard::{Action, Dashboard, Here, Mode, Role, RoomAsk};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::KeyCode::*;
@@ -65,6 +65,7 @@ fn row(name: &str, topic: &str, state: State, age: u64) -> RoomSummary {
             last_at: Some(NOW - age),
             from: Some("Ada".into()),
             has_summary: state.awaited().is_none(),
+            decision: None,
             state,
             count: 4,
             review: None,
@@ -657,4 +658,374 @@ fn a_reviewed_room_names_its_review_beside_its_status() {
         "{text}"
     );
     assert_eq!(text.matches("reviewed in").count(), 1, "{text}");
+}
+
+/// The room `naming`, reviewed twice, the last review going on.
+fn chain() -> Vec<RoomSummary> {
+    let review = |name: &str, number, state, age| {
+        let mut room = row(name, "What do we call it?", state, age);
+        room.details.as_mut().unwrap().review = Some(Link {
+            root: "naming".into(),
+            number,
+            follows: String::new(),
+        });
+        room
+    };
+    let mut first = row("naming", "What do we call it?", closed(false), 9 * DAY);
+    first.details.as_mut().unwrap().decision = Some("Call it nest.".into());
+    vec![
+        first,
+        review("naming.2", 2, closed(false), 3 * DAY),
+        review("naming.3", 3, TURN, 300),
+    ]
+}
+
+fn listing(rows: Vec<RoomSummary>) -> Dashboard {
+    let mut board = board();
+    board.seen.rooms.rows = Some(rows);
+    board.press(Char('R'));
+    board
+}
+
+fn footer(board: &Dashboard) -> String {
+    let shown = screen(board, 160, 45);
+    shown.lines().last().unwrap().trim().to_owned()
+}
+
+fn decided(text: &str) -> Dashboard {
+    let mut room = row("layout", "Keyboard navigation", closed(false), 60);
+    room.details.as_mut().unwrap().decision = Some(text.into());
+    listing(vec![room])
+}
+
+#[test]
+fn a_decided_room_says_its_decision_under_its_topic() {
+    let board = decided("Arrows move, Enter opens.");
+    let shown = screen(&board, 80, 24);
+    let lines: Vec<&str> = shown.lines().collect();
+    let at = lines.iter().position(|l| l.contains("› layout")).unwrap();
+    assert!(lines[at].contains("Keyboard navigation"), "{shown}");
+    assert!(
+        lines[at + 1].contains("  decided: Arrows move, Enter opens."),
+        "{shown}"
+    );
+    assert!(
+        lines[at + 2].contains("everyone agreed · 12 min a turn  Ada, Lin, Sam"),
+        "{shown}"
+    );
+}
+
+#[test]
+fn on_a_low_screen_the_decision_stays_and_the_members_go() {
+    let board = decided("Arrows move and Enter opens the selected room.");
+    let low = screen(&board, 40, 12);
+    assert!(low.contains("decided: Arrows move and Enter…"), "{low}");
+    assert!(low.contains("layout  Keyboard…"), "{low}");
+    for left_out in ["everyone agreed", "min a turn", "Ada"] {
+        assert!(!low.contains(left_out), "{left_out}\n{low}");
+    }
+    // One with nothing decided keeps them, however low it is.
+    let open = screen(&listing(vec![row("a", "T", TURN, 60)]), 40, 12);
+    assert!(open.contains("Ada"), "{open}");
+}
+
+#[test]
+fn a_decision_without_spaces_is_cut_inside_a_word() {
+    let shown = screen(&decided(&"名".repeat(100)), 60, 24);
+    let line = shown.lines().find(|l| l.contains("decided")).unwrap();
+    let line = line.replace(' ', "");
+    assert!(line.contains("名名名") && line.contains('…'), "{shown}");
+}
+
+#[test]
+fn a_chain_stands_together_with_its_earlier_rooms_in_one_line_each() {
+    let board = listing(chain());
+    let shown = screen(&board, 100, 24);
+    let lines: Vec<&str> = shown.lines().collect();
+    let at = lines.iter().position(|l| l.contains("› naming.3")).unwrap();
+    assert!(lines[at - 1].contains("open"), "{shown}");
+    assert!(lines[at + 1].contains("waiting on Lin"), "{shown}");
+    assert!(
+        lines[at + 2].contains("  └ naming.2  everyone agreed ")
+            && lines[at + 2].contains("3 d ago │"),
+        "{shown}"
+    );
+    assert!(
+        lines[at + 3].contains("  └ naming  decided: Call it nest."),
+        "{shown}"
+    );
+    assert!(!shown.contains("older"), "{shown}");
+    let label = board.look.paint.role(Role::Label);
+    let of = |y: usize| buffer(&board, 100, 24)[(6, y as u16)].fg;
+    assert_eq!((of(at + 2), of(at + 3)), (label, label));
+    assert_ne!(of(at), label);
+}
+
+#[test]
+fn an_earlier_room_can_be_read_and_keeps_its_folded_group_open() {
+    let mut rows = chain();
+    rows.pop();
+    let mut board = listing(rows);
+    assert!(screen(&board, 100, 24).contains("› ▸ this week (2)"));
+    board.press(Enter);
+    board.press(End);
+    assert!(screen(&board, 100, 24).contains("› └ naming "));
+    board.press(Enter);
+    assert_eq!(board.seen.rooms.request().0, Some("naming"));
+    board.press(Esc);
+    // The group of the chain is folded as a whole.
+    board.press(Left);
+    let folded = screen(&board, 100, 24);
+    assert!(folded.contains("› ▸ this week (2)") && !folded.contains("naming"));
+}
+
+#[test]
+fn a_selected_earlier_room_stays_in_sight_when_its_chain_ages() {
+    let mut board = listing(chain());
+    board.press(End);
+    let mut rows = chain();
+    rows.pop();
+    board.seen.rooms.rows = Some(rows);
+    let shown = screen(&board, 100, 24);
+    assert!(
+        shown.contains("▾ this week (2)") && shown.contains("› └ naming "),
+        "{shown}"
+    );
+}
+
+const DECISION: &str = "Decision of naming, 2026-12-01 10:00: every member agreed\n\n\
+     | a | b |\n\tcode\x1b[2J\u{202e}\n";
+
+fn asks(board: &mut Dashboard, key: ratatui::crossterm::event::KeyCode, asked: RoomAsk) {
+    assert_eq!(board.press(key), Some(Action::Room(asked)));
+}
+
+fn answers(board: &mut Dashboard, asked: RoomAsk, outcome: Result<&str, &str>) {
+    let outcome = outcome.map(str::to_owned).map_err(str::to_owned);
+    board.answer(&Action::Room(asked), outcome);
+}
+
+fn decision_of(name: &str) -> RoomAsk {
+    RoomAsk::Decision(name.into())
+}
+
+fn can_reopen(name: &str) -> RoomAsk {
+    RoomAsk::CanReopen(name.into())
+}
+
+#[test]
+fn d_shows_the_decision_and_esc_goes_back_to_the_list() {
+    let mut board = listing(chain());
+    board.press(Down);
+    asks(&mut board, Char('d'), decision_of("naming.2"));
+    assert!(screen(&board, 100, 24).contains("› └ naming.2"), "not yet");
+    answers(&mut board, decision_of("naming.2"), Ok(DECISION));
+    let shown = screen(&board, 100, 24);
+    for text in [
+        "Rooms / naming.2 · decision · 100%",
+        "Decision of naming, 2026-12-01 10:00: every member agreed",
+        "| a | b |",
+        "    code\u{FFFD}[2J\u{FFFD}",
+        "esc back",
+    ] {
+        assert!(shown.contains(text), "{text}\n{shown}");
+    }
+    assert!(!shown.contains(['\x1b', '\u{202e}', '\t']));
+    board.press(Char('x'));
+    assert!(matches!(board.mode, Mode::Decision(_)));
+    board.press(Esc);
+    assert!(screen(&board, 100, 24).contains("› └ naming.2"));
+    asks(&mut board, Char('d'), decision_of("naming.2"));
+    answers(&mut board, decision_of("naming.2"), Ok(DECISION));
+    board.press(Char('q'));
+    assert_eq!(board.mode, Mode::Browse);
+}
+
+#[test]
+fn the_decision_scrolls_by_lines_and_pages_and_stays_within_its_end() {
+    let mut board = listing(chain());
+    let text: Vec<String> = (1..=100).map(|n| format!("line {n}.")).collect();
+    asks(&mut board, Char('d'), decision_of("naming.3"));
+    answers(&mut board, decision_of("naming.3"), Ok(&text.join("\n")));
+    let mut shows = |key, first: usize| {
+        board.press(key);
+        let shown = screen(&board, 100, 24);
+        let top = shown.lines().find(|l| l.contains("line ")).unwrap();
+        assert!(top.contains(&format!("line {first}.")), "{key:?}\n{shown}");
+        shown.matches("line ").count()
+    };
+    let height = shows(Up, 1);
+    shows(Down, 2);
+    shows(PageDown, 2 + height);
+    shows(PageUp, 2);
+    let last = 101 - height;
+    shows(End, last);
+    shows(Down, last);
+    shows(PageDown, last);
+    shows(Up, last - 1);
+    shows(Home, 1);
+}
+
+#[test]
+fn keys_of_a_room_say_why_nothing_came_of_them() {
+    let mut board = listing(chain());
+    let why = "nothing is decided yet: naming.3 is not finished yet";
+    asks(&mut board, Char('d'), decision_of("naming.3"));
+    answers(&mut board, decision_of("naming.3"), Err(why));
+    let shown = screen(&board, 100, 24);
+    assert!(
+        shown.contains(why) && shown.contains("› naming.3"),
+        "{shown}"
+    );
+    board.press(Down);
+    assert!(!screen(&board, 100, 24).contains(why), "a key clears it");
+
+    let open = "naming.3 is still open, there is nothing to reopen";
+    asks(&mut board, Char('o'), can_reopen("naming.2"));
+    answers(&mut board, can_reopen("naming.2"), Err(open));
+    let shown = screen(&board, 100, 24);
+    assert!(
+        shown.contains(open) && shown.contains("› └ naming.2"),
+        "{shown}"
+    );
+    // What was refused before is no word on what is shown next.
+    asks(&mut board, Char('d'), decision_of("naming.2"));
+    answers(&mut board, decision_of("naming.2"), Ok(DECISION));
+    assert!(!screen(&board, 100, 24).contains(open));
+}
+
+#[test]
+fn o_types_the_new_fact_and_selects_the_review_it_opened() {
+    let mut rows = chain();
+    rows.pop();
+    let mut board = listing(rows.clone());
+    board.press(Enter);
+    board.press(Down);
+    asks(&mut board, Char('o'), can_reopen("naming.2"));
+    answers(&mut board, can_reopen("naming.2"), Ok(""));
+    let shown = screen(&board, 100, 24);
+    assert!(
+        shown.contains("Reopen naming.2: what is new") && shown.contains("esc cancel"),
+        "{shown}"
+    );
+    let reopen = |fact: &str| RoomAsk::Reopen {
+        name: "naming.2".into(),
+        fact: fact.into(),
+    };
+    // Refused as the command refuses it, and what was typed stays.
+    asks(&mut board, Enter, reopen(""));
+    answers(&mut board, reopen(""), Err("the fact is empty"));
+    assert!(screen(&board, 100, 24).contains("the fact is empty"));
+    for c in "taken qd".chars() {
+        assert_eq!(board.press(Char(c)), None);
+    }
+    board.press(Backspace);
+    let shown = screen(&board, 100, 24);
+    assert!(
+        shown.contains("taken q▏") && !shown.contains("empty"),
+        "{shown}"
+    );
+    asks(&mut board, Enter, reopen("taken q"));
+    answers(&mut board, reopen("taken q"), Err("the disk is full"));
+    assert!(screen(&board, 100, 24).contains("taken q▏"));
+
+    asks(&mut board, Enter, reopen("taken q"));
+    answers(&mut board, reopen("taken q"), Ok("naming.3"));
+    // The list has it only with the next look.
+    assert!(!screen(&board, 100, 24).contains("› naming.3"));
+    board.seen.rooms.rows = Some(chain());
+    let shown = screen(&board, 100, 24);
+    for text in [
+        "› naming.3",
+        "Opened naming.3, a review of naming.2.",
+        "envai room start naming.3",
+    ] {
+        assert!(shown.contains(text), "{text}\n{shown}");
+    }
+}
+
+#[test]
+fn esc_leaves_the_fact_unsaid() {
+    let mut board = listing(chain());
+    asks(&mut board, Char('o'), can_reopen("naming.3"));
+    answers(&mut board, can_reopen("naming.3"), Ok(""));
+    board.press(Char('x'));
+    assert_eq!(board.press(Esc), None);
+    let shown = screen(&board, 100, 24);
+    assert!(shown.contains("› naming.3") && !shown.contains("what is new"));
+}
+
+#[test]
+fn from_the_reader_both_keys_come_back_to_what_was_read() {
+    let mut board = board();
+    open(&mut board, transcript());
+    board.press(Home);
+    let before = screen(&board, 80, 24);
+    asks(&mut board, Char('d'), decision_of("search"));
+    answers(&mut board, decision_of("search"), Ok(DECISION));
+    // What is read is still followed, so it is there on the way back.
+    assert_eq!(board.seen.rooms.request().0, Some("search"));
+    board.press(Esc);
+    assert_eq!(screen(&board, 80, 24), before);
+    asks(&mut board, Char('o'), can_reopen("search"));
+    answers(&mut board, can_reopen("search"), Ok(""));
+    assert_eq!(board.seen.rooms.request().0, Some("search"));
+    board.press(Esc);
+    assert_eq!(screen(&board, 80, 24), before);
+    asks(&mut board, Char('o'), can_reopen("search"));
+    answers(&mut board, can_reopen("search"), Ok(""));
+    let reopen = RoomAsk::Reopen {
+        name: "search".into(),
+        fact: String::new(),
+    };
+    asks(&mut board, Enter, reopen.clone());
+    answers(&mut board, reopen, Ok("search.2"));
+    assert_eq!(
+        board.seen.rooms.request().0,
+        None,
+        "the list, not the reader"
+    );
+}
+
+#[test]
+fn the_keys_of_a_room_do_nothing_where_there_is_none_and_the_footer_says_so() {
+    let mut board = listing(rooms());
+    let on_a_room = footer(&board);
+    assert_eq!(
+        on_a_room,
+        "↑↓ move   enter read   d decision   o reopen   esc close"
+    );
+    for _ in 0..4 {
+        board.press(Down);
+    }
+    let none = |board: &mut Dashboard, said: &str| {
+        assert_eq!(footer(board), said);
+        let before = board.mode.clone();
+        for key in [Char('d'), Char('o')] {
+            assert_eq!(board.press(key), None);
+            assert_eq!(board.mode, before);
+        }
+    };
+    none(&mut board, "↑↓ move   enter expand   esc close");
+    board.press(Enter);
+    none(&mut board, "↑↓ move   enter collapse   esc close");
+    board.press(Down);
+    assert_eq!(
+        footer(&board),
+        "↑↓ move   enter read   ← collapse   d decision   o reopen   esc close"
+    );
+    board.press(End);
+    none(&mut board, "↑↓ move   esc close");
+    none(&mut listing(vec![]), "esc close");
+
+    let mut board = self::board();
+    open(&mut board, transcript());
+    let reading = "↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   ";
+    assert_eq!(
+        footer(&board),
+        format!("{reading}d decision   o reopen   esc list")
+    );
+    // The room that was read is gone; the list has another one selected.
+    board.seen.rooms.rows = Some(chain());
+    none(&mut board, &format!("{reading}esc list"));
 }

@@ -11,24 +11,41 @@ use ratatui::widgets::{Block, BorderType, List, ListItem, ListState, Padding, Pa
 
 use super::Seen;
 use super::paint::Paint;
-use super::rooms::{Item, Page, Position, RoomsView};
+use super::rooms::{Page, Position, RoomsView};
+use super::rooms_list::Item;
+use super::rooms_row::Row;
 use super::tones::Role;
 use super::view::clear;
 use crate::core::room::entry::{Entry, Kind, Stance};
-use crate::core::room::list::RoomSummary;
 use crate::core::text::{printable, printable_text};
 use crate::ui::ago;
 
+/// A list with fewer lines than this keeps a decided room short.
+const LOW: u16 = 12;
+
+fn border() -> Block<'static> {
+    Block::bordered()
+        .border_type(BorderType::Rounded)
+        .padding(Padding::horizontal(1))
+}
+
+/// Where a page of the rooms has its text.
+pub(super) fn inside(body: Rect) -> Rect {
+    border().inner(body)
+}
+
+/// A page of the rooms with nothing on it yet.
+pub(super) fn page_of_rooms(title: String, paint: &Paint, frame: &mut Frame, body: Rect) {
+    clear(frame, body, paint);
+    let border = border().border_style(Style::new().fg(paint.hue(0)));
+    frame.render_widget(border.title(Line::from(title).bold()), body);
+}
+
 impl RoomsView {
     pub(super) fn draw(&self, seen: &Seen, paint: &Paint, frame: &mut Frame, body: Rect) {
-        let block = Block::bordered()
-            .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(paint.hue(0)))
-            .padding(Padding::horizontal(1));
-        let area = block.inner(body);
-        clear(frame, body, paint);
+        let area = inside(body);
         if area.is_empty() {
-            return;
+            return clear(frame, body, paint);
         }
         let page = seen
             .rooms
@@ -56,7 +73,7 @@ impl RoomsView {
                 .open_room()
                 .map_or_else(|| " Rooms ".into(), |name| format!(" Rooms / {name} ")),
         };
-        frame.render_widget(block.title(Line::from(title).bold()), body);
+        page_of_rooms(title, paint, frame, body);
         if let Some((page, first)) = page {
             return read(page, first, paint, frame, area);
         }
@@ -70,11 +87,17 @@ impl RoomsView {
                 Some(_) => say("No rooms yet", paint, frame, area),
             };
         }
+        let row = Row {
+            now: seen.now,
+            width: area.width.into(),
+            is_low: area.height < LOW,
+            paint,
+        };
         let mut rows = Vec::new();
         let mut group = None;
         let mut at = 0;
         for (i, item) in items.iter().enumerate() {
-            if let Item::Room(g, _) = item
+            if let Item::Room { group: g, .. } = item
                 && !g.folds()
                 && group != Some(g)
             {
@@ -99,7 +122,9 @@ impl RoomsView {
                             .bold(),
                     ]))
                 }
-                Item::Room(_, room) => row(pointer, room, seen.now, area.width, paint),
+                Item::Room {
+                    room, is_earlier, ..
+                } => row.of(pointer, room, *is_earlier),
             });
         }
         let list =
@@ -130,55 +155,6 @@ pub(crate) fn fit_words(text: &str, width: usize) -> String {
         used += measure_text_width(part);
     }
     format!("{}…", text[..end].trim_end())
-}
-
-fn row(
-    pointer: Span<'static>,
-    room: &RoomSummary,
-    now: SystemTime,
-    width: u16,
-    paint: &Paint,
-) -> ListItem<'static> {
-    let name = room.name.clone().fg(paint.role(Role::Bright)).bold();
-    let details = match &room.details {
-        Err(error) => {
-            return ListItem::new(Line::from(vec![pointer, name, format!("  {error}").into()]))
-                .fg(paint.label())
-                .dim();
-        }
-        Ok(details) => details,
-    };
-    let width = usize::from(width);
-    let last = ago::last_message(details.last_at, now);
-    let mut head = Line::from(vec![pointer, name, "  ".into()]);
-    let remaining = width.saturating_sub(head.width() + measure_text_width(&last));
-    let topic = fit_words(&details.topic, remaining.saturating_sub(2));
-    let gap = remaining.saturating_sub(measure_text_width(&topic));
-    head.push_span(topic);
-    head.push_span(" ".repeat(gap));
-    head.push_span(last.fg(paint.label()));
-    let mut below = Line::from(format!("  {}", details.status()));
-    below.push_span(format!(" · {} min a turn", details.turn_limit).fg(paint.label()));
-    let mut lines = vec![head];
-    // A long roster can span more than one line. Keep each drop mark
-    // beside its member and the limit beside the status.
-    for (i, member) in details.members_with_status().enumerate() {
-        let comma = if i + 1 == details.members.len() {
-            ""
-        } else {
-            ","
-        };
-        let space = if i == 0 { "  " } else { " " };
-        if below.width() + space.len() + measure_text_width(&member) + comma.len() > width {
-            lines.push(below);
-            below = Line::raw("  ");
-        } else {
-            below.push_span(space);
-        }
-        below.push_span(format!("{member}{comma}").fg(paint.label()));
-    }
-    lines.push(below);
-    ListItem::new(lines)
 }
 
 /// Not looked yet, or the look failed, and why.

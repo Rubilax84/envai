@@ -161,11 +161,8 @@ pub fn open(rooms: &Rooms, name: &str, setup: Setup) -> Result<Room> {
 /// to be over.
 pub fn reopen(rooms: &Rooms, name: &str, reason: Reason) -> Result<Room> {
     let reason = reason.checked()?;
-    let chain = Chain::of(rooms, name)?;
+    let chain = finished(rooms, name)?;
     let newest = chain.newest();
-    if is_open(&newest.setup, &newest.entries()?) {
-        return Err(unfinished(newest));
-    }
     let root = &chain.root.name;
     let review = Review {
         root: root.clone(),
@@ -184,6 +181,21 @@ pub fn reopen(rooms: &Rooms, name: &str, reason: Reason) -> Result<Room> {
     rooms
         .open_new(&next, setup)
         .map_err(|error| in_the_way(rooms, &next, root).unwrap_or(error))
+}
+
+/// An error where `reopen` would refuse whatever the reason is, and why.
+pub fn can_reopen(rooms: &Rooms, name: &str) -> Result<()> {
+    finished(rooms, name).map(drop)
+}
+
+/// The chain the room `name` is of, whose newest room has to be over.
+fn finished(rooms: &Rooms, name: &str) -> Result<Chain> {
+    let chain = Chain::of(rooms, name)?;
+    let newest = chain.newest();
+    match is_open(&newest.setup, &newest.entries()?) {
+        true => Err(unfinished(newest)),
+        false => Ok(chain),
+    }
 }
 
 /// Why the next review did not get its name, where a room has it: another
@@ -747,5 +759,25 @@ mod tests {
         open(&rooms, "r", setup()).unwrap();
         let bad = open(&rooms, "../r", setup()).unwrap_err().to_string();
         assert!(bad.contains("cannot be a name"), "{bad}");
+    }
+
+    #[test]
+    fn a_room_can_be_reopened_once_the_newest_of_its_chain_is_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = decided_rooms(dir.path(), 1);
+        can_reopen(&rooms, "r").unwrap();
+        can_reopen(&rooms, "r.2").unwrap();
+        assert!(!rooms.dir().join("r.3").exists(), "it only asks");
+        reopen(&rooms, "r", reason()).unwrap();
+        for name in ["r", "r.3"] {
+            let asked = can_reopen(&rooms, name).unwrap_err().to_string();
+            let refused = reopen(&rooms, name, reason()).unwrap_err().to_string();
+            assert_eq!(asked, refused);
+            assert!(
+                asked.contains("r.3 is a review that is not finished"),
+                "{asked}"
+            );
+        }
+        assert!(can_reopen(&rooms, "nowhere").is_err());
     }
 }

@@ -1,0 +1,112 @@
+== 40x12
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #24384C on #101215 BOLD
+g #6CB6FF on #1A1D21
+h #6CB6FF on #1A1D21 BOLD
+i #C5C8CC on #1A1D21
+j #8A9097 on #1A1D21
+k #ECEEF0 on #1A1D21 BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+|╭ Rooms ───────────────────────────────╮
+  e1 f7 e32
+|│╭ Reopen layout: what is new ────────╮│
+  e1 g1 h28 g9 e1
+|││ The arrows are taken▏              ││
+  e1 g1 i21 g1 i14 g1 e1
+|││                                    ││
+  e1 g1 i36 g1 e1
+|││ enter open the review   esc cancel ││
+  e1 g1 i1 j34 i1 g1 e1
+|│╰────────────────────────────────────╯│
+  e1 g38 e1
+|╰──────────────────────────────────────╯
+  e40
+|
+  a40
+| enter done   esc cancel
+  i1 k5 j5 i3 k3 j7 i16
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #24384C on #101215 BOLD
+g #43371F on #121517 BOLD
+h #444648 on #121517 BOLD
+i #3B3D3F on #121517 BOLD
+j #2C2F32 on #121517 BOLD
+k #6CB6FF on #1A1D21
+l #6CB6FF on #1A1D21 BOLD
+m #C5C8CC on #1A1D21
+n #8A9097 on #1A1D21
+o #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  e1 f7 e92
+|│ today                                                                                            │
+  e1 a1 f96 a1 e1
+|│ › naming.2  What do we call it?                                                          1 h ago │
+  e1 a1 g2 h8 i79 j7 a1 e1
+|│   decided: Call it perch, as nest is taken.                                                      │
+  e1 a1 i2 j9 i85 a1 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  e1 a1 i17 j16 i2 j4 i1 j4 i1 j13 i38 a1 e1
+|│   └ naming  decided: Call it nest: short and free.                                       3 d ago │
+  e1 a1 c96 a1 e1
+|│   layout  Keyboard navigation                                                            2 h ago │
+  e1 a3 b6 a81 c7 a1 e1
+|│   decided: Arrows move, Enter opens, Esc goes back.                                              │
+  e1 a3 c9 a86 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  e1 a18 c16 a2 c4 a1 c4 a1 c13 a39 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                   ╭ Reopen layout: what is new ──────────────────────────────╮                   │
+  e1 a19 k1 l28 k31 a19 e1
+|│                   │ The arrows are taken▏                                    │                   │
+  e1 a19 k1 m21 k1 m36 k1 a19 e1
+|│                   │                                                          │                   │
+  e1 a19 k1 m58 k1 a19 e1
+|│                   │ enter open the review   esc cancel                       │                   │
+  e1 a19 k1 m1 n34 m23 k1 a19 e1
+|│                   ╰──────────────────────────────────────────────────────────╯                   │
+  e1 a19 k60 a19 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                                                                                                  │
+  e1 a98 e1
+|│                                                                                                  │
+  e1 a98 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| enter done   esc cancel
+  m1 o5 n5 m3 o3 n7 m76

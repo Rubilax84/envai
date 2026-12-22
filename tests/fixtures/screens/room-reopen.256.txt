@@ -1,0 +1,105 @@
+== 40x12
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 75 on 234
+f 75 on 234 BOLD
+g 251 on 234
+h 246 on 234
+i 255 on 234 BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+|╭ Rooms ───────────────────────────────╮
+  a1 d7 a32
+|│╭ Reopen layout: what is new ────────╮│
+  a1 e1 f28 e9 a1
+|││ The arrows are taken▏              ││
+  a1 e1 g21 e1 g14 e1 a1
+|││                                    ││
+  a1 e1 g36 e1 a1
+|││ enter open the review   esc cancel ││
+  a1 e1 g1 h34 g1 e1 a1
+|│╰────────────────────────────────────╯│
+  a1 e38 a1
+|╰──────────────────────────────────────╯
+  a40
+|
+  a40
+| enter done   esc cancel
+  g1 i5 h5 g3 i3 h7 g16
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 236 on 233 BOLD
+f 75 on 234
+g 75 on 234 BOLD
+h 251 on 234
+i 246 on 234
+j 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  a1 d7 a92
+|│ today                                                                                            │
+  a2 d96 a2
+|│ › naming.2  What do we call it?                                                          1 h ago │
+  a2 e2 b8 d79 e7 a2
+|│   decided: Call it perch, as nest is taken.                                                      │
+  a2 d2 e9 d85 a2
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  a2 d17 e16 d2 e4 d1 e4 d1 e13 d38 a2
+|│   └ naming  decided: Call it nest: short and free.                                       3 d ago │
+  a2 c96 a2
+|│   layout  Keyboard navigation                                                            2 h ago │
+  a4 b6 a81 c7 a2
+|│   decided: Arrows move, Enter opens, Esc goes back.                                              │
+  a4 c9 a87
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  a19 c16 a2 c4 a1 c4 a1 c13 a40
+|│                                                                                                  │
+  a100
+|│                   ╭ Reopen layout: what is new ──────────────────────────────╮                   │
+  a20 f1 g28 f31 a20
+|│                   │ The arrows are taken▏                                    │                   │
+  a20 f1 h21 f1 h36 f1 a20
+|│                   │                                                          │                   │
+  a20 f1 h58 f1 a20
+|│                   │ enter open the review   esc cancel                       │                   │
+  a20 f1 h1 i34 h23 f1 a20
+|│                   ╰──────────────────────────────────────────────────────────╯                   │
+  a20 f60 a20
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a100
+|
+  a100
+| enter done   esc cancel
+  h1 j5 i5 h3 j3 i7 h76

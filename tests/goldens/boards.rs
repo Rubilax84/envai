@@ -17,7 +17,7 @@ use super::envai::core::profile::{Kind, Link, Profile};
 use super::envai::core::registry::Record;
 use super::envai::core::release::Version;
 use super::envai::core::room::entry::{Entry, Kind as Said, Stance};
-use super::envai::core::room::list::{Details, RoomSummary, Snapshot};
+use super::envai::core::room::list::{Details, Link as Review, RoomSummary, Snapshot};
 use super::envai::core::room::tail::Tail;
 use super::envai::core::room::turns::{Ending, State};
 use super::envai::core::sessions::Session;
@@ -25,7 +25,9 @@ use super::envai::core::talks::Talk;
 use super::envai::core::usage::{Reported, Usage};
 use super::envai::core::utc;
 use super::envai::core::watch::quarantine::{Manifest, Noted};
-use super::envai::ui::dashboard::{Dashboard, FirstRun, Glance, Here, Item, Mode, Watching};
+use super::envai::ui::dashboard::{
+    Action, Dashboard, FirstRun, Glance, Here, Item, Mode, RoomAsk, Watching,
+};
 use super::envai::ui::listing::{Reason, Starts};
 use ratatui::crossterm::event::KeyCode::{self, Char, Down, Enter, Home, PageDown};
 
@@ -131,12 +133,40 @@ pub const ALL: &[Board] = &[
         )
     }),
     board("rooms", SMALL_TOO, rooms),
+    board("rooms-decided", WIDE_TOO, rooms_decided),
     board("rooms-none", ONE, |at| rooms_seen(at, Some(Vec::new()))),
     board("rooms-unread", ONE, |at| rooms_seen(at, None)),
     board("rooms-failed", ONE, rooms_failed),
     board("room-opening", ONE, |at| pressed(rooms(at), &[Enter])),
     board("room", SMALL_TOO, room),
     board("room-start", ONE, |at| pressed(room(at), &[Home])),
+    board("room-decision", SMALLEST_TOO, |at| {
+        answered(
+            rooms_decided(at),
+            RoomAsk::Decision("naming".into()),
+            Ok(DECISION),
+        )
+    }),
+    board("room-reopen", SMALLEST_TOO, |at| {
+        let asked = RoomAsk::CanReopen("layout".into());
+        let typed = "The arrows are taken".chars().map(Char);
+        pressed(
+            answered(rooms_decided(at), asked, Ok("")),
+            &typed.collect::<Vec<_>>(),
+        )
+    }),
+    board("room-reopened", ONE, |at| {
+        let open = answered(
+            rooms_decided(at),
+            RoomAsk::CanReopen("naming".into()),
+            Ok(""),
+        );
+        let asked = RoomAsk::Reopen {
+            name: "naming".into(),
+            fact: "It is taken".into(),
+        };
+        answered(open, asked, Ok("naming.3"))
+    }),
     board("skins", SMALLEST_TOO, |at| setting(browse(at), 0, &[Enter])),
     board("settings", WIDE_TOO, |at| setting(set_up(at), 0, &[])),
     board("settings-last", SMALLEST_TOO, |at| {
@@ -691,6 +721,7 @@ fn summary(name: &str, topic: &str, state: State, secs_ago: u64) -> RoomSummary 
             last_at: Some(NOW - secs_ago),
             from: Some("Ada".into()),
             has_summary: state.awaited().is_none(),
+            decision: None,
             state,
             count: 4,
             review: None,
@@ -730,6 +761,52 @@ fn rooms_seen(at: &Place, rows: Option<Vec<RoomSummary>>) -> Dashboard {
 
 fn rooms(at: &Place) -> Dashboard {
     rooms_seen(at, Some(every_room()))
+}
+
+/// A room decided, and another decided, reviewed and decided anew.
+fn rooms_decided(at: &Place) -> Dashboard {
+    let closed = State::Closed {
+        scribe: 0,
+        ending: Ending::Consensus,
+        summary_due: false,
+    };
+    let decided = |name, topic, secs_ago, decision: &str| {
+        let mut room = summary(name, topic, closed.clone(), secs_ago);
+        let details = room.details.as_mut().unwrap();
+        details.decision = Some(decision.into());
+        room
+    };
+    let topic = "What do we call it?";
+    let mut first = decided("naming", topic, 3 * DAY, "Call it nest: short and free.");
+    first.details.as_mut().unwrap().next = Some("naming.2".into());
+    let mut second = decided("naming.2", topic, HOUR, "Call it perch, as nest is taken.");
+    second.details.as_mut().unwrap().review = Some(Review {
+        root: "naming".into(),
+        number: 2,
+        follows: "naming".into(),
+    });
+    let arrows = "Arrows move, Enter opens, Esc goes back.";
+    let layout = decided("layout", "Keyboard navigation", 2 * HOUR, arrows);
+    rooms_seen(at, Some(vec![first, second, layout]))
+}
+
+const DECISION: &str = "\
+Decision of naming.2, 2026-12-01 10:00: every member agreed
+It stands in place of what was decided up to naming.
+Reopened by the person.
+The new fact given:
+> the name nest is taken
+
+Call it perch, as nest is taken.
+
+- short, and free on every registry
+- a bird goes back to it";
+
+/// What the key asked of a room, and the answer to it.
+fn answered(mut dashboard: Dashboard, asked: RoomAsk, outcome: Result<&str, &str>) -> Dashboard {
+    let outcome = outcome.map(str::to_owned).map_err(str::to_owned);
+    dashboard.answer(&Action::Room(asked), outcome);
+    dashboard
 }
 
 fn rooms_failed(at: &Place) -> Dashboard {

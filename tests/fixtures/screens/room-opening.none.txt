@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   c100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
-  c1 d2 c10 d9 c8 d8 c8 d1 c11 d3 c39
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
+  c1 d2 c10 d9 c8 d8 c8 d1 c11 d1 c12 d1 c10 d3 c15

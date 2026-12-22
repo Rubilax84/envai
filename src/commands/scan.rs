@@ -30,6 +30,18 @@ mod views;
 
 pub use views::{judge_preview, list_trusted};
 
+/// What the check before a start lets pass, and is only told.
+pub struct Passed {
+    /// What only needs a look.
+    pub cautions: Vec<Finding>,
+    /// The command that shows them.
+    pub shown_by: String,
+    /// How many files only the rules read; counted where there are cautions.
+    pub unjudged: usize,
+    /// Those of them that nobody was told of yet.
+    pub unjudged_new: usize,
+}
+
 /// Stops before `agent` starts in `cwd` with `profile` and `args` while
 /// what it would read holds a danger nobody trusted; tells of what only
 /// needs a look.
@@ -42,6 +54,28 @@ pub fn guard(
     cwd: &Path,
     args: &[OsString],
 ) -> Result<()> {
+    let passed = passed(app, asked, agent, profile, cwd, args)?;
+    let cautions = passed.cautions.len();
+    if cautions > 0 {
+        let title = agent.agent().title();
+        let command = &passed.shown_by;
+        let unjudged = passed.unjudged;
+        eprintln!("{}", said::cautions(cautions, title, command, unjudged));
+    } else if let Some(why) = said::rules_only(passed.unjudged_new) {
+        eprintln!("envai: {why}");
+    }
+    Ok(())
+}
+
+/// The check of `guard`, with what it lets pass given back, not told.
+fn passed(
+    app: &App,
+    asked: &Asked,
+    agent: AgentKind,
+    profile: &Path,
+    cwd: &Path,
+    args: &[OsString],
+) -> Result<Passed> {
     watch::check(app);
     let title = agent.agent().title();
     let checking = Checking::start(title);
@@ -66,13 +100,14 @@ pub fn guard(
     } else {
         None
     };
+    let unjudged_new = missed.map_or(0, |(_, new)| new);
     if report.findings.is_empty() {
-        if let Some((_, new)) = missed
-            && let Some(why) = said::rules_only(new)
-        {
-            eprintln!("envai: {why}");
-        }
-        return Ok(());
+        return Ok(Passed {
+            cautions: Vec::new(),
+            shown_by: String::new(),
+            unjudged: 0,
+            unjudged_new,
+        });
     }
     let unjudged = missed.map_or_else(|| unjudged(app, &report), |(all, _)| all);
     let dangers: Vec<&Finding> = report.dangers().collect();
@@ -83,10 +118,13 @@ pub fn guard(
     if asked.is_strict() && !unread.is_empty() {
         bail!(said::unread(title, &unread, app.home()))
     }
-    let cautions = report.cautions().count();
-    let command = command(app, agent, profile);
-    eprintln!("{}", said::cautions(cautions, title, &command, unjudged));
-    Ok(())
+    // No danger is left, so the rest are cautions.
+    Ok(Passed {
+        cautions: report.findings,
+        shown_by: command(app, agent, profile),
+        unjudged,
+        unjudged_new,
+    })
 }
 
 /// `envai scan --guard`, asked by the shell before it starts an agent where
@@ -94,6 +132,21 @@ pub fn guard(
 /// takes by itself (the one the terminal names, or its usual one), which is
 /// given back.
 pub fn guard_unmanaged(app: &App, agent: AgentKind, args: &[OsString]) -> Result<PathBuf> {
+    let (profile, asked) = unmanaged(app, agent)?;
+    guard(app, &asked, agent, &profile, &app.cwd, args)?;
+    Ok(profile)
+}
+
+/// The check of `guard_unmanaged`, for a caller that tells of what passed in
+/// its own words.
+pub fn passed_unmanaged(app: &App, agent: AgentKind, args: &[OsString]) -> Result<Passed> {
+    let (profile, asked) = unmanaged(app, agent)?;
+    passed(app, &asked, agent, &profile, &app.cwd, args)
+}
+
+/// The profile the agent takes by itself, and what is asked of its start;
+/// an error where it may start only through envai.
+fn unmanaged(app: &App, agent: AgentKind) -> Result<(PathBuf, Asked)> {
     let usual = || agent.agent().usual_profile(app.home());
     let profile = app.named_by(agent).unwrap_or_else(usual);
     let asked = strict::refuse_unheld(app, agent, &app.cwd, None)?;
@@ -103,8 +156,7 @@ pub fn guard_unmanaged(app: &App, agent: AgentKind, args: &[OsString]) -> Result
              it is set: use envai run"
         )
     }
-    guard(app, &asked, agent, &profile, &app.cwd, args)?;
-    Ok(profile)
+    Ok((profile, asked))
 }
 
 /// `envai scan`: what the agent of the profile reads here, or, with files
@@ -236,8 +288,6 @@ fn untrusted(app: &App, agent: AgentKind, profile: &Path, cwd: &Path, args: &[Os
     report.untrusted(&trusted)
 }
 
-/// The report with the second opinion's findings added, as the settings
-/// ask for: nothing more where the judge is off. Where it is on by default
 /// How a judge is asked: within `budget`; the person told once that it was
 /// (`tell`); and what it does shown on `shown` while it runs.
 struct Asking<'a> {
@@ -246,6 +296,8 @@ struct Asking<'a> {
     shown: Option<&'a Checking>,
 }
 
+/// The report with the second opinion's findings added, as the settings
+/// ask for: nothing more where the judge is off. Where it is on by default
 /// (`tell`), a person at a terminal is told once that it asked.
 fn judged(
     app: &App,

@@ -30,6 +30,11 @@ mod profile_keys;
 mod quarantine;
 mod quarantine_view;
 mod rooms;
+mod rooms_asked;
+mod rooms_decision;
+mod rooms_list;
+mod rooms_reopen;
+mod rooms_row;
 mod rooms_seen;
 mod rooms_view;
 mod rows;
@@ -68,6 +73,9 @@ pub use paint::Paint;
 pub use picker::Picker;
 pub use quarantine::{Ask, Due, FirstRun, Item, Quarantine, Shelf, Watching};
 pub use rooms::RoomsView;
+pub use rooms_asked::RoomAsk;
+pub use rooms_decision::DecisionPage;
+pub use rooms_reopen::Reopening;
 pub(crate) use rooms_view::fit_words;
 pub use rows::Rows;
 pub use seen::Seen;
@@ -126,6 +134,10 @@ pub enum Mode {
     /// away from it.
     Watch(Quarantine),
     Rooms(RoomsView),
+    /// The decision that holds, asked for from the rooms.
+    Decision(DecisionPage),
+    /// The new fact a room is reopened for, being typed over the rooms.
+    Reopen(Reopening),
     Skins(SkinPicker),
     Settings(Settings),
 }
@@ -146,7 +158,11 @@ impl Mode {
         match self {
             // The screen behind the skins is what one chooses by.
             Mode::Browse | Mode::Skins(_) => Stands::Board,
-            Mode::Usage(_) | Mode::Keys(_) | Mode::Quarantine(_) | Mode::Rooms(_) => Stands::Page,
+            Mode::Usage(_)
+            | Mode::Keys(_)
+            | Mode::Quarantine(_)
+            | Mode::Rooms(_)
+            | Mode::Decision(_) => Stands::Page,
             Mode::Settings(open) => open
                 .over
                 .as_ref()
@@ -158,6 +174,7 @@ impl Mode {
             | Mode::Groups(_)
             | Mode::Board(_)
             | Mode::Watch(_)
+            | Mode::Reopen(_)
             | Mode::Offer(_) => Stands::Dialog,
         }
     }
@@ -186,6 +203,16 @@ impl Mode {
         match self {
             Mode::Settings(open) => Mode::Settings(open.under(dialog)),
             _ => dialog,
+        }
+    }
+
+    /// The rooms, also behind what was opened from them.
+    fn rooms(&self) -> Option<&RoomsView> {
+        match self {
+            Mode::Rooms(view) => Some(view),
+            Mode::Decision(page) => Some(&page.view),
+            Mode::Reopen(open) => Some(&open.view),
+            _ => None,
         }
     }
 
@@ -247,6 +274,8 @@ pub enum Action {
     Reveal(String),
     /// The watch turned on or off.
     Watch(bool),
+    /// Something of a room and its reviews.
+    Room(RoomAsk),
     /// The skin worn from now on, and kept for the next time.
     Wear(&'static Skin),
 }

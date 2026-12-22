@@ -73,7 +73,7 @@ the usual one is the `claude` you install.
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
 | `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the git state and codeglance board of the folder it ran in; `--max-bytes` |
-| `room list` | List rooms with their latest activity, open rooms first. Press **R** in the dashboard to browse their history. |
+| `room list` | List rooms with their latest activity, open rooms first. Press **R** in the dashboard to browse their history, read a decision (**d**) or reopen a room (**o**). |
 | `room <verb> <name>` | Discuss a topic in turns with `open --topic`, `start`, `show --follow` and `say`. `decision` prints what was decided, and `reopen --fact TEXT` reviews it for a new fact. `open --turn-limit MINUTES` sets 1 to 20 minutes per turn (default 5). `start --turn-limit MINUTES` overrides it for one run. A member over the limit is dropped and the room goes on. See [room.md](room.md). |
 | `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--stats`, `--tune` |
 | `codeglance [on\|off] [profile]` | give the profile's agent codeglance, or take it away; alone, which have it |
@@ -675,7 +675,8 @@ envai room start naming.2     # the review
 ```
 
 A review is a new room for the same members that restates the whole decision.
-`decision` always prints the newest one. An agent that reopens a room for you
+`decision` always prints the newest one. In the dashboard's rooms **d** shows
+it and **o** reopens the room. An agent that reopens a room for you
 has to pass your request with `--asked TEXT`.
 
 The rules, the one-time setup Antigravity needs, the limits and what keeps

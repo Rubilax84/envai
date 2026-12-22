@@ -1,0 +1,94 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+|╭ Rooms ───────────────────────────────╮
+  a1 b7 a32
+|│╭ Reopen layout: what is new ────────╮│
+  a1 c1 d28 c9 a1
+|││ The arrows are taken▏              ││
+  a1 c38 a1
+|││                                    ││
+  a1 c38 a1
+|││ enter open the review   esc cancel ││
+  a1 c38 a1
+|│╰────────────────────────────────────╯│
+  a1 c38 a1
+|╰──────────────────────────────────────╯
+  a40
+|
+  a40
+| enter done   esc cancel
+  c1 d5 c8 d3 c23
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  a1 b7 a92
+|│ today                                                                                            │
+  a2 b96 a2
+|│ › naming.2  What do we call it?                                                          1 h ago │
+  a2 b96 a2
+|│   decided: Call it perch, as nest is taken.                                                      │
+  a2 b96 a2
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  a2 b96 a2
+|│   └ naming  decided: Call it nest: short and free.                                       3 d ago │
+  a100
+|│   layout  Keyboard navigation                                                            2 h ago │
+  a4 b6 a90
+|│   decided: Arrows move, Enter opens, Esc goes back.                                              │
+  a100
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  a100
+|│                                                                                                  │
+  a100
+|│                   ╭ Reopen layout: what is new ──────────────────────────────╮                   │
+  a20 c1 d28 c31 a20
+|│                   │ The arrows are taken▏                                    │                   │
+  a20 c60 a20
+|│                   │                                                          │                   │
+  a20 c60 a20
+|│                   │ enter open the review   esc cancel                       │                   │
+  a20 c60 a20
+|│                   ╰──────────────────────────────────────────────────────────╯                   │
+  a20 c60 a20
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a100
+|
+  a100
+| enter done   esc cancel
+  c1 d5 c8 d3 c83

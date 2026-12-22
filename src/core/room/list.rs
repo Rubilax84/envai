@@ -10,6 +10,7 @@ use super::entry::{Entry, Kind, Setup};
 use super::store::{LOG, Rooms, log_mark, read_log};
 use super::tail::Tail;
 use super::turns::{self, Ending, State};
+use super::view::gist;
 use crate::core::text::printable;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,17 +29,20 @@ pub struct Details {
     pub last_at: Option<u64>,
     pub from: Option<String>,
     pub has_summary: bool,
+    /// What a room that is over decided, in one short line.
+    pub decision: Option<String>,
     pub count: usize,
     pub review: Option<Link>,
     /// The review opened of this room.
     pub next: Option<String>,
 }
 
-/// Where a review stands: the room its chain began with, and the one it
-/// was opened of.
+/// Where a review stands: the room its chain began with, its number there,
+/// and the room it was opened of.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Link {
     pub root: String,
+    pub number: u32,
     pub follows: String,
 }
 
@@ -115,6 +119,10 @@ impl Details {
 fn summarize(name: &str, setup: &Setup, entries: &[Entry]) -> Details {
     // A copied folder says it is a review that it is not.
     let review = setup.review.as_ref().filter(|review| review.name() == name);
+    let state = turns::state(setup, entries);
+    let is_over = state.awaited().is_none();
+    let mut summaries = entries.iter().filter(|e| e.kind == Kind::Summary);
+    let last = summaries.next_back().filter(|_| is_over);
     Details {
         turn_limit: setup.turn_limit,
         topic: printable(setup.topic.lines().next().unwrap_or_default()),
@@ -124,13 +132,15 @@ fn summarize(name: &str, setup: &Setup, entries: &[Entry]) -> Details {
             .filter(|e| e.kind == Kind::Dropped)
             .map(|e| printable(&e.from))
             .collect(),
-        state: turns::state(setup, entries),
+        state,
         last_at: entries.last().map(|e| e.at),
         from: entries.last().map(|e| printable(&e.from)),
         has_summary: entries.iter().any(|e| e.kind == Kind::Summary),
+        decision: last.and_then(|summary| gist(&summary.text)),
         count: entries.len(),
         review: review.map(|review| Link {
             root: review.root.clone(),
+            number: review.number,
             follows: review.follows.clone(),
         }),
         next: None,
@@ -577,5 +587,43 @@ mod tests {
         std::os::unix::fs::symlink(&room.dir, rooms.dir().join("linked")).unwrap();
         let rows = List::default().scan(&rooms, None, None).unwrap().rows;
         assert_eq!(details(&rows).into_keys().collect::<Vec<_>>(), ["r"]);
+    }
+
+    #[test]
+    fn only_a_room_that_is_over_says_what_it_decided() {
+        let dir = tempfile::tempdir().unwrap();
+        let rooms = Rooms::at(dir.path().into());
+        let of = |name: &str, kinds: &[(Kind, &str)]| {
+            let path = rooms.open_new(name, setup()).unwrap().dir.join(LOG);
+            for (id, (kind, text)) in (1..).zip(kinds) {
+                let text = (*text).into();
+                append(
+                    &path,
+                    Entry {
+                        text,
+                        ..entry(id, *kind)
+                    },
+                );
+            }
+        };
+        let say = (Kind::Say, "hello");
+        of("due", &[say, say]);
+        of("done", &[say, say, (Kind::Summary, "# D\n- *it*\n")]);
+        of(
+            "twice",
+            &[say, say, (Kind::Summary, "old"), (Kind::Summary, "new")],
+        );
+        of("empty", &[say, say, (Kind::Summary, "\n")]);
+        // A summary in a room that goes on is no decision of it.
+        of("goes-on", &[(Kind::Summary, "early")]);
+        let rows = List::default().scan(&rooms, None, None).unwrap().rows;
+        let rows = details(&rows);
+        let decided = |name| rows[name].decision.as_deref();
+        assert_eq!(decided("due"), None);
+        assert_eq!(decided("done"), Some("*it*"));
+        assert_eq!(decided("twice"), Some("new"));
+        assert_eq!(decided("empty"), None);
+        assert!(rows["goes-on"].state.awaited().is_some());
+        assert_eq!(decided("goes-on"), None);
     }
 }

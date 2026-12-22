@@ -66,5 +66,5 @@ i 255 on 234 BOLD
   e100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
-  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i3 h5 g34
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
+  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i1 h9 g3 i1 h7 g3 i3 h5 g10

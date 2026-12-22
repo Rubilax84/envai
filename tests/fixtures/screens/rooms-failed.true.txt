@@ -68,5 +68,5 @@ k #8A9097 on #1A1D21
   f100
 |
   a100
-| ↑↓ move   enter read   → expand   ← collapse   esc close
-  h1 j2 k5 h3 j5 k5 h3 j1 k7 h3 j1 k9 h3 j3 k6 h43
+| esc close
+  h1 j3 k6 h90

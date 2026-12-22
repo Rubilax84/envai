@@ -67,5 +67,5 @@ j #ECEEF0 on #1A1D21 BOLD
   f100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   esc list
-  h1 j2 i7 h3 j9 i5 h3 j8 i5 h3 j1 i8 h3 j3 i5 h34
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
+  h1 j2 i7 h3 j9 i5 h3 j8 i5 h3 j1 i8 h3 j1 i9 h3 j1 i7 h3 j3 i5 h10

@@ -23,6 +23,7 @@ mod frontmatter;
 mod hashes;
 mod itself;
 pub mod judge;
+pub mod last_said;
 mod local;
 mod members;
 mod memo;

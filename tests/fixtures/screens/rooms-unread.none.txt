@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   c100
 |
   a100
-| ↑↓ move   enter read   → expand   ← collapse   esc close
-  c1 d2 c8 d5 c8 d1 c10 d1 c12 d3 c49
+| esc close
+  c1 d3 c96

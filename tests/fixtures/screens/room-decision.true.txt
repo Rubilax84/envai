@@ -1,0 +1,104 @@
+== 40x12
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #6CB6FF on #1A1D21
+f #6CB6FF on #1A1D21 BOLD
+g #C5C8CC on #1A1D21
+h #ECEEF0 on #1A1D21 BOLD
+i #8A9097 on #1A1D21
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+|╭ Rooms / naming · decision · 0% ──────╮
+  e1 f32 e7
+|│ Decision of naming.2, 2026-12-01     │
+  e1 g38 e1
+|│ 10:00: every member agreed           │
+  e1 g38 e1
+|│ It stands in place of what was       │
+  e1 g38 e1
+|│ decided up to naming.                │
+  e1 g38 e1
+|╰──────────────────────────────────────╯
+  e40
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page
+  g1 h2 i7 g3 h9 i5 g13
+| Home/End jump   esc back
+  g1 h8 i5 g3 h3 i5 g15
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #6CB6FF on #1A1D21
+f #6CB6FF on #1A1D21 BOLD
+g #C5C8CC on #1A1D21
+h #ECEEF0 on #1A1D21 BOLD
+i #8A9097 on #1A1D21
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|╭ Rooms / naming · decision · 100% ────────────────────────────────────────────────────────────────╮
+  e1 f34 e65
+|│ Decision of naming.2, 2026-12-01 10:00: every member agreed                                      │
+  e1 g98 e1
+|│ It stands in place of what was decided up to naming.                                             │
+  e1 g98 e1
+|│ Reopened by the person.                                                                          │
+  e1 g98 e1
+|│ The new fact given:                                                                              │
+  e1 g98 e1
+|│ > the name nest is taken                                                                         │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ Call it perch, as nest is taken.                                                                 │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│ - short, and free on every registry                                                              │
+  e1 g98 e1
+|│ - a bird goes back to it                                                                         │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|│                                                                                                  │
+  e1 g98 e1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  e100
+|
+  a100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   esc back
+  g1 h2 i7 g3 h9 i5 g3 h8 i5 g3 h3 i5 g46
