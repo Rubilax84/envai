@@ -10,12 +10,13 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use envai::core::fsutil::url_path;
 use envai::core::identity::{Login, Logins, SystemLogins, store_name};
 use envai::core::os::{Os, Places, THIS_COMPUTER};
 use envai::core::outside_live::first_there;
 use envai::core::paths::Paths;
 use envai::core::secret_service::SecretService;
-use envai::core::trash::{Trash, escaped, local_now, put_dated};
+use envai::core::trash::{Trash, local_now, put_dated};
 use envai::core::utc;
 use support::*;
 
@@ -111,7 +112,7 @@ fn a_freedesktop_trash_notes_where_a_thing_came_from_and_when() {
     assert_eq!(target, dir.join("files/envai app"));
     assert!(!from.exists() && target.is_file());
     let note = fs::read_to_string(dir.join("info/envai app.trashinfo")).unwrap();
-    let home = escaped(&world.home);
+    let home = url_path(&world.home);
     assert_eq!(
         note,
         format!(
@@ -211,7 +212,7 @@ fn the_time_of_a_deletion_is_the_clocks_or_else_universal() {
 #[test]
 fn a_path_is_escaped_as_a_url_writes_it() {
     let path = Path::new("/a b/\u{fc}%~._-/Z9");
-    assert_eq!(escaped(path), "/a%20b/%C3%BC%25~._-/Z9");
+    assert_eq!(url_path(path), "/a%20b/%C3%BC%25~._-/Z9");
 }
 
 #[test]

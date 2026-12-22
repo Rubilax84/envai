@@ -260,6 +260,20 @@ pub fn when_not_busy<T>(mut start: impl FnMut() -> io::Result<T>) -> io::Result<
     start()
 }
 
+/// A path as a URL writes it: anything but letters, digits, `-_.~` and `/`
+/// is a `%` and two hex digits, byte by byte.
+pub fn url_path(path: &Path) -> String {
+    let bytes = path.as_os_str().as_encoded_bytes().iter();
+    bytes
+        .map(|&byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => {
+                char::from(byte).to_string()
+            }
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

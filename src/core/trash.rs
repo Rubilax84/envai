@@ -10,7 +10,7 @@ use std::time::SystemTime;
 
 use anyhow::{Context, Result};
 
-use super::fsutil::private_dir;
+use super::fsutil::{private_dir, url_path};
 use super::staged::move_exclusive;
 use super::utc;
 
@@ -63,7 +63,7 @@ pub fn put_dated(trash: &Path, from: &Path, name: &str, when: &str) -> Result<Pa
     let whole = std::path::absolute(from)?;
     let note = format!(
         "[Trash Info]\nPath={}\nDeletionDate={when}\n",
-        escaped(&whole)
+        url_path(&whole)
     );
     for name in names(name) {
         let target = files.join(&name);
@@ -105,20 +105,6 @@ fn names(name: &str) -> impl Iterator<Item = String> + '_ {
         1 => name.to_owned(),
         _ => format!("{name} {n}"),
     })
-}
-
-/// A path as a URL writes it: anything but letters, digits, `-_.~` and `/`
-/// is a `%` and two hex digits, byte by byte.
-pub fn escaped(path: &Path) -> String {
-    let bytes = path.as_os_str().as_encoded_bytes().iter();
-    bytes
-        .map(|&byte| match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => {
-                char::from(byte).to_string()
-            }
-            _ => format!("%{byte:02X}"),
-        })
-        .collect()
 }
 
 /// Now as the person's clock shows it, which the specification asks for.

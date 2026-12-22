@@ -34,6 +34,9 @@ pub const RETIRED_BOOKS: &[&str] = &[
 
 /// A read that takes less, and does not fail, is no reason to stop reading.
 const SLOW: Duration = Duration::from_millis(250);
+/// What a failed read counts for at least: it is read again at each call, so
+/// many quick failures must not add up to a wait of seconds each time.
+const FAILED: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Known {
@@ -60,9 +63,12 @@ impl Patience {
     }
 
     fn spend(&mut self, took: Duration, has_failed: bool) {
-        if has_failed || took >= SLOW {
-            self.left = self.left.saturating_sub(took);
-        }
+        let counted = match has_failed {
+            true => took.max(FAILED),
+            false if took >= SLOW => took,
+            false => return,
+        };
+        self.left = self.left.saturating_sub(counted);
     }
 }
 
@@ -329,6 +335,15 @@ mod tests {
         patience.spend(quick, true);
         assert!(!patience.is_out());
         patience.spend(quick, true);
+        assert!(patience.is_out());
+    }
+
+    #[test]
+    fn a_failure_however_quick_is_counted_as_a_wait() {
+        let mut patience = Patience { left: FAILED * 2 };
+        patience.spend(Duration::ZERO, true);
+        assert_eq!(patience.left, FAILED);
+        patience.spend(Duration::ZERO, true);
         assert!(patience.is_out());
     }
 }

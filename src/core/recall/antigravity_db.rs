@@ -6,12 +6,14 @@
 //! envai needs no SQLite of its own; where there is none, a conversation's
 //! folder cannot be read and it is found only with `--everywhere`.
 
+use std::ffi::OsString;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
 use crate::core::bounded;
+use crate::core::fsutil::url_path;
 
 const SQLITE: &str = "/usr/bin/sqlite3";
 const QUERY: &str = "select hex(data) from trajectory_metadata_blob limit 1";
@@ -54,9 +56,26 @@ fn query(db: &Path) -> Command {
             "-init",
             "/dev/null",
         ])
-        .arg(db)
+        .arg(opened_as(db))
         .arg(QUERY);
     sqlite
+}
+
+/// How `sqlite3` is told to open `db`. Antigravity's databases keep a log
+/// beside them while they are open, and one whose log is gone is refused by
+/// newer versions of `sqlite3` when it may only read. With no log all is in
+/// the file, which is then opened as one nobody writes to.
+fn opened_as(db: &Path) -> OsString {
+    let mut log = db.as_os_str().to_owned();
+    log.push("-wal");
+    let is_whole = match Path::new(&log).metadata() {
+        Ok(log) => log.len() == 0,
+        Err(error) => error.kind() == ErrorKind::NotFound,
+    };
+    match is_whole {
+        true => format!("file:{}?immutable=1", url_path(db)).into(),
+        false => db.into(),
+    }
 }
 
 /// The bytes whose hex `command` printed, none where it says there are no
@@ -160,6 +179,58 @@ fn percent_decoded(raw: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+
+    /// A database as Antigravity leaves it: its log is kept beside it while
+    /// it is open and gone once it is closed.
+    #[cfg(target_os = "macos")]
+    fn logged(db: &Path, sql: &str) {
+        let sql = format!(
+            "pragma journal_mode=wal; create table trajectory_metadata_blob(id, data); {sql}"
+        );
+        let made = Command::new(SQLITE).arg(db).arg(sql).output().unwrap();
+        assert!(made.status.success());
+        for kept in ["db-wal", "db-shm"] {
+            let _ = std::fs::remove_file(db.with_extension(kept));
+        }
+    }
+
+    /// Where there is no such program, there is nothing to read with.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_closed_database_is_read_whatever_its_path_and_nothing_is_left_beside_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let odd = dir.path().join("a b?c#d%41é");
+        std::fs::create_dir(&odd).unwrap();
+        let db = odd.join("x.db");
+        let uri = b"file:///w/app";
+        let blob = [&[10, uri.len() as u8], uri.as_slice()].concat();
+        let hex: String = blob.iter().map(|byte| format!("{byte:02X}")).collect();
+        logged(
+            &db,
+            &format!("insert into trajectory_metadata_blob values (1, X'{hex}')"),
+        );
+        for _ in 0..2 {
+            assert_eq!(workspace(&db).unwrap(), Some("/w/app".into()));
+        }
+        assert_eq!(std::fs::read_dir(&odd).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_database_is_opened_as_unwritten_only_where_its_log_holds_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("x.db");
+        let whole = OsString::from(format!("file:{}?immutable=1", db.display()));
+        assert_eq!(opened_as(&db), whole);
+        let log = dir.path().join("x.db-wal");
+        std::fs::write(&log, "").unwrap();
+        assert_eq!(opened_as(&db), whole);
+        std::fs::write(&log, "news").unwrap();
+        assert_eq!(opened_as(&db), db);
+        // What cannot be looked at may hold something.
+        std::fs::remove_file(&log).unwrap();
+        std::os::unix::fs::symlink(&log, &log).unwrap();
+        assert_eq!(opened_as(&db), db);
+    }
 
     /// A length-delimited field `number` holding `body`.
     pub(crate) fn field(number: u8, body: &[u8]) -> Vec<u8> {
