@@ -8,12 +8,16 @@
   (`not-a-file`), as one named by itself was already. It is a caution, but a
   strict start refuses what could not be read, so a strict folder with one in
   its skills no longer starts until it is taken out.
+- `envai copy list` and `envai copy start` name folders among the copies that
+  are no copy envai knows of. They are left as they are.
 
 ### Fixes
 
 - `envai recall` no longer forgets a session for good after one failed read of
   the folder it ran in: the next search reads it again. Sessions an older envai
   lost that way come back.
+- An `envai copy start` stopped half way no longer leaves a part of a copy that
+  nothing shows and that keeps its name: the next `start` removes it.
 - The watch looks again at what it found right before it moves it. What was
   repaired, trusted or deleted during the run stays, and the log says so; what
   was changed and is still dangerous is moved.

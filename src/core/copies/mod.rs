@@ -8,6 +8,7 @@
 
 pub mod base;
 pub mod holds;
+pub mod making;
 pub mod marks;
 pub mod place;
 pub mod record;
@@ -28,11 +29,10 @@ use super::paths::Paths;
 use super::trash::Trash;
 use super::utc;
 use base::{Base, Change};
+use making::{Making, Shelves, Tidied};
 use record::{About, Held, Record};
 
 const STORE: &str = "git";
-/// Of a project whose name has nothing to call a copy by.
-const NAMELESS: &str = "copy";
 
 /// What a copy is made of and for.
 pub struct Order {
@@ -68,6 +68,8 @@ pub struct Listed {
     pub copies: Vec<Copy>,
     /// What envai knows of these cannot be read: each with why.
     pub unread: Vec<(String, Error)>,
+    /// Folders among them that are no copy envai knows of.
+    pub strays: Vec<PathBuf>,
 }
 
 /// What could not go into a copy.
@@ -81,37 +83,46 @@ type Env = Vec<(OsString, OsString)>;
 
 /// All the copies.
 pub struct Copies {
-    work: PathBuf,
-    kept: PathBuf,
+    shelves: Shelves,
     env: Env,
 }
 
 impl Copies {
     pub fn of(paths: &Paths, env: impl IntoIterator<Item = (OsString, OsString)>) -> Self {
         Self {
-            work: paths.copies_dir.clone(),
-            kept: paths.copies_kept_dir(),
+            shelves: Shelves {
+                work: paths.copies_dir.clone(),
+                kept: paths.copies_kept_dir(),
+            },
             env: env.into_iter().collect(),
         }
     }
 
     /// A new copy, with every file of the project that is not ignored as it
-    /// is now, saved changes included. One that fails leaves nothing behind.
+    /// is now, saved changes included. One that fails leaves nothing behind,
+    /// and what one that is stopped leaves, `tidy` takes away.
     pub fn make(&self, order: Order) -> Result<(Copy, Left)> {
-        let name = self.claim(&order.project)?;
-        let (work, kept) = (self.work.join(&name), self.kept.join(&name));
-        let made = self.fill(name, &work, &kept, order);
-        if made.is_err() {
-            let _ = fs::remove_dir_all(&work);
-            let _ = fs::remove_dir_all(&kept);
+        let making = self.shelves.claim(&order.project)?;
+        let made = self.fill(&making, order);
+        if made.is_ok() || self.shelves.clear(&making.name).is_ok() {
+            making.done();
         }
         made
     }
 
-    fn fill(&self, name: String, work: &Path, kept: &Path, order: Order) -> Result<(Copy, Left)> {
+    /// Takes away the copies whose making was stopped, and tells of folders
+    /// among the copies that are none.
+    pub fn tidy(&self) -> Result<Tidied> {
+        self.shelves.tidy()
+    }
+
+    fn fill(&self, making: &Making, order: Order) -> Result<(Copy, Left)> {
+        let name = making.name.clone();
+        let Shelves { work, kept } = &self.shelves;
+        let (work, kept) = (&work.join(&name), kept.join(&name));
         let project = &order.project;
         let env = || self.env.iter().cloned();
-        git::clone_apart(project, work, env())?;
+        git::clone_apart(project, work, env(), || making.held())?;
         let (files, left) = carried(project, work, &git::files(project, env())?)?;
         let base = Base::at(kept.join(STORE), env());
         private_dir(&kept.join(STORE))?;
@@ -133,33 +144,11 @@ impl Copies {
             name,
             work: work.canonicalize()?,
             about,
-            record: Record::at(kept.into()),
+            record: Record::at(kept),
             base,
         };
         copy.record.write(&copy.about)?;
         Ok((copy, left))
-    }
-
-    /// A name no other copy has, taken at once by making its folder.
-    fn claim(&self, project: &Path) -> Result<String> {
-        private_dir(&self.work)?;
-        private_dir(&self.kept)?;
-        let called = called(project);
-        for n in 1.. {
-            let name = match n {
-                1 => called.clone(),
-                n => format!("{called}-{n}"),
-            };
-            if self.work.join(&name).symlink_metadata().is_ok() {
-                continue;
-            }
-            match fs::create_dir(self.kept.join(&name)) {
-                Ok(()) => return Ok(name),
-                Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
-                Err(error) => return Err(error).context("cannot keep a copy"),
-            }
-        }
-        unreachable!("there is always a next number")
     }
 
     /// Every copy, by name. One that cannot be read keeps none of the others
@@ -172,21 +161,14 @@ impl Copies {
                 Err(error) => listed.unread.push((name, error)),
             }
         }
+        listed.strays = self.shelves.strays()?;
         Ok(listed)
     }
 
     /// One half made has nothing to say and is left out.
     fn names(&self) -> Result<Vec<String>> {
-        let entries = match fs::read_dir(&self.kept) {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(error) => return Err(error).context("cannot read the list of copies"),
-        };
-        let mut names: Vec<String> = entries
-            .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-            .filter(|name| Record::at(self.kept.join(name)).is_there())
-            .collect();
-        names.sort();
+        let mut names = making::names_in(&self.shelves.kept)?;
+        names.retain(|name| self.shelves.record(name).is_there());
         Ok(names)
     }
 
@@ -201,7 +183,9 @@ impl Copies {
     }
 
     fn only_one_of(&self, project: &Path) -> Result<Copy> {
-        let Listed { mut copies, unread } = self.list()?;
+        let Listed {
+            mut copies, unread, ..
+        } = self.list()?;
         copies.retain(|copy| copy.about.project == project);
         match (copies.len(), unread.into_iter().next()) {
             (1, _) => Ok(copies.remove(0)),
@@ -220,15 +204,15 @@ impl Copies {
     }
 
     fn read(&self, name: &str) -> Result<Copy> {
-        let kept = self.kept.join(name);
-        let copies = self.work.canonicalize().unwrap_or(self.work.clone());
-        let record = Record::at(kept.clone());
+        let Shelves { work, kept } = &self.shelves;
+        let copies = work.canonicalize().unwrap_or(work.clone());
+        let record = self.shelves.record(name);
         Ok(Copy {
             name: name.into(),
             work: copies.join(name),
             about: record.read()?,
             record,
-            base: Base::at(kept.join(STORE), self.env.iter().cloned()),
+            base: Base::at(kept.join(name).join(STORE), self.env.iter().cloned()),
         })
     }
 }
@@ -340,21 +324,6 @@ impl Copy {
             bail!("changes of this copy were taken meanwhile: nothing was changed, look again")
         }
         Ok(held)
-    }
-}
-
-/// A name for a copy that can be typed, after the project's folder.
-fn called(project: &Path) -> String {
-    let name = project.file_name().unwrap_or_default().to_string_lossy();
-    let plain = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.';
-    let name: String = name
-        .chars()
-        .map(|c| if plain(c) { c } else { '-' })
-        .collect();
-    let name = name.trim_matches(['-', '.']);
-    match name.is_empty() {
-        true => NAMELESS.into(),
-        false => name.into(),
     }
 }
 

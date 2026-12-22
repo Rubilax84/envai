@@ -197,7 +197,7 @@ fn copies_have_names_of_their_own_and_a_failed_one_leaves_nothing() {
     assert!(here.copies().make(order).is_err());
     let left = |dir: PathBuf| fs::read_dir(dir).unwrap().count();
     assert_eq!(left(here.world.paths.copies_dir.clone()), 2);
-    assert_eq!(left(here.world.paths.copies_kept_dir()), 2);
+    assert_eq!(left(here.world.paths.copies_kept_dir()), 3, "and one lock");
 }
 
 #[test]
@@ -215,7 +215,9 @@ fn a_copy_is_found_by_name_or_as_the_only_one_of_the_project() {
     assert_eq!(copies.one(Some("app-2"), &here.root).unwrap().name, "app-2");
     assert!(fails(Some("x"), &here.root).contains("called x"));
     fs::create_dir(here.world.paths.copies_kept_dir().join("half")).unwrap();
-    assert_eq!(copies.list().unwrap().copies.len(), 2);
+    let listed = copies.list().unwrap();
+    assert_eq!(listed.copies.len(), 2);
+    assert_eq!(listed.strays.len(), 1, "told of apart: {:?}", listed.strays);
 }
 
 #[test]

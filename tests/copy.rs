@@ -7,11 +7,11 @@ use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
+use std::process::{Command, Stdio};
 
 use envai::core::registry::RegistryStore;
 use support::cli::{Cli, said};
-use support::{at_a_terminal, git};
+use support::{at_a_terminal, git, write_script};
 
 /// Writes down where it runs and with what, and does what `$HOME/work` says.
 const WORKER: &str = r#"#!/bin/sh
@@ -394,6 +394,91 @@ fn a_copy_is_dropped_into_the_trash_once_a_person_agrees() {
         "{text}"
     );
     assert!(here.ok(&["copy", "list"]).contains("no copies"));
+}
+
+#[test]
+fn a_copy_an_earlier_start_left_half_made_goes_and_a_strange_folder_stays() {
+    let here = Here::new();
+    let paths = &here.cli.world.paths;
+    let name = here.root.file_name().unwrap().to_str().unwrap();
+    let (half, kept) = (paths.copies_dir.join(name), paths.copies_kept_dir());
+    let mine = paths.copies_dir.join("mine");
+    for dir in [&half, &mine, &kept.join(name)] {
+        fs::create_dir_all(dir).unwrap();
+    }
+    fs::write(half.join("part"), "").unwrap();
+    fs::write(kept.join(format!(".making-{name}")), "").unwrap();
+    let listed = here.ok(&["copy", "list"]);
+    assert!(
+        listed.contains("mine is no copy envai knows of"),
+        "{listed}"
+    );
+    assert!(half.exists() && !listed.contains(&format!("{name} is no")));
+
+    let said = here.ok(&["copy", "start", "--agent", "codex"]);
+    let removed = format!("envai: removed the copy {name}, which an earlier start left half made");
+    assert!(said.contains(&removed), "{said}");
+    assert!(said.contains("mine is no copy envai knows of"), "{said}");
+    assert!(
+        said.contains(&format!("envai: the copy {name} is in ")),
+        "{said}"
+    );
+    assert!(mine.exists() && half.join("sub/a.txt").exists());
+    assert!(!half.join("part").exists());
+    assert!(!kept.join(format!(".making-{name}")).exists());
+    let said = here.ok(&["copy", "start", "--agent", "codex"]);
+    assert!(!said.contains("half made"), "{said}");
+}
+
+/// Kills the envai that has it clone, and goes on itself for a while.
+const CLONES_ON: &str = r#"#!/bin/sh
+case " $* " in
+*" clone "*)
+    echo $$ > "$HOME/clones"
+    kill -KILL $PPID
+    exec sleep 60
+    ;;
+esac
+exec /usr/bin/git "$@"
+"#;
+
+#[test]
+fn a_copy_whose_git_outlives_envai_is_taken_away_only_once_that_git_ends() {
+    let here = Here::new();
+    let world = &here.cli.world;
+    let git = world.home.join("usual/git");
+    write_script(&git, CLONES_ON);
+    fs::set_permissions(&git, fs::Permissions::from_mode(0o755)).unwrap();
+    let start = ["copy", "start", "--agent", "codex"];
+    let (good, said) = here.run(&here.root, &start);
+    assert!(!good, "{said}");
+    let pid = fs::read_to_string(world.home.join("clones")).unwrap();
+    fs::remove_file(&git).unwrap();
+    let name = here.root.file_name().unwrap().to_str().unwrap();
+
+    let meanwhile = here.ok(&start);
+    let kill = |how: &str| {
+        let mut kill = Command::new("/bin/kill");
+        kill.args([how, pid.trim()]).stderr(Stdio::null());
+        kill.status().unwrap().success()
+    };
+    assert!(kill("-KILL"), "it was still running");
+    while kill("-0") {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(!meanwhile.contains("half made"), "{meanwhile}");
+    let second = format!("the copy {name}-2 is in ");
+    assert!(meanwhile.contains(&second), "{meanwhile}");
+
+    let later = here.ok(&start);
+    assert!(
+        later.contains(&format!("removed the copy {name},")),
+        "{later}"
+    );
+    assert!(
+        later.contains(&format!("the copy {name} is in ")),
+        "{later}"
+    );
 }
 
 #[test]

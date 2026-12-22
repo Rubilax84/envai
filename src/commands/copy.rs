@@ -126,6 +126,9 @@ fn start(
         agent,
         profile: profile_for(app, agent, profile)?,
     };
+    if let Some(told) = said::tidied(&copies.tidy()?, app.home()) {
+        eprintln!("{told}");
+    }
     let (copy, left) = copies.make(order)?;
     eprintln!("{}", said::made(&copy, &left, app.home()));
     work_in(app, &copy, args)

@@ -9,6 +9,7 @@ use anyhow::Error;
 use super::ago;
 use super::autorun::runs;
 use crate::core::copies::base::Change;
+use crate::core::copies::making::Tidied;
 use crate::core::copies::marks::{Mark, mark_of};
 use crate::core::copies::take::{Verdict, Why};
 use crate::core::copies::{Changes, Copy, Left, Listed};
@@ -54,6 +55,21 @@ pub fn made(copy: &Copy, left: &Left, home: &Path) -> String {
     said
 }
 
+/// What earlier starts left, before a new copy is made; none where nothing.
+pub fn tidied(tidied: &Tidied, home: &Path) -> Option<String> {
+    let removed = tidied.removed.iter().map(|name| {
+        format!("envai: removed the copy {name}, which an earlier start left half made")
+    });
+    let stuck = tidied.stuck.iter().map(|(name, error)| {
+        let why = escaped(&format!("{error:#}"));
+        format!("envai: the copy {name} was left half made and could not be removed: {why}")
+    });
+    let strays = tidied.strays.iter();
+    let strays = strays.map(|dir| format!("envai: {}", stray(dir, home)));
+    let lines: Vec<String> = removed.chain(stuck).chain(strays).collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
 pub fn opened(what: &str) -> String {
     format!(
         "envai: the project's or the profile's settings open more: {}",
@@ -81,8 +97,12 @@ pub fn after(copy: &Copy, changes: &Changes) -> String {
 }
 
 pub fn list(listed: &Listed, home: &Path, now: SystemTime) -> String {
-    let Listed { copies, unread } = listed;
-    if copies.is_empty() && unread.is_empty() {
+    let Listed {
+        copies,
+        unread,
+        strays,
+    } = listed;
+    if copies.is_empty() && unread.is_empty() && strays.is_empty() {
         return "There are no copies. Make one in a project with envai copy start".into();
     }
     let line = |copy: &Copy| {
@@ -106,7 +126,15 @@ pub fn list(listed: &Listed, home: &Path, now: SystemTime) -> String {
         format!("{}  {}", escaped(name), escaped(&format!("{error:#}")))
     };
     let lines = copies.iter().map(line).chain(unread.iter().map(spoilt));
+    let lines = lines.chain(strays.iter().map(|dir| stray(dir, home)));
     lines.collect::<Vec<_>>().join("\n")
+}
+
+fn stray(dir: &Path, home: &Path) -> String {
+    format!(
+        "{} is no copy envai knows of. If you do not need it, delete it yourself",
+        shown(Path::new(&tilde(dir, home)))
+    )
 }
 
 /// Every change, what is special about it, and what keeps it from the project.
@@ -233,5 +261,28 @@ pub fn dropped(name: &str, moved: Option<&Path>, home: &Path) -> String {
             shown(Path::new(&tilde(to, home)))
         ),
         None => format!("The copy {name} is forgotten; its folder was already gone"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_earlier_starts_left_is_told_line_by_line_or_not_at_all() {
+        let home = Path::new("/h");
+        assert_eq!(tidied(&Tidied::default(), home), None);
+        let left = Tidied {
+            removed: vec!["app".into()],
+            stuck: vec![("web".into(), Error::msg("no \u{1b}[1m way"))],
+            strays: vec!["/h/copies/mine".into()],
+        };
+        let told = tidied(&left, home).unwrap();
+        let lines: Vec<&str> = told.lines().collect();
+        assert_eq!(lines.len(), 3, "{told}");
+        assert!(lines[0].contains("removed the copy app"));
+        assert!(lines[1].contains("the copy web was left half made") && lines[1].contains("way"));
+        assert!(!told.contains('\u{1b}'), "escaped");
+        assert!(lines[2].contains("~/copies/mine is no copy envai knows of"));
     }
 }

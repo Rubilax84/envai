@@ -77,7 +77,7 @@ impl Record {
     /// Held for a change of the copy `known` is of, which may be gone, or
     /// another in its place, since `known` was read.
     pub fn hold(&self, known: &About) -> Result<Held<'_>> {
-        let lock = self.lock()?;
+        let lock = lock_all(self.dir.parent().unwrap_or(Path::new("")))?;
         if !self.is_there() {
             bail!("the copy was dropped meanwhile: nothing was changed")
         }
@@ -92,17 +92,19 @@ impl Record {
         })
     }
 
-    fn lock(&self) -> Result<File> {
-        let path = self.dir.parent().unwrap_or(Path::new("")).join(LOCK);
-        let file = lock_file(&path).with_context(|| format!("cannot open {}", path.display()))?;
-        file.lock()
-            .with_context(|| format!("cannot lock {}", path.display()))?;
-        Ok(file)
-    }
-
     fn file(&self) -> PathBuf {
         self.dir.join(ABOUT)
     }
+}
+
+/// While it lives, nobody else changes a record kept in `kept` or takes a
+/// name for a new one.
+pub(super) fn lock_all(kept: &Path) -> Result<File> {
+    let path = kept.join(LOCK);
+    let file = lock_file(&path).with_context(|| format!("cannot open {}", path.display()))?;
+    file.lock()
+        .with_context(|| format!("cannot lock {}", path.display()))?;
+    Ok(file)
 }
 
 /// Nobody else changes any copy's record while this lives.

@@ -2,6 +2,7 @@
 //! repository's own settings may name programs, and git would run them.
 
 use std::ffi::{OsStr, OsString};
+use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -219,7 +220,7 @@ pub fn files(
         "--others",
         "--exclude-standard",
     ]);
-    let said = whole(&mut git, "list the files of the project")?;
+    let said = whole(&mut git, Stdio::null(), "list the files of the project")?;
     let mut paths: Vec<PathBuf> = said
         .split(|&b| b == 0)
         .filter(|path| !path.is_empty())
@@ -232,11 +233,14 @@ pub fn files(
 
 /// The repository at `root` cloned into the new folder `to`: the commits of
 /// the branch it is on and no files. Nothing is shared with it: no object,
-/// no hook, no setting, and no remote leads back.
+/// no hook, no setting, and no remote leads back. Each git that writes there
+/// has what `held` gives as its stdin, which it does not read: a lock on what
+/// is made is kept as long as one of them runs.
 pub fn clone_apart(
     root: &Path,
     to: &Path,
     env: impl IntoIterator<Item = (OsString, OsString)>,
+    held: impl Fn() -> io::Result<Stdio>,
 ) -> Result<()> {
     let env: Vec<(OsString, OsString)> = env.into_iter().collect();
     let mut clone = asking(root, env.iter().cloned());
@@ -253,11 +257,11 @@ pub fn clone_apart(
         "--",
     ]);
     clone.arg(root).arg(to);
-    whole(&mut clone, "clone the project")?;
+    whole(&mut clone, held()?, "clone the project")?;
     for args in [&["remote", "remove", "origin"][..], &["reset", "--quiet"]] {
         let mut git = asking(to, env.iter().cloned());
         git.args(args);
-        whole(&mut git, "make the clone stand alone")?;
+        whole(&mut git, held()?, "make the clone stand alone")?;
     }
     Ok(())
 }
@@ -292,8 +296,8 @@ pub fn ignored_by_person(
 }
 
 /// All git printed, or an error that says what it could not do and why.
-fn whole(git: &mut Command, what: &str) -> Result<Vec<u8>> {
-    let said = bounded::output(git, WHOLE_WAIT, WHOLE_BYTES)
+fn whole(git: &mut Command, input: Stdio, what: &str) -> Result<Vec<u8>> {
+    let said = bounded::output_from(git, input, WHOLE_WAIT, WHOLE_BYTES)
         .with_context(|| format!("git could not {what}"))?;
     if !said.status.success() {
         let why = String::from_utf8_lossy(&said.stderr);

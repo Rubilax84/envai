@@ -29,6 +29,11 @@ With one copy of the project no name is needed. With several, name it:
 `envai copy diff app-2`. A copy whose record envai cannot read is listed with
 the reason, and the others go on working.
 
+A `start` stopped before the copy was whole (Ctrl-C, a closed terminal) leaves
+a part of it behind. The next `start`, of any project, removes it and says so.
+A folder among the copies that envai did not mark as its own is never removed:
+`start` and `list` name it.
+
 ### What is in the copy
 
 The repository's commits on the branch you are on, and its files as they are
@@ -95,6 +100,11 @@ git runs.
   the person's answer, and read the record again under it. A copy has an `id`,
   so a command that began before the copy was dropped leaves a new one of the
   same name alone; a `take` is refused where another came between.
+- `core/copies/making.rs`: the name of a new copy, and what a stopped `start`
+  left. While a copy is made, `.making-<name>` beside its record is held
+  locked, by envai and by the git that writes the clone; the system frees it
+  however they end. Only a copy with that file free and no record is removed,
+  under the lock for all copies, so no name is taken meanwhile.
 - `core/copies/base.rs`: what the copy held, in a bare git store of envai's
   own. No question is put to the copy's `.git`; attributes, filters, hooks and
   the person's git settings take no part. Every file is read again each time:
