@@ -10,7 +10,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use super::level::{self, Level};
 use super::limits_display::{Display, length};
-use super::skin::Look;
+use super::skin::{Heading, Look};
 use super::tones::Role;
 use crate::core::limits::Window;
 use crate::core::text::printable;
@@ -57,7 +57,7 @@ pub(super) fn draw(
         Constraint::Fill(1),
     ];
     let [head, body] = Layout::vertical(parts).areas(area);
-    let heading = ornament.heading(LIMITS, head.width, paint);
+    let heading = ornament.heading(Heading::Title(LIMITS), head.width, paint);
     frame.render_widget(Paragraph::new(heading), head);
     draw_body(frame, body, limits, now, with_note, look);
 }

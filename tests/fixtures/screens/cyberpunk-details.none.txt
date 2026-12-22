@@ -130,7 +130,7 @@ c Reset on Reset BOLD
   b100
 |
   b100
-|   Codeglance  ◤
+|   codeglance  ◤
   b2 a13 b85
 |
   b100
@@ -194,7 +194,7 @@ c Reset on Reset BOLD
   b128
 |
   b128
-|   Codeglance  ◤
+|   codeglance  ◤
   b2 a13 b113
 |
   b128

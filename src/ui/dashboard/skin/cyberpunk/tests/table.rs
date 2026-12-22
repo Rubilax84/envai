@@ -44,7 +44,7 @@ fn an_entry_keeps_its_two_lines_however_many_there_are() {
 #[test]
 fn the_table_goes_with_the_selection_and_the_others_are_counted() {
     let mut thumbs = Vec::new();
-    for (selected, first) in [(0, 0), (3, 0), (4, 1), (20, 17), (39, 36)] {
+    for (selected, first) in [(0, 0), (3, 1), (4, 2), (20, 18), (39, 36)] {
         let drawn = draw(&with_profiles(40, selected), LEAST);
         let shown = lines(&drawn);
         let name = |n: &usize| shown[*n].chars().skip(3).take(9).collect::<String>();
@@ -60,6 +60,33 @@ fn the_table_goes_with_the_selection_and_the_others_are_counted() {
         thumbs.push((0..LEAST.1).find(on_bar).expect("it says where one is"));
     }
     assert!(thumbs.is_sorted() && thumbs[0] < thumbs[3] && thumbs[3] < thumbs[4]);
+}
+
+#[test]
+fn the_neighbours_of_the_selected_one_are_in_sight_on_both_sides() {
+    // A screen of 30 has four entries in sight, one of 32 five.
+    for (height, fit, cases) in [
+        (
+            30,
+            4,
+            [(1, 0), (2, 0), (3, 1), (20, 18), (37, 35), (38, 36)],
+        ),
+        (
+            32,
+            5,
+            [(1, 0), (2, 0), (3, 1), (20, 18), (37, 35), (38, 35)],
+        ),
+    ] {
+        for (selected, first) in cases {
+            let shown = text(&with_profiles(40, selected), (LEAST.0, height));
+            let rows = named(&shown);
+            assert_eq!(rows.len(), fit, "{height}");
+            let has = |row: usize, n: usize| shown[row].contains(&format!("client-{n:02}"));
+            assert!(has(rows[0], first), "{selected} of {fit}");
+            assert!(has(rows[fit - 1], first + fit - 1), "{selected} of {fit}");
+            assert!(first < selected && selected < first + fit - 1);
+        }
+    }
 }
 
 #[test]

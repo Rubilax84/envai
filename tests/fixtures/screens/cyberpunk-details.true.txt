@@ -154,7 +154,7 @@ m #FFFFFF on #0B0A24
   c2 l2 c6 m15 c75
 |
   c100
-|   Codeglance  ◤
+|   codeglance  ◤
   c2 a13 b1 c84
 |
   c100
@@ -229,7 +229,7 @@ n #2DFFA0 on #0B0A24
   c2 l2 c6 m15 c103
 |
   c128
-|   Codeglance  ◤
+|   codeglance  ◤
   c2 a13 b1 c112
 |
   c128

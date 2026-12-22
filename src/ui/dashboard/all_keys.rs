@@ -13,6 +13,7 @@ use super::next::{Facts, Next};
 use super::panel::Panel;
 use super::screen::Screen;
 use super::scroll::Scroll;
+use super::skin::Heading;
 use super::tones::Role;
 
 /// The key that opens the page, and closes it.
@@ -117,22 +118,22 @@ fn column(section: Section, facts: &Facts) -> (usize, Vec<Line<'static>>) {
         .collect();
     let heading = heading(section, facts);
     let wide = keys.iter().map(Line::width).max().unwrap_or(0);
-    let wide = wide.max(heading.chars().count());
-    let head = ornament.heading(&heading, u16::try_from(wide).unwrap_or(u16::MAX), paint);
+    let wide = wide.max(heading.words().chars().count());
+    let head = ornament.heading(heading, u16::try_from(wide).unwrap_or(u16::MAX), paint);
     let lines: Vec<_> = head.into_iter().chain(keys).collect();
     let wide = lines.iter().map(Line::width).max().unwrap_or(0);
     (wide, lines)
 }
 
-fn heading(section: Section, facts: &Facts) -> String {
+fn heading<'a>(section: Section, facts: &Facts<'a>) -> Heading<'a> {
     match section {
         Section::Profile => match (facts.rows.current(), facts.rows.absent_selected()) {
-            (Some(profile), _) => profile.name.clone(),
-            (None, Some(kind)) => kind.agent().title().into(),
-            (None, None) => String::new(),
+            (Some(profile), _) => Heading::Name(&profile.name),
+            (None, Some(kind)) => Heading::Name(kind.agent().title()),
+            (None, None) => Heading::Name(""),
         },
-        Section::Envai => "envai".into(),
-        Section::Screens => "screens".into(),
+        Section::Envai => Heading::Name("envai"),
+        Section::Screens => Heading::Title("screens"),
     }
 }
 

@@ -15,7 +15,7 @@ l 232 on 58 BOLD
   a7 b1 c8 d12 e4 c1 d7
 |  ○ m╭ Keys ───────────────────────╮5 h
   f1 g3 h1 b1 i6 b24 g3 f1
-|█ ○ w│  Work  ◤                   ↑│eek
+|█ ○ w│  work  ◤                   ↑│eek
   g4 j1 b1 c1 a7 b1 c19 d1 b1 k3 f1
 |     │                            █│
   f5 b1 c28 d1 b1 f4
@@ -77,7 +77,7 @@ s 232 on 58 BOLD
   k1 h2 j13 h6 j16 m1 h2 n3 h2 j10 h5 k7 m10 h2 l3 h17
 |█  work    ╭ Keys ──────────────────────────────────────────────────────────────────────╮
   o1 h2 l4 h4 b1 p6 b71 h11
-|█  Claude T│  Work  ◤                     Envai  ◤                       Screens  ◤     │          ◢
+|█  Claude T│  work  ◤                     envai  ◤                       Screens  ◤     │          ◢
   o1 h10 b1 c1 a7 b1 c20 a8 b1 c22 a10 b1 c5 b1 h10 q1
 |▌  codex   │                                                                            │
   j1 h2 l5 h3 b1 c76 b1 h11

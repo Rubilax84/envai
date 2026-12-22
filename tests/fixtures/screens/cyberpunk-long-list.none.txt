@@ -162,21 +162,21 @@ c Reset on Reset BOLD
   b2 c6 b92
 |
   b100
-|   client-34                                                                                       ↑
-  b3 c9 b88
-|   Claude Pro         reading Claude usage…                                                        ║
-  b100
-|   client-35                                                                                       ║
+|   client-35                                                                                       ↑
   b3 c9 b88
 |   Claude Pro         reading Claude usage…                                                        ║
   b100
 |   client-36                                                                                       ║
   b3 c9 b88
-|   Claude Pro         reading Claude usage…                                                        █
+|   Claude Pro         reading Claude usage…                                                        ║
   b100
 |█  client-37                                                                                       ║
   b3 c9 b88
-|█  Claude Pro         reading Claude usage…                                                        ║
+|█  Claude Pro         reading Claude usage…                                                        █
+  b100
+|   client-38                                                                                       ║
+  b3 c9 b88
+|   Claude Pro         reading Claude usage…                                                        ║
   b100
 | +60 others                                                                                        ↓
   b100
@@ -226,31 +226,15 @@ c Reset on Reset BOLD
   b2 c6 b120
 |
   b128
-|   client-29                                                                                                                   ↑
+|   client-33                                                                                                                   ↑
   b3 c9 b116
 |   Claude Pro               reading Claude usage…                                                                              ║
   b128
-|   client-30                                                                                                                   ║
+|   client-34                                                                                                                   ║
   b3 c9 b116
 |   Claude Pro               reading Claude usage…                                                                              ║
   b128
-|   client-31                                                                                                                   ║
-  b3 c9 b116
-|   Claude Pro               reading Claude usage…                                                                              ║
-  b128
-|   client-32                                                                                                                   ║
-  b3 c9 b116
-|   Claude Pro               reading Claude usage…                                                                              ║
-  b128
-|   client-33                                                                                                                   ║
-  b3 c9 b116
-|   Claude Pro               reading Claude usage…                                                                              █
-  b128
-|   client-34                                                                                                                   █
-  b3 c9 b116
-|   Claude Pro               reading Claude usage…                                                                              █
-  b128
-|   client-35                                                                                                                   █
+|   client-35                                                                                                                   ║
   b3 c9 b116
 |   Claude Pro               reading Claude usage…                                                                              ║
   b128
@@ -260,7 +244,23 @@ c Reset on Reset BOLD
   b128
 |█  client-37                                                                                                                   ║
   b3 c9 b116
-|█  Claude Pro               reading Claude usage…                                                                              ║
+|█  Claude Pro               reading Claude usage…                                                                              █
+  b128
+|   client-38                                                                                                                   █
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              █
+  b128
+|   client-39                                                                                                                   █
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
+  b128
+|   client-40                                                                                                                   ║
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
+  b128
+|   client-41                                                                                                                   ║
+  b3 c9 b116
+|   Claude Pro               reading Claude usage…                                                                              ║
   b128
 | +55 others                                                                                                                    ↓
   b128
@@ -310,65 +310,29 @@ c Reset on Reset BOLD
   b2 c6 b192
 |
   b200
-|   client-19                                                                                                                                                                                           ↑
+|   client-28                                                                                                                                                                                           ↑
   b3 c9 b188
 |   Claude Pro               reading Claude usage…                                                                                                                                                      ║
   b200
-|   client-20                                                                                                                                                                                           ║
+|   client-29                                                                                                                                                                                           ║
   b3 c9 b188
 |   Claude Pro               reading Claude usage…                                                                                                                                                      ║
   b200
-|   client-21                                                                                                                                                                                           ║
+|   client-30                                                                                                                                                                                           ║
   b3 c9 b188
 |   Claude Pro               reading Claude usage…                                                                                                                                                      ║
   b200
-|   client-22                                                                                                                                                                                           ║
+|   client-31                                                                                                                                                                                           ║
   b3 c9 b188
 |   Claude Pro               reading Claude usage…                                                                                                                                                      ║
   b200
-|   client-23                                                                                                                                                                                           ║
+|   client-32                                                                                                                                                                                           ║
   b3 c9 b188
 |   Claude Pro               reading Claude usage…                                                                                                                                                      ║
   b200
-|   client-24                                                                                                                                                                                           ║
+|   client-33                                                                                                                                                                                           ║
   b3 c9 b188
 |   Claude Pro               reading Claude usage…                                                                                                                                                      ║
-  b200
-|   client-25                                                                                                                                                                                           ║
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
-  b200
-|   client-26                                                                                                                                                                                           ║
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
-  b200
-|   client-27                                                                                                                                                                                           █
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      █
-  b200
-|   client-28                                                                                                                                                                                           █
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      █
-  b200
-|   client-29                                                                                                                                                                                           █
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      █
-  b200
-|   client-30                                                                                                                                                                                           █
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      █
-  b200
-|   client-31                                                                                                                                                                                           █
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      █
-  b200
-|   client-32                                                                                                                                                                                           █
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      █
-  b200
-|   client-33                                                                                                                                                                                           █
-  b3 c9 b188
-|   Claude Pro               reading Claude usage…                                                                                                                                                      █
   b200
 |   client-34                                                                                                                                                                                           ║
   b3 c9 b188
@@ -378,13 +342,49 @@ c Reset on Reset BOLD
   b3 c9 b188
 |   Claude Pro               reading Claude usage…                                                                                                                                                      ║
   b200
-|   client-36                                                                                                                                                                                           ║
+|   client-36                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|█  client-37                                                                                                                                                                                           █
+  b3 c9 b188
+|█  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-38                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-39                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-40                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-41                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-42                                                                                                                                                                                           █
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      █
+  b200
+|   client-43                                                                                                                                                                                           ║
   b3 c9 b188
 |   Claude Pro               reading Claude usage…                                                                                                                                                      ║
   b200
-|█  client-37                                                                                                                                                                                           ║
+|   client-44                                                                                                                                                                                           ║
   b3 c9 b188
-|█  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-45                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  b200
+|   client-46                                                                                                                                                                                           ║
+  b3 c9 b188
+|   Claude Pro               reading Claude usage…                                                                                                                                                      ║
   b200
 | +45 others                                                                                                                                                                                            ↓
   b200

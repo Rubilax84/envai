@@ -12,8 +12,9 @@ use super::next::Facts;
 use super::panel::{Panel, bar};
 use super::screen::Screen;
 use super::settings::{Section, Setting};
+use super::skin::Heading;
 use super::tones::Role;
-use super::{Mode, Settings, shade};
+use super::{Mode, Settings, dialog, shade};
 use crate::core::text::printable;
 
 /// Wide enough for the longest help beside its value.
@@ -41,11 +42,11 @@ pub(super) fn draw(open: &Settings, screen: &Screen, frame: &mut Frame, body: Re
     if let Some(page) = page {
         shade::behind(frame.buffer_mut(), page, &screen.look.paint);
     }
-    Screen {
+    let over = Screen {
         mode: over,
         ..*screen
-    }
-    .draw_dialog(frame, body);
+    };
+    dialog::draw(&over, frame, body);
 }
 
 /// Where the page stands.
@@ -100,7 +101,10 @@ fn heading(section: Section, parted: bool, screen: &Screen, width: usize) -> Vec
         Section::Profile => screen.rows.current().map_or("", |profile| &profile.name),
     };
     let width = u16::try_from(width).unwrap_or(u16::MAX);
-    let heading = look.skin.ornament.heading(name, width, &look.paint);
+    let heading = look
+        .skin
+        .ornament
+        .heading(Heading::Name(name), width, &look.paint);
     let air = parted.then(|| Line::raw(""));
     air.into_iter().chain(heading).collect()
 }

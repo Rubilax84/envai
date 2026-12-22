@@ -16,8 +16,13 @@ pub struct LocalZone {
 
 impl LocalZone {
     pub fn start() -> Self {
+        Self::asking(|| offset(&shown(SystemTime::now())))
+    }
+
+    /// `ask` tells the offset as it is now.
+    pub(super) fn asking(ask: impl Fn() -> Option<i64> + Send + 'static) -> Self {
         Self {
-            aside: Aside::start(|()| offset(&shown(SystemTime::now()))),
+            aside: Aside::start(move |()| ask()),
             asked: None,
         }
     }

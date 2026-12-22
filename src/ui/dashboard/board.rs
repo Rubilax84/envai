@@ -69,29 +69,27 @@ impl Dashboard {
     }
 }
 
-impl Screen<'_> {
-    pub(super) fn draw_board(&self, board: &Board, frame: &mut Frame, body: Rect) {
-        let lines: Vec<Line<'static>> = match &board.said {
-            None => vec![Line::raw("Reading the board…").fg(self.look.paint.label())],
-            Some(Err(why)) => vec![Line::raw(why.clone()).fg(self.look.paint.clay())],
-            Some(Ok(said)) => said
-                .lines()
-                .map(|line| styled(line, &self.look.paint))
-                .collect(),
-        };
-        let block = Block::bordered()
-            .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(self.look.paint.accent()))
-            .padding(Padding::horizontal(1))
-            .title(Line::from(format!(" Board of {} ", tilde(&board.dir, self.home))).bold());
-        let text = Paragraph::new(lines).wrap(Wrap { trim: false });
-        let width = WIDTH.min(body.width.saturating_sub(2));
-        let inside = width.saturating_sub(AROUND);
-        let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
-        let area = centred(body, width, height.min(body.height));
-        super::view::clear(frame, area, &self.look.paint);
-        frame.render_widget(text.block(block), area);
-    }
+pub(super) fn draw(board: &Board, screen: &Screen, frame: &mut Frame, body: Rect) {
+    let lines: Vec<Line<'static>> = match &board.said {
+        None => vec![Line::raw("Reading the board…").fg(screen.look.paint.label())],
+        Some(Err(why)) => vec![Line::raw(why.clone()).fg(screen.look.paint.clay())],
+        Some(Ok(said)) => said
+            .lines()
+            .map(|line| styled(line, &screen.look.paint))
+            .collect(),
+    };
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(screen.look.paint.accent()))
+        .padding(Padding::horizontal(1))
+        .title(Line::from(format!(" Board of {} ", tilde(&board.dir, screen.home))).bold());
+    let text = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let width = WIDTH.min(body.width.saturating_sub(2));
+    let inside = width.saturating_sub(AROUND);
+    let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
+    let area = centred(body, width, height.min(body.height));
+    super::view::clear(frame, area, &screen.look.paint);
+    frame.render_widget(text.block(block), area);
 }
 
 fn styled(line: &str, paint: &Paint) -> Line<'static> {

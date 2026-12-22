@@ -13,8 +13,8 @@ use super::panel::centred;
 use super::screen::Screen;
 use super::view::tail;
 use super::{
-    Field, Mode, Question, all_keys, groups, offer, options, picker_view, quarantine_view,
-    settings_view, talks,
+    Field, Mode, Question, all_keys, board, groups, offer, options, picker_view, quarantine_view,
+    settings_view, talks, usage,
 };
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
@@ -30,127 +30,123 @@ const BORDERS: u16 = 2;
 /// The borders, the padding and the cursor.
 const AROUND_TEXT: u16 = 5;
 
-impl Screen<'_> {
-    pub(super) fn draw_dialog(&self, frame: &mut Frame, body: Rect) {
-        let current = self.rows.current();
-        let name = current.map_or(String::new(), |profile| profile.name.clone());
-        let width = centred(body, WIDTH, HEIGHT).width;
-        let hints = |pairs: &[Pair]| footer::hints(pairs, footer::BETWEEN, self.look);
-        let (title, line, hint, colour) = match &self.mode {
-            Mode::Browse => return,
-            Mode::Details(page) => return page.draw(self, frame, body),
-            Mode::Pick(picker) => {
-                let around = self.around(&name);
-                return picker_view::draw(picker, &around, frame, body);
-            }
-            Mode::Talk(list) => {
-                let around = talks::Around {
-                    name: &name,
-                    colour: self.colour(),
-                    look: self.look,
-                    home: self.home,
-                    now: self.seen.now,
-                };
-                return list.draw(&around, frame, body);
-            }
-            Mode::Rooms(view) => return view.draw(self.seen, self.look, frame, body),
-            Mode::Decision(page) => return page.draw(&self.look.paint, frame, body),
-            Mode::Reopen(open) => {
-                open.view.draw(self.seen, self.look, frame, body);
-                super::shade::behind(frame.buffer_mut(), body, &self.look.paint);
-                let colour = self.look.paint.hue(0);
-                (
-                    format!(" Reopen {}: what is new ", open.name),
-                    typed(&printable(&open.fact), width, colour),
-                    hints(&REOPEN),
-                    colour,
-                )
-            }
-            Mode::Usage(first) => return self.draw_usage(*first, frame, body),
-            Mode::Keys(open) => return all_keys::draw(open, self, frame, body),
-            Mode::Board(board) => return self.draw_board(board, frame, body),
-            Mode::Quarantine(open) => return self.around_quarantine().draw(open, frame, body),
-            Mode::Watch(open) => return self.around_quarantine().draw_alone(open, frame, body),
-            Mode::Settings(open) => return settings_view::draw(open, self, frame, body),
-            Mode::Groups(listed) => {
-                let around = groups::Around {
-                    name: &name,
-                    colour: self.colour(),
-                    home: self.home,
-                    confined: self.around(&name).confined,
-                };
-                return self.draw_groups(listed, &around, frame, body);
-            }
-            Mode::Skins(open) => return open.draw(frame, body),
-            Mode::Offer(offered) => {
-                return offer::draw(offered, &self.seen.codeglance, self.look, frame, body);
-            }
-            Mode::Confirm(question) => {
-                let (title, means, hint) = asked(question, &name, current, self.home);
-                let hint = hints(&[hint, ("any other key", "cancels")]);
-                (title, Line::from(means), hint, self.look.paint.clay())
-            }
-            Mode::Type(field, text) => {
-                let (title, hint) = wanted(*field, &name);
-                let colour = match field {
-                    Field::NewProfile => self.look.paint.accent(),
-                    Field::Name | Field::NewGroup | Field::Option(_) => self.colour(),
-                };
-                let text = match field {
-                    Field::Option(key) => &options::on_screen(*key, text),
-                    Field::Name | Field::NewProfile | Field::NewGroup => text,
-                };
-                let mut hint = hints(&hint);
-                if let Field::Option(key) = field {
-                    let may_be = format!("{}{}", footer::BETWEEN, options::hint(*key));
-                    hint.push_span(may_be.fg(self.look.paint.label()));
-                }
-                (title, typed(text, width, colour), hint, colour)
-            }
-        };
-        let block = Block::bordered()
-            .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(colour))
-            .padding(Padding::horizontal(1))
-            .title(Line::from(title).bold());
-        let room = width.saturating_sub(AROUND_TEXT - 1);
-        let is_long = line.width() > room.into() || hint.width() > room.into();
-        let mut text = vec![line, Line::raw(""), hint];
-        if is_long {
-            text.remove(1);
+pub(super) fn draw(screen: &Screen, frame: &mut Frame, body: Rect) {
+    let current = screen.rows.current();
+    let name = current.map_or(String::new(), |profile| profile.name.clone());
+    let width = centred(body, WIDTH, HEIGHT).width;
+    let hints = |pairs: &[Pair]| footer::hints(pairs, footer::BETWEEN, screen.look);
+    let (title, line, hint, colour) = match &screen.mode {
+        Mode::Browse => return,
+        Mode::Details(page) => return page.draw(screen, frame, body),
+        Mode::Pick(picker) => {
+            let around = around(screen, &name);
+            return picker_view::draw(picker, &around, frame, body);
         }
-        let text = Paragraph::new(text).wrap(Wrap { trim: true });
-        let lines = u16::try_from(text.line_count(room)).unwrap_or(u16::MAX);
-        let height = HEIGHT.max(lines.saturating_add(BORDERS)).min(body.height);
-        let area = centred(body, WIDTH, height);
-        super::view::clear(frame, area, &self.look.paint);
-        frame.render_widget(text.block(block), area);
+        Mode::Talk(list) => {
+            let around = talks::Around {
+                name: &name,
+                colour: screen.colour(),
+                look: screen.look,
+                home: screen.home,
+                now: screen.seen.now,
+            };
+            return list.draw(&around, frame, body);
+        }
+        Mode::Rooms(view) => return view.draw(screen.seen, screen.look, frame, body),
+        Mode::Decision(page) => return page.draw(&screen.look.paint, frame, body),
+        Mode::Reopen(open) => {
+            open.view.draw(screen.seen, screen.look, frame, body);
+            super::shade::behind(frame.buffer_mut(), body, &screen.look.paint);
+            let colour = screen.look.paint.hue(0);
+            (
+                format!(" Reopen {}: what is new ", open.name),
+                typed(&printable(&open.fact), width, colour),
+                hints(&REOPEN),
+                colour,
+            )
+        }
+        Mode::Usage(first) => return usage::draw(*first, screen, frame, body),
+        Mode::Keys(open) => return all_keys::draw(open, screen, frame, body),
+        Mode::Board(board) => return board::draw(board, screen, frame, body),
+        Mode::Quarantine(open) => return around_quarantine(screen).draw(open, frame, body),
+        Mode::Watch(open) => return around_quarantine(screen).draw_alone(open, frame, body),
+        Mode::Settings(open) => return settings_view::draw(open, screen, frame, body),
+        Mode::Groups(listed) => {
+            let around = groups::Around {
+                name: &name,
+                colour: screen.colour(),
+                home: screen.home,
+                confined: around(screen, &name).confined,
+            };
+            return groups::draw(listed, &around, screen, frame, body);
+        }
+        Mode::Skins(open) => return open.draw(frame, body),
+        Mode::Offer(offered) => {
+            return offer::draw(offered, &screen.seen.codeglance, screen.look, frame, body);
+        }
+        Mode::Confirm(question) => {
+            let (title, means, hint) = asked(question, &name, current, screen.home);
+            let hint = hints(&[hint, ("any other key", "cancels")]);
+            (title, Line::from(means), hint, screen.look.paint.clay())
+        }
+        Mode::Type(field, text) => {
+            let (title, hint) = wanted(*field, &name);
+            let colour = match field {
+                Field::NewProfile => screen.look.paint.accent(),
+                Field::Name | Field::NewGroup | Field::Option(_) => screen.colour(),
+            };
+            let text = match field {
+                Field::Option(key) => &options::on_screen(*key, text),
+                Field::Name | Field::NewProfile | Field::NewGroup => text,
+            };
+            let mut hint = hints(&hint);
+            if let Field::Option(key) = field {
+                let may_be = format!("{}{}", footer::BETWEEN, options::hint(*key));
+                hint.push_span(may_be.fg(screen.look.paint.label()));
+            }
+            (title, typed(text, width, colour), hint, colour)
+        }
+    };
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(colour))
+        .padding(Padding::horizontal(1))
+        .title(Line::from(title).bold());
+    let room = width.saturating_sub(AROUND_TEXT - 1);
+    let is_long = line.width() > room.into() || hint.width() > room.into();
+    let mut text = vec![line, Line::raw(""), hint];
+    if is_long {
+        text.remove(1);
+    }
+    let text = Paragraph::new(text).wrap(Wrap { trim: true });
+    let lines = u16::try_from(text.line_count(room)).unwrap_or(u16::MAX);
+    let height = HEIGHT.max(lines.saturating_add(BORDERS)).min(body.height);
+    let area = centred(body, WIDTH, height);
+    super::view::clear(frame, area, &screen.look.paint);
+    frame.render_widget(text.block(block), area);
+}
+
+fn around_quarantine<'a>(screen: &Screen<'a>) -> quarantine_view::Around<'a> {
+    quarantine_view::Around {
+        shelf: &screen.seen.quarantine,
+        profiles: &screen.rows.profiles,
+        home: screen.home,
+        look: screen.look,
     }
 }
 
-impl Screen<'_> {
-    fn around_quarantine(&self) -> quarantine_view::Around<'_> {
-        quarantine_view::Around {
-            shelf: &self.seen.quarantine,
-            profiles: &self.rows.profiles,
-            home: self.home,
-            look: self.look,
-        }
-    }
-
-    fn around<'a>(&'a self, name: &'a str) -> picker_view::Around<'a> {
-        let record = self
-            .rows
-            .current()
-            .and_then(|profile| profile.record.as_ref());
-        picker_view::Around {
-            name,
-            colour: self.colour(),
-            look: self.look,
-            here: &self.rows.here.dir,
-            home: self.home,
-            confined: record.is_some_and(|record| record.config.confine),
-        }
+fn around<'a>(screen: &Screen<'a>, name: &'a str) -> picker_view::Around<'a> {
+    let record = screen
+        .rows
+        .current()
+        .and_then(|profile| profile.record.as_ref());
+    picker_view::Around {
+        name,
+        colour: screen.colour(),
+        look: screen.look,
+        here: &screen.rows.here.dir,
+        home: screen.home,
+        confined: record.is_some_and(|record| record.config.confine),
     }
 }
 

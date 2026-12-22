@@ -5,7 +5,7 @@ use ratatui::text::{Line, Span};
 
 use crate::ui::dashboard::colours::Depth;
 use crate::ui::dashboard::paint::Paint;
-use crate::ui::dashboard::skin::Ornament;
+use crate::ui::dashboard::skin::{Heading, Ornament};
 use crate::ui::dashboard::tones::Role;
 
 /// The end of a slab.
@@ -22,9 +22,15 @@ const HELD: &str = "\u{a0}";
 pub(super) struct Slanted;
 
 impl Ornament for Slanted {
-    fn heading(&self, name: &str, _: u16, paint: &Paint) -> Vec<Line<'static>> {
-        let name = format!(" {}  ", capitalised(name));
-        vec![Line::from_iter(slab(name, paint)), Line::raw("")]
+    fn heading(&self, of: Heading, _: u16, paint: &Paint) -> Vec<Line<'static>> {
+        let words = match of {
+            Heading::Title(words) => &capitalised(words),
+            Heading::Name(name) => name,
+        };
+        vec![
+            Line::from_iter(slab(format!(" {words}  "), paint)),
+            Line::raw(""),
+        ]
     }
 
     /// Where keys are set one under another they are as wide as the longest:
@@ -124,10 +130,12 @@ mod tests {
     }
 
     #[test]
-    fn a_heading_begins_with_a_capital() {
-        let said = |name| Slanted.heading(name, 0, &Paint::PLAIN)[0].to_string();
-        assert_eq!(said("sessions of work"), " Sessions of work  ◤");
-        assert_eq!(said(""), "   ◤");
+    fn a_title_begins_with_a_capital_and_a_name_as_it_is_written() {
+        let said = |of| Slanted.heading(of, 0, &Paint::PLAIN)[0].to_string();
+        let title = Heading::Title("sessions of work");
+        assert_eq!(said(title), " Sessions of work  ◤");
+        assert_eq!(said(Heading::Name("work")), " work  ◤");
+        assert_eq!(said(Heading::Title("")), "   ◤");
     }
 
     #[test]

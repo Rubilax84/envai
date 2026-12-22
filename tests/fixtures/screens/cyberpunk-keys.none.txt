@@ -9,7 +9,7 @@ f Reset on Reset BOLD | DIM | REVERSED
   a7 b21 c4 b8
 |  ○ m╭ Keys ───────────────────────╮5 h
   d5 b1 c6 b24 d4
-|█ ○ w│  Work  ◤                   ↑│eek
+|█ ○ w│  work  ◤                   ↑│eek
   d4 e1 b2 a7 b22 d4
 |     │                            █│
   d5 b31 d4
@@ -58,7 +58,7 @@ f Reset on Reset BOLD | DIM | REVERSED
   d41 e3 d36 e3 d17
 |█  work    ╭ Keys ──────────────────────────────────────────────────────────────────────╮
   d3 e4 d4 b1 c6 b71 d11
-|█  Claude T│  Work  ◤                     Envai  ◤                       Screens  ◤     │
+|█  Claude T│  work  ◤                     envai  ◤                       Screens  ◤     │
   d11 b2 a7 b21 a8 b23 a10 b7 d11
 |   codex   │                                                                            │
   d3 e5 d3 b78 d11

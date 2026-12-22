@@ -8,7 +8,7 @@ use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout, Rect};
 
 use super::Mode;
-use super::details::more_lines;
+use super::details::{self, more_lines};
 use super::next::Next;
 use super::screen::Screen;
 use super::scroll::Scroll;
@@ -33,10 +33,10 @@ impl DetailsPage {
 
     pub(super) fn draw(&self, screen: &Screen, frame: &mut Frame, body: Rect) {
         clear(frame, body, &screen.look.paint);
-        let height = screen.details_height(body.width);
+        let height = details::height(screen, body.width);
         if height <= body.height {
             self.scroll.held_to(height.into(), body.height.into());
-            return screen.draw_details(frame, body);
+            return details::draw(screen, frame, body);
         }
         let parts = [Constraint::Min(0), Constraint::Length(1)];
         let [shown, last] = Layout::vertical(parts).areas(body);
@@ -57,7 +57,7 @@ fn drawn_whole(screen: &Screen, frame: &mut Frame, area: Rect) -> Buffer {
     let mut beside = Buffer::empty(area);
     beside.set_style(area, screen.look.paint.ground());
     std::mem::swap(frame.buffer_mut(), &mut beside);
-    screen.draw_details(frame, area);
+    details::draw(screen, frame, area);
     std::mem::swap(frame.buffer_mut(), &mut beside);
     beside
 }

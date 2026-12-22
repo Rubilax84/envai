@@ -9,6 +9,7 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::Stylize;
 use ratatui::text::Line;
 
+use super::Seen;
 use super::level::Level;
 use super::limits_display::{Headline, display};
 use super::screen::Screen;
@@ -17,57 +18,58 @@ use crate::core::profile::Profile;
 /// A limit used up.
 const FULL: u8 = 100;
 
-impl Screen<'_> {
-    /// In one line, in place of the list. The limit is what is kept where
-    /// both do not fit.
-    pub(super) fn draw_glimpse(&self, frame: &mut Frame, area: Rect) {
-        let selected = self.rows.selected;
-        let others = self.out_of_sight(selected..selected + 1);
-        let limit = self.rows.current().map(|profile| self.limit(profile));
-        let limit = limit.filter(|limit| limit.percent.is_some());
-        let limit = limit.map_or_else(Line::default, |limit| {
-            let colour = Level::of(limit.percent).colour(&self.look.paint);
-            Line::from(format!("{} ", limit.said(true)).fg(colour))
-        });
-        let parts = [Constraint::Min(0), Constraint::Length(limit.width() as u16)];
-        let [left, right] = Layout::horizontal(parts).areas(area);
-        frame.render_widget(others, left);
-        frame.render_widget(limit, right);
-    }
+/// In one line, in place of the list. The limit is what is kept where
+/// both do not fit.
+pub(super) fn draw(screen: &Screen, frame: &mut Frame, area: Rect) {
+    let selected = screen.rows.selected;
+    let others = out_of_sight(screen, selected..selected + 1);
+    let limit = screen
+        .rows
+        .current()
+        .map(|profile| limit(profile, screen.seen));
+    let limit = limit.filter(|limit| limit.percent.is_some());
+    let limit = limit.map_or_else(Line::default, |limit| {
+        let colour = Level::of(limit.percent).colour(&screen.look.paint);
+        Line::from(format!("{} ", limit.said(true)).fg(colour))
+    });
+    let parts = [Constraint::Min(0), Constraint::Length(limit.width() as u16)];
+    let [left, right] = Layout::horizontal(parts).areas(area);
+    frame.render_widget(others, left);
+    frame.render_widget(limit, right);
+}
 
-    /// ` +3 others, 1 full`: the entries but for those in `shown`, and how
-    /// many of them have a limit used up. Empty where none is out of sight.
-    pub(super) fn out_of_sight(&self, shown: Range<usize>) -> Line<'static> {
-        let hidden = |n: &usize| !shown.contains(n);
-        let count = (0..self.rows.count()).filter(hidden).count();
-        let paint = &self.look.paint;
-        let said = match count {
-            0 => return Line::default(),
-            1 => " +1 other".to_owned(),
-            count => format!(" +{count} others"),
-        };
-        let profiles = self.rows.profiles.iter().enumerate();
-        let is_full = |profile: &Profile| self.limit(profile).percent >= Some(FULL);
-        let full = profiles.filter(|(n, profile)| hidden(n) && is_full(profile));
-        let mut line = Line::from(said.fg(paint.label()));
-        match full.count() {
-            0 => {}
-            full => {
-                line.push_span(", ".fg(paint.label()));
-                line.push_span(format!("{full} full").fg(paint.clay()));
-            }
+/// ` +3 others, 1 full`: the entries but for those in `shown`, and how
+/// many of them have a limit used up. Empty where none is out of sight.
+pub(super) fn out_of_sight(screen: &Screen, shown: Range<usize>) -> Line<'static> {
+    let hidden = |n: &usize| !shown.contains(n);
+    let count = (0..screen.rows.count()).filter(hidden).count();
+    let paint = &screen.look.paint;
+    let said = match count {
+        0 => return Line::default(),
+        1 => " +1 other".to_owned(),
+        count => format!(" +{count} others"),
+    };
+    let profiles = screen.rows.profiles.iter().enumerate();
+    let is_full = |profile: &Profile| limit(profile, screen.seen).percent >= Some(FULL);
+    let full = profiles.filter(|(n, profile)| hidden(n) && is_full(profile));
+    let mut line = Line::from(said.fg(paint.label()));
+    match full.count() {
+        0 => {}
+        full => {
+            line.push_span(", ".fg(paint.label()));
+            line.push_span(format!("{full} full").fg(paint.clay()));
         }
-        line
     }
+    line
+}
 
-    fn limit(&self, profile: &Profile) -> Headline {
-        display(self.seen, profile).headline(self.seen.now)
-    }
+fn limit(profile: &Profile, seen: &Seen) -> Headline {
+    display(seen, profile).headline(seen.now)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Screen;
+    use super::{Screen, out_of_sight};
     use crate::core::limits::{Limits, Window};
     use crate::ui::dashboard::skin::drawn::{board, draw, rows};
     use crate::ui::dashboard::{Dashboard, Depth, SKINS};
@@ -88,7 +90,7 @@ mod tests {
     }
 
     fn others(board: &Dashboard, shown: std::ops::Range<usize>) -> String {
-        Screen::of(board).out_of_sight(shown).to_string()
+        out_of_sight(&Screen::of(board), shown).to_string()
     }
 
     #[test]

@@ -586,36 +586,80 @@ mod tests {
         assert!(resume_args(AgentKind::Antigravity, "a-9").is_err());
     }
 
-    #[test]
-    fn only_news_from_beside_the_screen_says_it_changed() {
-        let (tell_newer, newer) = channel();
-        let (_tell, codeglance_newer) = channel();
-        let weeks = Weeks::start();
-        let mut deadlines = Deadlines::start();
-        let mut limits = limits::Watch::start();
-        let mut recent = recent_talks::Watch::start();
-        let mut watch = Watch {
-            newer: &newer,
-            codeglance_newer: &codeglance_newer,
-            weeks: &weeks,
-            installed: None,
-            deadlines: &mut deadlines,
-            limits: &mut limits,
-            recent: &mut recent,
-            rooms: rooms_watch::Watch::start(crate::core::room::store::Rooms::at(PathBuf::new())),
-            zone: LocalZone::start(),
-        };
+    /// What works beside the screen, with nothing found out yet.
+    struct Beside {
+        newer: Receiver<Version>,
+        codeglance_newer: Receiver<Version>,
+        weeks: Weeks,
+        deadlines: Deadlines,
+        limits: limits::Watch,
+        recent: recent_talks::Watch,
+    }
+
+    impl Beside {
+        fn new(newer: Receiver<Version>) -> Self {
+            Self {
+                newer,
+                codeglance_newer: channel().1,
+                weeks: Weeks::start(),
+                deadlines: Deadlines::start(),
+                limits: limits::Watch::start(),
+                recent: recent_talks::Watch::start(),
+            }
+        }
+
+        fn watch(&mut self, zone: LocalZone) -> Watch<'_> {
+            let rooms = crate::core::room::store::Rooms::at(PathBuf::new());
+            Watch {
+                newer: &self.newer,
+                codeglance_newer: &self.codeglance_newer,
+                weeks: &self.weeks,
+                installed: None,
+                deadlines: &mut self.deadlines,
+                limits: &mut self.limits,
+                recent: &mut self.recent,
+                rooms: rooms_watch::Watch::start(rooms),
+                zone,
+            }
+        }
+    }
+
+    fn nothing_seen() -> Seen {
         let here = Here {
             dir: PathBuf::new(),
             starts: Vec::new(),
         };
-        let mut board = Dashboard::new(Vec::new(), here, Path::new("/nowhere"));
-        assert!(!watch.hand_in(&mut board.seen), "nothing new");
+        Dashboard::new(Vec::new(), here, Path::new("/nowhere")).seen
+    }
+
+    #[test]
+    fn only_news_from_beside_the_screen_says_it_changed() {
+        let (tell_newer, newer) = channel();
+        let mut beside = Beside::new(newer);
+        let mut watch = beside.watch(LocalZone::start());
+        let mut seen = nothing_seen();
+        assert!(!watch.hand_in(&mut seen), "nothing new");
         let version: Version = "9.9.9".parse().unwrap();
         tell_newer.send(version.clone()).unwrap();
-        assert!(watch.hand_in(&mut board.seen), "a newer envai");
-        assert_eq!(board.seen.newer, Some(version));
-        assert!(!watch.hand_in(&mut board.seen), "told once");
+        assert!(watch.hand_in(&mut seen), "a newer envai");
+        assert_eq!(seen.newer, Some(version));
+        assert!(!watch.hand_in(&mut seen), "told once");
+    }
+
+    #[test]
+    fn the_offset_of_the_clock_is_handed_to_the_screen_once() {
+        let mut beside = Beside::new(channel().1);
+        let mut watch = beside.watch(LocalZone::asking(|| Some(19_800)));
+        let mut seen = nothing_seen();
+        watch.zone.ask_due();
+        let until = Instant::now() + Duration::from_secs(20);
+        while !watch.hand_in(&mut seen) {
+            assert!(Instant::now() < until, "it was never handed in");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(seen.utc_offset, Some(19_800));
+        assert!(!watch.hand_in(&mut seen), "told once");
+        assert_eq!(seen.utc_offset, Some(19_800), "and kept");
     }
 
     #[test]

@@ -66,16 +66,35 @@ impl fmt::Debug for Skin {
     }
 }
 
+/// What stands over a part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Heading<'a> {
+    /// In envai's own words, which a skin may begin with a capital.
+    Title(&'a str),
+    /// What something is called: a profile, an agent, envai. It is given no
+    /// capital of the skin's own.
+    Name(&'a str),
+}
+
+impl<'a> Heading<'a> {
+    pub(super) fn words(self) -> &'a str {
+        match self {
+            Self::Title(words) | Self::Name(words) => words,
+        }
+    }
+}
+
 /// The small shapes the shared parts are drawn with. Each character of one
 /// takes one cell, and says its part without colour too.
 pub(super) trait Ornament: Sync {
-    /// A part's heading with the air under it: as many lines for any name
-    /// and width. The first is no wider than `width` where the name fits.
-    fn heading(&self, name: &str, width: u16, paint: &Paint) -> Vec<Line<'static>>;
+    /// A part's heading with the air under it: as many lines for any words
+    /// and width. The first is no wider than `width` where the words fit. A
+    /// name keeps its letters, unless the skin sets every heading in capitals.
+    fn heading(&self, of: Heading, width: u16, paint: &Paint) -> Vec<Line<'static>>;
 
     /// How many lines a heading takes.
     fn heading_height(&self) -> u16 {
-        self.heading("", 0, &Paint::PLAIN).len() as u16
+        self.heading(Heading::Title(""), 0, &Paint::PLAIN).len() as u16
     }
 
     /// A key and what it does.

@@ -11,7 +11,7 @@ use crate::core::room::list::{Phase, RoomSummary};
 use crate::ui::ago;
 use crate::ui::dashboard::rooms_row::fitted;
 use crate::ui::dashboard::screen::Screen;
-use crate::ui::dashboard::skin::noted;
+use crate::ui::dashboard::skin::{Heading, noted};
 use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
@@ -27,7 +27,7 @@ pub(super) fn draw(screen: &Screen, rooms: &[RoomSummary], frame: &mut Frame, ar
         .look
         .skin
         .ornament
-        .heading("rooms", area.width, paint);
+        .heading(Heading::Title("rooms"), area.width, paint);
     let heading = noted(heading, "what was decided", area.width, paint);
     let mut rows = area.rows().collect::<Vec<_>>().into_iter();
     for (line, row) in heading.into_iter().zip(rows.by_ref()) {

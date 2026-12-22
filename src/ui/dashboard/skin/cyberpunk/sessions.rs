@@ -9,9 +9,10 @@ use ratatui::widgets::Block;
 
 use super::ornament::BAR;
 use crate::core::talks::has_history;
+use crate::ui::dashboard::details;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::session_rows::{self, SessionRow};
-use crate::ui::dashboard::skin::noted;
+use crate::ui::dashboard::skin::{Heading, noted};
 use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 use crate::ui::dashboard::view::tail;
@@ -29,7 +30,7 @@ const HISTORY: &str = "all history";
 
 pub(super) fn draw(screen: &Screen, frame: &mut Frame, area: Rect) {
     let Some(profile) = screen.rows.current() else {
-        return screen.draw_details(frame, area);
+        return details::draw(screen, frame, area);
     };
     let (seen, paint) = (screen.seen, &screen.look.paint);
     let area = Rect {
@@ -42,7 +43,7 @@ pub(super) fn draw(screen: &Screen, frame: &mut Frame, area: Rect) {
         usize::from(area.width).saturating_sub(of.len() + 4),
     );
     let ornament = screen.look.skin.ornament;
-    let mut lines = ornament.heading(&format!("{of}{name}"), area.width, paint);
+    let mut lines = ornament.heading(Heading::Title(&format!("{of}{name}")), area.width, paint);
     let at_work = seen.running(&profile.home).len();
     if at_work > 0 {
         lines = noted(lines, &format!("{at_work} working"), area.width, paint);

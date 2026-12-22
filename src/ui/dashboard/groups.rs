@@ -104,56 +104,54 @@ pub(super) fn keep(facts: &Facts, picker: Picker, name: String) -> Next {
     }
 }
 
-impl Screen<'_> {
-    pub(super) fn draw_groups(
-        &self,
-        listed: &Listed,
-        around: &Around,
-        frame: &mut Frame,
-        body: Rect,
-    ) {
-        let off = match around.confined {
-            true => Vec::new(),
-            false => vec![Line::from(
-                " confine is off: all is open".fg(self.look.paint.straw()),
-            )],
+pub(super) fn draw(
+    listed: &Listed,
+    around: &Around,
+    screen: &Screen,
+    frame: &mut Frame,
+    body: Rect,
+) {
+    let off = match around.confined {
+        true => Vec::new(),
+        false => vec![Line::from(
+            " confine is off: all is open".fg(screen.look.paint.straw()),
+        )],
+    };
+    let groups = screen.rows.groups();
+    let panel = Panel {
+        title: format!(" Groups of {} ", around.name),
+        colour: around.colour,
+        paint: &screen.look.paint,
+        width: super::panel::WIDTH,
+        head: off,
+        rows: listed.names.len(),
+        selected: listed.selected,
+    };
+    panel.draw(frame, body, |n, width| {
+        let name = &listed.names[n];
+        let selected = n == listed.selected;
+        let bar = || bar(selected, around.colour, screen.look);
+        let shown = Span::raw(name.clone());
+        let shown = match selected {
+            true => shown.bold(),
+            false => shown,
         };
-        let groups = self.rows.groups();
-        let panel = Panel {
-            title: format!(" Groups of {} ", around.name),
-            colour: around.colour,
-            paint: &self.look.paint,
-            width: super::panel::WIDTH,
-            head: off,
-            rows: listed.names.len(),
-            selected: listed.selected,
+        let folders = groups.get(name).cloned().unwrap_or_default();
+        let list = |dirs: &[PathBuf], note: &str| -> Vec<_> {
+            let names = dirs.iter().map(|dir| tilde(dir, around.home));
+            names.map(|name| format!("{name}{note}")).collect()
         };
-        panel.draw(frame, body, |n, width| {
-            let name = &listed.names[n];
-            let selected = n == listed.selected;
-            let bar = || bar(selected, around.colour, self.look);
-            let shown = Span::raw(name.clone());
-            let shown = match selected {
-                true => shown.bold(),
-                false => shown,
-            };
-            let folders = groups.get(name).cloned().unwrap_or_default();
-            let list = |dirs: &[PathBuf], note: &str| -> Vec<_> {
-                let names = dirs.iter().map(|dir| tilde(dir, around.home));
-                names.map(|name| format!("{name}{note}")).collect()
-            };
-            let all = [list(&folders.edit, ""), list(&folders.read, " (read)")].concat();
-            let below = tail(&all.join(", "), width.saturating_sub(bar().width() + 3));
-            vec![
-                Line::from(vec![bar(), Span::raw("  "), shown]),
-                Line::from(vec![
-                    bar(),
-                    Span::raw("  "),
-                    below.fg(self.look.paint.label()),
-                ]),
-            ]
-        });
-    }
+        let all = [list(&folders.edit, ""), list(&folders.read, " (read)")].concat();
+        let below = tail(&all.join(", "), width.saturating_sub(bar().width() + 3));
+        vec![
+            Line::from(vec![bar(), Span::raw("  "), shown]),
+            Line::from(vec![
+                bar(),
+                Span::raw("  "),
+                below.fg(screen.look.paint.label()),
+            ]),
+        ]
+    });
 }
 
 pub(super) struct Around<'a> {

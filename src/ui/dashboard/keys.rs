@@ -78,55 +78,56 @@ fn rooms_keys(view: &RoomsView, seen: &Seen) -> Vec<Pair<'static>> {
     keys
 }
 
-impl Screen<'_> {
-    /// A key and its word stay together when the line is too narrow.
-    pub(super) fn keys(&self, width: u16) -> Text<'static> {
-        let inner = |pairs: &[Pair]| lay_out(pairs, width.into(), self.look);
-        match self.mode {
-            Mode::Pick(_) => inner(&PICKING),
-            Mode::Groups(_) => inner(&GROUPING),
-            Mode::Talk(_) => inner(&TALKING),
-            Mode::Board(_) => inner(&BOARD),
-            Mode::Rooms(view) => inner(&rooms_keys(view, self.seen)),
-            Mode::Decision(_) => inner(&DECISION),
-            Mode::Reopen(_) => inner(&TYPING),
-            Mode::Details(_) => inner(&DETAILS),
-            Mode::Keys(_) => inner(&ALL_KEYS),
-            Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
-            Mode::Skins(_) => inner(&DRESSING),
-            Mode::Watch(_) => inner(&ASKED),
-            Mode::Quarantine(open) if open.asking.is_some() => inner(&ASKED),
-            Mode::Quarantine(_) if self.seen.quarantine.items.is_empty() => {
-                inner(&QUARANTINE_EMPTY)
+/// A key and its word stay together when the line is too narrow.
+pub(super) fn of(screen: &Screen, width: u16) -> Text<'static> {
+    let inner = |pairs: &[Pair]| lay_out(pairs, width.into(), screen.look);
+    match screen.mode {
+        Mode::Pick(_) => inner(&PICKING),
+        Mode::Groups(_) => inner(&GROUPING),
+        Mode::Talk(_) => inner(&TALKING),
+        Mode::Board(_) => inner(&BOARD),
+        Mode::Rooms(view) => inner(&rooms_keys(view, screen.seen)),
+        Mode::Decision(_) => inner(&DECISION),
+        Mode::Reopen(_) => inner(&TYPING),
+        Mode::Details(_) => inner(&DETAILS),
+        Mode::Keys(_) => inner(&ALL_KEYS),
+        Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
+        Mode::Skins(_) => inner(&DRESSING),
+        Mode::Watch(_) => inner(&ASKED),
+        Mode::Quarantine(open) if open.asking.is_some() => inner(&ASKED),
+        Mode::Quarantine(_) if screen.seen.quarantine.items.is_empty() => inner(&QUARANTINE_EMPTY),
+        Mode::Quarantine(_) => inner(&QUARANTINE),
+        // The main screen's keys are not those of what is asked here.
+        Mode::Settings(open) => match open.over.as_deref() {
+            None => inner(&SETTINGS),
+            Some(Mode::Type(..)) => inner(&TYPING),
+            Some(Mode::Confirm(_) | Mode::Offer(_)) => inner(&ASKED),
+            Some(over) => {
+                let over = Screen {
+                    mode: over,
+                    ..*screen
+                };
+                of(&over, width)
             }
-            Mode::Quarantine(_) => inner(&QUARANTINE),
-            // The main screen's keys are not those of what is asked here.
-            Mode::Settings(open) => match open.over.as_deref() {
-                None => inner(&SETTINGS),
-                Some(Mode::Type(..)) => inner(&TYPING),
-                Some(Mode::Confirm(_) | Mode::Offer(_)) => inner(&ASKED),
-                Some(over) => {
-                    let over = Screen {
-                        mode: over,
-                        ..*self
-                    };
-                    over.keys(width)
-                }
-            },
-            Mode::Browse | Mode::Type(..) | Mode::Confirm(_) | Mode::Offer(_) => {
-                self.board_keys(width)
-            }
+        },
+        Mode::Browse | Mode::Type(..) | Mode::Confirm(_) | Mode::Offer(_) => {
+            board_keys(screen, width)
         }
     }
+}
 
-    fn board_keys(&self, width: u16) -> Text<'static> {
-        let shown = in_the_footer(&Facts::shown_on(self));
-        let (own, envais): (Vec<_>, Vec<_>) = shown
-            .into_iter()
-            .partition(|(section, _)| *section == Section::Profile);
-        let pairs = |of: Vec<(Section, Pair<'static>)>| -> Vec<_> {
-            of.into_iter().map(|(_, pair)| pair).collect()
-        };
-        Text::from(groups(&pairs(own), &pairs(envais), width.into(), self.look))
-    }
+fn board_keys(screen: &Screen, width: u16) -> Text<'static> {
+    let shown = in_the_footer(&Facts::shown_on(screen));
+    let (own, envais): (Vec<_>, Vec<_>) = shown
+        .into_iter()
+        .partition(|(section, _)| *section == Section::Profile);
+    let pairs = |of: Vec<(Section, Pair<'static>)>| -> Vec<_> {
+        of.into_iter().map(|(_, pair)| pair).collect()
+    };
+    Text::from(groups(
+        &pairs(own),
+        &pairs(envais),
+        width.into(),
+        screen.look,
+    ))
 }

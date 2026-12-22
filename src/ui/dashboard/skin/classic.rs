@@ -5,10 +5,11 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
-use super::{Arrangement, Ornament, Skin, Zones, stacked};
+use super::{Arrangement, Heading, Ornament, Skin, Zones, stacked};
 use crate::ui::dashboard::paint::Paint;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::tones::{Role, Tones};
+use crate::ui::dashboard::{details, header, list};
 
 pub(super) static SKIN: Skin = Skin {
     name: "classic",
@@ -64,12 +65,12 @@ const EMPTY: &str = "─";
 struct Plain;
 
 impl Ornament for Plain {
-    /// The name in capitals and a rule to the right edge: the parts must read
+    /// The words in capitals, a name too, and a rule to the right edge: the parts must read
     /// apart without colour, and a lowercase muted name looks like one more
     /// line of the part above it. The empty line under it sets the part's
     /// first line apart from its name.
-    fn heading(&self, name: &str, width: u16, paint: &Paint) -> Vec<Line<'static>> {
-        let name = name.to_uppercase();
+    fn heading(&self, of: Heading, width: u16, paint: &Paint) -> Vec<Line<'static>> {
+        let name = of.words().to_uppercase();
         let rest = usize::from(width).saturating_sub(name.chars().count() + 1);
         let mut spans = vec![Span::raw(name).fg(paint.role(Role::Text)).bold()];
         if rest > 0 {
@@ -116,7 +117,7 @@ impl Arrangement for Beside {
 
     fn draw_header(&self, screen: &Screen, frame: &mut Frame, area: Rect) {
         let [_, area] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
-        screen.draw_headline(frame, area);
+        header::draw(screen, frame, area);
     }
 
     fn draw_body(&self, screen: &Screen, frame: &mut Frame, area: Rect) {
@@ -125,8 +126,13 @@ impl Arrangement for Beside {
         }
         let parts = [Constraint::Length(LIST_WIDTH), Constraint::Min(0)];
         let [list, details] = Layout::horizontal(parts).areas(area);
-        screen.draw_list(frame, list, screen.lines_each(area.height));
-        screen.draw_details(frame, details);
+        list::draw(
+            screen,
+            frame,
+            list,
+            list::lines_each(screen.rows, area.height),
+        );
+        details::draw(screen, frame, details);
     }
 
     fn page_dims_header(&self) -> bool {
@@ -143,12 +149,12 @@ mod tests {
     use super::*;
 
     fn heading(name: &str, width: u16) -> String {
-        Plain.heading(name, width, &Paint::PLAIN)[0].to_string()
+        Plain.heading(Heading::Title(name), width, &Paint::PLAIN)[0].to_string()
     }
 
     #[test]
     fn a_heading_is_followed_by_an_empty_line() {
-        let lines = Plain.heading("setup", 10, &Paint::PLAIN);
+        let lines = Plain.heading(Heading::Title("setup"), 10, &Paint::PLAIN);
         assert_eq!(lines[0].to_string(), "SETUP ────");
         assert_eq!((lines.len(), lines[1].width()), (2, 0));
     }

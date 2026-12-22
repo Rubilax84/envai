@@ -9,6 +9,7 @@ use ratatui::widgets::Paragraph;
 
 use super::logo;
 use super::ornament::slab;
+use crate::ui::dashboard::header;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::tones::Role;
 
@@ -29,8 +30,7 @@ pub(super) fn draw_logo(screen: &Screen, frame: &mut Frame, area: Rect) {
         ..area
     };
     let row = |n: u16| beside.rows().nth(n.into()).unwrap_or_default();
-    let notices: Vec<Line> = screen
-        .notices()
+    let notices: Vec<Line> = header::notices(screen.seen)
         .into_iter()
         .map(|(said, _)| Line::from(said.fg(paint.accent())))
         .collect();
@@ -41,16 +41,20 @@ pub(super) fn draw_logo(screen: &Screen, frame: &mut Frame, area: Rect) {
         frame.render_widget(notice.right_aligned(), row(n));
     }
     let room = beside.width.saturating_sub(widest + APART);
-    let folder = screen.folder(room.into());
+    let folder = header::folder(screen, room.into());
     let folder = folder.fg(paint.role(Role::Bright)).bold();
     frame.render_widget(Line::from(folder), row(FOLDER));
 
     let mut starts = Line::default();
-    for name in screen.starting() {
+    for name in header::starting(screen) {
         let before = if starts.width() == 0 { "starts " } else { "  " };
         starts.extend([before.fg(paint.label()), name]);
     }
-    let time = Line::from(screen.time().unwrap_or_default().fg(paint.label()));
+    let time = Line::from(
+        header::time(screen.seen)
+            .unwrap_or_default()
+            .fg(paint.label()),
+    );
     let parts = [Constraint::Min(0), Constraint::Length(time.width() as u16)];
     let parts = Layout::horizontal(parts).spacing(APART);
     let [left, right] = parts.areas(row(STARTS));
@@ -61,10 +65,10 @@ pub(super) fn draw_logo(screen: &Screen, frame: &mut Frame, area: Rect) {
 pub(super) fn draw_line(screen: &Screen, frame: &mut Frame, area: Rect) {
     let paint = &screen.look.paint;
     let mut said = Line::from_iter(slab(" envai ".into(), paint));
-    for (notice, _) in screen.notices() {
+    for (notice, _) in header::notices(screen.seen) {
         said.push_span(format!("  {notice}").fg(paint.accent()));
     }
-    let time = screen.time().map(|time| format!(" {time} "));
+    let time = header::time(screen.seen).map(|time| format!(" {time} "));
     let time = Span::from(time.unwrap_or_default()).fg(paint.label());
     let parts = [
         Constraint::Length(said.width() as u16),
@@ -73,7 +77,7 @@ pub(super) fn draw_line(screen: &Screen, frame: &mut Frame, area: Rect) {
     ];
     let [left, middle, right] = Layout::horizontal(parts).areas(area);
     frame.render_widget(said, left);
-    let place = Paragraph::new(screen.place(middle.width.into()));
+    let place = Paragraph::new(header::place(screen, middle.width.into()));
     frame.render_widget(place.right_aligned(), middle);
     frame.render_widget(time, right);
 }

@@ -28,8 +28,9 @@ envai skin cyberpunk  # wear this one
 `cyberpunk` wants 100 columns or more. Narrower, or too low for the table, it
 keeps its colours and shows the list over the details; its large logo stands
 from 30 lines. A profile always has its two lines there. Where they do not all
-fit, the table goes with the selection as the arrows move it, a bar at its right
-edge shows where in the list you are, and its last line says how many profiles
+fit, the table goes with the selection as the arrows move it and keeps it in the
+middle, with its neighbours on both sides, but at the ends of the list. A bar at
+its right edge shows where in the list you are, and its last line says how many profiles
 are out of sight and how many of those have a limit used up.
 
 The main screen of `cyberpunk` has no details: `i` opens them as a page, as it
@@ -75,10 +76,11 @@ no more than 64 bytes of a regular file are taken.
 | `Ornament` | a part's heading, a key's cap and how a dialog says a key, a gauge, the bar before the selection and the pointer of a list without one, the line over the keys |
 | `Arrangement` | the zones of the frame, the header, the body, whether a page dims the header, whether the main screen has the details |
 
-A skin is handed the `Screen`, which can be read and not changed. The parts,
-such as the list, the limits, the sessions and the facts, are functions of the
-`Screen` that an arrangement calls where it wants them; they take their shapes
-from the skin's ornament. An arrangement can also draw a part in its own way
+A skin is handed the `Screen`, which can be read and not changed: a record of
+what is shown and nothing more. The parts, such as the list, the limits, the
+sessions and the facts, are functions of the module named for the part, which
+an arrangement calls where it wants them; they take their shapes from the
+skin's ornament. An arrangement can also draw a part in its own way
 from the same data. The message, the keys, the fading and the dialogs belong
 to the shell in `view.rs`, and what a key does to `press.rs`: no skin changes
 them.
@@ -89,6 +91,10 @@ them.
   back. The details keep how far they are scrolled only while the main screen
   is all there is, so a preview does not move them. The picker is a row of
   `settings.rs`, which hides its page while the skins are over it.
+- A heading is a `Heading::Title`, in envai's own words, or a `Heading::Name`:
+  a profile, an agent, envai, codeglance. The part that draws it says which. A
+  skin may give a title a capital, a name never: `main` is not `Main`. `classic`
+  sets every heading in capitals, names too.
 - `Mode::stands` says whether a mode is the main screen, a page in place of it
   or a dialog over it; a new mode does not compile until it says which.
 - The keys are laid out before the zones are cut, so a skin with wide caps
@@ -125,10 +131,28 @@ part. Name it in `skin/mod.rs`: its `mod` line and its place in `SKINS`. The
 picker, `envai skin`, Tab in the shell and the tests take it from there. A shape
 that needs room goes back to `stacked` on a small screen.
 
-The data for a part of its own comes ready to draw: `limits_display::display`
-with `columns` for a table of limits, `session_rows::of` for the sessions,
-`Screen::notices`, `folder`, `starting` and `time` for a header, `out_of_sight`
-and `scrollbar::draw` for a list that is cut. `noted` sets a few words beside a heading, and
+What there is to call, each in the module of `src/ui/dashboard` before the
+`::`. A part takes the whole `Screen`; what needs less of it is handed only that.
+
+| Call | What it is |
+| --- | --- |
+| `header::draw` | the header in one line: `news` at the left, `place` at the right |
+| `header::news`, `notices` | envai with what is new; only what is new, each with its colour |
+| `header::place`, `folder`, `starting` | the folder with what starts there; each of the two alone |
+| `header::time` | the time on the person's clock |
+| `list::lines_each`, `draw`, `entries` | how high an entry may be, the list, its entries to be placed one by one |
+| `list::plan`, `warning` | what stands under a profile's name, and a login that ends |
+| `absent::state_of` | whether an agent with no profile is installed |
+| `glimpse::draw`, `out_of_sight` | the line in place of the list; how many are out of sight |
+| `details::draw` | the selected profile, or what is said where there is none |
+| `limits_display::display` with `columns` | the limits, for a table of them |
+| `session_rows::of` | the sessions |
+| `scrollbar::draw` | the bar beside a list that is cut |
+
+A table that is cut holds the selected entry in the middle of those in sight,
+so the next one is seen whichever way the arrows go; `Table::fitting` of
+`cyberpunk` does it from the selection alone and keeps nothing between draws.
+`noted` sets a few words beside a heading, and
 `Zones::with_rule` keeps a row for the ornament's line over the keys. What a
 part says must not differ from what the other skins say.
 

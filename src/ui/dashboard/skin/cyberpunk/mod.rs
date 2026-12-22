@@ -14,6 +14,7 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 
 use super::{Arrangement, Skin, Zones, stacked};
+use crate::ui::dashboard::details;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::tones::Tones;
 use ornament::Slanted;
@@ -95,7 +96,7 @@ impl Arrangement for Rails {
 
     fn draw_body(&self, screen: &Screen, frame: &mut Frame, area: Rect) {
         if screen.rows.count() == 0 {
-            return screen.draw_details(frame, area);
+            return details::draw(screen, frame, area);
         }
         if area.width < LEAST_WIDTH || area.height < LEAST_BODY {
             return stacked::draw_body(screen, frame, area);

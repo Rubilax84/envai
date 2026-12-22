@@ -7,6 +7,7 @@ use ratatui::layout::{Constraint, Layout, Rect};
 
 use super::Zones;
 use crate::ui::dashboard::screen::Screen;
+use crate::ui::dashboard::{details, glimpse, list};
 
 const LEAST_BODY: u16 = 6;
 /// The list takes at most this part of the body.
@@ -39,7 +40,7 @@ pub(super) fn zones(area: Rect, header: u16, message: u16, keys: u16) -> Zones {
 
 pub(super) fn draw_body(screen: &Screen, frame: &mut Frame, area: Rect) {
     let most = (area.height / LIST_SHARE).max(1);
-    let each = screen.lines_each(most);
+    let each = list::lines_each(screen.rows, most);
     let count = screen.rows.count();
     let wanted = (count as u16 * each).min(most);
     let in_sight = wanted.min(area.height.saturating_sub(LEAST_BODY + GAP)) / each;
@@ -48,8 +49,8 @@ pub(super) fn draw_body(screen: &Screen, frame: &mut Frame, area: Rect) {
     }
     let parts = [Constraint::Length(wanted), Constraint::Min(LEAST_BODY)];
     let [list, details] = Layout::vertical(parts).spacing(GAP).areas(area);
-    screen.draw_list(frame, list, each);
-    screen.draw_details(frame, details);
+    list::draw(screen, frame, list, each);
+    details::draw(screen, frame, details);
 }
 
 /// Where there is no room for the list: the details, and in the last line
@@ -57,6 +58,6 @@ pub(super) fn draw_body(screen: &Screen, frame: &mut Frame, area: Rect) {
 fn draw_without_list(screen: &Screen, frame: &mut Frame, area: Rect) {
     let parts = [Constraint::Min(0), Constraint::Length(1)];
     let [details, last] = Layout::vertical(parts).areas(area);
-    screen.draw_details(frame, details);
-    screen.draw_glimpse(frame, last);
+    details::draw(screen, frame, details);
+    glimpse::draw(screen, frame, last);
 }

@@ -10,9 +10,12 @@ use ratatui::widgets::Block;
 
 use super::ornament::BAR;
 use crate::core::profile::Profile;
+use crate::ui::dashboard::absent::state_of;
 use crate::ui::dashboard::colours::Depth;
+use crate::ui::dashboard::glimpse::out_of_sight;
 use crate::ui::dashboard::level::{self, Level};
 use crate::ui::dashboard::limits_display::{Column, Display, display};
+use crate::ui::dashboard::list;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::scrollbar;
 use crate::ui::dashboard::talks::head;
@@ -70,7 +73,8 @@ pub(super) struct Table<'a> {
 }
 
 impl<'a> Table<'a> {
-    /// In no more than `room` lines, the selected one always in sight.
+    /// In no more than `room` lines, the selected one in the middle of those in
+    /// sight, but where the list begins or ends.
     pub(super) fn fitting(screen: &'a Screen<'a>, width: u16, room: u16) -> Self {
         let count = screen.rows.count();
         let room = room - HEAD;
@@ -80,7 +84,8 @@ impl<'a> Table<'a> {
             // The last line says how many are not in sight.
             false => (usize::from((room - 1) / LINES), BESIDE_ENTRIES),
         };
-        let first = (screen.rows.selected + 1).saturating_sub(fit);
+        let before = screen.rows.selected.saturating_sub(fit / 2);
+        let first = before.min(count - fit);
         Self {
             screen,
             columns: Columns::of(width, taken),
@@ -127,7 +132,7 @@ impl<'a> Table<'a> {
         let paint = &self.screen.look.paint;
         scrollbar::draw(rows.count(), rows.selected, paint, frame, beside);
         let last = area.rows().next_back().unwrap_or_default();
-        frame.render_widget(self.screen.out_of_sight(self.shown.clone()), last);
+        frame.render_widget(out_of_sight(self.screen, self.shown.clone()), last);
     }
 
     fn draw_headings(&self, frame: &mut Frame, area: Rect) {
@@ -175,7 +180,7 @@ impl<'a> Table<'a> {
             let absent = rows.absent();
             if let Some(kind) = absent.get(n - rows.profiles.len()) {
                 let name = kind.agent().title().fg(paint.role(Role::Bright)).bold();
-                let state = self.screen.state_of(*kind).fg(quiet);
+                let state = state_of(self.screen.seen, *kind).fg(quiet);
                 // It has no limits: the state may take their place.
                 let place = Rect {
                     width: area.width.saturating_sub(NAME_AT + 2),
@@ -199,8 +204,9 @@ impl<'a> Table<'a> {
 
     /// Where a login that ends and the plan do not both fit, the plan goes.
     fn plan(&self, profile: &Profile, quiet: Color, room: u16) -> Line<'static> {
-        let plan = self.screen.plan(profile, quiet);
-        let Some(warning) = self.screen.warning(profile) else {
+        let paint = &self.screen.look.paint;
+        let plan = list::plan(profile, quiet, paint);
+        let Some(warning) = list::warning(profile, self.screen.seen, paint) else {
             return Line::from(plan);
         };
         let alone = warning.content.trim_start().to_owned();

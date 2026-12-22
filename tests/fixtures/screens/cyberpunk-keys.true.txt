@@ -20,7 +20,7 @@ q #04040F on #403D08 BOLD
   a7 b1 c8 d12 e4 c1 d7
 |  ○ m╭ Keys ───────────────────────╮5 h
   f1 g3 h1 b1 i6 b24 j3 f1
-|█ ○ w│  Work  ◤                   ↑│eek
+|█ ○ w│  work  ◤                   ↑│eek
   k1 l3 m1 b1 c1 a7 b1 c19 d1 b1 n3 o1
 |     │                            █│
   f5 b1 c28 d1 b1 f4
@@ -88,7 +88,7 @@ y #04040F on #403D08 BOLD
   k1 l2 n13 l6 o16 p1 l2 q3 l2 o10 l5 k7 p10 l2 m3 l17
 |█  work    ╭ Keys ──────────────────────────────────────────────────────────────────────╮
   r1 s2 t4 s4 b1 u6 b71 s11
-|█  Claude T│  Work  ◤                     Envai  ◤                       Screens  ◤     │          ◢
+|█  Claude T│  work  ◤                     envai  ◤                       Screens  ◤     │          ◢
   r1 s10 b1 c1 a7 b1 c20 a8 b1 c22 a10 b1 c5 b1 s10 v1
 |▌  codex   │                                                                            │
   w1 l2 m5 l3 b1 c76 b1 l11

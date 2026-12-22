@@ -180,17 +180,17 @@ e #FFFFFF on #0B0A24 BOLD
 f #8F93C9 on #0B0A24
 g #FF9A2E on #0B0A24 BOLD
 h #FCEE0A on #0B0A24 BOLD
-i #FF9D85 on #151339
+i #C6FF4A on #151339
 j #C3C8EC on #151339
 k #FFFFFF on #151339 BOLD
 l #8F93C9 on #151339
-m #C6FF4A on #151339
-n #7FB4FF on #151339
-o #FCEE0A on #241F5E
-p #C3C8EC on #241F5E
-q #FFFFFF on #241F5E BOLD
-r #8F93C9 on #241F5E
-s #0B0A24 on #241F5E
+m #7FB4FF on #151339
+n #FCEE0A on #241F5E
+o #C3C8EC on #241F5E
+p #FFFFFF on #241F5E BOLD
+q #8F93C9 on #241F5E
+r #0B0A24 on #241F5E
+s #FF9A2E on #151339
 |                                              ◤  ◢◤
   a46 b1 c2 d2 c49
 |   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
@@ -207,22 +207,22 @@ s #0B0A24 on #241F5E
   c2 h6 c14 f7 c16 f9 c6 f4 c19 f9 c8
 |
   c100
-|▌  client-34                                                                                       ↑
+|▌  client-35                                                                                       ↑
   i1 j2 k9 j86 c1 f1
 |▌  Claude Pro         reading Claude usage…                                                        ║
   i1 j2 l10 j9 l21 j55 c1 f1
-|▌  client-35                                                                                       ║
+|▌  client-36                                                                                       ║
   m1 j2 k9 j86 c1 f1
 |▌  Claude Pro         reading Claude usage…                                                        ║
   m1 j2 l10 j9 l21 j55 c1 f1
-|▌  client-36                                                                                       ║
-  n1 j2 k9 j86 c1 f1
-|▌  Claude Pro         reading Claude usage…                                                        █
-  n1 j2 l10 j9 l21 j55 c1 f1
 |█  client-37                                                                                       ║
-  o1 p2 q9 p86 c1 f1
-|█  Claude Pro         reading Claude usage…                                                      ◢ ║
-  o1 p21 r21 p54 s1 c1 f1
+  n1 o2 p9 o86 c1 f1
+|█  Claude Pro         reading Claude usage…                                                      ◢ █
+  n1 o21 q21 o54 r1 c1 f1
+|▌  client-38                                                                                       ║
+  s1 j2 k9 j86 c1 f1
+|▌  Claude Pro         reading Claude usage…                                                        ║
+  s1 j2 l10 j9 l21 j55 c1 f1
 | +60 others                                                                                        ↓
   f11 c88 f1
 |
@@ -260,22 +260,21 @@ e #FFFFFF on #0B0A24 BOLD
 f #8F93C9 on #0B0A24
 g #FF9A2E on #0B0A24 BOLD
 h #FCEE0A on #0B0A24 BOLD
-i #19E3FF on #151339
+i #B49CFF on #151339
 j #C3C8EC on #151339
 k #FFFFFF on #151339 BOLD
 l #8F93C9 on #151339
-m #FF9A2E on #151339
-n #2DFFA0 on #151339
-o #FF3CAC on #151339
-p #B49CFF on #151339
-q #FF9D85 on #151339
-r #C6FF4A on #151339
-s #7FB4FF on #151339
-t #FCEE0A on #241F5E
-u #C3C8EC on #241F5E
-v #FFFFFF on #241F5E BOLD
-w #8F93C9 on #241F5E
-x #0B0A24 on #241F5E
+m #FF9D85 on #151339
+n #C6FF4A on #151339
+o #7FB4FF on #151339
+p #FCEE0A on #241F5E
+q #C3C8EC on #241F5E
+r #FFFFFF on #241F5E BOLD
+s #8F93C9 on #241F5E
+t #0B0A24 on #241F5E
+u #FF9A2E on #151339
+v #2DFFA0 on #151339
+w #FF3CAC on #151339
 |                                              ◤  ◢◤
   a46 b1 c2 d2 c77
 |   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
@@ -292,42 +291,42 @@ x #0B0A24 on #241F5E
   c2 h6 c20 f7 c27 f9 c6 f4 c30 f9 c8
 |
   c128
-|▌  client-29                                                                                                                   ↑
+|▌  client-33                                                                                                                   ↑
   i1 j2 k9 j114 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                              ║
   i1 j2 l10 j15 l21 j77 c1 f1
-|▌  client-30                                                                                                                   ║
+|▌  client-34                                                                                                                   ║
   m1 j2 k9 j114 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                              ║
   m1 j2 l10 j15 l21 j77 c1 f1
-|▌  client-31                                                                                                                   ║
+|▌  client-35                                                                                                                   ║
   n1 j2 k9 j114 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                              ║
   n1 j2 l10 j15 l21 j77 c1 f1
-|▌  client-32                                                                                                                   ║
+|▌  client-36                                                                                                                   ║
   o1 j2 k9 j114 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                              ║
   o1 j2 l10 j15 l21 j77 c1 f1
-|▌  client-33                                                                                                                   ║
-  p1 j2 k9 j114 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                              █
-  p1 j2 l10 j15 l21 j77 c1 f1
-|▌  client-34                                                                                                                   █
-  q1 j2 k9 j114 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                              █
-  q1 j2 l10 j15 l21 j77 c1 f1
-|▌  client-35                                                                                                                   █
-  r1 j2 k9 j114 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                              ║
-  r1 j2 l10 j15 l21 j77 c1 f1
-|▌  client-36                                                                                                                   ║
-  s1 j2 k9 j114 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                              ║
-  s1 j2 l10 j15 l21 j77 c1 f1
 |█  client-37                                                                                                                   ║
-  t1 u2 v9 u114 c1 f1
-|█  Claude Pro               reading Claude usage…                                                                            ◢ ║
-  t1 u27 w21 u76 x1 c1 f1
+  p1 q2 r9 q114 c1 f1
+|█  Claude Pro               reading Claude usage…                                                                            ◢ █
+  p1 q27 s21 q76 t1 c1 f1
+|▌  client-38                                                                                                                   █
+  u1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              █
+  u1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-39                                                                                                                   █
+  v1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  v1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-40                                                                                                                   ║
+  w1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  w1 j2 l10 j15 l21 j77 c1 f1
+|▌  client-41                                                                                                                   ║
+  i1 j2 k9 j114 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                              ║
+  i1 j2 l10 j15 l21 j77 c1 f1
 | +55 others                                                                                                                    ↓
   f11 c116 f1
 |
@@ -365,17 +364,17 @@ e #FFFFFF on #0B0A24 BOLD
 f #8F93C9 on #0B0A24
 g #FF9A2E on #0B0A24 BOLD
 h #FCEE0A on #0B0A24 BOLD
-i #C6FF4A on #151339
+i #7FB4FF on #151339
 j #C3C8EC on #151339
 k #FFFFFF on #151339 BOLD
 l #8F93C9 on #151339
-m #7FB4FF on #151339
-n #19E3FF on #151339
-o #FF9A2E on #151339
-p #2DFFA0 on #151339
-q #FF3CAC on #151339
-r #B49CFF on #151339
-s #FF9D85 on #151339
+m #19E3FF on #151339
+n #FF9A2E on #151339
+o #2DFFA0 on #151339
+p #FF3CAC on #151339
+q #B49CFF on #151339
+r #FF9D85 on #151339
+s #C6FF4A on #151339
 t #FCEE0A on #241F5E
 u #C3C8EC on #241F5E
 v #FFFFFF on #241F5E BOLD
@@ -397,82 +396,82 @@ x #0B0A24 on #241F5E
   c2 h6 c20 f7 c48 f9 c21 f4 c51 f9 c23
 |
   c200
-|▌  client-19                                                                                                                                                                                           ↑
+|▌  client-28                                                                                                                                                                                           ↑
   i1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   i1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-20                                                                                                                                                                                           ║
+|▌  client-29                                                                                                                                                                                           ║
   m1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   m1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-21                                                                                                                                                                                           ║
+|▌  client-30                                                                                                                                                                                           ║
   n1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   n1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-22                                                                                                                                                                                           ║
+|▌  client-31                                                                                                                                                                                           ║
   o1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   o1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-23                                                                                                                                                                                           ║
+|▌  client-32                                                                                                                                                                                           ║
   p1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   p1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-24                                                                                                                                                                                           ║
+|▌  client-33                                                                                                                                                                                           ║
   q1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   q1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-25                                                                                                                                                                                           ║
-  r1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
-  r1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-26                                                                                                                                                                                           ║
-  s1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
-  s1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-27                                                                                                                                                                                           █
-  i1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
-  i1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-28                                                                                                                                                                                           █
-  m1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
-  m1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-29                                                                                                                                                                                           █
-  n1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
-  n1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-30                                                                                                                                                                                           █
-  o1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
-  o1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-31                                                                                                                                                                                           █
-  p1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
-  p1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-32                                                                                                                                                                                           █
-  q1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
-  q1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-33                                                                                                                                                                                           █
-  r1 j2 k9 j186 c1 f1
-|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
-  r1 j2 l10 j15 l21 j149 c1 f1
 |▌  client-34                                                                                                                                                                                           ║
+  r1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  r1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-35                                                                                                                                                                                           ║
   s1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   s1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-35                                                                                                                                                                                           ║
+|▌  client-36                                                                                                                                                                                           █
+  i1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  i1 j2 l10 j15 l21 j149 c1 f1
+|█  client-37                                                                                                                                                                                           █
+  t1 u2 v9 u186 c1 f1
+|█  Claude Pro               reading Claude usage…                                                                                                                                                    ◢ █
+  t1 u27 w21 u148 x1 c1 f1
+|▌  client-38                                                                                                                                                                                           █
+  n1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  n1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-39                                                                                                                                                                                           █
+  o1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  o1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-40                                                                                                                                                                                           █
+  p1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  p1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-41                                                                                                                                                                                           █
+  q1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  q1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-42                                                                                                                                                                                           █
+  r1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      █
+  r1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-43                                                                                                                                                                                           ║
+  s1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  s1 j2 l10 j15 l21 j149 c1 f1
+|▌  client-44                                                                                                                                                                                           ║
   i1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   i1 j2 l10 j15 l21 j149 c1 f1
-|▌  client-36                                                                                                                                                                                           ║
+|▌  client-45                                                                                                                                                                                           ║
   m1 j2 k9 j186 c1 f1
 |▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
   m1 j2 l10 j15 l21 j149 c1 f1
-|█  client-37                                                                                                                                                                                           ║
-  t1 u2 v9 u186 c1 f1
-|█  Claude Pro               reading Claude usage…                                                                                                                                                    ◢ ║
-  t1 u27 w21 u148 x1 c1 f1
+|▌  client-46                                                                                                                                                                                           ║
+  n1 j2 k9 j186 c1 f1
+|▌  Claude Pro               reading Claude usage…                                                                                                                                                      ║
+  n1 j2 l10 j15 l21 j149 c1 f1
 | +45 others                                                                                                                                                                                            ↓
   f11 c188 f1
 |

@@ -8,10 +8,11 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{Block, Paragraph};
 
-use super::{Arrangement, Ornament, Skin, Zones, stacked};
+use super::{Arrangement, Heading, Ornament, Skin, Zones, stacked};
 use crate::ui::dashboard::paint::Paint;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::tones::{Role, Tones};
+use crate::ui::dashboard::{details, header, list};
 
 pub(super) static SKIN: Skin = Skin {
     name: "ribbon",
@@ -57,8 +58,10 @@ const CARD_LINES: u16 = 2;
 struct Wide;
 
 impl Ornament for Wide {
-    fn heading(&self, name: &str, _: u16, paint: &Paint) -> Vec<Line<'static>> {
-        vec![Line::from(format!("◆ {name}").fg(paint.accent()).bold())]
+    fn heading(&self, of: Heading, _: u16, paint: &Paint) -> Vec<Line<'static>> {
+        vec![Line::from(
+            format!("◆ {}", of.words()).fg(paint.accent()).bold(),
+        )]
     }
 
     fn cap(&self, key: &str, what: &str, paint: &Paint) -> Vec<Span<'static>> {
@@ -103,10 +106,10 @@ impl Arrangement for Row {
 
     fn draw_header(&self, screen: &Screen, frame: &mut Frame, area: Rect) {
         if area.height < HEADER {
-            return screen.draw_headline(frame, area);
+            return header::draw(screen, frame, area);
         }
-        let place = screen.place(area.width.into());
-        let lines = [Line::raw(""), screen.news(), Line::raw(""), place];
+        let place = header::place(screen, area.width.into());
+        let lines = [Line::raw(""), header::news(screen), Line::raw(""), place];
         frame.render_widget(Paragraph::new(Text::from_iter(lines)), area);
     }
 
@@ -121,7 +124,7 @@ impl Arrangement for Row {
         let fit = usize::from(area.width / CARD);
         let selected = screen.rows.selected;
         let first = (selected + 1).saturating_sub(fit);
-        let cards = screen.entries(CARD.into(), CARD_LINES);
+        let cards = list::entries(screen, CARD.into(), CARD_LINES);
         for (n, card) in cards.into_iter().enumerate().skip(first).take(fit) {
             let x = row.x + CARD * (n - first) as u16;
             let place = Rect {
@@ -137,7 +140,7 @@ impl Arrangement for Row {
             frame.render_widget(Block::new().style(ground), place);
             frame.render_widget(Paragraph::new(card), place);
         }
-        screen.draw_details(frame, details);
+        details::draw(screen, frame, details);
     }
 
     fn page_dims_header(&self) -> bool {

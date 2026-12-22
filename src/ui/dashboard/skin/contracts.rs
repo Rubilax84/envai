@@ -5,12 +5,13 @@
 use std::collections::BTreeSet;
 
 use ratatui::buffer::Cell;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Position, Rect};
 use ratatui::style::Color;
 use ratatui::text::Span;
 
 use super::drawn::{board, boards, draw, every_skin, rows};
-use super::{SKINS, Skin};
+use super::{Heading, SKINS, Skin};
 use crate::ui::dashboard::colours::{Depth, contrast, shown};
 use crate::ui::dashboard::paint::Paint;
 use crate::ui::dashboard::tones::{HUES, Role};
@@ -197,7 +198,7 @@ fn a_shape_takes_one_cell_a_character_and_none_a_font_must_be_patched_for() {
         let ornament = skin.ornament;
         let mut drawn = format!("{}{}", ornament.bar(), ornament.pointer());
         drawn += &ornament.rule(20, &Paint::PLAIN).to_string();
-        for line in ornament.heading("limits", 20, &Paint::PLAIN) {
+        for line in ornament.heading(Heading::Title("limits"), 20, &Paint::PLAIN) {
             drawn += &line.to_string();
         }
         for share in [0, 50, 100] {
@@ -228,12 +229,48 @@ fn a_heading_names_its_part_in_as_many_lines_at_any_width() {
     for skin in every_skin() {
         let ornament = skin.ornament;
         for width in [0, 1, 6, 7, 20, 200] {
-            let lines = ornament.heading("limits", width, &Paint::PLAIN);
+            let lines = ornament.heading(Heading::Title("limits"), width, &Paint::PLAIN);
             assert_eq!(lines.len(), usize::from(ornament.heading_height()));
             let said = lines[0].to_string().to_lowercase();
             assert!(said.contains("limits"), "{skin:?}: {said}");
             let fits = lines[0].width() <= width.into();
             assert!(width < 20 || fits, "{skin:?} at {width}");
+        }
+    }
+}
+
+/// `main` is not `Main`: a name is as it was given, or in capitals from its
+/// first letter to its last where the skin sets its titles so too.
+#[test]
+fn a_name_over_a_part_keeps_its_letters() {
+    for skin in every_skin() {
+        let said = |of| skin.ornament.heading(of, 40, &Paint::PLAIN)[0].to_string();
+        let in_capitals = said(Heading::Title("setup of it")).contains("SETUP OF IT");
+        for name in ["main", "envai", "codeglance", "iPad", "Codex", "élan"] {
+            let kept = match in_capitals {
+                true => name.to_uppercase(),
+                false => name.to_owned(),
+            };
+            let said = said(Heading::Name(name));
+            assert!(said.contains(&kept), "{skin:?}: {said}");
+        }
+    }
+}
+
+/// What the pages themselves say is a name.
+#[test]
+fn the_pages_show_a_profile_envai_and_codeglance_by_their_names() {
+    for skin in every_skin() {
+        for (screen, keys) in [("browse", ","), ("browse", "?"), ("browse", "i")] {
+            let mut board = board(screen, skin, Depth::None);
+            board.rows.selected = 0;
+            for key in keys.chars() {
+                board.press(KeyCode::Char(key));
+            }
+            let page = rows(&draw(&board, (160, 60))).join("\n");
+            for wrong in ["Main", "Envai", "Codeglance"] {
+                assert!(!page.contains(wrong), "{skin:?} {keys}\n{page}");
+            }
         }
     }
 }

@@ -8,10 +8,10 @@ use ratatui::text::{Line, Text};
 use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
 
 use super::Stands;
-use super::footer;
 use super::paint::Paint;
 use super::screen::Screen;
 use super::skin::Zones;
+use super::{dialog, footer, keys};
 
 /// A longer message leaves no place for what it is about.
 const MESSAGE_LINES: u16 = 4;
@@ -20,7 +20,7 @@ impl Screen<'_> {
     pub(super) fn draw(&self, frame: &mut Frame) {
         let area = frame.area();
         frame.render_widget(Block::new().style(self.look.paint.ground()), area);
-        let keys = self.keys(area.width);
+        let keys = keys::of(self, area.width);
         let message = self.message_text();
         let wanted = message.line_count(area.width);
         let wanted = wanted.clamp(1, MESSAGE_LINES.into()) as u16;
@@ -37,7 +37,7 @@ impl Screen<'_> {
         for behind in self.shaded(&zones) {
             super::shade::behind(frame.buffer_mut(), behind, &self.look.paint);
         }
-        self.draw_dialog(frame, zones.body);
+        dialog::draw(self, frame, zones.body);
     }
 
     /// What fades behind what stands over the screen. The keys below are its
