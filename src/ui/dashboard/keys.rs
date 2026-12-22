@@ -20,20 +20,18 @@ const PICKING: [Pair; 5] = [
 ];
 const TALKING: [Pair; 2] = [("enter", "resume"), ("esc", "close")];
 const BOARD: [Pair; 1] = [("esc", "close")];
-const QUARANTINE: [Pair; 6] = [
+const QUARANTINE: [Pair; 5] = [
     ("↑↓", "move"),
     ("r", "put back"),
     ("x", "delete"),
     ("o", "show in folder"),
-    ("w", "watch on or off"),
     ("esc", "close"),
 ];
 /// Nothing in it to put back, delete or show.
-const QUARANTINE_EMPTY: [Pair; 2] = [("w", "watch on or off"), ("esc", "close")];
+const QUARANTINE_EMPTY: [Pair; 1] = [("esc", "close")];
 const ASKED: [Pair; 2] = [("y", "yes"), ("any other key", "no")];
 /// Beside the limits: what the watch moved.
 const QUARANTINED: Pair = ("!", "quarantine");
-const CODEGLANCE: Pair = ("a", "codeglance");
 /// Beside envai's own, where a newer codeglance is out.
 const CODEGLANCE_NEWER: Pair = ("p", "upgrade codeglance");
 const GROUPING: [Pair; 4] = [
@@ -43,17 +41,15 @@ const GROUPING: [Pair; 4] = [
     ("esc", "close"),
 ];
 /// The right group of the first line: not about the selected profile.
-const GLOBAL: [Pair; 3] = [("n", "new"), ("t", "board"), ("q", "quit")];
-const SETTINGS: [Pair; 6] = [
-    ("b", "base"),
-    ("c", "confine"),
-    ("f", "folders"),
-    ("g", "groups"),
-    ("w", "sites"),
-    ("m", "mcp"),
+const GLOBAL: [Pair; 4] = [
+    ("n", "new"),
+    ("t", "board"),
+    (",", "settings"),
+    ("q", "quit"),
 ];
-/// Said where there is more than one to choose from.
-const ANOTHER_SKIN: Pair = (",", "skins");
+const SETTINGS: [Pair; 3] = [("↑↓", "move"), ("enter", "change"), ("esc", "close")];
+/// Under a line being typed over another page than the main screen.
+const TYPING: [Pair; 2] = [("enter", "done"), ("esc", "cancel")];
 const DRESSING: [Pair; 3] = [("↑↓", "see it"), ("enter", "wear it"), ("esc", "cancel")];
 /// The name of the second row, for what is done less often.
 const ALSO: &str = "also";
@@ -88,11 +84,25 @@ impl Screen<'_> {
             ]),
             Mode::Usage(_) => inner(&[("↑↓", "profiles"), ("esc", "close")]),
             Mode::Skins(_) => inner(&DRESSING),
+            Mode::Watch(_) => inner(&ASKED),
             Mode::Quarantine(open) if open.asking.is_some() => inner(&ASKED),
             Mode::Quarantine(_) if self.seen.quarantine.items.is_empty() => {
                 inner(&QUARANTINE_EMPTY)
             }
             Mode::Quarantine(_) => inner(&QUARANTINE),
+            // The main screen's keys are not those of what is asked here.
+            Mode::Settings(open) => match open.over.as_deref() {
+                None => inner(&SETTINGS),
+                Some(Mode::Type(..)) => inner(&TYPING),
+                Some(Mode::Confirm(_) | Mode::Offer(_)) => inner(&ASKED),
+                Some(over) => {
+                    return Screen {
+                        mode: over,
+                        ..*self
+                    }
+                    .keys(width, height);
+                }
+            },
             Mode::Browse | Mode::Type(..) | Mode::Confirm(_) | Mode::Offer(_) => {
                 return self.board_keys(width, height);
             }
@@ -109,21 +119,17 @@ impl Screen<'_> {
             (None, None) => (Vec::new(), Vec::new()),
         };
         let mut lines = groups(&main, &GLOBAL, width.into(), self.look);
-        let ides = format!("set up {}", self.seen.ides.join(", "));
         let newer = match (&self.seen.installed, &self.seen.newer) {
             (Some(_), _) => Some(("e", "restart envai")),
             (None, Some(_)) => Some(("e", "upgrade envai")),
             (None, None) => None,
         };
-        let ides = (!self.seen.ides.is_empty()).then_some(("i", ides.as_str()));
         let codeglance = self.seen.codeglance_newer().map(|_| CODEGLANCE_NEWER);
-        let envai: Vec<Pair> = newer.into_iter().chain(codeglance).chain(ides).collect();
-        let is_a_choice = self.look.skins().len() > 1;
         let rest: Vec<Pair> = also
             .into_iter()
-            .chain(envai)
+            .chain(newer)
+            .chain(codeglance)
             .chain([QUARANTINED, ("L", "limits"), ("R", "rooms")])
-            .chain(is_a_choice.then_some(ANOTHER_SKIN))
             .collect();
         if !rest.is_empty() {
             let row = Row {
@@ -151,16 +157,13 @@ impl Screen<'_> {
         {
             does.push(("h", "history"));
         }
-        does.extend([("r", "rename"), CODEGLANCE]);
+        does.push(("r", "rename"));
         does
     }
 
     /// The second line: what is done less often.
     fn also_it_does(&self) -> Vec<Pair<'static>> {
         let mut does = Vec::new();
-        if self.rows.can_be_default() {
-            does.push(("s", "use everywhere else"));
-        }
         let Some(profile) = self.rows.current().filter(|p| p.kind != Kind::Usual) else {
             return does;
         };
@@ -171,7 +174,6 @@ impl Screen<'_> {
         does.push(("l", login));
         if profile.agent.agent().is_managed() {
             does.extend([("v", "update"), ("d", "doctor")]);
-            does.extend(SETTINGS);
         }
         if profile.kind.can_be_removed() {
             does.push(("x", "remove"));

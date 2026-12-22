@@ -17,8 +17,8 @@ use super::recent_talks;
 use super::rooms_watch;
 use super::surroundings::Surroundings;
 use super::{
-    InitArgs, autorun, codeglance, codeglance_newer, config, doctor, group, ide, init, login,
-    outside, profile, quarantine, remove, run as launch, show, skin, update, upgrade,
+    InitArgs, autorun, codeglance, codeglance_newer, config, doctor, gh_config, group, ide, init,
+    login, outside, profile, quarantine, remove, run as launch, show, skin, update, upgrade,
 };
 use crate::core::agent::AgentKind;
 use crate::core::codeglance as core_codeglance;
@@ -32,7 +32,7 @@ use crate::core::talks::Talk;
 use crate::core::text::printable;
 use crate::core::usage::Usage;
 use crate::core::watch::reveal;
-use crate::ui::dashboard::{Action, Dashboard, Depth, Glance, Here, Look, Mode, SKINS, Seen};
+use crate::ui::dashboard::{Action, Dashboard, Depth, Glance, Here, Look, SKINS, Seen};
 use crate::ui::{palette, screen, wizard};
 
 const TICK: Duration = Duration::from_millis(250);
@@ -187,7 +187,7 @@ fn session(
         }
         // Read after the question is drawn: a first run may take a while.
         changed = false;
-        if let Mode::Quarantine(open) = &mut board.mode {
+        if let Some(open) = board.mode.quarantine() {
             changed = open.due().is_some();
             quarantine::read_due(app, open);
         }
@@ -238,14 +238,11 @@ fn takes_terminal(action: &Action) -> bool {
         Action::Quit
             | Action::Unuse
             | Action::Rename(..)
-            | Action::Confine(..)
-            | Action::Base(..)
+            | Action::Set(..)
             | Action::Give(..)
             | Action::Group(..)
             | Action::Ungroup(..)
             | Action::Ide
-            | Action::Sites(..)
-            | Action::Servers(..)
             | Action::Codeglance(..)
             | Action::Restore(..)
             | Action::Forget(..)
@@ -312,14 +309,50 @@ fn outside(
 }
 
 const NEXT_START: &str = "From the next start of Claude";
+const KEPT_FOR_CONFINE: &str = "Kept. It counts once confine is on";
 
 fn counts_from(config: &NestConfig) -> String {
     let counts = match (config.confine, config.sandbox_commands) {
         (true, _) => NEXT_START,
-        (false, true) => "From the next start, for the commands of Claude; for the rest press c",
-        (false, false) => "Kept. It counts once confine is on: press c",
+        (false, true) => {
+            "From the next start, for the commands of Claude; for the rest turn confine on"
+        }
+        (false, false) => KEPT_FOR_CONFINE,
     };
     counts.into()
+}
+
+/// The option kept as `envai config` keeps it, and from when it counts.
+fn set_option(app: &App, nest: &Nest, key: Key, value: &str) -> Result<String> {
+    let after = match config::set(app, nest, key, value) {
+        Err(_) if key == Key::Env && !can_be_env(value, app.home()) => bail!(NOT_ENV),
+        outcome => outcome?,
+    };
+    let mut kept = kept(key, &after);
+    if key == Key::GhConfig {
+        for line in gh_config::left_to_do(app, nest, after.gh_config.as_deref())? {
+            kept = format!("{kept}\n{line}");
+        }
+        kept = gh_config::with_wrapper_news(app, kept);
+    }
+    Ok(kept)
+}
+
+fn kept(key: Key, after: &NestConfig) -> String {
+    match key {
+        Key::AllowNet => counts_from(after),
+        Key::AllowRecall if after.allow_recall && !after.confine => KEPT_FOR_CONFINE.into(),
+        _ => NEXT_START.into(),
+    }
+}
+
+/// The refusal of a variable repeats what was typed, which may be a token:
+/// on this screen it is told without it.
+const NOT_ENV: &str = "Not kept. Each is NAME=value with a comma between, a name is letters, \
+     digits and _, and those that place a profile are envai's";
+
+fn can_be_env(value: &str, home: &Path) -> bool {
+    NestConfig::default().set(Key::Env, value, home).is_ok()
 }
 
 fn carry_out(app: &App, action: &Action) -> Result<String> {
@@ -354,15 +387,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             Ok(said)
         }
         Action::Update(home) => update::quietly(app, &nest(app, home)?),
-        Action::Confine(home, on) => {
-            let value = if *on { "on" } else { "off" };
-            config::set(app, &nest(app, home)?, Key::Confine, value)?;
-            Ok(NEXT_START.into())
-        }
-        Action::Base(home, base) => {
-            config::set(app, &nest(app, home)?, Key::Base, base)?;
-            Ok(NEXT_START.into())
-        }
+        Action::Set(home, key, value) => set_option(app, &nest(app, home)?, *key, value),
         Action::Give(home, folders) => {
             let after = config::give(app, &nest(app, home)?, folders.clone())?;
             Ok(counts_from(&after))
@@ -371,14 +396,6 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             group::set(app, &nest(app, home)?, name, folders.clone())
         }
         Action::Ungroup(home, name) => group::remove(app, &nest(app, home)?, name),
-        Action::Sites(home, sites) => {
-            let after = config::set(app, &nest(app, home)?, Key::AllowNet, sites)?;
-            Ok(counts_from(&after))
-        }
-        Action::Servers(home, servers) => {
-            config::set(app, &nest(app, home)?, Key::AllowMcp, servers)?;
-            Ok(NEXT_START.into())
-        }
         Action::Ide => ide::set_up_those(app),
         Action::Upgrade => upgrade::become_newer(app),
         Action::Restart => upgrade::restart(),
@@ -416,7 +433,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             let agent = kind.agent();
             seen_through(agent.getting().run(std::env::var_os("PATH"), app.home()))?;
             Ok(format!(
-                "{} is installed. Press enter to start it",
+                "{} is installed. Enter on its row of the main screen starts it",
                 agent.title()
             ))
         }
@@ -600,6 +617,25 @@ mod tests {
         assert_eq!(of(true, false), NEXT_START);
         assert_eq!(of(true, true), NEXT_START);
         assert!(of(false, true).contains("for the commands"));
-        assert!(of(false, false).contains("once confine is on"));
+        assert_eq!(of(false, false), KEPT_FOR_CONFINE);
+    }
+
+    #[test]
+    fn an_option_says_from_when_it_counts() {
+        let home = Path::new("/nowhere");
+        let of = |key, value: &str, confine| {
+            let mut after = NestConfig {
+                confine,
+                ..NestConfig::default()
+            };
+            after.set(key, value, home).unwrap();
+            kept(key, &after)
+        };
+        assert_eq!(of(Key::Strict, "off", false), NEXT_START);
+        assert_eq!(of(Key::AllowNet, "none", true), NEXT_START);
+        assert_eq!(of(Key::AllowNet, "none", false), KEPT_FOR_CONFINE);
+        assert_eq!(of(Key::AllowRecall, "on", true), NEXT_START);
+        assert_eq!(of(Key::AllowRecall, "on", false), KEPT_FOR_CONFINE);
+        assert_eq!(of(Key::AllowRecall, "off", false), NEXT_START);
     }
 }

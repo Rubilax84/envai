@@ -1,0 +1,113 @@
+== 40x12
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #43371F on #101215
+f #43371F on #101215 BOLD
+g #F0716B on #1A1D21
+h #F0716B on #1A1D21 BOLD
+i #C5C8CC on #1A1D21
+j #8A9097 on #1A1D21
+k #ECEEF0 on #1A1D21 BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+| ╭ Settings ──────────────────────────╮
+  a1 e1 f10 e27 a1
+| ╭ Turn confine off for work? ────────╮
+  a1 g1 h28 g9 a1
+| │ Claude may then read and change    │
+  a1 g1 i36 g1 a1
+| │ files outside the folder and reach │
+  a1 g1 i36 g1 a1
+| │ any site.                          │
+  a1 g1 i36 g1 a1
+| │ y yes   any other key cancels      │
+  a1 g1 i1 j29 i6 g1 a1
+| ╰────────────────────────────────────╯
+  a1 g38 a1
+|
+  a40
+| y yes   any other key no
+  i1 k1 j4 i3 k13 j3 i15
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #43371F on #101215
+f #43371F on #101215 BOLD
+g #3B3D3F on #101215 BOLD
+h #24272B on #101215
+i #453424 on #121517
+j #3B3D3F on #121517
+k #F0716B on #1A1D21
+l #F0716B on #1A1D21 BOLD
+m #C5C8CC on #1A1D21
+n #8A9097 on #1A1D21
+o #453424 on #101215
+p #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 e1 f10 e87 a1
+| │ENVAI ─────────────────────────────────────────────────────────────────────────────────────────↑│
+  a1 e1 g5 a1 h89 c1 e1 a1
+| │                                                                                               ║│
+  a1 e1 a95 c1 e1 a1
+|▌│  skin                  classic                                                                ║│
+  i1 e1 a95 c1 e1 a1
+|▌│    how this screen looks                                                                      ║│
+  i1 e1 a4 c21 a70 c1 e1 a1
+| │  quarantine watch      off                                                                    ║│
+  j1 e1 a95 c1 e1 a1
+| │    moves dangerous instructions away before an agent reads them                               █│
+  a1 e1 a4 c60 a31 c1 e1 a1
+| │                                                                                               █│
+  a1 e1 a95 c1 e1 a1
+| │WORK ──────────────────────────────────────────────────────────────────────────────────────────█│
+  a1 e1 g4 a1 h90 c1 e1 a1
+| │                                                                                               █│
+  a1 e1 a95 c1 e1 a1
+| │  use everywhere e╭ Turn confine off for work? ──────────────────────────────╮                 █│
+  a1 e1 a18 k1 l28 k31 a17 c1 e1 a1
+| │    the profile of│ Claude may then read and change files outside the folder │                 █│
+  a1 e1 a4 c14 k1 m58 k1 a17 c1 e1 a1
+| │  codeglance      │ and reach any site.                                      │                 █│
+  a1 e1 a18 k1 m58 k1 a17 c1 e1 a1
+| │    a map of the c│ y yes   any other key cancels                            │                 █│
+  a1 e1 a4 c14 k1 m1 n29 m28 k1 a17 c1 e1 a1
+| │  base            ╰──────────────────────────────────────────────────────────╯                 █│
+  a1 e1 a18 k60 a17 c1 e1 a1
+| │    folder with shared skills, rules and settings, or none                                     █│
+  a1 e1 a4 c54 a37 c1 e1 a1
+| │  channel               usual                                                                  █│
+  a1 e1 a95 c1 e1 a1
+| │    usual, stable, latest, or a version such as 2.1.330                                        ║│
+  a1 e1 a4 c51 a40 c1 e1 a1
+| │▌ confine               on                                                                     ║│
+  a1 e1 o1 a1 b20 a73 c1 e1 a1
+| │▌   keep Claude's file access inside the folder                                                ║│
+  a1 e1 o1 a3 c43 a48 c1 e1 a1
+| │  strict                off                                                                    ║│
+  a1 e1 a95 c1 e1 a1
+| │    start an agent here only where every guarantee holds                                       ║│
+  a1 e1 a4 c52 a39 c1 e1 a1
+| │  sandbox-commands      off                                                                    ║│
+  a1 e1 a95 c1 e1 a1
+| │    commands change only the folder and allow-edit, and run nowhere else                       ↓│
+  a1 e1 a4 c68 a23 c1 e1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 e98 a1
+|
+  a100
+| y yes   any other key no
+  m1 p1 n4 m3 p13 n3 m75

@@ -613,8 +613,11 @@ listed under it.
 | `r` | put it back and trust it, after a yes; asks again if its files changed |
 | `x` | delete it for good, after a yes; this cannot be undone |
 | `o` | show it in the Finder (its folder on Linux) |
-| `w` | turn the watch on (the question says how many a first run moves) or off |
 | `esc` | back |
+
+The watch is turned on and off in the dashboard's
+[settings](settings.md#in-the-dashboard), under `quarantine watch`: both are
+asked first, and turning it on says how many things a first run moves.
 
 Every question is answered No unless you press `y`. When something is in the
 quarantine, or the watch was turned off outside envai, the main screen says

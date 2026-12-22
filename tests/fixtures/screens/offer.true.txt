@@ -67,15 +67,15 @@ t #ECEEF0 on #1A1D21 BOLD
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 g5 a1 h60 a2
-|                                                                               pgdn 13 more lines
+|
+  a100
+|                                                                               pgdn 12 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  q1 t5 s5 q3 t1 s16 q3 t1 s10 q3 t1 s8 q3 t1 s7 q3 t1 s11 q17
-|                                                                           n new   t board   q quit
-  q75 t1 s4 q3 t1 s6 q3 t1 s5 q1
-| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders
-  q1 s4 q2 t1 s20 q3 t1 s8 q3 t1 s7 q3 t1 s7 q3 t1 s5 q3 t1 s8 q3 t1 s8 q5
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  q7 t1 s7 q3 t1 s6 q3 t1 s4 q3 t1 s7 q3 t1 s11 q3 t1 s7 q3 t1 s6 q20
+| enter open   u stop using here   o own login   h history   r rename
+  q1 t5 s5 q3 t1 s16 q3 t1 s10 q3 t1 s8 q3 t1 s7 q32
+|                                                              n new   t board   , settings   q quit
+  q62 t1 s4 q3 t1 s6 q3 t1 s9 q3 t1 s5 q1
+| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  q1 s4 q2 t1 s8 q3 t1 s7 q3 t1 s7 q3 t1 s7 q3 t1 s11 q3 t1 s7 q3 t1 s6 q15

@@ -173,7 +173,15 @@ pub struct Held<'a> {
 /// A member's seat, held for as long as the value lives: a second server
 /// cannot speak as the same member.
 pub struct Seat {
-    _file: File,
+    file: File,
+}
+
+/// Given up by word: a program just being started holds the same open file
+/// for a moment, and closing this one alone would leave the seat taken.
+impl Drop for Seat {
+    fn drop(&mut self) {
+        let _ = self.file.unlock();
+    }
 }
 
 /// Why a member cannot take the seat somebody is in.
@@ -217,7 +225,7 @@ impl Room {
         let path = dir.join(checked_name(name)?);
         let file = lock_file(&path).with_context(|| format!("cannot open {}", path.display()))?;
         match file.try_lock() {
-            Ok(()) => Ok(Some(Seat { _file: file })),
+            Ok(()) => Ok(Some(Seat { file })),
             Err(TryLockError::WouldBlock) => Ok(None),
             Err(TryLockError::Error(error)) => {
                 Err(error).with_context(|| format!("cannot lock {}", path.display()))
@@ -581,7 +589,9 @@ mod tests {
         let seat = room.take_seat("a").unwrap();
         assert!(room.take_seat("a").is_err());
         assert!(room.take_seat("b").is_ok());
+        let held_by_a_child = seat.file.try_clone().unwrap();
         drop(seat);
         assert!(room.take_seat("a").is_ok());
+        drop(held_by_a_child);
     }
 }

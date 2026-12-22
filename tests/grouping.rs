@@ -1,5 +1,7 @@
 //! The groups of a profile in the dashboard.
 
+#[path = "support/settings.rs"]
+mod settings;
 mod support;
 
 use std::fs;
@@ -100,10 +102,24 @@ fn screen(board: &Dashboard) -> String {
         .collect()
 }
 
+/// The groups open from their row in the settings.
+fn open(board: &mut Dashboard) {
+    assert_eq!(settings::change(board, "folder groups"), None);
+}
+
+/// Back in the settings, on the row the groups were opened from.
+fn is_back(board: &Dashboard) -> bool {
+    settings::row(board).starts_with("folder groups  ") && board.mode.front() == &board.mode
+}
+
 /// The name the cursor is on.
 fn chosen(board: &Dashboard) -> String {
     let text = screen(board);
-    let row = text.lines().find(|line| line.contains("│▌")).unwrap();
+    // The dialog alone, cut out of the settings it stands over: it takes 68
+    // of the 110 cells, in the middle.
+    let cut = |line: &str| line.chars().skip(21).take(68).collect::<String>();
+    let mut dialog = text.lines().map(cut);
+    let row = dialog.find(|line| line.contains("│▌")).unwrap();
     // The dialog's own row, up to its right border: what stands beside the
     // dialog (a heading's rule) is not the choice.
     let inside = row.split('▌').nth(1).unwrap();
@@ -120,7 +136,7 @@ fn the_list_shows_what_each_one_gives() {
     let mut board = board(&world, Some(two(&world)));
     assert!(screen(&board).contains("Files     only this folder and its groups"));
     assert!(screen(&board).contains("Groups    back: ~/work/api; to read ~/docs"));
-    assert_eq!(board.press(Char('g')), None);
+    open(&mut board);
     let text = screen(&board);
     for part in [
         "Groups of client",
@@ -139,24 +155,23 @@ fn the_list_shows_what_each_one_gives() {
     press(&mut board, &[Char('k'), Char('z')]);
     assert_eq!(chosen(&board), "back");
     for key in [Esc, Char('q')] {
-        board.press(Char('g'));
-        assert_eq!(board.press(key), None);
-        assert_eq!(board.mode, Mode::Browse);
-        board.press(Char('g'));
         board.mode = Mode::Browse;
+        open(&mut board);
+        assert_eq!(board.press(key), None);
+        assert!(is_back(&board));
     }
 }
 
 #[test]
 fn it_says_when_nothing_is_held() {
     let world = world();
-    let open = NestConfig {
+    let loose = NestConfig {
         confine: false,
         ..two(&world)
     };
-    let mut board = board(&world, Some(open));
+    let mut board = board(&world, Some(loose));
     assert!(!screen(&board).contains("Groups"), "they give nothing then");
-    board.press(Char('g'));
+    open(&mut board);
     assert!(screen(&board).contains("confine is off: all is open"));
 }
 
@@ -164,7 +179,7 @@ fn it_says_when_nothing_is_held() {
 fn the_folders_of_one_are_chosen_as_those_of_the_profile() {
     let world = world();
     let mut board = board(&world, Some(two(&world)));
-    press(&mut board, &[Char('g')]);
+    open(&mut board);
     let text = screen(&board);
     assert!(
         text.contains("esc close") && !text.contains("q quit"),
@@ -179,7 +194,7 @@ fn the_folders_of_one_are_chosen_as_those_of_the_profile() {
     );
     assert!(text.contains("A session in an edit folder may use them all"));
     assert!(text.contains("1 to edit, 0 to read"), "{text}");
-    let Mode::Pick(picker) = &board.mode else {
+    let Mode::Pick(picker) = board.mode.front() else {
         panic!("{:?}", board.mode)
     };
     let mut folders = picker.folders.clone();
@@ -195,27 +210,28 @@ fn the_folders_of_one_are_chosen_as_those_of_the_profile() {
     let group = Action::Group(client(&world), "site".into(), folders.clone());
     assert_eq!(action, Some(group.clone()));
     board.answer(&group, Err("it could let itself out".into()));
-    let Mode::Pick(picker) = &board.mode else {
+    let Mode::Pick(picker) = board.mode.front() else {
         panic!("{:?}", board.mode)
     };
     assert_eq!(picker.folders, folders, "what was chosen is not lost");
     assert_eq!(board.press(Enter), Some(group.clone()), "and whose it is");
     board.answer(&group, Ok("site: ~/work/web".into()));
-    assert_eq!(board.mode, Mode::Browse);
+    assert!(is_back(&board));
 }
 
 #[test]
 fn escape_leaves_a_group_as_it_was() {
     let world = world();
     let mut board = board(&world, Some(two(&world)));
-    let keys = [Char('g'), Enter, Char(' '), Esc];
-    assert_eq!(press(&mut board, &keys), None);
+    open(&mut board);
+    assert_eq!(press(&mut board, &[Enter, Char(' '), Esc]), None);
     assert_eq!(chosen(&board), "back");
     press(&mut board, &[Down, Enter, Esc]);
     assert_eq!(chosen(&board), "site", "on the one that was left");
     let mut board = board_without(&world);
-    press(&mut board, &[Char('g'), Char('a'), Enter, Esc]);
-    assert_eq!(board.mode, Mode::Browse, "there is no list yet");
+    open(&mut board);
+    press(&mut board, &[Char('a'), Enter, Esc]);
+    assert!(is_back(&board), "there is no list yet");
 }
 
 #[test]
@@ -223,11 +239,17 @@ fn the_first_one_is_named_at_once() {
     let world = world();
     for config in [None, Some(NestConfig::default())] {
         let mut board = board(&world, config);
-        board.press(Char('g'));
-        assert_eq!(board.mode, Mode::Type(Field::NewGroup, String::new()));
+        open(&mut board);
+        assert_eq!(
+            board.mode.front(),
+            &Mode::Type(Field::NewGroup, String::new())
+        );
         assert_eq!(type_in(&mut board, "a b"), None);
         assert!(screen(&board).contains("'a b' is not one"));
-        assert_eq!(board.mode, Mode::Type(Field::NewGroup, "a b".into()));
+        assert_eq!(
+            board.mode.front(),
+            &Mode::Type(Field::NewGroup, "a b".into())
+        );
         press(&mut board, &[Backspace, Backspace]);
         assert_eq!(type_in(&mut board, "pi"), None);
         assert!(screen(&board).contains("Folders of the group api"));
@@ -252,8 +274,12 @@ fn the_first_one_is_named_at_once() {
 fn another_one_is_made_from_the_list() {
     let world = world();
     let mut board = board(&world, Some(two(&world)));
-    press(&mut board, &[Char('g'), Char('n')]);
-    assert_eq!(board.mode, Mode::Type(Field::NewGroup, String::new()));
+    open(&mut board);
+    press(&mut board, &[Char('n')]);
+    assert_eq!(
+        board.mode.front(),
+        &Mode::Type(Field::NewGroup, String::new())
+    );
     type_in(&mut board, "site");
     assert!(
         screen(&board).contains("1 to edit, 0 to read"),
@@ -266,12 +292,17 @@ fn one_is_forgotten_only_after_a_question() {
     let world = world();
     for (key, done) in [(Char('y'), true), (Char('n'), false), (Esc, false)] {
         let mut board = board(&world, Some(two(&world)));
-        press(&mut board, &[Char('g'), Down, Char('x')]);
-        assert_eq!(board.mode, Mode::Confirm(Question::Ungroup("site".into())));
+        open(&mut board);
+        press(&mut board, &[Down, Char('x')]);
+        assert_eq!(
+            board.mode.front(),
+            &Mode::Confirm(Question::Ungroup("site".into()))
+        );
         assert!(screen(&board).contains("site"), "{}", screen(&board));
         let forget = Action::Ungroup(client(&world), "site".into());
         assert_eq!(board.press(key), done.then_some(forget));
-        assert_eq!(matches!(board.mode, Mode::Groups(_)), !done);
+        assert_eq!(matches!(board.mode.front(), Mode::Groups(_)), !done);
+        assert_eq!(is_back(&board), done);
     }
 }
 
@@ -280,7 +311,5 @@ fn the_usual_claude_has_no_groups() {
     let world = world();
     let mut board = board(&world, None);
     board.rows.profiles[0].kind = Kind::Usual;
-    assert_eq!(board.press(Char('g')), None);
-    assert_eq!(board.mode, Mode::Browse);
-    assert!(!screen(&board).contains("groups"));
+    assert!(!settings::goes_to(&mut board, "folder groups"));
 }

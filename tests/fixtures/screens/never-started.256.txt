@@ -66,7 +66,7 @@ k 251 on 235
   a100
 |
   a100
-| enter start                                                               n new   t board   q quit
-  a1 b5 c6 a63 b1 c4 a3 b1 c6 a3 b1 c5 a1
+| enter start                                                  n new   t board   , settings   q quit
+  a1 b5 c6 a50 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
 | also  ! quarantine   L limits   R rooms
   a1 c4 a2 b1 c11 a3 b1 c7 a3 b1 c6 a60

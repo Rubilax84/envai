@@ -19,7 +19,7 @@ d Reset on Reset BOLD
   a4 b4 a92
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d12 c85 a1
-| │ The watch is on                                                                                │
+| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
   a1 c15 d2 c81 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 c98 a1

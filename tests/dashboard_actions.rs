@@ -6,6 +6,7 @@
 
 mod support;
 
+use envai::core::nest::Nest;
 use envai::core::os::THIS_COMPUTER;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -13,6 +14,10 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use support::*;
+
+/// Enter, in the settings, on whether the agent has codeglance: under the
+/// skin, the watch and what is used everywhere else.
+const CODEGLANCE: &str = ",jjj\\r";
 
 /// A step of the person at the keyboard.
 enum Step<'a> {
@@ -183,7 +188,7 @@ fn an_agent_never_installed_is_installed_then_started_from_its_row() {
     assert_eq!(desk.read("started").trim(), desk.app().to_str().unwrap());
     for words in [
         "Install Antigravity?",
-        "Antigravity is installed. Press enter to start it",
+        "Antigravity is installed. Enter on its row of the main screen starts it",
         "installed, never started",
         "Back from Antigravity",
     ] {
@@ -247,9 +252,10 @@ fn codeglance_is_installed_given_to_an_agent_and_its_board_shown() {
     );
     let shown = desk.drive(&[
         Step::Press("j"),
-        Step::Press("a"),
+        Step::Press(CODEGLANCE),
         Step::Press("y"),
         Step::Until("agy-calls"),
+        Step::Press("\\033"),
         Step::Press("t"),
         Step::Shows("claimed-by-alice"),
         Step::Press("\\033"),
@@ -293,8 +299,9 @@ fn keys_are_answered_while_codeglance_is_slow_to_show_its_board() {
         Step::Press("t"),
         Step::Until("asked"),
         Step::Press("\\033"),
-        Step::Press("a"),
+        Step::Press(CODEGLANCE),
         Step::Until("given"),
+        Step::Press("\\033"),
     ]);
     assert!(desk.world.home.join("in-time").exists());
 }
@@ -316,7 +323,7 @@ fn a_board_codeglance_refuses_is_said_and_not_shown() {
         Step::Press("\\033"),
     ]);
     for words in [
-        "codeglance is installed. Press a on a profile to give it to its agent",
+        "codeglance is installed. Give it to an agent in the settings, key ,",
         "No board here: no board in this folder",
     ] {
         assert!(shows(&shown, words), "{words}\n{shown}");
@@ -330,8 +337,8 @@ fn the_screen_is_read_without_its_escapes_and_spaces() {
     assert!(shows("isinstalled.Press", "is installed. Press"));
 }
 
-/// An IDE with the Claude extension that is not set up is offered under `i`
-/// as the dashboard opens; `i` sets it up.
+/// An IDE with the Claude extension that is not set up has its row in the
+/// settings as the dashboard opens; Enter on it sets it up.
 #[test]
 fn an_ide_found_as_the_dashboard_opens_is_offered_and_set_up() {
     let desk = Desk::new();
@@ -348,8 +355,13 @@ fn an_ide_found_as_the_dashboard_opens_is_offered_and_set_up() {
         .settings
         .join("Code/User/settings.json");
     let settings = &desk.world.under_home(&settings);
-    let shown = desk.drive(&[Step::Press("i"), Step::Until(settings)]);
-    assert!(shows(&shown, "set up VS Code"), "{shown}");
+    let shown = desk.drive(&[
+        Step::Press(",jj"),
+        Step::Press("\\r"),
+        Step::Until(settings),
+        Step::Press("\\033"),
+    ]);
+    assert!(shows(&shown, "IDE setup"), "{shown}");
     assert!(
         shows(&shown, "VS Code set up. Reload the window"),
         "{shown}"
@@ -617,7 +629,12 @@ const SKIN: &str = ".config/envai/skin";
 #[test]
 fn a_skin_chosen_in_the_dashboard_is_kept() {
     let desk = Desk::new();
-    desk.drive(&[Step::Press(","), Step::Press("\\r"), Step::Until(SKIN)]);
+    desk.drive(&[
+        Step::Press(",\\r"),
+        Step::Press("\\r"),
+        Step::Until(SKIN),
+        Step::Press("\\033"),
+    ]);
     assert_eq!(desk.read(SKIN), "classic");
 }
 
@@ -634,7 +651,68 @@ fn a_kept_skin_this_envai_has_not_is_told_of_and_left_as_it_is() {
 fn a_skin_that_cannot_be_kept_is_said_to_be_worn_until_the_end() {
     let desk = Desk::new();
     desk.world.write(&format!("{SKIN}/full"), "");
-    let shown = desk.drive(&[Step::Press(","), Step::Press("\\r"), Step::Shows("closes")]);
+    let shown = desk.drive(&[
+        Step::Press(",\\r"),
+        Step::Press("\\r"),
+        Step::Shows("closes"),
+        Step::Press("\\033"),
+    ]);
     assert!(shows(&shown, "cannot read"));
     assert!(shows(&shown, "classic is worn until envai closes"));
+}
+
+/// Down to this row of the settings, counted from the first, and Enter.
+fn row(down: usize) -> String {
+    format!(",{}\\r", "j".repeat(down))
+}
+
+const REGISTRY: &str = ".config/envai/nests.json";
+
+/// A GitHub folder is told of as after `envai config`: that it goes before the
+/// login `envai github` made, and that nobody signed in there.
+#[test]
+fn a_github_folder_set_from_the_settings_says_what_is_left_to_do() {
+    let desk = Desk::new();
+    let work = desk.world.home.join(".claude-client");
+    desk.world.write(".claude-client/.claude.json", "{}");
+    fs::create_dir(desk.world.home.join("gh")).unwrap();
+    let nest = Nest::on_profile(&desk.world.home, &work, &desk.world.paths);
+    let own = envai::core::github::dir(&nest);
+    fs::create_dir_all(&own).unwrap();
+    fs::write(own.join("hosts.yml"), "github.com:\n    user: octo\n").unwrap();
+    let shown = desk.drive(&[
+        Step::Press("j"),
+        Step::Press(&row(18)),
+        Step::Press("~/gh\\r"),
+        Step::Press("\\033"),
+    ]);
+    assert!(shows(&shown, "envai github (octo)"), "{shown}");
+    assert!(shows(&shown, "No GitHub login there yet"), "{shown}");
+}
+
+/// A token typed as a variable is on the screen in no way, refused or kept;
+/// it is in the file `envai config` keeps it in.
+#[test]
+fn an_option_is_set_from_the_settings_and_a_token_is_never_shown() {
+    let desk = Desk::new();
+    desk.world.write(".claude-client/.claude.json", "{}");
+    let shown = desk.drive(&[
+        Step::Press("j"),
+        Step::Press(&row(6)),
+        Step::Press("\\033"),
+        Step::Press(&row(15)),
+        Step::Press("tok-5f1c\\r"),
+        Step::Press("\\033"),
+        Step::Press("\\r"),
+        Step::Press("API=tok-5f1c\\r"),
+        Step::Press("\\033"),
+    ]);
+    assert!(shows(&shown, "Not kept. Each is NAME=value"), "{shown}");
+    assert!(shows(&shown, "From the next start of Claude"), "{shown}");
+    assert!(!shown.contains("5f1c"), "{shown}");
+    let kept = desk.read(REGISTRY);
+    assert!(
+        kept.contains("tok-5f1c") && kept.contains("confine"),
+        "{kept}"
+    );
 }

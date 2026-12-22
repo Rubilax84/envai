@@ -27,6 +27,8 @@ const QUESTION_WIDTH: u16 = 72;
 /// The borders and the padding beside the text.
 const AROUND: u16 = 4;
 const BORDERS: u16 = 2;
+/// Where the watch is turned on and off.
+const SWITCH: &str = "   turn it on or off in the settings: esc, then ,";
 const EMPTY: &str = "Nothing in quarantine";
 const GONE: &str = "It is no longer in the quarantine.";
 
@@ -73,8 +75,13 @@ impl Around<'_> {
             self.paint.accent(),
             self.paint,
         );
+        self.draw_alone(open, frame, area);
+    }
+
+    /// The open question by itself.
+    pub(super) fn draw_alone(&self, open: &Quarantine, frame: &mut Frame, over: Rect) {
         if let Some(ask) = &open.asking {
-            self.draw_question(ask, frame, area);
+            self.draw_question(ask, frame, over);
         }
     }
 
@@ -196,7 +203,11 @@ fn header(shelf: &Shelf, paint: &Paint) -> Vec<Line<'static>> {
         n => format!("{n} in it"),
     };
     vec![
-        Line::from(vec!["The watch is ".into(), watch.bold()]),
+        Line::from(vec![
+            "The watch is ".into(),
+            watch.bold(),
+            SWITCH.fg(paint.label()),
+        ]),
         Line::from(vec!["Last run: ".fg(paint.label()), last.into()]),
         Line::from(vec!["The quarantine: ".fg(paint.label()), count.into()]),
     ]
@@ -205,8 +216,7 @@ fn header(shelf: &Shelf, paint: &Paint) -> Vec<Line<'static>> {
 fn empty(watch: Watching, paint: &Paint) -> Vec<Line<'static>> {
     let how = match watch {
         Watching::On => "The watch moves here what holds a danger, and tells you.",
-        Watching::Off => "The watch is off: press w to turn it on.",
-        Watching::Outside => "Press w to turn the watch on again.",
+        Watching::Off | Watching::Outside => "Nothing is moved here until the watch is on.",
     };
     vec![Line::raw(EMPTY).bold(), Line::raw(how).fg(paint.label())]
 }

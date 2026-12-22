@@ -125,7 +125,6 @@ impl Screen<'_> {
             paint: &self.look.paint,
             width: super::panel::WIDTH,
             head: off,
-            each: 2,
             rows: listed.names.len(),
             selected: listed.selected,
         };

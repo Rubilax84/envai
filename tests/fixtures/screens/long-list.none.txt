@@ -23,8 +23,8 @@ b Reset on Reset BOLD
   a40
 | enter open   u use here   o own login
   a1 b5 a8 b1 a12 b1 a12
-| h history   r rename   a codeglance
-  a1 b1 a11 b1 a10 b1 a15
+| h history   r rename
+  a1 b1 a11 b1 a26
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
@@ -70,12 +70,12 @@ b Reset on Reset BOLD
   a80
 |
   a80
-| enter open   u use here   o own login   h history   r rename   a codeglance
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a15
-|                                                       n new   t board   q quit
-  a55 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base …
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a13
+| enter open   u use here   o own login   h history   r rename
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a26
+|                                          n new   t board   , settings   q quit
+  a42 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits …
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a11
 == 99x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -127,18 +127,18 @@ b Reset on Reset BOLD
   a99
 |  Not used in any folder. Press u to use it in this one.
   a99
-|                                                                              pgdn 12 more lines
+|
+  a99
+|                                                                              pgdn 11 more lines
   a99
 |
   a99
-| enter open   u use here   o own login   h history   r rename   a codeglance
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a34
-|                                                                          n new   t board   q quit
-  a74 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a8 b1 a11 b1 a11
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a25
+| enter open   u use here   o own login   h history   r rename
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a45
+|                                                             n new   t board   , settings   q quit
+  a61 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a19
 == 100x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -148,60 +148,60 @@ b Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ client-16  Claude Pro   ↑   client-37  Claude Pro  client-37@example.com
+|  ○ client-15  Claude Pro   ↑   client-37  Claude Pro  client-37@example.com
   a32 b9 a59
-|  ○ client-17  Claude Pro   ║
+|  ○ client-16  Claude Pro   ║
   a100
-|  ○ client-18  Claude Pro   ║   LIMITS ───────────────────────────────────────────────────────────
+|  ○ client-17  Claude Pro   ║   LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
-|  ○ client-19  Claude Pro   ║
+|  ○ client-18  Claude Pro   ║
   a100
-|  ○ client-20  Claude Pro   ║   no limit data for this agent
+|  ○ client-19  Claude Pro   ║   no limit data for this agent
   a100
-|  ○ client-21  Claude Pro   ║
+|  ○ client-20  Claude Pro   ║
   a100
-|  ○ client-22  Claude Pro   ║   SESSIONS ─────────────────────────────────────────────────────────
+|  ○ client-21  Claude Pro   ║   SESSIONS ─────────────────────────────────────────────────────────
   a32 b8 a60
-|  ○ client-23  Claude Pro   ║
+|  ○ client-22  Claude Pro   ║
   a100
-|  ○ client-24  Claude Pro   ║   Looking for its conversations…
+|  ○ client-23  Claude Pro   ║   Looking for its conversations…
   a100
-|  ○ client-25  Claude Pro   ║
+|  ○ client-24  Claude Pro   ║
   a100
-|  ○ client-26  Claude Pro   █   WHERE IT APPLIES ─────────────────────────────────────────────────
+|  ○ client-25  Claude Pro   ║   WHERE IT APPLIES ─────────────────────────────────────────────────
   a32 b16 a52
-|  ○ client-27  Claude Pro   █
+|  ○ client-26  Claude Pro   █
   a100
-|  ○ client-28  Claude Pro   █   Not used in any folder. Press u to use it in this one.
+|  ○ client-27  Claude Pro   █   Not used in any folder. Press u to use it in this one.
   a100
-|  ○ client-29  Claude Pro   █
+|  ○ client-28  Claude Pro   █
   a100
-|  ○ client-30  Claude Pro   █   CODEGLANCE ───────────────────────────────────────────────────────
+|  ○ client-29  Claude Pro   █   CODEGLANCE ───────────────────────────────────────────────────────
   a32 b10 a58
-|  ○ client-31  Claude Pro   ║
+|  ○ client-30  Claude Pro   █
   a100
-|  ○ client-32  Claude Pro   ║   off
+|  ○ client-31  Claude Pro   █   off
   a100
-|  ○ client-33  Claude Pro   ║
+|  ○ client-32  Claude Pro   ║
   a100
-|  ○ client-34  Claude Pro   ║   SETUP ────────────────────────────────────────────────────────────
+|  ○ client-33  Claude Pro   ║   SETUP ────────────────────────────────────────────────────────────
   a32 b5 a63
-|  ○ client-35  Claude Pro   ║
+|  ○ client-34  Claude Pro   ║
   a100
-|  ○ client-36  Claude Pro   ║   Home      ~/.client-37
+|  ○ client-35  Claude Pro   ║   Home      ~/.client-37
   a100
-|▌ ○ client-37  Claude Pro   ↓                                                   pgdn 4 more lines
+|  ○ client-36  Claude Pro   ║   Claude    installed on the first start (usual)
+  a100
+|▌ ○ client-37  Claude Pro   ↓                                                   pgdn 3 more lines
   a4 b9 a87
 |
   a100
-| enter open   u use here   o own login   h history   r rename   a codeglance
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a35
-|                                                                           n new   t board   q quit
-  a75 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a8 b1 a11 b1 a12
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a26
+| enter open   u use here   o own login   h history   r rename
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a46
+|                                                              n new   t board   , settings   q quit
+  a62 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a20
 == 128x40
 a Reset on Reset
 b Reset on Reset BOLD
@@ -211,63 +211,65 @@ b Reset on Reset BOLD
   a1 b5 a117 b4 a1
 |
   a128
-|  ○ client-05  Claude Pro   ↑   client-37  Claude Pro  client-37@example.com
+|  ○ client-04  Claude Pro   ↑   client-37  Claude Pro  client-37@example.com
   a32 b9 a87
-|  ○ client-06  Claude Pro   ║
+|  ○ client-05  Claude Pro   ║
   a128
-|  ○ client-07  Claude Pro   ║   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
+|  ○ client-06  Claude Pro   ║   LIMITS ───────────────────────────────────────────────────────────────────────────────────────
   a32 b6 a90
-|  ○ client-08  Claude Pro   ║
+|  ○ client-07  Claude Pro   ║
   a128
-|  ○ client-09  Claude Pro   ║   no limit data for this agent
+|  ○ client-08  Claude Pro   ║   no limit data for this agent
   a128
-|  ○ client-10  Claude Pro   ║
+|  ○ client-09  Claude Pro   ║
   a128
-|  ○ client-11  Claude Pro   ║   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
+|  ○ client-10  Claude Pro   ║   SESSIONS ─────────────────────────────────────────────────────────────────────────────────────
   a32 b8 a88
-|  ○ client-12  Claude Pro   ║
+|  ○ client-11  Claude Pro   ║
   a128
-|  ○ client-13  Claude Pro   ║   Looking for its conversations…
+|  ○ client-12  Claude Pro   ║   Looking for its conversations…
   a128
-|  ○ client-14  Claude Pro   ║
+|  ○ client-13  Claude Pro   ║
   a128
-|  ○ client-15  Claude Pro   ║   WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────
+|  ○ client-14  Claude Pro   ║   WHERE IT APPLIES ─────────────────────────────────────────────────────────────────────────────
   a32 b16 a80
-|  ○ client-16  Claude Pro   ║
+|  ○ client-15  Claude Pro   ║
   a128
-|  ○ client-17  Claude Pro   ║   Not used in any folder. Press u to use it in this one.
+|  ○ client-16  Claude Pro   ║   Not used in any folder. Press u to use it in this one.
   a128
-|  ○ client-18  Claude Pro   ║
+|  ○ client-17  Claude Pro   ║
   a128
-|  ○ client-19  Claude Pro   █   CODEGLANCE ───────────────────────────────────────────────────────────────────────────────────
+|  ○ client-18  Claude Pro   █   CODEGLANCE ───────────────────────────────────────────────────────────────────────────────────
   a32 b10 a86
-|  ○ client-20  Claude Pro   █
+|  ○ client-19  Claude Pro   █
   a128
-|  ○ client-21  Claude Pro   █   off
+|  ○ client-20  Claude Pro   █   off
   a128
-|  ○ client-22  Claude Pro   █
+|  ○ client-21  Claude Pro   █
   a128
-|  ○ client-23  Claude Pro   █   SETUP ────────────────────────────────────────────────────────────────────────────────────────
+|  ○ client-22  Claude Pro   █   SETUP ────────────────────────────────────────────────────────────────────────────────────────
   a32 b5 a91
-|  ○ client-24  Claude Pro   █
+|  ○ client-23  Claude Pro   █
   a128
-|  ○ client-25  Claude Pro   █   Home      ~/.client-37
+|  ○ client-24  Claude Pro   █   Home      ~/.client-37
   a128
-|  ○ client-26  Claude Pro   █   Claude    installed on the first start (usual)
+|  ○ client-25  Claude Pro   █   Claude    installed on the first start (usual)
   a128
-|  ○ client-27  Claude Pro   █             The version it runs. Usual is the one outside envai.
+|  ○ client-26  Claude Pro   █             The version it runs. Usual is the one outside envai.
   a128
-|  ○ client-28  Claude Pro   █   Base      none
+|  ○ client-27  Claude Pro   █   Base      none
   a128
-|  ○ client-29  Claude Pro   █             A folder of skills and rules that profiles share.
+|  ○ client-28  Claude Pro   █             A folder of skills and rules that profiles share.
   a128
-|  ○ client-30  Claude Pro   ║   Files     no limit
+|  ○ client-29  Claude Pro   ║   Files     no limit
   a128
-|  ○ client-31  Claude Pro   ║             What Claude may read and change.
+|  ○ client-30  Claude Pro   ║             What Claude may read and change.
   a128
-|  ○ client-32  Claude Pro   ║   Parents   not read
+|  ○ client-31  Claude Pro   ║   Parents   not read
   a128
-|  ○ client-33  Claude Pro   ║             CLAUDE.md files of the folders above.
+|  ○ client-32  Claude Pro   ║             CLAUDE.md files of the folders above.
+  a128
+|  ○ client-33  Claude Pro   ║
   a128
 |  ○ client-34  Claude Pro   ║
   a128
@@ -279,12 +281,10 @@ b Reset on Reset BOLD
   a4 b9 a115
 |
   a128
-| enter open   u use here   o own login   h history   r rename   a codeglance                           n new   t board   q quit
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a38 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders   g groups   w sites   m mcp
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a8 b1 a11 b1 a11 b1 a10 b1 a9 b1 a7
-|       x remove   ! quarantine   L limits   R rooms
-  a7 b1 a10 b1 a14 b1 a10 b1 a83
+| enter open   u use here   o own login   h history   r rename                             n new   t board   , settings   q quit
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a36 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a48
 == 200x60
 a Reset on Reset
 b Reset on Reset BOLD
@@ -404,7 +404,7 @@ b Reset on Reset BOLD
   a200
 |
   a200
-| enter open   u use here   o own login   h history   r rename   a codeglance                                                                                                   n new   t board   q quit
-  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a10 b1 a110 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders   g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a8 b1 a11 b1 a11 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a34
+| enter open   u use here   o own login   h history   r rename                                                                                                     n new   t board   , settings   q quit
+  a1 b5 a8 b1 a12 b1 a13 b1 a11 b1 a108 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a120

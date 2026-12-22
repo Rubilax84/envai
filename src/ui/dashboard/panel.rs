@@ -24,23 +24,25 @@ pub(super) struct Panel<'a> {
     pub width: u16,
     /// What stands above the rows and does not move with them.
     pub head: Vec<Line<'a>>,
-    /// How many lines a row takes.
-    pub each: u16,
     pub rows: usize,
     pub selected: usize,
 }
 
 impl<'a> Panel<'a> {
-    /// `row` draws one, for so wide a place.
+    /// `row` draws one, for so wide a place, in as many lines as it needs. The
+    /// panel's place is what comes back.
     pub(super) fn draw(
         self,
         frame: &mut Frame,
         body: Rect,
         row: impl Fn(usize, usize) -> Vec<Line<'a>>,
-    ) {
+    ) -> Rect {
         let head = self.head.len() as u16;
-        let rows = (self.rows as u16).saturating_mul(self.each);
-        let wanted = rows.saturating_add(head + BORDERS);
+        let width = within(body, self.width).saturating_sub(BORDERS);
+        let rows: Vec<_> = (0..self.rows).map(|n| row(n, width.into())).collect();
+        let lines: usize = rows.iter().map(Vec::len).sum();
+        let lines = u16::try_from(lines).unwrap_or(u16::MAX);
+        let wanted = lines.saturating_add(head + BORDERS);
         let area = centred(body, self.width, wanted);
         let block = Block::bordered()
             .border_type(BorderType::Rounded)
@@ -52,10 +54,10 @@ impl<'a> Panel<'a> {
         let parts = [Constraint::Length(head), Constraint::Min(1)];
         let [above, list] = Layout::vertical(parts).areas(inner);
         frame.render_widget(Paragraph::new(self.head), above);
-        let items = (0..self.rows).map(|n| ListItem::new(Text::from(row(n, list.width.into()))));
+        let items = rows.into_iter().map(|row| ListItem::new(Text::from(row)));
         let mut state = ListState::default().with_selected(Some(self.selected));
         frame.render_stateful_widget(List::new(items), list, &mut state);
-        if rows > list.height {
+        if lines > list.height {
             let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
                 .begin_symbol(Some("↑"))
                 .end_symbol(Some("↓"))
@@ -63,15 +65,20 @@ impl<'a> Panel<'a> {
             let mut state = ScrollbarState::new(self.rows).position(self.selected);
             frame.render_stateful_widget(bar, list, &mut state);
         }
+        area
     }
+}
+
+/// As wide as `width`, with the screen's edges left free.
+fn within(area: Rect, width: u16) -> u16 {
+    width.min(area.width.saturating_sub(2))
 }
 
 pub(super) fn centred(area: Rect, width: u16, height: u16) -> Rect {
     let [row] = Layout::vertical([Constraint::Length(height)])
         .flex(Flex::Center)
         .areas(area);
-    let width = width.min(area.width.saturating_sub(2));
-    let [place] = Layout::horizontal([Constraint::Length(width)])
+    let [place] = Layout::horizontal([Constraint::Length(within(area, width))])
         .flex(Flex::Center)
         .areas(row);
     place

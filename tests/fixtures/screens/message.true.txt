@@ -64,17 +64,17 @@ s #86C98A on #1A1D21
   a32 g10 a1 h55 a2
 |
   a100
-|                                                                               pgdn 18 more lines
+|                                on
+  a32 s2 a66
+|                                                                               pgdn 17 more lines
   a78 c20 a2
 | work is renamed
   s16 a84
 | Its folders stay
   s17 a83
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a17
-|                                                                           n new   t board   q quit
-  a75 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
-  a1 c4 a2 b1 c20 a3 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c5 a3 b1 c8 a3 b1 c8 a4
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 c7 a3 b1 c6 a3 b1 c4 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a20
+| enter open   u stop using here   o own login   h history   r rename
+  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a32
+|                                                              n new   t board   , settings   q quit
+  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a14

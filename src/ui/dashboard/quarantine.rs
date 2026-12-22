@@ -1,7 +1,8 @@
 //! The quarantine, over the screen: what the watch moved away, each with
 //! what was found in it, and what a person can do with it: put it back,
-//! delete it for good, show it in the file manager, and turn the watch on
-//! or off. Each change asks first, and only `y` says yes.
+//! delete it for good, and show it in the file manager. The watch is turned
+//! on and off from the settings, which ask the question of it kept here.
+//! Each change asks first, and only `y` says yes.
 
 use ratatui::crossterm::event::KeyCode;
 
@@ -92,6 +93,31 @@ pub struct Quarantine {
 }
 
 impl Quarantine {
+    /// Asking whether to turn the watch the other way than it is.
+    pub(super) fn turning(watch: Watching) -> Self {
+        let ask = match watch {
+            Watching::On => Ask::Off,
+            Watching::Off | Watching::Outside => Ask::On(None),
+        };
+        Self {
+            asking: Some(ask),
+            ..Self::default()
+        }
+    }
+
+    /// A key while only the question is there: with it gone nothing is left.
+    pub(super) fn press_alone(self, key: KeyCode) -> Next {
+        let Some(ask) = self.asking.clone() else {
+            return Next::default();
+        };
+        let next = self.answer(ask, key);
+        let mode = match next.mode {
+            Mode::Quarantine(open) if open.asking.is_some() => Mode::Watch(open),
+            _ => Mode::Browse,
+        };
+        Next { mode, ..next }
+    }
+
     /// The item selected, where there is one.
     pub(super) fn current<'a>(&self, shelf: &'a Shelf) -> Option<&'a Item> {
         let last = shelf.items.len().saturating_sub(1);
@@ -120,12 +146,6 @@ impl Quarantine {
             (KeyCode::Char('r'), Some(id)) => self.asking = Some(Ask::Restore(id, None)),
             (KeyCode::Char('x'), Some(id)) => self.asking = Some(Ask::Forget(id)),
             (KeyCode::Char('o'), Some(id)) => return self.stay(Action::Reveal(id)),
-            (KeyCode::Char('w'), _) => {
-                self.asking = Some(match shelf.watch {
-                    Watching::On => Ask::Off,
-                    Watching::Off | Watching::Outside => Ask::On(None),
-                });
-            }
             _ => {}
         }
         Next::to(Mode::Quarantine(self))

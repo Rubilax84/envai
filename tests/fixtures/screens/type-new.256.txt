@@ -63,7 +63,7 @@ h 255 on 234 BOLD
   a32 c66 a2
 |
   a100
-|                                                                           n new   t board   q quit
-  f75 h1 g4 f3 h1 g6 f3 h1 g5 f1
+|                                                              n new   t board   , settings   q quit
+  f62 h1 g4 f3 h1 g6 f3 h1 g9 f3 h1 g5 f1
 | also  ! quarantine   L limits   R rooms
   f1 g4 f2 h1 g11 f3 h1 g7 f3 h1 g6 f60

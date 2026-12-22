@@ -15,8 +15,10 @@ mod level;
 mod limits_display;
 mod limits_view;
 mod list;
+mod loosening;
 mod next;
 mod offer;
+mod options;
 mod paint;
 mod panel;
 mod picker;
@@ -33,6 +35,8 @@ mod screen;
 mod seen;
 mod session_rows;
 mod sessions_view;
+mod settings;
+mod settings_view;
 mod shade;
 mod skin;
 mod skin_picker;
@@ -46,6 +50,7 @@ use std::path::{Path, PathBuf};
 
 use crate::core::agent::AgentKind;
 use crate::core::codeglance;
+use crate::core::config::Key;
 use crate::core::folders::Folders;
 use crate::core::profile::Profile;
 use crate::core::programs::Getting;
@@ -63,6 +68,7 @@ pub use rooms::RoomsView;
 pub(crate) use rooms_view::fit_words;
 pub use rows::Rows;
 pub use seen::Seen;
+pub use settings::Settings;
 #[cfg(test)]
 pub(crate) use skin::drawn::BOTH;
 pub use skin::{Look, SKINS, Skin};
@@ -75,10 +81,9 @@ pub use tones::Role;
 pub enum Field {
     Name,
     NewProfile,
-    Base,
-    Sites,
-    Servers,
     NewGroup,
+    /// What an option of the profile is to be.
+    Option(Key),
 }
 
 impl Field {
@@ -95,6 +100,8 @@ pub enum Question {
     Remove,
     /// The group of this name is forgotten.
     Ungroup(String),
+    /// The option gets this value, which does what the sentence says.
+    Set(Key, String, &'static str),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -110,8 +117,12 @@ pub enum Mode {
     Usage(usize),
     Offer(Offer),
     Quarantine(Quarantine),
+    /// The question of the quarantine that turns the watch on or off, asked
+    /// away from it.
+    Watch(Quarantine),
     Rooms(RoomsView),
     Skins(SkinPicker),
+    Settings(Settings),
 }
 
 /// How a mode stands to the main screen.
@@ -131,13 +142,53 @@ impl Mode {
             // The screen behind the skins is what one chooses by.
             Mode::Browse | Mode::Skins(_) => Stands::Board,
             Mode::Usage(_) | Mode::Quarantine(_) | Mode::Rooms(_) => Stands::Page,
+            Mode::Settings(open) => open
+                .over
+                .as_ref()
+                .map_or(Stands::Page, |over| over.stands()),
             Mode::Type(..)
             | Mode::Confirm(_)
             | Mode::Pick(_)
             | Mode::Talk(_)
             | Mode::Groups(_)
             | Mode::Board(_)
+            | Mode::Watch(_)
             | Mode::Offer(_) => Stands::Dialog,
+        }
+    }
+
+    /// What the next key goes to: what stands over the settings, else itself.
+    pub fn front(&self) -> &Mode {
+        match self {
+            Mode::Settings(Settings {
+                over: Some(over), ..
+            }) => over.front(),
+            mode => mode,
+        }
+    }
+
+    fn front_mut(&mut self) -> &mut Mode {
+        match self {
+            Mode::Settings(Settings {
+                over: Some(over), ..
+            }) => over.front_mut(),
+            mode => mode,
+        }
+    }
+
+    /// `dialog` with this mode to come back to, where one comes back to it.
+    fn under(self, dialog: Mode) -> Mode {
+        match self {
+            Mode::Settings(open) => Mode::Settings(open.under(dialog)),
+            _ => dialog,
+        }
+    }
+
+    /// The quarantine whose question may wait for something to be read.
+    pub fn quarantine(&mut self) -> Option<&mut Quarantine> {
+        match self.front_mut() {
+            Mode::Quarantine(open) | Mode::Watch(open) => Some(open),
+            _ => None,
         }
     }
 }
@@ -156,13 +207,12 @@ pub enum Action {
     Rename(PathBuf, String),
     Default(PathBuf),
     Update(PathBuf),
-    Confine(PathBuf, bool),
-    Base(PathBuf, String),
+    /// An option of the profile, as it would be typed after `envai config`.
+    Set(PathBuf, Key, String),
+    /// The folders to read and to change, both at once.
     Give(PathBuf, Folders),
     Group(PathBuf, String, Folders),
     Ungroup(PathBuf, String),
-    Sites(PathBuf, String),
-    Servers(PathBuf, String),
     Doctor(PathBuf),
     Remove(PathBuf),
     Add(String),
@@ -266,7 +316,7 @@ impl Dashboard {
     /// Skins open to choose from are drawn in it too.
     pub fn wear(&mut self, look: Look) {
         self.look = look;
-        if let Mode::Skins(open) = &mut self.mode {
+        if let Mode::Skins(open) = self.mode.front_mut() {
             open.look = look;
         }
     }

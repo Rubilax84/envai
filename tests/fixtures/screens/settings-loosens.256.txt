@@ -1,0 +1,107 @@
+== 40x12
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 236 on 233 BOLD
+f 203 on 234
+g 203 on 234 BOLD
+h 251 on 234
+i 246 on 234
+j 255 on 234 BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 c6 a11 c12 d4 a1
+|
+  a40
+| ╭ Settings ──────────────────────────╮
+  a1 c1 e10 c27 a1
+| ╭ Turn confine off for work? ────────╮
+  a1 f1 g28 f9 a1
+| │ Claude may then read and change    │
+  a1 f1 h36 f1 a1
+| │ files outside the folder and reach │
+  a1 f1 h36 f1 a1
+| │ any site.                          │
+  a1 f1 h36 f1 a1
+| │ y yes   any other key cancels      │
+  a1 f1 h1 i29 h6 f1 a1
+| ╰────────────────────────────────────╯
+  a1 f38 a1
+|
+  a40
+| y yes   any other key no
+  h1 j1 i4 h3 j13 i3 h15
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 236 on 233 BOLD
+f 235 on 233
+g 203 on 234
+h 203 on 234 BOLD
+i 251 on 234
+j 246 on 234
+k 255 on 234 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 c1 e10 c87 a1
+| │ENVAI ─────────────────────────────────────────────────────────────────────────────────────────↑│
+  a1 c1 d5 a1 f89 c2 a1
+| │                                                                                               ║│
+  a1 c1 a95 c2 a1
+|▌│  skin                  classic                                                                ║│
+  a1 c1 a95 c2 a1
+|▌│    how this screen looks                                                                      ║│
+  a1 c1 a4 c21 a70 c2 a1
+| │  quarantine watch      off                                                                    ║│
+  a1 c1 a95 c2 a1
+| │    moves dangerous instructions away before an agent reads them                               █│
+  a1 c1 a4 c60 a31 c2 a1
+| │                                                                                               █│
+  a1 c1 a95 c2 a1
+| │WORK ──────────────────────────────────────────────────────────────────────────────────────────█│
+  a1 c1 d4 a1 f90 c2 a1
+| │                                                                                               █│
+  a1 c1 a95 c2 a1
+| │  use everywhere e╭ Turn confine off for work? ──────────────────────────────╮                 █│
+  a1 c1 a18 g1 h28 g31 a17 c2 a1
+| │    the profile of│ Claude may then read and change files outside the folder │                 █│
+  a1 c1 a4 c14 g1 i58 g1 a17 c2 a1
+| │  codeglance      │ and reach any site.                                      │                 █│
+  a1 c1 a18 g1 i58 g1 a17 c2 a1
+| │    a map of the c│ y yes   any other key cancels                            │                 █│
+  a1 c1 a4 c14 g1 i1 j29 i28 g1 a17 c2 a1
+| │  base            ╰──────────────────────────────────────────────────────────╯                 █│
+  a1 c1 a18 g60 a17 c2 a1
+| │    folder with shared skills, rules and settings, or none                                     █│
+  a1 c1 a4 c54 a37 c2 a1
+| │  channel               usual                                                                  █│
+  a1 c1 a95 c2 a1
+| │    usual, stable, latest, or a version such as 2.1.330                                        ║│
+  a1 c1 a4 c51 a40 c2 a1
+| │▌ confine               on                                                                     ║│
+  a1 c1 a2 b20 a73 c2 a1
+| │▌   keep Claude's file access inside the folder                                                ║│
+  a1 c1 a4 c43 a48 c2 a1
+| │  strict                off                                                                    ║│
+  a1 c1 a95 c2 a1
+| │    start an agent here only where every guarantee holds                                       ║│
+  a1 c1 a4 c52 a39 c2 a1
+| │  sandbox-commands      off                                                                    ║│
+  a1 c1 a95 c2 a1
+| │    commands change only the folder and allow-edit, and run nowhere else                       ↓│
+  a1 c1 a4 c68 a23 c2 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
+|
+  a100
+| y yes   any other key no
+  i1 k1 j4 i3 k13 j3 i75

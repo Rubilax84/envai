@@ -3,8 +3,8 @@ a 237 on 233
 b 238 on 233 BOLD
 c 236 on 233
 d 237 on 233 BOLD
-e 235 on 233
-f 236 on 233 BOLD
+e 236 on 233 BOLD
+f 235 on 233
 g 215 on 234
 h 215 on 234 BOLD
 i 251 on 234
@@ -19,56 +19,56 @@ n 255 on 234 BOLD
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
-|    Claude Max 5x
-  a4 c13 a83
-|                                LIMITS ───────────────────────────────────────────────────────────
-  a32 d6 a1 e59 a2
-|▌ ○ work                  30%
-  a1 c3 d4 a92
-|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
-|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  a32 c5 a3 c13 e8 a4 f3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 a22 c3 a3 c66 a2
-|    Codex
-  a4 c5 a91
-|                ╭ Folders work may use ────────────────────────────────────────────╮──────────────
-  a16 g1 h22 g45 e14 a2
-|  ○ antigravity │ 1 to edit, 1 to read                                             │
-  a1 c3 a12 g1 i66 g1 a16
-|    Antigravity │                                                                  │
-  a4 c11 a1 g1 i66 g1 a16
-|                │    -     ~  and all in it                                        │
-  a16 g1 i1 j9 i1 j15 i40 g1 a16
-|                │   edit     api                                                   │
-  a16 g1 i1 k9 i56 g1 a16
-|                │   read     docs                                                  │──────────────
-  a16 g1 i1 k9 i56 g1 e14 a2
-|                │    -       notes                                                 │
-  a16 g1 i1 j9 i56 g1 a16
-|                │▌   -       shop  ◀ you are here                                  │
-  a16 g2 j9 l6 m16 i34 g1 a16
-|                ╰──────────────────────────────────────────────────────────────────╯
-  a16 g68 a16
-|
-  a100
-|                                CODEGLANCE ───────────────────────────────────────────────────────
-  a32 d10 a1 e55 a2
-|
-  a100
-|                                on
-  a32 c2 a66
-|                                This week: 412 lookups, 9 files read whole
-  a32 c42 a26
-|
-  a100
-|                                SETUP ────────────────────────────────────────────────────────────
-  a32 d5 a1 e60 a2
-|                                                                               pgdn 14 more lines
-  a78 c20 a2
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 c1 e10 c87 a1
+| │  quarantine watch      off                                                                    ↑│
+  a1 c1 a95 c2 a1
+| │    moves dangerous instructions away before an agent reads them                               ║│
+  a1 c1 a4 c60 a31 c2 a1
+|▌│                                                                                               ║│
+  a1 c1 a95 c2 a1
+|▌│WORK ──────────────────────────────────────────────────────────────────────────────────────────║│
+  a1 c1 d4 a1 f90 c2 a1
+| │                                                                                               ║│
+  a1 c1 a95 c2 a1
+| │  use everywhere else   no                                                                     ║│
+  a1 c1 a95 c2 a1
+| │    the profile of every folder that was given no other                                        ║│
+  a1 c1 a4 c51 a40 c2 a1
+| │  codeglance  ╭ Folders work may use ────────────────────────────────────────────╮             █│
+  a1 c1 a14 g1 h22 g45 a13 c2 a1
+| │    a map of t│ 1 to edit, 1 to read                                             │             █│
+  a1 c1 a4 c10 g1 i66 g1 a13 c2 a1
+| │  base        │                                                                  │             █│
+  a1 c1 a14 g1 i66 g1 a13 c2 a1
+| │    folder wit│    -     ~  and all in it                                        │             █│
+  a1 c1 a4 c10 g1 i1 j9 i1 j15 i40 g1 a13 c2 a1
+| │  channel     │   edit     api                                                   │             █│
+  a1 c1 a14 g1 i1 k9 i56 g1 a13 c2 a1
+| │    usual, sta│   read     docs                                                  │             █│
+  a1 c1 a4 c10 g1 i1 k9 i56 g1 a13 c2 a1
+| │  confine     │    -       notes                                                 │             █│
+  a1 c1 a14 g1 i1 j9 i56 g1 a13 c2 a1
+| │    keep Claud│▌   -       shop  ◀ you are here                                  │             █│
+  a1 c1 a4 c10 g2 j9 l6 m16 i34 g1 a13 c2 a1
+| │  strict      ╰──────────────────────────────────────────────────────────────────╯             █│
+  a1 c1 a14 g68 a13 c2 a1
+| │    start an agent here only where every guarantee holds                                       █│
+  a1 c1 a4 c52 a39 c2 a1
+| │  sandbox-commands      off                                                                    █│
+  a1 c1 a95 c2 a1
+| │    commands change only the folder and allow-edit, and run nowhere else                       ║│
+  a1 c1 a4 c68 a23 c2 a1
+| │  allow-read            ~/docs                                                                 ║│
+  a1 c1 a95 c2 a1
+| │    extra folders readable while confined, comma separated                                     ║│
+  a1 c1 a4 c54 a37 c2 a1
+| │▌ allow-edit            ~/api                                                                  ║│
+  a1 c1 a2 b20 a73 c2 a1
+| │▌   extra folders it may change while confined or sandboxed, comma separated                   ↓│
+  a1 c1 a4 c72 a19 c2 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
 |
   a100
 | space edit, read or neither   → look inside   ← go up   enter save   esc cancel

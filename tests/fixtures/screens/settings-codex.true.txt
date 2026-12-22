@@ -1,0 +1,83 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #452727 on #101215
+g #293F34 on #101215 BOLD
+h #3B3D3F on #101215 BOLD
+i #24272B on #101215
+j #453424 on #101215
+k #43371F on #101215
+l #43371F on #101215 BOLD
+m #E5B04A on #1A1D21
+n #E5B04A on #1A1D21 BOLD
+o #293F34 on #121517
+p #C5C8CC on #1A1D21 BOLD
+q #C5C8CC on #1A1D21
+r #6B727A on #1A1D21
+s #3B3D3F on #121517
+t #8A9097 on #1A1D21
+u #7FD1A0 on #1A1D21
+v #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+|  ○ main                  92%   codex  Codex  codex@example.com
+  a1 c3 e4 a18 f3 a3 g5 a2 c5 a2 c17 a37
+|    Claude Max 5x
+  a4 c13 a83
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 h6 a1 i59 a2
+|  ● work                 100%
+  a1 j7 a17 f4 a71
+|    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
+  a4 c11 a17 c5 a3 k14 i7 a4 l3 a2 c28 a2
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 m1 n10 m87 a1
+|▌│ENVAI ──────────────────────────────────────────────────────────────────────────────────────────│
+  o1 m1 p5 q1 r90 m1 a1
+|▌│                                                                                                │
+  o1 m1 q96 m1 a1
+| │  skin                  classic                                                                 │
+  s1 m1 q96 m1 a1
+| │    how this screen looks                                                                       │
+  a1 m1 q4 t21 q71 m1 a1
+| │  quarantine watch      off                                                                     │
+  a1 m1 q96 m1 a1
+| │    moves dangerous instructions away before an agent reads them                                │
+  a1 m1 q4 t60 q32 m1 a1
+| │                                                                                                │
+  a1 m1 q96 m1 a1
+| │CODEX ──────────────────────────────────────────────────────────────────────────────────────────│
+  a1 m1 p5 q1 r90 m1 a1
+| │                                                                                                │
+  a1 m1 q96 m1 a1
+| │  use everywhere else   no                                                                      │
+  a1 m1 q96 m1 a1
+| │    the profile of every folder that was given no other                                         │
+  a1 m1 q4 t51 q41 m1 a1
+| │▌ codeglance            on                                                                      │
+  a1 m1 u1 q1 v20 q74 m1 a1
+| │▌   a map of the code and a board for the profile's agent                                       │
+  a1 m1 u1 q3 t53 q39 m1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 m98 a1
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 h5 a1 i60 a2
+|
+  a100
+|                                Home      ~/.codex
+  a32 c10 a58
+|                                                                                pgdn 2 more lines
+  a79 c19 a2
+|
+  a100
+| ↑↓ move   enter change   esc close
+  q1 v2 t5 q3 v5 t7 q3 v3 t6 q65

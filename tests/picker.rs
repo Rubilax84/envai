@@ -1,3 +1,5 @@
+#[path = "support/settings.rs"]
+mod settings;
 mod support;
 
 use std::fs;
@@ -125,7 +127,7 @@ fn press(board: &mut Dashboard, keys: &[KeyCode]) -> Option<Action> {
 }
 
 fn picker(board: &Dashboard) -> &Picker {
-    match &board.mode {
+    match board.mode.front() {
         Mode::Pick(picker) => picker,
         other => panic!("{other:?}"),
     }
@@ -140,9 +142,22 @@ fn screen(board: &Dashboard, width: u16, height: u16) -> String {
     lines.collect()
 }
 
+/// The dialog alone, cut out of the settings it stands over: it takes 68 of
+/// the 110 cells, in the middle.
+fn dialog(board: &Dashboard) -> String {
+    let text = screen(board, 110, 40);
+    let cut = |line: &str| line.chars().skip(21).take(68).collect::<String>() + "\n";
+    text.lines().map(cut).collect()
+}
+
+/// The folders open from their row in the settings.
+fn open(board: &mut Dashboard) {
+    assert_eq!(settings::change(board, "allow-read"), None);
+}
+
 /// The rows of folders, without the frame.
 fn rows(board: &Dashboard) -> Vec<String> {
-    let text = screen(board, 110, 40);
+    let text = dialog(board);
     let dialog = text.lines().skip_while(|line| !line.contains("may use"));
     let dialog = dialog.take_while(|line| !line.contains('╰'));
     let inside = dialog.filter_map(|line| line.split('│').nth(1));
@@ -155,7 +170,7 @@ fn rows(board: &Dashboard) -> Vec<String> {
 
 /// The one under the cursor.
 fn chosen(board: &Dashboard) -> String {
-    let text = screen(board, 110, 40);
+    let text = dialog(board);
     let row = text.lines().find(|line| line.contains("│▌")).unwrap();
     let row = row.split('▌').nth(1).unwrap().split('│').next().unwrap();
     row.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -165,7 +180,7 @@ fn chosen(board: &Dashboard) -> String {
 fn it_opens_beside_the_person_and_stands_on_where_they_are() {
     let world = world();
     let mut board = board(&world, &[], &[], "work/app");
-    assert_eq!(board.press(Char('f')), None);
+    open(&mut board);
     assert_eq!(
         rows(&board),
         [
@@ -183,12 +198,12 @@ fn it_opens_where_the_folders_given_before_are() {
     let world = world();
     for (read, edit) in [(&["work/web"][..], &[][..]), (&["far"], &["work/web"])] {
         let mut board = board(&world, read, edit, "far");
-        board.press(Char('f'));
+        open(&mut board);
         assert!(rows(&board)[0].contains("~/work and"), "{:?}", rows(&board));
         assert!(chosen(&board).contains("~/work and"), "nothing to stand on");
     }
     let mut at_home = board(&world, &[], &[], "");
-    at_home.press(Char('f'));
+    open(&mut at_home);
     assert_eq!(rows(&at_home)[0], "- ~ and all in it ◀ you are here");
 }
 
@@ -196,7 +211,7 @@ fn it_opens_where_the_folders_given_before_are() {
 fn space_gives_one_to_edit_then_to_read_then_takes_it_back() {
     let world = world();
     let mut board = board(&world, &[], &[], "work/app");
-    board.press(Char('f'));
+    open(&mut board);
     let app = world.home.join("work/app");
     for right in [Some(Right::Edit), Some(Right::Read), None] {
         assert_eq!(board.press(Char(' ')), None);
@@ -208,7 +223,7 @@ fn space_gives_one_to_edit_then_to_read_then_takes_it_back() {
 fn the_folder_that_holds_everything_is_not_given_to_edit() {
     let world = world();
     let mut board = board(&world, &[], &[], "");
-    board.press(Char('f'));
+    open(&mut board);
     for right in [Some(Right::Read), None, Some(Right::Read)] {
         board.press(Char(' '));
         assert_eq!(picker(&board).folders.given(&world.home), right);
@@ -226,7 +241,7 @@ fn the_folder_that_holds_everything_is_not_given_to_edit() {
 fn the_keys_move_in_and_out_and_stop_at_the_ends() {
     let world = world();
     let mut board = board(&world, &[], &[], "work/app");
-    board.press(Char('f'));
+    open(&mut board);
     press(&mut board, &[Down, Down, Down]);
     assert_eq!(chosen(&board), "- web");
     press(&mut board, &[Up, Char('k')]);
@@ -252,7 +267,7 @@ fn the_keys_move_in_and_out_and_stop_at_the_ends() {
 fn what_comes_from_above_is_told_apart_from_what_was_given() {
     let world = world();
     let mut board = board(&world, &["work/api"], &["work/app"], "work/app");
-    board.press(Char('f'));
+    open(&mut board);
     press(&mut board, &[Up, Up, Char(' ')]);
     let expected = [
         "edit ~/work and all in it",
@@ -275,7 +290,7 @@ fn what_comes_from_above_is_told_apart_from_what_was_given() {
 fn a_hidden_folder_is_shown_only_when_it_was_given() {
     let world = world();
     let mut board = board(&world, &["work/.hidden"], &[], "work/app");
-    board.press(Char('f'));
+    open(&mut board);
     assert_eq!(rows(&board)[1], "read .hidden");
 }
 
@@ -284,12 +299,13 @@ fn enter_keeps_it_and_escape_drops_it() {
     let world = world();
     for (key, kept) in [(Enter, true), (Esc, false), (Char('q'), false)] {
         let mut board = board(&world, &["far"], &[], "work/app");
-        press(&mut board, &[Char('f'), Down, Char(' ')]);
+        open(&mut board);
+        press(&mut board, &[Down, Char(' ')]);
         let folders = picker(&board).folders.clone();
         let action = board.press(key);
         let home = world.home.join(".claude-client");
         assert_eq!(action, kept.then_some(Action::Give(home, folders)));
-        assert_eq!(board.mode, Mode::Browse);
+        assert!(settings::row(&board).starts_with("allow-read  "));
     }
 }
 
@@ -298,19 +314,21 @@ fn a_profile_with_no_settings_yet_has_no_folders() {
     let world = world();
     let mut board = board(&world, &["far"], &[], "work/app");
     board.rows.profiles[0].record = None;
-    board.press(Char('f'));
+    open(&mut board);
     assert_eq!(picker(&board).folders, Folders::default());
     board.rows.profiles[0].kind = Kind::Usual;
     board.mode = Mode::Browse;
-    board.press(Char('f'));
-    assert_eq!(board.mode, Mode::Browse, "the usual one is left as it is");
+    for name in ["allow-read", "allow-edit"] {
+        assert!(!settings::goes_to(&mut board, name), "it is left as it is");
+        board.mode = Mode::Browse;
+    }
 }
 
 #[test]
 fn the_screen_says_how_many_and_whether_they_count() {
     let world = world();
     let mut board = board(&world, &["far"], &["work/app", "work/api"], "work/app");
-    board.press(Char('f'));
+    open(&mut board);
     let off = "confine is off: all is open";
     let text = screen(&board, 110, 30);
     assert!(text.contains("Folders client may use"), "{text}");
@@ -332,12 +350,9 @@ fn the_screen_says_how_many_and_whether_they_count() {
     assert!(screen(&board, 40, 80).contains(off));
     board.rows.profiles[0].record = None;
     assert!(screen(&board, 110, 70).contains(off));
-    board.press(Esc);
+    press(&mut board, &[Esc, Esc]);
     let text = screen(&board, 110, 30);
-    assert!(
-        text.contains("f folders") && text.contains("n new"),
-        "{text}"
-    );
+    assert!(text.contains("n new"), "{text}");
 }
 
 #[test]
@@ -349,7 +364,13 @@ fn many_folders_scroll_and_long_names_keep_their_end() {
     }
     fs::create_dir_all(world.home.join("far").join(&long)).unwrap();
     let mut board = board(&world, &[], &[], "far/n39");
-    board.press(Char('f'));
+    open(&mut board);
+    // The dialog's own cells: the settings it stands over scroll as well.
+    let screen = |board: &_, width, height| -> String {
+        let text = screen(board, width, height);
+        let cut = |line: &str| line.chars().skip(6).take(68).collect::<String>() + "\n";
+        text.lines().map(cut).collect()
+    };
     let text = screen(&board, 80, 16);
     assert!(text.contains("n39") && !text.contains("n10"), "{text}");
     assert!(text.contains('↑') && text.contains('↓'), "{text}");
@@ -368,6 +389,6 @@ fn a_name_reaches_the_screen_without_its_codes() {
     let world = world();
     fs::create_dir_all(world.home.join("work/b\u{202E}ad")).unwrap();
     let mut board = board(&world, &[], &[], "work/app");
-    board.press(Char('f'));
+    open(&mut board);
     assert!(rows(&board).contains(&"- b\u{FFFD}ad".to_owned()));
 }

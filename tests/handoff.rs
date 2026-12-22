@@ -816,6 +816,9 @@ fn a_handoff_kept_as_instructions_is_scanned_as_any_other_file() {
     ] {
         let world = World::new();
         let app = world.root();
+        // A repository of its own: the world stands inside envai's, whose
+        // unsaved changes would fill the packet in place of the words.
+        git(&app, &["init", "-q", "-b", "main"]);
         write_account(&world, ".claude", "alice@example.com");
         transcript(&world, &app, NEWEST, &rows, 5);
         let packet = stdout_of(&run(&world, &app, "/usr/bin:/bin", &[]));

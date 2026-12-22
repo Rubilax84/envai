@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use envai::core::account::{self, Account};
 use envai::core::agent::AgentKind;
 use envai::core::codeglance::week::Week;
-use envai::core::config::NestConfig;
+use envai::core::config::{Key, NestConfig};
 use envai::core::identity::{Identity, Login};
 use envai::core::install::{Installed, Stamp};
 use envai::core::os::THIS_COMPUTER;
@@ -136,29 +136,13 @@ fn opens_on_the_profile_that_starts_here() {
 #[test]
 fn each_key_asks_for_its_action() {
     let press = |name: &str, key: KeyCode| on(name).press(key);
-    let confine = |on| Some(Action::Confine(home("work"), on));
     assert_eq!(press("work", Char('q')), Some(Action::Quit));
     assert_eq!(press("work", Esc), None);
     assert_eq!(press("work", Char('o')), Some(Action::Own));
     assert_eq!(press("work", Char('v')), Some(Action::Update(home("work"))));
     assert_eq!(press("work", Char('d')), Some(Action::Doctor(home("work"))));
-    assert_eq!(
-        press("work", Char('s')),
-        Some(Action::Default(home("work")))
-    );
     assert_eq!(press("new", Char('l')), Some(Action::SignIn(home("new"))));
-    assert_eq!(press("work", Char('c')), confine(true));
     assert_eq!(press("work", Char('z')), None);
-    let mut confined = on("work");
-    confined.rows.profiles[1]
-        .record
-        .as_mut()
-        .unwrap()
-        .config
-        .confine = true;
-    assert_eq!(confined.press(Char('c')), confine(false));
-    confined.rows.profiles[1].record = None;
-    assert_eq!(confined.press(Char('c')), confine(true));
 }
 
 #[test]
@@ -180,16 +164,11 @@ fn u_uses_a_profile_here_and_takes_it_back() {
 /// not make.
 #[test]
 fn a_profile_is_asked_only_for_what_it_can_do() {
-    for key in ['l', 'v', 'd', 'c', 'b', 'x'] {
+    for key in ['l', 'v', 'd', 'x'] {
         let mut usual = on("main");
         assert_eq!(usual.press(Char(key)), None, "{key}");
         assert_eq!(usual.mode, Mode::Browse, "{key}");
     }
-    assert_eq!(
-        on("lab").press(Char('s')),
-        None,
-        "it works in one folder only"
-    );
     for (name, offered) in [
         ("main", false),
         ("work", true),
@@ -208,10 +187,6 @@ fn a_profile_is_asked_only_for_what_it_can_do() {
     }
     for (name, key, offered) in [
         ("main", "l sign", false),
-        ("main", "b base", false),
-        ("main", "s use everywhere else", false),
-        ("work", "s use everywhere else", true),
-        ("lab", "s use everywhere else", false),
         ("work", "l sign out", true),
         ("new", "l sign in", true),
     ] {
@@ -264,21 +239,13 @@ fn a_name_is_typed_in_a_dialog() {
 }
 
 #[test]
-fn a_new_profile_and_a_base_are_typed_too() {
+fn a_new_profile_is_typed_too() {
     let mut board = on("work");
     board.press(Char('n'));
     assert!(screen(&board, 100, 24).contains("Name of the new profile"));
     board.press(Char('x'));
     assert_eq!(board.press(Enter), Some(Action::Add("x".into())));
-    board.rows.profiles[1].record.as_mut().unwrap().config.base = Some("/Users/x/base".into());
-    board.press(Char('b'));
-    assert_eq!(board.mode, Mode::Type(Field::Base, "~/base".into()));
-    assert!(screen(&board, 100, 24).contains("Base of work: shared skills and rules"));
-    assert_eq!(
-        board.press(Enter),
-        Some(Action::Base(home("work"), "~/base".into()))
-    );
-    board.mode = Mode::Type(Field::Base, "a".repeat(80) + "end");
+    board.mode = Mode::Type(Field::NewProfile, "a".repeat(80) + "end");
     assert!(
         screen(&board, 100, 24).contains("aend▏"),
         "the end stays in sight"
@@ -303,10 +270,6 @@ fn a_name_is_not_made_of_nothing() {
             "{key}: it still asks"
         );
     }
-    let mut base = on("work");
-    base.press(Char('b'));
-    let none = Some(Action::Base(home("work"), String::new()));
-    assert_eq!(base.press(Enter), none, "no base is an answer");
 }
 
 #[test]
@@ -331,10 +294,6 @@ fn signing_out_needs_a_y_and_signing_in_does_not() {
 
 #[test]
 fn only_what_would_change_something_is_offered() {
-    let mut other = on("work");
-    other.rows.profiles[1].is_default = true;
-    assert_eq!(other.press(Char('s')), None);
-    assert!(!screen(&other, 110, 40).contains("s use everywhere else"));
     let lab = |dir: &str, starts_it: bool| {
         let mut board = on("lab");
         board.rows.here.dir = root(dir);
@@ -363,7 +322,7 @@ fn only_what_would_change_something_is_offered() {
 #[test]
 fn what_does_not_fit_is_a_page_key_away() {
     let mut board = on("work");
-    let text = screen(&board, 110, 23);
+    let text = screen(&board, 110, 22);
     assert!(
         text.contains("(this folder)") && !text.contains("Parents"),
         "{text}"
@@ -372,22 +331,26 @@ fn what_does_not_fit_is_a_page_key_away() {
     board.press(PageDown);
     board.press(PageDown);
     board.press(PageDown);
-    let text = screen(&board, 110, 23);
+    let text = screen(&board, 110, 22);
     assert!(
         text.contains("Parents") && text.contains("pgup back"),
         "{text}"
     );
+    for _ in 0..9 {
+        board.press(PageDown);
+    }
+    screen(&board, 110, 22);
     board.press(PageUp);
     assert!(
-        !screen(&board, 110, 23).contains("Parents"),
+        !screen(&board, 110, 22).contains("pgup back"),
         "past the end is no further than the end"
     );
     board.press(PageDown);
-    screen(&board, 110, 23);
+    screen(&board, 110, 22);
     board.press(Down);
     board.press(Up);
     assert!(
-        screen(&board, 110, 23).contains("(this folder)"),
+        screen(&board, 110, 22).contains("(this folder)"),
         "another profile is read from its top"
     );
     board.press(PageDown);
@@ -395,12 +358,12 @@ fn what_does_not_fit_is_a_page_key_away() {
     board.press(PageDown);
     board.rows.reload(profiles(), here());
     assert!(
-        screen(&board, 110, 23).contains("Parents"),
+        screen(&board, 110, 22).contains("Parents"),
         "the same one stays where it was"
     );
-    let text = screen(&on("work"), 110, 24);
+    let text = screen(&on("work"), 110, 23);
     assert!(text.contains("pgdn 11 more lines"), "{text}");
-    let one = (24..36).any(|height| {
+    let one = (23..35).any(|height| {
         let mut board = on("work");
         (0..4).any(|_| {
             board.press(PageDown);
@@ -408,7 +371,7 @@ fn what_does_not_fit_is_a_page_key_away() {
         })
     });
     assert!(one, "the singular is said too");
-    let text = screen(&on("work"), 110, 36);
+    let text = screen(&on("work"), 110, 35);
     assert!(!text.contains("pgdn") && !text.contains("pgup"), "{text}");
 }
 
@@ -432,7 +395,7 @@ fn the_list_is_tight_before_it_is_cut_and_says_when_it_is() {
     let tight = list(16);
     assert_eq!(row(&tight, "work") - row(&tight, "main"), 2, "no air");
     assert!(tight.iter().all(|line| !line.contains('↓')));
-    let compact = list(14);
+    let compact = list(13);
     for name in ["main", "work", "new", "lab"] {
         assert_eq!(
             row(&compact, name) - row(&compact, "main"),
@@ -741,14 +704,12 @@ fn a_key_is_never_parted_from_its_word() {
             "enter open",
             "u stop using here",
             "r rename",
-            "s use everywhere else",
             "l sign out",
-            "b base",
-            "c confine",
             "v update",
             "d doctor",
             "n new",
             "o own login",
+            ", settings",
             "q quit",
         ] {
             assert!(text.contains(pair), "{pair} at {width}\n{text}");
@@ -1279,7 +1240,7 @@ fn an_envai_installed_under_the_dashboard_is_offered_to_restart_into() {
 }
 
 #[test]
-fn sites_are_typed_and_shown_while_confined() {
+fn sites_are_shown_while_confined() {
     let with = |confine: bool, allow_net: Option<&[&str]>| {
         let mut board = on("work");
         let sites = allow_net.map(|sites| sites.iter().map(|site| site.to_string()).collect());
@@ -1295,43 +1256,20 @@ fn sites_are_typed_and_shown_while_confined() {
         });
         board
     };
-    for (allow_net, shown, typed) in [
-        (None, "Sites     any", "any"),
-        (Some(&[][..]), "Sites     none", "none"),
-        (
-            Some(&["a.org", "b.org"][..]),
-            "Sites     only a.org, b.org",
-            "a.org,b.org",
-        ),
+    for (allow_net, shown) in [
+        (None, "Sites     any"),
+        (Some(&[][..]), "Sites     none"),
+        (Some(&["a.org", "b.org"][..]), "Sites     only a.org, b.org"),
     ] {
-        let mut board = with(true, allow_net);
-        let page = screen(&board, 110, 70);
-        assert!(page.contains(shown) && page.contains("w sites"), "{page}");
+        let page = screen(&with(true, allow_net), 110, 70);
+        assert!(page.contains(shown), "{page}");
         assert!(page.contains(report::meaning("Sites").unwrap()), "{page}");
         assert!(!screen(&with(false, allow_net), 110, 70).contains("Sites"));
-        assert_eq!(board.press(Char('w')), None);
-        assert_eq!(board.mode, Mode::Type(Field::Sites, typed.into()));
-        let dialog = screen(&board, 110, 70);
-        assert!(dialog.contains("Sites of work while confined"), "{dialog}");
-        assert!(dialog.contains("any, none or *.npmjs.org"), "{dialog}");
-        let saved = Action::Sites(home("work"), typed.into());
-        assert_eq!(board.press(Enter), Some(saved));
     }
-    let mut board = with(true, None);
-    for key in [Char('w'), Backspace, Backspace, Backspace] {
-        board.press(key);
-    }
-    assert_eq!(
-        board.press(Enter),
-        Some(Action::Sites(home("work"), String::new()))
-    );
-    let mut usual = on("main");
-    assert_eq!(usual.press(Char('w')), None);
-    assert_eq!(usual.mode, Mode::Browse);
 }
 
 #[test]
-fn servers_are_typed_and_shown_where_named_or_confined() {
+fn servers_are_shown_where_named_or_confined() {
     let with = |confine: bool, allow_mcp: Option<Vec<String>>| {
         let mut board = on("work");
         let config = NestConfig {
@@ -1347,29 +1285,20 @@ fn servers_are_typed_and_shown_where_named_or_confined() {
         });
         board
     };
-    for (servers, shown, typed) in [
-        (None, "MCP       any", "any"),
-        (Some(vec![]), "MCP       none", "none"),
+    for (servers, shown) in [
+        (None, "MCP       any"),
+        (Some(vec![]), "MCP       none"),
         (
             Some(vec!["db".into(), "git".into()]),
             "MCP       only db, git",
-            "db,git",
         ),
     ] {
-        let mut board = with(true, servers.clone());
-        let page = screen(&board, 110, 70);
-        assert!(page.contains(shown) && page.contains("m mcp"), "{page}");
+        let page = screen(&with(true, servers.clone()), 110, 70);
+        assert!(page.contains(shown), "{page}");
         assert!(page.contains(report::meaning("MCP").unwrap()), "{page}");
         let open = screen(&with(false, servers.clone()), 110, 70);
         assert_eq!(open.contains(shown), servers.is_some(), "{open}");
-        assert_eq!(board.press(Char('m')), None);
-        assert_eq!(board.mode, Mode::Type(Field::Servers, typed.into()));
-        let dialog = screen(&board, 110, 70);
-        assert!(dialog.contains("MCP servers of work "), "{dialog}");
-        let saved = Action::Servers(home("work"), typed.into());
-        assert_eq!(board.press(Enter), Some(saved));
     }
-    assert_eq!(on("main").press(Char('m')), None);
 }
 
 #[test]
@@ -1443,14 +1372,8 @@ fn a_value_is_broken_where_its_place_ends() {
 #[test]
 fn what_was_typed_is_there_after_a_no() {
     for (action, field) in [
-        (Action::Sites(home("work"), "a".into()), Some(Field::Sites)),
-        (
-            Action::Servers(home("work"), "a".into()),
-            Some(Field::Servers),
-        ),
-        (Action::Base(home("work"), "a".into()), Some(Field::Base)),
         (Action::Rename(home("work"), "a".into()), Some(Field::Name)),
-        (Action::Confine(home("work"), true), None),
+        (Action::Default(home("work")), None),
     ] {
         let mut board = on("work");
         board.answer(&action, Ok("kept".into()));
@@ -1469,7 +1392,7 @@ fn what_was_typed_is_there_after_a_no() {
 #[test]
 fn a_hint_is_read_whole_in_a_narrow_dialog() {
     let mut board = on("work");
-    board.press(Char('w'));
+    board.mode = Mode::Type(Field::Option(Key::AllowNet), "any".into());
     let narrow = screen(&board, 40, 24);
     for word in ["enter save", "esc cancel", "none or", "*.npmjs.org"] {
         assert!(narrow.contains(word), "{word}\n{narrow}");
@@ -1479,23 +1402,6 @@ fn a_hint_is_read_whole_in_a_narrow_dialog() {
     let rows: Vec<_> = wide.lines().collect();
     let hint = rows.iter().position(|row| row.contains(hint)).unwrap();
     assert!(rows[hint - 2].contains("any▏"), "{wide}");
-}
-
-#[test]
-fn the_ides_are_offered_only_while_one_is_not_set_up() {
-    let mut board = on("work");
-    assert_eq!(board.press(Char('i')), None);
-    assert!(!screen(&board, 130, 30).contains(" i set up"));
-    board.seen.ides = vec!["VS Code".into(), "Cursor".into()];
-    let text = screen(&board, 130, 30);
-    assert!(text.contains(" i set up VS Code, Cursor"), "{text}");
-    assert_eq!(board.press(Char('i')), Some(Action::Ide));
-    board.rows.profiles.clear();
-    assert_eq!(
-        board.press(Char('i')),
-        Some(Action::Ide),
-        "whoever is there"
-    );
 }
 
 #[test]
@@ -1576,23 +1482,23 @@ fn the_keys_stand_in_two_groups_and_a_row_of_the_rest() {
     let shown = screen(&on("work"), 200, 30);
     let does = line_of(&shown, "enter open");
     assert!(does.starts_with(" enter open"), "{shown}");
-    assert!(!does.contains("b base"), "{shown}");
-    let (left, right) = does.split_once("a codeglance").unwrap();
+    assert!(!does.contains("d doctor"), "{shown}");
+    let (left, right) = does.split_at(does.find("n new").unwrap());
     assert!(
-        right.contains("n new") && right.trim_end().ends_with("q quit"),
+        right.contains(", settings") && right.trim_end().ends_with("q quit"),
         "{shown}"
     );
-    assert!(right.starts_with("  "), "a gap between the groups\n{shown}");
+    assert!(left.ends_with("  "), "a gap between the groups\n{shown}");
     assert!(left.contains("o own login"), "{shown}");
-    let also = line_of(&shown, "b base");
+    let also = line_of(&shown, "d doctor");
     assert!(also.starts_with(" also  "), "{shown}");
     assert!(
-        also.contains("m mcp") && also.contains("d doctor"),
+        also.contains("x remove") && also.contains("v update"),
         "{shown}"
     );
     let short = screen(&on("work"), 200, 20);
     assert!(
-        !short.contains("b base") || short.lines().filter(|l| l.contains("also")).count() == 1,
+        !short.contains("d doctor") || short.lines().filter(|l| l.contains("also")).count() == 1,
         "a short screen keeps the row of the rest to one line\n{short}"
     );
 }
@@ -1622,7 +1528,7 @@ fn the_usual_profile_has_one_line_of_keys() {
         "{shown}"
     );
     assert!(
-        !shown.contains("b base"),
+        !shown.contains("d doctor"),
         "the keys of a setup it does not have\n{shown}"
     );
 }
@@ -1757,15 +1663,11 @@ fn a_codex_profile_has_its_login_and_nothing_of_claude_s() {
         also.contains("also") || shown.contains("x remove"),
         "{shown}"
     );
-    assert!(
-        shown.contains("a codeglance"),
-        "every agent can have it\n{shown}"
-    );
     assert!(shown.contains("h history"));
-    for claude_only in ["v update", "d doctor", "b base"] {
+    for claude_only in ["v update", "d doctor"] {
         assert!(!shown.contains(claude_only), "{claude_only}\n{shown}");
     }
-    for key in "vdcfgbwm".chars() {
+    for key in "vd".chars() {
         let mut board = codex("new");
         assert_eq!(board.press(Char(key)), None, "{key}");
         assert!(
@@ -1866,7 +1768,8 @@ fn the_header_names_what_every_agent_starts_here() {
 
 #[test]
 fn codeglance_is_offered_with_what_it_is_until_it_is_installed() {
-    for (key, asked) in [(Char('a'), Some(home("work"))), (Char('t'), None)] {
+    {
+        let (key, asked) = (Char('t'), None);
         let mut board = on("work");
         assert_eq!(board.press(key), None);
         assert_eq!(board.mode, Mode::Offer(Offer::Codeglance(asked.clone())));
@@ -1918,7 +1821,7 @@ fn codeglance_is_offered_with_what_it_is_until_it_is_installed() {
 }
 
 #[test]
-fn once_installed_a_switches_it_and_t_opens_the_board() {
+fn once_installed_t_opens_the_board() {
     let installed = |name: &str, on_for: &[&str]| {
         let mut board = on(name);
         board.seen.codeglance = Glance {
@@ -1928,12 +1831,6 @@ fn once_installed_a_switches_it_and_t_opens_the_board() {
         };
         board
     };
-    for name in ["main", "work", "lab"] {
-        let pressed = installed(name, &[]).press(Char('a'));
-        assert_eq!(pressed, Some(Action::Codeglance(home(name), true)));
-        let pressed = installed(name, &[name]).press(Char('a'));
-        assert_eq!(pressed, Some(Action::Codeglance(home(name), false)));
-    }
     let mut board = installed("work", &[]);
     assert_eq!(board.board_due(false), None, "no board open");
     assert_eq!(board.press(Char('t')), None);
@@ -1983,10 +1880,6 @@ fn once_installed_a_switches_it_and_t_opens_the_board() {
 fn every_profile_says_whether_its_agent_has_codeglance() {
     let mut board = on("main");
     let shown = screen(&board, 120, 40);
-    assert!(
-        line_of(&shown, "enter open").contains("a codeglance"),
-        "on the usual profile's one line: {shown}"
-    );
     assert_eq!(glance_state(&shown), "not installed", "{shown}");
     board.seen.codeglance = Glance {
         installed: true,
@@ -2011,10 +1904,6 @@ fn every_profile_says_whether_its_agent_has_codeglance() {
     board.seen.codeglance.waiting.clear();
     assert_eq!(glance_state(&shown), "off", "{shown}");
     assert!(shown.contains("t board"), "{shown}");
-    assert!(
-        line_of(&shown, "enter open").contains("a codeglance"),
-        "every profile's own line has it: {shown}"
-    );
 }
 
 #[test]
@@ -2026,7 +1915,7 @@ fn an_agent_this_mac_lacks_is_offered_where_a_key_would_start_it() {
         board.seen.missing = [agent].into();
         board
     };
-    for key in [Enter, Char('l'), Char('a')] {
+    for key in [Enter, Char('l')] {
         let mut board = lacking("work", AgentKind::Antigravity);
         assert_eq!(board.press(key), None, "{key:?}");
         assert_eq!(

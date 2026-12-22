@@ -1,74 +1,84 @@
 == 100x30
-a 237 on 233
-b 238 on 233 BOLD
-c 236 on 233
-d 237 on 233 BOLD
-e 235 on 233
-f 236 on 233 BOLD
-g 179 on 234
-h 179 on 234 BOLD
-i 251 on 234
-j 203 on 234 BOLD
-k 246 on 234
-l 251 on 234 BOLD
-m 255 on 234 BOLD
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #24384C on #101215
+f #452727 on #101215
+g #3B3D3F on #101215 BOLD
+h #24272B on #101215
+i #453424 on #121517
+j #2C2F32 on #121517
+k #453424 on #121517 BOLD
+l #3B3D3F on #121517
+m #43371F on #101215
+n #43371F on #101215 BOLD
+o #293F34 on #101215
+p #E5B04A on #1A1D21
+q #E5B04A on #1A1D21 BOLD
+r #C5C8CC on #1A1D21
+s #8A9097 on #1A1D21 BOLD
+t #8A9097 on #1A1D21
+u #C5C8CC on #1A1D21 BOLD
+v #2B3D2F on #101215
+w #ECEEF0 on #1A1D21 BOLD
 |
   a100
-| envai 0.0.0  the watch was turned off outside envai: press !                      ~/shop uses work
-  a1 b5 c55 a22 c12 d4 a1
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
 |
   a100
 |  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
 |    Claude Max 5x
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
-  a32 d6 a1 e59 a2
+  a32 g6 a1 h59 a2
 |▌ ○ work                  30%
-  a1 c3 d4 a92
+  i1 j3 k4 l22 a70
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
+  i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  a32 c5 a3 c13 e8 a4 f3 a2 c28 a2
+  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
 |  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 a22 c3 a3 c66 a2
+  a1 c3 o5 a17 m3 a3 c66 a2
 |    Codex
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────
-  a32 d8 a1 e57 a2
+  a32 g8 a1 h57 a2
 | ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
-  a1 g1 h12 g85 a1
-| │ The watch is turned off outside envai                                                          │
-  a1 g1 i14 j24 i58 g1 a1
-| │ Last run: n╭ Turn the watch on? ──────────────────────────────────────────────────╮            │
-  a1 g1 i1 k10 i1 g1 h20 g51 i12 g1 a1
-| │ The quarant│ Looking at what a first run would move…                              │            │
-  a1 g1 i1 k11 g1 i1 k39 i30 g1 i12 g1 a1
-| │            │                                                                      │            │
-  a1 g1 i12 g1 i70 g1 i12 g1 a1
-| │ Nothing in │ y yes · any other key no                                             │            │
-  a1 g1 i1 l11 g1 i1 k24 i45 g1 i12 g1 a1
-| │ Press w to ╰──────────────────────────────────────────────────────────────────────╯            │
-  a1 g1 i1 k11 g72 i12 g1 a1
+  a1 p1 q12 p85 a1
+| │ The watch is off   turn it on or off in the settings: esc, then ,                              │
+  a1 p1 r14 s3 t49 r30 p1 a1
+| │ Last run: none yet                                                                             │
+  a1 p1 r1 t10 r85 p1 a1
+| │ The quarantine: empty                                                                          │
+  a1 p1 r1 t16 r79 p1 a1
+| │                                                                                                │
+  a1 p1 r96 p1 a1
+| │ Nothing in quarantine                                                                          │
+  a1 p1 r1 u21 r74 p1 a1
+| │ Nothing is moved here until the watch is on.                                                   │
+  a1 p1 r1 t44 r51 p1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  a1 g98 a1
+  a1 p98 a1
 |
   a100
 |                                CODEGLANCE ───────────────────────────────────────────────────────
-  a32 d10 a1 e55 a2
+  a32 g10 a1 h55 a2
 |
   a100
 |                                on
-  a32 c2 a66
+  a32 v2 a66
 |                                This week: 412 lookups, 9 files read whole
   a32 c42 a26
 |
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
-  a32 d5 a1 e60 a2
+  a32 g5 a1 h60 a2
 |                                                                               pgdn 14 more lines
   a78 c20 a2
 |
   a100
-| y yes   any other key no
-  i1 m1 k4 i3 m13 k3 i75
+| esc close
+  r1 w3 t6 r90

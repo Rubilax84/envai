@@ -90,10 +90,10 @@ o 243 on 234
   a80
 | enter open   u stop using here   o own login   h history   r rename
   a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a12
-| a codeglance                                          n new   t board   q quit
-  a1 b1 c11 a42 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign in   v update   d doctor   b base …
-  a1 c4 a2 b1 c20 a3 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a7
+|                                          n new   t board   , settings   q quit
+  a42 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits …
+  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c9 a3
 == 99x30
 a 251 on 234
 b 255 on 234 BOLD
@@ -160,18 +160,18 @@ q 255 on 234
   a2 p2 a6 q15 a74
 |
   a99
-|                                                                              pgdn 17 more lines
+|  CODEGLANCE ────────────────────────────────────────────────────────────────────────────────────
+  a2 n10 a1 o84 a2
+|                                                                              pgdn 16 more lines
   a77 c20 a2
 |
   a99
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a16
-|                                                                          n new   t board   q quit
-  a74 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders
-  a1 c4 a2 b1 c20 a3 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c5 a3 b1 c8 a3 b1 c8 a4
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 c7 a3 b1 c6 a3 b1 c4 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a19
+| enter open   u stop using here   o own login   h history   r rename
+  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a31
+|                                                             n new   t board   , settings   q quit
+  a61 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a14
 == 100x30
 a 251 on 234
 b 255 on 234 BOLD
@@ -238,18 +238,18 @@ q 255 on 234
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 g5 a1 h60 a2
-|                                                                               pgdn 13 more lines
+|
+  a100
+|                                                                               pgdn 12 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a17
-|                                                                           n new   t board   q quit
-  a75 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders
-  a1 c4 a2 b1 c20 a3 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c5 a3 b1 c8 a3 b1 c8 a5
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 c7 a3 b1 c6 a3 b1 c4 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a20
+| enter open   u stop using here   o own login   h history   r rename
+  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a32
+|                                                              n new   t board   , settings   q quit
+  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a15
 == 128x40
 a 251 on 234
 b 255 on 234 BOLD
@@ -342,12 +342,12 @@ q 255 on 234
   a32 c10 a86
 |
   a128
-| enter open   u stop using here   o own login   h history   r rename   a codeglance                    n new   t board   q quit
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a20 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders   g groups   w sites   m mcp
-  a1 c4 a2 b1 c20 a3 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c5 a3 b1 c8 a3 b1 c8 a3 b1 c7 a3 b1 c6 a3 b1 c4 a4
-|       x remove   ! quarantine   L limits   R rooms
-  a7 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a77
+|
+  a128
+| enter open   u stop using here   o own login   h history   r rename                      n new   t board   , settings   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a22 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a43
 == 200x60
 a 251 on 234
 b 255 on 234 BOLD
@@ -482,7 +482,7 @@ q 255 on 234
   a200
 |
   a200
-| enter open   u stop using here   o own login   h history   r rename   a codeglance                                                                                            n new   t board   q quit
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a92 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders   g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c20 a3 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c5 a3 b1 c8 a3 b1 c8 a3 b1 c7 a3 b1 c6 a3 b1 c4 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a29
+| enter open   u stop using here   o own login   h history   r rename                                                                                              n new   t board   , settings   q quit
+  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a94 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c8 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a115

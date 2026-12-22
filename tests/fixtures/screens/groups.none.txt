@@ -9,55 +9,55 @@ d Reset on Reset BOLD
   a1 b5 a89 b4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a32 b4 a64
-|    Claude Max 5x
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a2 b10 a88
+| │  allow-read            ~/docs                                                                 ↑│
   a100
-|                                LIMITS ───────────────────────────────────────────────────────────
-  a32 b6 a62
-|▌ ○ work                  30%
-  a4 b4 a92
-|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  a65 b3 a32
-|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  a65 b3 a32
-|  ○ codex                 71%   an estimate from the last time the account was refused
+| │    extra folders readable while confined, comma separated                                     ║│
   a100
-|    Codex
+|▌│  allow-edit            ~/api                                                                  ║│
   a100
-|                                SESSIONS ─────────────────────────────────────────────────────────
-  a32 b8 a60
-|  ○ antigravity           34%
+|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
   a100
-|    Antigravity                 ○ 1 d    Translate the help pages
+| │  allow-net             any                                                                    ║│
   a100
-|                ╭ Groups of work ──────────────────────────────────────────────────╮
+| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+  a100
+| │  allow-mcp             any                                                                    ║│
+  a100
+| │    MCP servers it takes: any, none, or a list                                                 ║│
+  a100
+| │  allow-recall          off                                                                    ║│
+  a100
+| │    masked copies of the folder's earlier sessions while confined                              ║│
+  a100
+| │  inherit     ╭ Groups of work ──────────────────────────────────────────────────╮             ║│
   a16 c1 d16 c51 a16
-|                │▌  storefront                                                     │
+| │    read CLAUD│▌  storefront                                                     │             █│
   a16 c4 d10 c54 a16
-|                │▌  ~/shop, ~/api, ~/docs (read)                                   │──────────────
+| │  env         │▌  ~/shop, ~/api, ~/docs (read)                                   │             █│
   a16 c68 a16
-|                ╰──────────────────────────────────────────────────────────────────╯
+| │    NAME=value╰──────────────────────────────────────────────────────────────────╯             █│
   a16 c68 a16
-|                                ├ ~/api  by .envrc
+| │  env-keep              none                                                                   █│
   a100
-|                                ╰ ~/shop  (this folder)
+| │    ANTHROPIC_* and CLAUDE_* variables let through                                             █│
   a100
-|
+| │  args                  none                                                                   █│
   a100
-|                                CODEGLANCE ───────────────────────────────────────────────────────
-  a32 b10 a58
-|
+| │    arguments for every start, comma separated                                                 █│
   a100
-|                                on
+| │  gh-config             none                                                                   █│
   a100
-|                                This week: 412 lookups, 9 files read whole
+| │    folder of gh's GitHub login in the profile's folders, or none                              █│
   a100
-|
+| │▌ folder groups         storefront                                                             █│
+  a4 b20 a76
+| │▌   folders given together to a session started in one of them                                 █│
   a100
-|                                SETUP ────────────────────────────────────────────────────────────
-  a32 b5 a63
-|                                                                               pgdn 14 more lines
+| │                                                                                               ↓│
+  a100
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a100
 |
   a100

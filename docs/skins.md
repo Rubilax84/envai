@@ -8,10 +8,10 @@ in every skin.
 
 ## Choose one
 
-Press `,` in the dashboard. The skins stand in a list, and the whole screen
-behind it is drawn in the one you are on: the arrows move, Enter wears it from
-now on, Esc leaves everything as it was. The keys along the bottom name `,`
-once there is more than one skin to choose from.
+Press `,` in the dashboard for its [settings](settings.md#in-the-dashboard),
+then Enter on `skin`, the first row. The skins stand in a list, and the main
+screen behind it is drawn in the one you are on: the arrows move, Enter wears it
+from now on, Esc leaves everything as it was. Both go back to the settings.
 
 Or from the shell:
 
@@ -74,9 +74,10 @@ them.
 
 - A `Look` is the worn skin with its colours as this terminal can show them.
   They are found out once, when the skin is put on, not for each cell.
-- The preview is drawn from the picker's own `Look` and its own scroll, so
-  Esc has nothing to put back. One key in `press.rs` opens the picker, and
-  one line in `skin_picker.rs` says where Esc leads.
+- The preview is drawn from the picker's own `Look`, so Esc has nothing to put
+  back. The details keep how far they are scrolled only while the main screen
+  is all there is, so a preview does not move them. The picker is a row of
+  `settings.rs`, which hides its page while the skins are over it.
 - `Mode::stands` says whether a mode is the main screen, a page in place of it
   or a dialog over it; a new mode does not compile until it says which.
 - The keys are laid out before the zones are cut, so a skin with wide caps

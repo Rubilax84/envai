@@ -17,6 +17,7 @@ o #7FD1A0 on #1A1D21
 p #E39BD4 on #1A1D21
 q #F0A35E on #1A1D21
 r #ECEEF0 on #1A1D21
+s #86C98A on #1A1D21
 |
   a100
 | envai 0.0.0  9.8.7 is out  2 in quarantine: press !                               ~/shop uses work
@@ -63,17 +64,17 @@ r #ECEEF0 on #1A1D21
   a32 h10 a1 i55 a2
 |
   a100
-|                                                                               pgdn 18 more lines
+|                                on
+  a32 s2 a66
+|                                                                               pgdn 17 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a17
-|                                                                           n new   t board   q quit
-  a75 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
-  a1 c4 a2 b1 c20 a3 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c5 a3 b1 c8 a3 b1 c8 a4
-|       g groups   w sites   m mcp   x remove   e upgrade envai   p upgrade codeglance
-  a7 b1 c7 a3 b1 c6 a3 b1 c4 a3 b1 c7 a3 b1 c14 a3 b1 c19 a15
-|       i set up VS Code   ! quarantine   L limits   R rooms
-  a7 b1 c15 a3 b1 c11 a3 b1 c7 a3 b1 c6 a41
+| enter open   u stop using here   o own login   h history   r rename
+  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a32
+|                                                              n new   t board   , settings   q quit
+  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign out   v update   d doctor   x remove   e upgrade envai   p upgrade codeglance
+  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c14 a3 b1 c19 a9
+|       ! quarantine   L limits   R rooms
+  a7 b1 c11 a3 b1 c7 a3 b1 c6 a60

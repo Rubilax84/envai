@@ -27,8 +27,8 @@ r #ECEEF0 on #1A1D21 BOLD
   a1 c3 f4 a2 c13 a53 d3 a1
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────╮
   g1 h1 i12 h65 j1
-| │ The watch is on                                                            │
-  a1 h1 k14 l2 k60 h1 a1
+| │ The watch is on   turn it on or off in the settings: esc, then ,           │
+  a1 h1 k14 l2 m49 k11 h1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
   a1 h1 k1 m10 k65 h1 a1
 | │ The quarantine: 2 in it                                                    │
@@ -59,12 +59,12 @@ r #ECEEF0 on #1A1D21 BOLD
   a1 h1 k1 m26 k49 h1 a1
 | ╰────────────────────────────────────────────────────────────────────────────╯
   a1 h78 a1
+|                                                           pgdn 23 more lines
+  a58 c20 a2
 |
   a80
-| ↑↓ move   r put back   x delete   o show in folder   w watch on or off
-  k1 r2 m5 k3 r1 m9 k3 r1 m7 k3 r1 m15 k3 r1 m16 k9
-| esc close
-  k1 r3 m6 k70
+| ↑↓ move   r put back   x delete   o show in folder   esc close
+  k1 r2 m5 k3 r1 m9 k3 r1 m7 k3 r1 m15 k3 r3 m6 k17
 == 100x30
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD
@@ -107,8 +107,8 @@ w #ECEEF0 on #1A1D21 BOLD
   i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
 | ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   l1 m1 n12 m85 a1
-| │ The watch is on                                                                                │
-  a1 m1 o14 p2 o80 m1 a1
+| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
+  a1 m1 o14 p2 q49 o31 m1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 m1 o1 q10 o85 m1 a1
 | │ The quarantine: 2 in it                                                                        │
@@ -147,5 +147,5 @@ w #ECEEF0 on #1A1D21 BOLD
   a78 c20 a2
 |
   a100
-| ↑↓ move   r put back   x delete   o show in folder   w watch on or off   esc close
-  o1 w2 q5 o3 w1 q9 o3 w1 q7 o3 w1 q15 o3 w1 q16 o3 w3 q6 o17
+| ↑↓ move   r put back   x delete   o show in folder   esc close
+  o1 w2 q5 o3 w1 q9 o3 w1 q7 o3 w1 q15 o3 w3 q6 o37

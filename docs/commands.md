@@ -23,9 +23,10 @@ the profiles: Enter offers to install one this Mac lacks, and starts one
 installed and never run in the folder you are in, after which its usual
 profile takes the row's place.
 
-An agent this Mac lacks is offered, not failed on: Enter, `l` or `a` on a
-profile whose Claude, Codex or Antigravity is not installed says so and offers
-to install it its own way: Claude and Codex with npm (`npm install -g
+An agent this Mac lacks is offered, not failed on: Enter or `l` on a profile
+whose Claude, Codex or Antigravity is not installed, or Enter on `codeglance`
+in its [settings](settings.md#in-the-dashboard), says so and offers to install
+it its own way: Claude and Codex with npm (`npm install -g
 @anthropic-ai/claude-code`, `@openai/codex`), Antigravity with Google's
 installer (`curl -fsSL https://antigravity.google/cli/install.sh | bash`,
 shown whole before it runs; the script is fetched to the end, and given to
@@ -102,7 +103,9 @@ commands, the profiles, the groups, the programs and the folders you type to env
 
 An IDE gets the Claude of the folder it has open. The JetBrains plugin types
 `claude` into the terminal, so there is nothing to do. For VS Code, VSCodium,
-Cursor and Windsurf run `envai ide` once, or press `i` in the dashboard: it
+Cursor and Windsurf run `envai ide` once, or press Enter on `IDE setup` in the
+dashboard's [settings](settings.md#in-the-dashboard), a row there while one is
+not set up: it
 puts one line into their settings, `claudeCode.claudeProcessWrapper`, and
 `--undo` takes it out. A folder with no profile, or on main, keeps the Claude
 the extension came with. The setting is the extension's; what the extension
@@ -173,8 +176,9 @@ Any profile's agent, Claude, Codex or Antigravity, can have
 [codeglance](https://github.com/Rubilax84/codeglance): a map of the code,
 so the agent reads the lines it needs instead of whole files, and a board the
 agents working in one folder share: who is there, which files each is
-changing, and notes for each other. Press `a` on a profile in the dashboard, or
-run `envai codeglance on work`. Where codeglance is not installed, envai says
+changing, and notes for each other. Turn on `codeglance` in the profile's
+[settings](settings.md#in-the-dashboard) in the dashboard, or run `envai
+codeglance on work`. Where codeglance is not installed, envai says
 what it is and offers to install it: with Homebrew where `brew` is, `brew
 install rubilax84/tap/codeglance`, a ready binary in seconds; elsewhere
 `cargo install --locked codeglance` builds it.
@@ -767,7 +771,8 @@ envai watch forget <id>            delete one for good, after a yes
 
 `on`, `off`, `restore` and `forget` need a person at the terminal; `init`
 turning it on needs none. In the dashboard `!` opens the quarantine, with the
-same actions on `r`, `x` and `w`, and `o` to show it in the Finder. `envai
-upgrade` keeps the watch pointed at the new envai. All of it is in [The scan
-and the watch](scan.md).
+last two on `r` and `x`, and `o` to show it in the Finder; the watch is turned
+on and off in the [settings](settings.md#in-the-dashboard). `envai upgrade`
+keeps the watch pointed at the new envai. All of it is in [The scan and the
+watch](scan.md).
 

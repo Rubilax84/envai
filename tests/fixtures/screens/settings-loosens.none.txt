@@ -1,0 +1,94 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+| ╭ Settings ──────────────────────────╮
+  a2 b10 a28
+| ╭ Turn confine off for work? ────────╮
+  a1 c1 d28 c9 a1
+| │ Claude may then read and change    │
+  a1 c38 a1
+| │ files outside the folder and reach │
+  a1 c38 a1
+| │ any site.                          │
+  a1 c38 a1
+| │ y yes   any other key cancels      │
+  a1 c38 a1
+| ╰────────────────────────────────────╯
+  a1 c38 a1
+|
+  a40
+| y yes   any other key no
+  c1 d1 c7 d13 c18
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a2 b10 a88
+| │ENVAI ─────────────────────────────────────────────────────────────────────────────────────────↑│
+  a2 b5 a93
+| │                                                                                               ║│
+  a100
+|▌│  skin                  classic                                                                ║│
+  a100
+|▌│    how this screen looks                                                                      ║│
+  a100
+| │  quarantine watch      off                                                                    ║│
+  a100
+| │    moves dangerous instructions away before an agent reads them                               █│
+  a100
+| │                                                                                               █│
+  a100
+| │WORK ──────────────────────────────────────────────────────────────────────────────────────────█│
+  a2 b4 a94
+| │                                                                                               █│
+  a100
+| │  use everywhere e╭ Turn confine off for work? ──────────────────────────────╮                 █│
+  a20 c1 d28 c31 a20
+| │    the profile of│ Claude may then read and change files outside the folder │                 █│
+  a20 c60 a20
+| │  codeglance      │ and reach any site.                                      │                 █│
+  a20 c60 a20
+| │    a map of the c│ y yes   any other key cancels                            │                 █│
+  a20 c60 a20
+| │  base            ╰──────────────────────────────────────────────────────────╯                 █│
+  a20 c60 a20
+| │    folder with shared skills, rules and settings, or none                                     █│
+  a100
+| │  channel               usual                                                                  █│
+  a100
+| │    usual, stable, latest, or a version such as 2.1.330                                        ║│
+  a100
+| │▌ confine               on                                                                     ║│
+  a4 b20 a76
+| │▌   keep Claude's file access inside the folder                                                ║│
+  a100
+| │  strict                off                                                                    ║│
+  a100
+| │    start an agent here only where every guarantee holds                                       ║│
+  a100
+| │  sandbox-commands      off                                                                    ║│
+  a100
+| │    commands change only the folder and allow-edit, and run nowhere else                       ↓│
+  a100
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a100
+|
+  a100
+| y yes   any other key no
+  c1 d1 c7 d13 c78

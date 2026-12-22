@@ -72,7 +72,7 @@ q #C5C8CC on #23272C
   a79 c19 a2
 |
   a100
-| enter open   u use here   o own login   r rename   a codeglance           n new   t board   q quit
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c7 a3 b1 c11 a11 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign out   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c20 a3 b1 c9 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a12
+| enter open   u use here   o own login   r rename             n new   t board   , settings   q quit
+  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c7 a13 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign out   x remove   ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a36

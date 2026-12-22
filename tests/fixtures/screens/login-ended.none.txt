@@ -72,10 +72,10 @@ b Reset on Reset BOLD
   a80
 | enter open   u stop using here   o own login   h history   r rename
   a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a19
-| a codeglance                                          n new   t board   q quit
-  a1 b1 a53 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base …
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a13
+|                                          n new   t board   , settings   q quit
+  a42 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits …
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a11
 == 99x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -127,18 +127,18 @@ b Reset on Reset BOLD
   a2 b16 a81
 |
   a99
-|                                                                              pgdn 22 more lines
+|  ├ ~/api  by .envrc
+  a99
+|                                                                              pgdn 21 more lines
   a99
 |
   a99
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a10 b1 a27
-|                                                                          n new   t board   q quit
-  a74 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a8 b1 a11 b1 a11
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a25
+| enter open   u stop using here   o own login   h history   r rename
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a38
+|                                                             n new   t board   , settings   q quit
+  a61 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a19
 == 100x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -190,18 +190,18 @@ b Reset on Reset BOLD
   a32 b10 a58
 |
   a100
-|                                                                               pgdn 18 more lines
+|                                on
+  a100
+|                                                                               pgdn 17 more lines
   a100
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a10 b1 a28
-|                                                                           n new   t board   q quit
-  a75 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a8 b1 a11 b1 a12
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a26
+| enter open   u stop using here   o own login   h history   r rename
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a39
+|                                                              n new   t board   , settings   q quit
+  a62 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a20
 == 128x40
 a Reset on Reset
 b Reset on Reset BOLD
@@ -275,16 +275,16 @@ b Reset on Reset BOLD
   a128
 |                                Files     only this folder, the base, 1 to edit, 1 to read and its groups
   a128
-|                                                                                                            pgdn 6 more lines
+|                                          edit ~/api
+  a128
+|                                                                                                            pgdn 5 more lines
   a128
 |
   a128
-| enter open   u stop using here   o own login   h history   r rename   a codeglance                    n new   t board   q quit
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a10 b1 a31 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders   g groups   w sites   m mcp
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a8 b1 a11 b1 a11 b1 a10 b1 a9 b1 a7
-|       x remove   ! quarantine   L limits   R rooms
-  a7 b1 a10 b1 a14 b1 a10 b1 a83
+| enter open   u stop using here   o own login   h history   r rename                      n new   t board   , settings   q quit
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a29 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a48
 == 200x60
 a Reset on Reset
 b Reset on Reset BOLD
@@ -404,7 +404,7 @@ b Reset on Reset BOLD
   a200
 |
   a200
-| enter open   u stop using here   o own login   h history   r rename   a codeglance                                                                                            n new   t board   q quit
-  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a10 b1 a103 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders   g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a23 b1 a12 b1 a10 b1 a10 b1 a8 b1 a11 b1 a11 b1 a10 b1 a9 b1 a7 b1 a10 b1 a14 b1 a10 b1 a34
+| enter open   u stop using here   o own login   h history   r rename                                                                                              n new   t board   , settings   q quit
+  a1 b5 a8 b1 a19 b1 a13 b1 a11 b1 a101 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a10 b1 a10 b1 a14 b1 a10 b1 a120

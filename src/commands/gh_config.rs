@@ -44,20 +44,25 @@ pub fn carry(nest: &Nest, before: Option<&Path>, after: Option<&Path>) -> Result
     Ok(())
 }
 
-/// What is left to the person once the setting is kept.
+/// What is left to the person once the setting is kept, a line each; nothing
+/// where no folder is named.
+pub fn left_to_do(app: &App, nest: &Nest, after: Option<&Path>) -> Result<Vec<String>> {
+    let Some(dir) = after else {
+        return Ok(Vec::new());
+    };
+    let sign_in = (!holds_login(dir)).then(|| {
+        let command = theme::accent(login_command(dir, app.home()));
+        format!("No GitHub login there yet. Sign in: {command}")
+    });
+    Ok(beside_own_login(app, nest)?
+        .into_iter()
+        .chain(sign_in)
+        .collect())
+}
+
 pub fn told(app: &App, nest: &Nest, after: Option<&Path>) -> Result<()> {
-    if let Some(note) = after
-        .map(|_| beside_own_login(app, nest))
-        .transpose()?
-        .flatten()
-    {
-        println!("  {note}");
-    }
-    if let Some(dir) = after.filter(|dir| !holds_login(dir)) {
-        println!(
-            "  No GitHub login there yet. Sign in: {}",
-            theme::accent(login_command(dir, app.home()))
-        );
+    for line in left_to_do(app, nest, after)? {
+        println!("  {line}");
     }
     let outcome = refresh(app)?;
     if let Some(line) = said(app, &outcome) {

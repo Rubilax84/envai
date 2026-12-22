@@ -11,15 +11,26 @@ use crate::core::codeglance::codex_trust;
 use crate::core::codeglance::week::Week;
 use crate::core::profile::Profile;
 
+const ON: &str = "on";
+const OFF: &str = "off";
+const NOT_INSTALLED: &str = "not installed";
+
+/// Whether the profile's agent has it, in a word or two.
+pub(super) fn state(seen: &Seen, profile: &Profile) -> &'static str {
+    let on = seen.codeglance.on.contains(&profile.home);
+    match (seen.codeglance.installed, on) {
+        (false, _) => NOT_INSTALLED,
+        (true, true) => ON,
+        (true, false) => OFF,
+    }
+}
+
 /// The state, then the week where it was counted.
 pub(super) fn code_map(seen: &Seen, profile: &Profile, paint: &Paint) -> Vec<Span<'static>> {
-    let state = match (
-        seen.codeglance.installed,
-        seen.codeglance.on.contains(&profile.home),
-    ) {
-        (false, _) => "not installed".fg(paint.label()),
-        (true, true) => "on".fg(paint.moss()),
-        (true, false) => Span::raw("off"),
+    let state = match state(seen, profile) {
+        ON => ON.fg(paint.moss()),
+        OFF => Span::raw(OFF),
+        other => other.fg(paint.label()),
     };
     let waits = seen.codeglance.waiting.contains(&profile.home);
     let asked = waits.then(|| codex_trust::ASK.fg(paint.straw()));

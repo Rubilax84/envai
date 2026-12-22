@@ -338,6 +338,9 @@ fn a_page_fades_the_header_where_the_skin_says_so_and_a_dialog_always() {
             ("groups", true, true),
             ("board", true, true),
             ("offer", true, true),
+            ("settings", by_page, true),
+            ("settings-loosens", true, true),
+            ("watch-on", true, true),
         ] {
             let mut board = board(name, skin, Depth::True);
             board.message = None;

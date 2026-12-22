@@ -23,8 +23,8 @@ n 255 on 234 BOLD
   a1 c3 a6 c13 a53 c3 a1
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────╮
   a1 e1 f12 e65 a1
-| │ The watch is on                                                            │
-  a1 e1 g14 h2 g60 e1 a1
+| │ The watch is on   turn it on or off in the settings: esc, then ,           │
+  a1 e1 g14 h2 i49 g11 e1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
   a1 e1 g1 i10 g65 e1 a1
 | │ The quarantine: 2 in it                                                    │
@@ -55,12 +55,12 @@ n 255 on 234 BOLD
   a1 e1 g1 i26 g49 e1 a1
 | ╰────────────────────────────────────────────────────────────────────────────╯
   a1 e78 a1
+|                                                           pgdn 23 more lines
+  a58 c20 a2
 |
   a80
-| ↑↓ move   r put back   x delete   o show in folder   w watch on or off
-  g1 n2 i5 g3 n1 i9 g3 n1 i7 g3 n1 i15 g3 n1 i16 g9
-| esc close
-  g1 n3 i6 g70
+| ↑↓ move   r put back   x delete   o show in folder   esc close
+  g1 n2 i5 g3 n1 i9 g3 n1 i7 g3 n1 i15 g3 n3 i6 g17
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -95,8 +95,8 @@ o 255 on 234 BOLD
   a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
 | ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 f1 g12 f85 a1
-| │ The watch is on                                                                                │
-  a1 f1 h14 i2 h80 f1 a1
+| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
+  a1 f1 h14 i2 j49 h31 f1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 f1 h1 j10 h85 f1 a1
 | │ The quarantine: 2 in it                                                                        │
@@ -135,5 +135,5 @@ o 255 on 234 BOLD
   a78 c20 a2
 |
   a100
-| ↑↓ move   r put back   x delete   o show in folder   w watch on or off   esc close
-  h1 o2 j5 h3 o1 j9 h3 o1 j7 h3 o1 j15 h3 o1 j16 h3 o3 j6 h17
+| ↑↓ move   r put back   x delete   o show in folder   esc close
+  h1 o2 j5 h3 o1 j9 h3 o1 j7 h3 o1 j15 h3 o3 j6 h37

@@ -47,6 +47,8 @@ const EVERY: &[Size] = &[
 ];
 const ONE: &[Size] = &[(100, 30)];
 const SMALLEST_TOO: &[Size] = &[(40, 12), (100, 30)];
+/// Where the help stands beside the value, and where it goes under it.
+const WIDE_TOO: &[Size] = &[(40, 12), (80, 24), (100, 30), (128, 40)];
 /// The header of these says more than 40 columns hold.
 const SMALL_TOO: &[Size] = &[(80, 24), (100, 30)];
 
@@ -83,16 +85,14 @@ pub const ALL: &[Board] = &[
     board("confirm-remove", ONE, |at| {
         pressed(browse(at), &[Char('x')])
     }),
-    board("pick", ONE, |at| pressed(browse(at), &[Char('f'), Down])),
+    board("pick", ONE, |at| setting(browse(at), 10, &[Enter, Down])),
     board("pick-group", ONE, pick_group),
-    board("pick-open", ONE, |at| {
-        pressed(open_to_all(at), &[Char('f')])
-    }),
+    board("pick-open", ONE, |at| setting(open_to_all(at), 9, &[Enter])),
     board("talks", ONE, talks),
     board("talks-long", ONE, talks_long),
-    board("groups", ONE, |at| pressed(browse(at), &[Char('g')])),
+    board("groups", ONE, |at| setting(browse(at), 19, &[Enter])),
     board("groups-open", ONE, |at| {
-        pressed(open_to_all(at), &[Char('g')])
+        setting(open_to_all(at), 19, &[Enter])
     }),
     board("board", ONE, |at| agents_board(at, Some(Ok(BOARD)))),
     board("board-unread", ONE, |at| agents_board(at, None)),
@@ -105,14 +105,19 @@ pub const ALL: &[Board] = &[
     board("quarantine-restore", ONE, |at| quarantine(at, &[Char('r')])),
     board("quarantine-again", ONE, restore_again),
     board("quarantine-forget", ONE, |at| quarantine(at, &[Char('x')])),
-    board("quarantine-off", ONE, |at| quarantine(at, &[Char('w')])),
-    board("quarantine-on", ONE, |at| {
+    board("quarantine-empty", ONE, |at| {
+        pressed(watched(at, Watching::Off), &[Char('!')])
+    }),
+    board("watch-off", ONE, |at| {
+        setting(watched(at, Watching::On), 1, &[Enter])
+    }),
+    board("watch-on", ONE, |at| {
         turning_on(at, Watching::Off, Some(Ok(FirstRun { moves: 2, told: 5 })))
     }),
-    board("quarantine-on-unread", ONE, |at| {
+    board("watch-on-unread", ONE, |at| {
         turning_on(at, Watching::Outside, None)
     }),
-    board("quarantine-on-failed", ONE, |at| {
+    board("watch-on-failed", ONE, |at| {
         turning_on(
             at,
             Watching::Outside,
@@ -126,8 +131,19 @@ pub const ALL: &[Board] = &[
     board("room-opening", ONE, |at| pressed(rooms(at), &[Enter])),
     board("room", SMALL_TOO, room),
     board("room-start", ONE, |at| pressed(room(at), &[Home])),
-    board("skins", SMALLEST_TOO, |at| {
-        pressed(browse(at), &[Char(',')])
+    board("skins", SMALLEST_TOO, |at| setting(browse(at), 0, &[Enter])),
+    board("settings", WIDE_TOO, |at| setting(set_up(at), 0, &[])),
+    board("settings-last", SMALLEST_TOO, |at| {
+        setting(set_up(at), 19, &[])
+    }),
+    board("settings-codex", ONE, |at| setting(codex(at), 3, &[])),
+    board("settings-loosens", SMALLEST_TOO, |at| {
+        setting(set_up(at), 6, &[Enter])
+    }),
+    board("settings-secret", SMALLEST_TOO, |at| {
+        let typed = "TOKEN=abc,bcd".chars().map(Char);
+        let keys: Vec<_> = [Enter].into_iter().chain(typed).collect();
+        setting(set_up(at), 15, &keys)
     }),
 ];
 
@@ -484,9 +500,10 @@ fn failure(at: &Place) -> Dashboard {
 
 /// A group's folders: given, and had from one above.
 fn pick_group(at: &Place) -> Dashboard {
-    pressed(
+    setting(
         browse(at),
-        &[Char('g'), Enter, Down, Down, Down, KeyCode::Right, Down],
+        19,
+        &[Enter, Enter, Down, Down, Down, KeyCode::Right, Down],
     )
 }
 
@@ -620,16 +637,38 @@ fn restore_again(at: &Place) -> Dashboard {
     pressed(dashboard, &[Char('y')])
 }
 
-/// With nothing in it, and the watch not on.
+/// The settings, `down` rows under the first, after `keys`.
+fn setting(dashboard: Dashboard, down: usize, keys: &[KeyCode]) -> Dashboard {
+    let there: Vec<_> = [Char(',')].into_iter().chain([Down].repeat(down)).collect();
+    pressed(pressed(dashboard, &there), keys)
+}
+
+/// `work` with a value in each kind of option.
+fn set_up(at: &Place) -> Dashboard {
+    let mut dashboard = browse(at);
+    let record = dashboard.rows.profiles[1].record.as_mut().unwrap();
+    let config = &mut record.config;
+    config.allow_net = Some(vec!["*.npmjs.org".into()]);
+    config.env = [("API_TOKEN".to_owned(), "not-to-be-seen".to_owned())].into();
+    config.args = vec!["--api-key=not-to-be-seen".into()];
+    dashboard
+}
+
+/// Nothing in the quarantine, and the watch as told.
+fn watched(at: &Place, watch: Watching) -> Dashboard {
+    let mut dashboard = browse(at);
+    dashboard.seen.quarantine.watch = watch;
+    dashboard
+}
+
+/// The question that turns it on.
 fn turning_on(
     at: &Place,
     watch: Watching,
     first_run: Option<Result<FirstRun, String>>,
 ) -> Dashboard {
-    let mut dashboard = browse(at);
-    dashboard.seen.quarantine.watch = watch;
-    let mut dashboard = pressed(dashboard, &[Char('!'), Char('w')]);
-    if let (Mode::Quarantine(open), Some(first_run)) = (&mut dashboard.mode, first_run) {
+    let mut dashboard = setting(watched(at, watch), 1, &[Enter]);
+    if let (Some(open), Some(first_run)) = (dashboard.mode.quarantine(), first_run) {
         open.show_first_run(first_run);
     }
     dashboard

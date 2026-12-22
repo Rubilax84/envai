@@ -3,72 +3,70 @@ a 237 on 233
 b 238 on 233 BOLD
 c 236 on 233
 d 237 on 233 BOLD
-e 235 on 233
-f 236 on 233 BOLD
-g 215 on 234
-h 215 on 234 BOLD
-i 251 on 234
-j 251 on 234 BOLD
-k 246 on 234
-l 238 on 233
-m 255 on 234 BOLD
+e 236 on 233 BOLD
+f 215 on 234
+g 215 on 234 BOLD
+h 251 on 234
+i 251 on 234 BOLD
+j 246 on 234
+k 255 on 234 BOLD
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
-|    Claude Max 5x
-  a4 c13 a83
-|                                LIMITS ───────────────────────────────────────────────────────────
-  a32 d6 a1 e59 a2
-|▌ ○ work                  30%
-  a1 c3 d4 a92
-|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
-|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  a32 c5 a3 c13 e8 a4 f3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 a22 c3 a3 c66 a2
-|    Codex
-  a4 c5 a91
-|                                SESSIONS ─────────────────────────────────────────────────────────
-  a32 d8 a1 e57 a2
-|  ○ antigravity           34%
-  a1 c3 a96
-|    Antigravity                 ○ 1 d    Translate the help pages
-  a4 c11 a17 c5 a63
-|                ╭ Groups of work ──────────────────────────────────────────────────╮
-  a16 g1 h16 g51 a16
-|                │▌  storefront                                                     │
-  a16 g2 i2 j10 i53 g1 a16
-|                │▌  ~/shop, ~/api, ~/docs (read)                                   │──────────────
-  a16 g2 i2 k28 i35 g1 e14 a2
-|                ╰──────────────────────────────────────────────────────────────────╯
-  a16 g68 a16
-|                                ├ ~/api  by .envrc
-  a39 c11 a50
-|                                ╰ ~/shop  (this folder)
-  a40 l15 a45
-|
-  a100
-|                                CODEGLANCE ───────────────────────────────────────────────────────
-  a32 d10 a1 e55 a2
-|
-  a100
-|                                on
-  a32 c2 a66
-|                                This week: 412 lookups, 9 files read whole
-  a32 c42 a26
-|
-  a100
-|                                SETUP ────────────────────────────────────────────────────────────
-  a32 d5 a1 e60 a2
-|                                                                               pgdn 14 more lines
-  a78 c20 a2
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 c1 e10 c87 a1
+| │  allow-read            ~/docs                                                                 ↑│
+  a1 c1 a95 c2 a1
+| │    extra folders readable while confined, comma separated                                     ║│
+  a1 c1 a4 c54 a37 c2 a1
+|▌│  allow-edit            ~/api                                                                  ║│
+  a1 c1 a95 c2 a1
+|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
+  a1 c1 a4 c72 a19 c2 a1
+| │  allow-net             any                                                                    ║│
+  a1 c1 a95 c2 a1
+| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+  a1 c1 a4 c68 a23 c2 a1
+| │  allow-mcp             any                                                                    ║│
+  a1 c1 a95 c2 a1
+| │    MCP servers it takes: any, none, or a list                                                 ║│
+  a1 c1 a4 c42 a49 c2 a1
+| │  allow-recall          off                                                                    ║│
+  a1 c1 a95 c2 a1
+| │    masked copies of the folder's earlier sessions while confined                              ║│
+  a1 c1 a4 c61 a30 c2 a1
+| │  inherit     ╭ Groups of work ──────────────────────────────────────────────────╮             ║│
+  a1 c1 a14 f1 g16 f51 a13 c2 a1
+| │    read CLAUD│▌  storefront                                                     │             █│
+  a1 c1 a4 c10 f2 h2 i10 h53 f1 a13 c2 a1
+| │  env         │▌  ~/shop, ~/api, ~/docs (read)                                   │             █│
+  a1 c1 a14 f2 h2 j28 h35 f1 a13 c2 a1
+| │    NAME=value╰──────────────────────────────────────────────────────────────────╯             █│
+  a1 c1 a4 c10 f68 a13 c2 a1
+| │  env-keep              none                                                                   █│
+  a1 c1 a95 c2 a1
+| │    ANTHROPIC_* and CLAUDE_* variables let through                                             █│
+  a1 c1 a4 c46 a45 c2 a1
+| │  args                  none                                                                   █│
+  a1 c1 a95 c2 a1
+| │    arguments for every start, comma separated                                                 █│
+  a1 c1 a4 c42 a49 c2 a1
+| │  gh-config             none                                                                   █│
+  a1 c1 a95 c2 a1
+| │    folder of gh's GitHub login in the profile's folders, or none                              █│
+  a1 c1 a4 c61 a30 c2 a1
+| │▌ folder groups         storefront                                                             █│
+  a1 c1 a2 b20 a73 c2 a1
+| │▌   folders given together to a session started in one of them                                 █│
+  a1 c1 a4 c58 a33 c2 a1
+| │                                                                                               ↓│
+  a1 c1 a95 c2 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
 |
   a100
 | enter its folders   n new group   x forget   esc close
-  i1 m5 k12 i3 m1 k10 i3 m1 k7 i3 m3 k6 i45
+  h1 k5 j12 h3 k1 j10 h3 k1 j7 h3 k3 j6 h45

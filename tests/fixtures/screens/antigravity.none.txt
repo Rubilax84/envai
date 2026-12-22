@@ -57,7 +57,7 @@ b Reset on Reset BOLD
   a100
 |
   a100
-| enter open   u use here   o own login   r rename   a codeglance           n new   t board   q quit
-  a1 b5 a8 b1 a12 b1 a13 b1 a10 b1 a22 b1 a7 b1 a9 b1 a6
-| also  s use everywhere else   l sign out   x remove   ! quarantine   L limits   R rooms
-  a7 b1 a23 b1 a12 b1 a10 b1 a14 b1 a10 b1 a18
+| enter open   u use here   o own login   r rename             n new   t board   , settings   q quit
+  a1 b5 a8 b1 a12 b1 a13 b1 a20 b1 a7 b1 a9 b1 a12 b1 a6
+| also  l sign out   x remove   ! quarantine   L limits   R rooms
+  a7 b1 a12 b1 a10 b1 a14 b1 a10 b1 a42

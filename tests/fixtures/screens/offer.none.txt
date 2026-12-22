@@ -51,15 +51,15 @@ d Reset on Reset BOLD
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 b5 a63
-|                                                                               pgdn 13 more lines
+|
+  a100
+|                                                                               pgdn 12 more lines
   a100
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  c1 d5 c8 d1 c19 d1 c13 d1 c11 d1 c10 d1 c28
-|                                                                           n new   t board   q quit
-  c75 d1 c7 d1 c9 d1 c6
-| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders
-  c7 d1 c23 d1 c11 d1 c10 d1 c10 d1 c8 d1 c11 d1 c13
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  c7 d1 c10 d1 c9 d1 c7 d1 c10 d1 c14 d1 c10 d1 c26
+| enter open   u stop using here   o own login   h history   r rename
+  c1 d5 c8 d1 c19 d1 c13 d1 c11 d1 c39
+|                                                              n new   t board   , settings   q quit
+  c62 d1 c7 d1 c9 d1 c12 d1 c6
+| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  c7 d1 c11 d1 c10 d1 c10 d1 c10 d1 c14 d1 c10 d1 c21

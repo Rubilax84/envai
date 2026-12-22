@@ -3,84 +3,78 @@ a #3B3D3F on #101215
 b #444648 on #101215 BOLD
 c #2C2F32 on #101215
 d #453424 on #101215 BOLD
-e #24384C on #101215
-f #452727 on #101215
-g #3B3D3F on #101215 BOLD
-h #24272B on #101215
-i #453424 on #121517
-j #2C2F32 on #121517
-k #453424 on #121517 BOLD
-l #3B3D3F on #121517
-m #43371F on #101215
-n #43371F on #101215 BOLD
-o #293F34 on #101215
-p #F0A35E on #1A1D21
-q #F0A35E on #1A1D21 BOLD
-r #423241 on #101215
-s #C5C8CC on #1A1D21
-t #E5B04A on #1A1D21
-u #8A9097 on #1A1D21
-v #86C98A on #1A1D21 BOLD
-w #C5C8CC on #1A1D21 BOLD
-x #2B3D2F on #101215
-y #ECEEF0 on #1A1D21 BOLD
+e #43371F on #101215
+f #43371F on #101215 BOLD
+g #453424 on #121517
+h #3B3D3F on #121517
+i #3B3D3F on #101215 BOLD
+j #24272B on #101215
+k #F0A35E on #1A1D21
+l #F0A35E on #1A1D21 BOLD
+m #C5C8CC on #1A1D21
+n #E5B04A on #1A1D21
+o #8A9097 on #1A1D21
+p #86C98A on #1A1D21 BOLD
+q #C5C8CC on #1A1D21 BOLD
+r #453424 on #101215
+s #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
-|    Claude Max 5x
-  a4 c13 a83
-|                                LIMITS ───────────────────────────────────────────────────────────
-  a32 g6 a1 h59 a2
-|▌ ○ work                  30%
-  i1 j3 k4 l22 a70
-|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
-|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 o5 a17 m3 a3 c66 a2
-|    Codex
-  a4 c5 a91
-|                ╭ Folders work may use ────────────────────────────────────────────╮──────────────
-  a16 p1 q22 p45 h14 a2
-|  ○ antigravity │ 1 to edit, 1 to read                                             │
-  a1 c3 r11 a1 p1 s66 p1 a16
-|    Antigravity │ confine is off: all is open                                      │
-  a4 c11 a1 p1 t28 s38 p1 a16
-|                │    -     ~  and all in it                                        │
-  a16 p1 s1 u9 s1 u15 s40 p1 a16
-|                │   edit     api                                                   │
-  a16 p1 s1 v9 s56 p1 a16
-|                │   read     docs                                                  │──────────────
-  a16 p1 s1 v9 s56 p1 h14 a2
-|                │    -       notes                                                 │
-  a16 p1 s1 u9 s56 p1 a16
-|                │▌   -       shop  ◀ you are here                                  │
-  a16 p2 u9 w6 t16 s34 p1 a16
-|                ╰──────────────────────────────────────────────────────────────────╯
-  a16 p68 a16
-|
-  a100
-|                                CODEGLANCE ───────────────────────────────────────────────────────
-  a32 g10 a1 h55 a2
-|
-  a100
-|                                on
-  a32 x2 a66
-|                                This week: 412 lookups, 9 files read whole
-  a32 c42 a26
-|
-  a100
-|                                SETUP ────────────────────────────────────────────────────────────
-  a32 g5 a1 h60 a2
-|                                                                                pgdn 8 more lines
-  a79 c19 a2
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 e1 f10 e87 a1
+| │  skin                  classic                                                                ↑│
+  a1 e1 a95 c1 e1 a1
+| │    how this screen looks                                                                      ║│
+  a1 e1 a4 c21 a70 c1 e1 a1
+|▌│  quarantine watch      off                                                                    ║│
+  g1 e1 a95 c1 e1 a1
+|▌│    moves dangerous instructions away before an agent reads them                               ║│
+  g1 e1 a4 c60 a31 c1 e1 a1
+| │                                                                                               ║│
+  h1 e1 a95 c1 e1 a1
+| │WORK ──────────────────────────────────────────────────────────────────────────────────────────║│
+  a1 e1 i4 a1 j90 c1 e1 a1
+| │                                                                                               █│
+  a1 e1 a95 c1 e1 a1
+| │  use everywhe╭ Folders work may use ────────────────────────────────────────────╮             █│
+  a1 e1 a14 k1 l22 k45 a13 c1 e1 a1
+| │    the profil│ 1 to edit, 1 to read                                             │             █│
+  a1 e1 a4 c10 k1 m66 k1 a13 c1 e1 a1
+| │  codeglance  │ confine is off: all is open                                      │             █│
+  a1 e1 a14 k1 n28 m38 k1 a13 c1 e1 a1
+| │    a map of t│    -     ~  and all in it                                        │             █│
+  a1 e1 a4 c10 k1 m1 o9 m1 o15 m40 k1 a13 c1 e1 a1
+| │  base        │   edit     api                                                   │             █│
+  a1 e1 a14 k1 m1 p9 m56 k1 a13 c1 e1 a1
+| │    folder wit│   read     docs                                                  │             █│
+  a1 e1 a4 c10 k1 m1 p9 m56 k1 a13 c1 e1 a1
+| │  channel     │    -       notes                                                 │             █│
+  a1 e1 a14 k1 m1 o9 m56 k1 a13 c1 e1 a1
+| │    usual, sta│▌   -       shop  ◀ you are here                                  │             █│
+  a1 e1 a4 c10 k2 o9 q6 n16 m34 k1 a13 c1 e1 a1
+| │  confine     ╰──────────────────────────────────────────────────────────────────╯             █│
+  a1 e1 a14 k68 a13 c1 e1 a1
+| │    keep Claude's file access inside the folder                                                █│
+  a1 e1 a4 c43 a48 c1 e1 a1
+| │  strict                off                                                                    ║│
+  a1 e1 a95 c1 e1 a1
+| │    start an agent here only where every guarantee holds                                       ║│
+  a1 e1 a4 c52 a39 c1 e1 a1
+| │  sandbox-commands      off                                                                    ║│
+  a1 e1 a95 c1 e1 a1
+| │    commands change only the folder and allow-edit, and run nowhere else                       ║│
+  a1 e1 a4 c68 a23 c1 e1 a1
+| │▌ allow-read            ~/docs                                                                 ║│
+  a1 e1 r1 a1 b20 a73 c1 e1 a1
+| │▌   extra folders readable while confined, comma separated                                     ↓│
+  a1 e1 r1 a3 c54 a37 c1 e1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 e98 a1
 |
   a100
 | space edit, read or neither   → look inside   ← go up   enter save   esc cancel
-  s1 y5 u22 s3 y1 u12 s3 y1 u6 s3 y5 u5 s3 y3 u7 s20
+  m1 s5 o22 m3 s1 o12 m3 s1 o6 m3 s5 o5 m3 s3 o7 m20

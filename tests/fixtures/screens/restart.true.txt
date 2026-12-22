@@ -70,11 +70,11 @@ s #86C98A on #1A1D21
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a17
-|                                                                           n new   t board   q quit
-  a75 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
-  a1 c4 a2 b1 c20 a3 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c5 a3 b1 c8 a3 b1 c8 a4
-|       g groups   w sites   m mcp   x remove   e restart envai   ! quarantine   L limits   R rooms
-  a7 b1 c7 a3 b1 c6 a3 b1 c4 a3 b1 c7 a3 b1 c14 a3 b1 c11 a3 b1 c7 a3 b1 c6 a2
+| enter open   u stop using here   o own login   h history   r rename
+  a1 b5 c5 a3 b1 c16 a3 b1 c10 a3 b1 c8 a3 b1 c7 a32
+|                                                              n new   t board   , settings   q quit
+  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign out   v update   d doctor   x remove   e restart envai   ! quarantine   L limits
+  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c7 a3 b1 c7 a3 b1 c14 a3 b1 c11 a3 b1 c7 a6
+|       R rooms
+  a7 b1 c6 a86

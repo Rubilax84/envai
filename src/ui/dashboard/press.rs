@@ -7,10 +7,10 @@ use super::board::Board;
 use super::next::{Facts, Next, Said};
 use super::offer::Offer;
 use super::picker::{Picked, Picker};
-use super::skin_picker::{self, SkinPicker};
+use super::settings::{self, Settings};
 use super::{
-    Action, Dashboard, Field, Mode, Quarantine, Question, absent, groups, profile_keys, quarantine,
-    talks,
+    Action, Dashboard, Field, Mode, Quarantine, Question, absent, groups, options, profile_keys,
+    quarantine, talks,
 };
 
 /// Lines a page key moves the details by.
@@ -23,23 +23,25 @@ impl Dashboard {
         if let Action::Wear(skin) = action {
             self.wear(self.look.wearing(skin));
         }
-        if outcome.is_err() {
-            self.mode = match action {
-                Action::Rename(_, text) => Mode::Type(Field::Name, text.clone()),
-                Action::Base(_, text) => Mode::Type(Field::Base, text.clone()),
-                Action::Sites(_, text) => Mode::Type(Field::Sites, text.clone()),
-                Action::Servers(_, text) => Mode::Type(Field::Servers, text.clone()),
-                Action::Group(_, name, folders) => {
-                    let picker = Picker::new(folders.clone(), &self.rows.here.dir, &self.home);
-                    Mode::Pick(picker.of_group(name))
-                }
-                Action::Restore(_) | Action::Forget(_) | Action::Reveal(_) | Action::Watch(_) => {
-                    std::mem::take(&mut self.mode)
-                }
-                _ => Mode::Browse,
-            };
+        if outcome.is_err()
+            && let Some(dialog) = self.reopened(action)
+        {
+            self.mode = std::mem::take(&mut self.mode).under(dialog);
         }
         self.message = Some(outcome);
+    }
+
+    /// What an action was typed or chosen in, with that still in it.
+    fn reopened(&self, action: &Action) -> Option<Mode> {
+        match action {
+            Action::Rename(_, text) => Some(Mode::Type(Field::Name, text.clone())),
+            Action::Set(_, key, text) => options::retyped(*key, text),
+            Action::Group(_, name, folders) => {
+                let picker = Picker::new(folders.clone(), &self.rows.here.dir, &self.home);
+                Some(Mode::Pick(picker.of_group(name)))
+            }
+            _ => None,
+        }
     }
 
     /// A key as the terminal sends it. Held with Control it means nothing
@@ -84,14 +86,11 @@ impl Dashboard {
             KeyCode::Char('R') => self.mode = Mode::Rooms(super::RoomsView::new(&self.seen)),
             KeyCode::Char('L') => self.mode = Mode::Usage(0),
             KeyCode::Char(quarantine::KEY) => self.mode = Mode::Quarantine(Quarantine::default()),
-            KeyCode::Char(skin_picker::KEY) => {
-                self.mode = Mode::Skins(SkinPicker::of(self.look, rows.scroll.get()));
-            }
+            KeyCode::Char(settings::KEY) => self.mode = Mode::Settings(Settings::default()),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
             KeyCode::Char('e') if self.seen.installed.is_some() => return Some(Action::Restart),
             KeyCode::Char('e') if self.seen.newer.is_some() => return Some(Action::Upgrade),
-            KeyCode::Char('i') if !self.seen.ides.is_empty() => return Some(Action::Ide),
             KeyCode::Char('t') if self.seen.codeglance.installed => {
                 self.mode = Mode::Board(Board::of(rows.here.dir.clone()));
             }
@@ -124,7 +123,7 @@ impl Dashboard {
 }
 
 /// A key in any mode but browsing the profiles.
-fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
+pub(super) fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
     match mode {
         Mode::Browse => Next::default(),
         Mode::Type(field, text) => type_in(facts, key, field, text),
@@ -144,7 +143,9 @@ fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
         Mode::Offer(offer) => offer.press(key),
         Mode::Rooms(view) => view.press(facts.seen, key),
         Mode::Quarantine(open) => open.press(facts, key),
+        Mode::Watch(open) => open.press_alone(key),
         Mode::Skins(open) => open.press(key),
+        Mode::Settings(open) => open.press(facts, key),
     }
 }
 
@@ -164,20 +165,15 @@ fn type_in(facts: &Facts, key: KeyCode, field: Field, mut text: String) -> Next 
 
 fn typed(facts: &Facts, field: Field, text: String) -> Next {
     match field {
-        Field::NewProfile => return Next::act(Action::Add(text)),
-        Field::NewGroup => return groups::naming(facts, text),
-        _ => {}
-    }
-    let Some(profile) = facts.rows.current() else {
-        return Next::default();
-    };
-    let home = profile.home.clone();
-    match field {
-        Field::Name if text == profile.name => Next::default(),
-        Field::Name => Next::act(Action::Rename(home, text)),
-        Field::Servers => Next::act(Action::Servers(home, text)),
-        Field::Sites => Next::act(Action::Sites(home, text)),
-        Field::Base | Field::NewProfile | Field::NewGroup => Next::act(Action::Base(home, text)),
+        Field::NewProfile => Next::act(Action::Add(text)),
+        Field::NewGroup => groups::naming(facts, text),
+        Field::Option(key) => options::set(facts, key, text),
+        Field::Name => match facts.rows.current() {
+            Some(profile) if profile.name != text => {
+                Next::act(Action::Rename(profile.home.clone(), text))
+            }
+            _ => Next::default(),
+        },
     }
 }
 
@@ -211,5 +207,6 @@ fn confirm(facts: &Facts, question: Question, key: KeyCode) -> Next {
         Question::SignOut => Action::SignOut(home),
         Question::Remove => Action::Remove(home),
         Question::Ungroup(name) => Action::Ungroup(home, name),
+        Question::Set(key, value, _) => Action::Set(home, key, value),
     })
 }

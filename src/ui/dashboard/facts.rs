@@ -114,7 +114,7 @@ fn fact(
 }
 
 /// A word wider than the room is a row of its own.
-fn in_rows(text: &str, room: usize) -> Vec<String> {
+pub(super) fn in_rows(text: &str, room: usize) -> Vec<String> {
     let mut rows = vec![String::new()];
     for word in text.split(' ') {
         let row = rows.last_mut().expect("there is always one");

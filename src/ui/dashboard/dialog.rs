@@ -11,12 +11,17 @@ use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 use super::panel::centred;
 use super::screen::Screen;
 use super::view::tail;
-use super::{Field, Mode, Question, groups, offer, picker_view, quarantine_view, talks};
+use super::{
+    Field, Mode, Question, groups, offer, options, picker_view, quarantine_view, settings_view,
+    talks,
+};
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
 
 const WIDTH: u16 = 60;
+/// The least it takes; a longer question takes what it needs.
 const HEIGHT: u16 = 5;
+const BORDERS: u16 = 2;
 /// The borders, the padding and the cursor.
 const AROUND_TEXT: u16 = 5;
 
@@ -24,7 +29,7 @@ impl Screen<'_> {
     pub(super) fn draw_dialog(&self, frame: &mut Frame, body: Rect) {
         let current = self.rows.current();
         let name = current.map_or(String::new(), |profile| profile.name.clone());
-        let area = centred(body, WIDTH, HEIGHT);
+        let width = centred(body, WIDTH, HEIGHT).width;
         let (title, line, hint, colour) = match &self.mode {
             Mode::Browse => return,
             Mode::Pick(picker) => {
@@ -44,15 +49,9 @@ impl Screen<'_> {
             Mode::Rooms(view) => return view.draw(self.seen, &self.look.paint, frame, body),
             Mode::Usage(first) => return self.draw_usage(*first, frame, body),
             Mode::Board(board) => return self.draw_board(board, frame, body),
-            Mode::Quarantine(open) => {
-                let around = quarantine_view::Around {
-                    shelf: &self.seen.quarantine,
-                    profiles: &self.rows.profiles,
-                    home: self.home,
-                    paint: &self.look.paint,
-                };
-                return around.draw(open, frame, body);
-            }
+            Mode::Quarantine(open) => return self.around_quarantine().draw(open, frame, body),
+            Mode::Watch(open) => return self.around_quarantine().draw_alone(open, frame, body),
+            Mode::Settings(open) => return settings_view::draw(open, self, frame, body),
             Mode::Groups(listed) => {
                 let around = groups::Around {
                     name: &name,
@@ -74,17 +73,24 @@ impl Screen<'_> {
             }
             Mode::Confirm(question) => {
                 let (title, means, hint) = asked(question, &name, current, self.home);
-                (title, Line::from(means), hint, self.look.paint.clay())
+                (
+                    title,
+                    Line::from(means),
+                    hint.into(),
+                    self.look.paint.clay(),
+                )
             }
             Mode::Type(field, text) => {
                 let (title, hint) = wanted(*field, &name);
                 let colour = match field {
                     Field::NewProfile => self.look.paint.accent(),
-                    Field::Name | Field::Base | Field::Sites | Field::Servers | Field::NewGroup => {
-                        self.colour()
-                    }
+                    Field::Name | Field::NewGroup | Field::Option(_) => self.colour(),
                 };
-                let room = area.width.saturating_sub(AROUND_TEXT);
+                let text = match field {
+                    Field::Option(key) => &options::on_screen(*key, text),
+                    Field::Name | Field::NewProfile | Field::NewGroup => text,
+                };
+                let room = width.saturating_sub(AROUND_TEXT);
                 let typed = vec![Span::raw(tail(text, room.into())), "▏".fg(colour)];
                 (title, Line::from(typed), hint, colour)
             }
@@ -94,7 +100,7 @@ impl Screen<'_> {
             .border_style(Style::new().fg(colour))
             .padding(Padding::horizontal(1))
             .title(Line::from(title).bold());
-        let room = area.width.saturating_sub(AROUND_TEXT - 1);
+        let room = width.saturating_sub(AROUND_TEXT - 1);
         let is_long = line.width() > room.into() || hint.chars().count() > room.into();
         let mut text = vec![
             line,
@@ -104,15 +110,25 @@ impl Screen<'_> {
         if is_long {
             text.remove(1);
         }
+        let text = Paragraph::new(text).wrap(Wrap { trim: true });
+        let lines = u16::try_from(text.line_count(room)).unwrap_or(u16::MAX);
+        let height = HEIGHT.max(lines.saturating_add(BORDERS)).min(body.height);
+        let area = centred(body, WIDTH, height);
         super::view::clear(frame, area, &self.look.paint);
-        frame.render_widget(
-            Paragraph::new(text).wrap(Wrap { trim: true }).block(block),
-            area,
-        );
+        frame.render_widget(text.block(block), area);
     }
 }
 
 impl Screen<'_> {
+    fn around_quarantine(&self) -> quarantine_view::Around<'_> {
+        quarantine_view::Around {
+            shelf: &self.seen.quarantine,
+            profiles: &self.rows.profiles,
+            home: self.home,
+            paint: &self.look.paint,
+        }
+    }
+
     fn around<'a>(&'a self, name: &'a str) -> picker_view::Around<'a> {
         let record = self
             .rows
@@ -160,24 +176,21 @@ fn asked(
             "Sessions no longer get its folders. The folders stay.".into(),
             "y forget   any other key cancels",
         ),
+        Question::Set(key, value, means) => (
+            options::asked(*key, value, name),
+            (*means).into(),
+            "y yes   any other key cancels",
+        ),
     }
 }
 
-fn wanted(field: Field, name: &str) -> (String, &'static str) {
-    match field {
+fn wanted(field: Field, name: &str) -> (String, String) {
+    let (title, hint) = match field {
         Field::Name => (format!(" Rename {name} "), "enter save   esc cancel"),
-        Field::Base => (
-            format!(" Base of {name}: shared skills and rules "),
-            "enter save   esc cancel   empty for none",
-        ),
-        Field::Sites => (
-            format!(" Sites of {name} while confined "),
-            "enter save   esc cancel   any, none or *.npmjs.org,…",
-        ),
-        Field::Servers => (
-            format!(" MCP servers of {name} "),
-            "enter save   esc cancel   any, none or their names",
-        ),
+        Field::Option(key) => {
+            let hint = format!("enter save   esc cancel   {}", options::hint(key));
+            return (format!(" {} of {name} ", key.name()), hint);
+        }
         Field::NewGroup => (
             format!(" Name of the new group of {name} "),
             "enter choose its folders   esc cancel",
@@ -186,5 +199,6 @@ fn wanted(field: Field, name: &str) -> (String, &'static str) {
             " Name of the new profile ".into(),
             "enter make it and sign in   esc cancel",
         ),
-    }
+    };
+    (title, hint.into())
 }

@@ -3,86 +3,76 @@ a #3B3D3F on #101215
 b #444648 on #101215 BOLD
 c #2C2F32 on #101215
 d #453424 on #101215 BOLD
-e #24384C on #101215
-f #452727 on #101215
-g #3B3D3F on #101215 BOLD
-h #24272B on #101215
-i #453424 on #121517
-j #2C2F32 on #121517
-k #453424 on #121517 BOLD
-l #3B3D3F on #121517
-m #43371F on #101215
-n #43371F on #101215 BOLD
-o #293F34 on #101215
-p #423241 on #101215
-q #F0A35E on #1A1D21
-r #F0A35E on #1A1D21 BOLD
-s #C5C8CC on #1A1D21
-t #8A9097 on #1A1D21
-u #86C98A on #1A1D21 BOLD
-v #E5B04A on #1A1D21
-w #C5C8CC on #1A1D21 BOLD
-x #453424 on #101215
-y #444648 on #101215
-z #2B3D2F on #101215
-A #ECEEF0 on #1A1D21 BOLD
+e #43371F on #101215
+f #43371F on #101215 BOLD
+g #453424 on #121517
+h #3B3D3F on #121517
+i #F0A35E on #1A1D21
+j #F0A35E on #1A1D21 BOLD
+k #C5C8CC on #1A1D21
+l #8A9097 on #1A1D21
+m #86C98A on #1A1D21 BOLD
+n #E5B04A on #1A1D21
+o #C5C8CC on #1A1D21 BOLD
+p #453424 on #101215
+q #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0                                                                       ~/shop uses work
   a1 b5 c6 a71 c12 d4 a1
 |
   a100
-|  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 e4 a18 f3 a3 d4 a2 c11 a2 c16 a2 c19 a12
-|    Claude Max 5x
-  a4 c13 a83
-|                                LIMITS ───────────────────────────────────────────────────────────
-  a32 g6 a1 h59 a2
-|▌ ○ work                  30%
-  i1 j3 k4 l22 a70
-|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
-|                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  l30 a2 c5 a3 m13 h8 a4 n3 a2 c28 a2
-|  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 o5 a17 m3 a3 c66 a2
-|    Codex
-  a4 c5 a91
-|                                SESSIONS ─────────────────────────────────────────────────────────
-  a32 g8 a1 h57 a2
-|  ○ antigravity ╭ Folders of the group storefront ─────────────────────────────────╮
-  a1 c3 p11 a1 q1 r33 q34 a16
-|    Antigravity │ 2 to edit, 1 to read                                             │
-  a4 c11 a1 q1 s66 q1 a16
-|                │ A session in an edit folder may use them all                     │
-  a16 q1 t45 s21 q1 a16
-|                │   edit   ~/shop  and all in it  ◀ you are here                   │
-  a16 q1 s1 u9 s6 t15 v16 s19 q1 a16
-|                │▌ (edit)    cart  as ~/shop                                       │──────────────
-  a16 q2 t9 w6 t11 s39 q1 h14 a2
-|                │  (edit)    pages                                                 │
-  a16 q1 s1 t9 s56 q1 a16
-|                ╰──────────────────────────────────────────────────────────────────╯
-  a16 q68 a16
-|                                ╰ ~/shop  (this folder)
-  a32 x2 a6 y15 a45
-|
-  a100
-|                                CODEGLANCE ───────────────────────────────────────────────────────
-  a32 g10 a1 h55 a2
-|
-  a100
-|                                on
-  a32 z2 a66
-|                                This week: 412 lookups, 9 files read whole
-  a32 c42 a26
-|
-  a100
-|                                SETUP ────────────────────────────────────────────────────────────
-  a32 g5 a1 h60 a2
-|                                                                               pgdn 14 more lines
-  a78 c20 a2
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 e1 f10 e87 a1
+| │  allow-read            ~/docs                                                                 ↑│
+  a1 e1 a95 c1 e1 a1
+| │    extra folders readable while confined, comma separated                                     ║│
+  a1 e1 a4 c54 a37 c1 e1 a1
+|▌│  allow-edit            ~/api                                                                  ║│
+  g1 e1 a95 c1 e1 a1
+|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
+  g1 e1 a4 c72 a19 c1 e1 a1
+| │  allow-net             any                                                                    ║│
+  h1 e1 a95 c1 e1 a1
+| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+  a1 e1 a4 c68 a23 c1 e1 a1
+| │  allow-mcp             any                                                                    ║│
+  a1 e1 a95 c1 e1 a1
+| │    MCP servers it takes: any, none, or a list                                                 ║│
+  a1 e1 a4 c42 a49 c1 e1 a1
+| │  allow-recall╭ Folders of the group storefront ─────────────────────────────────╮             ║│
+  a1 e1 a14 i1 j33 i34 a13 c1 e1 a1
+| │    masked cop│ 2 to edit, 1 to read                                             │             ║│
+  a1 e1 a4 c10 i1 k66 i1 a13 c1 e1 a1
+| │  inherit     │ A session in an edit folder may use them all                     │             ║│
+  a1 e1 a14 i1 l45 k21 i1 a13 c1 e1 a1
+| │    read CLAUD│   edit   ~/shop  and all in it  ◀ you are here                   │             █│
+  a1 e1 a4 c10 i1 k1 m9 k6 l15 n16 k19 i1 a13 c1 e1 a1
+| │  env         │▌ (edit)    cart  as ~/shop                                       │             █│
+  a1 e1 a14 i2 l9 o6 l11 k39 i1 a13 c1 e1 a1
+| │    NAME=value│  (edit)    pages                                                 │             █│
+  a1 e1 a4 c10 i1 k1 l9 k56 i1 a13 c1 e1 a1
+| │  env-keep    ╰──────────────────────────────────────────────────────────────────╯             █│
+  a1 e1 a14 i68 a13 c1 e1 a1
+| │    ANTHROPIC_* and CLAUDE_* variables let through                                             █│
+  a1 e1 a4 c46 a45 c1 e1 a1
+| │  args                  none                                                                   █│
+  a1 e1 a95 c1 e1 a1
+| │    arguments for every start, comma separated                                                 █│
+  a1 e1 a4 c42 a49 c1 e1 a1
+| │  gh-config             none                                                                   █│
+  a1 e1 a95 c1 e1 a1
+| │    folder of gh's GitHub login in the profile's folders, or none                              █│
+  a1 e1 a4 c61 a30 c1 e1 a1
+| │▌ folder groups         storefront                                                             █│
+  a1 e1 p1 a1 b20 a73 c1 e1 a1
+| │▌   folders given together to a session started in one of them                                 █│
+  a1 e1 p1 a3 c58 a33 c1 e1 a1
+| │                                                                                               ↓│
+  a1 e1 a95 c1 e1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 e98 a1
 |
   a100
 | space edit, read or neither   → look inside   ← go up   enter save   esc cancel
-  s1 A5 t22 s3 A1 t12 s3 A1 t6 s3 A5 t5 s3 A3 t7 s20
+  k1 q5 l22 k3 q1 l12 k3 q1 l6 k3 q5 l5 k3 q3 l7 k20

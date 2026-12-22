@@ -92,7 +92,6 @@ impl Talks {
             paint: &around.look.paint,
             width: WIDTH,
             head: self.heading(around),
-            each: 2,
             rows: self.list.len(),
             selected: self.selected,
         };

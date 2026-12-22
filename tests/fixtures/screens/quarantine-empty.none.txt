@@ -1,74 +1,65 @@
 == 100x30
-a 237 on 233
-b 238 on 233 BOLD
-c 236 on 233
-d 237 on 233 BOLD
-e 235 on 233
-f 236 on 233 BOLD
-g 179 on 234
-h 179 on 234 BOLD
-i 251 on 234
-j 246 on 234
-k 203 on 234
-l 251 on 234 BOLD
-m 255 on 234 BOLD
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
 |
   a100
-| envai 0.0.0  the watch was turned off outside envai: press !                      ~/shop uses work
-  a1 b5 c55 a22 c12 d4 a1
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
 |
   a100
 |  ○ main                  92%   work  Claude Team  work@example.com  login for 18 d 12 h
-  a1 c3 a22 c3 a3 d4 a2 c11 a2 c16 a2 c19 a12
+  a32 b4 a64
 |    Claude Max 5x
-  a4 c13 a83
+  a100
 |                                LIMITS ───────────────────────────────────────────────────────────
-  a32 d6 a1 e59 a2
+  a32 b6 a62
 |▌ ○ work                  30%
-  a1 c3 d4 a92
+  a4 b4 a92
 |▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
+  a65 b3 a32
 |                                week    ━━━━━━━━━━━━━────────    65%  650k tokens · reset unknown
-  a32 c5 a3 c13 e8 a4 f3 a2 c28 a2
+  a65 b3 a32
 |  ○ codex                 71%   an estimate from the last time the account was refused
-  a1 c3 a22 c3 a3 c66 a2
+  a100
 |    Codex
-  a4 c5 a91
+  a100
 |                                SESSIONS ─────────────────────────────────────────────────────────
-  a32 d8 a1 e57 a2
+  a32 b8 a60
 | ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
-  a1 g1 h12 g85 a1
-| │ The watch i╭ Turn the watch on? ──────────────────────────────────────────────────╮            │
-  a1 g1 i12 g1 h20 g51 i12 g1 a1
-| │ Last run: n│ Cannot tell what a first run would do: no list of profiles           │            │
-  a1 g1 i1 j10 i1 g1 i1 k58 i11 g1 i12 g1 a1
-| │ The quarant│ Nothing can be turned on until it can.                               │            │
-  a1 g1 i1 j11 g1 i1 j38 i31 g1 i12 g1 a1
-| │            │                                                                      │            │
-  a1 g1 i12 g1 i70 g1 i12 g1 a1
-| │ Nothing in │ y yes · any other key no                                             │            │
-  a1 g1 i1 l11 g1 i1 j24 i45 g1 i12 g1 a1
-| │ Press w to ╰──────────────────────────────────────────────────────────────────────╯            │
-  a1 g1 i1 j11 g72 i12 g1 a1
+  a1 c1 d12 c85 a1
+| │ The watch is off   turn it on or off in the settings: esc, then ,                              │
+  a1 c15 d3 c80 a1
+| │ Last run: none yet                                                                             │
+  a1 c98 a1
+| │ The quarantine: empty                                                                          │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │ Nothing in quarantine                                                                          │
+  a1 c2 d21 c75 a1
+| │ Nothing is moved here until the watch is on.                                                   │
+  a1 c98 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  a1 g98 a1
+  a1 c98 a1
 |
   a100
 |                                CODEGLANCE ───────────────────────────────────────────────────────
-  a32 d10 a1 e55 a2
+  a32 b10 a58
 |
   a100
 |                                on
-  a32 c2 a66
+  a100
 |                                This week: 412 lookups, 9 files read whole
-  a32 c42 a26
+  a100
 |
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
-  a32 d5 a1 e60 a2
+  a32 b5 a63
 |                                                                               pgdn 14 more lines
-  a78 c20 a2
+  a100
 |
   a100
-| y yes   any other key no
-  i1 m1 j4 i3 m13 j3 i75
+| esc close
+  c1 d3 c96

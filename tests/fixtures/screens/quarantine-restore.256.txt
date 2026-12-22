@@ -30,8 +30,8 @@ o 255 on 234 BOLD
   a1 c3 d4 a92
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 f1 g12 f85 a1
-| │ The watch is on                                                                                │
-  a1 f1 h14 i2 h80 f1 a1
+| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
+  a1 f1 h14 i2 j49 h31 f1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 f1 h1 j10 h85 f1 a1
 | │ The quarantine: 2 in it                                                                        │

@@ -57,7 +57,7 @@ b Reset on Reset BOLD
   a100
 |
   a100
-| enter start                                                               n new   t board   q quit
-  a1 b5 a69 b1 a7 b1 a9 b1 a6
+| enter start                                                  n new   t board   , settings   q quit
+  a1 b5 a56 b1 a7 b1 a9 b1 a12 b1 a6
 | also  ! quarantine   L limits   R rooms
   a7 b1 a14 b1 a10 b1 a66

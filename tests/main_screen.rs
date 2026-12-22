@@ -483,21 +483,21 @@ fn the_footer_has_the_profiles_keys_at_the_left_and_the_global_ones_at_the_right
         "o own login",
         "h history",
         "r rename",
-        "a codeglance",
     ] {
         assert!(line.contains(key), "{key}: {line}");
     }
-    let (left, right) = line.split_at(line.find("a codeglance").unwrap());
+    let (left, right) = line.split_at(line.find("n new").unwrap());
     assert!(
         right.contains("n new")
             && right.contains("t board")
+            && right.contains(", settings")
             && right.trim_end().ends_with("q quit"),
         "{line}"
     );
     assert!(!left.contains("q quit"));
     let also = shown.lines().find(|l| l.contains("also")).unwrap();
     assert!(
-        also.contains("l sign out") && also.contains("x remove") && also.contains("b base"),
+        also.contains("l sign out") && also.contains("x remove") && !also.contains("b base"),
         "{also}"
     );
 }

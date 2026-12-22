@@ -73,9 +73,9 @@ t 255 on 234
   a79 c19 a2
 |
   a100
-| enter open   u use here   o own login   h history   r rename   a codeglance
-  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a3 b1 c11 a24
-|                                                                           n new   t board   q quit
-  a75 b1 c4 a3 b1 c6 a3 b1 c5 a1
-| also  s use everywhere else   l sign out   x remove   ! quarantine   L limits   R rooms
-  a1 c4 a2 b1 c20 a3 b1 c9 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a12
+| enter open   u use here   o own login   h history   r rename
+  a1 b5 c5 a3 b1 c9 a3 b1 c10 a3 b1 c8 a3 b1 c7 a39
+|                                                              n new   t board   , settings   q quit
+  a62 b1 c4 a3 b1 c6 a3 b1 c9 a3 b1 c5 a1
+| also  l sign out   x remove   ! quarantine   L limits   R rooms
+  a1 c4 a2 b1 c9 a3 b1 c7 a3 b1 c11 a3 b1 c7 a3 b1 c6 a36

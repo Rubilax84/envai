@@ -1,5 +1,9 @@
 //! The dashboard's quarantine: every key it hears, both answers to each
-//! question, and how it is drawn, with the line the main screen says of it.
+//! question, and how it is drawn, with the line the main screen says of it;
+//! and the question of the watch, which the settings ask.
+
+#[path = "support/settings.rs"]
+mod settings;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -14,12 +18,13 @@ use envai::ui::dashboard::{
 };
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
-use ratatui::crossterm::event::KeyCode::{Char, Down, Esc, Up};
+use ratatui::crossterm::event::KeyCode::{Char, Down, Enter, Esc, Up};
 use ratatui::style::Modifier;
 
 const HOME: &str = "/Users/x";
 /// Where `ENVAI_SCREEN_DIR` says the renders are kept for a person to read.
 const DUMP: &str = "ENVAI_SCREEN_DIR";
+const WATCH: &str = "quarantine watch";
 const FIRST: &str = "20261217-105318-demo";
 const SECOND: &str = "20261217-110002-deploy.md";
 
@@ -129,23 +134,30 @@ fn open(watch: Watching, items: Vec<Item>) -> Dashboard {
     board
 }
 
+/// Enter on the watch in the settings.
+fn turning(board: &mut Dashboard) {
+    assert_eq!(settings::change(board, WATCH), None);
+}
+
+/// Back in the settings, on the row of the watch.
+fn is_back(board: &Dashboard) -> bool {
+    settings::row(board).starts_with(WATCH) && board.mode.front() == &board.mode
+}
+
 fn asking(board: &Dashboard) -> Option<Ask> {
-    match &board.mode {
-        Mode::Quarantine(open) => open.asking.clone(),
+    match board.mode.front() {
+        Mode::Quarantine(open) | Mode::Watch(open) => open.asking.clone(),
         other => panic!("the quarantine closed: {other:?}"),
     }
 }
 
 fn opened(board: &mut Dashboard) -> &mut Quarantine {
-    match &mut board.mode {
-        Mode::Quarantine(open) => open,
-        other => panic!("the quarantine closed: {other:?}"),
-    }
+    board.mode.quarantine().expect("nothing is asked")
 }
 
 fn due(board: &Dashboard) -> Option<Due> {
-    match &board.mode {
-        Mode::Quarantine(open) => open.due(),
+    match board.mode.front() {
+        Mode::Quarantine(open) | Mode::Watch(open) => open.due(),
         other => panic!("the quarantine closed: {other:?}"),
     }
 }
@@ -285,11 +297,12 @@ fn an_empty_quarantine_has_nothing_to_put_back_delete_or_show() {
 #[test]
 fn the_watch_is_turned_on_once_the_first_run_is_known() {
     for watch in [Watching::Off, Watching::Outside] {
-        let mut board = open(watch, Vec::new());
-        board.press(Char('w'));
+        let mut board = board(watch, Vec::new());
+        turning(&mut board);
         assert_eq!(asking(&board), Some(Ask::On(None)));
         assert_eq!(due(&board), Some(Due::FirstRun));
         assert_eq!(board.press(Char('y')), None, "not before it is known");
+        assert_eq!(asking(&board), Some(Ask::On(None)));
         opened(&mut board).show_first_run(Err("no profiles".into()));
         assert_eq!(due(&board), None);
         assert_eq!(board.press(Char('y')), None, "nothing to say yes to");
@@ -297,29 +310,56 @@ fn the_watch_is_turned_on_once_the_first_run_is_known() {
             asking(&board),
             Some(Ask::On(Some(Err("no profiles".into()))))
         );
-        board.press(Char('n'));
-        board.press(Char('w'));
+        assert_eq!(board.press(Char('n')), None);
+        assert!(is_back(&board));
+        assert!(board.mode.quarantine().is_none(), "nothing more to read");
+        board.press(Enter);
         opened(&mut board).show_first_run(Ok(FirstRun { moves: 2, told: 1 }));
         opened(&mut board).show_first_run(Ok(FirstRun { moves: 9, told: 9 }));
         assert_eq!(
             asking(&board),
             Some(Ask::On(Some(Ok(FirstRun { moves: 2, told: 1 }))))
         );
-        assert_eq!(board.press(Char('n')), None);
-        board.press(Char('w'));
-        opened(&mut board).show_first_run(Ok(FirstRun { moves: 2, told: 1 }));
-        assert_eq!(board.press(Char('y')), Some(Action::Watch(true)));
+        let action = board.press(Char('y')).unwrap();
+        assert_eq!(action, Action::Watch(true));
+        for outcome in [Ok("on".to_owned()), Err("no launchd".to_owned())] {
+            board.answer(&action, outcome.clone());
+            assert!(is_back(&board));
+            assert_eq!(board.message, Some(outcome));
+        }
     }
 }
 
 #[test]
-fn the_watch_is_turned_off_on_a_yes() {
-    let mut board = open(Watching::On, two());
-    board.press(Char('w'));
-    assert_eq!(asking(&board), Some(Ask::Off));
-    assert_eq!(board.press(Char('n')), None);
-    board.press(Char('w'));
-    assert_eq!(board.press(Char('y')), Some(Action::Watch(false)));
+fn the_watch_is_turned_off_on_a_yes_and_on_nothing_else() {
+    for key in [Char('n'), Esc, Enter] {
+        let mut board = board(Watching::On, two());
+        turning(&mut board);
+        assert_eq!(asking(&board), Some(Ask::Off));
+        assert_eq!(due(&board), None);
+        assert_eq!(board.press(key), None);
+        assert!(is_back(&board));
+        board.press(Enter);
+        assert_eq!(board.press(Char('y')), Some(Action::Watch(false)));
+        assert!(is_back(&board));
+    }
+}
+
+#[test]
+fn the_quarantine_has_no_switch_and_says_where_it_is() {
+    for watch in [Watching::Off, Watching::On, Watching::Outside] {
+        for items in [Vec::new(), two()] {
+            let mut board = open(watch, items);
+            assert_eq!(board.press(Char('w')), None);
+            assert_eq!(asking(&board), None, "{watch:?}");
+            let page = screen(&board, 120, 30);
+            assert!(
+                page.contains("turn it on or off in the settings: esc, then ,"),
+                "{page}"
+            );
+            assert!(!page.contains("w watch"), "{page}");
+        }
+    }
 }
 
 #[test]
@@ -368,10 +408,13 @@ fn it_is_drawn_empty_with_a_list_and_with_each_question() {
     let empty = screen(&open(Watching::Off, Vec::new()), 120, 30);
     assert!(empty.contains("Nothing in quarantine"), "{empty}");
     assert!(empty.contains("The watch is off"), "{empty}");
-    assert!(empty.contains("press w to turn it on"), "{empty}");
+    assert!(
+        empty.contains("Nothing is moved here until the watch is on."),
+        "{empty}"
+    );
     let footer = empty.lines().last().unwrap();
     assert!(
-        footer.contains("w watch on or off") && !footer.contains("put back"),
+        footer.contains("esc close") && !footer.contains("put back"),
         "{footer}"
     );
     kept("quarantine-empty.txt", &empty);
@@ -390,7 +433,6 @@ fn it_is_drawn_empty_with_a_list_and_with_each_question() {
         "r put back",
         "x delete",
         "o show in folder",
-        "w watch on or off",
     ] {
         assert!(list.contains(said), "{said}\n{list}");
     }
@@ -454,8 +496,8 @@ fn it_is_drawn_empty_with_a_list_and_with_each_question() {
 
 #[test]
 fn turning_the_watch_on_or_off_says_what_it_would_do() {
-    let mut board = open(Watching::Off, Vec::new());
-    board.press(Char('w'));
+    let mut board = board(Watching::Off, Vec::new());
+    turning(&mut board);
     let reading = screen(&board, 120, 30);
     assert!(
         reading.contains("Looking at what a first run would move"),
@@ -468,7 +510,7 @@ fn turning_the_watch_on_or_off_says_what_it_would_do() {
         "{known}"
     );
     board.press(Char('n'));
-    board.press(Char('w'));
+    board.press(Enter);
     opened(&mut board).show_first_run(Err("no \u{1b}[31mprofiles".into()));
     let failed = screen(&board, 120, 30);
     assert!(
@@ -476,7 +518,8 @@ fn turning_the_watch_on_or_off_says_what_it_would_do() {
         "{failed}"
     );
     let mut on = open(Watching::On, Vec::new());
-    on.press(Char('w'));
+    on.press(Esc);
+    turning(&mut on);
     let off = screen(&on, 120, 30);
     assert!(off.contains("Turn the watch off? Nothing reads"), "{off}");
     let outside = screen(&open(Watching::Outside, Vec::new()), 120, 30);
@@ -485,7 +528,7 @@ fn turning_the_watch_on_or_off_says_what_it_would_do() {
         "{outside}"
     );
     assert!(
-        outside.contains("Press w to turn the watch on again"),
+        outside.contains("Nothing is moved here until the watch is on."),
         "{outside}"
     );
     let watching = screen(&open(Watching::On, Vec::new()), 120, 30);

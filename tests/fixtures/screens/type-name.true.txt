@@ -105,15 +105,15 @@ x #ECEEF0 on #1A1D21 BOLD
   a100
 |                                on
   a32 w2 a66
-|                                                                               pgdn 17 more lines
+|                                This week: 412 lookups, 9 files read whole
+  a32 c42 a26
+|                                                                               pgdn 16 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  s1 x5 t5 s3 x1 t16 s3 x1 t10 s3 x1 t8 s3 x1 t7 s3 x1 t11 s17
-|                                                                           n new   t board   q quit
-  s75 x1 t4 s3 x1 t6 s3 x1 t5 s1
-| also  s use everywhere else   l sign out   v update   d doctor   b base   c confine   f folders
-  s1 t4 s2 x1 t20 s3 x1 t9 s3 x1 t7 s3 x1 t7 s3 x1 t5 s3 x1 t8 s3 x1 t8 s4
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  s7 x1 t7 s3 x1 t6 s3 x1 t4 s3 x1 t7 s3 x1 t11 s3 x1 t7 s3 x1 t6 s20
+| enter open   u stop using here   o own login   h history   r rename
+  s1 x5 t5 s3 x1 t16 s3 x1 t10 s3 x1 t8 s3 x1 t7 s32
+|                                                              n new   t board   , settings   q quit
+  s62 x1 t4 s3 x1 t6 s3 x1 t9 s3 x1 t5 s1
+| also  l sign out   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  s1 t4 s2 x1 t9 s3 x1 t7 s3 x1 t7 s3 x1 t7 s3 x1 t11 s3 x1 t7 s3 x1 t6 s14

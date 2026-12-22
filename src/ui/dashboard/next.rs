@@ -4,13 +4,15 @@
 
 use std::path::Path;
 
-use super::{Action, Dashboard, Mode, Rows, Seen};
+use super::{Action, Dashboard, Look, Mode, Rows, Seen};
+use crate::core::profile::Profile;
 
 /// What a key's meaning depends on.
 pub(super) struct Facts<'a> {
     pub rows: &'a Rows,
     pub seen: &'a Seen,
     pub home: &'a Path,
+    pub look: &'a Look,
 }
 
 impl<'a> Facts<'a> {
@@ -19,7 +21,13 @@ impl<'a> Facts<'a> {
             rows: &dashboard.rows,
             seen: &dashboard.seen,
             home: &dashboard.home,
+            look: &dashboard.look,
         }
+    }
+
+    /// Whether the profile starts a command this computer does not have.
+    pub fn lacks_agent_of(&self, profile: &Profile) -> bool {
+        profile.starts_own_command() && self.seen.is_missing(profile.agent)
     }
 }
 

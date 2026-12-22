@@ -35,7 +35,6 @@ pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Re
         paint: &around.look.paint,
         width: super::panel::WIDTH,
         head: heading(picker, around.confined, &around.look.paint),
-        each: 1,
         rows: picker.rows.len(),
         selected: picker.selected,
     };

@@ -57,15 +57,15 @@ j 255 on 234 BOLD
   a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 d5 a1 e60 a2
-|                                                                               pgdn 13 more lines
+|
+  a100
+|                                                                               pgdn 12 more lines
   a78 c20 a2
 |
   a100
-| enter open   u stop using here   o own login   h history   r rename   a codeglance
-  h1 j5 i5 h3 j1 i16 h3 j1 i10 h3 j1 i8 h3 j1 i7 h3 j1 i11 h17
-|                                                                           n new   t board   q quit
-  h75 j1 i4 h3 j1 i6 h3 j1 i5 h1
-| also  s use everywhere else   l sign in   v update   d doctor   b base   c confine   f folders
-  h1 i4 h2 j1 i20 h3 j1 i8 h3 j1 i7 h3 j1 i7 h3 j1 i5 h3 j1 i8 h3 j1 i8 h5
-|       g groups   w sites   m mcp   x remove   ! quarantine   L limits   R rooms
-  h7 j1 i7 h3 j1 i6 h3 j1 i4 h3 j1 i7 h3 j1 i11 h3 j1 i7 h3 j1 i6 h20
+| enter open   u stop using here   o own login   h history   r rename
+  h1 j5 i5 h3 j1 i16 h3 j1 i10 h3 j1 i8 h3 j1 i7 h32
+|                                                              n new   t board   , settings   q quit
+  h62 j1 i4 h3 j1 i6 h3 j1 i9 h3 j1 i5 h1
+| also  l sign in   v update   d doctor   x remove   ! quarantine   L limits   R rooms
+  h1 i4 h2 j1 i8 h3 j1 i7 h3 j1 i7 h3 j1 i7 h3 j1 i11 h3 j1 i7 h3 j1 i6 h15

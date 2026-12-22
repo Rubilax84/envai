@@ -180,8 +180,12 @@ impl Screen<'_> {
             false => (area, None),
         };
         let hidden = height(&lines).saturating_sub(text_area.height.into()) as u16;
-        let scroll = self.scroll.get().min(hidden);
-        self.scroll.set(scroll);
+        let scroll = self.rows.scroll.get().min(hidden);
+        // Under a page or a dialog there is another count of lines: what is
+        // left there is found again where it was.
+        if *self.mode == super::Mode::Browse {
+            self.rows.scroll.set(scroll);
+        }
         let text = Paragraph::new(lines).wrap(Wrap { trim: false });
         frame.render_widget(text.scroll((scroll, 0)), text_area);
         if let Some(hint_area) = hint_area {

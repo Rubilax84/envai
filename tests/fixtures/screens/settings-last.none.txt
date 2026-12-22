@@ -1,0 +1,94 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a40
+| envai 0.0.0           ~/shop uses work
+  a1 b5 a29 b4 a1
+|
+  a40
+| ╭ Settings ──────────────────────────╮
+  a1 c1 d10 c27 a1
+| │▌ folder groups         storefront ↑│
+  a1 c3 d20 c15 a1
+| │▌   folders given together to a    ║│
+  a1 c38 a1
+| │▌   session started in one of them ║│
+  a1 c38 a1
+| │                                   █│
+  a1 c38 a1
+| │                                   ↓│
+  a1 c38 a1
+| ╰────────────────────────────────────╯
+  a1 c38 a1
+|
+  a40
+| ↑↓ move   enter change   esc close
+  c1 d2 c8 d5 c10 d3 c11
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 c1 d10 c87 a1
+| │  allow-read            ~/docs                                                                 ↑│
+  a1 c98 a1
+| │    extra folders readable while confined, comma separated                                     ║│
+  a1 c98 a1
+|▌│  allow-edit            ~/api                                                                  ║│
+  a1 c98 a1
+|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
+  a1 c98 a1
+| │  allow-net             *.npmjs.org                                                            ║│
+  a1 c98 a1
+| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+  a1 c98 a1
+| │  allow-mcp             any                                                                    ║│
+  a1 c98 a1
+| │    MCP servers it takes: any, none, or a list                                                 ║│
+  a1 c98 a1
+| │  allow-recall          off                                                                    ║│
+  a1 c98 a1
+| │    masked copies of the folder's earlier sessions while confined                              ║│
+  a1 c98 a1
+| │  inherit               off                                                                    ║│
+  a1 c98 a1
+| │    read CLAUDE.md of the parent folders too                                                   █│
+  a1 c98 a1
+| │  env                   API_TOKEN (values hidden)                                              █│
+  a1 c98 a1
+| │    NAME=value pairs for Claude, comma separated                                               █│
+  a1 c98 a1
+| │  env-keep              none                                                                   █│
+  a1 c98 a1
+| │    ANTHROPIC_* and CLAUDE_* variables let through                                             █│
+  a1 c98 a1
+| │  args                  --api-key=[masked]                                                     █│
+  a1 c98 a1
+| │    arguments for every start, comma separated                                                 █│
+  a1 c98 a1
+| │  gh-config             none                                                                   █│
+  a1 c98 a1
+| │    folder of gh's GitHub login in the profile's folders, or none                              █│
+  a1 c98 a1
+| │▌ folder groups         storefront                                                             █│
+  a1 c3 d20 c75 a1
+| │▌   folders given together to a session started in one of them                                 █│
+  a1 c98 a1
+| │                                                                                               ↓│
+  a1 c98 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
+|
+  a100
+| ↑↓ move   enter change   esc close
+  c1 d2 c8 d5 c10 d3 c71

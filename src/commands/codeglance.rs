@@ -188,14 +188,14 @@ pub fn switch(app: &App, home: &Path, on: bool) -> Result<String> {
 /// Installs it with cargo, at the terminal.
 pub fn install(app: &App) -> Result<String> {
     codeglance::install(std::env::var_os("PATH"), app.home())?;
-    Ok("codeglance is installed. Press a on a profile to give it to its agent".into())
+    Ok("codeglance is installed. Give it to an agent in the settings, key ,".into())
 }
 
 /// What is said where it is not installed, with how this Mac installs it.
 fn not_installed() -> String {
     format!(
-        "codeglance is not installed. Install it with: {} (or press a on a profile in the \
-         dashboard)",
+        "codeglance is not installed. Install it with: {} (or in the settings of the \
+         dashboard, key ,)",
         codeglance::getting(std::env::var_os("PATH")).line()
     )
 }

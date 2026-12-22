@@ -1,0 +1,65 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 a89 b4 a1
+|
+  a100
+|  ○ main                  92%   codex  Codex  codex@example.com
+  a32 b5 a63
+|    Claude Max 5x
+  a100
+|                                LIMITS ───────────────────────────────────────────────────────────
+  a32 b6 a62
+|  ● work                 100%
+  a100
+|    Claude Team                 5 h     ━━━━━━━━━━━━━━───────    71%  resets in 1 h
+  a65 b3 a32
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 c1 d10 c87 a1
+|▌│ENVAI ──────────────────────────────────────────────────────────────────────────────────────────│
+  a1 c1 d5 c92 a1
+|▌│                                                                                                │
+  a1 c98 a1
+| │  skin                  classic                                                                 │
+  a1 c98 a1
+| │    how this screen looks                                                                       │
+  a1 c98 a1
+| │  quarantine watch      off                                                                     │
+  a1 c98 a1
+| │    moves dangerous instructions away before an agent reads them                                │
+  a1 c98 a1
+| │                                                                                                │
+  a1 c98 a1
+| │CODEX ──────────────────────────────────────────────────────────────────────────────────────────│
+  a1 c1 d5 c92 a1
+| │                                                                                                │
+  a1 c98 a1
+| │  use everywhere else   no                                                                      │
+  a1 c98 a1
+| │    the profile of every folder that was given no other                                         │
+  a1 c98 a1
+| │▌ codeglance            on                                                                      │
+  a1 c3 d20 c75 a1
+| │▌   a map of the code and a board for the profile's agent                                       │
+  a1 c98 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 c98 a1
+|
+  a100
+|                                SETUP ────────────────────────────────────────────────────────────
+  a32 b5 a63
+|
+  a100
+|                                Home      ~/.codex
+  a100
+|                                                                                pgdn 2 more lines
+  a100
+|
+  a100
+| ↑↓ move   enter change   esc close
+  c1 d2 c8 d5 c10 d3 c71

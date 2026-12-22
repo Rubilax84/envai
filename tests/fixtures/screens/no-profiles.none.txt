@@ -21,10 +21,10 @@ b Reset on Reset BOLD
   a40
 |
   a40
-|               n new   t board   q quit
-  a15 b1 a7 b1 a9 b1 a6
-| also  ! quarantine   L limits   R rooms
-  a7 b1 a14 b1 a10 b1 a6
+|
+  a40
+|  n new   t board   , settings   q quit
+  a2 b1 a7 b1 a9 b1 a12 b1 a6
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
@@ -72,8 +72,8 @@ b Reset on Reset BOLD
   a80
 |
   a80
-|                                                       n new   t board   q quit
-  a55 b1 a7 b1 a9 b1 a6
+|                                          n new   t board   , settings   q quit
+  a42 b1 a7 b1 a9 b1 a12 b1 a6
 | also  ! quarantine   L limits   R rooms
   a7 b1 a14 b1 a10 b1 a46
 == 99x30
@@ -135,8 +135,8 @@ b Reset on Reset BOLD
   a99
 |
   a99
-|                                                                          n new   t board   q quit
-  a74 b1 a7 b1 a9 b1 a6
+|                                                             n new   t board   , settings   q quit
+  a61 b1 a7 b1 a9 b1 a12 b1 a6
 | also  ! quarantine   L limits   R rooms
   a7 b1 a14 b1 a10 b1 a65
 == 100x30
@@ -198,8 +198,8 @@ b Reset on Reset BOLD
   a100
 |
   a100
-|                                                                           n new   t board   q quit
-  a75 b1 a7 b1 a9 b1 a6
+|                                                              n new   t board   , settings   q quit
+  a62 b1 a7 b1 a9 b1 a12 b1 a6
 | also  ! quarantine   L limits   R rooms
   a7 b1 a14 b1 a10 b1 a66
 == 128x40
@@ -281,8 +281,8 @@ b Reset on Reset BOLD
   a128
 |
   a128
-|                                                                                                       n new   t board   q quit
-  a103 b1 a7 b1 a9 b1 a6
+|                                                                                          n new   t board   , settings   q quit
+  a90 b1 a7 b1 a9 b1 a12 b1 a6
 | also  ! quarantine   L limits   R rooms
   a7 b1 a14 b1 a10 b1 a94
 == 200x60
@@ -404,7 +404,7 @@ b Reset on Reset BOLD
   a200
 |
   a200
-|                                                                                                                                                                               n new   t board   q quit
-  a175 b1 a7 b1 a9 b1 a6
+|                                                                                                                                                                  n new   t board   , settings   q quit
+  a162 b1 a7 b1 a9 b1 a12 b1 a6
 | also  ! quarantine   L limits   R rooms
   a7 b1 a14 b1 a10 b1 a166

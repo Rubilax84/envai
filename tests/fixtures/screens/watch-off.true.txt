@@ -1,0 +1,76 @@
+== 100x30
+a #3B3D3F on #101215
+b #444648 on #101215 BOLD
+c #2C2F32 on #101215
+d #453424 on #101215 BOLD
+e #43371F on #101215
+f #43371F on #101215 BOLD
+g #3B3D3F on #101215 BOLD
+h #24272B on #101215
+i #453424 on #121517
+j #3B3D3F on #121517
+k #E5B04A on #1A1D21
+l #E5B04A on #1A1D21 BOLD
+m #C5C8CC on #1A1D21
+n #8A9097 on #1A1D21
+o #ECEEF0 on #1A1D21 BOLD
+|
+  a100
+| envai 0.0.0                                                                       ~/shop uses work
+  a1 b5 c6 a71 c12 d4 a1
+|
+  a100
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 e1 f10 e87 a1
+| │ENVAI ─────────────────────────────────────────────────────────────────────────────────────────↑│
+  a1 e1 g5 a1 h89 c1 e1 a1
+| │                                                                                               ║│
+  a1 e1 a95 c1 e1 a1
+|▌│  skin                  classic                                                                █│
+  i1 e1 a95 c1 e1 a1
+|▌│    how this screen looks                                                                      █│
+  i1 e1 a4 c21 a70 c1 e1 a1
+| │▌ quarantine watch      on                                                                     █│
+  j1 e2 a1 b20 a73 c1 e1 a1
+| │▌   moves dangerous instructions away before an agent reads them                               █│
+  a1 e2 a3 c60 a31 c1 e1 a1
+| │                                                                                               █│
+  a1 e1 a95 c1 e1 a1
+| │WORK ──────────────────────────────────────────────────────────────────────────────────────────█│
+  a1 e1 g4 a1 h90 c1 e1 a1
+| │                                                                                               █│
+  a1 e1 a95 c1 e1 a1
+| │  use everyw╭ Turn the watch off? ─────────────────────────────────────────────────╮           █│
+  a1 e1 a12 k1 l21 k50 a11 c1 e1 a1
+| │    the prof│ Turn the watch off? Nothing reads the agents' instructions until     │           █│
+  a1 e1 a4 c8 k1 m70 k1 a11 c1 e1 a1
+| │  codeglance│ they start.                                                          │           █│
+  a1 e1 a12 k1 m70 k1 a11 c1 e1 a1
+| │    a map of│                                                                      │           █│
+  a1 e1 a4 c8 k1 m70 k1 a11 c1 e1 a1
+| │  base      │ y yes · any other key no                                             │           ║│
+  a1 e1 a12 k1 m1 n24 m45 k1 a11 c1 e1 a1
+| │    folder w╰──────────────────────────────────────────────────────────────────────╯           ║│
+  a1 e1 a4 c8 k72 a11 c1 e1 a1
+| │  channel               usual                                                                  ║│
+  a1 e1 a95 c1 e1 a1
+| │    usual, stable, latest, or a version such as 2.1.330                                        ║│
+  a1 e1 a4 c51 a40 c1 e1 a1
+| │  confine               on                                                                     ║│
+  a1 e1 a95 c1 e1 a1
+| │    keep Claude's file access inside the folder                                                ║│
+  a1 e1 a4 c43 a48 c1 e1 a1
+| │  strict                off                                                                    ║│
+  a1 e1 a95 c1 e1 a1
+| │    start an agent here only where every guarantee holds                                       ║│
+  a1 e1 a4 c52 a39 c1 e1 a1
+| │  sandbox-commands      off                                                                    ║│
+  a1 e1 a95 c1 e1 a1
+| │    commands change only the folder and allow-edit, and run nowhere else                       ↓│
+  a1 e1 a4 c68 a23 c1 e1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 e98 a1
+|
+  a100
+| y yes   any other key no
+  m1 o1 n4 m3 o13 n3 m75
