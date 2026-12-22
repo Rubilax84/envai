@@ -66,4 +66,5 @@ These checks extend the room exercise.
 | Parent and subagent both have entry 18 | The agent opens the address with the correct subagent ID. |
 | Two sessions interleave and repeat a long prompt | Hit order and matching user messages survive without auxiliary prompt lines. |
 | Search leaves older sessions unread | The existing warning remains visible even with zero hits. |
+| A session's file cannot be read | A line tells how many were left out. Another search does not bring them back until the file can be read. |
 | A tool label or snippet contains a pipe or a line break | Treat everything after the date as display text. Each hit occupies one line. |

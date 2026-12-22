@@ -6,6 +6,7 @@
 use super::bm25::Term;
 use super::commit::Found;
 use super::format::Format;
+use super::load::Unread;
 use super::scope::TranscriptRef;
 use super::search::SearchOutcome;
 use super::session::Session;
@@ -45,13 +46,27 @@ pub fn hits(outcome: &SearchOutcome) -> String {
         }
         lines.push(SHOW_HINT.to_owned());
     }
-    if outcome.unread > 0 {
+    lines.extend(left_out(outcome.unread));
+    printable_text(&lines.join("\n"))
+}
+
+/// What the search went without, a line for each reason.
+fn left_out(unread: Unread) -> Vec<String> {
+    let mut lines = Vec::new();
+    if unread.later > 0 {
         lines.push(format!(
             "{} older sessions not read yet: run again to include them.",
-            outcome.unread
+            unread.later
         ));
     }
-    printable_text(&lines.join("\n"))
+    match unread.failed {
+        0 => {}
+        1 => lines.push("1 session could not be read and is left out.".to_owned()),
+        many => lines.push(format!(
+            "{many} sessions could not be read and are left out."
+        )),
+    }
+    lines
 }
 
 fn compact_day(time: &str) -> &str {
@@ -95,12 +110,7 @@ pub fn hits_compact(outcome: &SearchOutcome) -> String {
             ));
         }
     }
-    if outcome.unread > 0 {
-        lines.push(format!(
-            "{} older sessions not read yet: run again to include them.",
-            outcome.unread
-        ));
-    }
+    lines.extend(left_out(outcome.unread));
     printable_text(&lines.join("\n"))
 }
 
@@ -288,7 +298,7 @@ mod tests {
                 asked: None,
                 more: 0,
             }],
-            unread: 0,
+            unread: Unread::default(),
             by_words: None,
         };
         let rendered = hits_compact(&outcome);
@@ -309,15 +319,35 @@ mod tests {
 
         let empty = SearchOutcome {
             hits: vec![],
-            unread: 2,
+            unread: Unread {
+                later: 2,
+                failed: 3,
+            },
             by_words: None,
         };
         let rendered_empty = hits_compact(&empty);
         assert!(rendered_empty.contains("nothing found"), "{rendered_empty}");
         assert!(
-            rendered_empty.contains("2 older sessions not read yet: run again to include them."),
+            rendered_empty.ends_with(
+                "\n2 older sessions not read yet: run again to include them.\n\
+                 3 sessions could not be read and are left out."
+            ),
             "{rendered_empty}"
         );
+        let one = SearchOutcome {
+            unread: Unread {
+                later: 0,
+                failed: 1,
+            },
+            ..empty
+        };
+        for said in [hits(&one), hits_compact(&one)] {
+            assert!(
+                said.ends_with("1 session could not be read and is left out.")
+                    && !said.contains("not read yet"),
+                "{said}"
+            );
+        }
 
         let outcome = SearchOutcome {
             hits: vec![
@@ -348,7 +378,10 @@ mod tests {
                     more: 0,
                 },
             ],
-            unread: 1,
+            unread: Unread {
+                later: 1,
+                failed: 0,
+            },
             by_words: None,
         };
         let rendered = hits_compact(&outcome);

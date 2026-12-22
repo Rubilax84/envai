@@ -11,7 +11,7 @@ use super::cache::Cache;
 use super::entry::{Entry, EntryKind};
 use super::format::Format;
 use super::fuse;
-use super::load::{Loaded, ensure_entries, load_sessions};
+use super::load::{Loaded, Unread, ensure_entries, load_sessions};
 use super::per_session;
 use super::render;
 use super::scope::{Address, TranscriptRef};
@@ -77,7 +77,7 @@ pub struct Hit {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchOutcome {
     pub hits: Vec<Hit>,
-    pub unread: usize,
+    pub unread: Unread,
     /// Why the order is by words alone, where the meaning was asked and did
     /// not answer.
     pub by_words: Option<String>,
@@ -220,7 +220,7 @@ fn run_search_styled(
         bail!("say what you are looking for: a command, a path, a number, a decision");
     }
     let q_terms = bm25::query_terms(query);
-    let (mut slots, unread) = load_sessions(transcripts, cache, opts);
+    let (mut slots, mut unread) = load_sessions(transcripts, cache, opts);
     let (bags, locations) = searchable(&slots, narrow.since.as_ref());
 
     let pool = match reranker {
@@ -248,6 +248,7 @@ fn run_search_styled(
     };
 
     ensure_entries(&mut slots, transcripts, &chosen);
+    unread.failed += slots.iter().flatten().filter(|l| l.unreadable).count();
 
     let chosen: Vec<((usize, usize), usize)> = match narrow.per_session {
         Some(_) => per_session::grouped(&chosen, &matched, session),

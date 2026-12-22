@@ -15,6 +15,7 @@ use serde_json::Value;
 
 use super::cache::Cache;
 use super::entry::minute;
+use super::load::Unread;
 use super::nearest::{Near, nearest};
 use super::render;
 use super::scope::TranscriptRef;
@@ -77,7 +78,7 @@ fn recalled_within(
     }
     let lines = render::hits(&SearchOutcome {
         hits,
-        unread: 0,
+        unread: Unread::default(),
         by_words: None,
     });
     Some(format!("{HEADING}\n{lines}"))

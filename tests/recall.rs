@@ -636,6 +636,89 @@ fn secrets_never_reach_output_or_cache_and_cache_invalidates_on_change() {
     assert!(String::from_utf8_lossy(&out.stdout).contains("aaaa1111  #2"));
 }
 
+/// A folder in a transcript's place opens and then fails to read, for any user.
+#[test]
+fn sessions_that_cannot_be_read_are_told_of() {
+    let world = World::new();
+    let dir = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    for i in 0..6u64 {
+        let line = user_line("2026-12-03T13:00:00Z", &format!("fern_{i}"));
+        let name = format!("sess{i:04}aaaa.jsonl");
+        write_transcript(&world, ".claude", &dir, &name, i + 1, &[line]);
+    }
+    let registry = Registry::default();
+    let profiles = scoped_profiles(&registry, &world.paths, &dir, None);
+    let transcripts = transcripts_in_scope(&profiles, &dir, false, Path::new(""));
+    assert_eq!(transcripts.len(), 6);
+    let search = |query: &str, recent, budget| {
+        let cache = Cache::new(world.paths.recall_cache_dir());
+        let opts = SearchOptions {
+            limit: 10,
+            recent,
+            budget,
+        };
+        recall::search(&transcripts, &cache, query, opts, None).unwrap()
+    };
+    let path = |i: usize| &transcripts[i].path;
+    let spoil = |i: usize| {
+        std::fs::remove_file(path(i)).unwrap();
+        std::fs::create_dir(path(i)).unwrap();
+    };
+    // One of the recent, one of the older; and one deleted since it was listed.
+    spoil(0);
+    spoil(4);
+    std::fs::remove_file(path(5)).unwrap();
+    let long = Duration::from_secs(60);
+    let first = search("fern_3", 2, long);
+    assert_eq!((first.unread.later, first.unread.failed), (0, 2));
+    let rendered = render::hits(&first);
+    assert!(
+        rendered.contains("2 sessions could not be read and are left out."),
+        "{rendered}"
+    );
+    // The time ran out before the older one that fails: it was not tried.
+    let short = search("fern_3", 2, Duration::ZERO);
+    assert_eq!((short.unread.later, short.unread.failed), (1, 1));
+}
+
+/// The words of a session come from the cache, its text from the file.
+#[cfg(unix)]
+#[test]
+fn a_cached_session_that_cannot_be_read_any_more_is_told_of() {
+    use std::os::unix::fs::PermissionsExt;
+    let world = World::new();
+    let dir = world.root();
+    write_account(&world, ".claude", "alice@example.com");
+    let line = user_line("2026-12-03T13:00:00Z", "fern_word");
+    write_transcript(&world, ".claude", &dir, "sess0000aaaa.jsonl", 1, &[line]);
+    let profiles = scoped_profiles(&Registry::default(), &world.paths, &dir, None);
+    let transcripts = transcripts_in_scope(&profiles, &dir, false, Path::new(""));
+    let search = || {
+        let cache = Cache::new(world.paths.recall_cache_dir());
+        recall::search(
+            &transcripts,
+            &cache,
+            "fern_word",
+            SearchOptions::default(),
+            None,
+        )
+        .unwrap()
+    };
+    let whole = search();
+    assert_eq!((whole.hits.len(), whole.unread.failed), (1, 0));
+    let closed = std::fs::Permissions::from_mode(0o000);
+    std::fs::set_permissions(&transcripts[0].path, closed).unwrap();
+    let without = search();
+    assert_eq!((without.hits.len(), without.unread.failed), (0, 1));
+    // One in a folder that cannot be looked into has not even a size.
+    let folder = transcripts[0].path.parent().unwrap();
+    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let unseen = search();
+    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!((unseen.hits.len(), unseen.unread.failed), (0, 1));
+}
+
 #[test]
 fn budget_line_empty_query_and_no_hit() {
     let world = World::new();
@@ -677,7 +760,7 @@ fn budget_line_empty_query_and_no_hit() {
         None,
     )
     .unwrap();
-    assert_eq!(outcome.unread, 3);
+    assert_eq!((outcome.unread.later, outcome.unread.failed), (3, 0));
     let rendered = render::hits(&outcome);
     assert!(
         rendered.contains("3 older sessions not read yet: run again to include them."),

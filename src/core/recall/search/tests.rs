@@ -283,8 +283,16 @@ fn lazy_texts_reads_only_wanted_slots_and_handles_unreadable_transcript() {
     .unwrap();
 
     let reranker = FnReranker(|_: &str, passages: &[Passage<'_>], texts: &mut dyn Texts| {
-        // Remove passage 0's transcript after load_sessions hit the term cache.
+        // Passage 0's transcript is deleted after load_sessions hit the term
+        // cache, and passage 1's cannot be read any more.
         fs::remove_file(passages[0].transcript).unwrap();
+        fs::remove_file(passages[1].transcript).unwrap();
+        fs::create_dir(passages[1].transcript).unwrap();
+        assert!(texts.texts(&[1])[0].is_none());
+        // One search asks a file that failed once only.
+        fs::remove_dir(passages[1].transcript).unwrap();
+        fs::write(passages[1].transcript, "").unwrap();
+        assert!(texts.texts(&[1])[0].is_none());
         let got = texts.texts(&[0, 2]);
         assert_eq!(got.len(), 2);
         assert!(got[0].is_none());
@@ -311,6 +319,8 @@ fn lazy_texts_reads_only_wanted_slots_and_handles_unreadable_transcript() {
     )
     .unwrap();
     assert_eq!(outcome.hits.len(), 1);
+    // Told of though it is not among the chosen; the deleted one is not.
+    assert_eq!(outcome.unread.failed, 1);
     let loaded_count = slots
         .iter()
         .filter(|slot| slot.as_ref().is_some_and(|l| l.entries.is_some()))

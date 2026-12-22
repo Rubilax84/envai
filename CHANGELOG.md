@@ -45,6 +45,8 @@
 - `envai recall` with the search model takes about a tenth of the memory it
   took for the model (36 MB instead of 338) and loads it six times faster. The
   order of the answers is the same. For a single match no model is loaded.
+- `envai recall` says how many sessions it could not read. They were left out
+  without a word before.
 - `envai room list` and the dashboard say that the rooms cannot be read, and
   why, instead of showing none. Where there are none yet, `envai room list`
   says so on standard error.

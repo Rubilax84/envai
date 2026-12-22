@@ -62,6 +62,7 @@ pub use cache::Cache;
 pub use claude_scope::{transcripts_in_scope, transcripts_inside};
 pub use codex_scope::{codex_homes_in_scope, rollouts_in_scope};
 pub use format::Format;
+pub use load::Unread;
 pub use scope::{Address, CallerWhy, TranscriptRef, caller_of, caller_profile_of, scoped_profiles};
 pub use search::{
     DEFAULT_BUDGET, DEFAULT_LIMIT, Hit, Narrow, PER_SESSION, Passage, RECENT_ALWAYS, Reranker,

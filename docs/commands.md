@@ -301,9 +301,9 @@ with `--show`, `--session` or `--commit`.
 `envai recall --compact <query>` prints one hit per line as
 `<address>#<n> <agent> <YYYY-MM-DD> <role> | <snippet>`. It omits `asked:`
 lines, `+N more in this session`, and the trailing hint while keeping the
-`searched:` scope line and any unread-sessions warning. Snippets aim for 160
-characters, cut at word boundaries, flatten line breaks to spaces, and mark
-omitted sides with `…`.
+`searched:` scope line and any warning of sessions not read yet or
+unreadable. Snippets aim for 160 characters, cut at word boundaries, flatten
+line breaks to spaces, and mark omitted sides with `…`.
 Copy the address intact into `envai recall --show <address>` to inspect the
 full entry, and verify truncated excerpts before acting.
 
