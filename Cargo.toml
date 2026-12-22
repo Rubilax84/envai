@@ -3,7 +3,7 @@ members = ["crates/envai-embed"]
 
 [package]
 name = "envai"
-version = "0.41.0"
+version = "0.42.0"
 edition = "2024"
 rust-version = "1.89"
 description = "The right Claude or Codex account in every folder, and a say in what the agent may touch"
@@ -37,7 +37,7 @@ unicode-normalization = { version = "0.1.26", default-features = false }
 ureq = "3.5.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-envai-embed = { path = "crates/envai-embed", version = "0.1.0" }
+envai-embed = { path = "crates/envai-embed", version = "0.1.1" }
 
 [dev-dependencies]
 rand = "0.8.6"
