@@ -78,6 +78,9 @@ pub struct Hit {
 pub struct SearchOutcome {
     pub hits: Vec<Hit>,
     pub unread: usize,
+    /// Why the order is by words alone, where the meaning was asked and did
+    /// not answer.
+    pub by_words: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -235,13 +238,13 @@ fn run_search_styled(
     let per = narrow.per_session.unwrap_or(usize::MAX);
     let picks = per_session::cap(&matched, session, per, pool);
 
-    let chosen = match reranker {
-        Some(reranker) if !picks.is_empty() => {
-            let mut reordered = rerank(reranker, query, picks, &mut slots, transcripts);
+    let (chosen, by_words) = match reranker {
+        Some(reranker) => {
+            let (mut reordered, by_words) = rerank(reranker, query, picks, &mut slots, transcripts);
             reordered.truncate(opts.limit);
-            reordered
+            (reordered, by_words)
         }
-        _ => picks,
+        None => (picks, None),
     };
 
     ensure_entries(&mut slots, transcripts, &chosen);
@@ -251,7 +254,12 @@ fn run_search_styled(
         None => chosen.into_iter().map(|pick| (pick, 0)).collect(),
     };
     let hits = hits_of(&chosen, &slots, transcripts, &q_terms, style);
-    Ok((SearchOutcome { hits, unread }, slots))
+    let outcome = SearchOutcome {
+        hits,
+        unread,
+        by_words,
+    };
+    Ok((outcome, slots))
 }
 
 /// The bag of every loaded entry written `since` (all without it), and
@@ -336,13 +344,16 @@ fn find_entry(entries: &[Entry], entry_idx: usize, number: usize) -> Option<&Ent
         .or_else(|| entries.iter().find(|entry| entry.number == number))
 }
 
+/// `picks` in the order of words and meaning together; where the meaning
+/// did not answer, as they were, and why. One alone has no order: nothing is
+/// asked of the model, which would be loaded for it.
 fn rerank(
     reranker: &dyn Reranker,
     query: &str,
     picks: Vec<(usize, usize)>,
     slots: &mut [Option<Loaded>],
     transcripts: &[TranscriptRef],
-) -> Vec<(usize, usize)> {
+) -> (Vec<(usize, usize)>, Option<String>) {
     let mut valid_picks = Vec::with_capacity(picks.len());
     let mut meta = Vec::with_capacity(picks.len());
     for (slot_idx, entry_idx) in picks {
@@ -357,6 +368,9 @@ fn rerank(
                 length: cached.length,
             });
         }
+    }
+    if valid_picks.len() < 2 {
+        return (valid_picks, None);
     }
     let passages: Vec<Passage<'_>> = valid_picks
         .iter()
@@ -378,19 +392,20 @@ fn rerank(
     match result {
         Ok(sims) if sims.len() == valid_picks.len() => {
             let order = fuse::fuse(&sims, fuse::MEANING_WEIGHT);
-            order.into_iter().map(|i| valid_picks[i]).collect()
+            let order = order.into_iter().map(|i| valid_picks[i]).collect();
+            (order, None)
         }
         Ok(sims) => {
-            eprintln!(
-                "recall: reranker returned {} scores for {} entries; using keyword order",
+            let why = format!(
+                "reranker returned {} scores for {} entries",
                 sims.len(),
                 valid_picks.len()
             );
-            valid_picks
+            (valid_picks, Some(why))
         }
         Err(err) => {
-            eprintln!("recall: semantic rerank failed ({err}); using keyword order");
-            valid_picks
+            let why = format!("semantic rerank failed ({err:#})");
+            (valid_picks, Some(why))
         }
     }
 }

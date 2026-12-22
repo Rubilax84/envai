@@ -963,3 +963,37 @@ fn get_model_flag_handles_installed_or_non_macos() {
         assert!(stderr.contains("the model runs on macOS only"), "{stderr}");
     }
 }
+
+/// A model that cannot be loaded is said beside the answer, which is then
+/// ordered by words; one answer has no order, so no model is loaded for it.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_model_that_fails_is_told_of_where_there_was_an_order_to_choose() {
+    let world = World::new();
+    let app_dir = world.home.join("work/app");
+    fs::create_dir_all(&app_dir).unwrap();
+    let lines = ["pairneedle one", "pairneedle two", "loneneedle"]
+        .map(|text| user_line("2026-12-03T10:00:00Z", text));
+    write_transcript(&world, ".claude", &app_dir, "11111111aaaa.jsonl", 1, &lines);
+    let model = format!(
+        "Library/Caches/envai/models/{}",
+        envai::core::recall::model::MODEL_ID
+    );
+    fs::create_dir_all(world.home.join(&model).join("model.mlpackage")).unwrap();
+    world.write(&format!("{model}/tokenizer.json"), "no \u{1b}[31mtokenizer");
+    for (query, hits, told) in [("pairneedle", 2, true), ("loneneedle", 1, false)] {
+        let out = run_envai(&world, &app_dir, &["recall", query], &[]);
+        let (stdout, stderr) = (
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr),
+        );
+        assert!(out.status.success(), "{stderr}");
+        assert_eq!(stdout.matches("11111111  #").count(), hits, "{stdout}");
+        assert_eq!(
+            stderr.contains("recall: semantic rerank failed (loading ")
+                && stderr.contains("; using keyword order"),
+            told,
+            "{stderr}"
+        );
+    }
+}

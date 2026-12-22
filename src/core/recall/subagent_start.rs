@@ -75,7 +75,11 @@ fn recalled_within(
     if hits.is_empty() {
         return None;
     }
-    let lines = render::hits(&SearchOutcome { hits, unread: 0 });
+    let lines = render::hits(&SearchOutcome {
+        hits,
+        unread: 0,
+        by_words: None,
+    });
     Some(format!("{HEADING}\n{lines}"))
 }
 

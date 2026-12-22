@@ -171,6 +171,9 @@ fn search_mode(
         narrow,
         reranker.as_deref(),
     )?;
+    if let Some(why) = &outcome.by_words {
+        eprintln!("recall: {}; using keyword order", printable_text(why));
+    }
     println!("{}", render_fn(&outcome));
     Ok(())
 }

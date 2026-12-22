@@ -92,17 +92,46 @@ fn reranker_promotes_rank_five_and_falls_back_on_error_or_wrong_len() {
     let reranked = search(&transcripts, &cache, "deploy", opts, Some(&prefer_five)).unwrap();
     assert_eq!(reranked.hits.len(), 4);
     assert_eq!(reranked.hits[0].number, rank_five);
+    assert_eq!(reranked.by_words, None);
 
     // Fake that errs: falls back to BM25 order.
     let erring =
         FnReranker(|_: &str, _: &[Passage<'_>], _: &mut dyn Texts| Err(anyhow!("model failure")));
     let fallback_err = search(&transcripts, &cache, "deploy", opts, Some(&erring)).unwrap();
     assert_eq!(fallback_err.hits, bm25_top4.hits);
+    let why = fallback_err.by_words.as_deref();
+    assert_eq!(why, Some("semantic rerank failed (model failure)"));
 
     // Fake returning wrong length: falls back to BM25 order.
     let wrong_len = FnReranker(|_: &str, _: &[Passage<'_>], _: &mut dyn Texts| Ok(vec![0.5]));
     let fallback_len = search(&transcripts, &cache, "deploy", opts, Some(&wrong_len)).unwrap();
     assert_eq!(fallback_len.hits, bm25_top4.hits);
+    let why = fallback_len.by_words.as_deref();
+    assert_eq!(why, Some("reranker returned 1 scores for 8 entries"));
+}
+
+#[test]
+fn the_model_is_asked_only_where_there_is_an_order_to_choose() {
+    let dir = tempfile::tempdir().unwrap();
+    let texts = ["alone here", "deploy one", "deploy two"].map(str::to_owned);
+    let transcripts = vec![make_transcript(dir.path(), &texts)];
+    let cache = Cache::new(dir.path().join("cache"));
+    let calls = Cell::new(0);
+    let failing = FnReranker(|_: &str, _: &[Passage<'_>], _: &mut dyn Texts| {
+        calls.set(calls.get() + 1);
+        Err(anyhow!("asked"))
+    });
+    for (query, matches, asked) in [("nothing", 0, 0), ("alone", 1, 0), ("deploy", 2, 1)] {
+        calls.set(0);
+        let opts = SearchOptions::default();
+        let with = search(&transcripts, &cache, query, opts, Some(&failing)).unwrap();
+        let without = search(&transcripts, &cache, query, opts, None).unwrap();
+        assert_eq!(with.hits.len(), matches, "{query}");
+        assert_eq!(with.hits, without.hits, "{query}");
+        assert_eq!(calls.get(), asked, "{query}");
+        assert_eq!(with.by_words.is_some(), asked > 0, "{query}");
+        assert_eq!(without.by_words, None, "{query}");
+    }
 }
 
 #[test]

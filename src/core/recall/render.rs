@@ -289,6 +289,7 @@ mod tests {
                 more: 0,
             }],
             unread: 0,
+            by_words: None,
         };
         let rendered = hits_compact(&outcome);
         let lines: Vec<&str> = rendered.lines().collect();
@@ -309,6 +310,7 @@ mod tests {
         let empty = SearchOutcome {
             hits: vec![],
             unread: 2,
+            by_words: None,
         };
         let rendered_empty = hits_compact(&empty);
         assert!(rendered_empty.contains("nothing found"), "{rendered_empty}");
@@ -347,6 +349,7 @@ mod tests {
                 },
             ],
             unread: 1,
+            by_words: None,
         };
         let rendered = hits_compact(&outcome);
         let lines: Vec<&str> = rendered.lines().collect();
