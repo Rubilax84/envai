@@ -50,6 +50,7 @@ fn of(command: &str, root: &Path, bases: &Bases) -> Named {
     let at = At {
         bases,
         file: &settings,
+        plugin: None,
         script: false,
         shells: KNOWING,
     };
@@ -180,6 +181,7 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
     let at = At {
         bases: &bases,
         file: &hooks,
+        plugin: None,
         script: false,
         shells: KNOWING,
     };
@@ -193,6 +195,7 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
     let at = At {
         bases: &bases,
         file: &outside,
+        plugin: None,
         script: false,
         shells: KNOWING,
     };
@@ -205,6 +208,7 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
     let at = At {
         bases: &bases,
         file: &hook,
+        plugin: None,
         script: true,
         shells: KNOWING,
     };
@@ -284,6 +288,7 @@ fn the_settings_of_another_project_name_no_project_of_this_start() {
         let at = At {
             bases: &here.bases,
             file: &holder,
+            plugin: None,
             script: false,
             shells: KNOWING,
         };
@@ -480,6 +485,7 @@ fn a_shell_without_conditions_runs_what_one_of_them_leads_to() {
         let at = At {
             bases: &bases,
             file: &settings,
+            plugin: None,
             script: false,
             shells,
         };
@@ -529,6 +535,7 @@ fn the_folder_of_a_plugin_of_codex_is_known_to_its_hooks_and_not_to_a_script() {
         let at = At {
             bases: &bases,
             file: &manifest,
+            plugin: None,
             script,
             shells: KNOWING,
         };
@@ -536,4 +543,114 @@ fn the_folder_of_a_plugin_of_codex_is_known_to_its_hooks_and_not_to_a_script() {
     };
     assert_eq!(found(false), [(hook, true)]);
     assert_eq!(found(true), [], "a variable of the script's own");
+}
+
+#[test]
+fn what_a_variable_the_line_sets_itself_names_is_not_known() {
+    let Here { _dir, root, bases } = here();
+    let hooks = root.join("plugin/hooks/hooks.json");
+    fs::create_dir_all(root.join("plugin/.codex-plugin")).unwrap();
+    for dir in ["home", "project", "plugin"] {
+        file(&root.join(dir).join("a.sh"), b"echo\n");
+    }
+    let found = |line: &str| named(line, &At::written(&hooks, None, &bases));
+    for (name, dir) in [
+        ("CLAUDE_PLUGIN_ROOT", "plugin"),
+        ("PLUGIN_ROOT", "plugin"),
+        ("CLAUDE_PROJECT_DIR", "project"),
+        ("GEMINI_PROJECT_DIR", "project"),
+        ("HOME", "home"),
+    ] {
+        let there = [(root.join(dir).join("a.sh"), true)];
+        let known = found(&format!("sh ${name}/a.sh; {name}=/x"));
+        assert_eq!((&*known.files, &*known.unread), (&there[..], &[][..]));
+        for before in [
+            format!("{name}=/x; "),
+            format!("export {name}=/x && "),
+            format!("env {name}=/x "),
+            format!("{name}=/x "),
+        ] {
+            let set = found(&format!("{before}sh ${name}/a.sh"));
+            assert_eq!(set.unread, [format!("${name}/a.sh")], "{before}");
+            assert_eq!(set.files, there, "read all the same");
+        }
+        let within = found(&format!("{name}=/x; sh -c 'sh ${{{name}}}/a.sh'"));
+        assert_eq!(within.unread, [format!("${{{name}}}/a.sh")], "a line in it");
+        let around = found(&format!("{name}=/x; echo $(sh ${name}/a.sh)"));
+        assert_eq!(around.unread, [format!("${name}/a.sh")], "one run for it");
+    }
+    let tilde = found("HOME=/x; sh ~/a.sh");
+    assert_eq!(tilde.unread, ["~/a.sh"]);
+    let program = found("HOME=/x; $HOME/a.sh");
+    assert_eq!(program.unread, ["$HOME/a.sh"]);
+    let only_named = found("HOME=/x; cat $HOME/a.sh");
+    assert!(only_named.unread.is_empty(), "it does not run");
+    let asked = found("HOME=/x; [[ -n x && $HOME/a.sh ]]");
+    assert!(asked.unread.is_empty(), "only asked for");
+}
+
+#[test]
+fn a_folder_gone_to_by_a_variable_the_line_sets_is_not_known() {
+    let Here { _dir, root, bases } = here();
+    let settings = root.join("profile/settings.json");
+    fs::create_dir_all(root.join("home/sub")).unwrap();
+    for at in ["home/a.sh", "home/sub/a.sh", "project/scripts/a.sh"] {
+        file(&root.join(at), b"echo\n");
+    }
+    let found = |line: &str| named(line, &At::written(&settings, None, &bases));
+    for line in [
+        "HOME=/x; cd $HOME && sh a.sh",
+        "HOME=/x; cd && sh a.sh",
+        "HOME=/x; cd ~ && cd sub && sh a.sh",
+    ] {
+        let found = found(line);
+        assert_eq!(found.unread, ["a.sh"], "{line}");
+        assert_eq!(found.files.len(), 1, "read all the same: {line}");
+    }
+    let back = format!("HOME=/x; cd; cd {}; sh a.sh", root.join("home").display());
+    for line in ["cd && sh a.sh", "HOME=/x; cd scripts && sh a.sh", &back] {
+        assert!(found(line).unread.is_empty(), "{line}");
+    }
+    let whole = format!("HOME=/x; cd; sh {}", root.join("home/a.sh").display());
+    assert!(found(&whole).unread.is_empty(), "a whole path is known");
+}
+
+#[test]
+fn a_script_that_sets_a_variable_is_still_followed_by_what_it_was() {
+    let Here { _dir, root, bases } = here();
+    let hook = file(&root.join("home/a.sh"), b"echo\n");
+    let script = root.join("project/scripts/run.sh");
+    let at = At {
+        script: true,
+        ..At::written(&script, None, &bases)
+    };
+    let found = named("HOME=/x; sh $HOME/a.sh", &at);
+    assert_eq!((found.files, found.unread), (vec![(hook, true)], vec![]));
+}
+
+#[test]
+fn a_file_named_through_a_link_is_told_with_the_link() {
+    let Here { _dir, root, bases } = here();
+    let real = file(&root.join("project/scripts/real.sh"), b"echo\n");
+    let link = root.join("project/link.sh");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    let found = of("sh link.sh; sh scripts/real.sh", &root, &bases);
+    assert_eq!(found.files, [(real.clone(), true)]);
+    assert_eq!(found.links, [(link, real)]);
+}
+
+#[test]
+fn a_file_in_no_plugin_by_one_name_is_in_that_of_another() {
+    let Here { _dir, root, bases } = here();
+    let run = file(&root.join("plugin/run.sh"), b"echo\n");
+    let other = file(&root.join("home/hooks.json"), b"{}");
+    let plugin = root.join("plugin");
+    let found = |plugin| {
+        named(
+            "sh $CLAUDE_PLUGIN_ROOT/run.sh",
+            &At::written(&other, plugin, &bases),
+        )
+    };
+    assert_eq!(found(Some(plugin.as_path())).files, [(run, true)]);
+    assert_eq!(found(None).unread, ["$CLAUDE_PLUGIN_ROOT/run.sh"]);
 }

@@ -94,6 +94,11 @@ impl Manifests {
         }
     }
 
+    /// How many times a file is a plugin's manifest.
+    pub fn count(&self) -> usize {
+        self.plugins.values().map(Vec::len).sum()
+    }
+
     /// The plugins the file at the real path `path` is the manifest of.
     pub fn of(&self, path: &Path) -> &[Plugin] {
         self.plugins.get(path).map_or(&[], Vec::as_slice)

@@ -2,27 +2,33 @@
 //! to followed as far as its own text goes.
 
 mod plugin;
+mod several;
 
 use std::path::{Path, PathBuf};
 
 use super::checks::Hit;
 use super::follow::{self, Followed, Lead, Reads};
 use super::hashes::Hashes;
-use super::imports::{Imports, Mentions};
-use super::manifest::{Manifests, Parts};
+use super::imports::Mentions;
+use super::known::Known;
+use super::manifest::Parts;
 use super::named::Bases;
-use super::read::{self, Content};
-use super::rules::{BROKEN_SERVERS, RUNS_UNREAD};
+use super::names::Link;
+use super::read::{self, Content, Raw};
+use super::rules::{BROKEN_SERVERS, RUNS_UNREAD, STOPPED};
 use super::servers::{self, Servers};
 use super::walk::Taken;
-use super::{
-    Finding, HITS, Rule, contents, found_in, in_order, outweighed, settings_keys, shown, whole,
-};
+use super::{Finding, HITS, Rule, found_in, in_order, outweighed, settings_keys, shown, whole};
+
+pub use several::folders;
 
 /// The most threads the files are read on.
 const THREADS: usize = 8;
 /// Why a file of servers a plugin names is told of where it seems empty.
 const NO_SERVERS: &str = "is named as a plugin's MCP servers, and holds none envai could find";
+
+/// Why a file of many names is told of.
+const MANY_NAMES: &str = "is found by more names, or in more folders, than envai reads it by";
 
 /// What one file holds: what the rules found, whether it is text a judge
 /// may read, and the files it leads to.
@@ -31,6 +37,8 @@ pub struct Inspected {
     pub findings: Vec<Finding>,
     pub text: Option<PathBuf>,
     pub leads: Vec<Lead>,
+    /// The links it leads to them by.
+    pub links: Vec<Link>,
     /// The file, where no rule read it as text, with its SHA-256 where it
     /// was taken.
     pub not_text: Option<(PathBuf, Option<String>)>,
@@ -38,6 +46,8 @@ pub struct Inspected {
     pub mentions: Mentions,
     /// The parts a plugin's manifest names.
     pub parts: Parts,
+    /// What was read of it.
+    pub raw: Raw,
 }
 
 /// What a file is read by: the folders its paths start from, and what the
@@ -46,9 +56,7 @@ pub struct Inspected {
 pub struct Reading<'a> {
     pub bases: &'a Bases,
     pub hashes: &'a Hashes,
-    pub imports: &'a Imports,
-    pub manifests: &'a Manifests,
-    pub parts: &'a Parts,
+    pub known: &'a Known,
 }
 
 /// What the text of a file leads to, beside what the rules find in it.
@@ -59,33 +67,48 @@ struct Told {
     set: Vec<(&'static Rule, Hit)>,
     mentions: Vec<String>,
     parts: Parts,
+    /// It is in more folders than its paths are read from.
+    many: bool,
 }
 
 impl Reading<'_> {
     /// Each file inspected, on as many threads as the computer has cores,
     /// up to `THREADS`; in the order given.
-    pub fn all(&self, files: &[&Taken]) -> Vec<Inspected> {
+    pub fn all(
+        &self,
+        files: &[&Taken],
+        kept: impl Fn(&Path) -> Option<Raw> + Sync,
+    ) -> Vec<Inspected> {
         let cores = std::thread::available_parallelism().map_or(1, usize::from);
-        in_order(files, cores.clamp(1, THREADS), |taken| self.one(taken))
+        in_order(files, cores.clamp(1, THREADS), |taken| {
+            let raw = kept(&taken.path).unwrap_or_else(|| Raw::of(taken));
+            self.one(taken, raw)
+        })
     }
 
-    fn one(&self, taken: &Taken) -> Inspected {
+    fn one(&self, taken: &Taken, raw: Raw) -> Inspected {
         let path = &taken.path;
-        let content = contents(taken, self.hashes);
+        let content = read::content(taken, &raw, self.hashes);
         let text = content.is_text().then(|| path.clone());
         let not_text = content.runs_unread();
         let mut told = match &content {
             Content::Text(bytes) => self.text(taken, bytes),
-            Content::Servers(servers) => self.servers(path, servers),
-            Content::Opaque(_) if self.starts(path) => Told::packed(),
+            Content::Servers(servers) => self.servers(taken, servers),
+            Content::Opaque(_) if self.starts(taken) => Told::packed(),
             _ => Told::default(),
         };
+        if !taken.named.names.is_empty() {
+            self.other_kinds(taken, &raw, &content, &mut told);
+        }
         let codex_commands = told.followed.codex_servers.take();
         let (mut findings, sha256) = found_in(taken, content, Some(self.bases), codex_commands);
         outweighed(&mut findings, told.set, path, &sha256);
         let mut more = told.findings;
         more.retain(|more| !findings.iter().any(|found| found.rule == more.rule));
         findings.append(&mut more);
+        if taken.named.more || told.many {
+            findings.push(whole(path.clone(), &STOPPED, MANY_NAMES, sha256.clone()));
+        }
         findings.extend(unread(path, told.followed.unread, &sha256));
         findings.extend(blocked(path, &told.followed.leads, &sha256));
         Inspected {
@@ -93,12 +116,14 @@ impl Reading<'_> {
             findings,
             text,
             leads: told.followed.leads,
+            links: told.followed.links,
             not_text: not_text.then(|| (path.clone(), sha256.clone())),
             mentions: Mentions {
                 names: told.mentions,
                 sha256,
             },
             parts: told.parts,
+            raw,
         }
     }
 
@@ -106,26 +131,32 @@ impl Reading<'_> {
     fn text(&self, taken: &Taken, bytes: &[u8]) -> Told {
         let path = &taken.path;
         let text = read::decoded(bytes);
-        let named = self.parts.of(path);
+        let named = self.known.parts.of(taken.names());
         let reads = Reads {
-            imports: follow::imports(path) || self.imports.is_importing(path),
+            imports: self.known.imports.is_importing(path),
             settings: named.runs,
             on_load: named.commands,
         };
+        let reads = reads.by(taken.names());
+        let folders = folders(taken, bytes.len());
         let mut told = Told {
-            followed: follow::leads(path, &text, reads, self.bases),
-            set: settings_keys::found(path, &text, self.bases),
+            followed: follow::leads(taken, &text, reads, &folders, self.bases),
+            set: settings_keys::found(taken.names(), &text, self.bases),
+            many: folders.more,
             ..Told::default()
         };
         if !reads.imports {
             told.mentions = follow::mentions(&text);
         }
-        let plugins = self.manifests.of(path);
+        let plugins = self.known.manifests.of(path);
         if !plugins.is_empty() {
             self.manifest(taken, bytes, plugins, &mut told);
         }
         if named.servers {
             self.servers_named(taken, bytes, servers::of_plugin(bytes), &mut told);
+        } else if taken.names().any(servers::is_config) {
+            // By a name it is a file of servers, by another any text.
+            self.servers_named(taken, bytes, servers::read(taken.names(), bytes), &mut told);
         }
         if named.languages {
             self.servers_named(taken, bytes, servers::of_languages(bytes), &mut told);
@@ -136,16 +167,18 @@ impl Reading<'_> {
     /// A file of MCP servers by its name. One a plugin names, with no
     /// server where that name has them, may hold them as only a plugin's
     /// file does: which it starts is not known.
-    fn servers(&self, path: &Path, servers: &Servers) -> Told {
+    fn servers(&self, taken: &Taken, servers: &Servers) -> Told {
+        let folders = folders(taken, servers.lines.len());
         let mut told = Told {
-            followed: follow::servers(path, &servers.commands, self.bases),
+            followed: follow::servers(&folders, &servers.commands, self.bases),
+            many: folders.more,
             ..Told::default()
         };
-        let none = servers.shown.is_empty() && !servers::may_be_bare(path);
-        if none && self.parts.of(path).servers {
+        let none = servers.shown.is_empty() && !taken.names().any(servers::may_be_bare);
+        if none && self.known.parts.of(taken.names()).servers {
             let sha256 = Some(servers.sha256.clone());
             told.findings.push(whole(
-                path.to_path_buf(),
+                taken.path.clone(),
                 &BROKEN_SERVERS,
                 NO_SERVERS,
                 sha256,

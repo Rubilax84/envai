@@ -13,7 +13,7 @@ use super::unit::{Unit, Units, movable};
 use crate::core::agent::AgentKind;
 use crate::core::scan::judge::Model;
 use crate::core::scan::opinion::{self, Budget};
-use crate::core::scan::{self, Bases, Finding, Place, Trusted};
+use crate::core::scan::{self, Bases, Finding, Outside, Place, Ties, Trusted};
 
 /// A profile the watch reads.
 #[derive(Debug, Clone)]
@@ -105,6 +105,8 @@ pub struct Moving {
     pub hashes: BTreeMap<PathBuf, String>,
     pub within: PathBuf,
     pub profile: PathBuf,
+    /// What the files outside it said of how those in it are read.
+    pub outside: Outside,
 }
 
 impl Moving {
@@ -154,6 +156,7 @@ pub fn survey(
     let trusted = Trusted::load(config_dir);
     let mut survey = Survey::default();
     let mut references = BTreeMap::new();
+    let mut ties = Ties::default();
     for (each, places) in places(watched, home) {
         if places.is_empty() {
             continue;
@@ -165,6 +168,7 @@ pub fn survey(
         };
         let mut report = scan::scan(&places, &bases, config_dir).untrusted(&trusted);
         references.append(&mut report.references);
+        ties.append(std::mem::take(&mut report.ties));
         match judges(&each) {
             Some(Ok(judge)) => {
                 let time = until.saturating_duration_since(Instant::now());
@@ -240,6 +244,8 @@ pub fn survey(
                 .append(&mut moving.found);
             return false;
         }
+        let real = unit.canonicalize().unwrap_or_else(|_| unit.clone());
+        moving.outside = ties.outside(&real);
         true
     });
     for (unit, found) in &survey.told {

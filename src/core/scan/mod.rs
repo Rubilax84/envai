@@ -25,6 +25,7 @@ mod imports;
 mod inspected;
 mod itself;
 pub mod judge;
+mod known;
 pub mod last_said;
 mod local;
 mod manifest;
@@ -33,6 +34,7 @@ mod members;
 mod memo;
 mod mixed;
 mod named;
+mod names;
 pub mod opinion;
 mod pinned;
 mod places;
@@ -54,6 +56,7 @@ mod similar;
 mod source;
 mod steps;
 pub mod store;
+mod ties;
 pub mod told;
 mod trust;
 mod walk;
@@ -75,13 +78,13 @@ pub use rules::{
     STOPPED, Severity, TEXT, UNOPENED, UNREADABLE,
 };
 pub use shown::{escaped, shown};
+pub use ties::{Outside, Said, Ties};
 pub use trust::{AsTrusted, Listed, Trusted, path_key, path_of};
 
 use checks::{Hit, Text};
-use read::Content;
-use shells::Shells;
+use read::{Content, Raw};
 
-use walk::{Kind, LIMITS, Taken};
+use walk::{LIMITS, Taken};
 
 /// How many times one rule is told of in one file: the file is trusted or
 /// not as a whole.
@@ -108,6 +111,8 @@ pub struct Report {
     pub read: Vec<PathBuf>,
     /// Real paths named by settings or MCP commands, with a referring file.
     pub references: std::collections::BTreeMap<PathBuf, PathBuf>,
+    /// What the files read say of each other's reading.
+    pub ties: Ties,
     pub took: Stages,
 }
 
@@ -161,8 +166,13 @@ impl Report {
 /// imports); paths named relative start from `bases`; the hashes of large
 /// files kept in `config_dir`.
 pub fn scan(places: &[Place], bases: &Bases, config_dir: &Path) -> Report {
+    scan_said(places, &Said::default(), bases, config_dir)
+}
+
+/// The same, of files something is `said` of beforehand.
+pub fn scan_said(places: &[Place], said: &Said, bases: &Bases, config_dir: &Path) -> Report {
     let hashes = Hashes::load(config_dir);
-    let report = steps::scan_within(places, bases, LIMITS, &hashes);
+    let report = steps::scan_said(places, said, bases, LIMITS, &hashes);
     // Only a cache: without it, the next run hashes again.
     let _ = hashes.save(config_dir);
     report
@@ -210,25 +220,11 @@ fn in_order<T: Sync, R: Send>(
     done.into_iter().map(|(_, found)| found).collect()
 }
 
-fn contents(taken: &Taken, hashes: &Hashes) -> Content {
-    if taken.in_tree && archives::named(&taken.path) {
-        return match read::limited(&taken.path, members::TOTAL as u64) {
-            Ok(bytes) => Content::Archive(bytes),
-            Err(_) => Content::UnreadableArchive,
-        };
-    }
-    read::read(taken, hashes)
-}
-
 /// What a person names to trust, read as it is read in a folder of skills;
 /// and the SHA-256 of what was read, where it could be.
 pub fn scan_one(path: &Path) -> (Vec<Finding>, Option<String>) {
-    let taken = Taken {
-        path: path.to_path_buf(),
-        kind: Kind::of(path),
-        in_tree: true,
-    };
-    let content = contents(&taken, &Hashes::default());
+    let taken = Taken::alone(path.to_path_buf(), true);
+    let content = read::content(&taken, &Raw::of(&taken), &Hashes::default());
     let shows = matches!(content, Content::Other);
     let (found, sha256) = found_in(&taken, content, None, None);
     // What only shows is trusted by its bytes too, where something runs it.
@@ -258,7 +254,7 @@ fn found_in(
         Content::Text(bytes) => {
             let sha256 = read::sha256(&bytes);
             let mut found = checked(taken, &bytes, &sha256, bases);
-            if codex_config::is_config(&taken.path) {
+            if taken.names().any(codex_config::is_config) {
                 let commands = codex_commands.unwrap_or_else(|| mcp(&bytes));
                 found.extend(command_findings(
                     &taken.path,
@@ -266,8 +262,8 @@ fn found_in(
                     &sha256,
                 ));
             }
-            if let Some(name) = similar::folder(&taken.path) {
-                found.push(whole(at(), &rules::LOOK_ALIKE, &name, Some(sha256.clone())));
+            for name in similar::folders(taken.names()).iter().take(HITS) {
+                found.push(whole(at(), &rules::LOOK_ALIKE, name, Some(sha256.clone())));
             }
             (found, Some(sha256))
         }
@@ -330,19 +326,36 @@ const PROGRAM: &str = "is a program, which nobody can read";
 fn checked(taken: &Taken, bytes: &[u8], sha256: &str, bases: Option<&Bases>) -> Vec<Finding> {
     let text = read::decoded(bytes);
     let at = bases.map(|bases| named::At {
-        bases,
-        file: &taken.path,
         script: true,
-        shells: Shells::here(),
+        ..named::At::written(&taken.path, None, bases)
     });
-    let markup = taken.kind == Kind::Markup;
-    let mut hits = contextual(&text, markup, at);
-    if hits.is_empty() {
-        return Vec::new();
+    let kept = |bases| {
+        let mut names = taken.names();
+        names.all(|name| approvals::kept_in(name, bases))
+    };
+    let mut hits: Vec<(&'static Rule, Hit)> = Vec::new();
+    for markup in taken.as_pages() {
+        let mut each = contextual(&text, markup, at);
+        if !each.is_empty() && bases.is_some_and(kept) {
+            approvals::weigh(&mut each, &text, |text| contextual(text, markup, at));
+        }
+        match hits.is_empty() {
+            true => hits = each,
+            false => add_new(&mut hits, each),
+        }
     }
-    if bases.is_some_and(|bases| approvals::kept_in(&taken.path, bases)) {
-        approvals::weigh(&mut hits, &text, |text| contextual(text, markup, at));
-    }
+    found_at(taken, hits, sha256)
+}
+
+/// Adds those of `more` not found yet: the same text read in another way
+/// tells the same of a line once.
+fn add_new(hits: &mut Vec<(&'static Rule, Hit)>, more: Vec<(&'static Rule, Hit)>) {
+    let key = |(rule, hit): &(&'static Rule, Hit)| (rule.id, rule.severity, hit.line);
+    let met: HashSet<_> = hits.iter().map(key).collect();
+    hits.extend(more.into_iter().filter(|each| !met.contains(&key(each))));
+}
+
+fn found_at(taken: &Taken, hits: Vec<(&'static Rule, Hit)>, sha256: &str) -> Vec<Finding> {
     let found = hits.into_iter().map(|(rule, hit)| Finding {
         file: taken.path.clone(),
         line: hit.line,

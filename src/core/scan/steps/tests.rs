@@ -7,6 +7,7 @@ use super::*;
 use crate::core::scan::manifest;
 use crate::core::scan::walk::LIMITS;
 
+mod by_names;
 mod plugins;
 mod too_far;
 
@@ -52,7 +53,7 @@ impl World {
             project: Some(self.root.join("project")),
             dirs: vec![self.root.join("project"), self.root.join("profile")],
         };
-        scan_within(places, &bases, limits, &Hashes::default())
+        scan_said(places, &Said::default(), &bases, limits, &Hashes::default())
     }
 
     fn scan_plugin(&self) -> Report {

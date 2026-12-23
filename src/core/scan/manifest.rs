@@ -197,17 +197,25 @@ impl Parts {
         self.unwalked.append(other.unwalked);
     }
 
-    /// How `path` is read because it is named, is a page in a folder of
-    /// commands that is, or has the usual name of a part.
-    pub fn of(&self, path: &Path) -> Named {
+    /// How the file of these `names`, its real path first, is read because
+    /// it is named, is a page in a folder of commands that is, or has the
+    /// usual name of a part.
+    pub fn of<'a>(&self, names: impl Iterator<Item = &'a Path>) -> Named {
         let is = |part, path: &Path| self.named.contains(&(part, path.to_path_buf()));
         let any = !self.named.is_empty();
-        Named {
-            commands: any && path.ancestors().any(|at| is(Part::Commands, at)),
-            runs: path.ends_with(MONITORS) || any && is(Part::Runs, path),
-            servers: any && is(Part::Servers, path),
-            languages: path.ends_with(LANGUAGES) || any && is(Part::Languages, path),
+        let mut found = Named::default();
+        for path in names {
+            found.commands |= any && path.ancestors().any(|at| is(Part::Commands, at));
+            found.runs |= path.ends_with(MONITORS) || any && is(Part::Runs, path);
+            found.servers |= any && is(Part::Servers, path);
+            found.languages |= path.ends_with(LANGUAGES) || any && is(Part::Languages, path);
         }
+        found
+    }
+
+    /// How many parts are named: more, once another manifest names more.
+    pub fn count(&self) -> usize {
+        self.named.len()
     }
 }
 

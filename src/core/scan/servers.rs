@@ -82,7 +82,11 @@ pub struct Servers {
 
 /// All the servers the bytes of `path` hold.
 fn found(path: &Path, bytes: &[u8]) -> Result<parse::Found, String> {
-    let found = match may_be_bare(path) {
+    taken_out(may_be_bare(path), bytes)
+}
+
+fn taken_out(bare: bool, bytes: &[u8]) -> Result<parse::Found, String> {
+    let found = match bare {
         true => parse::servers_or_bare(bytes),
         false => parse::servers(bytes),
     };
@@ -106,15 +110,19 @@ pub fn listed(path: &Path, bytes: &[u8], cwd: &Path) -> Result<Vec<(String, Valu
     Ok(servers.flatten().collect())
 }
 
-/// The servers the bytes of `path` hold; why not where they cannot be read.
-pub fn read(path: &Path, bytes: &[u8]) -> Result<Servers, String> {
-    Ok(every(&found(path, bytes)?))
+/// The servers the bytes of a file of these names hold; why not where they
+/// cannot be read.
+pub fn read<'a>(
+    names: impl IntoIterator<Item = &'a Path>,
+    bytes: &[u8],
+) -> Result<Servers, String> {
+    let bare = names.into_iter().any(may_be_bare);
+    Ok(every(&taken_out(bare, bytes)?))
 }
 
 /// The same, of a file of any name that a plugin says holds its servers.
 pub fn of_plugin(bytes: &[u8]) -> Result<Servers, String> {
-    let found = parse::servers_or_bare(bytes).map_err(|error| error.to_string())?;
-    Ok(every(&found))
+    Ok(every(&taken_out(true, bytes)?))
 }
 
 /// The same, of a plugin's file of the servers of languages: each by its

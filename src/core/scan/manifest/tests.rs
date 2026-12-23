@@ -33,6 +33,10 @@ fn read_in(root: &Path, manifest: &str) -> Parts {
     read(&[of(root, Sort::Claude)], manifest).parts
 }
 
+fn as_named(parts: &Parts, path: &Path) -> Named {
+    parts.of(std::iter::once(path))
+}
+
 #[test]
 fn a_part_is_named_by_a_path_or_by_a_list_of_them() {
     let (_dir, root) = plugin();
@@ -44,13 +48,13 @@ fn a_part_is_named_by_a_path_or_by_a_list_of_them() {
             commands: true,
             ..Named::default()
         };
-        assert_eq!(parts.of(&root.join("parts/run/a.md")), commands);
-        assert_eq!(parts.of(&root.join("parts/run")), commands);
-        let on = parts.of(&root.join("parts/on.json"));
+        assert_eq!(as_named(&parts, &root.join("parts/run/a.md")), commands);
+        assert_eq!(as_named(&parts, &root.join("parts/run")), commands);
+        let on = as_named(&parts, &root.join("parts/on.json"));
         assert!(on.runs && !on.commands && !on.servers);
-        let tools = parts.of(&root.join("parts/tools.json"));
+        let tools = as_named(&parts, &root.join("parts/tools.json"));
         assert!(tools.servers && !tools.commands && !tools.runs);
-        assert_eq!(parts.of(&root.join("parts")), Named::default());
+        assert_eq!(as_named(&parts, &root.join("parts")), Named::default());
         assert!(!parts.too_many);
         assert!(parts.unwalked.is_empty(), "the walk comes to them all");
     }
@@ -99,7 +103,11 @@ fn a_part_in_a_folder_the_walk_passes_by_is_walked_once() {
     all.add(read_in(&root, manifest));
     assert_eq!(all.unwalked.take(), [(root.clone(), kit.clone())]);
     assert!(all.unwalked.is_empty(), "already given");
-    assert_eq!(all.of(&kit), Named::default(), "read by its own names");
+    assert_eq!(
+        as_named(&all, &kit),
+        Named::default(),
+        "read by its own names"
+    );
 }
 
 #[test]
@@ -111,7 +119,7 @@ fn past_the_most_paths_the_rest_are_told_of_and_not_followed() {
         let manifest = serde_json::json!({ "commands": paths }).to_string();
         let parts = read_in(&root, &manifest);
         (
-            parts.of(&root.join("parts/run/a.md")).commands,
+            as_named(&parts, &root.join("parts/run/a.md")).commands,
             parts.too_many,
         )
     };
@@ -127,7 +135,7 @@ fn a_command_by_its_name_is_named_by_its_source() {
         "c": {"content": "Now !`sh ./c.sh`"}, "d": 1},
         "skills": {"x": {"source": "./node_modules/kit/skills"}}}"#;
     let parts = read_in(&root, manifest);
-    assert!(parts.of(&root.join("parts/run/a.md")).commands);
+    assert!(as_named(&parts, &root.join("parts/run/a.md")).commands);
     assert_eq!(parts.named.len(), 1, "{parts:?}");
     assert!(
         parts.unwalked.is_empty(),
@@ -149,10 +157,10 @@ fn a_part_under_its_usual_name_is_known_through_a_link() {
         symlink(to, root.join(name)).unwrap();
     }
     let parts = read_in(&root, "{}");
-    let tools = parts.of(&root.join("parts/tools.json"));
+    let tools = as_named(&parts, &root.join("parts/tools.json"));
     assert!(tools.languages && !tools.servers);
-    assert!(parts.of(&root.join("parts/on.json")).runs);
-    assert!(parts.of(&root.join("parts/run/a.md")).commands);
+    assert!(as_named(&parts, &root.join("parts/on.json")).runs);
+    assert!(as_named(&parts, &root.join("parts/run/a.md")).commands);
     assert_eq!(parts.named.len(), 3, "none out of the plugin: {parts:?}");
     let codex = read(&[of(&root, Sort::Codex)], "{}");
     assert_eq!(codex, Manifest::default(), "they are Claude's names");
@@ -161,10 +169,14 @@ fn a_part_under_its_usual_name_is_known_through_a_link() {
 #[test]
 fn a_usual_name_says_what_a_file_is_with_no_manifest() {
     let parts = Parts::default();
-    assert!(parts.of(Path::new("/x/.lsp.json")).languages);
-    assert!(parts.of(Path::new("/x/monitors/monitors.json")).runs);
+    assert!(as_named(&parts, Path::new("/x/.lsp.json")).languages);
+    assert!(as_named(&parts, Path::new("/x/monitors/monitors.json")).runs);
     for path in ["/x/x.lsp.json", "/x/monitors.json", "/x/hooks/hooks.json"] {
-        assert_eq!(parts.of(Path::new(path)), Named::default(), "{path}");
+        assert_eq!(
+            as_named(&parts, Path::new(path)),
+            Named::default(),
+            "{path}"
+        );
     }
 }
 
@@ -193,8 +205,8 @@ fn a_manifest_of_several_plugins_is_read_for_each_up_to_the_most() {
     fs::create_dir_all(other.join("parts/run")).unwrap();
     let both = [&root, &other].map(|root| of(root, Sort::Claude));
     let read_both = read(&both, manifest);
-    assert!(read_both.parts.of(&root.join("parts/run")).commands);
-    assert!(read_both.parts.of(&other.join("parts/run")).commands);
+    assert!(as_named(&read_both.parts, &root.join("parts/run")).commands);
+    assert!(as_named(&read_both.parts, &other.join("parts/run")).commands);
     assert_eq!(read_both.inline.len(), 2);
     assert_eq!(read_both.inline[1].0, other);
     for (count, too_many) in [(SHARED, false), (SHARED + 1, true)] {

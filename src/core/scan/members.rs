@@ -1,6 +1,6 @@
 //! Bounded archive inspection, an archive inside one included. Member paths
 //! are display names only.
-use super::{Finding, Kind, Taken, archives, checked, read, zip};
+use super::{Finding, Taken, archives, checked, read, zip};
 use std::{
     ffi::{OsStr, OsString},
     io::Read,
@@ -114,11 +114,7 @@ impl Opened<'_> {
         if !read::is_text(bytes) || read::is_program(bytes) {
             return None;
         }
-        let taken = Taken {
-            path: label.into(),
-            kind: Kind::of(inner),
-            in_tree: false,
-        };
+        let taken = Taken::alone(label.into(), false);
         self.findings
             .extend(checked(&taken, bytes, self.hash, None));
         Some(())

@@ -38,6 +38,8 @@ const LOADERS: [&str; 4] = [
 const PROXIES: [&str; 3] = ["https_proxy", "http_proxy", "all_proxy"];
 /// What a value that is no address is shown as.
 const MASK: &str = "***";
+/// The most names of one file git is asked of.
+const ASKED: usize = 8;
 
 /// Whose settings a file is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +51,14 @@ enum Whose {
 }
 
 impl Whose {
+    /// The person's only where each is.
+    fn any(mut each: impl Iterator<Item = Self>) -> Self {
+        match each.any(|whose| whose == Self::Project) {
+            true => Self::Project,
+            false => Self::Own,
+        }
+    }
+
     fn of(path: &Path, bases: &Bases) -> Self {
         let name = path
             .file_name()
@@ -96,33 +106,50 @@ impl Whose {
     }
 }
 
-/// What the settings at `path` (Claude's or Codex's) set of this kind,
-/// each at its line.
-pub fn found(path: &Path, text: &str, bases: &Bases) -> Vec<(&'static Rule, Hit)> {
-    let claude = follow::settings(path);
-    if !claude && !codex_config::is_config(path) {
-        return Vec::new();
-    }
-    let whose = Whose::of(path, bases);
+/// What the settings of these `names` (Claude's or Codex's) set of this
+/// kind, each at its line. A project's by one of them is a project's.
+pub fn found<'a>(
+    names: impl Iterator<Item = &'a Path>,
+    text: &str,
+    bases: &Bases,
+) -> Vec<(&'static Rule, Hit)> {
+    let (claude, others): (Vec<&Path>, Vec<&Path>) = names.partition(|name| follow::settings(name));
+    let codex = others
+        .into_iter()
+        .filter(|name| codex_config::is_config(name));
+    let codex: Vec<&Path> = codex.collect();
     let mut found = Found {
         text,
-        whose,
+        whose: Whose::Own,
         hits: Vec::new(),
     };
-    match claude {
-        true => {
-            if let Ok(settings) = serde_json::from_str::<Value>(text) {
-                found.claude(&settings, whose.approver(path));
-            }
-        }
-        false => {
-            if let Some(config) = codex_config::read(text) {
-                found.codex(&config);
-            }
-        }
+    if !claude.is_empty()
+        && let Ok(settings) = serde_json::from_str::<Value>(text)
+    {
+        found.whose = Whose::any(claude.iter().map(|name| Whose::of(name, bases)));
+        found.claude(&settings, approver(&claude, bases));
+    }
+    if !codex.is_empty()
+        && let Some(config) = codex_config::read(text)
+    {
+        found.whose = Whose::any(codex.iter().map(|name| Whose::of(name, bases)));
+        found.codex(&config);
     }
     found.hits.sort_by_key(|(_, hit)| hit.line);
     found.hits
+}
+
+/// Whose a yes in the settings of these names is. Of more names than a few
+/// it is a project's: git is asked of each.
+fn approver(names: &[&Path], bases: &Bases) -> Whose {
+    if names.len() > ASKED {
+        return Whose::Project;
+    }
+    Whose::any(
+        names
+            .iter()
+            .map(|name| Whose::of(name, bases).approver(name)),
+    )
 }
 
 /// What one file was found to set.

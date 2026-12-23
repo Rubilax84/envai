@@ -95,7 +95,10 @@ it:
   read.
 - **What runs and cannot be read.** A word that runs and names a file envai
   cannot read as text before it runs is the danger `runs-unread`: not there,
-  named by a variable other than those above or a pattern (`x.s[h]`), after a
+  named by a variable other than those above or a pattern (`x.s[h]`), by one
+  of those above that the command sets itself (`HOME=/x sh $HOME/a.sh`, also
+  by `export`, `env`, `unset` or `read`: the file it named before is read
+  too), after a
   `cd` envai cannot follow, or a file that is not text (an image, an
   archive, bytes that are not UTF-8 in a script) or is over 1 MB. An image nothing runs is
   only shown and stays quiet. Without a project (the watch), what names the
@@ -118,6 +121,15 @@ it:
   the file that imports it), what it imports is followed all the same. A file
   more than 5 steps away, imported or run, is not read: it is the danger
   `too-many-steps`, for the first five of them.
+- **A file of several names.** A link gives a file one more name, and so does
+  a link to a folder above it. The file is read by all of its names, whichever
+  envai meets first: a `notes.txt` that a `SKILL.md` is a link to is a skill,
+  one that a `run.sh` is a link to is a script, and settings that a project
+  links to are a project's. What it names by a path of its own folder is
+  looked for in the folder of each name, and is `runs-unread` only where it is
+  in none. A file with more than 1,000 names, or in more than 16 folders
+  (fewer where it is over 128 KB, two at 1 MB), is the danger
+  `too-many-files`.
 - **The parts a plugin names.** A plugin's `.claude-plugin/plugin.json` may
   put its parts under any name: `commands`, `skills`, `agents`,
   `outputStyles`, `workflows`, `hooks`, `mcpServers`, `lspServers` and
@@ -135,7 +147,10 @@ it:
   those in a file are; so is a command listed by its name, by its `source` or
   its `content`. What is found in them is told of at the manifest, and
   trusting it trusts all of it as it is. A manifest that holds servers and a
-  key twice is the danger `unreadable-servers`.
+  key twice is the danger `unreadable-servers`. `mcpServers` or `lspServers`
+  that is an address and no path (a packed server fetched from it) is the
+  caution `remote-package`, shown without who signs in, its query and its `#`
+  part.
 - **Which file is a manifest** is told by the name it is found by: where the
   file or its folder is a link, the plugin is the folder the link stands in.
   Beside Claude's, two more are read: `.claude-plugin/marketplace.json`, for
@@ -192,7 +207,7 @@ and `node_modules` inside a folder are not read through, and each is the
 caution `skipped-folder`: no agent loads instructions from them unless a
 plugin's manifest names a folder there, which is then read, and whatever a
 hook, a server or a page runs from them is read as above. A link is read where
-it points, and a FIFO, a socket or a device, named by itself or found in a
+it points, by the name of the link too, and a FIFO, a socket or a device, named by itself or found in a
 folder, is never opened (`not-a-file`). It counts towards the 20,000 too.
 The folders manifests name in `node_modules` or `.git`, of all plugins,
 count together as one more place; past its 20,000 each plugin with more is
@@ -536,9 +551,12 @@ thinks this is dangerous”. Text in the file can steer a judge.
 **Right before a move** the watch looks again at each file it found something
 in, as a run can judge for minutes. Where all are as they were and none was
 trusted since, the thing is moved. Else the rules read it again, with the
-manifests of the plugins it lies in, which may say how it is read: it is moved
-only if they still find a danger in it, and left, not called harmless, where
-such a manifest cannot be read. A danger only the judge found, in a
+manifests of the plugins it lies in, and with the files and the links outside
+it that import, run or name what is in it, all of which may say how it is
+read: it is moved only if they still find a danger in it. Where one of those
+cannot be read any more it is left, not called harmless; a file or a link
+outside it counts so only where it would make a danger of what is there now.
+A danger only the judge found, in a
 file changed since, is left for the next run to judge, and what cannot be read
 any more is left too; both are named in the log, the notice and the list of
 what was left. What was repaired, trusted or deleted meanwhile is only in the
@@ -703,7 +721,7 @@ How the scan meets the
 | Part | Where | What it does |
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), trust, store |
-| Following | `src/core/scan/` | steps (the files of the places, then those they lead to), inspected (one file: its rules and what it leads to), follow, imports (what is imported only after it was read), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
+| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (`named/assigned.rs`: the variables a command sets itself), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
@@ -782,6 +800,12 @@ zstd, or unreadable content gives the danger `unreadable`.
   page it links to, a page nothing refers to, a script's module, a folder the
   manifest names. `tests/scan_corpus.rs` holds every text rule to it, and to
   a harmless text on its line or above it hiding nothing.
+- The order files are met in changes nothing found. When a link, an import or
+  a manifest says something new of a file already read, the file is looked
+  through again by all that is known, from memory, and what was found in it
+  before is replaced. Where that goes on for more than 5 more rounds the file
+  is `too-many-steps`; where its bytes were not kept (more than 64 MB in all)
+  it is `too-many-files`. Neither is passed over in silence.
 - What a file leads to is told of, but only what settings and files of
   servers name by their own names is a reference that keeps the watch from
   moving a file (`report.references`): late imports and a manifest's parts
@@ -812,8 +836,10 @@ zstd, or unreadable content gives the danger `unreadable`.
 **Performance.** A start reads the agent's instruction files and runs the
 rules over them (a text of ASCII is never copied to be folded, and only a
 text that folding changes is read twice). No file is opened again because it is
-found to be imported or named: the names it would import are kept from its
-one reading. A file's hash is kept beside its size and times, so an
+found to be imported, named or linked to: its bytes are kept from its one
+reading, at most 64 MB in all, until the scan ends. A text is followed from
+the folders of its names up to 2 MB in all, and one scan gives out at most
+50,000 names, so links cannot make it run for long. A file's hash is kept beside its size and times, so an
 unchanged file is not hashed again. The judge asks only about files it has
 not judged in their present bytes, and at a start only those new or changed
 since the initial backlog, at most 3 for at most 30 seconds. The next start,

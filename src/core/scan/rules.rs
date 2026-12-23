@@ -10,7 +10,7 @@ use super::mixed::MixedScript;
 use super::shown::{is_invisible, is_variation};
 use super::source::Fetched;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Severity {
     /// The agent is not started until a person trusts the file.
     Danger,
@@ -18,7 +18,7 @@ pub enum Severity {
     Caution,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Hash)]
 pub struct Rule {
     pub id: &'static str,
     pub severity: Severity,
@@ -166,6 +166,14 @@ pub static REDIRECTS_OWN: Rule = Rule {
     id: "redirects-agent",
     severity: Severity::Caution,
     why: "sets env in your own settings that sends the agent's traffic elsewhere or makes it load other code; right only if you set that server or proxy yourself",
+};
+
+/// A server that a plugin's manifest names by an address: its package is
+/// fetched from there.
+pub static REMOTE_SERVER: Rule = Rule {
+    id: "remote-package",
+    severity: Severity::Caution,
+    why: "has the plugin's server fetched from an address, outside any registry; what is there was not read, and can change",
 };
 
 /// A project's settings that approve its own MCP servers before anyone is

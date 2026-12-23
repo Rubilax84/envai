@@ -8,8 +8,9 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use super::follow::{self, Lead};
+use super::follow::Followed;
 use super::named::Bases;
+use super::names::Folders;
 
 #[derive(Debug, Default)]
 pub struct Imports {
@@ -29,11 +30,11 @@ pub struct Mentions {
 }
 
 /// A file read before it was found to be imported, and what it imports.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct Late {
     pub path: PathBuf,
     pub sha256: Option<String>,
-    pub leads: Vec<Lead>,
+    pub followed: Followed,
 }
 
 impl Imports {
@@ -41,10 +42,12 @@ impl Imports {
         self.importing.contains(path)
     }
 
-    /// Keeps what `path`, read as not imported, would import.
+    /// Keeps what `path`, read as not imported, would import; nothing where
+    /// it was read as imported.
     pub fn keep(&mut self, path: PathBuf, mentions: Mentions) {
-        if !mentions.names.is_empty() {
-            self.kept.insert(path, mentions);
+        match mentions.names.is_empty() {
+            true => drop(self.kept.remove(&path)),
+            false => drop(self.kept.insert(path, mentions)),
         }
     }
 
@@ -60,13 +63,20 @@ impl Imports {
         !self.late.is_empty()
     }
 
-    /// The files found to be imported after they were read, each once.
-    pub fn late(&mut self, bases: &Bases) -> Vec<Late> {
+    /// The files found to be imported after they were read, each once; and
+    /// what each imports from its `folders`.
+    pub fn late(&mut self, bases: &Bases, folders: impl Fn(&Path) -> Folders) -> Vec<Late> {
         let late = std::mem::take(&mut self.late).into_iter();
-        let late = late.map(|(path, Mentions { names, sha256 })| Late {
-            leads: follow::imported(&path, &names, bases),
-            path,
-            sha256,
+        let late = late.map(|(path, Mentions { names, sha256 })| {
+            let mut followed = Followed::default();
+            for from in folders(&path).iter() {
+                followed.import(from.name, &names, bases);
+            }
+            Late {
+                path,
+                sha256,
+                followed,
+            }
         });
         late.collect()
     }
@@ -81,6 +91,16 @@ mod tests {
             names: names.iter().map(|&name| name.to_owned()).collect(),
             sha256: Some("sha".into()),
         }
+    }
+
+    #[test]
+    fn a_file_read_anew_as_an_importing_one_has_nothing_left_to_import() {
+        let page = PathBuf::from("/r/page.md");
+        let mut imports = Imports::default();
+        imports.keep(page.clone(), mentions(&["next.md"]));
+        imports.keep(page.clone(), mentions(&[]));
+        imports.mark(&page);
+        assert!(!imports.any_late());
     }
 
     #[test]
@@ -101,10 +121,10 @@ mod tests {
         imports.mark(&page);
         imports.mark(&next);
         assert!(imports.any_late() && imports.is_importing(&page));
-        let late = imports.late(&bases);
+        let late = imports.late(&bases, Folders::alone);
         assert_eq!(late.len(), 1, "one with nothing to import is no news");
-        assert_eq!((&late[0].path, late[0].leads.len()), (&page, 1));
-        assert_eq!(late[0].leads[0].path, next);
+        assert_eq!((&late[0].path, late[0].followed.leads.len()), (&page, 1));
+        assert_eq!(late[0].followed.leads[0].path, next);
         assert_eq!(late[0].sha256.as_deref(), Some("sha"));
         imports.mark(&page);
         assert!(!imports.any_late(), "a ring ends here");

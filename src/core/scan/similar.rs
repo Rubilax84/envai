@@ -1,5 +1,6 @@
 //! Compare short registry and directory names with familiar spellings.
 use super::fold;
+use std::collections::HashSet;
 use std::path::Path;
 use unicode_normalization::UnicodeNormalization;
 
@@ -86,7 +87,15 @@ pub fn package(spec: &str) -> Option<String> {
     close(name, PACKAGES)
 }
 
-pub fn folder(path: &Path) -> Option<String> {
+/// What the folders of a file of these names resemble, each once.
+pub fn folders<'a>(names: impl Iterator<Item = &'a Path>) -> Vec<String> {
+    let mut found: Vec<String> = names.filter_map(folder).collect();
+    let mut met = HashSet::new();
+    found.retain(|each| met.insert(each.clone()));
+    found
+}
+
+fn folder(path: &Path) -> Option<String> {
     let dir = path.parent()?;
     let root = if path.ends_with("SKILL.md")
         || path.ends_with("plugin.json") && !dir.ends_with(".claude-plugin")

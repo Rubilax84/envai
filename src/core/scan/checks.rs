@@ -14,7 +14,7 @@ const WIDTH: usize = 120;
 const BEFORE: usize = 40;
 
 /// Where in the text a check fired: the line, from 1, and what is there.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Hit {
     pub line: usize,
     pub excerpt: String,

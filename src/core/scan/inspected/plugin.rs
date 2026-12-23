@@ -1,17 +1,16 @@
 //! What the files of a plugin lead to because a manifest says what they
 //! are: the manifest itself, and the files of servers it names.
 
-use std::path::Path;
-
 use super::super::checks::Hit;
 use super::super::follow;
 use super::super::manifest::{self, Inline, MOST, Plugin, SHARED};
+use super::super::names::Folders;
 use super::super::read::{self, Content};
-use super::super::rules::{BROKEN_SERVERS, STOPPED};
+use super::super::rules::{BROKEN_SERVERS, REMOTE_SERVER, STOPPED};
 use super::super::servers::Servers;
-use super::super::walk::{Kind, Taken};
-use super::super::{Finding, checked, found_in, whole};
-use super::{Reading, Told};
+use super::super::walk::Taken;
+use super::super::{Finding, HITS, contextual, found_at, found_in, shown, whole};
+use super::{Reading, Told, folders};
 
 /// What a file that says what a plugin starts is told of by where it is no
 /// text, as a server packed in one file is.
@@ -32,9 +31,9 @@ impl Told {
 impl Reading<'_> {
     /// Whether the file says what a plugin starts, or is what it starts: a
     /// manifest, or a file of hooks or of servers one names.
-    pub(super) fn starts(&self, path: &Path) -> bool {
-        let named = self.parts.of(path);
-        let is_manifest = !self.manifests.of(path).is_empty();
+    pub(super) fn starts(&self, taken: &Taken) -> bool {
+        let named = self.known.parts.of(taken.names());
+        let is_manifest = !self.known.manifests.of(&taken.path).is_empty();
         is_manifest || named.runs || named.servers || named.languages
     }
 
@@ -61,12 +60,19 @@ impl Reading<'_> {
         if let Some(why) = &read.twice {
             tell(&BROKEN_SERVERS, why);
         }
+        let mut remote: Vec<&String> = read.inline.iter().flat_map(|(_, it)| &it.remote).collect();
+        remote.sort();
+        remote.dedup();
+        for address in remote.into_iter().take(HITS) {
+            tell(&REMOTE_SERVER, &shown(address));
+        }
         told.parts = read.parts;
         for (at, (root, inline)) in read.inline.iter().enumerate() {
             let own = root.join(OWN);
             let runs = follow::run(&own, &text, &inline.commands, self.bases);
             told.followed.also(runs);
-            let starts = follow::servers(&own, &inline.servers.commands, self.bases);
+            let starts =
+                follow::servers(&Folders::alone(&own), &inline.servers.commands, self.bases);
             told.followed.also(starts);
             // Of several plugins with one manifest, told of once.
             if !read.inline[..at].iter().any(|(_, told)| told == inline) {
@@ -94,7 +100,9 @@ impl Reading<'_> {
                 return told.findings.push(broken);
             }
         };
-        let followed = follow::servers(path, &servers.commands, self.bases);
+        let folders = folders(taken, servers.lines.len());
+        told.many |= folders.more;
+        let followed = follow::servers(&folders, &servers.commands, self.bases);
         told.followed.also(followed);
         let (found, _) = found_in(taken, Content::Servers(servers), None, None);
         told.findings.extend(found);
@@ -109,11 +117,7 @@ fn held(taken: &Taken, inline: &Inline, sha256: &str) -> Vec<Finding> {
         ..inline.servers.clone()
     };
     let (mut found, _) = found_in(taken, Content::Servers(servers), None, None);
-    let page = Taken {
-        kind: Kind::Markup,
-        ..taken.clone()
-    };
-    let mut pages = checked(&page, inline.pages.as_bytes(), sha256, None);
+    let mut pages = found_at(taken, contextual(&inline.pages, true, None), sha256);
     pages.iter_mut().for_each(|found| found.line = 0);
     found.append(&mut pages);
     found

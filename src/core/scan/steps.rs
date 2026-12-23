@@ -3,42 +3,62 @@
 //! file after it was read (that something runs it, or imports it) is told
 //! of all the same, and no file is read again for it.
 
+mod kept;
 mod left;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use super::follow::{self, Lead};
+use super::follow::{self, Followed, Lead};
 use super::hashes::Hashes;
-use super::imports::Imports;
 use super::inspected::{self, Inspected, Reading};
-use super::manifest::{Manifests, Parts};
+use super::known::{Known, Reads};
 use super::named::Bases;
+use super::names::Folders;
 use super::places::Place;
 use super::rules::{NOT_A_FILE, RUNS_UNREAD, SKIPPED, STOPPED, UNOPENED};
+use super::ties::Said;
 use super::walk::{self, Limits, Taken, Walked};
 use super::{Finding, Report, command_findings, read, servers, sha256_of_file, whole};
+use kept::{Changed, Kept};
 
 /// How many steps from the places are followed: an import of an import of
 /// an import… (Claude follows four).
 const HOPS: usize = 5;
 /// Why a file that runs is told of.
 const NOT_TEXT: &str = "is run, and is not text envai could read";
+/// Why a file is told of that was read, and not by all that is known of it.
+const NOT_KEPT: &str =
+    "is found by another name, or named by a plugin, after there was no room to keep it";
 
-pub fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes) -> Report {
-    let mut steps = Steps::default();
+pub fn scan_said(
+    places: &[Place],
+    said: &Said,
+    bases: &Bases,
+    limits: Limits,
+    hashes: &Hashes,
+) -> Report {
+    let mut steps = Steps {
+        known: Known::from(said),
+        ran: Ran {
+            running: said.running.iter().cloned().collect(),
+            ..Ran::default()
+        },
+        ..Steps::default()
+    };
     let mut places = places.to_vec();
     for _ in 0..=HOPS {
         let mut leads = steps.imported_late(bases);
         let files = steps.walk(&places, limits);
-        leads.extend(steps.inspect(&files, bases, hashes));
+        leads.extend(steps.inspect(files, bases, hashes));
+        leads.extend(steps.read_again(bases, hashes));
         places = steps.next_places(leads);
-        if places.is_empty() && !steps.imports.any_late() && steps.parts.unwalked.is_empty() {
+        if places.is_empty() && !steps.is_behind() && steps.known.parts.unwalked.is_empty() {
             break;
         }
     }
-    steps.left(places, bases);
+    steps.left(places, bases, hashes);
     steps.report()
 }
 
@@ -50,9 +70,8 @@ struct Steps {
     taken: HashSet<PathBuf>,
     ran: Ran,
     led: Led,
-    imports: Imports,
-    manifests: Manifests,
-    parts: Parts,
+    known: Known,
+    kept: Kept,
 }
 
 impl Steps {
@@ -60,19 +79,32 @@ impl Steps {
     /// followed as their own, but no reference of settings.
     fn imported_late(&mut self, bases: &Bases) -> Vec<Lead> {
         let mut leads = Vec::new();
-        for late in self.imports.late(bases) {
-            let blocked = inspected::blocked(&late.path, &late.leads, &late.sha256);
+        let folders = |path: &Path| match self.kept.taken(path) {
+            Some(taken) => inspected::folders(taken, 0),
+            None => Folders::alone(path),
+        };
+        for late in self.known.imports.late(bases, folders) {
+            let Followed {
+                leads: led, links, ..
+            } = late.followed;
+            let blocked = inspected::blocked(&late.path, &led, &late.sha256);
             self.report.findings.extend(blocked);
-            leads.extend(late.leads);
+            for (link, real) in links {
+                self.known.names.note(link, &real);
+            }
+            let led = self.led.kept(led);
+            led.iter()
+                .for_each(|lead| self.report.ties.tie(&late.path, lead));
+            leads.extend(led);
         }
-        self.led.kept(leads)
+        leads
     }
 
     /// The files of `places`, and of the parts of plugins no walk came to,
     /// not taken yet; what else the walk came to is told of.
     fn walk(&mut self, places: &[Place], limits: Limits) -> Vec<Taken> {
         let started = Instant::now();
-        let walked = walk::walk(places, &mut self.parts.unwalked, limits);
+        let walked = walk::walk(places, &mut self.known.parts.unwalked, limits);
         self.report.took.finding += started.elapsed();
         let Walked {
             files,
@@ -81,8 +113,10 @@ impl Steps {
             stopped,
             skipped,
             plugins,
+            names,
         } = walked;
-        plugins.iter().for_each(|at| self.manifests.note(at));
+        plugins.iter().for_each(|at| self.known.manifests.note(at));
+        self.known.names.add(names);
         let findings = &mut self.report.findings;
         let unreadable = unreadable.into_iter();
         findings
@@ -100,49 +134,80 @@ impl Steps {
         findings.extend(stopped.map(|place| whole(place, &STOPPED, &why, None)));
         let skipped = skipped.into_iter();
         findings.extend(skipped.map(|folder| whole(folder, &SKIPPED, SKIPPED.why, None)));
-        let files = files.into_iter();
-        files
-            .filter(|file| self.taken.insert(file.path.clone()))
-            .collect()
+        let mut new = Vec::with_capacity(files.len());
+        for mut file in files {
+            if !self.taken.insert(file.path.clone()) {
+                self.kept.found_again(&file);
+                continue;
+            }
+            file.named = self.known.names.of(&file.path, 0);
+            new.push(file);
+        }
+        new
+    }
+
+    /// Whether what was learned last says more of files already read.
+    fn is_behind(&self) -> bool {
+        self.known.imports.any_late() || self.kept.is_behind(&self.known)
+    }
+
+    /// The files read before all that is known of them now, looked through
+    /// again as it says, from what was kept of them. What they lead to.
+    fn read_again(&mut self, bases: &Bases, hashes: &Hashes) -> Vec<Lead> {
+        let Changed { files, lost } = self.kept.changed(&mut self.known);
+        let lost = lost
+            .into_iter()
+            .map(|file| whole(file, &STOPPED, NOT_KEPT, None));
+        self.report.findings.extend(lost);
+        if files.is_empty() {
+            return Vec::new();
+        }
+        let again: HashSet<&Path> = files.iter().map(|file| file.path.as_path()).collect();
+        let is_again = |path: &PathBuf| again.contains(path.as_path());
+        self.report.findings.retain(|found| !is_again(&found.file));
+        self.report.read.retain(|path| !is_again(path));
+        self.ran.not_text.retain(|path, _| !is_again(path));
+        self.inspect(files, bases, hashes)
     }
 
     /// The files inspected, the plugins' manifests first: how a file is
     /// read may be told in one. What they lead to, in the order found.
-    fn inspect(&mut self, files: &[Taken], bases: &Bases, hashes: &Hashes) -> Vec<Lead> {
+    fn inspect(&mut self, files: Vec<Taken>, bases: &Bases, hashes: &Hashes) -> Vec<Lead> {
         let started = Instant::now();
-        let is_manifest = |file: &&Taken| !self.manifests.of(&file.path).is_empty();
+        let is_manifest = |file: &&Taken| !self.known.manifests.of(&file.path).is_empty();
         let (first, rest): (Vec<&Taken>, Vec<&Taken>) = files.iter().partition(is_manifest);
         let mut found = HashMap::with_capacity(files.len());
         for files in [first, rest] {
             let reading = Reading {
                 bases,
                 hashes,
-                imports: &self.imports,
-                manifests: &self.manifests,
-                parts: &self.parts,
+                known: &self.known,
             };
-            let each = reading.all(&files).into_iter();
-            for (file, mut each) in files.into_iter().zip(each) {
-                self.parts.add(std::mem::take(&mut each.parts));
-                found.insert(&file.path, each);
+            let each = reading.all(&files, |path| self.kept.raw(path));
+            let reads: Vec<Reads> = files.iter().map(|file| self.known.of(file)).collect();
+            for ((file, reads), mut each) in files.into_iter().zip(reads).zip(each) {
+                self.known.parts.add(std::mem::take(&mut each.parts));
+                found.insert(&file.path, (each, reads));
             }
         }
         self.report.took.checking += started.elapsed();
         let mut leads = Vec::new();
-        for file in files {
-            if let Some(each) = found.remove(&file.path) {
-                leads.extend(self.take(&file.path, each));
+        for file in &files {
+            if let Some((each, reads)) = found.remove(&file.path) {
+                leads.extend(self.take(file, each, reads));
             }
         }
         leads
     }
 
-    /// What was found in the file at `path` told of; the files it leads to
-    /// that may be read.
-    fn take(&mut self, path: &Path, found: Inspected) -> Vec<Lead> {
-        if follow::settings(path) || servers::is_config(path) {
+    /// What was found in `file`, read as `reads` says, told of; the
+    /// files it leads to that may be read.
+    fn take(&mut self, file: &Taken, found: Inspected, reads: Reads) -> Vec<Lead> {
+        let path = &file.path;
+        let starts = |name: &Path| follow::settings(name) || servers::is_config(name);
+        if file.names().any(starts) {
             let leads = found.leads.iter();
-            let references = leads.map(|lead| (lead.path.clone(), path.to_path_buf()));
+            let references = leads.map(|lead| (lead.path.clone(), path.clone()));
             self.report.references.extend(references);
         }
         self.led.server_scripts.extend(found.server_scripts);
@@ -151,8 +216,16 @@ impl Steps {
         if let Some((file, sha256)) = found.not_text {
             self.ran.not_text.insert(file, sha256);
         }
-        self.imports.keep(path.to_path_buf(), found.mentions);
-        self.led.kept(found.leads)
+        for (link, real) in found.links {
+            self.known.names.note(link, &real);
+        }
+        self.known.imports.keep(path.clone(), found.mentions);
+        self.kept.keep(file.clone(), reads, found.raw);
+        let leads = self.led.kept(found.leads);
+        leads
+            .iter()
+            .for_each(|lead| self.report.ties.tie(path, lead));
+        leads
     }
 
     /// The files led to that were not read yet, once each; those imported
@@ -165,7 +238,7 @@ impl Steps {
                 self.ran.running.insert(lead.path.clone());
             }
             if lead.imports {
-                self.imports.mark(&lead.path);
+                self.known.imports.mark(&lead.path);
             }
             if !self.taken.contains(&lead.path) && met.insert(lead.path.clone()) {
                 places.push(Place::File(lead.path));
@@ -180,8 +253,10 @@ impl Steps {
             mut report,
             ran,
             led,
+            known,
             ..
         } = self;
+        report.ties.names = known.names;
         report.findings.extend(ran.unread());
         report.read.retain(|path| !led.blocked.contains(path));
         let started = report.read.iter();

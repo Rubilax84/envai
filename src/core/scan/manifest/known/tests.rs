@@ -129,3 +129,21 @@ fn the_manifests_above_a_file_are_those_there_and_those_that_cannot_be_seen() {
     let market = near.with_file_name("marketplace.json");
     assert_eq!(found, [near, market], "it may be there");
 }
+
+#[test]
+fn a_folder_named_in_other_letter_case_holds_the_manifest_of_its_plugin() {
+    // Known by the name it has, so on a disk that tells the case apart too.
+    let (_dir, root) = folder();
+    let mut known = Manifests::default();
+    for (name, sort) in [
+        (".Claude-Plugin", Sort::Claude),
+        (".CODEX-plugin", Sort::Codex),
+    ] {
+        let deck = root.join(name.trim_start_matches('.'));
+        write(&deck.join(name).join("plugin.json"));
+        known.note(&deck.join(name));
+        let of = known.of(&deck.join(name).join("plugin.json"));
+        assert_eq!(of, [plugin(deck, sort)], "{name}");
+    }
+    assert_eq!(known.count(), 2);
+}

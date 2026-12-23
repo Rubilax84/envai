@@ -7,12 +7,13 @@ use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
+use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
 
 use super::hashes::{self, Hashes};
-use super::servers;
 use super::walk::{Kind, Taken};
+use super::{archives, members, servers};
 
 /// The largest file read whole.
 pub const LARGEST: u64 = 1024 * 1024;
@@ -66,17 +67,30 @@ const NONBLOCK: i32 = 0x0004;
 #[cfg(not(target_os = "macos"))]
 const NONBLOCK: i32 = 0o4000;
 
+/// What was read of a file, before its names say what that is: a name met
+/// later needs no more of it read.
+#[derive(Debug, Clone)]
+pub enum Raw {
+    /// All of it.
+    Whole(Arc<Vec<u8>>),
+    /// The first bytes of one larger than its names have read.
+    Start(Vec<u8>),
+    NotAFile,
+    /// Could not be opened or read, and why.
+    Unopened(String),
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Content {
-    Text(Vec<u8>),
-    Archive(Vec<u8>),
+    Text(Arc<Vec<u8>>),
+    Archive(Arc<Vec<u8>>),
     UnreadableArchive,
     /// A file of MCP servers: read by the rules in place of the agent's
     /// own state; a judge is given only its servers, as they are shown.
     Servers(servers::Servers),
     /// A file of MCP servers that cannot be read as one, its bytes and why:
     /// which programs it starts is not known.
-    BrokenServers(Vec<u8>, String),
+    BrokenServers(Arc<Vec<u8>>, String),
     /// Text too large to read through, and the SHA-256 of all of it.
     TooLarge(String),
     /// A program, which nobody can read, and its SHA-256.
@@ -117,54 +131,137 @@ impl Content {
     }
 }
 
-pub fn read(taken: &Taken, hashes: &Hashes) -> Content {
-    match read_file(taken, hashes) {
+impl Raw {
+    pub fn of(taken: &Taken) -> Self {
+        match Self::opened(&taken.path, largest(taken)) {
+            Ok(raw) => raw,
+            Err(error) => Self::Unopened(format!("cannot be read: {error}")),
+        }
+    }
+
+    fn opened(path: &Path, largest: u64) -> io::Result<Self> {
+        let mut file = open(path)?;
+        let found = file.metadata()?;
+        if !found.is_file() {
+            return Ok(Self::NotAFile);
+        }
+        let most = match found.len() > largest {
+            true => HEAD,
+            false => largest + 1,
+        };
+        let mut bytes = Vec::new();
+        (&mut file).take(most).read_to_end(&mut bytes)?;
+        Ok(
+            match found.len() > largest || bytes.len() as u64 > largest {
+                true => {
+                    bytes.truncate(HEAD as usize);
+                    Self::Start(bytes)
+                }
+                false => Self::Whole(Arc::new(bytes)),
+            },
+        )
+    }
+
+    /// How many bytes it holds.
+    pub fn len(&self) -> usize {
+        match self {
+            Self::Whole(bytes) => bytes.len(),
+            Self::Start(bytes) => bytes.len(),
+            Self::NotAFile | Self::Unopened(_) => 0,
+        }
+    }
+}
+
+/// How much of the file is read, by all its names.
+fn largest(taken: &Taken) -> u64 {
+    if taken.names().all(servers::is_config) {
+        servers::LARGEST
+    } else if is_packed(taken) {
+        members::TOTAL as u64
+    } else {
+        LARGEST
+    }
+}
+
+/// Whether a name of the file says that it is an archive to look into.
+fn is_packed(taken: &Taken) -> bool {
+    taken.in_tree && taken.names().any(archives::named)
+}
+
+/// Whether it is an archive by one name, and read as another kind by the
+/// rest.
+pub fn is_packed_too(taken: &Taken) -> bool {
+    is_packed(taken) && !taken.names().all(archives::named)
+}
+
+/// Whether these bytes, read as text by one name of the file, are by
+/// another some file nobody can read.
+pub fn is_opaque_too(taken: &Taken, bytes: &[u8]) -> bool {
+    has_other(taken) && !is_text(bytes) && !is_shown(bytes)
+}
+
+/// Whether a name says that it is no text.
+fn has_other(taken: &Taken) -> bool {
+    taken.names().any(|name| Kind::of(name) == Kind::Other)
+}
+
+/// What a file is by all its names, of what was read of it.
+pub fn content(taken: &Taken, raw: &Raw, hashes: &Hashes) -> Content {
+    match told(taken, raw, hashes) {
         Ok(content) => content,
         Err(error) => Content::Unopened(format!("cannot be read: {error}")),
     }
 }
 
-fn read_file(taken: &Taken, hashes: &Hashes) -> io::Result<Content> {
-    let path = &taken.path;
-    let mut file = open(path)?;
-    let found = file.metadata()?;
-    if !found.is_file() {
-        return Ok(Content::NotAFile);
-    }
-    if servers::is_config(path) {
-        if found.len() > servers::LARGEST {
-            return Ok(Content::TooLarge(hashes.of(path, &found, &mut file)?));
-        }
-        let mut bytes = Vec::new();
-        file.take(servers::LARGEST + 1).read_to_end(&mut bytes)?;
-        return Ok(match servers::read(path, &bytes) {
+fn told(taken: &Taken, raw: &Raw, hashes: &Hashes) -> io::Result<Content> {
+    let only_packed = is_packed(taken) && !is_packed_too(taken);
+    let (start, whole) = match raw {
+        Raw::Whole(bytes) if only_packed => return Ok(Content::Archive(bytes.clone())),
+        _ if only_packed => return Ok(Content::UnreadableArchive),
+        Raw::Whole(bytes) => (bytes.as_slice(), Some(bytes)),
+        Raw::Start(bytes) => (bytes.as_slice(), None),
+        Raw::NotAFile => return Ok(Content::NotAFile),
+        Raw::Unopened(why) => return Ok(Content::Unopened(why.clone())),
+    };
+    let hash = || match whole {
+        Some(bytes) => Ok(sha256(bytes)),
+        None => hashed(&taken.path, hashes),
+    };
+    if taken.names().all(servers::is_config) {
+        let Some(bytes) = whole else {
+            return Ok(Content::TooLarge(hash()?));
+        };
+        return Ok(match servers::read(taken.names(), bytes) {
             Ok(servers) => Content::Servers(servers),
-            Err(why) => Content::BrokenServers(bytes, why),
+            Err(why) => Content::BrokenServers(bytes.clone(), why),
         });
     }
-    let mut bytes = Vec::new();
-    let most = match found.len() > LARGEST {
-        true => HEAD,
-        false => LARGEST + 1,
-    };
-    (&mut file).take(most).read_to_end(&mut bytes)?;
-    let mut hash = || hashes.of(path, &found, &mut file);
-    let other = taken.kind == Kind::Other;
-    if (other || taken.in_tree) && is_program(&bytes) {
+    let other = taken.kind() == Kind::Other;
+    if (has_other(taken) || taken.in_tree) && is_program(start) {
         return Ok(Content::Program(hash()?));
     }
-    if found.len() > LARGEST || bytes.len() as u64 > LARGEST {
-        return Ok(match other && !bytes.starts_with(SCRIPT) {
-            true if is_shown(&bytes) => Content::Other,
+    let Some(bytes) = whole.filter(|bytes| bytes.len() as u64 <= LARGEST) else {
+        return Ok(match other && !start.starts_with(SCRIPT) {
+            true if is_shown(start) => Content::Other,
             true => Content::Opaque(hash()?),
             false => Content::TooLarge(hash()?),
         });
-    }
-    Ok(match other && !is_text(&bytes) {
-        true if is_shown(&bytes) => Content::Other,
+    };
+    Ok(match other && !is_text(bytes) {
+        true if is_shown(bytes) => Content::Other,
         true => Content::Opaque(hash()?),
-        false => Content::Text(bytes),
+        false => Content::Text(bytes.clone()),
     })
+}
+
+/// The SHA-256 of a file too large to be read whole.
+fn hashed(path: &Path, hashes: &Hashes) -> io::Result<String> {
+    let mut file = open(path)?;
+    let found = file.metadata()?;
+    if !found.is_file() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    hashes.of(path, &found, &mut file)
 }
 
 /// A file as a judge is given it: its SHA-256, and its text where it is
@@ -248,7 +345,7 @@ fn opened_for_judge(path: &Path) -> Option<ForJudge> {
     file.take(servers::LARGEST + 1)
         .read_to_end(&mut bytes)
         .ok()?;
-    let servers = servers::read(path, &bytes).ok()?;
+    let servers = servers::read([path], &bytes).ok()?;
     let shown: String = servers
         .shown
         .iter()
@@ -348,12 +445,24 @@ mod tests {
 
     use super::*;
 
+    /// The file at `path`, under another name beside it where its own does
+    /// not say it is of this `kind`.
     fn taken(path: &Path, kind: Kind, in_tree: bool) -> Taken {
-        Taken {
-            path: path.to_path_buf(),
-            kind,
-            in_tree,
+        let ending = match kind {
+            _ if Kind::of(path) == kind => return Taken::alone(path.to_path_buf(), in_tree),
+            Kind::Markup => "md",
+            Kind::Code => "sh",
+            Kind::Other => "bin",
+        };
+        let other = PathBuf::from(format!("{}.{ending}", path.display()));
+        if !other.exists() {
+            fs::hard_link(path, &other).unwrap();
         }
+        Taken::alone(other, in_tree)
+    }
+
+    fn read(taken: &Taken, hashes: &Hashes) -> Content {
+        content(taken, &Raw::of(taken), hashes)
     }
 
     fn read_as(path: &Path, kind: Kind, in_tree: bool) -> Content {
@@ -445,7 +554,7 @@ mod tests {
         ] {
             let path = written(dir.path(), name, bytes);
             let content = read_as(&path, Kind::Other, true);
-            assert_eq!(content, Content::Text(bytes.to_vec()), "{name}");
+            assert_eq!(content, Content::Text(bytes.to_vec().into()), "{name}");
         }
     }
 
@@ -631,7 +740,7 @@ mod tests {
         let (sha, text) = for_judge(&file, &hashes).unwrap();
         assert_eq!(
             sha,
-            servers::read(Path::new(".claude.json"), config)
+            servers::read([Path::new(".claude.json")], config)
                 .unwrap()
                 .sha256,
             "as trusted"
@@ -673,5 +782,39 @@ mod tests {
             None,
             "too large to read as servers"
         );
+    }
+
+    #[test]
+    fn a_file_of_several_kinds_by_its_names_is_read_as_the_one_the_rules_see_most_of() {
+        let dir = tempfile::tempdir().unwrap();
+        let read = |name: &str, others: &[&str], bytes: &[u8]| {
+            let mut taken = Taken::alone(written(dir.path(), name, bytes), true);
+            taken.named.names = others.iter().map(|other| dir.path().join(other)).collect();
+            (super::tests::read(&taken, &Hashes::default()), taken)
+        };
+        let text = |bytes: &[u8]| Content::Text(bytes.to_vec().into());
+        let servers = b"{\"mcpServers\": {}}";
+        let (both, _) = read(".mcp.json", &["mcp_config.json"], servers);
+        assert!(matches!(both, Content::Servers(_)));
+        assert_eq!(read(".mcp.json", &["notes.md"], servers).0, text(servers));
+        let (zip, taken) = read("a.zip", &["b.zip"], b"x");
+        assert!(matches!(zip, Content::Archive(_)) && !is_packed_too(&taken));
+        let (page, taken) = read("a.zip", &["b.md"], b"x");
+        assert!(page == text(b"x") && is_packed_too(&taken));
+        let odd = b"odd \xFF\0";
+        let (page, taken) = read("a.bin", &["b.md"], odd);
+        assert!(page == text(odd) && is_opaque_too(&taken, odd));
+        assert!(!is_opaque_too(&taken, b"text") && !is_opaque_too(&taken, b"GIF89a\xFF\0"));
+        assert!(!is_opaque_too(&read("b.md", &["c.sh"], odd).1, odd));
+        let (_, mut taken) = read("run.md", &["run.bin"], b"MZ\x90\x00");
+        taken.in_tree = false;
+        let program = super::tests::read(&taken, &Hashes::default());
+        assert!(matches!(program, Content::Program(_)));
+        let large = vec![b' '; LARGEST as usize + 1];
+        let (_, both) = read(".mcp.json", &["mcp_config.json"], &large);
+        assert!(matches!(Raw::of(&both), Raw::Whole(_)));
+        let (content, mixed) = read(".mcp.json", &["notes.md"], &large);
+        assert!(matches!(content, Content::TooLarge(_)));
+        assert!(matches!(Raw::of(&mixed), Raw::Start(_)), "no more is read");
     }
 }

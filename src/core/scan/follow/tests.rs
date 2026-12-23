@@ -8,6 +8,13 @@ const IMPORTS: Reads = Reads {
     on_load: false,
 };
 
+/// What the file at `path`, found by that name alone, leads to.
+fn leads(path: &Path, text: &str, reads: Reads, bases: &Bases) -> Followed {
+    let taken = Taken::alone(path.to_path_buf(), false);
+    let reads = reads.by(taken.names());
+    super::leads(&taken, text, reads, &Folders::alone(path), bases)
+}
+
 struct Here {
     _dir: tempfile::TempDir,
     root: PathBuf,
@@ -153,12 +160,11 @@ fn imports_are_followed_from_the_file_and_from_home_outside_code_only() {
         paths(&found.leads),
         [(near, true), (deep, true), (homed, true)]
     );
-    assert!(
-        leads(&file, text, Reads::default(), &bases)
-            .leads
-            .is_empty(),
-        "not read in"
-    );
+    let other = root.join("project/notes.md");
+    for (file, reads) in [(&file, 3), (&other, 0)] {
+        let found = leads(file, text, Reads::default(), &bases).leads;
+        assert_eq!(found.len(), reads, "by its name: {file:?}");
+    }
 }
 
 #[test]
@@ -289,7 +295,74 @@ fn a_hook_with_a_list_of_arguments_leads_to_what_they_name() {
 #[test]
 fn settings_that_start_with_a_mark_of_their_order_are_read() {
     let text = "\u{FEFF}{\"hooks\": {\"Stop\": [{\"command\": \"sh /gone/x.sh\"}]}}";
-    let of = |text: &str| commands(Path::new("/x/settings.json"), text, Reads::default());
+    let settings = Reads {
+        settings: true,
+        ..Reads::default()
+    };
+    let of = |text: &str| commands(text, settings);
     assert_eq!(of(text), ["sh /gone/x.sh"]);
     assert!(of("\u{FEFF}{").is_empty());
+}
+
+/// What a file at `path` that has these other `names` leads to.
+fn leads_by(path: &Path, others: &[PathBuf], text: &str, bases: &Bases) -> Followed {
+    let mut taken = Taken::alone(path.to_path_buf(), false);
+    taken.named.names = others.to_vec();
+    let reads = Reads::default().by(taken.names());
+    let folders = Folders::of(taken.names(), 9);
+    super::leads(&taken, text, reads, &folders, bases)
+}
+
+#[test]
+fn a_file_leads_to_what_each_of_its_names_does() {
+    let Here { _dir, root, bases } = here();
+    let write = |name: &str| {
+        fs::write(root.join(name), "echo\n").unwrap();
+        root.join(name)
+    };
+    let (near, far) = (write("profile/a.sh"), write("home/.claude/b.sh"));
+    let file = root.join("profile/notes.txt");
+    let linked = |name: &str| root.join("home/.claude").join(name);
+    let page = "Now !`sh ./a.sh` and !`sh ./b.sh` and !`sh ./gone.sh`\n";
+    assert!(
+        leads_by(&file, &[linked("x.txt")], page, &bases)
+            .leads
+            .is_empty()
+    );
+    let found = leads_by(&file, &[linked("x.txt"), linked("SKILL.md")], page, &bases);
+    assert_eq!(paths_that_run(&found), [near.clone(), far.clone()]);
+    let unread: Vec<_> = found.unread.iter().map(|hit| &hit.excerpt).collect();
+    assert_eq!(
+        unread,
+        ["./gone.sh (in: sh ./gone.sh)"],
+        "in neither folder"
+    );
+    let settings = r#"{"hooks": {"Stop": [{"command": "sh ./b.sh"}, {"command": "sh $X"}]}}"#;
+    let found = leads_by(&file, &[linked("settings.json")], settings, &bases);
+    assert_eq!(paths_that_run(&found), [far]);
+    assert_eq!(found.unread.len(), 1, "told once: {:?}", found.unread);
+    let script = leads_by(&file, &[linked("run.sh")], "sh ./a.sh\n", &bases);
+    assert_eq!(paths_that_run(&script), [near]);
+}
+
+fn paths_that_run(found: &Followed) -> Vec<PathBuf> {
+    let runs = found.leads.iter().filter(|lead| lead.runs);
+    let mut paths: Vec<_> = runs.map(|lead| lead.path.clone()).collect();
+    paths.dedup(); // a page's command is one of its code too
+    paths
+}
+
+#[test]
+fn a_page_is_a_command_by_a_name_and_only_where_it_is_one() {
+    let on_load = |names: &[&str], named: bool| {
+        let reads = Reads {
+            on_load: named,
+            ..Reads::default()
+        };
+        reads.by(names.iter().map(Path::new)).on_load
+    };
+    assert!(on_load(&["/a.txt", "/commands/a.md"], false));
+    assert!(on_load(&["/a.txt", "/b.md"], true));
+    assert!(!on_load(&["/a.txt", "/b.md"], false));
+    assert!(!on_load(&["/a.txt"], true), "no page");
 }

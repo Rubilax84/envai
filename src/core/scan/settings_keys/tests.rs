@@ -34,7 +34,7 @@ fn here() -> Here {
 
 /// What `text` at `path` sets, as (rule, severity, line, excerpt).
 fn set(path: &Path, text: &str, bases: &Bases) -> Vec<(&'static str, Severity, usize, String)> {
-    let found = found(path, text, bases).into_iter();
+    let found = found(std::iter::once(path), text, bases).into_iter();
     let each = found.map(|(rule, hit)| (rule.id, rule.severity, hit.line, hit.excerpt));
     each.collect()
 }
@@ -339,4 +339,48 @@ fn a_redirecting_name_is_known_in_every_case_a_proxy_is_written() {
     ] {
         assert!(!redirects(name), "{name}");
     }
+}
+
+#[test]
+fn settings_are_ones_own_only_where_each_of_their_names_is() {
+    let Here { _dir, root, bases } = here();
+    let text = r#"{"enableAllProjectMcpServers": true}"#;
+    let of = |names: &[PathBuf]| {
+        let found = found(names.iter().map(PathBuf::as_path), text, &bases);
+        found
+            .iter()
+            .map(|(rule, _)| rule.severity)
+            .collect::<Vec<_>>()
+    };
+    let own = root.join("profile/settings.json");
+    let project = root.join("project/.claude/settings.json");
+    assert_eq!(of(&[own.clone(), project]), [Severity::Danger]);
+    let notes = root.join("project/notes.txt");
+    assert_eq!(
+        of(&[own.clone(), notes]),
+        [Severity::Caution],
+        "no settings"
+    );
+    let many = |count| vec![own.clone(); count];
+    assert_eq!(of(&many(ASKED)), [Severity::Caution]);
+    assert_eq!(
+        of(&many(ASKED + 1)),
+        [Severity::Danger],
+        "too many to ask of"
+    );
+}
+
+#[test]
+fn codex_s_settings_are_a_projects_by_any_name() {
+    let Here { _dir, root, bases } = here();
+    let text = "approval_policy = \"never\"\nsandbox_mode = \"danger-full-access\"\n";
+    let of = |names: &[&str]| {
+        let names: Vec<PathBuf> = names.iter().map(|name| root.join(name)).collect();
+        let found = found(names.iter().map(PathBuf::as_path), text, &bases);
+        found
+            .iter()
+            .any(|(rule, _)| rule.severity == Severity::Danger)
+    };
+    assert!(!of(&["codex/config.toml"]));
+    assert!(of(&["codex/config.toml", "project/.codex/config.toml"]));
 }

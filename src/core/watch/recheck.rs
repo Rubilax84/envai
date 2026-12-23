@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use super::quarantine::Noted;
 use super::sweep::{JUDGED, Moving, is_judges};
 use crate::core::scan::{
-    self, Bases, Finding, Place, Report, STOPPED, Trusted, UNREADABLE, manifests_above,
+    self, Bases, Finding, Place, Report, STOPPED, Said, Trusted, UNREADABLE, manifests_above,
     sha256_of_file,
 };
 
@@ -28,6 +28,7 @@ pub enum Now {
 const WAITS: &str = "it changed since the judge found it dangerous: the next run judges it again";
 const UNREAD: &str = "it changed since it was found dangerous, and cannot be read now";
 const NO_MANIFEST: &str = "it changed since it was found dangerous, and the manifest of the plugin it is part of cannot be read now";
+const NOT_TOLD_HOW: &str = "it changed since it was found dangerous, and a file or a link that says how it is read cannot be read now";
 
 /// How `unit` is now, by the files something was found in; only where one
 /// of them is not as it was then are the rules run on it again.
@@ -42,7 +43,7 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
         return Now::Dangerous(moving.found.clone());
     }
     let real = unit.canonicalize().unwrap_or_else(|_| unit.into());
-    let (report, known) = scanned(config_dir, home, &real, moving);
+    let (report, unknown) = scanned(config_dir, home, &real, moving);
     let report = report.untrusted(&trusted);
     // What it leads to elsewhere is no part of what would be moved.
     let mut found: Vec<Noted> = report
@@ -71,8 +72,8 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
         Now::Unsure(JUDGED.into())
     } else if report.unread().any(|unread| was_found(&unread.file)) {
         Now::Unsure(UNREAD.into())
-    } else if !known {
-        Now::Unsure(NO_MANIFEST.into())
+    } else if let Some(why) = unknown {
+        Now::Unsure(why.into())
     } else if changed.iter().any(waits) {
         Now::Unsure(WAITS.into())
     } else {
@@ -80,10 +81,16 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
     }
 }
 
-/// What the rules find in the unit at the real path `unit`, and whether it
-/// is known how each file of it is read: a manifest above it may say so,
-/// and is read with it.
-fn scanned(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> (Report, bool) {
+/// What the rules find in the unit at the real path `unit`, and why it is
+/// not known how each file of it is read, where it is not: a manifest above
+/// it may say so, or a file that imports or runs it, and is read with it;
+/// or a link by which it is found.
+fn scanned(
+    config_dir: &Path,
+    home: &Path,
+    unit: &Path,
+    moving: &Moving,
+) -> (Report, Option<&'static str>) {
     let within = moving.within.canonicalize();
     let manifests = within.map_or_else(|_| Vec::new(), |within| manifests_above(unit, &within));
     let bases = Bases {
@@ -91,18 +98,42 @@ fn scanned(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> (Rep
         project: None,
         dirs: vec![moving.profile.clone()],
     };
-    let mut places = vec![Place::Tree(unit.into())];
-    places.extend(manifests.iter().cloned().map(Place::File));
-    let report = scan::scan(&places, &bases, config_dir);
-    let real = manifests.iter().filter_map(|path| path.canonicalize().ok());
-    let named: Vec<PathBuf> = real.chain(manifests.iter().cloned()).collect();
+    let run = |more: Vec<PathBuf>, said: &Said| {
+        let places = std::iter::once(Place::Tree(unit.into()));
+        let places: Vec<Place> = places.chain(more.into_iter().map(Place::File)).collect();
+        scan::scan_said(&places, said, &bases, config_dir)
+    };
+    let outside = &moving.outside;
+    let (links, links_known) = outside.links_now();
+    let said = Said {
+        links,
+        ..Said::default()
+    };
+    let report = run([manifests.clone(), outside.leading.clone()].concat(), &said);
+    if !all_read(&report, &manifests) {
+        return (report, Some(NO_MANIFEST));
+    }
+    if links_known && !outside.more && all_read(&report, &outside.leading) {
+        return (report, None);
+    }
+    // It is harmless still where it is by all that was said of it when it
+    // was found.
+    let as_it_was = run(manifests, &outside.as_it_was());
+    let mut dangers = as_it_was.dangers();
+    let differs = outside.more || dangers.any(|found| found.file.starts_with(unit));
+    (report, differs.then_some(NOT_TOLD_HOW))
+}
+
+/// Whether each of `files` could be read through.
+fn all_read(report: &Report, files: &[PathBuf]) -> bool {
+    let real = files.iter().filter_map(|path| path.canonicalize().ok());
+    let named: Vec<PathBuf> = real.chain(files.iter().cloned()).collect();
     let not_whole = |found: &&Finding| {
         let rules = [&UNREADABLE, &STOPPED];
         named.contains(&found.file) && rules.iter().any(|rule| rule.id == found.rule.id)
     };
-    let known = !report.unread().any(|found| named.contains(&found.file))
-        && !report.dangers().any(|found| not_whole(&found));
-    (report, known)
+    !report.unread().any(|found| named.contains(&found.file))
+        && !report.dangers().any(|found| not_whole(&found))
 }
 
 /// Nothing is there, not even a link.

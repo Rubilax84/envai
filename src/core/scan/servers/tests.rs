@@ -2,7 +2,7 @@ use super::*;
 
 /// As Claude's own file holds them.
 fn read_account(bytes: &[u8]) -> Result<Servers, String> {
-    read(Path::new(".claude.json"), bytes)
+    read([Path::new(".claude.json")], bytes)
 }
 
 #[test]

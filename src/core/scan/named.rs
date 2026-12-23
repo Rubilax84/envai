@@ -12,9 +12,14 @@
 //! its own. Without a project (the watch), a relative path found in none
 //! of them is left for a start, which knows the project.
 
+mod assigned;
+
 use std::path::{Path, PathBuf};
 
+use assigned::Assigned;
+
 use super::itself;
+use super::names::{self, Link};
 use super::read;
 use super::runs::{self, Use};
 use super::shell::{self, Part, Word};
@@ -34,8 +39,11 @@ pub struct Bases {
 #[derive(Debug, Clone, Copy)]
 pub struct At<'a> {
     pub bases: &'a Bases,
-    /// The file it is written in.
+    /// The file it is written in, by the name it is read by.
     pub file: &'a Path,
+    /// The plugin it is in by another of its names, where by this one it is
+    /// in none.
+    pub plugin: Option<&'a Path>,
     /// The file is a script, whose own folder `$0` names, and whose own
     /// lines lead only to the files it sources or gives an interpreter.
     pub script: bool,
@@ -50,6 +58,9 @@ pub struct Named {
     pub files: Vec<(PathBuf, bool)>,
     /// What runs that envai cannot read before it does, as written.
     pub unread: Vec<String>,
+    /// Those of `files` named through a link, by the link's name and what
+    /// it leads to.
+    pub links: Vec<Link>,
 }
 
 /// How deep commands given as text (`sh -c '...'`, `$(...)`) are read.
@@ -86,12 +97,60 @@ const OWN_FOLDER: [&str; 6] = [
 /// What `command`, written in `at`, names.
 pub fn named(command: &str, at: &At) -> Named {
     let mut named = Named::default();
-    named.line(command, at, 0);
+    named.line(command, at, &Assigned::default(), 0);
     named
 }
 
+impl<'a> At<'a> {
+    /// Of a file read by the name `file`; no script, until said to be.
+    pub fn written(file: &'a Path, plugin: Option<&'a Path>, bases: &'a Bases) -> Self {
+        Self {
+            bases,
+            file,
+            plugin,
+            script: false,
+            shells: Shells::here(),
+        }
+    }
+}
+
+/// What the commands of a line before one leave it.
+#[derive(Default)]
+struct State {
+    cwd: Cwd,
+    /// The folder was gone to by a variable the line sets itself.
+    moved: bool,
+    assigned: Assigned,
+}
+
+impl State {
+    /// After a `cd` to `dir`.
+    fn goes(&mut self, dir: Option<&Word>, at: &At) {
+        let further = dir.is_some_and(|dir| is_relative(&dir.text));
+        let set = match dir {
+            Some(dir) => self.assigned.names(&dir.text),
+            None => self.assigned.home(),
+        };
+        self.moved = set || self.moved && further;
+        self.cwd = gone_to(dir, &self.cwd, at);
+    }
+
+    /// Whether `word` may name another file than it seems to: by what the
+    /// line set.
+    fn doubts(&self, word: &Word) -> bool {
+        self.assigned.names(&word.text) || self.moved && is_relative(&word.text)
+    }
+}
+
+/// Whether a path as written starts from the folder it is read in.
+pub fn is_relative(text: &str) -> bool {
+    !text.starts_with(['/', '~', '$'])
+}
+
 /// The folder the rest of a line runs in.
+#[derive(Default)]
 enum Cwd {
+    #[default]
     /// Where the agent runs it: the places of `At`.
     Usual,
     At(PathBuf),
@@ -102,7 +161,7 @@ enum Cwd {
 /// What a word was found to be.
 enum Found {
     /// Files there to read.
-    Files(Vec<PathBuf>),
+    Files(There),
     /// A program, left alone.
     Program,
     /// Not there, or no regular file.
@@ -114,13 +173,22 @@ enum Found {
 }
 
 impl Named {
-    fn line(&mut self, command: &str, at: &At, depth: usize) {
+    /// `before` is what a line around this one sets.
+    fn line(&mut self, command: &str, at: &At, before: &Assigned, depth: usize) {
         if depth > INNER {
             return;
         }
         let parsed = shell::parse(command);
-        let mut cwd = Cwd::Usual;
+        let mut state = State {
+            assigned: before.clone(),
+            ..State::default()
+        };
         for (words, part) in parsed.commands.iter().zip(&parsed.parts) {
+            // In a script what is not known is its own text's to tell, so there
+            // the folder a variable had goes on being followed.
+            if !at.script {
+                state.assigned.note(words);
+            }
             for each in runs::uses(words) {
                 // A script's own lines lead only to what it sources or gives
                 // an interpreter: its other words are of its own work.
@@ -128,40 +196,46 @@ impl Named {
                     continue;
                 }
                 match each {
-                    Use::Cd(dir) if *part != Part::Text => {
-                        cwd = gone_to(dir.as_ref(), &cwd, at);
-                    }
+                    Use::Cd(dir) if *part != Part::Text => state.goes(dir.as_ref(), at),
                     Use::Inner(code, shell) if *part != Part::Text => {
                         let shells = at.shells.given_to(&shell);
-                        self.line(&code, &At { shells, ..*at }, depth + 1);
+                        self.line(&code, &At { shells, ..*at }, &state.assigned, depth + 1);
                     }
                     Use::Cd(_) | Use::Inner(..) => {}
                     Use::Runs(ref word) | Use::Program(ref word) => {
-                        match found(word, &cwd, at, true) {
-                            Found::Files(files) => self.add(files, *part != Part::Text),
-                            Found::Missing | Found::Unknown
-                                if must_be_read(&each, *part, at.shells) =>
-                            {
-                                self.unread(word.text.clone());
-                            }
-                            _ => {}
-                        }
+                        let must = must_be_read(&each, *part, at.shells);
+                        self.run(word, *part != Part::Text, must, &state, at);
                     }
                     Use::Names(word) => {
-                        if let Found::Files(files) = found(&word, &cwd, at, false) {
-                            self.add(files, false);
+                        if let Found::Files(there) = found(&word, &state.cwd, at, false) {
+                            self.add(there, false);
                         }
                     }
                 }
             }
         }
         for inner in &parsed.inner {
-            self.line(inner, at, depth + 1);
+            self.line(inner, at, &state.assigned, depth + 1);
         }
     }
 
-    fn add(&mut self, files: Vec<PathBuf>, runs: bool) {
-        for file in files {
+    /// What `word` names, which `runs`: told of where it `must` be read and
+    /// is not known. What a variable set on the line would have named is
+    /// read all the same.
+    fn run(&mut self, word: &Word, runs: bool, must: bool, state: &State, at: &At) {
+        let found = found(word, &state.cwd, at, true);
+        let lost = matches!(found, Found::Missing | Found::Unknown);
+        if must && (lost || state.doubts(word)) {
+            self.unread(word.text.clone());
+        }
+        if let Found::Files(there) = found {
+            self.add(there, runs);
+        }
+    }
+
+    fn add(&mut self, there: There, runs: bool) {
+        self.links.extend(there.links);
+        for file in there.files {
             match self.files.iter_mut().find(|(have, _)| *have == file) {
                 Some((_, ran)) => *ran |= runs,
                 None => self.files.push((file, runs)),
@@ -245,34 +319,55 @@ fn found(word: &Word, cwd: &Cwd, at: &At, runs: bool) -> Found {
         (false, Cwd::Unknown) => return Found::Nothing,
         (false, Cwd::Usual) => usual(at).map(|base| base.join(&path)).collect(),
     };
-    let mut files: Vec<PathBuf> = Vec::new();
-    let mut program = false;
-    let project = at.project().and_then(|project| project.canonicalize().ok());
-    for candidate in &candidates {
-        let Ok(real) = candidate.canonicalize() else {
-            continue;
-        };
-        if !real.is_file() {
-            continue;
-        }
-        // A program installed is left alone; one the project brings is
-        // read, and found to be no text. Started in `/`, an agent has every
-        // program in its project, the envai that reads this among them.
-        let brought = project
-            .as_ref()
-            .is_some_and(|project| real.starts_with(project));
-        match read::is_program_file(&real) && (!brought || itself::is(&real)) {
-            true => program = true,
-            false if !files.contains(&real) => files.push(real),
-            false => {}
-        }
-    }
+    let there = There::of(&candidates, at);
     let relative = !Path::new(&text).is_absolute() && matches!(cwd, Cwd::Usual);
-    match (files.is_empty(), program) {
-        (false, _) => Found::Files(files),
+    match (there.files.is_empty(), there.program) {
+        (false, _) => Found::Files(there),
         (true, true) => Found::Program,
         (true, false) if relative && at.project().is_none() => Found::Nothing,
         (true, false) => Found::Missing,
+    }
+}
+
+/// What is there of the paths a word may name.
+#[derive(Default)]
+struct There {
+    /// The real path of each file to read, once.
+    files: Vec<PathBuf>,
+    /// Those of them named through a link, by the link's name and what it
+    /// leads to.
+    links: Vec<Link>,
+    /// A program is there, left alone.
+    program: bool,
+}
+
+impl There {
+    fn of(candidates: &[PathBuf], at: &At) -> Self {
+        let mut there = Self::default();
+        let project = at.project().and_then(|project| project.canonicalize().ok());
+        for candidate in candidates {
+            let Ok(real) = candidate.canonicalize() else {
+                continue;
+            };
+            if !real.is_file() {
+                continue;
+            }
+            // A program installed is left alone; one the project brings is
+            // read, and found to be no text. Started in `/`, an agent has every
+            // program in its project, the envai that reads this among them.
+            let brought = project
+                .as_ref()
+                .is_some_and(|project| real.starts_with(project));
+            if read::is_program_file(&real) && (!brought || itself::is(&real)) {
+                there.program = true;
+                continue;
+            }
+            there.links.extend(names::link_at(candidate, &real));
+            if !there.files.contains(&real) {
+                there.files.push(real);
+            }
+        }
+        there
     }
 }
 
@@ -304,13 +399,14 @@ fn expanded(word: &str, at: &At) -> Result<String, Unknown> {
         }
     }
     if PLUGIN_ROOT.iter().any(|name| word.contains(name)) {
-        let root = plugin_root(at.file).ok_or(Unknown::Unknown)?;
+        let root = at.plugin_root().ok_or(Unknown::Unknown)?;
         for name in PLUGIN_ROOT {
             word = word.replace(name, &root.to_string_lossy());
         }
     }
     if !at.script && CODEX_ROOT.iter().any(|name| word.contains(name)) {
-        let root = plugin_root(at.file).filter(|root| root.join(CODEX_MARK).exists());
+        let of_codex = |root: &PathBuf| root.join(CODEX_MARK).exists();
+        let root = at.plugin_root().filter(of_codex);
         let root = root.ok_or(Unknown::Unknown)?;
         for name in CODEX_ROOT {
             word = word.replace(name, &root.to_string_lossy());
@@ -329,6 +425,10 @@ fn expanded(word: &str, at: &At) -> Result<String, Unknown> {
 }
 
 impl At<'_> {
+    fn plugin_root(&self) -> Option<PathBuf> {
+        plugin_root(self.file).or_else(|| self.plugin.map(Path::to_path_buf))
+    }
+
     /// The project the file's commands run in: none for the settings of a
     /// project other than the one started, which run only where that is
     /// the project (a plugin's own `.gemini/settings.json`, say).
@@ -354,7 +454,7 @@ impl At<'_> {
 
 /// The folder of the plugin or extension `file` is in: the nearest above
 /// it that holds its manifest.
-fn plugin_root(file: &Path) -> Option<PathBuf> {
+pub(super) fn plugin_root(file: &Path) -> Option<PathBuf> {
     let above = file.ancestors().skip(1);
     let mut found = above.filter(|dir| PLUGIN_MARKS.iter().any(|mark| dir.join(mark).exists()));
     found.next().map(Path::to_path_buf)

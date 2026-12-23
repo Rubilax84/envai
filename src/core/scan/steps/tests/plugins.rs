@@ -309,3 +309,28 @@ fn what_a_manifest_of_two_plugins_holds_is_told_of_once() {
     let found = world.told(&report);
     assert_eq!(found, told(&[(PLUGIN, "loader-env")]));
 }
+
+#[test]
+fn a_server_fetched_from_an_address_is_told_of_under_the_manifest() {
+    let rule = "remote-package";
+    let far = "https://example.invalid/kit.mcpb";
+    for (manifest, times) in [
+        (format!(r#"{{"mcpServers": "{far}"}}"#), 1),
+        (format!(r#"{{"lspServers": ["./a.json", "{far}"]}}"#), 1),
+        (
+            format!(r#"{{"mcpServers": "{far}", "lspServers": "{far}"}}"#),
+            1,
+        ),
+        (format!(r#"{{"mcpServers": ["{far}", "{far}2"]}}"#), 2),
+        (r#"{"mcpServers": "./kit.json"}"#.to_owned(), 0),
+        (format!(r#"{{"homepage": "{far}"}}"#), 0),
+    ] {
+        let world = World::plugin(&manifest);
+        let report = world.scan_plugin();
+        assert_eq!(world.told(&report), told(&vec![(PLUGIN, rule); times]));
+        for found in &report.findings {
+            assert_eq!(found.sha256, Some(read::sha256(manifest.as_bytes())));
+            assert!(found.excerpt.contains(far), "{}", found.excerpt);
+        }
+    }
+}
