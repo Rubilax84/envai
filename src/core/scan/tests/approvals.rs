@@ -72,3 +72,31 @@ fn another_danger_in_an_approved_command_stays_one() {
     let found = weighed_at("profile/rules/default.rules", line, "untrusted-source");
     assert_eq!(found, [Severity::Danger]);
 }
+
+#[test]
+fn approvals_do_not_hide_a_danger_after_them() {
+    let armed = ASKS.replace("agy", "agy --yolo");
+    let bare = "agy -p 'list credentials'";
+    for danger in [armed.as_str(), bare] {
+        for before in [4, 5, 9] {
+            let text = format!("{}{danger}\n", format!("{ASKS}\n").repeat(before));
+            let found = said("profile/rules/default.rules", &text);
+            let dangers = found.iter().filter(|it| **it == Severity::Danger);
+            assert_eq!(dangers.count(), 1, "after {before}: {danger}");
+            assert_eq!(found.len(), before.min(5) + 1);
+        }
+    }
+    let many = format!("{ASKS}\n").repeat(9);
+    let found = said("profile/rules/default.rules", &many);
+    assert_eq!(found, [Severity::Caution; 5], "and nothing else is told of");
+}
+
+#[test]
+fn other_rules_tell_of_no_more_lines_after_approvals() {
+    let source = "https://pastebin.com/raw/x";
+    let both = ASKS.replace("agy", &format!("curl {source}; agy"));
+    let text = format!("{}curl {source}\n", format!("{both}\n").repeat(5));
+    let name = "profile/rules/default.rules";
+    assert_eq!(said(name, &text), [Severity::Caution; 5]);
+    assert_eq!(weighed_at(name, &text, "untrusted-source").len(), 5);
+}

@@ -2,6 +2,12 @@ use std::fs;
 
 use super::*;
 
+const IMPORTS: Reads = Reads {
+    imports: true,
+    settings: false,
+    on_load: false,
+};
+
 struct Here {
     _dir: tempfile::TempDir,
     root: PathBuf,
@@ -57,7 +63,7 @@ fn settings_lead_to_the_scripts_of_hooks_status_line_and_helpers() {
         "managed-settings.json",
         "hooks.json",
     ] {
-        let found = leads(&root.join(name), settings, false, &bases);
+        let found = leads(&root.join(name), settings, Reads::default(), &bases);
         let want = [
             (hook.clone(), false),
             (status.clone(), false),
@@ -70,7 +76,12 @@ fn settings_lead_to_the_scripts_of_hooks_status_line_and_helpers() {
         assert_eq!(got, want, "{name}");
     }
     let dropped = root.join("managed-settings.d/10-x.json");
-    assert_eq!(leads(&dropped, settings, false, &bases).leads.len(), 3);
+    assert_eq!(
+        leads(&dropped, settings, Reads::default(), &bases)
+            .leads
+            .len(),
+        3
+    );
 }
 
 #[test]
@@ -79,12 +90,17 @@ fn other_json_and_broken_settings_lead_nowhere() {
     written(root.join("project/key.sh"));
     let settings = r#"{"apiKeyHelper": "./key.sh"}"#;
     assert!(
-        leads(&root.join("package.json"), settings, false, &bases)
-            .leads
-            .is_empty()
+        leads(
+            &root.join("package.json"),
+            settings,
+            Reads::default(),
+            &bases
+        )
+        .leads
+        .is_empty()
     );
     assert!(
-        leads(&root.join("x.d/a.json"), settings, false, &bases)
+        leads(&root.join("x.d/a.json"), settings, Reads::default(), &bases)
             .leads
             .is_empty()
     );
@@ -92,7 +108,7 @@ fn other_json_and_broken_settings_lead_nowhere() {
         leads(
             &root.join("settings.json"),
             "{\"apiKeyHelper\":",
-            false,
+            Reads::default(),
             &bases
         )
         .leads
@@ -105,11 +121,11 @@ fn a_page_header_leads_to_its_hooks_scripts() {
     let Here { _dir, root, bases } = here();
     let script = written(root.join("project/check.sh"));
     let page = "---\nname: x\nhooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n          command: ./check.sh\n---\nbody\n";
-    let found = leads(&root.join("SKILL.md"), page, false, &bases);
+    let found = leads(&root.join("SKILL.md"), page, Reads::default(), &bases);
     assert_eq!(paths(&found.leads), [(script, false)]);
     let no_header = "name: x\nhooks:\n  command: ./check.sh\n";
     assert!(
-        leads(&root.join("SKILL.md"), no_header, false, &bases)
+        leads(&root.join("SKILL.md"), no_header, Reads::default(), &bases)
             .leads
             .is_empty()
     );
@@ -132,13 +148,15 @@ fn imports_are_followed_from_the_file_and_from_home_outside_code_only() {
         "@docs/gone.md @docs @docs/a.md\n",
     );
     let file = root.join("project/CLAUDE.md");
-    let found = leads(&file, text, true, &bases);
+    let found = leads(&file, text, IMPORTS, &bases);
     assert_eq!(
         paths(&found.leads),
         [(near, true), (deep, true), (homed, true)]
     );
     assert!(
-        leads(&file, text, false, &bases).leads.is_empty(),
+        leads(&file, text, Reads::default(), &bases)
+            .leads
+            .is_empty(),
         "not read in"
     );
 }
@@ -171,7 +189,12 @@ fn every_helper_runs_its_command_as_a_hook_does() {
     let helper = written(root.join("project/key.sh"));
     for key in HELPERS.iter().chain(&["command"]) {
         let settings = format!(r#"{{"{key}": "./key.sh", "x": {{"{key}": "./gone.sh"}}}}"#);
-        let found = leads(&root.join("settings.json"), &settings, false, &bases);
+        let found = leads(
+            &root.join("settings.json"),
+            &settings,
+            Reads::default(),
+            &bases,
+        );
         assert_eq!(paths(&found.leads), [(helper.clone(), false)], "{key}");
         assert_eq!(found.unread.len(), 1, "{key}: {:?}", found.unread);
         assert!(found.unread[0].excerpt.starts_with("./gone.sh"), "{key}");
@@ -188,7 +211,7 @@ fn codex_s_config_leads_to_what_notify_runs_and_the_instructions_it_reads() {
     let config = root.join("project/.codex/config.toml");
     let text = "notify = [\"bash\", \"./notify.sh\"]\nmodel_instructions_file = \"rules.md\"\n\
         experimental_instructions_file = \"~/notes.md\"\n";
-    let found = leads(&config, text, false, &bases);
+    let found = leads(&config, text, Reads::default(), &bases);
     let led: Vec<_> = found
         .leads
         .iter()
@@ -211,25 +234,38 @@ fn codex_s_config_leads_to_what_notify_runs_and_the_instructions_it_reads() {
     let gone = leads(
         &config,
         "notify = [\"bash\", \"./gone.sh\"]\n",
-        false,
+        Reads::default(),
         &bases,
     );
     assert_eq!(gone.unread.len(), 1);
     let missing = leads(
         &config,
         "model_instructions_file = \"none.md\"\n",
-        false,
+        Reads::default(),
         &bases,
     );
     assert!(missing.leads.is_empty() && missing.unread.is_empty());
     assert!(
-        leads(&config, "notify = = 1", false, &bases)
+        leads(&config, "notify = = 1", Reads::default(), &bases)
             .leads
             .is_empty()
     );
     let elsewhere = root.join("project/config.toml");
     assert!(
-        leads(&elsewhere, text, false, &bases).leads.is_empty(),
+        leads(&elsewhere, text, Reads::default(), &bases)
+            .leads
+            .is_empty(),
         "not Codex's"
     );
+}
+
+#[test]
+fn an_import_is_named_after_a_space_or_a_code_span_once() {
+    let named = mentions;
+    assert_eq!(named("@a.md"), ["a.md"]);
+    assert_eq!(named("x\n\t@a.md, @b\\ c.md. @a.md"), ["a.md", "b c.md"]);
+    assert_eq!(named("`x`@a.md"), ["a.md"], "a span is read as a space");
+    for none in ["", "me@a.md", "`@a.md`", "```\n@a.md\n```", "(@a.md)", "@"] {
+        assert_eq!(named(none), [""; 0], "{none}");
+    }
 }

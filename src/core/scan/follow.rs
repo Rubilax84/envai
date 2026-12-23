@@ -7,6 +7,7 @@
 //! command runs and cannot be read is told of; a secret any of them leads
 //! to is told of and never read.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -66,15 +67,26 @@ pub struct Followed {
     pub unread: Vec<Hit>,
 }
 
-/// Whether the agent reads `@path` lines of the file in: by its name, or
-/// because it was itself imported.
+/// How the agent reads a file beyond what its name says: because of what
+/// led to it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Reads {
+    /// Its `@path` lines are read in.
+    pub imports: bool,
+    /// Its commands run, as those of settings do.
+    pub settings: bool,
+    /// The commands of a page run as it loads.
+    pub on_load: bool,
+}
+
+/// Whether the agent reads `@path` lines of the file in, by its name.
 pub fn imports(path: &Path) -> bool {
     let name = path.file_name().and_then(|name| name.to_str());
     name.is_some_and(|name| IMPORTING.contains(&name))
 }
 
-/// What the text of `path` leads to.
-pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed {
+/// What the text of `path`, read as its name and `reads` say, leads to.
+pub fn leads(path: &Path, text: &str, reads: Reads, bases: &Bases) -> Followed {
     let mut followed = Followed::default();
     let at = At {
         bases,
@@ -83,19 +95,9 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
         shells: Shells::here(),
     };
     if codex_config::is_config(path) {
-        if let Some(config) = codex_config::read(text) {
-            if let Some(notify) = codex_config::notify(&config) {
-                followed.command(&notify, &at, Some(text));
-            }
-            let servers = codex_config::servers(&config);
-            followed.start_servers(&at, &servers, Some(text));
-            followed.codex_servers = Some(servers);
-            followed
-                .leads
-                .extend(codex_instructions(path, &config, bases));
-        }
+        followed.codex(text, &at);
     } else {
-        for command in commands(path, text) {
+        for command in commands(path, text, reads) {
             followed.command(&command, &at, Some(text));
         }
     }
@@ -118,8 +120,10 @@ pub fn leads(path: &Path, text: &str, imports: bool, bases: &Bases) -> Followed 
         let named = named::named(text, &at);
         followed.add(named.files, bases);
     }
-    if imports {
-        followed.leads.extend(imported(path, text, bases));
+    if reads.imports {
+        followed
+            .leads
+            .extend(imported(path, &mentions(text), bases));
     }
     followed
 }
@@ -138,6 +142,29 @@ pub fn servers(path: &Path, commands: &[String], bases: &Bases) -> Followed {
 }
 
 impl Followed {
+    /// Adds what the same file leads to when read in another way.
+    pub fn also(&mut self, other: Self) {
+        self.server_scripts.extend(other.server_scripts);
+        self.leads.extend(other.leads);
+        self.unread.extend(other.unread);
+    }
+
+    /// What Codex's config starts, and the files it names to read as
+    /// instructions.
+    fn codex(&mut self, text: &str, at: &At) {
+        let Some(config) = codex_config::read(text) else {
+            return;
+        };
+        if let Some(notify) = codex_config::notify(&config) {
+            self.command(&notify, at, Some(text));
+        }
+        let servers = codex_config::servers(&config);
+        self.start_servers(at, &servers, Some(text));
+        self.codex_servers = Some(servers);
+        let instructions = codex_instructions(at.file, &config, at.bases);
+        self.leads.extend(instructions);
+    }
+
     fn start_servers(&mut self, at: &At, commands: &[String], text: Option<&str>) {
         let first = self.leads.len();
         for command in commands {
@@ -210,14 +237,16 @@ fn is_shell_script(path: &Path, text: &str) -> bool {
     words.into_iter().any(|word| SHELLS.contains(&word))
 }
 
-/// Whether a page's on-load commands run: a skill's, or a command's.
-fn runs_on_load(path: &Path) -> bool {
+/// Whether a page's on-load commands run: a skill's, or a command's, in a
+/// folder of that name or in one `named` as holding them.
+fn runs_on_load(path: &Path, named: bool) -> bool {
     let name = path.file_name().and_then(|name| name.to_str());
     let in_commands = path
         .ancestors()
         .skip(1)
         .any(|dir| dir.ends_with("commands"));
-    name == Some("SKILL.md") || in_commands && path.extension().is_some_and(|it| it == "md")
+    name == Some("SKILL.md")
+        || (named || in_commands) && path.extension().is_some_and(|it| it == "md")
 }
 
 /// Whether `path` is a settings file whose commands run: by its name, or
@@ -234,8 +263,8 @@ pub fn settings(path: &Path) -> bool {
 
 /// The commands a settings file, a page's header, or a skill or a command
 /// as it loads runs.
-fn commands(path: &Path, text: &str) -> Vec<String> {
-    if settings(path) {
+fn commands(path: &Path, text: &str, reads: Reads) -> Vec<String> {
+    if reads.settings || settings(path) {
         let Ok(settings) = serde_json::from_str::<Value>(text) else {
             return Vec::new();
         };
@@ -247,7 +276,7 @@ fn commands(path: &Path, text: &str) -> Vec<String> {
         Some((header, _)) => frontmatter::hook_commands(header),
         None => Vec::new(),
     };
-    if runs_on_load(path) {
+    if runs_on_load(path, reads.on_load) {
         found.extend(checks::on_load(text).map(|command| command.as_str().to_owned()));
     }
     found
@@ -275,17 +304,37 @@ fn settings_commands(value: &Value, found: &mut Vec<String>) {
 
 static IMPORT: OnceLock<Regex> = OnceLock::new();
 
-/// The files `text` imports that are there, as real paths: `@path` at the
-/// start of a line or after a space, outside code; relative to the file,
-/// or to the home folder from `~/`.
-fn imported(path: &Path, text: &str, bases: &Bases) -> Vec<Lead> {
+/// What `text` imports, each once as it is named: `@path` at the start of
+/// a line or after a space, outside code.
+pub fn mentions(text: &str) -> Vec<String> {
+    if !may_mention(text) {
+        return Vec::new();
+    }
     let import = IMPORT.get_or_init(|| Regex::new(r"(?:^|\s)@((?:[^\s\\]|\\ )+)").unwrap());
-    let dir = path.parent().unwrap_or(Path::new("/"));
     let prose = outside_code(text);
-    let mut found: Vec<Lead> = Vec::new();
-    for each in import.captures_iter(&prose) {
+    let mut met = HashSet::new();
+    let named = import.captures_iter(&prose).map(|each| {
         let named = each[1].replace("\\ ", " ");
-        let named = named.trim_end_matches(['.', ',', ';', ':', ')']);
+        named.trim_end_matches(['.', ',', ';', ':', ')']).to_owned()
+    });
+    named.filter(|named| met.insert(named.clone())).collect()
+}
+
+/// Whether an `@` stands where an import may start; a code span before it
+/// is read as a space. Most files have none, and are looked at no further.
+fn may_mention(text: &str) -> bool {
+    text.match_indices('@').any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        before.is_none_or(|c| c.is_whitespace() || c == '`')
+    })
+}
+
+/// The files `path` imports by these names that are there, as real paths:
+/// relative to it, or to the home folder from `~/`.
+pub fn imported(path: &Path, names: &[String], bases: &Bases) -> Vec<Lead> {
+    let dir = path.parent().unwrap_or(Path::new("/"));
+    let mut found: Vec<Lead> = Vec::new();
+    for named in names {
         let target = resolved(named, dir, bases);
         let Some(lead) = instruction(&target, true, bases) else {
             continue;

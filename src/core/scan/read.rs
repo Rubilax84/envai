@@ -100,13 +100,15 @@ impl Content {
     }
 
     /// Whether an interpreter given the file would run what no rule read
-    /// as text: what only shows, an archive or compiled code, a pipe, or,
-    /// in a file named as text, bytes that are not text or a program's.
+    /// as text: what only shows, an archive or compiled code, a pipe, text
+    /// too large to read through, or, in a file named as text, bytes that
+    /// are not text or a program's.
     pub fn runs_unread(&self) -> bool {
         match self {
             Self::Text(bytes) => !is_text(bytes) || is_program(bytes),
             Self::UnreadableArchive
             | Self::Archive(_)
+            | Self::TooLarge(_)
             | Self::Opaque(_)
             | Self::Other
             | Self::NotAFile => true,
@@ -417,6 +419,9 @@ mod tests {
         assert!(!runs_unread("a.sh", b"echo\n"));
         assert!(runs_unread("b.sh", b"echo \xFF\n"));
         assert!(runs_unread("tool", b"\x7fELF program"));
+        let large = vec![b'#'; LARGEST as usize + 1];
+        assert!(runs_unread("large.sh", &large));
+        assert!(!runs_unread("full.sh", &large[1..]));
     }
 
     #[test]

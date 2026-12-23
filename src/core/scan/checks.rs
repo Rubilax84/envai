@@ -1,9 +1,12 @@
 //! The kinds of check a rule makes of a file's text. A new kind is a new
 //! `Check`; a new rule of a kind there is, a row of the table in `rules`.
 
+use std::cell::LazyCell;
 use std::sync::OnceLock;
 
 use regex::{Regex, RegexBuilder};
+
+use super::markers;
 
 /// How much of a line is kept to show where a rule fired.
 const WIDTH: usize = 120;
@@ -232,7 +235,9 @@ pub fn non_ascii(text: &str) -> impl Iterator<Item = (usize, char)> + '_ {
 
 /// Fires on an HTML comment of a page, which shows it to nobody but an
 /// agent reads, when what it hides holds one of the words. One never closed
-/// hides the rest of the page. In a script, `<!--` is only text.
+/// hides the rest of the page. In a script, `<!--` is only text. A marker
+/// of a known tool is passed over, each by itself, before the lines are
+/// counted: it hides no other comment of its line or of the file.
 pub struct HiddenComments(pub Pattern);
 
 static COMMENT: Pattern = Pattern::new(r"<!--((?s:.*?))(?:-->|\z)");
@@ -243,13 +248,13 @@ impl Check for HiddenComments {
             return Vec::new();
         }
         let lower = text.lower;
-        let bodies = COMMENT
-            .regex()
-            .captures_iter(lower)
-            .filter_map(|it| it.get(1));
-        let words = bodies.filter_map(|body| {
+        let as_written = LazyCell::new(|| markers::as_written(text));
+        let comments = COMMENT.regex().captures_iter(lower);
+        let words = comments.filter_map(|comment| {
+            let (whole, body) = (comment.get(0)?, comment.get(1)?);
             let word = self.0.regex().find(body.as_str())?;
-            Some(body.start() + word.start())
+            let known = markers::is_marker(whole.as_str()) && *as_written;
+            (!known).then_some(body.start() + word.start())
         });
         once_a_line(text.clean, words)
     }

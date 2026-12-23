@@ -21,10 +21,14 @@ mod fold;
 mod follow;
 mod frontmatter;
 mod hashes;
+mod imports;
+mod inspected;
 mod itself;
 pub mod judge;
 pub mod last_said;
 mod local;
+mod manifest;
+mod markers;
 mod members;
 mod memo;
 mod mixed;
@@ -48,6 +52,7 @@ mod shells;
 mod shown;
 mod similar;
 mod source;
+mod steps;
 pub mod store;
 pub mod told;
 mod trust;
@@ -55,10 +60,10 @@ mod walk;
 mod zip;
 
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 pub use hashes::Hashes;
 pub use named::Bases;
@@ -72,21 +77,14 @@ pub use shown::{escaped, shown};
 pub use trust::{AsTrusted, Listed, Trusted, path_key, path_of};
 
 use checks::{Hit, Text};
-use follow::{Followed, Lead};
 use read::Content;
 use shells::Shells;
 
-use walk::{Kind, LIMITS, Limits, Taken};
+use walk::{Kind, LIMITS, Taken};
 
 /// How many times one rule is told of in one file: the file is trusted or
 /// not as a whole.
 const HITS: usize = 5;
-
-/// The most threads the files are read on.
-const THREADS: usize = 8;
-/// How many steps from the places are followed: an import of an import of
-/// an import… (Claude follows four).
-const HOPS: usize = 5;
 
 /// Something a rule found.
 #[derive(Debug)]
@@ -163,107 +161,9 @@ impl Report {
 /// files kept in `config_dir`.
 pub fn scan(places: &[Place], bases: &Bases, config_dir: &Path) -> Report {
     let hashes = Hashes::load(config_dir);
-    let report = scan_within(places, bases, LIMITS, &hashes);
+    let report = steps::scan_within(places, bases, LIMITS, &hashes);
     // Only a cache: without it, the next run hashes again.
     let _ = hashes.save(config_dir);
-    report
-}
-
-fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes) -> Report {
-    let mut report = Report::default();
-    let mut taken: HashSet<PathBuf> = HashSet::new();
-    let mut importing: HashSet<PathBuf> = HashSet::new();
-    let mut ran = Ran::default();
-    let mut places = places.to_vec();
-    let mut blocked = HashSet::new();
-    let mut server_scripts = HashSet::new();
-    let mut scripts = HashSet::new();
-    for _ in 0..=HOPS {
-        let started = Instant::now();
-        let walked = walk::walk(&places, limits);
-        report.took.finding += started.elapsed();
-        let findings = &mut report.findings;
-        let unreadable = walked.unreadable.into_iter();
-        findings
-            .extend(unreadable.map(|(file, why)| {
-                whole(file, &UNOPENED, &format!("cannot be read: {why}"), None)
-            }));
-        let not_files = walked
-            .not_files
-            .into_iter()
-            .filter(|file| taken.insert(file.clone()));
-        for file in not_files {
-            ran.not_text.insert(file.clone(), None);
-            findings.push(whole(file, &NOT_A_FILE, NOT_A_FILE.why, None));
-        }
-        let why = format!("stopped after {} files and folders", limits.files);
-        findings.extend(
-            walked
-                .stopped
-                .into_iter()
-                .map(|place| whole(place, &STOPPED, &why, None)),
-        );
-        let skipped = walked.skipped.into_iter();
-        findings.extend(skipped.map(|folder| whole(folder, &SKIPPED, SKIPPED.why, None)));
-        let files: Vec<Taken> = walked
-            .files
-            .into_iter()
-            .filter(|file| taken.insert(file.path.clone()))
-            .collect();
-        let mut leads = Vec::new();
-        let started = Instant::now();
-        let inspected = inspect_all(&files, bases, &importing, hashes);
-        report.took.checking += started.elapsed();
-        for (file, each) in files.iter().zip(inspected) {
-            if follow::settings(&file.path) || servers::is_config(&file.path) {
-                report.references.extend(
-                    each.leads
-                        .iter()
-                        .map(|lead| (lead.path.clone(), file.path.clone())),
-                );
-            }
-            server_scripts.extend(each.server_scripts);
-            report.findings.extend(each.findings);
-            report.read.extend(each.text);
-            if let Some((file, sha256)) = each.not_text {
-                ran.not_text.insert(file, sha256);
-            }
-            for lead in each.leads {
-                if lead.blocked.is_some() {
-                    blocked.insert(lead.path);
-                    continue;
-                }
-                if !lead.imports {
-                    scripts.insert(lead.path.clone());
-                }
-                leads.push(lead);
-            }
-        }
-        ran.running.extend(
-            leads
-                .iter()
-                .filter(|lead| lead.runs)
-                .map(|lead| lead.path.clone()),
-        );
-        places = next_places(leads, &taken, &mut importing);
-        if places.is_empty() {
-            break;
-        }
-    }
-    report.findings.extend(ran.unread());
-    report.read.retain(|path| !blocked.contains(path));
-    for path in report.read.iter().filter(|p| server_scripts.contains(*p)) {
-        if let Ok(bytes) = read::limited(path, read::LARGEST) {
-            let text = read::decoded(&bytes);
-            report
-                .findings
-                .extend(command_findings(path, text.lines(), &read::sha256(&bytes)));
-        }
-    }
-    // A hook can run a file of any name, even one already found as prose.
-    if !scripts.is_empty() {
-        report.read.sort_by_key(|path| !scripts.contains(path));
-    }
     report
 }
 
@@ -271,83 +171,6 @@ fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Hashes)
 pub fn not_all_listed(project: &Path, why: &dyn std::fmt::Display) -> Finding {
     let why = format!("{why}; the rest were not read");
     whole(project.to_path_buf(), &NOT_ALL_LISTED, &why, None)
-}
-
-/// What runs, and what is not text, across the whole scan: a file may be
-/// found in a folder before something is found to run it.
-#[derive(Default)]
-struct Ran {
-    /// The files something runs.
-    running: HashSet<PathBuf>,
-    /// The files no rule read as text, with their SHA-256 where known.
-    not_text: HashMap<PathBuf, Option<String>>,
-}
-
-impl Ran {
-    /// What runs and is not text, each once, in the order of its path.
-    fn unread(self) -> Vec<Finding> {
-        let mut unread: Vec<(PathBuf, Option<String>)> = self
-            .not_text
-            .into_iter()
-            .filter(|(file, _)| self.running.contains(file))
-            .collect();
-        unread.sort();
-        let found = unread.into_iter().map(|(file, sha256)| {
-            // What only shows was not hashed as it was read; a pipe is
-            // never opened.
-            let hashed = || file.is_file().then(|| sha256_of_file(&file).ok()).flatten();
-            let sha256 = sha256.or_else(hashed);
-            whole(file, &RUNS_UNREAD, NOT_TEXT, sha256)
-        });
-        found.collect()
-    }
-}
-
-/// Why a file that runs is told of.
-const NOT_TEXT: &str = "is run, and is not text envai could read";
-
-/// The files led to that were not read yet, once each; those imported are
-/// marked to read their own imports.
-fn next_places(
-    leads: Vec<Lead>,
-    taken: &HashSet<PathBuf>,
-    importing: &mut HashSet<PathBuf>,
-) -> Vec<Place> {
-    let mut paths: Vec<PathBuf> = Vec::new();
-    for lead in leads {
-        if lead.imports {
-            importing.insert(lead.path.clone());
-        }
-        if !taken.contains(&lead.path) && !paths.contains(&lead.path) {
-            paths.push(lead.path);
-        }
-    }
-    paths.into_iter().map(Place::File).collect()
-}
-
-/// What one file holds: what the rules found, whether it is text a judge
-/// may read, and the files it leads to.
-struct Inspected {
-    server_scripts: Vec<PathBuf>,
-    findings: Vec<Finding>,
-    text: Option<PathBuf>,
-    leads: Vec<Lead>,
-    /// The file, where no rule read it as text, with its SHA-256 where it
-    /// was taken.
-    not_text: Option<(PathBuf, Option<String>)>,
-}
-
-/// Each file inspected, on as many threads as the computer has cores, up
-/// to `THREADS`; in the order found.
-fn inspect_all(
-    files: &[Taken],
-    bases: &Bases,
-    importing: &HashSet<PathBuf>,
-    hashes: &Hashes,
-) -> Vec<Inspected> {
-    let cores = std::thread::available_parallelism().map_or(1, usize::from);
-    let inspected = |taken: &Taken| inspect(taken, bases, importing, hashes);
-    in_order(files, cores.clamp(1, THREADS), inspected)
 }
 
 /// `work` done on each of `items` on up to `threads` threads, no more than
@@ -394,55 +217,6 @@ fn contents(taken: &Taken, hashes: &Hashes) -> Content {
         };
     }
     read::read(taken, hashes)
-}
-
-fn inspect(
-    taken: &Taken,
-    bases: &Bases,
-    importing: &HashSet<PathBuf>,
-    hashes: &Hashes,
-) -> Inspected {
-    let content = contents(taken, hashes);
-    let path = &taken.path;
-    let text = content.is_text().then(|| path.clone());
-    let (followed, set) = match &content {
-        Content::Text(bytes) => {
-            let text = read::decoded(bytes);
-            let imports = follow::imports(path) || importing.contains(path);
-            let followed = follow::leads(path, &text, imports, bases);
-            (followed, settings_keys::found(path, &text, bases))
-        }
-        Content::Servers(servers) => (follow::servers(path, &servers.commands, bases), Vec::new()),
-        _ => (Followed::default(), Vec::new()),
-    };
-    let server_scripts = followed.server_scripts;
-    let codex_commands = followed.codex_servers;
-    let not_text = content.runs_unread();
-    let (mut findings, sha256) = found_in(taken, content, Some(bases), codex_commands);
-    outweighed(&mut findings, set, path, &sha256);
-    let unread = followed.unread.into_iter().take(HITS);
-    findings.extend(unread.map(|Hit { line, excerpt }| Finding {
-        file: path.clone(),
-        line,
-        rule: &RUNS_UNREAD,
-        excerpt: shown(&excerpt),
-        sha256: sha256.clone(),
-    }));
-    let blocked = followed
-        .leads
-        .iter()
-        .filter_map(|lead| Some((lead.blocked?, lead)));
-    for (rule, lead) in blocked.take(HITS) {
-        let led_to = lead.path.to_string_lossy();
-        findings.push(whole(path.clone(), rule, &led_to, sha256.clone()));
-    }
-    Inspected {
-        server_scripts,
-        findings,
-        text,
-        leads: followed.leads,
-        not_text: not_text.then(|| (path.clone(), sha256)),
-    }
 }
 
 /// What a person names to trust, read as it is read in a folder of skills;
@@ -560,18 +334,18 @@ fn checked(taken: &Taken, bytes: &[u8], sha256: &str, bases: Option<&Bases>) -> 
         script: true,
         shells: Shells::here(),
     });
-    let hits = contextual(&text, taken.kind == Kind::Markup, at);
+    let markup = taken.kind == Kind::Markup;
+    let mut hits = contextual(&text, markup, at);
     if hits.is_empty() {
         return Vec::new();
     }
-    let approvals = bases.is_some_and(|bases| approvals::kept_in(&taken.path, bases));
+    if bases.is_some_and(|bases| approvals::kept_in(&taken.path, bases)) {
+        approvals::weigh(&mut hits, &text, |text| contextual(text, markup, at));
+    }
     let found = hits.into_iter().map(|(rule, hit)| Finding {
         file: taken.path.clone(),
         line: hit.line,
-        rule: match text.lines().nth(hit.line.saturating_sub(1)) {
-            Some(line) if approvals => approvals::weighed(rule, line),
-            _ => rule,
-        },
+        rule,
         excerpt: shown(&hit.excerpt),
         sha256: Some(sha256.to_owned()),
     });

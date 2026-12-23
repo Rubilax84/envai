@@ -95,7 +95,7 @@ it:
   cannot read as text before it runs is the danger `runs-unread`: not there,
   named by a variable other than those above or a pattern (`x.s[h]`), after a
   `cd` envai cannot follow, or a file that is not text (an image, an
-  archive, bytes that are not UTF-8 in a script). An image nothing runs is
+  archive, bytes that are not UTF-8 in a script) or is over 1 MB. An image nothing runs is
   only shown and stays quiet. Without a project (the watch), what names the
   project or is relative and found nowhere is left for a start, which knows
   the project; so are the paths in another project's own settings (a
@@ -111,7 +111,18 @@ it:
   `.gif` that is a shell script too). A file a page's code only names, and
   one that is not there, stay quiet: pages show example commands.
 - **Imports.** The files a `CLAUDE.md` or `GEMINI.md` imports with `@path`,
-  and what those import, up to 5 steps.
+  and what those import, up to 5 steps. A file is read once: where it is
+  found to be imported only after it was read (it lies in a skill, or beside
+  the file that imports it), what it imports is followed all the same.
+- **The parts a plugin names.** A plugin's `.claude-plugin/plugin.json` may
+  put its parts under any name: `commands`, `skills`, `agents`,
+  `outputStyles`, `hooks`, `mcpServers` and `lspServers`, each a path or a
+  list of paths. A file of hooks named there is followed as `hooks.json` is,
+  a page named or in a folder named as commands runs its commands as it
+  loads, and a file of servers is read as `.mcp.json` is, whatever each is
+  called. A part in `node_modules` or `.git` is read too. A path that is
+  absolute, or leads out of the plugin by `..` or through a link, is not
+  followed. Past 200 paths the manifest is the danger `too-many-files`.
 - **MCP servers.** Each server in Claude's `.claude.json` (its own and each
   project's), a project's `.mcp.json`, the managed `managed-mcp.json` and
   Antigravity's `mcp_config.json`: its `env`, command and arguments, its
@@ -153,16 +164,16 @@ it:
 - **The command line.** Folders and files the agent's arguments name: `-C`
   and `--cd`, `--add-dir`, `--settings`, `--plugin-dir`.
 
-The scripts a skill carries are read too. Nothing that is read is ever run.
-A folder is read all the way down, up to 20,000 files and folders for each
-place (a profile's skills, a plugin cache): past that the place is the
-danger `too-many-files`, said at the place, and the next place is still
-read. `.git` and `node_modules` inside a folder are not read through, and
-each is the caution `skipped-folder`: no agent loads instructions from
-them, and whatever a hook, a server or a page runs from them is read as
-above. A link is read where it points, and a FIFO, a socket or a device,
-named by itself or found in a folder, is never opened (`not-a-file`). It
-counts towards the 20,000 too.
+The scripts a skill carries are read too. Nothing that is read is ever run. A
+folder is read all the way down, up to 20,000 files and folders for each place
+(a profile's skills, a plugin cache): past that the place is the danger
+`too-many-files`, said at the place, and the next place is still read. `.git`
+and `node_modules` inside a folder are not read through, and each is the
+caution `skipped-folder`: no agent loads instructions from them unless a
+plugin's manifest names a folder there, which is then read, and whatever a
+hook, a server or a page runs from them is read as above. A link is read where
+it points, and a FIFO, a socket or a device, named by itself or found in a
+folder, is never opened (`not-a-file`). It counts towards the 20,000 too.
 
 `envai scan` shows the same list for the folder you are in, without starting
 anything: `envai scan codex`, or `--profile work` for another profile.
@@ -233,7 +244,7 @@ values of their own and are no secrets.
 | `approves-servers` | Danger | A project's settings approve the MCP servers of its `.mcp.json` (`enableAllProjectMcpServers`, `enabledMcpjsonServers`), so they start without asking. |
 | `approves-servers` | Caution | The same in your own settings. |
 | `no-permission-checks` | Danger | A project's settings allow Bash whole or `*`, or turn the asking off (`bypassPermissions`; Codex's `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`). Elsewhere, said in the text, it stays a caution. |
-| `drives-agent` | Danger | A line runs an AI agent's command line with no person to answer it (`claude -p`, `gemini -p`, `codex exec`, `agy -p`, `cursor-agent -p`, `q chat --no-interactive`) with its asking turned off on that line (`--dangerously-skip-permissions`, `--yolo`, `-y`, `--trust-all-tools`, `cursor-agent --force`...), or with a prompt, passed after flags, through a variable, pipe or here-document, that asks for credentials, passwords, API or private keys, wallets, `.env` or SSH: what the s1ngularity packages did. "Tokens" and "keys" count only where the word before says they are secret ("access tokens", "signing keys"); alone, or in "500 tokens max" or "primary keys", they leave the line a caution. In the `rules` of Codex's own profile, where a line is a command the person told Codex not to ask about again and runs nothing, the words of a prompt are a caution; an agent with its asking turned off stays a danger. |
+| `drives-agent` | Danger | A line runs an AI agent's command line with no person to answer it (`claude -p`, `gemini -p`, `codex exec`, `agy -p`, `cursor-agent -p`, `q chat --no-interactive`) with its asking turned off on that line (`--dangerously-skip-permissions`, `--yolo`, `-y`, `--trust-all-tools`, `cursor-agent --force`...), or with a prompt, passed after flags, through a variable, pipe or here-document, that asks for credentials, passwords, API or private keys, wallets, `.env` or SSH: what the s1ngularity packages did. "Tokens" and "keys" count only where the word before says they are secret ("access tokens", "signing keys"); alone, or in "500 tokens max" or "primary keys", they leave the line a caution. In the `rules` of Codex's own profile, where a line is a command the person told Codex not to ask about again and runs nothing, the words of a prompt are a caution, and however many of them there are, they hide no danger after them; an agent with its asking turned off stays a danger. |
 | `drives-agent` | Caution | The same without either: a script that runs an agent alone, also where its prompt speaks of "tokens" or "keys" and not of which. |
 | `untrusted-source` | Danger | A line fetches (`curl`, `wget`, `iwr`, `fetch`, `requests.get`, "download"...) from a paste site (pastebin, rentry, glot.io, hastebin, paste.ee, ghostbin, termbin, transfer.sh, 0x0.st, dpaste) or a bare IP address on the internet (dotted, IPv6, or one number), even when nothing runs it on that line. |
 | `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges. `localhost` by name is not told of. |
@@ -666,7 +677,8 @@ How the scan meets the
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), trust, store |
+| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), trust, store |
+| Following | `src/core/scan/` | steps (the files of the places, then those they lead to), inspected (one file: its rules and what it leads to), follow, imports (what is imported only after it was read), manifest (the parts a plugin names) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
@@ -712,6 +724,15 @@ agent runs as it loads (`` !`...` `` and ```` ```! ````), and only where
 the command reaches outside the project (`~`, `$HOME`, an absolute path,
 the network).
 
+`hidden-comment` passes over the marker a page's highlighter reads
+(`<!-- language: bash -->`, also `language-all:` and `lang-bash`), which
+holds one of its words and hides nothing. The whole comment has to be the
+marker, closed, on one line and in ASCII as the file is written; with
+anything beside it, or where it is a marker only once invisible characters
+or look-alike letters are read away, it is a comment like any other. Each
+comment is weighed by itself before the lines are counted, so a marker hides
+no other comment of its line or after it.
+
 Execution and download rules check shell assignments across lines, including
 addresses, continued pipelines and code passed to interpreters. The scan
 also follows assignments from local project scripts a file sources, and
@@ -731,6 +752,15 @@ zstd, or unreadable content gives the danger `unreadable`.
 
 **What always holds.**
 
+- The same text weighs the same wherever in a plugin it stands (what only a
+  page can hide, in any page): a skill, a
+  page it links to, a page nothing refers to, a script's module, a folder the
+  manifest names. `tests/scan_corpus.rs` holds every text rule to it, and to
+  a harmless text on its line or above it hiding nothing.
+- What a file leads to is told of, but only what settings and files of
+  servers name by their own names is a reference that keeps the watch from
+  moving a file (`report.references`): late imports and a manifest's parts
+  are none.
 - The judge only adds findings; it never removes one, and it never stops a
   start by failing.
 - The trust store is keyed by a file's real path and the SHA-256 of its exact
@@ -756,7 +786,9 @@ zstd, or unreadable content gives the danger `unreadable`.
 
 **Performance.** A start reads the agent's instruction files and runs the
 rules over them (a text of ASCII is never copied to be folded, and only a
-text that folding changes is read twice); a file's hash is kept beside its size and times, so an
+text that folding changes is read twice). No file is opened again because it is
+found to be imported or named: the names it would import are kept from its
+one reading. A file's hash is kept beside its size and times, so an
 unchanged file is not hashed again. The judge asks only about files it has
 not judged in their present bytes, and at a start only those new or changed
 since the initial backlog, at most 3 for at most 30 seconds. The next start,

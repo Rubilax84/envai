@@ -6,6 +6,7 @@
 //! not there is no file; what is there and cannot be read is said.
 
 use std::collections::HashSet;
+use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -47,6 +48,11 @@ impl Kind {
 }
 /// Folders no agent reads instructions from, and that can be vast.
 const SKIPPED: [&str; 2] = [".git", "node_modules"];
+
+/// Whether a folder of this name is not gone into.
+pub fn skips(name: &OsStr) -> bool {
+    SKIPPED.iter().any(|skipped| name == *skipped)
+}
 
 /// How far a walk goes.
 #[derive(Debug, Clone, Copy)]
@@ -185,7 +191,7 @@ impl Walker {
                 let Some(name) = path.file_name() else {
                     continue;
                 };
-                if SKIPPED.iter().any(|skipped| name == *skipped) {
+                if skips(name) {
                     self.walked.skipped.push(real_dir.join(name));
                     continue;
                 }

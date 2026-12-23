@@ -53,6 +53,11 @@ const BARE: &str = ".mcp.json";
 /// Where a server is reached, by the names agents give it.
 pub(super) const URLS: [&str; 3] = ["url", "serverUrl", "httpUrl"];
 
+/// Whether the servers of `path` are found with nothing around them too.
+pub fn may_be_bare(path: &Path) -> bool {
+    path.ends_with(BARE)
+}
+
 pub fn is_config(path: &Path) -> bool {
     let name = path.file_name().and_then(|name| name.to_str());
     name.is_some_and(|name| NAMES.contains(&name))
@@ -77,7 +82,7 @@ pub struct Servers {
 
 /// All the servers the bytes of `path` hold.
 fn found(path: &Path, bytes: &[u8]) -> Result<parse::Found, String> {
-    let found = match path.ends_with(BARE) {
+    let found = match may_be_bare(path) {
         true => parse::servers_or_bare(bytes),
         false => parse::servers(bytes),
     };
@@ -103,9 +108,18 @@ pub fn listed(path: &Path, bytes: &[u8], cwd: &Path) -> Result<Vec<(String, Valu
 
 /// The servers the bytes of `path` hold; why not where they cannot be read.
 pub fn read(path: &Path, bytes: &[u8]) -> Result<Servers, String> {
-    let found = found(path, bytes)?;
+    Ok(every(&found(path, bytes)?))
+}
+
+/// The same, of a file of any name that a plugin says holds its servers.
+pub fn of_plugin(bytes: &[u8]) -> Result<Servers, String> {
+    let found = parse::servers_or_bare(bytes).map_err(|error| error.to_string())?;
+    Ok(every(&found))
+}
+
+fn every(found: &parse::Found) -> Servers {
     let mut servers = Servers {
-        sha256: sha256(&identity(&found)),
+        sha256: sha256(&identity(found)),
         ..Servers::default()
     };
     let all = found.own.iter().chain(found.projects.values());
@@ -114,7 +128,7 @@ pub fn read(path: &Path, bytes: &[u8]) -> Result<Servers, String> {
             each.values().for_each(|server| servers.add(server));
         }
     }
-    Ok(servers)
+    servers
 }
 
 /// All the servers, written one way only.
