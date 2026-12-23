@@ -364,14 +364,22 @@ pub(super) fn open(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// Whether `path` is a regular file that starts as a program does.
-pub fn is_program_file(path: &Path) -> bool {
-    let Ok(file) = open(path) else {
-        return false;
-    };
-    let regular = file.metadata().is_ok_and(|found| found.is_file());
+/// How the regular file at `path` starts; nothing where it is none, or
+/// cannot be read.
+pub(super) fn start(path: &Path) -> Vec<u8> {
     let mut start = Vec::new();
-    regular && file.take(HEAD).read_to_end(&mut start).is_ok() && is_program(&start)
+    if let Ok(file) = open(path)
+        && file.metadata().is_ok_and(|found| found.is_file())
+        && file.take(HEAD).read_to_end(&mut start).is_err()
+    {
+        start.clear();
+    }
+    start
+}
+
+/// Whether a text that starts so says on its first line what runs it.
+pub(super) fn names_runner(start: &[u8]) -> bool {
+    start.starts_with(SCRIPT)
 }
 
 pub(super) fn is_program(start: &[u8]) -> bool {

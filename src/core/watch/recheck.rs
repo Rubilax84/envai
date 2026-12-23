@@ -43,7 +43,7 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
         return Now::Dangerous(moving.found.clone());
     }
     let real = unit.canonicalize().unwrap_or_else(|_| unit.into());
-    let (report, unknown) = scanned(config_dir, home, &real, moving);
+    let (report, unknown) = scanned(config_dir, home, &real, moving, &trusted);
     let report = report.untrusted(&trusted);
     // What it leads to elsewhere is no part of what would be moved.
     let mut found: Vec<Noted> = report
@@ -84,12 +84,14 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
 /// What the rules find in the unit at the real path `unit`, and why it is
 /// not known how each file of it is read, where it is not: a manifest above
 /// it may say so, or a file that imports or runs it, and is read with it;
-/// or a link by which it is found.
+/// or a link by which it is found. What a person has `trusted` makes no
+/// difference to that.
 fn scanned(
     config_dir: &Path,
     home: &Path,
     unit: &Path,
     moving: &Moving,
+    trusted: &Trusted,
 ) -> (Report, Option<&'static str>) {
     let within = moving.within.canonicalize();
     let manifests = within.map_or_else(|_| Vec::new(), |within| manifests_above(unit, &within));
@@ -118,7 +120,7 @@ fn scanned(
     }
     // It is harmless still where it is by all that was said of it when it
     // was found.
-    let as_it_was = run(manifests, &outside.as_it_was());
+    let as_it_was = run(manifests, &outside.as_it_was()).untrusted(trusted);
     let mut dangers = as_it_was.dangers();
     let differs = outside.more || dangers.any(|found| found.file.starts_with(unit));
     (report, differs.then_some(NOT_TOLD_HOW))

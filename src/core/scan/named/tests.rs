@@ -49,6 +49,7 @@ fn of(command: &str, root: &Path, bases: &Bases) -> Named {
     let settings = root.join("profile/settings.json");
     let at = At {
         bases,
+        disk: &Disk::default(),
         file: &settings,
         plugin: None,
         script: false,
@@ -180,6 +181,7 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
     let hooks = root.join("plugin/hooks/hooks.json");
     let at = At {
         bases: &bases,
+        disk: &Disk::default(),
         file: &hooks,
         plugin: None,
         script: false,
@@ -194,6 +196,7 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
     let outside = root.join("profile/settings.json");
     let at = At {
         bases: &bases,
+        disk: &Disk::default(),
         file: &outside,
         plugin: None,
         script: false,
@@ -207,6 +210,7 @@ fn a_plugin_names_its_own_folder_and_a_script_its_own() {
     let lib = file(&root.join("plugin/hooks/lib.sh"), b"echo\n");
     let at = At {
         bases: &bases,
+        disk: &Disk::default(),
         file: &hook,
         plugin: None,
         script: true,
@@ -286,6 +290,7 @@ fn the_settings_of_another_project_name_no_project_of_this_start() {
     let command = r#"bash "${GEMINI_PROJECT_DIR}/scripts/a.sh"; bash ./b.sh"#;
     let named_in = |holder: PathBuf| {
         let at = At {
+            disk: &Disk::default(),
             bases: &here.bases,
             file: &holder,
             plugin: None,
@@ -484,6 +489,7 @@ fn a_shell_without_conditions_runs_what_one_of_them_leads_to() {
         let shells = Shells { now, sh: now };
         let at = At {
             bases: &bases,
+            disk: &Disk::default(),
             file: &settings,
             plugin: None,
             script: false,
@@ -534,6 +540,7 @@ fn the_folder_of_a_plugin_of_codex_is_known_to_its_hooks_and_not_to_a_script() {
     let found = |script: bool| {
         let at = At {
             bases: &bases,
+            disk: &Disk::default(),
             file: &manifest,
             plugin: None,
             script,
@@ -553,7 +560,7 @@ fn what_a_variable_the_line_sets_itself_names_is_not_known() {
     for dir in ["home", "project", "plugin"] {
         file(&root.join(dir).join("a.sh"), b"echo\n");
     }
-    let found = |line: &str| named(line, &At::written(&hooks, None, &bases));
+    let found = |line: &str| named(line, &At::written(&hooks, None, &bases, &Disk::default()));
     for (name, dir) in [
         ("CLAUDE_PLUGIN_ROOT", "plugin"),
         ("PLUGIN_ROOT", "plugin"),
@@ -597,7 +604,12 @@ fn a_folder_gone_to_by_a_variable_the_line_sets_is_not_known() {
     for at in ["home/a.sh", "home/sub/a.sh", "project/scripts/a.sh"] {
         file(&root.join(at), b"echo\n");
     }
-    let found = |line: &str| named(line, &At::written(&settings, None, &bases));
+    let found = |line: &str| {
+        named(
+            line,
+            &At::written(&settings, None, &bases, &Disk::default()),
+        )
+    };
     for line in [
         "HOME=/x; cd $HOME && sh a.sh",
         "HOME=/x; cd && sh a.sh",
@@ -620,9 +632,10 @@ fn a_script_that_sets_a_variable_is_still_followed_by_what_it_was() {
     let Here { _dir, root, bases } = here();
     let hook = file(&root.join("home/a.sh"), b"echo\n");
     let script = root.join("project/scripts/run.sh");
+    let disk = Disk::default();
     let at = At {
         script: true,
-        ..At::written(&script, None, &bases)
+        ..At::written(&script, None, &bases, &disk)
     };
     let found = named("HOME=/x; sh $HOME/a.sh", &at);
     assert_eq!((found.files, found.unread), (vec![(hook, true)], vec![]));
@@ -648,9 +661,99 @@ fn a_file_in_no_plugin_by_one_name_is_in_that_of_another() {
     let found = |plugin| {
         named(
             "sh $CLAUDE_PLUGIN_ROOT/run.sh",
-            &At::written(&other, plugin, &bases),
+            &At::written(&other, plugin, &bases, &Disk::default()),
         )
     };
     assert_eq!(found(Some(plugin.as_path())).files, [(run, true)]);
     assert_eq!(found(None).unread, ["$CLAUDE_PLUGIN_ROOT/run.sh"]);
+}
+
+#[test]
+fn the_disk_is_asked_of_a_file_once_however_many_lines_name_it() {
+    let Here { _dir, root, bases } = here();
+    file(&root.join("project/there.sh"), b"echo\n");
+    let settings = root.join("profile/settings.json");
+    let asked = |command: &str, script: bool| {
+        let disk = Disk::default();
+        let at = At {
+            script,
+            ..At::written(&settings, None, &bases, &disk)
+        };
+        let found = named(command, &at);
+        (disk.asked(), found)
+    };
+    for line in [
+        "sh ./gone.sh",
+        "sh ./there.sh",
+        "source gone.sh",
+        "python3 './gone.py'",
+        "cd sub && sh gone.sh",
+        "sh -c 'sh ./gone.sh'",
+        "x=$(sh ./gone.sh)",
+        "sh ${CLAUDE_PLUGIN_ROOT}/gone.sh",
+        "sh <<A\nsh ./there.sh\nA",
+    ] {
+        for script in [false, true] {
+            let once = asked(&format!("{line}\n"), script);
+            let often = asked(&format!("{line}\n").repeat(500), script);
+            assert!(once.0 <= 8, "{line}: {}", once.0);
+            assert_eq!(once, often, "{line}");
+        }
+    }
+}
+
+#[test]
+fn a_file_that_runs_in_two_ways_is_a_script_where_one_of_them_is_a_shell() {
+    let Here { _dir, root, bases } = here();
+    let a = file(&root.join("project/a.txt"), b"echo\n");
+    let of = |command: &str| of(command, &root, &bases);
+    let scripts = |command: &str| of(command).scripts.into_iter().collect::<Vec<_>>();
+    let both = scripts("python3 ./a.txt; sh ./a.txt; jq ./a.txt");
+    assert_eq!(both, std::slice::from_ref(&a));
+    assert_eq!(
+        scripts("python3 ./a.txt; jq ./a.txt"),
+        <[PathBuf; 0]>::default()
+    );
+    let fed = of("cat <<E\nsh ./a.txt\nE");
+    assert_eq!(fed.files, [(a, false)], "a text runs nothing");
+    assert!(fed.scripts.is_empty());
+    assert_eq!(of("bash < ./gone.txt").unread, ["./gone.txt"]);
+    assert!(of("cat < ./gone.txt").unread.is_empty());
+    assert_eq!(of("[[ a && sh ./gone.txt ]]").unread, ["./gone.txt"]);
+}
+
+#[test]
+fn a_folder_with_no_name_is_not_known() {
+    let Here { _dir, root, bases } = here();
+    file(&root.join("profile/a.sh"), b"echo\n");
+    let found = of("cd '' && sh a.sh", &root, &bases);
+    assert_eq!(
+        (found.files, found.unread),
+        (vec![], vec!["a.sh".to_owned()])
+    );
+}
+
+#[test]
+fn commands_deeper_inside_one_another_than_are_read_are_told_of() {
+    let Here { _dir, root, bases } = here();
+    let run = file(&root.join("profile/a.sh"), b"echo\n");
+    let nested = |open: &str, deep: usize, close: &str| {
+        let command = format!("{}sh ./a.sh{}", open.repeat(deep), close.repeat(deep));
+        let found = of(&command, &root, &bases);
+        (found.files, found.deep)
+    };
+    let read = (vec![(run, true)], false);
+    assert_eq!(nested("echo $(", 8, ")"), read);
+    assert_eq!(nested("echo $(", 9, ")"), (vec![], true));
+    // The way a script finds a folder far above its own.
+    let dirname = nested("echo \"$(dirname ", 5, ")\"");
+    assert!(!dirname.1);
+    // Each level is held in two ways: that costs no more than so many times
+    // the length of it all.
+    let twice = |inside: &str| {
+        let command = format!("{}{inside}{}", "sh -c \"$(".repeat(4), ")\"".repeat(4));
+        of(&command, &root, &bases).deep
+    };
+    assert!(!twice("echo a"));
+    assert!(twice(&"echo a;".repeat(10_000)));
 }

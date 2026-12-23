@@ -4,13 +4,18 @@
 //! and every other word, which may still name a file to read. Nothing is
 //! looked up on the disk here.
 
+mod language;
+
 use super::shell::{Redirect, Word, is_reserved};
+use language::Given;
 
 /// What a word of a command is to the scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Use {
     /// A file that runs: it must be found and read as text.
     Runs(Word),
+    /// Such a file that a shell runs, whatever it is named.
+    Script(Word),
     /// The program itself, named by a path: found and read where it is a
     /// script, a program (Mach-O, ELF) left alone.
     Program(Word),
@@ -25,6 +30,8 @@ pub enum Use {
 /// Programs that run the rest as a command, which leave it the program as a
 /// reserved word does.
 const BEFORE: [&str; 4] = ["exec", "nohup", "builtin", "eval"];
+/// Programs that run the rest as a command, past flags of their own.
+const WRAPPERS: [&str; 5] = ["env", "sudo", "nice", "command", "timeout"];
 /// What a shell runs with a script, or a command with `-c`.
 const SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
 /// Lines that hold no simple command to look into.
@@ -32,20 +39,26 @@ const NO_COMMAND: [&str; 4] = ["for", "case", "function", "select"];
 
 /// What each word of `command` is.
 pub fn uses(command: &[Word]) -> Vec<Use> {
+    let words: Vec<&Word> = command
+        .iter()
+        .filter(|word| word.redirect.is_none())
+        .collect();
+    let Given { uses, fed } = given(&words);
+    let read = command
+        .iter()
+        .filter(|word| word.redirect == Some(Redirect::In));
+    let read = read.map(|word| match fed {
+        true => Use::Script(word.clone()),
+        false => Use::Names(word.clone()),
+    });
+    read.chain(uses).collect()
+}
+
+/// What the `words` of a command without its redirections are.
+fn given(words: &[&Word]) -> Given {
     let mut uses = Vec::new();
-    let mut words: Vec<&Word> = Vec::new();
-    for word in command {
-        match word.redirect {
-            None => words.push(word),
-            Some(Redirect::In) => uses.push(Use::Names(word.clone())),
-            Some(Redirect::Out | Redirect::Other) => {}
-        }
-    }
-    let mut rest = words.as_slice();
-    loop {
-        let Some((first, after)) = rest.split_first() else {
-            return uses;
-        };
+    let mut rest = words;
+    while let Some((first, after)) = rest.split_first() {
         let name = first.text.as_str();
         if let Some((_, value)) = assignment(name) {
             uses.push(Use::Names(Word {
@@ -61,29 +74,28 @@ pub fn uses(command: &[Word]) -> Vec<Use> {
             continue;
         }
         if NO_COMMAND.contains(&name) {
-            uses.extend(rest.iter().map(|word| Use::Names((*word).clone())));
-            return uses;
+            uses.extend(names(rest));
+            break;
         }
-        match program {
-            "env" | "sudo" | "nice" | "command" | "timeout" => {
-                let Some(after) = wrapped(program, after) else {
-                    uses.extend(after.iter().map(|word| Use::Names((*word).clone())));
-                    return uses;
-                };
-                if name.contains('/') {
-                    uses.push(Use::Program((*first).clone()));
-                }
-                rest = after;
-                continue;
+        if WRAPPERS.contains(&program) {
+            let Some(after) = wrapped(program, after) else {
+                uses.extend(names(after));
+                break;
+            };
+            if name.contains('/') {
+                uses.push(Use::Program((*first).clone()));
             }
-            _ => {}
+            rest = after;
+            continue;
         }
         if name.contains('/') || name.starts_with('~') || name.contains('$') || first.globbed {
             uses.push(Use::Program((*first).clone()));
         }
-        uses.extend(arguments(program, after));
-        return uses;
+        let given = arguments(program, after);
+        uses.extend(given.uses);
+        return Given { uses, ..given };
     }
+    Given { uses, fed: false }
 }
 
 /// Whether `program` is a shell, by its name or its path.
@@ -143,256 +155,29 @@ fn wrapped<'a>(program: &str, after: &'a [&'a Word]) -> Option<&'a [&'a Word]> {
     Some(rest)
 }
 
-/// What the words after `program` are: the file it runs, and the rest.
-fn arguments(program: &str, after: &[&Word]) -> Vec<Use> {
-    let names = |words: &[&Word]| -> Vec<Use> {
-        words
-            .iter()
-            .map(|word| Use::Names((*word).clone()))
-            .collect()
-    };
-    let language = language(program);
-    match program {
-        "cd" | "pushd" => {
+/// What the words after `program` are: the file it runs, and the rest; and
+/// whether it is a shell that runs what it is fed.
+fn arguments(program: &str, after: &[&Word]) -> Given {
+    let uses = match (program, language::of(program)) {
+        ("cd" | "pushd", _) => {
             let dir = after.iter().find(|word| !word.text.starts_with('-'));
-            return vec![Use::Cd(dir.map(|word| (*word).clone()))];
+            vec![Use::Cd(dir.map(|word| (*word).clone()))]
         }
-        "source" | "." => {
-            let Some((file, rest)) = after.split_first() else {
-                return Vec::new();
-            };
-            let mut uses = vec![Use::Runs((*file).clone())];
-            uses.extend(names(rest));
-            return uses;
-        }
-        _ => {}
-    }
-    let Some(language) = language else {
-        return names(after);
+        ("source" | ".", _) => match after.split_first() {
+            Some((file, rest)) => {
+                let file = Use::Script((*file).clone());
+                std::iter::once(file).chain(names(rest)).collect()
+            }
+            None => Vec::new(),
+        },
+        (_, Some(language)) => return language.given(program, after),
+        (_, None) => names(after).collect(),
     };
-    let mut uses = Vec::new();
-    let mut rest = after;
-    let mut started = language.subcommands.is_empty();
-    while let Some((word, more)) = rest.split_first() {
-        let text = word.text.as_str();
-        if text == "-" || text == "--" && !started {
-            return uses;
-        }
-        if text.starts_with('-') || (text.starts_with('+') && language.shell) {
-            let flag = text.split_once('=').map_or(text, |(flag, _)| flag);
-            let valued = !text.contains('=');
-            if language.is_code(flag) {
-                if let (true, Some(code)) = (language.shell, more.first()) {
-                    uses.push(Use::Inner(code.text.clone(), program.to_owned()));
-                }
-                uses.extend(names(more.get(1..).unwrap_or_default()));
-                return uses;
-            }
-            if language.files.contains(&flag) {
-                let value = match valued {
-                    true => more.first().map(|word| (*word).clone()),
-                    false => text.split_once('=').map(|(_, value)| Word {
-                        text: value.to_owned(),
-                        ..(*word).clone()
-                    }),
-                };
-                if let Some(value) = value {
-                    uses.push(match !language.modules || is_path(&value.text) {
-                        true => Use::Runs(value),
-                        false => Use::Names(value),
-                    });
-                }
-                rest = match valued {
-                    true => more.get(1..).unwrap_or_default(),
-                    false => more,
-                };
-                continue;
-            }
-            if language.stdin.contains(&flag) {
-                return uses;
-            }
-            rest = match valued && language.values.contains(&flag) {
-                true => more.get(1..).unwrap_or_default(),
-                false => more,
-            };
-            continue;
-        }
-        if !started {
-            started = true;
-            if language.subcommands.contains(&text) {
-                rest = more;
-                continue;
-            }
-            if !is_path(text) && !text.contains('.') {
-                // A script of package.json, a task: no file.
-                return uses;
-            }
-        }
-        if language.named_only && !is_path(text) && !text.contains('.') {
-            return uses;
-        }
-        uses.push(Use::Runs((*word).clone()));
-        uses.extend(names(more));
-        return uses;
-    }
-    uses
+    Given { uses, fed: false }
 }
 
-/// A word that names a file by a path, not a package's name.
-fn is_path(text: &str) -> bool {
-    text.starts_with(['.', '/', '~', '$'])
-}
-
-/// How a program that runs a file is given it.
-struct Language {
-    /// Reads `-c` as a command line, read in its turn.
-    shell: bool,
-    /// Flags whose value is code, not a file (`-e`); a flag of one dash
-    /// holding one of `letters` is one too (`-lc`).
-    code: &'static [&'static str],
-    letters: &'static [char],
-    /// Flags whose value is a file it runs too (`--require ./x.js`).
-    files: &'static [&'static str],
-    /// Such a value may be a package's name: only a path is a file.
-    modules: bool,
-    /// Flags with a value of their own.
-    values: &'static [&'static str],
-    /// Flags after which it reads its program from its input, or a module.
-    stdin: &'static [&'static str],
-    /// Its first word may be a subcommand (`bun run x.ts`); a first word
-    /// that is no path and no file's name is a script or a task, not a file.
-    subcommands: &'static [&'static str],
-    /// After a subcommand too, only a word with a path or an ending is a
-    /// file.
-    named_only: bool,
-}
-
-impl Language {
-    fn is_code(&self, flag: &str) -> bool {
-        let single = flag.len() > 1 && !flag.starts_with("--");
-        self.code.contains(&flag) || single && flag[1..].chars().any(|c| self.letters.contains(&c))
-    }
-}
-
-const SHELL: Language = Language {
-    shell: true,
-    code: &[],
-    letters: &['c'],
-    files: &["--rcfile", "--init-file"],
-    modules: false,
-    values: &["-o", "-O", "+o", "+O"],
-    stdin: &["-s"],
-    subcommands: &[],
-    named_only: false,
-};
-
-const PYTHON: Language = Language {
-    shell: false,
-    code: &[],
-    letters: &['c'],
-    files: &[],
-    modules: false,
-    values: &["-W", "-X", "-Q", "--check-hash-based-pycs"],
-    stdin: &["-m"],
-    subcommands: &[],
-    named_only: false,
-};
-
-const NODE: Language = Language {
-    shell: false,
-    code: &["-e", "--eval", "-p", "--print"],
-    letters: &[],
-    files: &[
-        "-r",
-        "--require",
-        "--import",
-        "--loader",
-        "--experimental-loader",
-    ],
-    modules: true,
-    values: &[
-        "--env-file",
-        "-C",
-        "--conditions",
-        "--input-type",
-        "--title",
-        "--inspect-port",
-    ],
-    stdin: &[],
-    subcommands: &[],
-    named_only: false,
-};
-
-const RUBY: Language = Language {
-    shell: false,
-    code: &["-e"],
-    letters: &[],
-    files: &[],
-    modules: false,
-    values: &["-I", "-r", "-C", "-E"],
-    stdin: &[],
-    subcommands: &[],
-    named_only: false,
-};
-
-const PERL: Language = Language {
-    shell: false,
-    code: &["-e", "-E"],
-    letters: &[],
-    files: &[],
-    modules: false,
-    values: &["-I", "-M", "-m"],
-    stdin: &[],
-    subcommands: &[],
-    named_only: false,
-};
-
-const DENO: Language = Language {
-    shell: false,
-    code: &[],
-    letters: &[],
-    files: &[],
-    modules: false,
-    values: &[
-        "-c",
-        "--config",
-        "--import-map",
-        "--lock",
-        "--cert",
-        "--location",
-    ],
-    stdin: &[],
-    subcommands: &["run", "serve"],
-    named_only: false,
-};
-
-const BUN: Language = Language {
-    shell: false,
-    code: &["-e", "--eval", "-p", "--print"],
-    letters: &[],
-    files: &["-r", "--preload"],
-    modules: true,
-    values: &["--cwd", "--env-file", "-c", "--config"],
-    stdin: &[],
-    subcommands: &["run"],
-    named_only: true,
-};
-
-/// How `program` is given the file it runs, if it is one that runs a file.
-fn language(program: &str) -> Option<&'static Language> {
-    let python = program
-        .strip_prefix("python")
-        .is_some_and(|version| version.chars().all(|c| c.is_ascii_digit() || c == '.'));
-    match program {
-        _ if SHELLS.contains(&program) => Some(&SHELL),
-        _ if python => Some(&PYTHON),
-        "node" | "nodejs" => Some(&NODE),
-        "ruby" => Some(&RUBY),
-        "perl" => Some(&PERL),
-        "deno" => Some(&DENO),
-        "bun" => Some(&BUN),
-        _ => None,
-    }
+fn names<'a>(words: &'a [&'a Word]) -> impl Iterator<Item = Use> + 'a {
+    words.iter().map(|word| Use::Names((*word).clone()))
 }
 
 #[cfg(test)]
@@ -407,7 +192,7 @@ mod tests {
         uses(&first)
             .into_iter()
             .map(|each| match each {
-                Use::Runs(word) => format!("runs {}", word.text),
+                Use::Runs(word) | Use::Script(word) => format!("runs {}", word.text),
                 Use::Program(word) => format!("program {}", word.text),
                 Use::Cd(word) => format!("cd {}", word.map_or("?".into(), |w| w.text)),
                 Use::Inner(code, _) => format!("inner {code}"),
@@ -450,6 +235,7 @@ mod tests {
             ("node -r ./pre.js s.js", "./pre.js"),
             ("node --import=./pre.mjs s.js", "./pre.mjs"),
             ("bun --preload ./p.ts ./s.ts", "./p.ts"),
+            ("bun -- ./s.ts", "./s.ts"),
         ] {
             let found = runs(line);
             assert_eq!(
@@ -458,6 +244,18 @@ mod tests {
                 "{line}: {found:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_value_after_a_flags_own_sign_is_all_it_takes() {
+        assert_eq!(
+            runs("node --import=./pre.mjs s.js"),
+            ["runs ./pre.mjs", "runs s.js"]
+        );
+        assert_eq!(
+            runs("node --import ./pre.mjs s.js"),
+            ["runs ./pre.mjs", "runs s.js"]
+        );
     }
 
     #[test]
@@ -497,11 +295,61 @@ mod tests {
                 runs(line)
             );
         }
+        for line in ["deno task build", "bun -- start", "bun run start"] {
+            assert!(runs(line).is_empty(), "{line}: {:?}", runs(line));
+        }
         assert_eq!(
             runs("node -r dotenv/config s"),
             ["runs s"],
             "the module is no path"
         );
+    }
+
+    #[test]
+    fn what_a_shell_is_given_in_any_way_is_its_script() {
+        let scripts = |line: &str| -> Vec<String> {
+            let parsed = shell::parse(line);
+            let found = uses(&parsed.commands[0]).into_iter();
+            let scripts = found.filter_map(|each| match each {
+                Use::Script(word) => Some(word.text),
+                _ => None,
+            });
+            scripts.collect()
+        };
+        for line in [
+            "sh a",
+            "/bin/bash -x a b",
+            "env X=1 zsh a",
+            "source a b",
+            ". a",
+            "bash --rcfile a",
+            "bash --init-file=a",
+            "bash - a",
+            "bash -- a",
+            "bash < a",
+            "bash -s b < a",
+            "bash - < a",
+        ] {
+            assert_eq!(scripts(line), ["a"], "{line}");
+        }
+        assert_eq!(scripts("bash --rcfile a < b"), ["b", "a"]);
+        for line in [
+            "python3 a",
+            "node -r ./a ./b",
+            "./a",
+            "cat < a",
+            "python3 < a",
+            "bash b.sh < a",
+            "bash -c b < a",
+            "for a in b < a",
+            "command -v bash < a",
+            ". < a",
+            "X=1 < a",
+        ] {
+            assert!(!scripts(line).contains(&"a".to_owned()), "{line}");
+            assert!(!scripts(line).contains(&"./a".to_owned()), "{line}");
+        }
+        assert_eq!(of("source"), Vec::<String>::new());
     }
 
     #[test]
@@ -536,7 +384,7 @@ mod tests {
         assert_eq!(of("A+=./a.sh"), ["names ./a.sh"]);
         assert_eq!(of("A[1]=./a.sh ./b"), ["names ./a.sh", "program ./b"]);
         assert_eq!(of("[1]=./a.sh"), ["program [1]=./a.sh"]);
-        assert_eq!(of("bash < in.sh > out.sh"), ["names in.sh"]);
+        assert_eq!(of("jq < in.json > out.json"), ["names in.json"]);
         assert_eq!(of("command -v /opt/x"), ["names -v", "names /opt/x"]);
     }
 }

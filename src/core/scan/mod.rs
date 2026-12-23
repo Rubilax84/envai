@@ -15,6 +15,7 @@ pub mod choose;
 pub mod cli;
 pub(crate) mod codex_config;
 mod commands;
+mod disk;
 pub mod exposure;
 mod fetched;
 mod fold;
@@ -35,6 +36,7 @@ mod memo;
 mod mixed;
 mod named;
 mod names;
+mod once;
 pub mod opinion;
 mod pinned;
 mod places;
@@ -325,9 +327,10 @@ const PROGRAM: &str = "is a program, which nobody can read";
 /// something was found in.
 fn checked(taken: &Taken, bytes: &[u8], sha256: &str, bases: Option<&Bases>) -> Vec<Finding> {
     let text = read::decoded(bytes);
+    let disk = disk::Disk::default();
     let at = bases.map(|bases| named::At {
         script: true,
-        ..named::At::written(&taken.path, None, bases)
+        ..named::At::written(&taken.path, None, bases, &disk)
     });
     let kept = |bases| {
         let mut names = taken.names();

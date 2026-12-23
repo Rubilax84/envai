@@ -62,7 +62,9 @@ fn runs_one(command: &[Word], saved: &[String]) -> bool {
         return false;
     }
     runs::uses(command).into_iter().any(|used| match used {
-        Use::Runs(word) | Use::Program(word) => saved.iter().any(|file| is_same(file, &word.text)),
+        Use::Runs(word) | Use::Script(word) | Use::Program(word) => {
+            saved.iter().any(|file| is_same(file, &word.text))
+        }
         Use::Cd(_) | Use::Inner(..) | Use::Names(_) => false,
     })
 }
@@ -249,6 +251,8 @@ mod tests {
             "sudo -E bash -e a.sh",
             "env X=1 bash a.sh",
             ". a.sh",
+            "bash - a.sh",
+            "bash < a.sh",
             "chmod +x a.sh && ./a.sh",
             "cd /tmp && sh /tmp/a.sh",
             "$ bash a.sh",

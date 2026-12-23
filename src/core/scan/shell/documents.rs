@@ -95,6 +95,21 @@ impl Documents {
     }
 }
 
+/// `all` with each of `texts` put before what stands at its place, in one
+/// pass: a line may have as many as it has words. The places only grow.
+pub(super) fn put<T>(all: Vec<T>, texts: Vec<(usize, Vec<T>)>) -> Vec<T> {
+    let mut rest = all.into_iter();
+    let mut whole = Vec::new();
+    let mut before = 0;
+    for (at, text) in texts {
+        whole.extend(rest.by_ref().take(at - before));
+        whole.extend(text);
+        before = at;
+    }
+    whole.extend(rest);
+    whole
+}
+
 /// Whether `command` takes what it is fed as no shell's commands.
 pub(super) fn only_reads(command: &[Word]) -> bool {
     let words = command.iter().filter(|word| word.redirect.is_none());
@@ -120,6 +135,23 @@ pub(super) fn starts(operator: &str) -> Option<bool> {
 mod tests {
     use super::super::Part::{Command, Text};
     use super::super::parse;
+    use super::put;
+
+    #[test]
+    fn each_text_is_put_at_its_place_in_order() {
+        let texts = vec![(0, vec![1]), (2, vec![2, 3]), (2, vec![4]), (3, vec![])];
+        assert_eq!(put(vec![10, 20, 30], texts), [1, 10, 20, 2, 3, 4, 30]);
+        assert_eq!(put(vec![10], vec![(1, vec![1])]), [10, 1]);
+        assert_eq!(put(vec![10], vec![]), [10]);
+    }
+
+    #[test]
+    fn what_two_texts_run_stays_beside_the_command_each_is_given_to() {
+        let parsed = parse("sh <<A; sh <<B\na `x`\nA\nb `y`\nB\nc");
+        let first = parsed.commands.iter().map(|words| words[0].text.as_str());
+        assert_eq!(first.collect::<Vec<_>>(), ["sh", "sh", "a", "b", "c"]);
+        assert_eq!(parsed.inner, ["y", "x"]);
+    }
 
     #[test]
     fn a_text_ends_at_its_word_past_tabs_where_they_do_not_count() {

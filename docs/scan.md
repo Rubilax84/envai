@@ -52,9 +52,12 @@ it:
   manifest of Codex's. A hook with a list of `args` is read with each as one
   word. A shell script that runs is read for what
   it `source`s or gives an interpreter, up to 5 steps (`$(dirname "$0")` is
-  its own folder). A program (Mach-O, ELF) installed outside the project is
-  the person's own tool and is not read; one the project brings is, and is
-  found to be no text. The project is the folder the agent starts in: one
+  its own folder). A file is such a script by its ending or its first line,
+  and, whatever its name, where a shell is given it (`sh notes.txt`,
+  `. notes.txt`, `bash < notes.txt`) or it is run by its path and no first
+  line says what runs it. A program (Mach-O, ELF) installed outside the
+  project is the person's own tool and is not read; one the project brings is,
+  and is found to be no text. The project is the folder the agent starts in: one
   started in `/` has every program on the computer in its project, and each
   that a hook or an MCP server starts keeps it from starting. Start it in a
   folder that holds no such program rather than trust them: trust is for the
@@ -130,6 +133,13 @@ it:
   in none. A file with more than 1,000 names, or in more than 16 folders
   (fewer where it is over 128 KB, two at 1 MB), is the danger
   `too-many-files`.
+- **A file that names many.** Of the paths one file names, or that a name in it
+  may stand for, up to 2,000 are looked for (the scripts and pages this was
+  measured on need 18 at most). A file that names more is the danger
+  `too-many-files`, as one of them may lead to a file that was not read. So is
+  one with commands more than 8 deep inside one another (`$(... $(...))`,
+  `sh -c "..."`), or so many of them that more than about 4 times its length
+  would have to be read, as the rest is not read.
 - **The parts a plugin names.** A plugin's `.claude-plugin/plugin.json` may
   put its parts under any name: `commands`, `skills`, `agents`,
   `outputStyles`, `workflows`, `hooks`, `mcpServers`, `lspServers` and
@@ -555,7 +565,8 @@ manifests of the plugins it lies in, and with the files and the links outside
 it that import, run or name what is in it, all of which may say how it is
 read: it is moved only if they still find a danger in it. Where one of those
 cannot be read any more it is left, not called harmless; a file or a link
-outside it counts so only where it would make a danger of what is there now.
+outside it counts so only where it would make a danger, one you have not
+trusted, of what is there now.
 A danger only the judge found, in a
 file changed since, is left for the next run to judge, and what cannot be read
 any more is left too; both are named in the log, the notice and the list of
@@ -721,7 +732,7 @@ How the scan meets the
 | Part | Where | What it does |
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), trust, store |
-| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (`named/assigned.rs`: the variables a command sets itself), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
+| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (`named/assigned.rs`: the variables a command sets itself; `named/nested.rs`: how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), runs (what each word of a command does; `runs/language.rs`: how each interpreter is given its file), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
@@ -800,10 +811,10 @@ zstd, or unreadable content gives the danger `unreadable`.
   page it links to, a page nothing refers to, a script's module, a folder the
   manifest names. `tests/scan_corpus.rs` holds every text rule to it, and to
   a harmless text on its line or above it hiding nothing.
-- The order files are met in changes nothing found. When a link, an import or
-  a manifest says something new of a file already read, the file is looked
-  through again by all that is known, from memory, and what was found in it
-  before is replaced. Where that goes on for more than 5 more rounds the file
+- The order files are met in changes nothing found. When a link, an import,
+  a manifest or a command that gives it to a shell says something new of a
+  file already read, the file is looked through again by all that is known,
+  from memory, and what was found in it before is replaced. Where that goes on for more than 5 more rounds the file
   is `too-many-steps`; where its bytes were not kept (more than 64 MB in all)
   it is `too-many-files`. Neither is passed over in silence.
 - What a file leads to is told of, but only what settings and files of
@@ -839,8 +850,11 @@ text that folding changes is read twice). No file is opened again because it is
 found to be imported, named or linked to: its bytes are kept from its one
 reading, at most 64 MB in all, until the scan ends. A text is followed from
 the folders of its names up to 2 MB in all, and one scan gives out at most
-50,000 names, so links cannot make it run for long. A file's hash is kept beside its size and times, so an
-unchanged file is not hashed again. The judge asks only about files it has
+50,000 names, so links cannot make it run for long. The disk is asked for a
+path one file names once, however many of its lines name it, so the time grows
+with the bytes read: 200 scripts of 300 KB that run the same missing file on
+every line take under a second. A file's hash is kept beside its size and
+times, so an unchanged file is not hashed again. The judge asks only about files it has
 not judged in their present bytes, and at a start only those new or changed
 since the initial backlog, at most 3 for at most 30 seconds. The next start,
 the watch and `envai scan --judge` can pick up deferred files. The tamper check is one small JSON read and one file

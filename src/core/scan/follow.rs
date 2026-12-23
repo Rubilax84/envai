@@ -7,6 +7,8 @@
 //! command runs and cannot be read is told of; a secret any of them leads
 //! to is told of and never read.
 
+mod gathered;
+
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -16,14 +18,15 @@ use serde_json::Value;
 
 use super::checks::{self, Hit};
 use super::codex_config;
+use super::disk::Disk;
 use super::frontmatter;
 use super::named::{self, At, Bases};
-use super::names::{self, Folders, Link};
+use super::names::{Folders, Link};
 use super::prose;
-use super::rules::{Rule, SECRET_FILE, SECRET_IMPORT, SECRET_NEAR};
-use super::secrets::{Secret, secret, sensitive};
+use super::rules::Rule;
 use super::servers;
 use super::walk::Taken;
+use gathered::Gathered;
 
 /// Files whose `@path` lines the agent reads in, by name; the files they
 /// import read theirs in too.
@@ -54,6 +57,8 @@ pub struct Lead {
     pub path: PathBuf,
     pub imports: bool,
     pub runs: bool,
+    /// A shell runs its lines, whatever its name.
+    pub script: bool,
     /// Why the agent must not be led to it, never read: a secret, or an
     /// import outside the project and the profile.
     pub blocked: Option<&'static Rule>,
@@ -68,7 +73,10 @@ pub struct Followed {
     pub leads: Vec<Lead>,
     /// The links it leads to them by.
     pub links: Vec<Link>,
+    /// The first of them, as many as are told of.
     pub unread: Vec<Hit>,
+    /// It may lead to more files than were looked for.
+    pub more: bool,
 }
 
 /// How the agent reads a file: by any of its names, or because of what led
@@ -81,6 +89,8 @@ pub struct Reads {
     pub settings: bool,
     /// The commands of a page run as it loads.
     pub on_load: bool,
+    /// A shell is given it, and runs its lines.
+    pub script: bool,
 }
 
 impl Reads {
@@ -112,21 +122,40 @@ pub fn leads(
     bases: &Bases,
 ) -> Followed {
     let written = Written::of(taken, text, reads);
-    let mut followed = Followed::default();
-    for (at, from) in folders.iter().enumerate() {
-        let each = written.leads(&At::written(from.name, from.plugin, bases));
-        match at {
-            0 => followed = each,
-            _ => followed.or(each),
+    let disk = Disk::default();
+    let gathered = from_each(folders, bases, &disk, |at, gathered| {
+        written.gather(at, gathered);
+    });
+    let followed = gathered.told(Some(text), &disk);
+    Followed {
+        codex_servers: written.codex.map(|codex| codex.servers),
+        ..followed
+    }
+}
+
+/// What is gathered from each of the `folders`, put together.
+fn from_each<'t>(
+    folders: &Folders,
+    bases: &Bases,
+    disk: &Disk,
+    gather: impl Fn(&At, &mut Gathered<'t>),
+) -> Gathered<'t> {
+    let mut all: Option<Gathered> = None;
+    for from in folders.iter() {
+        let mut each = Gathered::default();
+        gather(&At::written(from.name, from.plugin, bases, disk), &mut each);
+        match &mut all {
+            None => all = Some(each),
+            Some(all) => all.or(each),
         }
     }
-    followed
+    all.unwrap_or_default()
 }
 
 /// What a text says to follow, whatever folder its paths start from.
 struct Written<'a> {
     text: &'a str,
-    codex: Option<toml::Table>,
+    codex: Option<Codex>,
     /// What runs because the agent loads the file.
     commands: Vec<String>,
     /// The code a page shows, which the agent that reads it may run.
@@ -136,19 +165,40 @@ struct Written<'a> {
     mentions: Vec<String>,
 }
 
+/// What Codex's config starts, and the files it names to read as
+/// instructions.
+struct Codex {
+    notify: Option<String>,
+    servers: Vec<String>,
+    instructions: Vec<String>,
+}
+
+impl Codex {
+    fn of(text: &str) -> Option<Self> {
+        let config = codex_config::read(text)?;
+        let instructions = codex_config::instruction_files(&config).into_iter();
+        Some(Self {
+            notify: codex_config::notify(&config),
+            servers: codex_config::servers(&config),
+            instructions: instructions.map(str::to_owned).collect(),
+        })
+    }
+}
+
 impl<'a> Written<'a> {
     fn of(taken: &Taken, text: &'a str, reads: Reads) -> Self {
         let any = |is: &dyn Fn(&Path) -> bool| taken.names().any(is);
-        let codex = any(&codex_config::is_config).then(|| codex_config::read(text));
         Self {
             text,
-            codex: codex.flatten(),
+            codex: any(&codex_config::is_config)
+                .then(|| Codex::of(text))
+                .flatten(),
             commands: commands(text, reads),
             shown: match any(&is_page) {
                 true => prose::commands(text),
                 false => Vec::new(),
             },
-            script: any(&|name| is_shell_script(name, text)),
+            script: reads.script || any(&|name| is_shell_script(name, text)),
             mentions: match reads.imports {
                 true => mentions(text),
                 false => Vec::new(),
@@ -156,13 +206,16 @@ impl<'a> Written<'a> {
         }
     }
 
-    fn leads(&self, at: &At) -> Followed {
-        let mut followed = Followed::default();
-        if let Some(config) = &self.codex {
-            followed.codex(self.text, config, at);
+    fn gather<'t>(&'t self, at: &At, gathered: &mut Gathered<'t>) {
+        if let Some(codex) = &self.codex {
+            if let Some(notify) = &codex.notify {
+                gathered.command(notify, at);
+            }
+            gathered.servers(&codex.servers, at);
+            gathered.instructions(&codex.instructions, false, at);
         }
         for command in &self.commands {
-            followed.command(command, at, Some(self.text));
+            gathered.command(command, at);
         }
         let code = At {
             script: true,
@@ -174,43 +227,46 @@ impl<'a> Written<'a> {
             // quiet. As in a script, a word only named is not followed.
             let mut named = named::named(command, &code);
             named.files.retain(|(_, runs)| *runs);
-            followed.add(named.files, named.links, at.bases);
+            gathered.add(named, at);
         }
         if self.script {
             // What a script runs is read; what it runs that cannot be found
             // is its own text's to tell, which the rules read.
-            let named = named::named(self.text, &code);
-            followed.add(named.files, named.links, at.bases);
+            gathered.add(named::named(self.text, &code), at);
         }
-        followed.import(at.file, &self.mentions, at.bases);
-        followed
+        gathered.instructions(&self.mentions, true, at);
     }
 }
 
 /// What `commands`, which run as those of settings do, lead to; written in
 /// `text`, and run as from a file at `path`.
 pub fn run(path: &Path, text: &str, commands: &[String], bases: &Bases) -> Followed {
-    let mut followed = Followed::default();
-    let at = At::written(path, None, bases);
-    for command in commands {
-        followed.command(command, &at, Some(text));
-    }
-    followed
+    let disk = Disk::default();
+    let gathered = from_each(&Folders::alone(path), bases, &disk, |at, gathered| {
+        for command in commands {
+            gathered.command(command, at);
+        }
+    });
+    gathered.told(Some(text), &disk)
 }
 
 /// What the commands of a file of MCP servers lead to, from each of its
 /// `folders`.
 pub fn servers(folders: &Folders, commands: &[String], bases: &Bases) -> Followed {
-    let mut followed = Followed::default();
-    for (at, from) in folders.iter().enumerate() {
-        let mut each = Followed::default();
-        each.start_servers(&At::written(from.name, from.plugin, bases), commands, None);
-        match at {
-            0 => followed = each,
-            _ => followed.or(each),
-        }
-    }
-    followed
+    let disk = Disk::default();
+    let gathered = from_each(folders, bases, &disk, |at, gathered| {
+        gathered.servers(commands, at);
+    });
+    gathered.told(None, &disk)
+}
+
+/// What a file imports from each of its `folders` by these `names`.
+pub fn imported(folders: &Folders, names: &[String], bases: &Bases) -> Followed {
+    let disk = Disk::default();
+    let gathered = from_each(folders, bases, &disk, |at, gathered| {
+        gathered.instructions(names, true, at);
+    });
+    gathered.told(None, &disk)
 }
 
 impl Followed {
@@ -220,120 +276,8 @@ impl Followed {
         self.leads.extend(other.leads);
         self.links.extend(other.links);
         self.unread.extend(other.unread);
+        self.more |= other.more;
     }
-
-    /// Adds what the same text leads to from another folder, each once. A
-    /// path from the file's own folder is unread only where it is in none:
-    /// one folder is the one it is meant for.
-    fn or(&mut self, mut other: Self) {
-        let here = |hit: &Hit| named::is_relative(&hit.excerpt);
-        let both: HashSet<Hit> = self.unread.iter().cloned().collect();
-        let (own, more): (Vec<Hit>, Vec<Hit>) = other.unread.into_iter().partition(here);
-        let own: HashSet<Hit> = own.into_iter().collect();
-        self.unread.retain(|hit| !here(hit) || own.contains(hit));
-        other.unread = more.into_iter().filter(|hit| !both.contains(hit)).collect();
-        let met: HashSet<Lead> = self.leads.iter().cloned().collect();
-        other.leads.retain(|lead| !met.contains(lead));
-        self.also(other);
-    }
-
-    /// What Codex's config starts, and the files it names to read as
-    /// instructions.
-    fn codex(&mut self, text: &str, config: &toml::Table, at: &At) {
-        if let Some(notify) = codex_config::notify(config) {
-            self.command(&notify, at, Some(text));
-        }
-        let servers = codex_config::servers(config);
-        self.start_servers(at, &servers, Some(text));
-        self.codex_servers = Some(servers);
-        let dir = at.file.parent().unwrap_or(Path::new("/"));
-        for named in codex_config::instruction_files(config) {
-            self.instruction(&resolved(named, dir, at.bases), false, at.bases);
-        }
-    }
-
-    fn start_servers(&mut self, at: &At, commands: &[String], text: Option<&str>) {
-        let first = self.leads.len();
-        for command in commands {
-            self.command(command, at, text);
-        }
-        self.server_scripts.extend(
-            self.leads[first..]
-                .iter()
-                .filter(|l| l.runs && l.blocked.is_none())
-                .map(|l| l.path.clone()),
-        );
-    }
-
-    /// The files `command` names, and what it runs that cannot be read, at
-    /// its line in `text` where it is found there.
-    fn command(&mut self, command: &str, at: &At, text: Option<&str>) {
-        let named = named::named(command, at);
-        self.add(named.files, named.links, at.bases);
-        let one_line = command.split_whitespace().collect::<Vec<_>>().join(" ");
-        for word in named.unread {
-            let line = text.map_or(0, |text| line_of(text, &word));
-            let excerpt = format!("{word} (in: {one_line})");
-            self.unread.push(Hit { line, excerpt });
-        }
-    }
-
-    /// What is named, each a real path; a secret is blocked: a danger,
-    /// but for an `.env` of the project or the profile, a caution.
-    fn add(&mut self, files: Vec<(PathBuf, bool)>, links: Vec<Link>, bases: &Bases) {
-        self.links.extend(links);
-        let blocked = |path: &Path| match secret(path, &bases.home)? {
-            Secret::Env if inside(path, bases) => Some(&SECRET_NEAR),
-            _ => Some(&SECRET_FILE),
-        };
-        let leads = files.into_iter().map(|(path, runs)| Lead {
-            blocked: blocked(&path),
-            path,
-            imports: false,
-            runs,
-        });
-        self.leads.extend(leads);
-    }
-
-    /// The files the file read by the name `path` imports by these
-    /// `names`: relative to it, or to the home folder from `~/`.
-    pub fn import(&mut self, path: &Path, names: &[String], bases: &Bases) {
-        let dir = path.parent().unwrap_or(Path::new("/"));
-        for named in names {
-            self.instruction(&resolved(named, dir, bases), true, bases);
-        }
-    }
-
-    /// A file read as instructions, where it is there, once: blocked when
-    /// it is a secret or outside the project and the profile, never read
-    /// then.
-    fn instruction(&mut self, target: &Path, imports: bool, bases: &Bases) {
-        let real = target.canonicalize().ok().filter(|real| real.is_file());
-        let Some(real) = real else {
-            return;
-        };
-        let secret = sensitive(target, &bases.home) || sensitive(&real, &bases.home);
-        let blocked = (!inside(&real, bases) || secret).then_some(&SECRET_IMPORT);
-        self.links.extend(names::link_at(target, &real));
-        let lead = Lead {
-            path: real,
-            imports,
-            runs: false,
-            blocked,
-        };
-        if !self.leads.contains(&lead) {
-            self.leads.push(lead);
-        }
-    }
-}
-
-/// The first line of `text` that holds `word`, or its last part; 0 where
-/// none does.
-fn line_of(text: &str, word: &str) -> usize {
-    let last = word.rsplit('/').next().unwrap_or(word);
-    let at = |part: &str| text.lines().position(|line| line.contains(part));
-    let found = at(word).or_else(|| (!last.is_empty()).then(|| at(last)).flatten());
-    found.map_or(0, |at| at + 1)
 }
 
 /// A page of instructions, by its ending.
@@ -342,10 +286,15 @@ fn is_page(path: &Path) -> bool {
     PAGES.contains(&ending.to_lowercase().as_str())
 }
 
+/// A script a shell runs, by its ending.
+pub fn is_named_script(path: &Path) -> bool {
+    let ending = path.extension().and_then(|it| it.to_str()).unwrap_or("");
+    SHELLS.contains(&ending)
+}
+
 /// A script a shell runs: by its ending, or the shell its first line names.
 fn is_shell_script(path: &Path, text: &str) -> bool {
-    let ending = path.extension().and_then(|it| it.to_str()).unwrap_or("");
-    if SHELLS.contains(&ending) {
+    if is_named_script(path) {
         return true;
     }
     let first = text.lines().next().unwrap_or("");
@@ -457,23 +406,6 @@ fn may_mention(text: &str) -> bool {
         let before = text[..at].chars().next_back();
         before.is_none_or(|c| c.is_whitespace() || c == '`')
     })
-}
-
-/// A path as written beside a file in `dir`: from there, or from the home
-/// folder with `~/`.
-fn resolved(named: &str, dir: &Path, bases: &Bases) -> PathBuf {
-    match named.strip_prefix("~/") {
-        Some(rest) => bases.home.join(rest),
-        None => dir.join(named),
-    }
-}
-
-/// Whether the real path `path` is in the project or the profile.
-fn inside(path: &Path, bases: &Bases) -> bool {
-    let roots = bases.project.iter().chain(&bases.dirs);
-    roots
-        .into_iter()
-        .any(|root| root.canonicalize().is_ok_and(|base| path.starts_with(base)))
 }
 
 /// The text with fenced blocks and code spans blanked out, lines kept.

@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use super::follow::Followed;
+use super::follow::{self, Followed};
 use super::named::Bases;
 use super::names::Folders;
 
@@ -67,16 +67,10 @@ impl Imports {
     /// what each imports from its `folders`.
     pub fn late(&mut self, bases: &Bases, folders: impl Fn(&Path) -> Folders) -> Vec<Late> {
         let late = std::mem::take(&mut self.late).into_iter();
-        let late = late.map(|(path, Mentions { names, sha256 })| {
-            let mut followed = Followed::default();
-            for from in folders(&path).iter() {
-                followed.import(from.name, &names, bases);
-            }
-            Late {
-                path,
-                sha256,
-                followed,
-            }
+        let late = late.map(|(path, Mentions { names, sha256 })| Late {
+            followed: follow::imported(&folders(&path), &names, bases),
+            path,
+            sha256,
         });
         late.collect()
     }

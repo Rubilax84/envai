@@ -30,6 +30,9 @@ const NO_SERVERS: &str = "is named as a plugin's MCP servers, and holds none env
 /// Why a file of many names is told of.
 const MANY_NAMES: &str = "is found by more names, or in more folders, than envai reads it by";
 
+/// Why a file that leads to more than is looked for is.
+const MANY_NAMED: &str = "names more files, or holds commands deeper inside one another, than envai looks for, and may lead to one not read";
+
 /// What one file holds: what the rules found, whether it is text a judge
 /// may read, and the files it leads to.
 pub struct Inspected {
@@ -109,6 +112,7 @@ impl Reading<'_> {
         if taken.named.more || told.many {
             findings.push(whole(path.clone(), &STOPPED, MANY_NAMES, sha256.clone()));
         }
+        findings.extend(more_named(path, &told.followed, &sha256));
         findings.extend(unread(path, told.followed.unread, &sha256));
         findings.extend(blocked(path, &told.followed.leads, &sha256));
         Inspected {
@@ -136,6 +140,7 @@ impl Reading<'_> {
             imports: self.known.imports.is_importing(path),
             settings: named.runs,
             on_load: named.commands,
+            script: self.known.scripts.contains(path),
         };
         let reads = reads.by(taken.names());
         let folders = folders(taken, bytes.len());
@@ -186,6 +191,12 @@ impl Reading<'_> {
         }
         told
     }
+}
+
+/// That the file at `path` may lead to more files than were looked for.
+pub fn more_named(path: &Path, followed: &Followed, sha256: &Option<String>) -> Option<Finding> {
+    let told = || whole(path.to_path_buf(), &STOPPED, MANY_NAMED, sha256.clone());
+    followed.more.then(told)
 }
 
 /// What a file runs that cannot be read, each at its line.

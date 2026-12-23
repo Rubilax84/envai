@@ -29,8 +29,7 @@ const HOPS: usize = 5;
 /// Why a file that runs is told of.
 const NOT_TEXT: &str = "is run, and is not text envai could read";
 /// Why a file is told of that was read, and not by all that is known of it.
-const NOT_KEPT: &str =
-    "is found by another name, or named by a plugin, after there was no room to keep it";
+const NOT_KEPT: &str = "is found by another name, named by a plugin or given to a shell, after there was no room to keep it";
 
 pub fn scan_said(
     places: &[Place],
@@ -84,6 +83,8 @@ impl Steps {
             None => Folders::alone(path),
         };
         for late in self.known.imports.late(bases, folders) {
+            let more = inspected::more_named(&late.path, &late.followed, &late.sha256);
+            self.report.findings.extend(more);
             let Followed {
                 leads: led, links, ..
             } = late.followed;
@@ -229,7 +230,8 @@ impl Steps {
     }
 
     /// The files led to that were not read yet, once each; those imported
-    /// are marked to read their own imports.
+    /// are marked to read their own imports, those given to a shell to be
+    /// followed as its scripts.
     fn next_places(&mut self, leads: Vec<Lead>) -> Vec<Place> {
         let mut met = HashSet::new();
         let mut places = Vec::new();
@@ -239,6 +241,9 @@ impl Steps {
             }
             if lead.imports {
                 self.known.imports.mark(&lead.path);
+            }
+            if lead.script {
+                self.known.scripts.insert(lead.path.clone());
             }
             if !self.taken.contains(&lead.path) && met.insert(lead.path.clone()) {
                 places.push(Place::File(lead.path));

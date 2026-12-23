@@ -177,7 +177,9 @@ impl<'a> Reader<'a> {
             parts: self.blocks.finish(),
             inner: self.inner,
         };
-        for document in self.documents.found.into_iter().rev() {
+        let (mut commands, mut parts) = (Vec::new(), Vec::new());
+        let mut inner = Vec::new();
+        for document in self.documents.found {
             let mut text = parse_at(&document.text, self.depth + 1);
             if document.read && kept {
                 text.parts.fill(Part::Text);
@@ -186,11 +188,13 @@ impl<'a> Reader<'a> {
                     false => expansions(&document.text, self.depth + 1),
                 };
             }
-            let at = document.at..document.at;
-            parsed.commands.splice(at.clone(), text.commands);
-            parsed.parts.splice(at, text.parts);
-            parsed.inner.extend(text.inner);
+            commands.push((document.at, text.commands));
+            parts.push((document.at, text.parts));
+            inner.push(text.inner);
         }
+        parsed.commands = documents::put(parsed.commands, commands);
+        parsed.parts = documents::put(parsed.parts, parts);
+        parsed.inner.extend(inner.into_iter().rev().flatten());
         parsed
     }
 

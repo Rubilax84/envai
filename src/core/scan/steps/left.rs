@@ -7,8 +7,9 @@ use super::super::rules::TOO_DEEP;
 use super::super::{HITS, sha256_of_file, whole};
 use super::{Bases, Changed, HOPS, Hashes, Steps};
 
-/// Why a file is told of that was read, and not by all its names.
-const BEHIND: &str = "is found by another name too many steps away, and was not read by it";
+/// Why a file is told of that was read, and not by all that is known of it.
+const BEHIND: &str =
+    "is found by another name, or given to a shell, too many steps away, and was not read so";
 
 impl Steps {
     /// The files in `places`, and all else that is led to and was not read,

@@ -7,8 +7,10 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
-use super::named::plugin_root;
-
+/// The folder of the manifest of a plugin of Codex's.
+pub const CODEX_MARK: &str = ".codex-plugin";
+/// What marks a plugin's own folder.
+const PLUGIN_MARKS: [&str; 3] = [".claude-plugin", CODEX_MARK, "gemini-extension.json"];
 /// The most names one file is read by.
 const MOST: usize = 1_000;
 /// The most names given out in one scan: a link to a folder gives one to
@@ -40,6 +42,15 @@ pub type Link = (PathBuf, PathBuf);
 /// or a folder above it has another name than there: the last one on the
 /// way, in the real path of the folder it stands in.
 pub fn link_at(path: &Path, real: &Path) -> Option<Link> {
+    link_by(path, real, |folder| folder.canonicalize().ok())
+}
+
+/// The same, where `folder` tells the real path of a folder.
+pub fn link_by<P: AsRef<Path>>(
+    path: &Path,
+    real: &Path,
+    folder: impl Fn(&Path) -> Option<P>,
+) -> Option<Link> {
     let alike = path.components().rev().zip(real.components().rev());
     let alike = alike.take_while(|(a, b)| a == b).count();
     if alike + 1 >= path.components().count() {
@@ -48,11 +59,19 @@ pub fn link_at(path: &Path, real: &Path) -> Option<Link> {
     }
     let each = path.ancestors().zip(real.ancestors()).take(alike + 1);
     each.into_iter().find_map(|(link, to)| {
-        let folder = link.parent()?.canonicalize().ok()?;
+        let folder = folder(link.parent()?)?;
         // Below the last link each name stands in its real folder.
-        let name = folder.join(link.file_name()?);
+        let name = folder.as_ref().join(link.file_name()?);
         (name != to).then(|| (name, to.to_path_buf()))
     })
+}
+
+/// The folder of the plugin or extension `file` is in: the nearest above
+/// it that holds its manifest.
+pub fn plugin_root(file: &Path) -> Option<PathBuf> {
+    let above = file.ancestors().skip(1);
+    let mut found = above.filter(|dir| PLUGIN_MARKS.iter().any(|mark| dir.join(mark).exists()));
+    found.next().map(Path::to_path_buf)
 }
 
 impl Names {

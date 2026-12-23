@@ -1,11 +1,13 @@
 use std::fs;
 
+use super::super::HITS;
 use super::*;
 
 const IMPORTS: Reads = Reads {
     imports: true,
     settings: false,
     on_load: false,
+    script: false,
 };
 
 /// What the file at `path`, found by that name alone, leads to.
@@ -365,4 +367,38 @@ fn a_page_is_a_command_by_a_name_and_only_where_it_is_one() {
     assert!(on_load(&["/a.txt", "/b.md"], true));
     assert!(!on_load(&["/a.txt", "/b.md"], false));
     assert!(!on_load(&["/a.txt"], true), "no page");
+}
+
+#[test]
+fn a_secret_is_no_script_of_a_server_and_what_is_told_of_is_a_few() {
+    let Here { _dir, root, bases } = here();
+    let run = written(root.join("project/run.sh"));
+    written(root.join("project/.env"));
+    let config = root.join("project/.mcp.json");
+    let mut commands = ["sh ./.env", "sh ./run.sh", "cat ./run.sh"].map(str::to_owned);
+    let found = servers(&Folders::alone(&config), &commands, &bases);
+    assert_eq!(found.server_scripts, [run]);
+    assert_eq!(found.leads.len(), 3);
+    assert!(!found.more);
+    commands[0] = (0..HITS + 1).map(|n| format!("sh ./{n}.sh;")).collect();
+    let found = servers(&Folders::alone(&config), &commands, &bases);
+    assert_eq!(found.unread.len(), HITS);
+}
+
+#[test]
+fn from_two_folders_the_scripts_and_the_links_of_both_are_known() {
+    let Here { _dir, root, bases } = here();
+    let folders = ["project/docs", "project/docs/deep"].map(|folder| root.join(folder));
+    let real = ["a.sh", "b.sh"].map(|name| written(root.join("home").join(name)));
+    let mut links = Vec::new();
+    for (folder, real) in folders.iter().zip(&real) {
+        let link = folder.join("run.sh");
+        std::os::unix::fs::symlink(real, &link).unwrap();
+        links.push((link, real.clone()));
+    }
+    let names = folders.map(|folder| folder.join(".mcp.json"));
+    let both = Folders::of(names.iter().map(PathBuf::as_path), 2);
+    let found = servers(&both, &["sh ./run.sh".to_owned()], &bases);
+    assert_eq!(found.server_scripts, real);
+    assert_eq!(found.links, links);
 }

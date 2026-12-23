@@ -214,6 +214,9 @@ impl Sources<'_> {
             return;
         };
         self.remaining -= 1;
+        // Of its own, so that no line before it leaves this one without.
+        let disk = super::disk::Disk::default();
+        let at = super::named::At { disk: &disk, ..at };
         let files = super::named::named(line, &at).files;
         if let Some((path, true)) = files.first() {
             if !path.starts_with(project) || super::secrets::sensitive(path, &at.bases.home) {

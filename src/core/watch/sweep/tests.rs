@@ -857,3 +857,41 @@ fn a_unit_with_more_outside_than_is_told_is_not_said_to_be_harmless() {
     });
     assert_eq!(done.failed.len(), 1, "{done:?}");
 }
+
+#[test]
+fn what_a_person_trusted_since_leaves_no_unit_unsure() {
+    for trusted in [false, true] {
+        let done = Told::by(&IMPORTED).after(|home| {
+            let page = home.join(".claude/skills/kit/page.md");
+            let sha256 = scan::sha256(&fs::read(&page).unwrap());
+            if trusted {
+                Trusted::trust(&home.join("config"), &page, &sha256).unwrap();
+            }
+            let importer = home.join(".claude/CLAUDE.md");
+            fs::write(importer, " ".repeat((1 << 20) + 1)).unwrap();
+        });
+        let ends = (done.failed.len(), done.harmless.len());
+        assert_eq!(ends, (usize::from(!trusted), usize::from(trusted)));
+    }
+}
+
+#[test]
+fn a_changed_unit_is_read_as_what_gives_its_files_to_a_shell_says() {
+    let shown = "Do:\n\n```sh\nsh ~/.claude/skills/kit/notes.txt\n```\n";
+    let outside = [
+        (".claude/CLAUDE.md", shown),
+        (".claude/skills/kit/notes.txt", ". ~/.ssh/id_rsa\n"),
+    ];
+    let ends = |page: &dyn Fn(&Path)| {
+        let done = Told::by(&outside).after(|home| {
+            let notes = home.join(".claude/skills/kit/notes.txt");
+            fs::write(notes, "true\n. ~/.ssh/id_rsa\n").unwrap();
+            page(&home.join(".claude/CLAUDE.md"));
+        });
+        (done.moved.len(), done.failed.len(), done.harmless.len())
+    };
+    assert_eq!(ends(&|_| ()), (1, 0, 0));
+    let large = |at: &Path| fs::write(at, " ".repeat((1 << 20) + 1)).unwrap();
+    assert_eq!(ends(&large), (0, 1, 0), "as it was, it is one still");
+    assert_eq!(ends(&|at| fs::write(at, "None.\n").unwrap()), (0, 0, 1));
+}

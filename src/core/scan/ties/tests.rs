@@ -10,6 +10,7 @@ fn lead(path: &str, imports: bool, runs: bool) -> Lead {
         path,
         imports,
         runs,
+        script: false,
         blocked,
     }
 }
@@ -98,6 +99,40 @@ fn past_the_most_there_is_more_than_is_told() {
         ties.outside(Path::new("/u")).more
     };
     assert!(!importers(MOST) && importers(MOST + 1));
+    // Links count as well as what leads to it, and with it.
+    let both = |importers: usize, links: usize| {
+        let mut ties = Ties::default();
+        for n in 0..importers {
+            ties.tie(Path::new(&format!("/p/{n}")), &lead("/u/a", true, false));
+        }
+        for n in 0..links {
+            let link = PathBuf::from(format!("/l/{n}"));
+            ties.names.note(link, Path::new("/u/a"));
+        }
+        ties.outside(Path::new("/u")).more
+    };
+    assert!(!both(0, MOST) && both(0, MOST + 1));
+    assert!(!both(MOST / 2, MOST / 2) && both(MOST / 2, MOST / 2 + 1));
+}
+
+#[test]
+fn what_a_shell_is_given_is_told_from_what_only_runs() {
+    let script = |path: &str| Lead {
+        script: true,
+        ..lead(path, false, true)
+    };
+    let mut all = Ties::default();
+    let mut more = Ties::default();
+    all.tie(Path::new("/p/a"), &script("/u/a.txt"));
+    all.tie(Path::new("/p/a"), &lead("/u/a.txt", false, true));
+    all.tie(Path::new("/p/a"), &lead("/u/b.py", false, true));
+    all.tie(Path::new("/p/a"), &lead("/u/c.txt", false, true));
+    more.tie(Path::new("/p/b"), &script("/u/c.txt"));
+    all.append(more);
+    let outside = all.outside(Path::new("/u"));
+    assert_eq!(outside.scripts, paths(&["/u/a.txt", "/u/c.txt"]));
+    assert_eq!(outside.running.len(), 3);
+    assert_eq!(outside.as_it_was().scripts, outside.scripts);
 }
 
 #[test]
