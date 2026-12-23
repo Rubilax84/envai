@@ -29,6 +29,8 @@ const END: u64 = 64 * 1024;
 /// So many are looked into for one that can be gone on with.
 const LOOKED_AT: usize = 8;
 const TITLE: usize = 120;
+/// Of one with no message in it yet, or that is not found.
+pub(crate) const UNTITLED: &str = "untitled";
 const SHELL_MODE: &str = "<bash-input>";
 /// Conversations kept for the history screen.
 pub(crate) const HISTORY: usize = 50;
@@ -160,16 +162,6 @@ fn told(path: &Path) -> Option<Told> {
         title: clean(&title),
         is_a_persons: ![read.by_agent, read.by_program].contains(&Some(true)),
     })
-}
-
-pub(crate) fn label(folder: &Path, id: &str) -> String {
-    let project = folder
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("Codex");
-    let short: String = id.chars().take(8).collect();
-    let project: String = project.chars().take(TITLE - 9).collect();
-    clean(&format!("{project} {short}"))
 }
 
 fn clean(title: &str) -> String {

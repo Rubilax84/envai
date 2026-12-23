@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
-use super::{Reader, Talk, clean, is_an_id};
+use super::{Reader, Talk, UNTITLED, clean, is_an_id};
 use crate::core::recall::mask::mask;
 use crate::core::recall::{codex_rollout, codex_scope};
 use crate::core::sessions::Session;
@@ -62,7 +62,7 @@ impl History {
                     .filter(|s| !s.trim().is_empty())
                     .map(|s| clean(s))
                     .or_else(|| prompt.clone())
-                    .unwrap_or_else(|| super::label(folder, id));
+                    .unwrap_or_else(|| UNTITLED.into());
                 let talk = Talk {
                     id: id.clone(),
                     folder: folder.clone(),
@@ -185,13 +185,13 @@ mod tests {
     }
 
     #[test]
-    fn a_late_first_prompt_replaces_the_folder_label() {
+    fn one_with_no_message_is_untitled_until_the_first() {
         use std::io::Write;
         let tmp = tempfile::tempdir().unwrap();
         let home = tmp.path();
         let path = rollout(home, "green", "cli", "");
         let mut history = History::default();
-        assert_eq!(history.recent(home, 50, &[])[0].title, "fern green");
+        assert_eq!(history.recent(home, 50, &[])[0].title, UNTITLED);
         let event = json!({"type":"event_msg","payload":{"type":"user_message","message":"Later"}});
         let mut file = fs::OpenOptions::new().append(true).open(path).unwrap();
         writeln!(file, "{event}").unwrap();
@@ -297,7 +297,7 @@ broken"#,
     }
 
     #[test]
-    fn codex_reads_only_the_head_and_labels_a_missing_project() {
+    fn codex_reads_only_the_head_and_keeps_one_of_no_folder() {
         let tmp = tempfile::tempdir().unwrap();
         let home = tmp.path();
         let day = home.join("sessions/2026/02/01");
@@ -315,7 +315,11 @@ broken"#,
         fs::write(day.join("rollout-b.jsonl"), format!("{meta}\n{event}")).unwrap();
         let found = History::default().recent(home, 50, &[]);
         assert_eq!(found.len(), 2);
-        assert!(found.iter().any(|t| t.title == "fern abcdefgh"));
+        assert!(
+            found
+                .iter()
+                .any(|t| t.id == "abcdefghijkl" && t.title == UNTITLED)
+        );
         assert!(
             found
                 .iter()

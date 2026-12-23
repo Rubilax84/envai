@@ -115,6 +115,7 @@ mod tests {
         format!("0000000{n}-4e5f-4a6b-8c7d-9e8f7a6b5c4d")
     }
 
+    #[cfg(target_os = "macos")]
     fn request(words: &str) -> String {
         let content = format!("<USER_REQUEST>\n{words}\n</USER_REQUEST>");
         let step = serde_json::json!({

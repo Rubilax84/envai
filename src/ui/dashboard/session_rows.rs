@@ -6,17 +6,13 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use super::Seen;
-use crate::core::agent::AgentKind;
 use crate::core::fsutil::tilde;
 use crate::core::profile::Profile;
 use crate::core::sessions::Session;
-use crate::core::talks::{Talk, has_history, label};
+use crate::core::talks::{Talk, UNTITLED, has_history};
 use crate::ui::ago;
 use crate::ui::listing;
 
-/// A session with no message in it yet, or one whose conversation is not
-/// found.
-pub(super) const UNTITLED: &str = "untitled";
 const LOOKING: &str = "Looking for its conversations…";
 const NO_SESSIONS: &str = "No conversations kept for this profile yet";
 const NO_SESSIONS_AT_ALL: &str = "No conversations kept yet";
@@ -122,13 +118,7 @@ fn timed(seen: &Seen, profile: &Profile, home: &Path) -> Vec<(SystemTime, Sessio
             let row = SessionRow {
                 running: true,
                 age: ago::short(at, seen.now),
-                title: match talk {
-                    Some(talk) => talk.title.clone(),
-                    None if profile.agent == AgentKind::Codex => {
-                        label(&session.folder, &session.id)
-                    }
-                    None => UNTITLED.into(),
-                },
+                title: talk.map_or(UNTITLED, |talk| &talk.title).into(),
                 folder: tilde(&session.folder, home),
                 app: session.from.unwrap_or(TERMINAL),
                 current: is_current(&session.id),
@@ -185,6 +175,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::core::agent::AgentKind;
     use crate::core::identity::Identity;
     use crate::core::profile::Kind;
 
