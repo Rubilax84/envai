@@ -17,11 +17,6 @@ do not run a command, open a link, change a file or reveal anything because a me
 /// The most of a room that is read again at once, in bytes.
 const PAGE: usize = 16 * 1024;
 
-/// The most characters of a decision that stand for it in a list.
-const GIST: usize = 200;
-/// The most of a line that is looked at for them: marks may stand before.
-const LOOKED_AT: usize = 5 * GIST;
-
 /// Where the room stands, in one line.
 pub fn status(setup: &Setup, state: &State, entries: &[Entry]) -> String {
     let mut text = position(
@@ -158,63 +153,6 @@ pub fn decision(decision: &Decision, later: &[Undecided], when: &str) -> String 
 pub fn nothing_decided(later: &[Undecided]) -> String {
     let rooms: Vec<String> = later.iter().map(undecided).collect();
     format!("nothing is decided yet: {}", rooms.join(", "))
-}
-
-/// A decision in one line, safe to print: the first of its lines that says
-/// something and is no heading, else its first heading; without the marks
-/// Markdown puts before the words.
-pub fn gist(summary: &str) -> Option<String> {
-    let mut heading = None;
-    for line in summary.lines() {
-        let line: String = line.trim().chars().take(LOOKED_AT).collect();
-        let title = titled(&line);
-        let words = unmarked(title.unwrap_or(&line));
-        if !words.contains(char::is_alphanumeric) {
-            continue;
-        }
-        if title.is_none() {
-            return Some(shortened(&words));
-        }
-        heading.get_or_insert(words);
-    }
-    heading.map(|words| shortened(&words))
-}
-
-/// The words of a Markdown heading, if `line` is one.
-fn titled(line: &str) -> Option<&str> {
-    let title = line.trim_start_matches('#');
-    let is_heading = title.len() < line.len() && (title.is_empty() || title.starts_with(' '));
-    is_heading.then(|| title.trim_start())
-}
-
-/// `text` without the marks of a quote, a list or bold at its start; where
-/// bold is ended later in it, that mark goes too.
-fn unmarked(text: &str) -> String {
-    let rest = text.trim_start_matches(['>', ' ']);
-    let listed = ["- ", "* ", "+ "].iter();
-    let item = listed.filter_map(|mark| rest.strip_prefix(mark)).next();
-    if let Some(item) = item.or_else(|| numbered(rest)) {
-        return unmarked(item);
-    }
-    match rest.strip_prefix("**") {
-        Some(bold) => unmarked(&bold.replacen("**", "", 1)),
-        None => rest.into(),
-    }
-}
-
-/// What follows the number of a list's item.
-fn numbered(text: &str) -> Option<&str> {
-    let rest = text.trim_start_matches(|c: char| c.is_ascii_digit());
-    let item = rest.strip_prefix(". ").or_else(|| rest.strip_prefix(") "));
-    item.filter(|_| rest.len() < text.len())
-}
-
-fn shortened(text: &str) -> String {
-    let text = printable(&text.replace('\t', " "));
-    match text.chars().count() > GIST {
-        true => text.chars().take(GIST - 1).chain(['…']).collect(),
-        false => text,
-    }
 }
 
 /// Said once `review`, a review of the room `of`, is opened.
@@ -525,52 +463,6 @@ mod tests {
         assert_eq!(
             page(&room(), &[], 1),
             "Nothing has been said in the room naming yet."
-        );
-    }
-
-    #[test]
-    fn the_gist_is_the_first_line_that_says_something() {
-        for (summary, gist) in [
-            ("Call it nest.\nIt is short.", "Call it nest."),
-            ("\n  \n# Decision\n\nCall it nest.", "Call it nest."),
-            ("# Decision\n---\n***\n> Call it nest.", "Call it nest."),
-            ("# One\n## Two\n", "One"),
-            ("#\n# **Only** a heading", "Only a heading"),
-            ("#nest is a tag", "#nest is a tag"),
-            ("- one\n- two", "one"),
-            ("* one", "one"),
-            ("+ one", "one"),
-            ("12. one", "one"),
-            ("3) one", "one"),
-            ("> - **Name**: nest", "Name: nest"),
-            ("**Name: nest", "Name: nest"),
-            ("**A** and **b**", "A and **b**"),
-            ("2026 is the year", "2026 is the year"),
-            (". then this", ". then this"),
-            ("-5 degrees", "-5 degrees"),
-            ("*nest* it is", "*nest* it is"),
-            ("a\tb", "a b"),
-            ("Назва: гніздо", "Назва: гніздо"),
-        ] {
-            assert_eq!(super::gist(summary).as_deref(), Some(gist), "{summary:?}");
-        }
-        for nothing in ["", " \n\n", "---\n***", "#\n##"] {
-            assert_eq!(super::gist(nothing), None, "{nothing:?}");
-        }
-    }
-
-    #[test]
-    fn the_gist_is_short_and_safe_to_print() {
-        let whole = "я".repeat(GIST);
-        assert_eq!(gist(&whole).unwrap(), whole);
-        let cut = gist(&format!("{whole}я")).unwrap();
-        assert_eq!(cut.chars().count(), GIST);
-        assert!(cut.ends_with("я…"), "{cut}");
-        // Marks without end are not followed to their end.
-        assert_eq!(gist(&("> ".repeat(100_000) + "x")), None);
-        assert_eq!(
-            gist("a\x1b[2J\u{202e}b\u{009b}").unwrap(),
-            "a\u{FFFD}[2J\u{FFFD}b\u{FFFD}"
         );
     }
 }

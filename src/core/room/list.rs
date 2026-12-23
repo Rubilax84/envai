@@ -7,10 +7,10 @@ use std::sync::Arc;
 use anyhow::Result;
 
 use super::entry::{Entry, Kind, Setup};
+use super::gist::gist;
 use super::store::{LOG, Rooms, log_mark, read_log};
 use super::tail::Tail;
 use super::turns::{self, Ending, State};
-use super::view::gist;
 use crate::core::text::printable;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

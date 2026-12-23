@@ -5,6 +5,7 @@
 pub mod chain;
 pub mod entry;
 pub mod floor;
+mod gist;
 pub mod guest;
 pub mod guests;
 pub mod list;

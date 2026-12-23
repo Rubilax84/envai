@@ -134,8 +134,9 @@ limit and members in speaking order, with `(dropped)` beside anyone who
 left. A dimmed row explains why a room could not be read.
 
 A finished room says on a second line what it decided: the first line of its
-summary that is not a heading. On a low screen that line takes the place of
-the status, the turn limit and the members.
+summary that is not a heading. A line that ends with a colon, or is all in bold
+or in capitals and ends no sentence, counts as a heading too. On a low screen
+that line takes the place of the status, the turn limit and the members.
 
 A room and its reviews stand together, where the newest of them belongs. The
 earlier ones follow under it, newest first, one quiet line each. A room that

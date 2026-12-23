@@ -111,6 +111,11 @@ apart even on one machine.
 - An agent starts under an unexpected login: for Claude `envai current` names
   the rule that decided it; `envai ls` marks what each agent starts here.
   Report it; do not sign in or out to fix it.
+- A plugin or a skill is gone, or comes back and goes again: the watch may have
+  moved it to the quarantine as dangerous. `envai watch` only reads: it shows
+  what was moved, the file and line, and why. Tell the user that; do not
+  install the thing again, since it is moved again each time, and do not
+  change it to get it past the scan. Whether it comes back is theirs.
 
 ## 5. What is the user's, not the agent's
 
@@ -119,7 +124,8 @@ when the user asks for exactly that, in their own words:
 
 `envai use`, `unuse`, `add`, `login`, `logout`, `remove`, `default`, `alias`,
 `config`, `group`, `github`, `ide`, `init`, `install`, `uninstall`, `update`,
-`upgrade`, `copy take|drop`, `codeglance on|off`, `recall --set`, `recall --get-model`.
+`upgrade`, `copy take|drop`, `codeglance on|off`, `recall --set`, `recall --get-model`,
+`skin <name>`, `scan --trust`, `watch on|off|restore|forget`.
 
 `envai run` starts another agent under the folder's login: use it only where
 the user's own instructions have the session start agents that way.
