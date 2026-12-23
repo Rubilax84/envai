@@ -12,6 +12,7 @@ mod classic;
 #[cfg(test)]
 mod contracts;
 mod cyberpunk;
+mod digits;
 #[cfg(test)]
 pub(super) mod drawn;
 mod hologram;
@@ -20,6 +21,7 @@ mod look;
 #[cfg(test)]
 mod ribbon;
 mod room_said;
+mod scoreboard;
 mod sessions_said;
 mod shapes;
 mod stacked;
@@ -37,7 +39,7 @@ use super::limit_rows::{InALine, LimitRows};
 use super::paint::Paint;
 use super::screen::Screen;
 use super::sessions_view::{InColumns, SessionRows};
-use super::tones::Tones;
+use super::tones::{Role, Tones};
 
 /// The skins there are to choose from; the first is the one envai starts in.
 pub static SKINS: &[&Skin] = &[
@@ -45,6 +47,7 @@ pub static SKINS: &[&Skin] = &[
     &cyberpunk::SKIN,
     &hologram::SKIN,
     &calm::SKIN,
+    &scoreboard::SKIN,
 ];
 
 /// Known by its name: no two in a list share one.
@@ -141,6 +144,12 @@ pub(super) trait Ornament: Sync {
     /// The line over the keys, where the skin's zones keep a row for it.
     fn rule(&self, _width: u16, _paint: &Paint) -> Line<'static> {
         Line::default()
+    }
+
+    /// The ground of the keys, from the row of the rule to the last of the
+    /// frame.
+    fn foot(&self) -> Role {
+        Role::Ground
     }
 }
 

@@ -10,10 +10,13 @@ use ratatui::layout::{Position, Rect};
 use ratatui::style::Color;
 use ratatui::text::Span;
 
+use super::digits::large;
 use super::drawn::{board, boards, draw, every_skin, rows};
 use super::{Heading, SKINS, Skin};
 use crate::ui::dashboard::colours::{Depth, contrast, shown};
+use crate::ui::dashboard::keys;
 use crate::ui::dashboard::paint::Paint;
+use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::tones::{HUES, Role};
 
 const PAINTED: [Depth; 2] = [Depth::True, Depth::Indexed];
@@ -339,7 +342,8 @@ fn only_the_selected_profile_has_a_mark_before_it_without_colour() {
     }
 }
 
-/// Wherever `classic` says it, at the same size, in the skin's own red.
+/// Wherever `classic` says it, at the same size, in the skin's own red. A
+/// share may be said in large digits too, the sign beside them.
 #[test]
 fn what_must_not_be_missed_is_seen_wherever_classic_shows_it() {
     let must = [
@@ -360,7 +364,23 @@ fn what_must_not_be_missed_is_seen_wherever_classic_shows_it() {
                 })
             })
         };
-        buffer.area.positions().any(is_said)
+        let share = word.strip_suffix('%').and_then(|share| share.parse().ok());
+        let digits = share.map(|share| large(Some(share)));
+        let is_drawn = |at: Position| {
+            let lines = digits.as_ref().into_iter().flatten().zip(at.y..);
+            let mut cells =
+                lines.flat_map(|(line, y)| line.chars().zip(at.x..).map(move |c| (c, y)));
+            let is_there = cells.all(|((c, x), y)| {
+                buffer.cell((x, y)).is_some_and(|cell| {
+                    cell.symbol() == c.to_string() && (c == ' ' || alarm == Some(cell.fg))
+                })
+            });
+            let end = at.x + digits.as_ref().map_or(0, |lines| lines[0].chars().count()) as u16;
+            let sign = buffer.cell((end + 1, at.y));
+            is_there && sign.is_some_and(|sign| sign.symbol() == "%" && alarm == Some(sign.fg))
+        };
+        let mut positions = buffer.area.positions();
+        positions.any(|at| is_said(at) || (digits.is_some() && is_drawn(at)))
     };
     for (name, word, role) in must {
         let sizes = SIZES.map(|size| (size, shows(SKINS[0], name, word, role, size)));
@@ -424,8 +444,8 @@ fn a_page_fades_the_header_where_the_skin_says_so_and_a_dialog_always() {
             board.message = None;
             let paint = board.look.paint;
             let buffer = draw(&board, size);
-            let keys = rows(&buffer).iter().rposition(|row| row.trim().is_empty());
-            let said = keys.unwrap() as u16;
+            let keys = keys::of(&Screen::of(&board), area.width).height() as u16;
+            let said = skin.arrangement.zones(area, 1, keys).said.y;
             let ground = paint.role(Role::Ground);
             let of = |colour, fades| match fades {
                 true => paint.shaded(colour).unwrap(),
@@ -434,7 +454,10 @@ fn a_page_fades_the_header_where_the_skin_says_so_and_a_dialog_always() {
             let (top, foot) = (buffer[(0, 0)].bg, buffer[(0, said)].bg);
             assert_eq!(top, of(header, fades), "{skin:?} {name}");
             assert_eq!(foot, of(ground, fades), "{skin:?} {name}");
-            assert_eq!(buffer[(0, 29)].bg, ground, "{skin:?} {name}: the keys");
+            for y in said + 1..area.height {
+                let foot = paint.role(skin.ornament.foot());
+                assert_eq!(buffer[(0, y)].bg, foot, "{skin:?} {name}: the keys");
+            }
         }
     }
 }

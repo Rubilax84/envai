@@ -1,0 +1,107 @@
+== 40x12
+a 238 on 233
+b 239 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 111 on 235
+f 111 on 235 BOLD
+g 188 on 235
+h 188 on 236
+i 231 on 236 BOLD
+j 248 on 236
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+|╭ Rooms / naming · decision · 0% ──────╮
+  e1 f32 e7
+|│ Decision of naming.2, 2026-12-01     │
+  e1 g38 e1
+|│ 10:00: every member agreed           │
+  e1 g38 e1
+|│ It stands in place of what was       │
+  e1 g38 e1
+|│ decided up to naming.                │
+  e1 g38 e1
+|│ Reopened by the person.              │
+  e1 g38 e1
+|│ The new fact given:                  │
+  e1 g38 e1
+|╰──────────────────────────────────────╯
+  e40
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page
+  h1 i2 j7 h3 i9 j5 h13
+| Home/End jump   esc back
+  h1 i8 j5 h3 i3 j5 h15
+== 100x30
+a 238 on 233
+b 239 on 233 BOLD
+c 236 on 233
+d 239 on 233
+e 237 on 233 BOLD
+f 111 on 235
+g 111 on 235 BOLD
+h 188 on 235
+i 188 on 236
+j 231 on 236 BOLD
+k 248 on 236
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|╭ Rooms / naming · decision · 100% ────────────────────────────────────────────────────────────────╮
+  f1 g34 f65
+|│ Decision of naming.2, 2026-12-01 10:00: every member agreed                                      │
+  f1 h98 f1
+|│ It stands in place of what was decided up to naming.                                             │
+  f1 h98 f1
+|│ Reopened by the person.                                                                          │
+  f1 h98 f1
+|│ The new fact given:                                                                              │
+  f1 h98 f1
+|│ > the name nest is taken                                                                         │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ Call it perch, as nest is taken.                                                                 │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ - short, and free on every registry                                                              │
+  f1 h98 f1
+|│ - a bird goes back to it                                                                         │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  f100
+|
+  a100
+|
+  i100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   esc back
+  i1 j2 k7 i3 j9 k5 i3 j8 k5 i3 j3 k5 i46
+|
+  i100

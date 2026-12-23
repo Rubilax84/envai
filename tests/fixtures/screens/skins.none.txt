@@ -7,17 +7,17 @@ b Reset on Reset BOLD
   a1 b5 a29 b4 a1
 |
   a40
-|  work  Claude Team  work@example.com
-  a2 b4 a34
 | ╭ Skins ─────────────────────────────╮
   a2 b7 a31
-| │▌ classic    quiet greys, the list b│
-  a3 b12 a25
-| │  cyberpunk  yellow slabs on violet,│
+| │▌ classic     quiet greys, the list │
+  a3 b13 a24
+| │  cyberpunk   yellow slabs on violet│
   a40
-| │  hologram   thin light lines on dee│
+| │  hologram    thin light lines on de│
   a40
-| │  panel      calm grey blue, the pro│
+| │  panel       calm grey blue, the pr│
+  a40
+| │  scoreboard  a card a profile, its │
   a40
 | ╰────────────────────────────────────╯
   a40
@@ -52,17 +52,17 @@ b Reset on Reset BOLD
   a100
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 b8 a60
-|  ○ antigravity      88% week
-  a100
-|    Antigravity ╭ Skins ───────────────────────────────────────────────────────────╮
+|  ○ antigravity ╭ Skins ───────────────────────────────────────────────────────────╮
   a17 b7 a76
-|                │▌ classic    quiet greys, the list beside the details             │
-  a18 b12 a70
-|                │  cyberpunk  yellow slabs on violet, all limits in a table        │
+|    Antigravity │▌ classic     quiet greys, the list beside the details            │
+  a18 b13 a69
+|                │  cyberpunk   yellow slabs on violet, all limits in a table       │
   a100
-|                │  hologram   thin light lines on deep blue, a network             │──────────────
+|                │  hologram    thin light lines on deep blue, a network            │
   a100
-|                │  panel      calm grey blue, the profiles on a panel              │
+|                │  panel       calm grey blue, the profiles on a panel             │──────────────
+  a100
+|                │  scoreboard  a card a profile, its limit in large digits         │
   a100
 |                ╰──────────────────────────────────────────────────────────────────╯
   a100

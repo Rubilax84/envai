@@ -1,0 +1,131 @@
+== 40x12
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #493429 on #120E1B BOLD
+e #28374E on #120E1B
+f #7CC0FF on #241D33
+g #7CC0FF on #241D33 BOLD
+h #49262E on #120E1B
+i #493429 on #181422
+j #332E3D on #181422
+k #493429 on #181422 BOLD
+l #D3CBE0 on #241D33
+m #FBF8FF on #241D33 BOLD
+n #A69ABB on #241D33
+o #463722 on #181422
+p #3E3A47 on #181422
+q #D3CBE0 on #2F2742
+r #FBF8FF on #2F2742 BOLD
+s #A69ABB on #2F2742
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+|  ○ ma╭ Keys ────────────────────╮% 5 h
+  a1 c3 e2 f1 g6 f21 h5 a1
+|▌ ○ wo│ work                    ↑│ week
+  i1 j3 k2 f1 l1 m4 l20 n1 f1 o5 p1
+|      │                         █│
+  a6 f1 l25 n1 f1 a6
+|  work│ enter open              ║│com
+  a2 d4 f1 l1 m5 n5 l14 n1 f1 c3 a3
+|  logi│ u     stop using here   ║│
+  a2 c4 f1 l1 m5 n16 l3 n1 f1 a6
+|      │ h     history           ║│
+  a6 f1 l1 m5 n8 l11 n1 f1 a6
+|  Limi│ i     details           ║│
+  a2 b4 f1 l1 m5 n8 l11 n1 f1 a6
+|      │ r     rename            ↓│
+  a6 f1 l1 m5 n7 l12 n1 f1 a6
+|  5 h ╰──────────────────────────╯0%
+  a2 c4 f28 b2 a4
+|
+  a40
+| esc close
+  q1 r3 s6 q30
+== 100x30
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #48454E on #120E1B
+e #493429 on #120E1B BOLD
+f #28374E on #15111F
+g #493429 on #181422
+h #2B3F3A on #15111F
+i #3E3A47 on #15111F
+j #3E3A47 on #181422
+k #48454E on #15111F BOLD
+l #48454E on #181422 BOLD
+m #332E3D on #15111F
+n #332E3D on #181422
+o #49262E on #15111F
+p #7CC0FF on #241D33
+q #7CC0FF on #241D33 BOLD
+r #D3CBE0 on #241D33
+s #FBF8FF on #241D33 BOLD
+t #A69ABB on #241D33
+u #463722 on #15111F
+v #2A2634 on #15111F
+w #493429 on #120E1B
+x #D3CBE0 on #2F2742
+y #FBF8FF on #2F2742 BOLD
+z #A69ABB on #2F2742
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 h29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    main                             work          starts here        codex
+  a2 i2 k4 i23 a4 j2 l4 j10 g11 j2 a4 i2 k5 i22 a3
+|    Claude Max 5x                    Claude Team                      Codex
+  a2 i2 m13 i14 a4 j2 n11 j16 a4 i2 m5 i22 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    ██▀▀██ ▀▀▀▀█╭ Keys ─────────────────────────────────────────────────────────────╮
+  a2 i2 o12 p1 q6 p62 i12 a3
+|    ▀▀▀▀██ ██▀▀▀│ work                     envai                       Screens      │f 5 hours
+  a2 i2 o12 p1 r1 s4 r21 s5 r23 s7 r6 p1 i12 a3
+|    ▀▀▀▀▀▀ ▀▀▀▀▀│                                                                   │
+  a2 i2 o12 p1 r67 p1 i12 a3
+|                │ enter open               n         new               t board      │
+  a2 i14 p1 r1 s5 t5 r15 s9 t4 r15 s1 t6 r6 p1 i12 a3
+|    920k · 2 h 1│ u     stop using here    o         own login         ! quarantine │
+  a2 i14 p1 r1 s5 t16 r4 s9 t10 r9 s1 t11 r1 p1 i12 a3
+|    ▄▄▄▄▄▄▄▄▄▄▄▄│ h     history            ↑↓←→ k j  move              L limits     │▄▄▄▄▄▄▄▄▄▄
+  a2 i2 o12 p1 r1 s5 t8 r12 s9 t5 r14 s1 t7 r5 p1 u3 v7 i2 a3
+|                │ i     details            pgup pgdn scroll details    R rooms      │
+  a2 i14 p1 r1 s5 t8 r12 s9 t15 r4 s1 t6 r6 p1 i12 a3
+|    week        │ r     rename             q         quit              , settings   │       12%
+  a2 i2 m4 i8 p1 r1 s5 t7 r13 s9 t5 r14 s1 t9 r3 p1 i12 a3
+|    400k · reset│ l     sign out                                       ? all keys   │
+  a2 i2 m12 p1 r1 s5 t9 r39 s1 t9 r3 p1 i12 a3
+|                │ v     update                                                      │
+  a2 i14 p1 r1 s5 t7 r54 p1 i12 a3
+|                │ d     doctor                                                      │  +1 other →
+  a16 p1 r1 s5 t7 r54 p1 a1 c11 a3
+|                │ x     remove                                                      │
+  a16 p1 r1 s5 t7 r54 p1 a15
+|  Work  all acco╰───────────────────────────────────────────────────────────────────╯
+  a2 b4 c10 p69 a15
+|
+  a100
+|  ▌ Translate the help pages                                ~/docs                             1 d
+  a2 w1 a57 c6 a29 c3 a2
+|  ▌ Plan the March release                                  ~/notes                            3 d
+  a2 w1 a57 c7 a28 c3 a2
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  x100
+| esc close
+  x1 y3 z6 x90
+|
+  x100

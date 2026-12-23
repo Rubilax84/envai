@@ -1,0 +1,282 @@
+== 40x12
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #493429 on #120E1B BOLD
+e #D3CBE0 on #241D33
+f #FFB26B on #241D33 BOLD
+g #A69ABB on #241D33
+h #FBF8FF on #241D33 BOLD
+i #FFB26B on #241D33
+j #837C95 on #241D33
+k #F2C14E on #241D33
+l #F2C14E on #241D33 BOLD
+m #D3CBE0 on #2F2742
+n #FBF8FF on #2F2742 BOLD
+o #A69ABB on #2F2742
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+|  work  Claude Team  work@example.com
+  e2 f4 e2 g11 e2 g16 e3
+|  login for 18 d 12 h
+  e2 g19 e19
+|
+  e40
+|  Limits
+  e2 h6 e32
+|
+  e40
+|  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    30%
+  e2 g5 e2 i6 j14 e4 h3 e4
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    65%
+  e2 g5 e2 k13 j7 e4 l3 e4
+|  an estimate from the last time the
+  e2 g36 e2
+|                     pgdn 51 more lines
+  e20 g20
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  m1 n2 o7 m3 n9 o5 m3 n3 o5 m2
+== 80x24
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #493429 on #120E1B BOLD
+e #D3CBE0 on #241D33
+f #FFB26B on #241D33 BOLD
+g #A69ABB on #241D33
+h #FBF8FF on #241D33 BOLD
+i #FFB26B on #241D33
+j #837C95 on #241D33
+k #F2C14E on #241D33
+l #F2C14E on #241D33 BOLD
+m #FBF8FF on #241D33
+n #D3CBE0 on #2F2742
+o #FBF8FF on #2F2742 BOLD
+p #A69ABB on #2F2742
+| envai 0.43.0                                           ~/shop uses work  10:00
+  a1 b5 c7 a43 c12 d4 a1 c7
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  e2 f4 e2 g11 e2 g16 e2 g19 e22
+|
+  e80
+|  Limits
+  e2 h6 e72
+|
+  e80
+|  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    30%  300k tokens · resets in 2 h 10 min
+  e2 g5 e2 i7 j15 e4 h3 e2 g38 e2
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    65%  650k tokens · reset unknown
+  e2 g5 e2 k14 j8 e4 l3 e2 g38 e2
+|  an estimate from the last time the account was refused
+  e2 g76 e2
+|
+  e80
+|  Sessions
+  e2 h8 e70
+|
+  e80
+|  ○ 1 d    Translate the help pages              ~/docs
+  e2 g5 e42 g6 e25
+|  ○ 3 d    Plan the March release                ~/notes
+  e2 g5 e42 g7 e24
+|
+  e80
+|  Where it applies
+  e2 h16 e62
+|
+  e80
+|  ├ ~/api  by .envrc
+  e2 i2 e5 g11 e60
+|  ╰ ~/shop  (this folder)
+  e2 i2 e6 m15 e55
+|
+  e80
+|  codeglance
+  e2 h10 e68
+|
+  e80
+|                                                             pgdn 24 more lines
+  e60 g20
+|
+  a80
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  n1 o2 p7 n3 o9 p5 n3 o3 p5 n42
+== 100x30
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #48454E on #120E1B
+e #493429 on #120E1B BOLD
+f #D3CBE0 on #241D33
+g #FFB26B on #241D33 BOLD
+h #A69ABB on #241D33
+i #FBF8FF on #241D33 BOLD
+j #FFB26B on #241D33
+k #837C95 on #241D33
+l #F2C14E on #241D33
+m #F2C14E on #241D33 BOLD
+n #FBF8FF on #241D33
+o #8BDC9F on #241D33
+p #D3CBE0 on #2F2742
+q #FBF8FF on #2F2742 BOLD
+r #A69ABB on #2F2742
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  f2 g4 f2 h11 f2 h16 f2 h19 f42
+|
+  f100
+|  Limits
+  f2 i6 f92
+|
+  f100
+|  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    30%  300k tokens · resets in 2 h 10 min
+  f2 h5 f2 j7 k15 f4 i3 f2 h58 f2
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    65%  650k tokens · reset unknown
+  f2 h5 f2 l14 k8 f4 m3 f2 h58 f2
+|  an estimate from the last time the account was refused
+  f2 h96 f2
+|
+  f100
+|  Sessions
+  f2 i8 f90
+|
+  f100
+|  ○ 1 d    Translate the help pages                      ~/docs                 —
+  f2 h5 f50 h6 f17 h1 f19
+|  ○ 3 d    Plan the March release                        ~/notes                —
+  f2 h5 f50 h7 f16 h1 f19
+|
+  f100
+|  Where it applies
+  f2 i16 f82
+|
+  f100
+|  ├ ~/api  by .envrc
+  f2 j2 f5 h11 f80
+|  ╰ ~/shop  (this folder)
+  f2 j2 f6 n15 f75
+|
+  f100
+|  codeglance
+  f2 i10 f88
+|
+  f100
+|  on
+  f2 o2 f96
+|  This week: 412 lookups, 9 files read whole
+  f2 h42 f56
+|                                                                                 pgdn 22 more lines
+  f80 h20
+|
+  a100
+|
+  p100
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  p1 q2 r7 p3 q9 r5 p3 q3 r5 p62
+|
+  p100
+== 128x40
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #48454E on #120E1B
+e #D3CBE0 on #241D33
+f #FFB26B on #241D33 BOLD
+g #A69ABB on #241D33
+h #FBF8FF on #241D33 BOLD
+i #FFB26B on #241D33
+j #837C95 on #241D33
+k #F2C14E on #241D33
+l #F2C14E on #241D33 BOLD
+m #FBF8FF on #241D33
+n #8BDC9F on #241D33
+o #D3CBE0 on #2F2742
+p #FBF8FF on #2F2742 BOLD
+q #A69ABB on #2F2742
+|
+  a128
+|  envai   in ~/shop                                                                                          15 January, 10:00
+  a2 b5 c6 d6 a90 c17 a2
+|
+  a128
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  e2 f4 e2 g11 e2 g16 e2 g19 e70
+|
+  e128
+|  Limits
+  e2 h6 e120
+|
+  e128
+|  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    30%  300k tokens · resets in 2 h 10 min
+  e2 g5 e2 i7 j15 e4 h3 e2 g86 e2
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    65%  650k tokens · reset unknown
+  e2 g5 e2 k14 j8 e4 l3 e2 g86 e2
+|  an estimate from the last time the account was refused
+  e2 g124 e2
+|
+  e128
+|  Sessions
+  e2 h8 e118
+|
+  e128
+|  ○ 1 d    Translate the help pages                                    ~/docs                 —
+  e2 g5 e64 g6 e17 g1 e33
+|  ○ 3 d    Plan the March release                                      ~/notes                —
+  e2 g5 e64 g7 e16 g1 e33
+|
+  e128
+|  Where it applies
+  e2 h16 e110
+|
+  e128
+|  ├ ~/api  by .envrc
+  e2 i2 e5 g11 e108
+|  ╰ ~/shop  (this folder)
+  e2 i2 e6 m15 e103
+|
+  e128
+|  codeglance
+  e2 h10 e116
+|
+  e128
+|  on
+  e2 n2 e124
+|  This week: 412 lookups, 9 files read whole
+  e2 g42 e84
+|
+  e128
+|  Setup
+  e2 h5 e121
+|
+  e128
+|  Company   Example Ltd
+  e2 g10 e116
+|  Home      ~/.work
+  e2 g10 e116
+|  Claude    installed on the first start (usual)
+  e2 g10 e116
+|            The version it runs. Usual is the one outside envai.
+  e2 g62 e64
+|  Base      ~/notes
+  e2 g10 e116
+|            nothing to share
+  e2 g10 e116
+|            A folder of skills and rules that profiles share.
+  e2 g59 e67
+|                                                                                                             pgdn 12 more lines
+  e108 g20
+|
+  a128
+|
+  o128
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  o1 p2 q7 o3 p9 q5 o3 p3 q5 o90
+|
+  o128

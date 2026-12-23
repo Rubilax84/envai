@@ -1,0 +1,121 @@
+== 40x12
+a 238 on 233
+b 239 on 233 BOLD
+c 236 on 233
+d 237 on 233 BOLD
+e 237 on 233
+f 111 on 235
+g 111 on 235 BOLD
+h 237 on 234
+i 236 on 234
+j 237 on 234 BOLD
+k 188 on 235
+l 231 on 235 BOLD
+m 248 on 235
+n 238 on 234
+o 188 on 236
+p 231 on 236 BOLD
+q 248 on 236
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+|  ○ ma╭ Keys ────────────────────╮% 5 h
+  a1 c3 e2 f1 g6 f21 e5 a1
+|▌ ○ wo│ work                    ↑│ week
+  h1 i3 j2 f1 k1 l4 k20 m1 f1 h5 n1
+|      │                         █│
+  a6 f1 k25 m1 f1 a6
+|  work│ enter open              ║│com
+  a2 d4 f1 k1 l5 m5 k14 m1 f1 c3 a3
+|  logi│ u     stop using here   ║│
+  a2 c4 f1 k1 l5 m16 k3 m1 f1 a6
+|      │ h     history           ║│
+  a6 f1 k1 l5 m8 k11 m1 f1 a6
+|  Limi│ i     details           ║│
+  a2 b4 f1 k1 l5 m8 k11 m1 f1 a6
+|      │ r     rename            ↓│
+  a6 f1 k1 l5 m7 k12 m1 f1 a6
+|  5 h ╰──────────────────────────╯0%
+  a2 c4 f28 b2 a4
+|
+  a40
+| esc close
+  o1 p3 q6 o30
+== 100x30
+a 238 on 233
+b 239 on 233 BOLD
+c 236 on 233
+d 239 on 233
+e 237 on 233 BOLD
+f 237 on 233
+g 237 on 234
+h 238 on 234
+i 239 on 234 BOLD
+j 236 on 234
+k 111 on 235
+l 111 on 235 BOLD
+m 188 on 235
+n 231 on 235 BOLD
+o 248 on 235
+p 188 on 236
+q 231 on 236 BOLD
+r 248 on 236
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 f29 a3
+|
+  a35 h29 a36
+|    main                             work          starts here        codex
+  a4 b4 a27 h2 i4 h10 g11 h2 a6 b5 a25
+|    Claude Max 5x                    Claude Team                      Codex
+  a4 c13 a18 h2 j11 h16 a6 c5 a25
+|
+  a35 h29 a36
+|    ██▀▀██ ▀▀▀▀█╭ Keys ─────────────────────────────────────────────────────────────╮
+  a4 f12 k1 l6 k62 a15
+|    ▀▀▀▀██ ██▀▀▀│ work                     envai                       Screens      │f 5 hours
+  a4 f12 k1 m1 n4 m21 n5 m23 n7 m6 k1 a15
+|    ▀▀▀▀▀▀ ▀▀▀▀▀│                                                                   │
+  a4 f12 k1 m67 k1 a15
+|                │ enter open               n         new               t board      │
+  a16 k1 m1 n5 o5 m15 n9 o4 m15 n1 o6 m6 k1 a15
+|    920k · 2 h 1│ u     stop using here    o         own login         ! quarantine │
+  a16 k1 m1 n5 o16 m4 n9 o10 m9 n1 o11 m1 k1 a15
+|    ▄▄▄▄▄▄▄▄▄▄▄▄│ h     history            ↑↓←→ k j  move              L limits     │▄▄▄▄▄▄▄▄▄▄
+  a4 f12 k1 m1 n5 o8 m12 n9 o5 m14 n1 o7 m5 k1 f3 c7 a5
+|                │ i     details            pgup pgdn scroll details    R rooms      │
+  a16 k1 m1 n5 o8 m12 n9 o15 m4 n1 o6 m6 k1 a15
+|    week        │ r     rename             q         quit              , settings   │       12%
+  a4 c4 a8 k1 m1 n5 o7 m13 n9 o5 m14 n1 o9 m3 k1 a15
+|    400k · reset│ l     sign out                                       ? all keys   │
+  a4 c12 k1 m1 n5 o9 m39 n1 o9 m3 k1 a15
+|                │ v     update                                                      │
+  a16 k1 m1 n5 o7 m54 k1 a15
+|                │ d     doctor                                                      │  +1 other →
+  a16 k1 m1 n5 o7 m54 k1 a1 c11 a3
+|                │ x     remove                                                      │
+  a16 k1 m1 n5 o7 m54 k1 a15
+|  Work  all acco╰───────────────────────────────────────────────────────────────────╯
+  a2 b4 c10 k69 a15
+|
+  a100
+|  ▌ Translate the help pages                                ~/docs                             1 d
+  a2 f1 a57 c6 a29 c3 a2
+|  ▌ Plan the March release                                  ~/notes                            3 d
+  a2 f1 a57 c7 a28 c3 a2
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  p100
+| esc close
+  p1 q3 r6 p90
+|
+  p100

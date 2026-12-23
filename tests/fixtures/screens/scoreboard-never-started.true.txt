@@ -1,0 +1,77 @@
+== 100x30
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #FFB26B on #241D33 BOLD
+f #FFB26B on #2F2742
+g #A69ABB on #3C324E
+h #A69ABB on #2F2742
+i #D3CBE0 on #2F2742
+j #D3CBE0 on #3C324E
+k #FBF8FF on #2F2742 BOLD
+l #FBF8FF on #3C324E BOLD
+m #F2C14E on #2F2742
+n #F2C14E on #2F2742 BOLD
+o #837C95 on #2F2742
+p #FFB26B on #241D33
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 h29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    work          starts here        Codex                            Antigravity
+  a2 i2 k4 i10 f11 i2 a4 j2 l5 j22 a4 i2 k11 i16 a3
+|    Claude Team                      installed, never started         not installed
+  a2 i2 h11 i16 a4 j2 g24 j3 a4 i2 h13 i14 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    ██▀▀▀▀ ██▀▀▀▀ %
+  a2 i2 m13 i1 n1 i12 a4 j29 a4 i29 a3
+|    ██▀▀██ ▀▀▀▀██ of the week
+  a2 i2 m13 i14 a4 j29 a4 i29 a3
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀
+  a2 i2 m13 i14 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    650k · reset unknown
+  a2 i29 a4 j29 a4 i29 a3
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  a2 i2 m16 o9 i2 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    5 hours               30%
+  a2 i2 h7 i20 a4 j29 a4 i29 a3
+|    300k · 2 h 10 min
+  a2 i2 h17 i10 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|  ← +1 other
+  a2 c10 a88
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 c28 a66
+|
+  a100
+|  ▌ Translate the help pages                                ~/docs                             1 d
+  a2 p1 a57 c6 a29 c3 a2
+|  ▌ Plan the March release                                  ~/notes                            3 d
+  a2 p1 a57 c7 a28 c3 a2
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  i100
+| enter start                                                       , settings   ? all keys   q quit
+  i1 k5 h6 i55 k1 h9 i3 k1 h9 i3 k1 h5 i1
+|
+  i100

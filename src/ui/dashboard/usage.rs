@@ -174,7 +174,7 @@ mod tests {
             let drawn = draw(&board, (110, 60));
             let paint = Paint::new(&skin.tones, Depth::True);
             let expected = |n| match skin.name {
-                "panel" => paint.hue(n),
+                "panel" | "scoreboard" => paint.hue(n),
                 _ => paint.accent(),
             };
             assert_eq!(

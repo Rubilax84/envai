@@ -3,7 +3,7 @@
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Color, Stylize};
+use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Text};
 use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
 
@@ -29,9 +29,11 @@ impl Screen<'_> {
         arrangement.draw_header(self, frame, zones.header);
         arrangement.draw_body(self, frame, zones.body);
         frame.render_widget(message, zones.said);
+        let ornament = self.look.skin.ornament;
+        let foot = Style::new().bg(self.look.paint.role(ornament.foot()));
+        frame.render_widget(Block::new().style(foot), foot_of(area, &zones));
         let keys = footer::held_to(keys, zones.footer.height.into());
         frame.render_widget(Paragraph::new(keys), zones.footer);
-        let ornament = self.look.skin.ornament;
         let rule = ornament.rule(zones.rule.width, &self.look.paint);
         frame.render_widget(rule, zones.rule);
         for behind in self.shaded(&zones) {
@@ -77,6 +79,17 @@ impl Screen<'_> {
         let text = Text::from_iter(lines).fg(colour);
         Paragraph::new(text).wrap(Wrap { trim: false })
     }
+}
+
+/// From the rule over the keys to the end of the frame, with what a skin
+/// leaves free under them.
+fn foot_of(area: Rect, zones: &Zones) -> Rect {
+    let foot = Rect {
+        y: zones.rule.y,
+        height: area.bottom().saturating_sub(zones.rule.y),
+        ..area
+    };
+    foot.intersection(area)
 }
 
 /// A message made for the terminal, without its colours and codes.

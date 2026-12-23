@@ -14,18 +14,18 @@ i 255 on 237 BOLD
   a2 e4 a2 d11 a2 d16 a3
 | ╭ Skins ─────────────────────────────╮
   a1 f1 g7 f30 a1
-| │  classic    quiet greys, the list b│
-  a1 f1 a13 d23 f1 a1
-| │  cyberpunk  yellow slabs on violet,│
-  a1 f1 a13 d23 f1 a1
-| │  hologram   thin light lines on dee│
-  a1 f1 a13 d23 f1 a1
-| │▌ panel      calm grey blue, the pro│
-  a1 f2 b12 d23 f1 a1
+| │  classic     quiet greys, the list │
+  a1 f1 a14 d22 f1 a1
+| │  cyberpunk   yellow slabs on violet│
+  a1 f1 a14 d22 f1 a1
+| │  hologram    thin light lines on de│
+  a1 f1 a14 d22 f1 a1
+| │▌ panel       calm grey blue, the pr│
+  a1 f2 b13 d22 f1 a1
+| │  scoreboard  a card a profile, its │
+  a1 f1 a14 d22 f1 a1
 | ╰────────────────────────────────────╯
-  a1 f38 a1
-| +3 others                     65% week
-  d10 a21 h9
+  d1 f38 h1
 |
   a40
 |  ↑↓  see it    enter  wear it
@@ -83,18 +83,18 @@ z 179 on 235
   p1 q2 c4 q18 r5 s3 q3 a14 t14 n7 a3 u3 a23
 |▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
   p1 q2 v20 w10 q3 a64
-|▌  Claude Team                          an estimate from the last time the account was refused
-  p1 q2 r11 q22 a4 d58 a2
-|▌               ╭ Skins ───────────────────────────────────────────────────────────╮
-  p1 q15 x1 y7 x60 a16
-|                │  classic    quiet greys, the list beside the details             │
-  g16 x1 a13 d40 a13 x1 a16
-|   codex        │  cyberpunk  yellow slabs on violet, all limits in a table        │
-  g3 h5 g8 x1 a13 d45 a8 x1 a16
-|   ▄▄▄▄▄▄▄▄▄▄▄▄▄│  hologram   thin light lines on deep blue, a network             │           1 d
-  g3 z13 x1 a13 d40 a13 x1 a11 d3 a2
-|   Codex        │▌ panel      calm grey blue, the profiles on a panel              │           3 d
-  g3 i5 g8 x2 b12 d39 a14 x1 a11 d3 a2
+|▌  Claude Team  ╭ Skins ───────────────────────────────────────────────────────────╮as refused
+  p1 q2 r11 q2 x1 y7 x60 d14 a2
+|▌               │  classic     quiet greys, the list beside the details            │
+  p1 q15 x1 a14 d40 a12 x1 a16
+|                │  cyberpunk   yellow slabs on violet, all limits in a table       │
+  g16 x1 a14 d45 a7 x1 a16
+|   codex        │  hologram    thin light lines on deep blue, a network            │
+  g3 h5 g8 x1 a14 d40 a12 x1 a16
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄│▌ panel       calm grey blue, the profiles on a panel             │           1 d
+  g3 z13 x2 b13 d39 a13 x1 a11 d3 a2
+|   Codex        │  scoreboard  a card a profile, its limit in large digits         │           3 d
+  g3 i5 g8 x1 a14 d43 a9 x1 a11 d3 a2
 |                ╰──────────────────────────────────────────────────────────────────╯
   g16 x68 a16
 |                                        Where it applies

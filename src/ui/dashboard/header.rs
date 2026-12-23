@@ -13,7 +13,22 @@ use super::tones::Role;
 use super::view::tail;
 use crate::core::fsutil::tilde;
 use crate::core::release::Version;
-use crate::core::utc::unix_seconds;
+use crate::core::utc::{moment, unix_seconds, written};
+
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 
 /// Both on one line. The folder gives way to the rest.
 pub(super) fn draw(screen: &Screen, frame: &mut Frame, area: Rect) {
@@ -73,28 +88,49 @@ pub(super) fn starting(screen: &Screen) -> Vec<Span<'static>> {
     starts.collect()
 }
 
+/// ` uses work and codex`, after the folder; nothing where none starts in it.
+pub(super) fn uses(screen: &Screen) -> Vec<Span<'static>> {
+    let mut uses = Vec::new();
+    for name in starting(screen) {
+        let joint = if uses.is_empty() { " uses " } else { " and " };
+        uses.extend([joint.fg(screen.look.paint.label()), name]);
+    }
+    uses
+}
+
 /// The end of the folder, which says more than its beginning.
 pub(super) fn folder(screen: &Screen, width: usize) -> String {
     tail(&tilde(&screen.rows.here.dir, screen.home), width)
 }
 
-/// `20:41` on the person's clock; none until it is known how far from the
-/// universal time that is.
+/// Seconds of the Unix time as the person's clock shows them; none until it is
+/// known how far from the universal time that is.
+fn here(seen: &Seen) -> Option<i64> {
+    Some(unix_seconds(seen.now) + seen.utc_offset?)
+}
+
+/// `20:41` on the person's clock.
 pub(super) fn time(seen: &Seen) -> Option<String> {
-    let here = unix_seconds(seen.now) + seen.utc_offset?;
-    let minutes = here.div_euclid(60).rem_euclid(24 * 60);
+    let minutes = here(seen)?.div_euclid(60).rem_euclid(24 * 60);
     Some(format!("{:02}:{:02}", minutes / 60, minutes % 60))
+}
+
+/// `22 December, 20:41` on the person's clock.
+pub(super) fn date_and_time(seen: &Seen) -> Option<String> {
+    let here = moment(here(seen)?.try_into().ok()?)?;
+    let written = written(here);
+    let mut date = written.split(['-', 'T']).skip(1);
+    let month: usize = date.next()?.parse().ok()?;
+    let day: u8 = date.next()?.parse().ok()?;
+    let month = MONTHS.get(month.checked_sub(1)?)?;
+    Some(format!("{day} {month}, {}", time(seen)?))
 }
 
 /// The folder and the profiles that start in it, in `width`; the end of
 /// the folder is what is kept of it.
 pub(super) fn place(screen: &Screen, width: usize) -> Line<'static> {
     let paint = &screen.look.paint;
-    let mut uses = Vec::new();
-    for name in starting(screen) {
-        let joint = if uses.is_empty() { " uses " } else { " and " };
-        uses.extend([joint.fg(paint.label()), name]);
-    }
+    let mut uses = uses(screen);
     uses.push(Span::raw(" "));
     let taken: usize = uses.iter().map(Span::width).sum();
     let room = width.saturating_sub(taken + 1);
@@ -123,7 +159,7 @@ pub(super) fn draw_after(said: Line, screen: &Screen, frame: &mut Frame, area: R
 mod tests {
     use std::time::{Duration, SystemTime};
 
-    use super::{notices, time};
+    use super::{date_and_time, notices, time};
     use crate::ui::dashboard::skin::drawn::board;
     use crate::ui::dashboard::tones::Role;
     use crate::ui::dashboard::{Depth, SKINS};
@@ -145,6 +181,24 @@ mod tests {
         assert_eq!(at(3600, Some(-5 * HOUR)).unwrap(), "20:00");
         assert_eq!(at(0, Some(5 * HOUR + 1800)).unwrap(), "05:30");
         assert_eq!(at(0, None), None, "not known yet");
+    }
+
+    #[test]
+    fn the_date_is_that_of_the_person_s_day() {
+        let mut board = board("browse", SKINS[0], Depth::None);
+        let mut at = |unix: u64, offset| {
+            board.seen.now = SystemTime::UNIX_EPOCH + Duration::from_secs(unix);
+            board.seen.utc_offset = offset;
+            date_and_time(&board.seen)
+        };
+        const HOUR: i64 = 3600;
+        const YEAR: u64 = 1_798_761_600; // 1 January 2027
+        assert_eq!(at(YEAR, Some(0)).unwrap(), "1 January, 00:00");
+        assert_eq!(at(YEAR, Some(-HOUR)).unwrap(), "31 December, 23:00");
+        assert_eq!(at(YEAR - 1, Some(2 * HOUR)).unwrap(), "1 January, 01:59");
+        assert_eq!(at(YEAR, None), None, "not known yet");
+        assert_eq!(at(0, Some(-HOUR)), None, "before there is a date");
+        assert_eq!(at(1 << 40, Some(0)), None, "a clock gone wrong");
     }
 
     #[test]

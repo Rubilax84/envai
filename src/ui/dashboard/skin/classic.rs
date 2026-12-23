@@ -5,6 +5,7 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
+use super::shapes::bare_key;
 use super::{Arrangement, Heading, Ornament, Skin, Zones, stacked};
 use crate::ui::dashboard::paint::Paint;
 use crate::ui::dashboard::screen::Screen;
@@ -81,10 +82,7 @@ impl Ornament for Plain {
     }
 
     fn cap(&self, key: &str, what: &str, paint: &Paint) -> Vec<Span<'static>> {
-        vec![
-            key.to_owned().fg(paint.role(Role::Bright)).bold(),
-            format!(" {what}").fg(paint.label()),
-        ]
+        bare_key(key, what, paint)
     }
 
     fn gauge(&self, share: u8, width: usize, colour: Color, paint: &Paint) -> Line<'static> {

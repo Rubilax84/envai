@@ -15,22 +15,28 @@ pub(super) struct InSight {
     shown: Range<usize>,
 }
 
+/// Which `fit` of `count` entries are in sight, no more than there are: the
+/// selected one is in the middle of them, but where the list begins or ends.
+pub(super) fn in_the_middle(fit: usize, count: usize, selected: usize) -> Range<usize> {
+    let before = selected.saturating_sub(fit / 2);
+    let first = before.min(count - fit);
+    first..first + fit
+}
+
 impl InSight {
-    /// Of `count` entries as many as `room` lines hold, one at the least. The
-    /// selected one is in the middle of them, but where the list begins or ends.
+    /// Of `count` entries as many as `room` lines hold, one at the least, as
+    /// `in_the_middle` has them.
     pub(super) fn fitting(lines: u16, room: u16, count: usize, selected: usize) -> Self {
         let all_fit = |air| count * usize::from(lines + air) <= usize::from(room + air);
         let fit = match all_fit(0) {
             true => count,
             false => usize::from(room.saturating_sub(1) / lines).max(1),
         };
-        let before = selected.saturating_sub(fit / 2);
-        let first = before.min(count - fit);
         Self {
             lines,
             count,
             air: u16::from(all_fit(1)),
-            shown: first..first + fit,
+            shown: in_the_middle(fit, count, selected),
         }
     }
 
@@ -120,5 +126,17 @@ mod tests {
         assert_eq!(rows(9), [(0, 0), (1, 3), (2, 6)]);
         let cut = InSight::fitting(3, 7, 9, 5);
         assert_eq!(cut.rows().collect::<Vec<_>>(), [(4, 0), (5, 3)]);
+    }
+
+    #[test]
+    fn those_in_the_middle_end_with_the_list() {
+        assert_eq!(in_the_middle(4, 10, 0), 0..4);
+        assert_eq!(in_the_middle(4, 10, 2), 0..4);
+        assert_eq!(in_the_middle(4, 10, 3), 1..5);
+        assert_eq!(in_the_middle(4, 10, 7), 5..9);
+        assert_eq!(in_the_middle(4, 10, 9), 6..10);
+        assert_eq!(in_the_middle(4, 4, 3), 0..4);
+        assert_eq!(in_the_middle(1, 3, 1), 1..2);
+        assert_eq!(in_the_middle(0, 0, 0), 0..0);
     }
 }

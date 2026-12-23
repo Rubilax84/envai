@@ -13,18 +13,18 @@ h 195 on 17 BOLD
   c2 e4 c2 d11 c2 d16 c3
 | ╭ Skins ─────────────────────────────╮
   c1 a1 f7 a30 c1
-| │  classic    quiet greys, the list b│
-  c1 a1 c13 d23 a1 c1
-| │  cyberpunk  yellow slabs on violet,│
-  c1 a1 c13 d23 a1 c1
-| │┃ hologram   thin light lines on dee│
-  c1 a2 b12 d23 a1 c1
-| │  panel      calm grey blue, the pro│
-  c1 a1 c13 d23 a1 c1
+| │  classic     quiet greys, the list │
+  c1 a1 c14 d22 a1 c1
+| │  cyberpunk   yellow slabs on violet│
+  c1 a1 c14 d22 a1 c1
+| │┃ hologram    thin light lines on de│
+  c1 a2 b13 d22 a1 c1
+| │  panel       calm grey blue, the pr│
+  c1 a1 c14 d22 a1 c1
+| │  scoreboard  a card a profile, its │
+  c1 a1 c14 d22 a1 c1
 | ╰────────────────────────────────────╯
-  c1 a38 c1
-| +3 others                     65% week
-  d10 c21 g9
+  d1 a38 g1
 |
   c40
 | ┃ ↑↓  see it   ┃ enter  wear it
@@ -82,18 +82,18 @@ t 81 on 234 BOLD
   l1 c3 k1 c40 l1 c4 l1 c3 n1 c39 n3 c2 l1
 |│   └───◉ work  ╭ Skins ───────────────────────────────────────────────────────────╮               │
   l1 c3 k4 q1 r1 s4 r2 k1 t7 k60 c15 l1
-|│         5 hour│  classic    quiet greys, the list beside the details             │               │
-  l1 c7 r8 k1 c13 n40 c13 k1 c15 l1
-|│         week  │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
-  l1 c7 r8 k1 c13 n45 c8 k1 c15 l1
-|│               │┃ hologram   thin light lines on deep blue, a network             │               │
-  l1 c15 k2 m12 n40 c13 k1 c15 l1
-|│       ○ codex │  panel      calm grey blue, the profiles on a panel              │               │
-  l1 c7 n1 c1 m5 c1 k1 c13 n39 c14 k1 c15 l1
-|│         5 hour╰──────────────────────────────────────────────────────────────────╯               │
-  l1 c9 n6 k68 c15 l1
-|│         week     ━●───────  12%        3 d │    │                                                │
-  l1 c9 n4 c5 k2 l7 c2 m3 c8 n3 c1 l1 c4 l1 c48 l1
+|│         5 hour│  classic     quiet greys, the list beside the details            │               │
+  l1 c7 r8 k1 c14 n40 c12 k1 c15 l1
+|│         week  │  cyberpunk   yellow slabs on violet, all limits in a table       │               │
+  l1 c7 r8 k1 c14 n45 c7 k1 c15 l1
+|│               │┃ hologram    thin light lines on deep blue, a network            │               │
+  l1 c15 k2 m13 n40 c12 k1 c15 l1
+|│       ○ codex │  panel       calm grey blue, the profiles on a panel             │               │
+  l1 c7 n1 c1 m5 c1 k1 c14 n39 c13 k1 c15 l1
+|│         5 hour│  scoreboard  a card a profile, its limit in large digits         │               │
+  l1 c9 n6 k1 c14 n43 c9 k1 c15 l1
+|│         week  ╰──────────────────────────────────────────────────────────────────╯               │
+  l1 c9 n4 c2 k68 c15 l1
 |│                                            │    │                                                │
   l1 c44 l1 c4 l1 c48 l1
 |│       ○ antigravity            Antigravity │    │                                                │

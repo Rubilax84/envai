@@ -1,0 +1,320 @@
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+| envai 0.43.0  rooms: 1 open · 1 awaiting summary       ~/shop uses work  10:00
+  a1 b5 a62 b4 a8
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a80
+|▌ ● work  Claude Team                                                  100% 5 h
+  a4 b4 a72
+|  ● codex  Codex                                                        71% 5 h
+  a80
+|  ○ antigravity  Antigravity                                           88% week
+  a80
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 b4 a74
+|
+  a80
+|  Limits
+  a2 b6 a72
+|
+  a80
+|  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   100%  reached · 1.0M · 2 h 10 min
+  a34 b4 a42
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁    65%  650k tokens · reset unknown
+  a35 b3 a42
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  ● now    Add the storefront cart badge         ~/shop
+  a80
+|  ● 5 min  Why does the invoice total round twi… ~/shop                 ← this
+  a72 b6 a2
+|  ● 4 h    Review the order board migration      ~/shop
+  a80
+|  runs 2.1.100, restart for 2.1.132
+  a80
+|
+  a80
+|                                                           pgdn 24 more lines
+  a80
+|
+  a80
+| enter open   u stop using here   h history   i details
+  a1 b5 a8 b1 a19 b1 a11 b1 a33
+|                                               , settings   ? all keys   q quit
+  a47 b1 a12 b1 a12 b1 a6
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+|  envai   in ~/shop uses work   rooms: 1 open · 1 awaiting summary               15 January, 10:00
+  a2 b5 a18 b4 a71
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a100
+|
+  a100
+|    main                           ▌ work          starts here        codex
+  a4 b4 a29 b4 a29 b5 a25
+|    Claude Max 5x                  ▌ Claude Team                      Codex
+  a100
+|                                   ▌
+  a100
+|    ██▀▀██ ▀▀▀▀██ %                ▌ ▄▄██   ██▀▀██ ██▀▀██ %           ▀▀▀▀██ ▄▄██   %
+  a18 b1 a39 b1 a25 b1 a15
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours       ▌   ██   ██  ██ ██  ██                 ██   ██   of 5 hours
+  a100
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                  ▌ ▀▀▀▀▀▀ ▀▀▀▀▀▀ ▀▀▀▀▀▀                 ▀▀ ▀▀▀▀▀▀
+  a100
+|                                   ▌ of 5 hours
+  a100
+|    920k · 2 h 10 min              ▌ reached · 2 h 10 min             resets in 1 h
+  a100
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁      ▌ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁
+  a100
+|                                   ▌
+  a100
+|    week                  40%      ▌ week                  65%        week                  12%
+  a100
+|    400k · reset unknown           ▌ 650k · reset unknown             resets in 3 d
+  a100
+|                                   ▌
+  a100
+|                                                                                       +1 other →
+  a100
+|
+  a100
+|  Work  all accounts, newest first                            Rooms                      2 waiting
+  a2 b4 a56 b5 a33
+|
+  a100
+|    work         Add the storefront cart ba…       working    search                     6 min ago
+  a62 b6 a32
+|    work         Why does the invoice total…  this session    Waiting on Lin · round 2
+  a17 b27 a56
+|    codex        api                               working
+  a100
+|    work: runs 2.1.100, restart for 2.1.132
+  a100
+|
+  a100
+|
+  a100
+| enter open   u stop using here   h history   i details            , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a11 b1 a20 b1 a12 b1 a12 b1 a6
+|
+  a100
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a128
+|  envai   in ~/shop   rooms: 1 open · 1 awaiting summary                                                     15 January, 10:00
+  a2 b5 a121
+|
+  a128
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a128
+|
+  a128
+|    main                          ▌ work         starts here        codex                           antigravity
+  a4 b4 a28 b4 a28 b5 a27 b11 a17
+|    Claude Max 5x                 ▌ Claude Team                     Codex                           Antigravity
+  a128
+|                                  ▌
+  a128
+|    ██▀▀██ ▀▀▀▀██ %               ▌ ▄▄██   ██▀▀██ ██▀▀██ %          ▀▀▀▀██ ▄▄██   %                 ██▀▀██ ██▀▀██ %
+  a18 b1 a38 b1 a24 b1 a31 b1 a13
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours      ▌   ██   ██  ██ ██  ██                ██   ██   of 5 hours        ██▀▀██ ██▀▀██
+  a128
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                 ▌ ▀▀▀▀▀▀ ▀▀▀▀▀▀ ▀▀▀▀▀▀                ▀▀ ▀▀▀▀▀▀                   ▀▀▀▀▀▀ ▀▀▀▀▀▀
+  a128
+|                                  ▌ of 5 hours                                                      of the week, Gemini
+  a128
+|    920k · 2 h 10 min             ▌ reached · 2 h 10 min            resets in 1 h                   resets in 4 d
+  a128
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁      ▌ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁
+  a128
+|                                  ▌
+  a128
+|    week                 40%      ▌ week                 65%        week                 12%        5 hours, Gemini      12%
+  a128
+|    400k · reset unknown          ▌ 650k · reset unknown            resets in 3 d                   resets in 2 h
+  a128
+|                                  ▌                                                                 and 2 more limits
+  a128
+|
+  a128
+|
+  a128
+|  Work  all accounts, newest first                                              Rooms                                2 waiting
+  a2 b4 a74 b5 a43
+|
+  a128
+|    work         Add the storefront cart …  ~/shop                   working    search                               6 min ago
+  a80 b6 a42
+|    work         Why does the invoice tot…  ~/shop              this session    Waiting on Lin · round 2
+  a17 b25 a86
+|    codex        api                        ~/api                    working
+  a128
+|    work         Review the order board m…  ~/shop                   working    storage                                1 h ago
+  a80 b7 a41
+|    work         Translate the help pages   ~/docs                       1 d    Summary owed by Ada
+  a128
+|    work: runs 2.1.100, restart for 2.1.132
+  a128
+|                                                                                naming.2                               1 h ago
+  a80 b8 a40
+|    h history of work                                                           Call it perch, as nest is taken.
+  a4 b1 a123
+|                                                                                Everyone agreed
+  a128
+|
+  a128
+|                                                                                layout                                 2 h ago
+  a80 b6 a42
+|                                                                                Everyone agreed
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+| enter open   u stop using here   h history   i details                                        , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a11 b1 a48 b1 a12 b1 a12 b1 a6
+|
+  a128
+== 200x60
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a200
+|  envai   in ~/shop   rooms: 1 open · 1 awaiting summary                                                                                                                             15 January, 10:00
+  a2 b5 a193
+|
+  a200
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a200
+|
+  a200
+|    main                                      ▌ work                     starts here        codex                                       antigravity
+  a4 b4 a40 b4 a40 b5 a39 b11 a53
+|    Claude Max 5x                             ▌ Claude Team                                 Codex                                       Antigravity
+  a200
+|                                              ▌
+  a200
+|    ██▀▀██ ▀▀▀▀██ %                           ▌ ▄▄██   ██▀▀██ ██▀▀██ %                      ▀▀▀▀██ ▄▄██   %                             ██▀▀██ ██▀▀██ %
+  a18 b1 a50 b1 a36 b1 a43 b1 a49
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours                  ▌   ██   ██  ██ ██  ██ of 5 hours                 ██   ██   of 5 hours                    ██▀▀██ ██▀▀██ of the week, Gemini
+  a200
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                             ▌ ▀▀▀▀▀▀ ▀▀▀▀▀▀ ▀▀▀▀▀▀                            ▀▀ ▀▀▀▀▀▀                               ▀▀▀▀▀▀ ▀▀▀▀▀▀
+  a200
+|                                              ▌
+  a200
+|    920k tokens · resets in 2 h 10 min        ▌ reached · 1.0M · 2 h 10 min                 resets in 1 h                               resets in 4 d
+  a200
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁      ▌ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁
+  a200
+|                                              ▌
+  a200
+|    week                             40%      ▌ week                             65%        week                             12%        5 hours, Gemini                  12%
+  a200
+|    400k tokens · reset unknown               ▌ 650k tokens · reset unknown                 resets in 3 d                               resets in 2 h
+  a200
+|                                              ▌                                                                                         and 2 more limits
+  a200
+|
+  a200
+|
+  a200
+|  Work  all accounts, newest first                                                                            Rooms                                                  2 waiting
+  a2 b4 a104 b5 a85
+|
+  a200
+|    work         Add the storefront cart badge                    ~/shop                           working    search                                                 6 min ago
+  a110 b6 a84
+|    work         Why does the invoice total round twice           ~/shop                      this session    Waiting on Lin · round 2
+  a17 b38 a145
+|    codex        api                                              ~/api                            working
+  a200
+|    work         Review the order board migration                 ~/shop                           working    storage                                                  1 h ago
+  a110 b7 a83
+|    work         Translate the help pages                         ~/docs                               1 d    Summary owed by Ada
+  a200
+|    work: runs 2.1.100, restart for 2.1.132
+  a200
+|                                                                                                              naming.2                                                 1 h ago
+  a110 b8 a82
+|    h history of work                                                                                         Call it perch, as nest is taken.
+  a4 b1 a195
+|                                                                                                              Everyone agreed
+  a200
+|
+  a200
+|                                                                                                              layout                                                   2 h ago
+  a110 b6 a84
+|                                                                                                              Everyone agreed
+  a200
+|
+  a200
+|                                                                                                              index                                                    3 d ago
+  a110 b5 a85
+|                                                                                                              Everyone agreed
+  a200
+|
+  a200
+|                                                                                                              naming                                                   3 d ago
+  a110 b6 a84
+|                                                                                                              Call it nest: short and free.
+  a200
+|                                                                                                              Everyone agreed · reviewed in naming.2
+  a200
+|
+  a200
+|                                                                                                              broken
+  a110 b6 a84
+|                                                                                                              cannot be read
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+| enter open   u stop using here   h history   i details                                                                                                                , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a11 b1 a120 b1 a12 b1 a12 b1 a6
+|
+  a200

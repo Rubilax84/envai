@@ -1,0 +1,410 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+| envai 0.43.0             ~/shop  10:00
+  a1 b5 a34
+|  No profiles yet. Press n to make one
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|       , settings   ? all keys   q quit
+  a7 b1 a12 b1 a12 b1 a6
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+| envai 0.43.0                                                     ~/shop  10:00
+  a1 b5 a74
+|  No profiles yet. Press n to make one.
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|                                               , settings   ? all keys   q quit
+  a47 b1 a12 b1 a12 b1 a6
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a99
+|  envai   in ~/shop                                                             15 January, 10:00
+  a2 b5 a92
+|
+  a99
+|  No profiles yet. Press n to make one.
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|                                                                  , settings   ? all keys   q quit
+  a66 b1 a12 b1 a12 b1 a6
+|
+  a99
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+|  envai   in ~/shop                                                              15 January, 10:00
+  a2 b5 a93
+|
+  a100
+|  No profiles yet. Press n to make one.
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|                                                                   , settings   ? all keys   q quit
+  a67 b1 a12 b1 a12 b1 a6
+|
+  a100
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a128
+|  envai   in ~/shop                                                                                          15 January, 10:00
+  a2 b5 a121
+|
+  a128
+|  No profiles yet. Press n to make one.
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|                                                                                               , settings   ? all keys   q quit
+  a95 b1 a12 b1 a12 b1 a6
+|
+  a128
+== 200x60
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a200
+|  envai   in ~/shop                                                                                                                                                                  15 January, 10:00
+  a2 b5 a193
+|
+  a200
+|  No profiles yet. Press n to make one.
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|                                                                                                                                                                       , settings   ? all keys   q quit
+  a167 b1 a12 b1 a12 b1 a6
+|
+  a200

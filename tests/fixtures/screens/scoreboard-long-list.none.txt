@@ -1,0 +1,410 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 a22 b4 a8
+|  client-37  Claude Pro
+  a2 b9 a29
+|  client-37@example.com
+  a40
+|
+  a40
+|  Limits
+  a2 b6 a32
+|
+  a40
+|  reading Claude usage…
+  a40
+| +63 others
+  a40
+|
+  a40
+| enter open   u use here   h history
+  a1 b5 a8 b1 a12 b1 a12
+| i details
+  a1 b1 a38
+|       , settings   ? all keys   q quit
+  a7 b1 a12 b1 a12 b1 a6
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+| envai 0.43.0                                           ~/shop uses work  10:00
+  a1 b5 a62 b4 a8
+|  ○ client-32  Claude Pro                                                     ↑
+  a80
+|  ○ client-33  Claude Pro                                                     ║
+  a80
+|  ○ client-34  Claude Pro                                                     ║
+  a80
+|  ○ client-35  Claude Pro                                                     █
+  a80
+|  ○ client-36  Claude Pro                                                     ║
+  a80
+|▌ ○ client-37  Claude Pro                                                     ↓
+  a4 b9 a67
+|
+  a80
+|  client-37  Claude Pro  client-37@example.com
+  a2 b9 a69
+|
+  a80
+|  Limits
+  a2 b6 a72
+|
+  a80
+|  reading Claude usage…
+  a80
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  Looking for its conversations…
+  a80
+|
+  a80
+|  Where it applies
+  a2 b16 a62
+|
+  a80
+|                                                           pgdn 13 more lines
+  a80
+|
+  a80
+| enter open   u use here   h history   i details
+  a1 b5 a8 b1 a12 b1 a11 b1 a40
+|                                               , settings   ? all keys   q quit
+  a47 b1 a12 b1 a12 b1 a6
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a99
+|  envai   in ~/shop uses work                                                   15 January, 10:00
+  a2 b5 a18 b4 a70
+|
+  a99
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a99
+|
+  a99
+|    client-36                      ▌ client-37                        client-38
+  a4 b9 a24 b9 a24 b9 a20
+|    Claude Pro                     ▌ Claude Pro                       Claude Pro
+  a99
+|                                   ▌
+  a99
+|    reading Claude usage…          ▌ reading Claude usage…            reading Claude usage…
+  a99
+|                                   ▌
+  a99
+|                                   ▌
+  a99
+|                                   ▌
+  a99
+|                                   ▌
+  a99
+|                                   ▌
+  a99
+|                                   ▌
+  a99
+|                                   ▌
+  a99
+|                                   ▌
+  a99
+|                                   ▌
+  a99
+|  ← +39 others                                                                       +22 others →
+  a99
+|
+  a99
+|  Work  all accounts, newest first
+  a2 b4 a93
+|
+  a99
+|    work         Translate the help pages                   ~/docs                            1 d
+  a99
+|    work         Plan the March release                     ~/notes                           3 d
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+| enter open   u use here   h history   i details                  , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a11 b1 a26 b1 a12 b1 a12 b1 a6
+|
+  a99
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 a18 b4 a71
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a100
+|
+  a100
+|    client-36                      ▌ client-37                        client-38
+  a4 b9 a24 b9 a24 b9 a21
+|    Claude Pro                     ▌ Claude Pro                       Claude Pro
+  a100
+|                                   ▌
+  a100
+|    reading Claude usage…          ▌ reading Claude usage…            reading Claude usage…
+  a100
+|                                   ▌
+  a100
+|                                   ▌
+  a100
+|                                   ▌
+  a100
+|                                   ▌
+  a100
+|                                   ▌
+  a100
+|                                   ▌
+  a100
+|                                   ▌
+  a100
+|                                   ▌
+  a100
+|                                   ▌
+  a100
+|  ← +39 others                                                                       +22 others →
+  a100
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 a94
+|
+  a100
+|    work         Translate the help pages                   ~/docs                             1 d
+  a100
+|    work         Plan the March release                     ~/notes                            3 d
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+| enter open   u use here   h history   i details                   , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a11 b1 a27 b1 a12 b1 a12 b1 a6
+|
+  a100
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a128
+|  envai   in ~/shop uses work                                                                                15 January, 10:00
+  a2 b5 a18 b4 a99
+|
+  a128
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a128
+|
+  a128
+|    client-35                       client-36                     ▌ client-37                       client-38
+  a4 b9 a23 b9 a23 b9 a23 b9 a19
+|    Claude Pro                      Claude Pro                    ▌ Claude Pro                      Claude Pro
+  a128
+|                                                                  ▌
+  a128
+|    reading Claude usage…           reading Claude usage…         ▌ reading Claude usage…           reading Claude usage…
+  a128
+|                                                                  ▌
+  a128
+|                                                                  ▌
+  a128
+|                                                                  ▌
+  a128
+|                                                                  ▌
+  a128
+|                                                                  ▌
+  a128
+|                                                                  ▌
+  a128
+|                                                                  ▌
+  a128
+|                                                                  ▌
+  a128
+|                                                                  ▌
+  a128
+|  ← +38 others                                                                                                    +22 others →
+  a128
+|
+  a128
+|  Work  all accounts, newest first
+  a2 b4 a122
+|
+  a128
+|    work         Translate the help pages                                        ~/docs                                    1 d
+  a128
+|    work         Plan the March release                                          ~/notes                                   3 d
+  a128
+|
+  a128
+|    h history of client-37
+  a4 b1 a123
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+| enter open   u use here   h history   i details                                               , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a11 b1 a55 b1 a12 b1 a12 b1 a6
+|
+  a128
+== 200x60
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a200
+|  envai   in ~/shop uses work                                                                                                                                                        15 January, 10:00
+  a2 b5 a18 b4 a171
+|
+  a200
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a200
+|
+  a200
+|    client-34                        client-35                        client-36                      ▌ client-37                        client-38                        client-39
+  a4 b9 a24 b9 a24 b9 a24 b9 a24 b9 a24 b9 a22
+|    Claude Pro                       Claude Pro                       Claude Pro                     ▌ Claude Pro                       Claude Pro                       Claude Pro
+  a200
+|                                                                                                     ▌
+  a200
+|    reading Claude usage…            reading Claude usage…            reading Claude usage…          ▌ reading Claude usage…            reading Claude usage…            reading Claude usage…
+  a200
+|                                                                                                     ▌
+  a200
+|                                                                                                     ▌
+  a200
+|                                                                                                     ▌
+  a200
+|                                                                                                     ▌
+  a200
+|                                                                                                     ▌
+  a200
+|                                                                                                     ▌
+  a200
+|                                                                                                     ▌
+  a200
+|                                                                                                     ▌
+  a200
+|                                                                                                     ▌
+  a200
+|  ← +37 others                                                                                                                                                                          +21 others →
+  a200
+|
+  a200
+|  Work  all accounts, newest first
+  a2 b4 a194
+|
+  a200
+|    work         Translate the help pages                                                                                   ~/docs                                         1 d
+  a200
+|    work         Plan the March release                                                                                     ~/notes                                        3 d
+  a200
+|
+  a200
+|    h history of client-37
+  a4 b1 a195
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+| enter open   u use here   h history   i details                                                                                                                       , settings   ? all keys   q quit
+  a1 b5 a8 b1 a12 b1 a11 b1 a127 b1 a12 b1 a12 b1 a6
+|
+  a200

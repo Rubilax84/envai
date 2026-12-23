@@ -1,0 +1,410 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 a22 b4 a8
+|  work  Claude Team  work@example.com
+  a2 b4 a34
+|  login for 18 d 12 h
+  a40
+|
+  a40
+|  Limits
+  a2 b6 a32
+|
+  a40
+|  5 h    ▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁    30%
+  a33 b3 a4
+| +3 others                     65% week
+  a40
+|
+  a40
+| enter open   u stop using here
+  a1 b5 a8 b1 a25
+| h history   i details
+  a1 b1 a11 b1 a26
+|       , settings   ? all keys   q quit
+  a7 b1 a12 b1 a12 b1 a6
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+| envai 0.43.0                                           ~/shop uses work  10:00
+  a1 b5 a62 b4 a8
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a80
+|▌ ○ work  Claude Team                                                  65% week
+  a4 b4 a72
+|  ○ codex  Codex                                                        71% 5 h
+  a80
+|  ○ antigravity  Antigravity                                           88% week
+  a80
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 b4 a74
+|
+  a80
+|  Limits
+  a2 b6 a72
+|
+  a80
+|  5 h    ▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁    30%  300k tokens · resets in 2 h 10 min
+  a35 b3 a42
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁    65%  650k tokens · reset unknown
+  a35 b3 a42
+|  an estimate from the last time the account was refused
+  a80
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  ○ 1 d    Translate the help pages              ~/docs
+  a80
+|  ○ 3 d    Plan the March release                ~/notes
+  a80
+|
+  a80
+|  Where it applies
+  a2 b16 a62
+|                                                           pgdn 23 more lines
+  a80
+|
+  a80
+| enter open   u stop using here   h history   i details
+  a1 b5 a8 b1 a19 b1 a11 b1 a33
+|                                               , settings   ? all keys   q quit
+  a47 b1 a12 b1 a12 b1 a6
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a99
+|  envai   in ~/shop uses work                                                   15 January, 10:00
+  a2 b5 a18 b4 a70
+|
+  a99
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a99
+|
+  a99
+|    main                           ▌ work          starts here        codex
+  a4 b4 a29 b4 a29 b5 a24
+|    Claude Max 5x                  ▌ Claude Team                      Codex
+  a99
+|                                   ▌
+  a99
+|    ██▀▀██ ▀▀▀▀██ %                ▌ ██▀▀▀▀ ██▀▀▀▀ %                  ▀▀▀▀██ ▄▄██   %
+  a18 b1 a32 b1 a32 b1 a14
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours       ▌ ██▀▀██ ▀▀▀▀██ of the week            ██   ██   of 5 hours
+  a99
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                  ▌ ▀▀▀▀▀▀ ▀▀▀▀▀▀                        ▀▀ ▀▀▀▀▀▀
+  a99
+|                                   ▌
+  a99
+|    920k · 2 h 10 min              ▌ 650k · reset unknown             resets in 1 h
+  a99
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁      ▌ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁
+  a99
+|                                   ▌
+  a99
+|    week                  40%      ▌ 5 hours               30%        week                  12%
+  a99
+|    400k · reset unknown           ▌ 300k · 2 h 10 min                resets in 3 d
+  a99
+|                                   ▌
+  a99
+|                                                                                       +1 other →
+  a99
+|
+  a99
+|  Work  all accounts, newest first
+  a2 b4 a93
+|
+  a99
+|    work         Translate the help pages                   ~/docs                            1 d
+  a99
+|    work         Plan the March release                     ~/notes                           3 d
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+| enter open   u stop using here   h history   i details           , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a11 b1 a19 b1 a12 b1 a12 b1 a6
+|
+  a99
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 a18 b4 a71
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a100
+|
+  a100
+|    main                           ▌ work          starts here        codex
+  a4 b4 a29 b4 a29 b5 a25
+|    Claude Max 5x                  ▌ Claude Team                      Codex
+  a100
+|                                   ▌
+  a100
+|    ██▀▀██ ▀▀▀▀██ %                ▌ ██▀▀▀▀ ██▀▀▀▀ %                  ▀▀▀▀██ ▄▄██   %
+  a18 b1 a32 b1 a32 b1 a15
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours       ▌ ██▀▀██ ▀▀▀▀██ of the week            ██   ██   of 5 hours
+  a100
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                  ▌ ▀▀▀▀▀▀ ▀▀▀▀▀▀                        ▀▀ ▀▀▀▀▀▀
+  a100
+|                                   ▌
+  a100
+|    920k · 2 h 10 min              ▌ 650k · reset unknown             resets in 1 h
+  a100
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁      ▌ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁
+  a100
+|                                   ▌
+  a100
+|    week                  40%      ▌ 5 hours               30%        week                  12%
+  a100
+|    400k · reset unknown           ▌ 300k · 2 h 10 min                resets in 3 d
+  a100
+|                                   ▌
+  a100
+|                                                                                       +1 other →
+  a100
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 a94
+|
+  a100
+|    work         Translate the help pages                   ~/docs                             1 d
+  a100
+|    work         Plan the March release                     ~/notes                            3 d
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+| enter open   u stop using here   h history   i details            , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a11 b1 a20 b1 a12 b1 a12 b1 a6
+|
+  a100
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a128
+|  envai   in ~/shop                                                                                          15 January, 10:00
+  a2 b5 a121
+|
+  a128
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a128
+|
+  a128
+|    main                          ▌ work         starts here        codex                           antigravity
+  a4 b4 a28 b4 a28 b5 a27 b11 a17
+|    Claude Max 5x                 ▌ Claude Team                     Codex                           Antigravity
+  a128
+|                                  ▌
+  a128
+|    ██▀▀██ ▀▀▀▀██ %               ▌ ██▀▀▀▀ ██▀▀▀▀ %                 ▀▀▀▀██ ▄▄██   %                 ██▀▀██ ██▀▀██ %
+  a18 b1 a31 b1 a31 b1 a31 b1 a13
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours      ▌ ██▀▀██ ▀▀▀▀██ of the week           ██   ██   of 5 hours        ██▀▀██ ██▀▀██
+  a128
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                 ▌ ▀▀▀▀▀▀ ▀▀▀▀▀▀                       ▀▀ ▀▀▀▀▀▀                   ▀▀▀▀▀▀ ▀▀▀▀▀▀
+  a128
+|                                  ▌                                                                 of the week, Gemini
+  a128
+|    920k · 2 h 10 min             ▌ 650k · reset unknown            resets in 1 h                   resets in 4 d
+  a128
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁      ▌ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁
+  a128
+|                                  ▌
+  a128
+|    week                 40%      ▌ 5 hours              30%        week                 12%        5 hours, Gemini      12%
+  a128
+|    400k · reset unknown          ▌ 300k · 2 h 10 min               resets in 3 d                   resets in 2 h
+  a128
+|                                  ▌                                                                 and 2 more limits
+  a128
+|
+  a128
+|
+  a128
+|  Work  all accounts, newest first
+  a2 b4 a122
+|
+  a128
+|    work         Translate the help pages                                        ~/docs                                    1 d
+  a128
+|    work         Plan the March release                                          ~/notes                                   3 d
+  a128
+|
+  a128
+|    h history of work
+  a4 b1 a123
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+| enter open   u stop using here   h history   i details                                        , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a11 b1 a48 b1 a12 b1 a12 b1 a6
+|
+  a128
+== 200x60
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a200
+|  envai   in ~/shop                                                                                                                                                                  15 January, 10:00
+  a2 b5 a193
+|
+  a200
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a200
+|
+  a200
+|    main                                      ▌ work                     starts here        codex                                       antigravity
+  a4 b4 a40 b4 a40 b5 a39 b11 a53
+|    Claude Max 5x                             ▌ Claude Team                                 Codex                                       Antigravity
+  a200
+|                                              ▌
+  a200
+|    ██▀▀██ ▀▀▀▀██ %                           ▌ ██▀▀▀▀ ██▀▀▀▀ %                             ▀▀▀▀██ ▄▄██   %                             ██▀▀██ ██▀▀██ %
+  a18 b1 a43 b1 a43 b1 a43 b1 a49
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours                  ▌ ██▀▀██ ▀▀▀▀██ of the week                       ██   ██   of 5 hours                    ██▀▀██ ██▀▀██ of the week, Gemini
+  a200
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                             ▌ ▀▀▀▀▀▀ ▀▀▀▀▀▀                                   ▀▀ ▀▀▀▀▀▀                               ▀▀▀▀▀▀ ▀▀▀▀▀▀
+  a200
+|                                              ▌
+  a200
+|    920k tokens · resets in 2 h 10 min        ▌ 650k tokens · reset unknown                 resets in 1 h                               resets in 4 d
+  a200
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁      ▌ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁
+  a200
+|                                              ▌
+  a200
+|    week                             40%      ▌ 5 hours                          30%        week                             12%        5 hours, Gemini                  12%
+  a200
+|    400k tokens · reset unknown               ▌ 300k tokens · resets in 2 h 10 min          resets in 3 d                               resets in 2 h
+  a200
+|                                              ▌                                                                                         and 2 more limits
+  a200
+|
+  a200
+|
+  a200
+|  Work  all accounts, newest first
+  a2 b4 a194
+|
+  a200
+|    work         Translate the help pages                                                                                   ~/docs                                         1 d
+  a200
+|    work         Plan the March release                                                                                     ~/notes                                        3 d
+  a200
+|
+  a200
+|    h history of work
+  a4 b1 a195
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+| enter open   u stop using here   h history   i details                                                                                                                , settings   ? all keys   q quit
+  a1 b5 a8 b1 a19 b1 a11 b1 a120 b1 a12 b1 a12 b1 a6
+|
+  a200

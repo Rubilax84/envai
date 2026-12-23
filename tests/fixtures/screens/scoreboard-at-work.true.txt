@@ -1,0 +1,418 @@
+== 80x24
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FF7D7D on #241D33
+e #FFB26B on #241D33 BOLD
+f #7CC0FF on #241D33
+g #FFB26B on #3C324E
+h #FFB26B on #3C324E BOLD
+i #D3CBE0 on #3C324E
+j #A69ABB on #3C324E
+k #FF7D7D on #3C324E
+l #86DFAE on #241D33
+m #F2C14E on #241D33
+n #F0A5DF on #241D33
+o #FF7D7D on #241D33 BOLD
+p #837C95 on #241D33
+q #F2C14E on #241D33 BOLD
+r #8BDC9F on #241D33
+s #FBF8FF on #241D33
+t #D3CBE0 on #2F2742
+u #FBF8FF on #2F2742 BOLD
+v #A69ABB on #2F2742
+| envai 0.43.0  rooms: 1 open · 1 awaiting summary       ~/shop uses work  10:00
+  a1 b5 c7 d36 a7 c12 e4 a1 c7
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a1 c3 f4 a2 c13 a49 d7 a1
+|▌ ● work  Claude Team                                                  100% 5 h
+  g4 h4 i2 j11 i50 k8 i1
+|  ● codex  Codex                                                        71% 5 h
+  a1 l8 a2 c5 a56 m7 a1
+|  ○ antigravity  Antigravity                                           88% week
+  a1 c3 n11 a2 c11 a43 d8 a1
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 e4 a2 c11 a2 c16 a2 c19 a22
+|
+  a80
+|  Limits
+  a2 b6 a72
+|
+  a80
+|  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   100%  reached · 1.0M · 2 h 10 min
+  a2 c5 a2 d22 a3 o4 a2 c38 a2
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    65%  650k tokens · reset unknown
+  a2 c5 a2 m14 p8 a4 q3 a2 c38 a2
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  ● now    Add the storefront cart badge         ~/shop
+  a2 r1 c4 a4 s29 a9 c6 a25
+|  ● 5 min  Why does the invoice total round twi… ~/shop                 ← this
+  a2 r1 c6 a2 s37 a1 c6 a17 e6 a2
+|  ● 4 h    Review the order board migration      ~/shop
+  a2 r1 c4 a4 s32 a6 c6 a25
+|  runs 2.1.100, restart for 2.1.132
+  a2 m76 a2
+|
+  a80
+|                                                           pgdn 24 more lines
+  a58 c20 a2
+|
+  a80
+| enter open   u stop using here   h history   i details
+  t1 u5 v5 t3 u1 v16 t3 u1 v8 t3 u1 v8 t25
+|                                               , settings   ? all keys   q quit
+  t47 u1 v9 t3 u1 v9 t3 u1 v5 t1
+== 100x30
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #FFB26B on #241D33 BOLD
+f #FF7D7D on #241D33
+g #7CC0FF on #2F2742
+h #FFB26B on #3C324E
+i #86DFAE on #2F2742
+j #D3CBE0 on #2F2742
+k #D3CBE0 on #3C324E
+l #FBF8FF on #2F2742 BOLD
+m #FBF8FF on #3C324E BOLD
+n #A69ABB on #2F2742
+o #A69ABB on #3C324E
+p #FF7D7D on #2F2742
+q #FF7D7D on #2F2742 BOLD
+r #FF7D7D on #3C324E
+s #FF7D7D on #3C324E BOLD
+t #F2C14E on #2F2742
+u #F2C14E on #2F2742 BOLD
+v #837C95 on #2F2742
+w #F2C14E on #3C324E
+x #F2C14E on #241D33
+y #FFB26B on #241D33
+z #8BDC9F on #241D33
+A #8BDC9F on #3C324E
+B #86DFAE on #241D33
+|
+  a100
+|  envai   in ~/shop uses work   rooms: 1 open · 1 awaiting summary               15 January, 10:00
+  a2 b5 c6 d6 c6 e4 f37 a15 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 g29 a4 h29 a4 i29 a3
+|
+  a2 j29 a4 k29 a4 j29 a3
+|    main                             work          starts here        codex
+  a2 j2 l4 j23 a4 k2 m4 k10 h11 k2 a4 j2 l5 j22 a3
+|    Claude Max 5x                    Claude Team                      Codex
+  a2 j2 n13 j14 a4 k2 o11 k16 a4 j2 n5 j22 a3
+|
+  a2 j29 a4 k29 a4 j29 a3
+|    ██▀▀██ ▀▀▀▀██ %                  ▄▄██   ██▀▀██ ██▀▀██ %           ▀▀▀▀██ ▄▄██   %
+  a2 j2 p13 j1 q1 j12 a4 k2 r20 k1 s1 k5 a4 j2 t13 j1 u1 j12 a3
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours           ██   ██  ██ ██  ██                 ██   ██   of 5 hours
+  a2 j2 p13 j14 a4 k2 r20 k7 a4 j2 t13 j14 a3
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                    ▀▀▀▀▀▀ ▀▀▀▀▀▀ ▀▀▀▀▀▀                 ▀▀ ▀▀▀▀▀▀
+  a2 j2 p13 j14 a4 k2 r20 k7 a4 j2 t13 j14 a3
+|                                     of 5 hours
+  a2 j29 a4 k29 a4 j29 a3
+|    920k · 2 h 10 min                reached · 2 h 10 min             resets in 1 h
+  a2 j29 a4 k29 a4 j29 a3
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  a2 j2 p23 v2 j2 a4 k2 r25 k2 a4 j2 t18 v7 j2 a3
+|
+  a2 j29 a4 k29 a4 j29 a3
+|    week                  40%        week                  65%        week                  12%
+  a2 j2 n4 j23 a4 k2 o4 k18 w3 k2 a4 j2 n4 j23 a3
+|    400k · reset unknown             650k · reset unknown             resets in 3 d
+  a2 j2 n20 j7 a4 k2 o20 k7 a4 j2 n13 j14 a3
+|
+  a2 j29 a4 k29 a4 j29 a3
+|                                                                                       +1 other →
+  a86 c11 a3
+|
+  a100
+|  Work  all accounts, newest first                            Rooms                      2 waiting
+  a2 b4 c28 a28 b5 a22 x9 a2
+|
+  a100
+|  ▌ Add the storefront cart badge                  working    search                     6 min ago
+  a2 y1 a1 d29 a18 z7 a4 b6 a21 x9 a2
+|  ▌ Why does the invoice total round twice    this session    Waiting on Lin · round 2
+  a1 k1 h1 k1 m38 k4 A12 k1 a3 x24 a14
+|  ▌ api                                            working
+  a2 B1 a1 d3 a44 z7 a42
+|    work: runs 2.1.100, restart for 2.1.132
+  a4 x39 a57
+|
+  a100
+|
+  j100
+| enter open   u stop using here   h history   i details            , settings   ? all keys   q quit
+  j1 l5 n5 j3 l1 n16 j3 l1 n8 j3 l1 n8 j12 l1 n9 j3 l1 n9 j3 l1 n5 j1
+|
+  j100
+== 128x40
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #FF7D7D on #241D33
+f #7CC0FF on #2F2742
+g #FFB26B on #3C324E
+h #86DFAE on #2F2742
+i #F0A5DF on #2F2742
+j #D3CBE0 on #2F2742
+k #D3CBE0 on #3C324E
+l #FBF8FF on #2F2742 BOLD
+m #FBF8FF on #3C324E BOLD
+n #A69ABB on #2F2742
+o #A69ABB on #3C324E
+p #FF7D7D on #2F2742
+q #FF7D7D on #2F2742 BOLD
+r #FF7D7D on #3C324E
+s #FF7D7D on #3C324E BOLD
+t #F2C14E on #2F2742
+u #F2C14E on #2F2742 BOLD
+v #837C95 on #2F2742
+w #F2C14E on #3C324E
+x #F2C14E on #241D33
+y #FFB26B on #241D33
+z #8BDC9F on #241D33
+A #8BDC9F on #3C324E
+B #86DFAE on #241D33
+|
+  a128
+|  envai   in ~/shop   rooms: 1 open · 1 awaiting summary                                                     15 January, 10:00
+  a2 b5 c6 d6 e37 a53 c17 a2
+|
+  a128
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f28 a4 g28 a4 h28 a4 i28 a2
+|
+  a2 j28 a4 k28 a4 j28 a4 j28 a2
+|    main                            work         starts here        codex                           antigravity
+  a2 j2 l4 j22 a4 k2 m4 k9 g11 k2 a4 j2 l5 j21 a4 j2 l11 j15 a2
+|    Claude Max 5x                   Claude Team                     Codex                           Antigravity
+  a2 j2 n13 j13 a4 k2 o11 k15 a4 j2 n5 j21 a4 j2 n11 j15 a2
+|
+  a2 j28 a4 k28 a4 j28 a4 j28 a2
+|    ██▀▀██ ▀▀▀▀██ %                 ▄▄██   ██▀▀██ ██▀▀██ %          ▀▀▀▀██ ▄▄██   %                 ██▀▀██ ██▀▀██ %
+  a2 j2 p13 j1 q1 j11 a4 k2 r20 k1 s1 k4 a4 j2 t13 j1 u1 j11 a4 j2 p13 j1 q1 j11 a2
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours          ██   ██  ██ ██  ██                ██   ██   of 5 hours        ██▀▀██ ██▀▀██
+  a2 j2 p13 j13 a4 k2 r20 k6 a4 j2 t13 j13 a4 j2 p13 j13 a2
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                   ▀▀▀▀▀▀ ▀▀▀▀▀▀ ▀▀▀▀▀▀                ▀▀ ▀▀▀▀▀▀                   ▀▀▀▀▀▀ ▀▀▀▀▀▀
+  a2 j2 p13 j13 a4 k2 r20 k6 a4 j2 t13 j13 a4 j2 p13 j13 a2
+|                                    of 5 hours                                                      of the week, Gemini
+  a2 j28 a4 k28 a4 j28 a4 j28 a2
+|    920k · 2 h 10 min               reached · 2 h 10 min            resets in 1 h                   resets in 4 d
+  a2 j28 a4 k28 a4 j28 a4 j28 a2
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  a2 j2 p22 v2 j2 a4 k2 r24 k2 a4 j2 t17 v7 j2 a4 j2 p21 v3 j2 a2
+|
+  a2 j28 a4 k28 a4 j28 a4 j28 a2
+|    week                 40%        week                 65%        week                 12%        5 hours, Gemini      12%
+  a2 j2 n4 j22 a4 k2 o4 k17 w3 k2 a4 j2 n4 j22 a4 j2 n15 j11 a2
+|    400k · reset unknown            650k · reset unknown            resets in 3 d                   resets in 2 h
+  a2 j2 n20 j6 a4 k2 o20 k6 a4 j2 n13 j13 a4 j2 n13 j13 a2
+|                                                                                                    and 2 more limits
+  a2 j28 a4 k28 a4 j28 a4 j2 n17 j9 a2
+|
+  a128
+|
+  a128
+|  Work  all accounts, newest first                                              Rooms                                2 waiting
+  a2 b4 c28 a46 b5 a32 x9 a2
+|
+  a128
+|  ▌ Add the storefront cart badge           ~/shop                   working    search                               6 min ago
+  a2 y1 a1 d29 a11 c6 a19 z7 a4 b6 a31 x9 a2
+|  ▌ Why does the invoice total round twice  ~/shop              this session    Waiting on Lin · round 2
+  a1 k1 g1 k1 m38 k2 o6 k14 A12 k1 a3 x24 a24
+|  ▌ api                                     ~/api                    working
+  a2 B1 a1 d3 a37 c5 a20 z7 a52
+|  ▌ Review the order board migration        ~/shop                   working    storage                                1 h ago
+  a2 y1 a1 d32 a8 c6 a19 z7 a4 b7 a32 x7 a2
+|  ▌ Translate the help pages                ~/docs                       1 d    Summary owed by Ada
+  a2 y1 a41 c6 a23 c3 a4 x19 a29
+|    work: runs 2.1.100, restart for 2.1.132
+  a4 x39 a85
+|                                                                                naming.2                               1 h ago
+  a80 b8 a31 c7 a2
+|    h history of work                                                           Call it perch, as nest is taken.
+  a4 b1 c16 a107
+|                                                                                Everyone agreed
+  a80 c15 a33
+|
+  a128
+|                                                                                layout                                 2 h ago
+  a80 b6 a33 c7 a2
+|                                                                                Everyone agreed
+  a80 c15 a33
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  j128
+| enter open   u stop using here   h history   i details                                        , settings   ? all keys   q quit
+  j1 l5 n5 j3 l1 n16 j3 l1 n8 j3 l1 n8 j40 l1 n9 j3 l1 n9 j3 l1 n5 j1
+|
+  j128
+== 200x60
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #FF7D7D on #241D33
+f #7CC0FF on #2F2742
+g #FFB26B on #3C324E
+h #86DFAE on #2F2742
+i #F0A5DF on #2F2742
+j #D3CBE0 on #2F2742
+k #D3CBE0 on #3C324E
+l #FBF8FF on #2F2742 BOLD
+m #FBF8FF on #3C324E BOLD
+n #A69ABB on #2F2742
+o #A69ABB on #3C324E
+p #FF7D7D on #2F2742
+q #FF7D7D on #2F2742 BOLD
+r #FF7D7D on #3C324E
+s #FF7D7D on #3C324E BOLD
+t #F2C14E on #2F2742
+u #F2C14E on #2F2742 BOLD
+v #837C95 on #2F2742
+w #F2C14E on #3C324E
+x #F2C14E on #241D33
+y #FFB26B on #241D33
+z #8BDC9F on #241D33
+A #8BDC9F on #3C324E
+B #86DFAE on #241D33
+|
+  a200
+|  envai   in ~/shop   rooms: 1 open · 1 awaiting summary                                                                                                                             15 January, 10:00
+  a2 b5 c6 d6 e37 a125 c17 a2
+|
+  a200
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f40 a4 g40 a4 h40 a4 i40 a26
+|
+  a2 j40 a4 k40 a4 j40 a4 j40 a26
+|    main                                        work                     starts here        codex                                       antigravity
+  a2 j2 l4 j34 a4 k2 m4 k21 g11 k2 a4 j2 l5 j33 a4 j2 l11 j27 a26
+|    Claude Max 5x                               Claude Team                                 Codex                                       Antigravity
+  a2 j2 n13 j25 a4 k2 o11 k27 a4 j2 n5 j33 a4 j2 n11 j27 a26
+|
+  a2 j40 a4 k40 a4 j40 a4 j40 a26
+|    ██▀▀██ ▀▀▀▀██ %                             ▄▄██   ██▀▀██ ██▀▀██ %                      ▀▀▀▀██ ▄▄██   %                             ██▀▀██ ██▀▀██ %
+  a2 j2 p13 j1 q1 j23 a4 k2 r20 k1 s1 k16 a4 j2 t13 j1 u1 j23 a4 j2 p13 j1 q1 j23 a26
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours                      ██   ██  ██ ██  ██ of 5 hours                 ██   ██   of 5 hours                    ██▀▀██ ██▀▀██ of the week, Gemini
+  a2 j2 p13 j25 a4 k2 r20 k18 a4 j2 t13 j25 a4 j2 p13 j25 a26
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                               ▀▀▀▀▀▀ ▀▀▀▀▀▀ ▀▀▀▀▀▀                            ▀▀ ▀▀▀▀▀▀                               ▀▀▀▀▀▀ ▀▀▀▀▀▀
+  a2 j2 p13 j25 a4 k2 r20 k18 a4 j2 t13 j25 a4 j2 p13 j25 a26
+|
+  a2 j40 a4 k40 a4 j40 a4 j40 a26
+|    920k tokens · resets in 2 h 10 min          reached · 1.0M · 2 h 10 min                 resets in 1 h                               resets in 4 d
+  a2 j40 a4 k40 a4 j40 a4 j40 a26
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄        ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  a2 j2 p33 v3 j2 a4 k2 r36 k2 a4 j2 t26 v10 j2 a4 j2 p32 v4 j2 a26
+|
+  a2 j40 a4 k40 a4 j40 a4 j40 a26
+|    week                             40%        week                             65%        week                             12%        5 hours, Gemini                  12%
+  a2 j2 n4 j34 a4 k2 o4 k29 w3 k2 a4 j2 n4 j34 a4 j2 n15 j23 a26
+|    400k tokens · reset unknown                 650k tokens · reset unknown                 resets in 3 d                               resets in 2 h
+  a2 j2 n27 j11 a4 k2 o27 k11 a4 j2 n13 j25 a4 j2 n13 j25 a26
+|                                                                                                                                        and 2 more limits
+  a2 j40 a4 k40 a4 j40 a4 j2 n17 j21 a26
+|
+  a200
+|
+  a200
+|  Work  all accounts, newest first                                                                            Rooms                                                  2 waiting
+  a2 b4 c28 a76 b5 a50 x9 a26
+|
+  a200
+|  ▌ Add the storefront cart badge                                 ~/shop                           working    search                                                 6 min ago
+  a2 y1 a1 d29 a33 c6 a27 z7 a4 b6 a49 x9 a26
+|  ▌ Why does the invoice total round twice                        ~/shop                      this session    Waiting on Lin · round 2
+  a1 k1 g1 k1 m38 k24 o6 k22 A12 k1 a3 x24 a66
+|  ▌ api                                                           ~/api                            working
+  a2 B1 a1 d3 a59 c5 a28 z7 a94
+|  ▌ Review the order board migration                              ~/shop                           working    storage                                                  1 h ago
+  a2 y1 a1 d32 a30 c6 a27 z7 a4 b7 a50 x7 a26
+|  ▌ Translate the help pages                                      ~/docs                               1 d    Summary owed by Ada
+  a2 y1 a63 c6 a31 c3 a4 x19 a71
+|    work: runs 2.1.100, restart for 2.1.132
+  a4 x39 a157
+|                                                                                                              naming.2                                                 1 h ago
+  a110 b8 a49 c7 a26
+|    h history of work                                                                                         Call it perch, as nest is taken.
+  a4 b1 c16 a179
+|                                                                                                              Everyone agreed
+  a110 c15 a75
+|
+  a200
+|                                                                                                              layout                                                   2 h ago
+  a110 b6 a51 c7 a26
+|                                                                                                              Everyone agreed
+  a110 c15 a75
+|
+  a200
+|                                                                                                              index                                                    3 d ago
+  a110 b5 a52 c7 a26
+|                                                                                                              Everyone agreed
+  a110 c15 a75
+|
+  a200
+|                                                                                                              naming                                                   3 d ago
+  a110 b6 a51 c7 a26
+|                                                                                                              Call it nest: short and free.
+  a200
+|                                                                                                              Everyone agreed · reviewed in naming.2
+  a110 c38 a52
+|
+  a200
+|                                                                                                              broken
+  a110 b6 a84
+|                                                                                                              cannot be read
+  a110 c14 a76
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  j200
+| enter open   u stop using here   h history   i details                                                                                                                , settings   ? all keys   q quit
+  j1 l5 n5 j3 l1 n16 j3 l1 n8 j3 l1 n8 j112 l1 n9 j3 l1 n9 j3 l1 n5 j1
+|
+  j200

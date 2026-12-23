@@ -12,18 +12,18 @@ g #FFFFFF on #0B0A24 BOLD
   c2 e4 c2 d11 c2 d16 c3
 | ╭ Skins ─────────────────────────────╮
   c1 b1 f7 b30 c1
-| │  classic    quiet greys, the list b│
-  c1 b1 c13 d23 b1 c1
-| │█ cyberpunk  yellow slabs on violet,│
-  c1 b2 g12 d23 b1 c1
-| │  hologram   thin light lines on dee│
-  c1 b1 c13 d23 b1 c1
-| │  panel      calm grey blue, the pro│
-  c1 b1 c13 d23 b1 c1
+| │  classic     quiet greys, the list │
+  c1 b1 c14 d22 b1 c1
+| │█ cyberpunk   yellow slabs on violet│
+  c1 b2 g13 d22 b1 c1
+| │  hologram    thin light lines on de│
+  c1 b1 c14 d22 b1 c1
+| │  panel       calm grey blue, the pr│
+  c1 b1 c14 d22 b1 c1
+| │  scoreboard  a card a profile, its │
+  c1 b1 c14 d22 b1 c1
 | ╰────────────────────────────────────╯
-  c1 b38 c1
-| +3 others                     65% week
-  d10 c21 b9
+  d1 b39
 |
   c40
 |  ↑↓ ◤ see it    enter ◤ wear it
@@ -55,9 +55,7 @@ u #8F93C9 on #241F5E
 v #FCEE0A on #241F5E BOLD
 w #0B0A24 on #241F5E
 x #2DFFA0 on #151339
-y #FCEE0A on #151339
-z #FCEE0A on #151339 BOLD
-A #FF3CAC on #151339
+y #FF3CAC on #151339
 |                                              ◤  ◢◤
   a46 b1 c2 d2 c49
 |   ██▀▀▀▀ ██▄▄  ██ ██  ██  ▄▄▀▀▄▄ ██         ◤  ◢◤      ~/shop
@@ -84,18 +82,18 @@ A #FF3CAC on #151339
   p1 q21 s5 t12 q2 r3 q2 u10 q5 p11 t6 q2 v3 q16 w1
 |▌  codex
   x1 j2 k5 j92
-|▌  Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
-  x1 j2 l5 j14 y12 n5 j2 z3 j2 l3 j12 x2 n15 j2 k3 j2 l3 j12
-|▌  antigravity  ╭ Skins ───────────────────────────────────────────────────────────╮
-  A1 j2 k11 j2 b1 h7 b60 j16
-|▌  Antigravity  │  classic    quiet greys, the list beside the details             │ 4 d
-  A1 j2 l11 j2 b1 c13 f40 c13 b1 j1 m3 j12
-|                │█ cyberpunk  yellow slabs on violet, all limits in a table        │
-  c16 b2 e12 f45 c8 b1 c16
-|                │  hologram   thin light lines on deep blue, a network             │
-  c16 b1 c13 f40 c13 b1 c16
-| Sessions of wor│  panel      calm grey blue, the profiles on a panel              │
-  a16 b1 c13 f39 c14 b1 c16
+|▌  Codex        ╭ Skins ───────────────────────────────────────────────────────────╮ 3 d
+  x1 j2 l5 j8 b1 h7 b60 j1 l3 j12
+|▌  antigravity  │  classic     quiet greys, the list beside the details            │
+  y1 j2 k11 j2 b1 c14 f40 c12 b1 j16
+|▌  Antigravity  │█ cyberpunk   yellow slabs on violet, all limits in a table       │ 4 d
+  y1 j2 l11 j2 b2 e13 f45 c7 b1 j1 m3 j12
+|                │  hologram    thin light lines on deep blue, a network            │
+  c16 b1 c14 f40 c12 b1 c16
+|                │  panel       calm grey blue, the profiles on a panel             │
+  c16 b1 c14 f39 c13 b1 c16
+| Sessions of wor│  scoreboard  a card a profile, its limit in large digits         │
+  a16 b1 c14 f43 c9 b1 c16
 |                ╰──────────────────────────────────────────────────────────────────╯
   c16 b68 c16
 |  ▫ Translate the help pages                                              ~/docs                1 d

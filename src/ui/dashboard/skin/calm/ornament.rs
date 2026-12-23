@@ -10,22 +10,18 @@ use crate::ui::dashboard::colours::Depth;
 use crate::ui::dashboard::limit_rows::LimitRows;
 use crate::ui::dashboard::paint::Paint;
 use crate::ui::dashboard::sessions_view::SessionRows;
-use crate::ui::dashboard::skin::shapes::{HELD, full_cells, key_and_air, titled};
+use crate::ui::dashboard::skin::shapes::{HELD, key_and_air, low_gauge, words_over_air};
 use crate::ui::dashboard::skin::{Heading, Ornament};
 use crate::ui::dashboard::tones::Role;
 
 /// At the edge of what is selected.
 pub(super) const BAR: &str = "▌";
-const HALF: &str = "▄";
-/// The part of a gauge that is left, where no colour tells it from the rest.
-const THIN: &str = "▁";
 
 pub(super) struct Quiet;
 
 impl Ornament for Quiet {
     fn heading(&self, of: Heading, _: u16, paint: &Paint) -> Vec<Line<'static>> {
-        let words = titled(of).fg(paint.role(Role::Bright)).bold();
-        vec![Line::from(words), Line::raw("")]
+        words_over_air(of, paint)
     }
 
     fn cap(&self, key: &str, what: &str, paint: &Paint) -> Vec<Span<'static>> {
@@ -37,15 +33,7 @@ impl Ornament for Quiet {
     }
 
     fn gauge(&self, share: u8, width: usize, colour: Color, paint: &Paint) -> Line<'static> {
-        let full = full_cells(share, width);
-        let left = match paint.depth() {
-            Depth::None => THIN,
-            Depth::Indexed | Depth::True => HALF,
-        };
-        Line::from(vec![
-            HALF.repeat(full).fg(colour),
-            left.repeat(width - full).fg(paint.role(Role::Track)),
-        ])
+        low_gauge(share, width, colour, paint)
     }
 
     fn bar(&self) -> &'static str {

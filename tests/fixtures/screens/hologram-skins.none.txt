@@ -7,17 +7,17 @@ b Reset on Reset BOLD
   a2 b4 a34
 | ╭ Skins ─────────────────────────────╮
   a2 b7 a31
-| │  classic    quiet greys, the list b│
+| │  classic     quiet greys, the list │
   a40
-| │  cyberpunk  yellow slabs on violet,│
+| │  cyberpunk   yellow slabs on violet│
   a40
-| │┃ hologram   thin light lines on dee│
-  a3 b12 a25
-| │  panel      calm grey blue, the pro│
+| │┃ hologram    thin light lines on de│
+  a3 b13 a24
+| │  panel       calm grey blue, the pr│
+  a40
+| │  scoreboard  a card a profile, its │
   a40
 | ╰────────────────────────────────────╯
-  a40
-| +3 others                     65% week
   a40
 |
   a40
@@ -59,18 +59,18 @@ c Reset on Reset BOLD
   a100
 |│   └───◉┃work  ╭ Skins ───────────────────────────────────────────────────────────╮               │
   a10 c4 a3 c7 a76
-|│        ┃5 hour│  classic    quiet greys, the list beside the details             │               │
+|│        ┃5 hour│  classic     quiet greys, the list beside the details            │               │
   a100
-|│        ┃week  │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
+|│        ┃week  │  cyberpunk   yellow slabs on violet, all limits in a table       │               │
   a100
-|│               │┃ hologram   thin light lines on deep blue, a network             │               │
-  a18 c12 a70
-|│       ○ codex │  panel      calm grey blue, the profiles on a panel              │               │
+|│               │┃ hologram    thin light lines on deep blue, a network            │               │
+  a18 c13 a69
+|│       ○ codex │  panel       calm grey blue, the profiles on a panel             │               │
   a10 c5 a85
-|│         5 hour╰──────────────────────────────────────────────────────────────────╯               │
+|│         5 hour│  scoreboard  a card a profile, its limit in large digits         │               │
   a100
-|│         week     ━●───────  12%        3 d │    │                                                │
-  a30 c3 a67
+|│         week  ╰──────────────────────────────────────────────────────────────────╯               │
+  a100
 |│                                            │    │                                                │
   a100
 |│       ○ antigravity            Antigravity │    │                                                │

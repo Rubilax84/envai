@@ -9,7 +9,7 @@ use ratatui::text::{Line, Span};
 use crate::core::room::list::RoomSummary;
 use crate::ui::dashboard::rooms_row::fitted;
 use crate::ui::dashboard::screen::Screen;
-use crate::ui::dashboard::skin::room_said::{Kind, RoomSaid, TITLE, newest_first};
+use crate::ui::dashboard::skin::room_said::{Kind, RoomSaid, TITLE, whole_ones};
 use crate::ui::dashboard::skin::{Heading, noted};
 use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
@@ -26,21 +26,12 @@ pub(super) fn draw(screen: &Screen, rooms: &[RoomSummary], frame: &mut Frame, ar
         .skin
         .ornament
         .heading(Heading::Title(TITLE), area.width, paint);
-    let heading = noted(heading, "what was decided", area.width, paint);
-    let mut rows = area.rows().collect::<Vec<_>>().into_iter();
-    for (line, row) in heading.into_iter().zip(rows.by_ref()) {
+    let mut all = noted(heading, "what was decided", area.width, paint);
+    let left = usize::from(area.height).saturating_sub(all.len());
+    let of_room = |said: RoomSaid| lines(screen, said, area.width.into());
+    all.extend(whole_ones(rooms, screen.seen.now, left, of_room));
+    for (line, row) in all.into_iter().zip(area.rows()) {
         frame.render_widget(line, row);
-    }
-    for room in newest_first(rooms) {
-        let said = RoomSaid::of(room, screen.seen.now);
-        let lines = lines(screen, said, area.width.into());
-        if lines.len() > rows.len() {
-            return;
-        }
-        for (line, row) in lines.into_iter().zip(rows.by_ref()) {
-            frame.render_widget(line, row);
-        }
-        rows.next();
     }
 }
 

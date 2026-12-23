@@ -131,10 +131,19 @@ fn reported<'a>(seen: &'a Seen, profile: &Profile, title: &str) -> Display<'a> {
 
 /// One window as it is told of: which one, how full, and when it resets.
 struct Told {
+    /// Which of all the windows, those that have reset with them.
+    place: usize,
     share: Option<u8>,
     minutes: u64,
     name: Option<String>,
     resets: Option<u64>,
+}
+
+/// Most used first, the longer of two used alike before the other.
+fn tightest_first(mut told: Vec<Told>) -> Vec<Told> {
+    told.sort_by_key(|told| (told.share, told.minutes));
+    told.reverse();
+    told
 }
 
 /// A column of a table of limits: the tightest of the windows that belong in
@@ -167,13 +176,20 @@ impl Display<'_> {
     /// The window that is used most at `now`, the longer of two used alike.
     /// One that has reset tells nothing any more.
     pub(super) fn headline(&self, now: SystemTime) -> Headline {
-        let told = self.told(now).into_iter();
-        told.filter(|told| told.share.is_some())
-            .max_by_key(|told| (told.share, told.minutes))
+        let first = tightest_first(self.told(now)).into_iter().next();
+        first
+            .filter(|told| told.share.is_some())
             .map_or_else(Headline::default, |told| Headline {
                 percent: told.share,
                 window: told.name,
             })
+    }
+
+    /// The places of the windows among those `limit_rows::of` makes rows of, in
+    /// the order the headline chooses by. One that has reset is not there.
+    pub(super) fn tightest_first(&self, now: SystemTime) -> Vec<usize> {
+        let told = tightest_first(self.told(now));
+        told.into_iter().map(|told| told.place).collect()
     }
 
     /// The windows shorter than a day, and the longer ones with those whose
@@ -207,8 +223,10 @@ impl Display<'_> {
                 (&limits.week, WEEK, "week"),
             ]
             .into_iter()
-            .filter(|(window, ..)| !has_reset(window, now))
-            .map(|(window, minutes, name)| Told {
+            .enumerate()
+            .filter(|(_, (window, ..))| !has_reset(window, now))
+            .map(|(place, (window, minutes, name))| Told {
+                place,
                 share: window.percent(),
                 minutes,
                 name: Some(name.to_owned()),
@@ -218,7 +236,9 @@ impl Display<'_> {
             // Those that have reset were left out by `reported`.
             Self::Reported(rows, _) => rows
                 .iter()
-                .map(|window| Told {
+                .enumerate()
+                .map(|(place, window)| Told {
+                    place,
                     share: Some(window.share()),
                     minutes: window.minutes.unwrap_or(0),
                     name: length(window),
@@ -436,5 +456,30 @@ mod tests {
         assert_eq!((long.percent, spaced(&long)), (Some(40), "1 min".into()));
         let empty = Display::Empty("none".into()).columns(now());
         assert_eq!(empty, [Column::default(), Column::default()]);
+    }
+
+    #[test]
+    fn the_places_go_from_the_tightest_and_leave_out_what_has_reset() {
+        let window = |percent, resets| Window {
+            reported: percent,
+            resets: Some(NOW + resets),
+            ..Window::default()
+        };
+        let of = |five_hours, week| {
+            let limits = Limits { five_hours, week };
+            Display::Claude(&limits).tightest_first(now())
+        };
+        let some = |percent, resets| window(Some(percent), resets);
+        assert_eq!(of(some(92, 60), some(40, 60)), [0, 1]);
+        assert_eq!(of(some(40, 60), some(92, 60)), [1, 0]);
+        assert_eq!(of(some(40, 60), some(40, 60)), [1, 0], "the longer first");
+        assert_eq!(of(some(92, 0), some(40, 60)), [1], "its place is kept");
+        assert_eq!(of(some(92, 0), some(40, 0)), [0; 0]);
+        assert_eq!(of(window(None, 60), some(0, 60)), [1, 0]);
+        let windows = [told(300, 5.0), told(DAY, 80.0), told(10_080, 30.0)];
+        let told = Display::Reported(windows.iter().collect(), String::new());
+        assert_eq!(told.tightest_first(now()), [1, 2, 0]);
+        let empty = Display::Empty("none".into());
+        assert_eq!(empty.tightest_first(now()), [0; 0]);
     }
 }

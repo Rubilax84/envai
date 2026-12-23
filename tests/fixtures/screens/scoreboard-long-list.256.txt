@@ -1,0 +1,487 @@
+== 40x12
+a 188 on 235
+b 231 on 235 BOLD
+c 248 on 235
+d 215 on 235 BOLD
+e 111 on 235 BOLD
+f 188 on 236
+g 231 on 236 BOLD
+h 248 on 236
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+|  client-37  Claude Pro
+  a2 e9 a2 c10 a17
+|  client-37@example.com
+  a2 c21 a17
+|
+  a40
+|  Limits
+  a2 b6 a32
+|
+  a40
+|  reading Claude usage…
+  a2 c36 a2
+| +63 others
+  c11 a29
+|
+  a40
+| enter open   u use here   h history
+  f1 g5 h5 f3 g1 h9 f3 g1 h8 f4
+| i details
+  f1 g1 h8 f30
+|       , settings   ? all keys   q quit
+  f7 g1 h9 f3 g1 h9 f3 g1 h5 f1
+== 80x24
+a 188 on 235
+b 231 on 235 BOLD
+c 248 on 235
+d 215 on 235 BOLD
+e 218 on 235
+f 116 on 235
+g 210 on 235
+h 186 on 235
+i 147 on 235
+j 111 on 237
+k 248 on 237
+l 111 on 237 BOLD
+m 188 on 237
+n 111 on 235 BOLD
+o 188 on 236
+p 231 on 236 BOLD
+q 248 on 236
+| envai 0.43.0                                           ~/shop uses work  10:00
+  a1 b5 c7 a43 c12 d4 a1 c7
+|  ○ client-32  Claude Pro                                                     ↑
+  a1 c3 e9 a2 c10 a53 c1 a1
+|  ○ client-33  Claude Pro                                                     ║
+  a1 c3 f9 a2 c10 a53 c1 a1
+|  ○ client-34  Claude Pro                                                     ║
+  a1 c3 g9 a2 c10 a53 c1 a1
+|  ○ client-35  Claude Pro                                                     █
+  a1 c3 h9 a2 c10 a53 c1 a1
+|  ○ client-36  Claude Pro                                                     ║
+  a1 c3 i9 a2 c10 a53 c1 a1
+|▌ ○ client-37  Claude Pro                                                     ↓
+  j1 k3 l9 m2 k10 m53 k1 m1
+|
+  a80
+|  client-37  Claude Pro  client-37@example.com
+  a2 n9 a2 c10 a2 c21 a34
+|
+  a80
+|  Limits
+  a2 b6 a72
+|
+  a80
+|  reading Claude usage…
+  a2 c76 a2
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  Looking for its conversations…
+  a2 c76 a2
+|
+  a80
+|  Where it applies
+  a2 b16 a62
+|
+  a80
+|                                                           pgdn 13 more lines
+  a58 c20 a2
+|
+  a80
+| enter open   u use here   h history   i details
+  o1 p5 q5 o3 p1 q9 o3 p1 q8 o3 p1 q8 o32
+|                                               , settings   ? all keys   q quit
+  o47 p1 q9 o3 p1 q9 o3 p1 q5 o1
+== 99x30
+a 188 on 235
+b 231 on 235 BOLD
+c 248 on 235
+d 231 on 235
+e 215 on 235 BOLD
+f 147 on 236
+g 111 on 237
+h 215 on 236
+i 188 on 236
+j 188 on 237
+k 231 on 236 BOLD
+l 231 on 237 BOLD
+m 248 on 236
+n 248 on 237
+o 215 on 235
+|
+  a99
+|  envai   in ~/shop uses work                                                   15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a51 c17 a2
+|
+  a99
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 h29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|    client-36                        client-37                        client-38
+  a2 i2 k9 i18 a4 j2 l9 j18 a4 i2 k9 i18 a2
+|    Claude Pro                       Claude Pro                       Claude Pro
+  a2 i2 m10 i17 a4 j2 n10 j17 a4 i2 m10 i17 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|    reading Claude usage…            reading Claude usage…            reading Claude usage…
+  a2 i2 m21 i6 a4 j2 n21 j6 a4 i2 m21 i6 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|
+  a2 i29 a4 j29 a4 i29 a2
+|  ← +39 others                                                                       +22 others →
+  a2 c12 a70 c13 a2
+|
+  a99
+|  Work  all accounts, newest first
+  a2 b4 c28 a65
+|
+  a99
+|  ▌ work         Translate the help pages                   ~/docs                            1 d
+  a2 o1 a1 c4 a52 c6 a28 c3 a2
+|  ▌ work         Plan the March release                     ~/notes                           3 d
+  a2 o1 a1 c4 a52 c7 a27 c3 a2
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  i99
+| enter open   u use here   h history   i details                  , settings   ? all keys   q quit
+  i1 k5 m5 i3 k1 m9 i3 k1 m8 i3 k1 m8 i18 k1 m9 i3 k1 m9 i3 k1 m5 i1
+|
+  i99
+== 100x30
+a 188 on 235
+b 231 on 235 BOLD
+c 248 on 235
+d 231 on 235
+e 215 on 235 BOLD
+f 147 on 236
+g 111 on 237
+h 215 on 236
+i 188 on 236
+j 188 on 237
+k 231 on 236 BOLD
+l 231 on 237 BOLD
+m 248 on 236
+n 248 on 237
+o 215 on 235
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 h29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    client-36                        client-37                        client-38
+  a2 i2 k9 i18 a4 j2 l9 j18 a4 i2 k9 i18 a3
+|    Claude Pro                       Claude Pro                       Claude Pro
+  a2 i2 m10 i17 a4 j2 n10 j17 a4 i2 m10 i17 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    reading Claude usage…            reading Claude usage…            reading Claude usage…
+  a2 i2 m21 i6 a4 j2 n21 j6 a4 i2 m21 i6 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|  ← +39 others                                                                       +22 others →
+  a2 c12 a70 c13 a3
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 c28 a66
+|
+  a100
+|  ▌ work         Translate the help pages                   ~/docs                             1 d
+  a2 o1 a1 c4 a52 c6 a29 c3 a2
+|  ▌ work         Plan the March release                     ~/notes                            3 d
+  a2 o1 a1 c4 a52 c7 a28 c3 a2
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  i100
+| enter open   u use here   h history   i details                   , settings   ? all keys   q quit
+  i1 k5 m5 i3 k1 m9 i3 k1 m8 i3 k1 m8 i19 k1 m9 i3 k1 m9 i3 k1 m5 i1
+|
+  i100
+== 128x40
+a 188 on 235
+b 231 on 235 BOLD
+c 248 on 235
+d 231 on 235
+e 215 on 235 BOLD
+f 186 on 236
+g 147 on 236
+h 111 on 237
+i 215 on 236
+j 188 on 236
+k 188 on 237
+l 231 on 236 BOLD
+m 231 on 237 BOLD
+n 248 on 236
+o 248 on 237
+p 215 on 235
+|
+  a128
+|  envai   in ~/shop uses work                                                                                15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a80 c17 a2
+|
+  a128
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f28 a4 g28 a4 h28 a4 i28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|    client-35                       client-36                       client-37                       client-38
+  a2 j2 l9 j17 a4 j2 l9 j17 a4 k2 m9 k17 a4 j2 l9 j17 a2
+|    Claude Pro                      Claude Pro                      Claude Pro                      Claude Pro
+  a2 j2 n10 j16 a4 j2 n10 j16 a4 k2 o10 k16 a4 j2 n10 j16 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|    reading Claude usage…           reading Claude usage…           reading Claude usage…           reading Claude usage…
+  a2 j2 n21 j5 a4 j2 n21 j5 a4 k2 o21 k5 a4 j2 n21 j5 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|
+  a2 j28 a4 j28 a4 k28 a4 j28 a2
+|  ← +38 others                                                                                                    +22 others →
+  a2 c12 a99 c13 a2
+|
+  a128
+|  Work  all accounts, newest first
+  a2 b4 c28 a94
+|
+  a128
+|  ▌ work         Translate the help pages                                        ~/docs                                    1 d
+  a2 p1 a1 c4 a73 c6 a36 c3 a2
+|  ▌ work         Plan the March release                                          ~/notes                                   3 d
+  a2 p1 a1 c4 a73 c7 a35 c3 a2
+|
+  a128
+|    h history of client-37
+  a4 b1 c21 a102
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  j128
+| enter open   u use here   h history   i details                                               , settings   ? all keys   q quit
+  j1 l5 n5 j3 l1 n9 j3 l1 n8 j3 l1 n8 j47 l1 n9 j3 l1 n9 j3 l1 n5 j1
+|
+  j128
+== 200x60
+a 188 on 235
+b 231 on 235 BOLD
+c 248 on 235
+d 231 on 235
+e 215 on 235 BOLD
+f 210 on 236
+g 186 on 236
+h 147 on 236
+i 111 on 237
+j 215 on 236
+k 115 on 236
+l 188 on 236
+m 188 on 237
+n 231 on 236 BOLD
+o 231 on 237 BOLD
+p 248 on 236
+q 248 on 237
+r 215 on 235
+|
+  a200
+|  envai   in ~/shop uses work                                                                                                                                                        15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a152 c17 a2
+|
+  a200
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 h29 a4 i29 a4 j29 a4 k29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|    client-34                        client-35                        client-36                        client-37                        client-38                        client-39
+  a2 l2 n9 l18 a4 l2 n9 l18 a4 l2 n9 l18 a4 m2 o9 m18 a4 l2 n9 l18 a4 l2 n9 l18 a4
+|    Claude Pro                       Claude Pro                       Claude Pro                       Claude Pro                       Claude Pro                       Claude Pro
+  a2 l2 p10 l17 a4 l2 p10 l17 a4 l2 p10 l17 a4 m2 q10 m17 a4 l2 p10 l17 a4 l2 p10 l17 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|    reading Claude usage…            reading Claude usage…            reading Claude usage…            reading Claude usage…            reading Claude usage…            reading Claude usage…
+  a2 l2 p21 l6 a4 l2 p21 l6 a4 l2 p21 l6 a4 m2 q21 m6 a4 l2 p21 l6 a4 l2 p21 l6 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|
+  a2 l29 a4 l29 a4 l29 a4 m29 a4 l29 a4 l29 a4
+|  ← +37 others                                                                                                                                                                          +21 others →
+  a2 c12 a169 c13 a4
+|
+  a200
+|  Work  all accounts, newest first
+  a2 b4 c28 a166
+|
+  a200
+|  ▌ work         Translate the help pages                                                                                   ~/docs                                         1 d
+  a2 r1 a1 c4 a116 c6 a41 c3 a26
+|  ▌ work         Plan the March release                                                                                     ~/notes                                        3 d
+  a2 r1 a1 c4 a116 c7 a40 c3 a26
+|
+  a200
+|    h history of client-37
+  a4 b1 c21 a174
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  l200
+| enter open   u use here   h history   i details                                                                                                                       , settings   ? all keys   q quit
+  l1 n5 p5 l3 n1 p9 l3 n1 p8 l3 n1 p8 l119 n1 p9 l3 n1 p9 l3 n1 p5 l1
+|
+  l200

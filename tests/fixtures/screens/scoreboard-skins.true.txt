@@ -1,0 +1,124 @@
+== 40x12
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FFB26B on #241D33 BOLD
+e #7CC0FF on #241D33
+f #FF7D7D on #241D33
+g #FFB26B on #3C324E
+h #7CC0FF on #241D33 BOLD
+i #D3CBE0 on #3C324E
+j #FFB26B on #241D33
+k #837C95 on #241D33
+l #D3CBE0 on #2F2742
+m #FBF8FF on #2F2742 BOLD
+n #A69ABB on #2F2742
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+|  ○ main  Claude Max 5x         92% 5 h
+  a1 c3 e4 a2 c13 a9 f7 a1
+|▌╭ Skins ─────────────────────────────╮
+  g1 e1 h7 e30 i1
+| │  classic     quiet greys, the list │
+  a1 e1 a14 c22 e1 a1
+| │  cyberpunk   yellow slabs on violet│
+  a1 e1 a14 c22 e1 a1
+| │  hologram    thin light lines on de│
+  a1 e1 a14 c22 e1 a1
+| │  panel       calm grey blue, the pr│
+  a1 e1 a14 c22 e1 a1
+| │▌ scoreboard  a card a profile, its │
+  a1 e2 b13 c22 e1 a1
+| ╰────────────────────────────────────╯
+  a1 e38 a1
+|  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    30%
+  a2 c5 a2 j6 k14 a4 b3 a4
+|
+  a40
+| ↑↓ see it   enter wear it   esc cancel
+  l1 m2 n7 l3 m5 n8 l3 m3 n7 l1
+== 100x30
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #FFB26B on #241D33 BOLD
+f #7CC0FF on #2F2742
+g #FFB26B on #3C324E
+h #86DFAE on #2F2742
+i #D3CBE0 on #2F2742
+j #D3CBE0 on #3C324E
+k #FBF8FF on #2F2742 BOLD
+l #FBF8FF on #3C324E BOLD
+m #A69ABB on #2F2742
+n #A69ABB on #3C324E
+o #FF7D7D on #2F2742
+p #FF7D7D on #2F2742 BOLD
+q #F2C14E on #3C324E
+r #F2C14E on #3C324E BOLD
+s #F2C14E on #2F2742
+t #F2C14E on #2F2742 BOLD
+u #7CC0FF on #241D33
+v #7CC0FF on #241D33 BOLD
+w #837C95 on #2F2742
+x #FFB26B on #241D33
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 h29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    main                             work          starts here        codex
+  a2 i2 k4 i23 a4 j2 l4 j10 g11 j2 a4 i2 k5 i22 a3
+|    Claude Max 5x                    Claude Team                      Codex
+  a2 i2 m13 i14 a4 j2 n11 j16 a4 i2 m5 i22 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    ██▀▀██ ▀▀▀▀██ %                  ██▀▀▀▀ ██▀▀▀▀ %                  ▀▀▀▀██ ▄▄██   %
+  a2 i2 o13 i1 p1 i12 a4 j2 q13 j1 r1 j12 a4 i2 s13 i1 t1 i12 a3
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours         ██▀▀██ ▀▀▀▀██ of the week            ██   ██   of 5 hours
+  a2 i2 o13 i14 a4 j2 q13 j14 a4 i2 s13 i14 a3
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                    ▀▀▀▀▀▀ ▀▀▀▀▀▀                        ▀▀ ▀▀▀▀▀▀
+  a2 i2 o13 i14 a4 j2 q13 j14 a4 i2 s13 i14 a3
+|                ╭ Skins ───────────────────────────────────────────────────────────╮
+  a2 i14 u1 v7 u60 i13 a3
+|    920k · 2 h 1│  classic     quiet greys, the list beside the details            │
+  a2 i14 u1 a14 c40 a12 u1 i13 a3
+|    ▄▄▄▄▄▄▄▄▄▄▄▄│  cyberpunk   yellow slabs on violet, all limits in a table       │▄▄▄▄▄▄▄▄▄▄▄
+  a2 i2 o12 u1 a14 c45 a7 u1 s4 w7 i2 a3
+|                │  hologram    thin light lines on deep blue, a network            │
+  a2 i14 u1 a14 c40 a12 u1 i13 a3
+|    week        │  panel       calm grey blue, the profiles on a panel             │        12%
+  a2 i2 m4 i8 u1 a14 c39 a13 u1 i13 a3
+|    400k · reset│▌ scoreboard  a card a profile, its limit in large digits         │
+  a2 i2 m12 u2 b13 c43 a9 u1 i13 a3
+|                ╰──────────────────────────────────────────────────────────────────╯
+  a2 i14 u68 i13 a3
+|                                                                                       +1 other →
+  a86 c11 a3
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 c28 a66
+|
+  a100
+|  ▌ Translate the help pages                                ~/docs                             1 d
+  a2 x1 a57 c6 a29 c3 a2
+|  ▌ Plan the March release                                  ~/notes                            3 d
+  a2 x1 a57 c7 a28 c3 a2
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  i100
+| ↑↓ see it   enter wear it   esc cancel
+  i1 k2 m7 i3 k5 m8 i3 k3 m7 i61
+|
+  i100

@@ -8,17 +8,17 @@ c Reset on Reset BOLD | REVERSED
   a2 b4 a34
 | ╭ Skins ─────────────────────────────╮
   a2 b7 a31
-| │  classic    quiet greys, the list b│
+| │  classic     quiet greys, the list │
   a40
-| │  cyberpunk  yellow slabs on violet,│
+| │  cyberpunk   yellow slabs on violet│
   a40
-| │  hologram   thin light lines on dee│
+| │  hologram    thin light lines on de│
   a40
-| │▌ panel      calm grey blue, the pro│
-  a3 b12 a25
+| │▌ panel       calm grey blue, the pr│
+  a3 b13 a24
+| │  scoreboard  a card a profile, its │
+  a40
 | ╰────────────────────────────────────╯
-  a40
-| +3 others                     65% week
   a40
 |
   a40
@@ -54,18 +54,18 @@ c Reset on Reset BOLD | REVERSED
   a3 b4 a23 b3 a41 b3 a23
 |▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁
   a100
-|▌  Claude Team                          an estimate from the last time the account was refused
-  a100
-|▌               ╭ Skins ───────────────────────────────────────────────────────────╮
+|▌  Claude Team  ╭ Skins ───────────────────────────────────────────────────────────╮as refused
   a17 b7 a76
-|                │  classic    quiet greys, the list beside the details             │
+|▌               │  classic     quiet greys, the list beside the details            │
   a100
-|   codex        │  cyberpunk  yellow slabs on violet, all limits in a table        │
+|                │  cyberpunk   yellow slabs on violet, all limits in a table       │
+  a100
+|   codex        │  hologram    thin light lines on deep blue, a network            │
   a3 b5 a92
-|   ▄▄▄▄▄▄▄▄▄▄▄▄▄│  hologram   thin light lines on deep blue, a network             │           1 d
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄│▌ panel       calm grey blue, the profiles on a panel             │           1 d
+  a18 b13 a69
+|   Codex        │  scoreboard  a card a profile, its limit in large digits         │           3 d
   a100
-|   Codex        │▌ panel      calm grey blue, the profiles on a panel              │           3 d
-  a18 b12 a70
 |                ╰──────────────────────────────────────────────────────────────────╯
   a100
 |                                        Where it applies

@@ -1,0 +1,232 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 a22 b4 a8
+|  work  Claude Team  work@example.com
+  c2 d4 c34
+|  login for 18 d 12 h
+  c40
+|
+  c40
+|  Limits
+  c2 d6 c32
+|
+  c40
+|  5 h    ▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁    30%
+  c33 d3 c4
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁    65%
+  c33 d3 c4
+|  an estimate from the last time the
+  c40
+|                     pgdn 51 more lines
+  c40
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  c1 d2 c10 d9 c8 d3 c7
+== 80x24
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+| envai 0.43.0                                           ~/shop uses work  10:00
+  a1 b5 a62 b4 a8
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 d4 c74
+|
+  c80
+|  Limits
+  c2 d6 c72
+|
+  c80
+|  5 h    ▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁    30%  300k tokens · resets in 2 h 10 min
+  c35 d3 c42
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁    65%  650k tokens · reset unknown
+  c35 d3 c42
+|  an estimate from the last time the account was refused
+  c80
+|
+  c80
+|  Sessions
+  c2 d8 c70
+|
+  c80
+|  ○ 1 d    Translate the help pages              ~/docs
+  c80
+|  ○ 3 d    Plan the March release                ~/notes
+  c80
+|
+  c80
+|  Where it applies
+  c2 d16 c62
+|
+  c80
+|  ├ ~/api  by .envrc
+  c80
+|  ╰ ~/shop  (this folder)
+  c80
+|
+  c80
+|  codeglance
+  c2 d10 c68
+|
+  c80
+|                                                             pgdn 24 more lines
+  c80
+|
+  a80
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  c1 d2 c10 d9 c8 d3 c47
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 a18 b4 a71
+|
+  a100
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 d4 c94
+|
+  c100
+|  Limits
+  c2 d6 c92
+|
+  c100
+|  5 h    ▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁    30%  300k tokens · resets in 2 h 10 min
+  c35 d3 c62
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁    65%  650k tokens · reset unknown
+  c35 d3 c62
+|  an estimate from the last time the account was refused
+  c100
+|
+  c100
+|  Sessions
+  c2 d8 c90
+|
+  c100
+|  ○ 1 d    Translate the help pages                      ~/docs                 —
+  c100
+|  ○ 3 d    Plan the March release                        ~/notes                —
+  c100
+|
+  c100
+|  Where it applies
+  c2 d16 c82
+|
+  c100
+|  ├ ~/api  by .envrc
+  c100
+|  ╰ ~/shop  (this folder)
+  c100
+|
+  c100
+|  codeglance
+  c2 d10 c88
+|
+  c100
+|  on
+  c100
+|  This week: 412 lookups, 9 files read whole
+  c100
+|                                                                                 pgdn 22 more lines
+  c100
+|
+  a100
+|
+  c100
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  c1 d2 c10 d9 c8 d3 c67
+|
+  c100
+== 128x40
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a128
+|  envai   in ~/shop                                                                                          15 January, 10:00
+  a2 b5 a121
+|
+  a128
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  c2 d4 c122
+|
+  c128
+|  Limits
+  c2 d6 c120
+|
+  c128
+|  5 h    ▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁    30%  300k tokens · resets in 2 h 10 min
+  c35 d3 c90
+|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁    65%  650k tokens · reset unknown
+  c35 d3 c90
+|  an estimate from the last time the account was refused
+  c128
+|
+  c128
+|  Sessions
+  c2 d8 c118
+|
+  c128
+|  ○ 1 d    Translate the help pages                                    ~/docs                 —
+  c128
+|  ○ 3 d    Plan the March release                                      ~/notes                —
+  c128
+|
+  c128
+|  Where it applies
+  c2 d16 c110
+|
+  c128
+|  ├ ~/api  by .envrc
+  c128
+|  ╰ ~/shop  (this folder)
+  c128
+|
+  c128
+|  codeglance
+  c2 d10 c116
+|
+  c128
+|  on
+  c128
+|  This week: 412 lookups, 9 files read whole
+  c128
+|
+  c128
+|  Setup
+  c2 d5 c121
+|
+  c128
+|  Company   Example Ltd
+  c128
+|  Home      ~/.work
+  c128
+|  Claude    installed on the first start (usual)
+  c128
+|            The version it runs. Usual is the one outside envai.
+  c128
+|  Base      ~/notes
+  c128
+|            nothing to share
+  c128
+|            A folder of skills and rules that profiles share.
+  c128
+|                                                                                                             pgdn 12 more lines
+  c128
+|
+  a128
+|
+  c128
+| ↑↓ scroll   PgUp/PgDn page   esc back
+  c1 d2 c10 d9 c8 d3 c95
+|
+  c128

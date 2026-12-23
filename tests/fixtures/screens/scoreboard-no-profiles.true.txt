@@ -1,0 +1,438 @@
+== 40x12
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #D3CBE0 on #2F2742
+e #FBF8FF on #2F2742 BOLD
+f #A69ABB on #2F2742
+| envai 0.43.0             ~/shop  10:00
+  a1 b5 c7 a13 c6 a1 c7
+|  No profiles yet. Press n to make one
+  a2 c36 a2
+|
+  a2 c36 a2
+|
+  a2 c36 a2
+|
+  a2 c36 a2
+|
+  a2 c36 a2
+|
+  a2 c36 a2
+|
+  a2 c36 a2
+|
+  a2 c36 a2
+|
+  a2 c36 a2
+|
+  a40
+|       , settings   ? all keys   q quit
+  d7 e1 f9 d3 e1 f9 d3 e1 f5 d1
+== 80x24
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #D3CBE0 on #2F2742
+e #FBF8FF on #2F2742 BOLD
+f #A69ABB on #2F2742
+| envai 0.43.0                                                     ~/shop  10:00
+  a1 b5 c7 a53 c6 a1 c7
+|  No profiles yet. Press n to make one.
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a2 c76 a2
+|
+  a80
+|                                               , settings   ? all keys   q quit
+  d47 e1 f9 d3 e1 f9 d3 e1 f5 d1
+== 99x30
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #D3CBE0 on #2F2742
+f #FBF8FF on #2F2742 BOLD
+g #A69ABB on #2F2742
+|
+  a99
+|  envai   in ~/shop                                                             15 January, 10:00
+  a2 b5 c6 d6 a61 c17 a2
+|
+  a99
+|  No profiles yet. Press n to make one.
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a2 c95 a2
+|
+  a99
+|
+  e99
+|                                                                  , settings   ? all keys   q quit
+  e66 f1 g9 e3 f1 g9 e3 f1 g5 e1
+|
+  e99
+== 100x30
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #D3CBE0 on #2F2742
+f #FBF8FF on #2F2742 BOLD
+g #A69ABB on #2F2742
+|
+  a100
+|  envai   in ~/shop                                                              15 January, 10:00
+  a2 b5 c6 d6 a62 c17 a2
+|
+  a100
+|  No profiles yet. Press n to make one.
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a2 c96 a2
+|
+  a100
+|
+  e100
+|                                                                   , settings   ? all keys   q quit
+  e67 f1 g9 e3 f1 g9 e3 f1 g5 e1
+|
+  e100
+== 128x40
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #D3CBE0 on #2F2742
+f #FBF8FF on #2F2742 BOLD
+g #A69ABB on #2F2742
+|
+  a128
+|  envai   in ~/shop                                                                                          15 January, 10:00
+  a2 b5 c6 d6 a90 c17 a2
+|
+  a128
+|  No profiles yet. Press n to make one.
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a2 c124 a2
+|
+  a128
+|
+  e128
+|                                                                                               , settings   ? all keys   q quit
+  e95 f1 g9 e3 f1 g9 e3 f1 g5 e1
+|
+  e128
+== 200x60
+a #D3CBE0 on #241D33
+b #FBF8FF on #241D33 BOLD
+c #A69ABB on #241D33
+d #FBF8FF on #241D33
+e #D3CBE0 on #2F2742
+f #FBF8FF on #2F2742 BOLD
+g #A69ABB on #2F2742
+|
+  a200
+|  envai   in ~/shop                                                                                                                                                                  15 January, 10:00
+  a2 b5 c6 d6 a162 c17 a2
+|
+  a200
+|  No profiles yet. Press n to make one.
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a2 c196 a2
+|
+  a200
+|
+  e200
+|                                                                                                                                                                       , settings   ? all keys   q quit
+  e167 f1 g9 e3 f1 g9 e3 f1 g5 e1
+|
+  e200

@@ -1,0 +1,275 @@
+== 40x12
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #493429 on #120E1B BOLD
+e #7CC0FF on #241D33
+f #7CC0FF on #241D33 BOLD
+g #493429 on #181422
+h #FBF8FF on #241D33 BOLD
+i #D3CBE0 on #241D33
+j #A69ABB on #241D33
+k #3E3A47 on #181422
+l #D3CBE0 on #2F2742
+m #FBF8FF on #2F2742 BOLD
+n #A69ABB on #2F2742
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+| ╭ Settings ──────────────────────────╮
+  a1 e1 f10 e27 a1
+|▌│envai                              ↑│
+  g1 e1 h5 i30 j1 e1 k1
+| │                                   █│
+  a1 e1 i35 j1 e1 a1
+| │▌ skin                  scoreboard ║│
+  a1 e2 i1 h20 i13 j1 e1 a1
+| │▌   how this screen looks          ║│
+  a1 e2 i3 j21 i10 j1 e1 a1
+| │  quarantine watch      off        ║│
+  a1 e1 i35 j1 e1 a1
+| │    moves dangerous instructions   ║│
+  a1 e1 i4 j28 i3 j1 e1 a1
+| │    away before an agent reads them↓│
+  a1 e1 i4 j32 e1 a1
+| ╰────────────────────────────────────╯
+  a1 e38 a1
+|
+  a40
+| ↑↓ move   enter change   esc close
+  l1 m2 n5 l3 m5 n7 l3 m3 n6 l5
+== 80x24
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #493429 on #120E1B BOLD
+e #7CC0FF on #241D33
+f #7CC0FF on #241D33 BOLD
+g #FBF8FF on #241D33 BOLD
+h #D3CBE0 on #241D33
+i #A69ABB on #241D33
+j #D3CBE0 on #2F2742
+k #FBF8FF on #2F2742 BOLD
+l #A69ABB on #2F2742
+| envai 0.43.0                                           ~/shop uses work  10:00
+  a1 b5 c7 a43 c12 d4 a1 c7
+| ╭ Settings ──────────────────────────────────────────────────────────────────╮
+  a1 e1 f10 e67 a1
+| │envai                                                                      ↑│
+  a1 e1 g5 h70 i1 e1 a1
+| │                                                                           █│
+  a1 e1 h75 i1 e1 a1
+| │▌ skin                  scoreboard                                         █│
+  a1 e2 h1 g20 h53 i1 e1 a1
+| │▌   how this screen looks                                                  █│
+  a1 e2 h3 i21 h50 i1 e1 a1
+| │  quarantine watch      off                                                █│
+  a1 e1 h75 i1 e1 a1
+| │    moves dangerous instructions away before an agent reads them           █│
+  a1 e1 h4 i60 h11 i1 e1 a1
+| │                                                                           █│
+  a1 e1 h75 i1 e1 a1
+| │work                                                                       █│
+  a1 e1 g4 h71 i1 e1 a1
+| │                                                                           █│
+  a1 e1 h75 i1 e1 a1
+| │  use everywhere else   no                                                 ║│
+  a1 e1 h75 i1 e1 a1
+| │    the profile of every folder that was given no other                    ║│
+  a1 e1 h4 i51 h20 i1 e1 a1
+| │  codeglance            on                                                 ║│
+  a1 e1 h75 i1 e1 a1
+| │    a map of the code and a board for the profile's agent                  ║│
+  a1 e1 h4 i53 h18 i1 e1 a1
+| │  base                  ~/notes                                            ║│
+  a1 e1 h75 i1 e1 a1
+| │    folder with shared skills, rules and settings, or none                 ║│
+  a1 e1 h4 i54 h17 i1 e1 a1
+| │  channel               usual                                              ║│
+  a1 e1 h75 i1 e1 a1
+| │    usual, stable, latest, or a version such as 2.1.330                    ║│
+  a1 e1 h4 i51 h20 i1 e1 a1
+| │  confine               on                                                 ║│
+  a1 e1 h75 i1 e1 a1
+| │    keep Claude's file access inside the folder                            ↓│
+  a1 e1 h4 i43 h28 i1 e1 a1
+| ╰────────────────────────────────────────────────────────────────────────────╯
+  a1 e78 a1
+|
+  a80
+| ↑↓ move   enter change   esc close
+  j1 k2 l5 j3 k5 l7 j3 k3 l6 j45
+== 100x30
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #48454E on #120E1B
+e #493429 on #120E1B BOLD
+f #7CC0FF on #241D33
+g #7CC0FF on #241D33 BOLD
+h #FBF8FF on #241D33 BOLD
+i #D3CBE0 on #241D33
+j #A69ABB on #241D33
+k #D3CBE0 on #2F2742
+l #FBF8FF on #2F2742 BOLD
+m #A69ABB on #2F2742
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
+  a1 f1 g10 f87 a1
+| │envai                                                                                          ↑│
+  a1 f1 h5 i90 j1 f1 a1
+| │                                                                                               █│
+  a1 f1 i95 j1 f1 a1
+| │▌ skin                  scoreboard                                                             █│
+  a1 f2 i1 h20 i73 j1 f1 a1
+| │▌   how this screen looks                                                                      █│
+  a1 f2 i3 j21 i70 j1 f1 a1
+| │  quarantine watch      off                                                                    █│
+  a1 f1 i95 j1 f1 a1
+| │    moves dangerous instructions away before an agent reads them                               █│
+  a1 f1 i4 j60 i31 j1 f1 a1
+| │                                                                                               █│
+  a1 f1 i95 j1 f1 a1
+| │work                                                                                           █│
+  a1 f1 h4 i91 j1 f1 a1
+| │                                                                                               █│
+  a1 f1 i95 j1 f1 a1
+| │  use everywhere else   no                                                                     █│
+  a1 f1 i95 j1 f1 a1
+| │    the profile of every folder that was given no other                                        █│
+  a1 f1 i4 j51 i40 j1 f1 a1
+| │  codeglance            on                                                                     ║│
+  a1 f1 i95 j1 f1 a1
+| │    a map of the code and a board for the profile's agent                                      ║│
+  a1 f1 i4 j53 i38 j1 f1 a1
+| │  base                  ~/notes                                                                ║│
+  a1 f1 i95 j1 f1 a1
+| │    folder with shared skills, rules and settings, or none                                     ║│
+  a1 f1 i4 j54 i37 j1 f1 a1
+| │  channel               usual                                                                  ║│
+  a1 f1 i95 j1 f1 a1
+| │    usual, stable, latest, or a version such as 2.1.330                                        ║│
+  a1 f1 i4 j51 i40 j1 f1 a1
+| │  confine               on                                                                     ║│
+  a1 f1 i95 j1 f1 a1
+| │    keep Claude's file access inside the folder                                                ║│
+  a1 f1 i4 j43 i48 j1 f1 a1
+| │  strict                off                                                                    ║│
+  a1 f1 i95 j1 f1 a1
+| │    start an agent here only where every guarantee holds                                       ↓│
+  a1 f1 i4 j52 i39 j1 f1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 f98 a1
+|
+  a100
+|
+  k100
+| ↑↓ move   enter change   esc close
+  k1 l2 m5 k3 l5 m7 k3 l3 m6 k65
+|
+  k100
+== 128x40
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #48454E on #120E1B
+e #28374E on #15111F
+f #493429 on #181422
+g #2B3F3A on #15111F
+h #453046 on #15111F
+i #3E3A47 on #15111F
+j #3E3A47 on #181422
+k #48454E on #15111F BOLD
+l #48454E on #181422 BOLD
+m #7CC0FF on #241D33
+n #7CC0FF on #241D33 BOLD
+o #FBF8FF on #241D33 BOLD
+p #D3CBE0 on #241D33
+q #A69ABB on #241D33
+r #D3CBE0 on #2F2742
+s #FBF8FF on #2F2742 BOLD
+t #A69ABB on #2F2742
+|
+  a128
+|  envai   in ~/shop                                                                                          15 January, 10:00
+  a2 b5 c6 d6 a90 c17 a2
+|
+  a128
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 e28 a4 f28 a4 g28 a4 h28 a2
+|
+  a2 i28 a4 j28 a4 i28 a4 i28 a2
+|    main                            work         starts here        codex                           antigravity
+  a2 i2 k4 i22 a4 j2 l4 j9 f11 j2 a4 i2 k5 i21 a4 i2 k11 i15 a2
+| ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+  a1 m1 n10 m115 a1
+| │envai                                                                                                                       │
+  a1 m1 o5 p119 m1 a1
+| │                                                                                                                            │
+  a1 m1 p124 m1 a1
+| │▌ skin                  scoreboard                  how this screen looks                                                   │
+  a1 m2 p1 o20 p30 q21 p51 m1 a1
+| │  quarantine watch      off                         moves dangerous instructions away before an agent reads them            │
+  a1 m1 p52 q60 p12 m1 a1
+| │                                                                                                                            │
+  a1 m1 p124 m1 a1
+| │work                                                                                                                        │
+  a1 m1 o4 p120 m1 a1
+| │                                                                                                                            │
+  a1 m1 p124 m1 a1
+| │  use everywhere else   no                          the profile of every folder that was given no other                     │
+  a1 m1 p52 q51 p21 m1 a1
+| │  codeglance            on                          a map of the code and a board for the profile's agent                   │
+  a1 m1 p52 q53 p19 m1 a1
+| │  base                  ~/notes                     folder with shared skills, rules and settings, or none                  │
+  a1 m1 p52 q54 p18 m1 a1
+| │  channel               usual                       usual, stable, latest, or a version such as 2.1.330                     │
+  a1 m1 p52 q51 p21 m1 a1
+| │  confine               on                          keep Claude's file access inside the folder                             │
+  a1 m1 p52 q43 p29 m1 a1
+| │  strict                off                         start an agent here only where every guarantee holds                    │
+  a1 m1 p52 q52 p20 m1 a1
+| │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
+  a1 m1 p52 q68 p4 m1 a1
+| │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │
+  a1 m1 p52 q54 p18 m1 a1
+| │  allow-edit            ~/api                       extra folders it may change while confined or sandboxed, comma          │
+  a1 m1 p52 q62 p10 m1 a1
+| │                                                    separated                                                               │
+  a1 m1 p52 q9 p63 m1 a1
+| │  allow-net             *.npmjs.org                 sites it may reach while confined or sandboxed: any, none, or a list    │
+  a1 m1 p52 q68 p4 m1 a1
+| │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
+  a1 m1 p52 q42 p30 m1 a1
+| │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
+  a1 m1 p52 q61 p11 m1 a1
+| │  inherit               off                         read CLAUDE.md of the parent folders too                                │
+  a1 m1 p52 q40 p32 m1 a1
+| │  env                   API_TOKEN (values hidden)   NAME=value pairs for Claude, comma separated                            │
+  a1 m1 p52 q44 p28 m1 a1
+| │  env-keep              none                        ANTHROPIC_* and CLAUDE_* variables let through                          │
+  a1 m1 p52 q46 p26 m1 a1
+| │  args                  --api-key=[masked]          arguments for every start, comma separated                              │
+  a1 m1 p52 q42 p30 m1 a1
+| │  gh-config             none                        folder of gh's GitHub login in the profile's folders, or none           │
+  a1 m1 p52 q61 p11 m1 a1
+| │  folder groups         storefront                  folders given together to a session started in one of them              │
+  a1 m1 p52 q58 p14 m1 a1
+| ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a1 m126 a1
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  r128
+| ↑↓ move   enter change   esc close
+  r1 s2 t5 r3 s5 t7 r3 s3 t6 r93
+|
+  r128

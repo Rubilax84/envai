@@ -1,0 +1,79 @@
+== 100x30
+a 238 on 233
+b 239 on 233 BOLD
+c 236 on 233
+d 239 on 233
+e 237 on 233 BOLD
+f 237 on 233
+g 237 on 234
+h 238 on 234
+i 239 on 234 BOLD
+j 236 on 234
+k 237 on 234 BOLD
+l 210 on 235
+m 210 on 235 BOLD
+n 188 on 235
+o 248 on 235
+p 188 on 236
+q 231 on 236 BOLD
+r 248 on 236
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 f29 a3
+|
+  a35 h29 a36
+|    main                             work          starts here        codex
+  a4 b4 a27 h2 i4 h10 g11 h2 a6 b5 a25
+|    Claude Max 5x                    Claude Team                      Codex
+  a4 c13 a18 h2 j11 h16 a6 c5 a25
+|
+  a35 h29 a36
+|    ██▀▀██ ▀▀▀▀██ %                  ██▀▀▀▀ ██▀▀▀▀ %                  ▀▀▀▀██ ▄▄██   %
+  a4 f13 a1 e1 a16 h2 g13 h1 k1 h12 a6 f13 a1 e1 a15
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours         ██▀▀██ ▀▀▀▀██ of the week            ██   ██   of 5 hours
+  a4 f13 a18 h2 g13 h14 a6 f13 a17
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                    ▀▀▀▀▀▀ ▀▀▀▀▀▀                        ▀▀ ▀▀▀▀▀▀
+  a4 f13 a18 h2 g13 h14 a6 f13 a17
+|
+  a35 h29 a36
+|    920k · 2 h 10 mi╭ Remove work? ────────────────────────────────────────────╮1 h
+  a20 l1 m14 l45 a20
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│ It signs out and goes to the Trash.                      │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  a4 f16 l1 n58 l1 f8 c7 a5
+|                    │                                                          │
+  a20 l1 n58 l1 a20
+|    week            │ y remove   any other key cancels                         │            12%
+  a4 c4 a12 l1 n1 o32 n25 l1 a20
+|    400k · reset unk╰──────────────────────────────────────────────────────────╯3 d
+  a4 c16 l60 c3 a17
+|
+  a35 h29 a36
+|                                                                                       +1 other →
+  a86 c11 a3
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 c28 a66
+|
+  a100
+|  ▌ Translate the help pages                                ~/docs                             1 d
+  a2 f1 a57 c6 a29 c3 a2
+|  ▌ Plan the March release                                  ~/notes                            3 d
+  a2 f1 a57 c7 a28 c3 a2
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  p100
+| enter open   u stop using here   h history   i details            , settings   ? all keys   q quit
+  p1 q5 r5 p3 q1 r16 p3 q1 r8 p3 q1 r8 p12 q1 r9 p3 q1 r9 p3 q1 r5 p1
+|
+  p100

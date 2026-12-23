@@ -1,0 +1,94 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 a22 b4 a8
+|  ○ ma╭ Keys ────────────────────╮% 5 h
+  a6 c1 d6 c21 a6
+|▌ ○ wo│ work                    ↑│ week
+  a4 b2 c2 d4 c22 a6
+|      │                         █│
+  a6 c28 a6
+|  work│ enter open              ║│com
+  a2 b4 c2 d5 c21 a6
+|  logi│ u     stop using here   ║│
+  a6 c2 d5 c21 a6
+|      │ h     history           ║│
+  a6 c2 d5 c21 a6
+|  Limi│ i     details           ║│
+  a2 b4 c2 d5 c21 a6
+|      │ r     rename            ↓│
+  a6 c2 d5 c21 a6
+|  5 h ╰──────────────────────────╯0%
+  a6 c28 b2 a4
+|
+  a40
+| esc close
+  c1 d3 c36
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 a18 b4 a71
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a100
+|
+  a100
+|    main                           ▌ work          starts here        codex
+  a4 b4 a29 b4 a29 b5 a25
+|    Claude Max 5x                  ▌ Claude Team                      Codex
+  a100
+|                                   ▌
+  a100
+|    ██▀▀██ ▀▀▀▀█╭ Keys ─────────────────────────────────────────────────────────────╮
+  a16 c1 d6 c62 a15
+|    ▀▀▀▀██ ██▀▀▀│ work                     envai                       Screens      │f 5 hours
+  a16 c2 d4 c21 d5 c23 d7 c7 a15
+|    ▀▀▀▀▀▀ ▀▀▀▀▀│                                                                   │
+  a16 c69 a15
+|                │ enter open               n         new               t board      │
+  a16 c2 d5 c20 d9 c19 d1 c13 a15
+|    920k · 2 h 1│ u     stop using here    o         own login         ! quarantine │
+  a16 c2 d5 c20 d9 c19 d1 c13 a15
+|    ▄▄▄▄▄▄▄▄▄▄▄▄│ h     history            ↑↓←→ k j  move              L limits     │▄▄▄▁▁▁▁▁▁▁
+  a16 c2 d5 c20 d9 c19 d1 c13 a15
+|                │ i     details            pgup pgdn scroll details    R rooms      │
+  a16 c2 d5 c20 d9 c19 d1 c13 a15
+|    week        │ r     rename             q         quit              , settings   │       12%
+  a16 c2 d5 c20 d9 c19 d1 c13 a15
+|    400k · reset│ l     sign out                                       ? all keys   │
+  a16 c2 d5 c48 d1 c13 a15
+|                │ v     update                                                      │
+  a16 c2 d5 c62 a15
+|                │ d     doctor                                                      │  +1 other →
+  a16 c2 d5 c62 a15
+|                │ x     remove                                                      │
+  a16 c2 d5 c62 a15
+|  Work  all acco╰───────────────────────────────────────────────────────────────────╯
+  a2 b4 a10 c69 a15
+|
+  a100
+|    work         Translate the help pages                   ~/docs                             1 d
+  a100
+|    work         Plan the March release                     ~/notes                            3 d
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  c100
+| esc close
+  c1 d3 c96
+|
+  c100

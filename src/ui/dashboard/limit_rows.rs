@@ -55,6 +55,8 @@ pub(super) trait LimitRows: Sync {
 pub(super) struct LimitRow<'a> {
     /// `5 h`, `Gemini week`: as wide as the widest of them.
     pub name: String,
+    /// How long the window is, where that is told.
+    pub minutes: Option<u64>,
     pub share: Option<u8>,
     pub pace: Option<Pace>,
     /// Its profile's own colour.
@@ -77,6 +79,14 @@ impl LimitRow<'_> {
         }
     }
 
+    /// The models it is a limit of, where the agent has a limit to each group.
+    pub(super) fn group(&self) -> Option<String> {
+        match self.window {
+            Source::Claude(..) => None,
+            Source::Reported(window) => window.group.as_deref().map(printable),
+        }
+    }
+
     /// `35% week`, where there is no room for a gauge.
     pub(super) fn in_brief(&self) -> String {
         format!("{} {}", level::said(self.share), self.name)
@@ -96,6 +106,7 @@ pub(super) fn of<'a>(limits: &'a Display, now: SystemTime, hue: Color) -> Vec<Li
             let resets = window.resets.and_then(|at| at.try_into().ok());
             LimitRow {
                 name: name.into(),
+                minutes: Some(minutes),
                 share,
                 pace: Pace::of(share, Some(minutes), resets, now),
                 hue,
@@ -108,6 +119,7 @@ pub(super) fn of<'a>(limits: &'a Display, now: SystemTime, hue: Color) -> Vec<Li
             .iter()
             .map(|window| LimitRow {
                 name: named(window),
+                minutes: window.minutes,
                 share: Some(window.share()),
                 pace: Pace::of(Some(window.share()), window.minutes, window.resets, now),
                 hue,
@@ -130,18 +142,25 @@ pub(super) struct InALine;
 impl LimitRows for InALine {
     fn draw(&self, rows: &[LimitRow], _: bool, look: &Look, frame: &mut Frame, area: Rect) {
         for (row, place) in rows.iter().zip(area.rows()) {
-            draw_in_a_line(row, look, frame, place);
+            let colour = Level::of(row.share).colour(&look.paint);
+            draw_in_a_line(row, (colour, colour), look, frame, place);
         }
     }
 }
 
-fn draw_in_a_line(row: &LimitRow, look: &Look, frame: &mut Frame, area: Rect) {
+/// The gauge in the first of the two colours, the number in the second.
+pub(super) fn draw_in_a_line(
+    row: &LimitRow,
+    (of_gauge, of_number): (Color, Color),
+    look: &Look,
+    frame: &mut Frame,
+    area: Rect,
+) {
     let name_width = NAME.max(row.name.chars().count() as u16);
     if area.width < name_width.saturating_add(SHARE + 3 * GAP + 4) {
         return frame.render_widget(Paragraph::new(row.in_brief()), area);
     }
     let paint = &look.paint;
-    let level = Level::of(row.share);
     let parts = [
         Constraint::Length(name_width),
         Constraint::Max(GAUGE),
@@ -154,11 +173,9 @@ fn draw_in_a_line(row: &LimitRow, look: &Look, frame: &mut Frame, area: Rect) {
     frame.render_widget(Paragraph::new(row.name.clone()).style(label), name_area);
     let (share, wide) = (row.share.unwrap_or(0), gauge_area.width.into());
     let ornament = look.skin.ornament;
-    let gauge = ornament.gauge(share, wide, level.colour(paint), paint);
+    let gauge = ornament.gauge(share, wide, of_gauge, paint);
     frame.render_widget(gauge, gauge_area);
-    let share = Span::raw(level::said(row.share))
-        .fg(level.colour(paint))
-        .bold();
+    let share = Span::raw(level::said(row.share)).fg(of_number).bold();
     frame.render_widget(Paragraph::new(share).right_aligned(), share_area);
     let said = row.rest(rest_area.width.into());
     frame.render_widget(Paragraph::new(said).style(label), rest_area);
@@ -427,5 +444,29 @@ mod tests {
             "{rows:?}"
         );
         assert!(paces(&Display::Empty("none".into())).is_empty());
+    }
+
+    #[test]
+    fn a_row_tells_its_length_and_the_models_it_is_a_limit_of() {
+        let of = |limits: &Display| -> Vec<_> {
+            let rows = of(limits, now(), Color::Red);
+            rows.iter().map(|row| (row.minutes, row.group())).collect()
+        };
+        let told = Limits::default();
+        let both = [(Some(FIVE_HOURS), None), (Some(WEEK), None)];
+        assert_eq!(of(&Display::Claude(&told)), both);
+        let window = |group: Option<&str>, minutes| Reported {
+            name: "window".into(),
+            group: group.map(Into::into),
+            percent: 40.0,
+            minutes,
+            resets: None,
+        };
+        let windows = [window(Some("Ge\u{1b}mini"), Some(90)), window(None, None)];
+        let told = Display::Reported(windows.iter().collect(), String::new());
+        assert_eq!(
+            of(&told),
+            [(Some(90), Some("Ge\u{fffd}mini".into())), (None, None)]
+        );
     }
 }

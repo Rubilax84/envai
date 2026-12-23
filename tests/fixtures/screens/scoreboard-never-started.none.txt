@@ -1,0 +1,63 @@
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 a18 b4 a71
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a100
+|
+  a100
+|    work          starts here      ▌ Codex                            Antigravity
+  a4 b4 a29 b5 a28 b11 a19
+|    Claude Team                    ▌ installed, never started         not installed
+  a100
+|                                   ▌
+  a100
+|    ██▀▀▀▀ ██▀▀▀▀ %                ▌
+  a18 b1 a81
+|    ██▀▀██ ▀▀▀▀██ of the week      ▌
+  a100
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                  ▌
+  a100
+|                                   ▌
+  a100
+|    650k · reset unknown           ▌
+  a100
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁      ▌
+  a100
+|                                   ▌
+  a100
+|    5 hours               30%      ▌
+  a100
+|    300k · 2 h 10 min              ▌
+  a100
+|                                   ▌
+  a100
+|  ← +1 other
+  a100
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 a94
+|
+  a100
+|    work         Translate the help pages                   ~/docs                             1 d
+  a100
+|    work         Plan the March release                     ~/notes                            3 d
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+| enter start                                                       , settings   ? all keys   q quit
+  a1 b5 a61 b1 a12 b1 a12 b1 a6
+|
+  a100

@@ -19,6 +19,7 @@ use crate::ui::listing;
 pub(super) const UNTITLED: &str = "untitled";
 const LOOKING: &str = "Looking for its conversations…";
 const NO_SESSIONS: &str = "No conversations kept for this profile yet";
+const NO_SESSIONS_AT_ALL: &str = "No conversations kept yet";
 /// Sessions of a terminal; the others say which app they run in.
 const TERMINAL: &str = "terminal";
 /// The app of a conversation that is not running: nothing says.
@@ -64,8 +65,44 @@ pub(super) fn why_none(seen: &Seen, profile: &Profile) -> &'static str {
     }
 }
 
+/// The same where the sessions of all of them are listed.
+pub(super) fn why_none_of_all(seen: &Seen, profiles: &[Profile]) -> &'static str {
+    match profiles.iter().any(|profile| are_looked_for(seen, profile)) {
+        true => LOOKING,
+        false => NO_SESSIONS_AT_ALL,
+    }
+}
+
 /// The running first, each group newest first.
 pub(super) fn of(seen: &Seen, profile: &Profile, home: &Path) -> Vec<SessionRow> {
+    let rows = timed(seen, profile, home).into_iter();
+    rows.map(|(_, row)| row).collect()
+}
+
+/// The `most` last written to of all the `profiles`' own, the newest first,
+/// each with the place of its profile among them.
+pub(super) fn of_all(
+    seen: &Seen,
+    profiles: &[Profile],
+    home: &Path,
+    most: usize,
+) -> Vec<(usize, SessionRow)> {
+    let mut rows: Vec<_> = profiles
+        .iter()
+        .enumerate()
+        .flat_map(|(n, profile)| {
+            let rows = timed(seen, profile, home).into_iter();
+            rows.map(move |(at, row)| (at, n, row))
+        })
+        .collect();
+    rows.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
+    rows.truncate(most);
+    rows.into_iter().map(|(_, n, row)| (n, row)).collect()
+}
+
+/// The rows of `of`, each with when it last wrote or, where nothing tells
+/// that, when it started.
+fn timed(seen: &Seen, profile: &Profile, home: &Path) -> Vec<(SystemTime, SessionRow)> {
     let talks = seen
         .recent
         .get(&profile.home)
@@ -101,16 +138,18 @@ pub(super) fn of(seen: &Seen, profile: &Profile, home: &Path) -> Vec<SessionRow>
         .collect();
     running.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
     let is_stopped = |talk: &&Talk| told_by_id && !at_work.iter().any(|s| talk_is(s, talk));
-    let stopped = talks.iter().filter(is_stopped).map(|talk| SessionRow {
-        running: false,
-        age: ago::short(talk.when, seen.now),
-        title: talk.title.clone(),
-        folder: tilde(&talk.folder, home),
-        app: UNKNOWN_APP,
-        current: is_current(&talk.id),
+    let stopped = talks.iter().filter(is_stopped).map(|talk| {
+        let row = SessionRow {
+            running: false,
+            age: ago::short(talk.when, seen.now),
+            title: talk.title.clone(),
+            folder: tilde(&talk.folder, home),
+            app: UNKNOWN_APP,
+            current: is_current(&talk.id),
+        };
+        (talk.when, row)
     });
-    let rows = running.into_iter().map(|(_, row)| row).chain(stopped);
-    rows.take(MOST).collect()
+    running.into_iter().chain(stopped).take(MOST).collect()
 }
 
 fn talk_is(session: &Session, talk: &Talk) -> bool {
@@ -335,5 +374,72 @@ mod tests {
             .collect();
         let rows = of(&seen(Vec::new(), talks), &profile(), Path::new(HOME));
         assert_eq!(rows.len(), MOST);
+    }
+
+    #[test]
+    fn the_sessions_of_all_profiles_are_one_list_by_when_each_last_wrote() {
+        let named = |name: &str| Profile {
+            name: name.into(),
+            home: format!("/Users/x/.{name}").into(),
+            ..profile()
+        };
+        let profiles = [named("one"), named("none"), named("two")];
+        let mut seen = Seen::new();
+        seen.now = at(0);
+        let folder = "/Users/x/a";
+        seen.live.insert(
+            profiles[0].home.clone(),
+            vec![session("quiet", folder, 900, None)],
+        );
+        let of_one = vec![
+            talk("b", "second", folder, 20),
+            talk("quiet", "running", folder, 60),
+            talk("d", "alike in one", folder, 80),
+        ];
+        let of_two = vec![
+            talk("a", "first", folder, 10),
+            talk("c", "third", folder, 30),
+            talk("e", "alike in two", folder, 80),
+        ];
+        seen.recent.insert(profiles[0].home.clone(), of_one);
+        seen.recent.insert(profiles[2].home.clone(), of_two);
+        let listed = |most| {
+            let rows = of_all(&seen, &profiles, Path::new(HOME), most).into_iter();
+            rows.map(|(n, row)| (n, row.title)).collect::<Vec<_>>()
+        };
+        let all = [
+            (2, "first"),
+            (0, "second"),
+            (2, "third"),
+            (0, "running"),
+            (0, "alike in one"),
+            (2, "alike in two"),
+        ];
+        let all = all.map(|(n, title)| (n, title.to_owned()));
+        assert_eq!(listed(6), all, "one that runs has no place of its own");
+        assert_eq!(listed(2), all[..2]);
+        assert_eq!(listed(0), []);
+        // Each of them is the row its own profile has.
+        let rows = of_all(&seen, &profiles, Path::new(HOME), 6);
+        for (n, row) in &rows {
+            assert!(of(&seen, &profiles[*n], Path::new(HOME)).contains(row));
+        }
+    }
+
+    #[test]
+    fn no_sessions_at_all_are_said_only_once_every_profile_was_looked_at() {
+        let mut other = profile();
+        other.home = PathBuf::from("/Users/x/.other");
+        let mut unlisted = profile();
+        unlisted.agent = AgentKind::Antigravity;
+        unlisted.home = PathBuf::from("/Users/x/.unlisted");
+        let profiles = [profile(), other, unlisted];
+        let mut seen = seen(Vec::new(), Vec::new());
+        assert_eq!(why_none_of_all(&seen, &profiles), LOOKING);
+        assert_eq!(why_none(&seen, &profiles[0]), NO_SESSIONS);
+        assert_eq!(why_none(&seen, &profiles[1]), LOOKING);
+        seen.recent.insert(profiles[1].home.clone(), Vec::new());
+        assert_eq!(why_none_of_all(&seen, &profiles), NO_SESSIONS_AT_ALL);
+        assert_eq!(why_none_of_all(&seen, &[]), NO_SESSIONS_AT_ALL);
     }
 }

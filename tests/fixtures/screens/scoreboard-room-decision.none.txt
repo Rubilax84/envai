@@ -1,0 +1,94 @@
+== 40x12
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 a22 b4 a8
+|╭ Rooms / naming · decision · 0% ──────╮
+  c1 d32 c7
+|│ Decision of naming.2, 2026-12-01     │
+  c40
+|│ 10:00: every member agreed           │
+  c40
+|│ It stands in place of what was       │
+  c40
+|│ decided up to naming.                │
+  c40
+|│ Reopened by the person.              │
+  c40
+|│ The new fact given:                  │
+  c40
+|╰──────────────────────────────────────╯
+  c40
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page
+  c1 d2 c10 d9 c18
+| Home/End jump   esc back
+  c1 d8 c8 d3 c20
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset
+d Reset on Reset BOLD
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 a18 b4 a71
+|
+  a100
+|╭ Rooms / naming · decision · 100% ────────────────────────────────────────────────────────────────╮
+  c1 d34 c65
+|│ Decision of naming.2, 2026-12-01 10:00: every member agreed                                      │
+  c100
+|│ It stands in place of what was decided up to naming.                                             │
+  c100
+|│ Reopened by the person.                                                                          │
+  c100
+|│ The new fact given:                                                                              │
+  c100
+|│ > the name nest is taken                                                                         │
+  c100
+|│                                                                                                  │
+  c100
+|│ Call it perch, as nest is taken.                                                                 │
+  c100
+|│                                                                                                  │
+  c100
+|│ - short, and free on every registry                                                              │
+  c100
+|│ - a bird goes back to it                                                                         │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|│                                                                                                  │
+  c100
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  c100
+|
+  a100
+|
+  c100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   esc back
+  c1 d2 c10 d9 c8 d8 c8 d3 c51
+|
+  c100

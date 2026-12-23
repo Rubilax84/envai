@@ -8,17 +8,17 @@ c Reset on Reset BOLD
   b2 c4 b34
 | ╭ Skins ─────────────────────────────╮
   b2 c7 b31
-| │  classic    quiet greys, the list b│
+| │  classic     quiet greys, the list │
   b40
-| │█ cyberpunk  yellow slabs on violet,│
-  b3 c12 b25
-| │  hologram   thin light lines on dee│
+| │█ cyberpunk   yellow slabs on violet│
+  b3 c13 b24
+| │  hologram    thin light lines on de│
   b40
-| │  panel      calm grey blue, the pro│
+| │  panel       calm grey blue, the pr│
+  b40
+| │  scoreboard  a card a profile, its │
   b40
 | ╰────────────────────────────────────╯
-  b40
-| +3 others                     65% week
   b40
 |
   b40
@@ -56,17 +56,17 @@ c Reset on Reset BOLD
   b41 c3 b36 c3 b17
 |   codex
   b3 c5 b92
-|   Codex              ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯  71%  1 h            ▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  12%  3 d
-  b41 c3 b36 c3 b17
-|   antigravity  ╭ Skins ───────────────────────────────────────────────────────────╮
-  b3 c11 b3 c7 b76
-|   Antigravity  │  classic    quiet greys, the list beside the details             │ 4 d
+|   Codex        ╭ Skins ───────────────────────────────────────────────────────────╮ 3 d
+  b17 c7 b76
+|   antigravity  │  classic     quiet greys, the list beside the details            │
+  b3 c11 b86
+|   Antigravity  │█ cyberpunk   yellow slabs on violet, all limits in a table       │ 4 d
+  b18 c13 b69
+|                │  hologram    thin light lines on deep blue, a network            │
   b100
-|                │█ cyberpunk  yellow slabs on violet, all limits in a table        │
-  b18 c12 b70
-|                │  hologram   thin light lines on deep blue, a network             │
+|                │  panel       calm grey blue, the profiles on a panel             │
   b100
-| Sessions of wor│  panel      calm grey blue, the profiles on a panel              │
+| Sessions of wor│  scoreboard  a card a profile, its limit in large digits         │
   a16 b84
 |                ╰──────────────────────────────────────────────────────────────────╯
   b100

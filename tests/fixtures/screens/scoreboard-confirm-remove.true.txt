@@ -1,0 +1,90 @@
+== 100x30
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #48454E on #120E1B
+e #493429 on #120E1B BOLD
+f #28374E on #15111F
+g #493429 on #181422
+h #2B3F3A on #15111F
+i #3E3A47 on #15111F
+j #3E3A47 on #181422
+k #48454E on #15111F BOLD
+l #48454E on #181422 BOLD
+m #332E3D on #15111F
+n #332E3D on #181422
+o #49262E on #15111F
+p #49262E on #15111F BOLD
+q #463722 on #181422
+r #463722 on #181422 BOLD
+s #463722 on #15111F
+t #463722 on #15111F BOLD
+u #FF7D7D on #241D33
+v #FF7D7D on #241D33 BOLD
+w #D3CBE0 on #241D33
+x #2A2634 on #15111F
+y #A69ABB on #241D33
+z #493429 on #120E1B
+A #D3CBE0 on #2F2742
+B #FBF8FF on #2F2742 BOLD
+C #A69ABB on #2F2742
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 h29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    main                             work          starts here        codex
+  a2 i2 k4 i23 a4 j2 l4 j10 g11 j2 a4 i2 k5 i22 a3
+|    Claude Max 5x                    Claude Team                      Codex
+  a2 i2 m13 i14 a4 j2 n11 j16 a4 i2 m5 i22 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    ██▀▀██ ▀▀▀▀██ %                  ██▀▀▀▀ ██▀▀▀▀ %                  ▀▀▀▀██ ▄▄██   %
+  a2 i2 o13 i1 p1 i12 a4 j2 q13 j1 r1 j12 a4 i2 s13 i1 t1 i12 a3
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours         ██▀▀██ ▀▀▀▀██ of the week            ██   ██   of 5 hours
+  a2 i2 o13 i14 a4 j2 q13 j14 a4 i2 s13 i14 a3
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                    ▀▀▀▀▀▀ ▀▀▀▀▀▀                        ▀▀ ▀▀▀▀▀▀
+  a2 i2 o13 i14 a4 j2 q13 j14 a4 i2 s13 i14 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    920k · 2 h 10 mi╭ Remove work? ────────────────────────────────────────────╮1 h
+  a2 i18 u1 v14 u45 i17 a3
+|    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│ It signs out and goes to the Trash.                      │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  a2 i2 o16 u1 w58 u1 s8 x7 i2 a3
+|                    │                                                          │
+  a2 i18 u1 w58 u1 i17 a3
+|    week            │ y remove   any other key cancels                         │            12%
+  a2 i2 m4 i12 u1 w1 y32 w25 u1 i17 a3
+|    400k · reset unk╰──────────────────────────────────────────────────────────╯3 d
+  a2 i2 m16 u60 m3 i14 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|                                                                                       +1 other →
+  a86 c11 a3
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 c28 a66
+|
+  a100
+|  ▌ Translate the help pages                                ~/docs                             1 d
+  a2 z1 a57 c6 a29 c3 a2
+|  ▌ Plan the March release                                  ~/notes                            3 d
+  a2 z1 a57 c7 a28 c3 a2
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  A100
+| enter open   u stop using here   h history   i details            , settings   ? all keys   q quit
+  A1 B5 C5 A3 B1 C16 A3 B1 C8 A3 B1 C8 A12 B1 C9 A3 B1 C9 A3 B1 C5 A1
+|
+  A100

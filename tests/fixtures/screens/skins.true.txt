@@ -11,18 +11,18 @@ f #E5B04A on #1A1D21 BOLD
   a1 b5 c6 a11 c12 d4 a1
 |
   a40
-|  work  Claude Team  work@example.com
-  a2 d4 a2 c11 a2 c16 a3
 | ╭ Skins ─────────────────────────────╮
   a1 e1 f7 e30 a1
-| │▌ classic    quiet greys, the list b│
-  a1 e2 b12 c23 e1 a1
-| │  cyberpunk  yellow slabs on violet,│
-  a1 e1 a13 c23 e1 a1
-| │  hologram   thin light lines on dee│
-  a1 e1 a13 c23 e1 a1
-| │  panel      calm grey blue, the pro│
-  a1 e1 a13 c23 e1 a1
+| │▌ classic     quiet greys, the list │
+  a1 e2 b13 c22 e1 a1
+| │  cyberpunk   yellow slabs on violet│
+  a1 e1 a14 c22 e1 a1
+| │  hologram    thin light lines on de│
+  a1 e1 a14 c22 e1 a1
+| │  panel       calm grey blue, the pr│
+  a1 e1 a14 c22 e1 a1
+| │  scoreboard  a card a profile, its │
+  a1 e1 a14 c22 e1 a1
 | ╰────────────────────────────────────╯
   c1 e39
 |
@@ -74,18 +74,18 @@ t #86C98A on #1A1D21
   a4 c5 a91
 |                                SESSIONS ─────────────────────────────────────────────────────────
   a32 g8 a1 h57 a2
-|  ○ antigravity      88% week
-  a1 c3 q11 a6 f8 a71
-|    Antigravity ╭ Skins ───────────────────────────────────────────────────────────╮
-  a4 c11 a1 n1 o7 n60 a16
-|                │▌ classic    quiet greys, the list beside the details             │
-  a16 n2 b12 c40 a13 n1 a16
-|                │  cyberpunk  yellow slabs on violet, all limits in a table        │
-  a16 n1 a13 c45 a8 n1 a16
-|                │  hologram   thin light lines on deep blue, a network             │──────────────
-  a16 n1 a13 c40 a13 n1 h14 a2
-|                │  panel      calm grey blue, the profiles on a panel              │
-  a16 n1 a13 c39 a14 n1 a16
+|  ○ antigravity ╭ Skins ───────────────────────────────────────────────────────────╮
+  a1 c3 q11 a1 n1 o7 n60 a16
+|    Antigravity │▌ classic     quiet greys, the list beside the details            │
+  a4 c11 a1 n2 b13 c40 a12 n1 a16
+|                │  cyberpunk   yellow slabs on violet, all limits in a table       │
+  a16 n1 a14 c45 a7 n1 a16
+|                │  hologram    thin light lines on deep blue, a network            │
+  a16 n1 a14 c40 a12 n1 a16
+|                │  panel       calm grey blue, the profiles on a panel             │──────────────
+  a16 n1 a14 c39 a13 n1 h14 a2
+|                │  scoreboard  a card a profile, its limit in large digits         │
+  a16 n1 a14 c43 a9 n1 a16
 |                ╰──────────────────────────────────────────────────────────────────╯
   a16 n68 a16
 |                                ╰ ~/shop  (this folder)

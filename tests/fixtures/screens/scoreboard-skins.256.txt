@@ -1,0 +1,123 @@
+== 40x12
+a 188 on 235
+b 231 on 235 BOLD
+c 248 on 235
+d 215 on 235 BOLD
+e 111 on 235
+f 210 on 235
+g 215 on 237
+h 111 on 235 BOLD
+i 188 on 237
+j 215 on 235
+k 102 on 235
+l 188 on 236
+m 231 on 236 BOLD
+n 248 on 236
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+|  ○ main  Claude Max 5x         92% 5 h
+  a1 c3 e4 a2 c13 a9 f7 a1
+|▌╭ Skins ─────────────────────────────╮
+  g1 e1 h7 e30 i1
+| │  classic     quiet greys, the list │
+  a1 e1 a14 c22 e1 a1
+| │  cyberpunk   yellow slabs on violet│
+  a1 e1 a14 c22 e1 a1
+| │  hologram    thin light lines on de│
+  a1 e1 a14 c22 e1 a1
+| │  panel       calm grey blue, the pr│
+  a1 e1 a14 c22 e1 a1
+| │▌ scoreboard  a card a profile, its │
+  a1 e2 b13 c22 e1 a1
+| ╰────────────────────────────────────╯
+  a1 e38 a1
+|  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    30%
+  a2 c5 a2 j6 k14 a4 b3 a4
+|
+  a40
+| ↑↓ see it   enter wear it   esc cancel
+  l1 m2 n7 l3 m5 n8 l3 m3 n7 l1
+== 100x30
+a 188 on 235
+b 231 on 235 BOLD
+c 248 on 235
+d 231 on 235
+e 215 on 235 BOLD
+f 111 on 236
+g 215 on 237
+h 115 on 236
+i 188 on 236
+j 188 on 237
+k 231 on 236 BOLD
+l 231 on 237 BOLD
+m 248 on 236
+n 248 on 237
+o 210 on 236
+p 210 on 236 BOLD
+q 215 on 237 BOLD
+r 215 on 236
+s 215 on 236 BOLD
+t 111 on 235
+u 111 on 235 BOLD
+v 102 on 236
+w 215 on 235
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  a2 f29 a4 g29 a4 h29 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    main                             work          starts here        codex
+  a2 i2 k4 i23 a4 j2 l4 j10 g11 j2 a4 i2 k5 i22 a3
+|    Claude Max 5x                    Claude Team                      Codex
+  a2 i2 m13 i14 a4 j2 n11 j16 a4 i2 m5 i22 a3
+|
+  a2 i29 a4 j29 a4 i29 a3
+|    ██▀▀██ ▀▀▀▀██ %                  ██▀▀▀▀ ██▀▀▀▀ %                  ▀▀▀▀██ ▄▄██   %
+  a2 i2 o13 i1 p1 i12 a4 j2 g13 j1 q1 j12 a4 i2 r13 i1 s1 i12 a3
+|    ▀▀▀▀██ ██▀▀▀▀ of 5 hours         ██▀▀██ ▀▀▀▀██ of the week            ██   ██   of 5 hours
+  a2 i2 o13 i14 a4 j2 g13 j14 a4 i2 r13 i14 a3
+|    ▀▀▀▀▀▀ ▀▀▀▀▀▀                    ▀▀▀▀▀▀ ▀▀▀▀▀▀                        ▀▀ ▀▀▀▀▀▀
+  a2 i2 o13 i14 a4 j2 g13 j14 a4 i2 r13 i14 a3
+|                ╭ Skins ───────────────────────────────────────────────────────────╮
+  a2 i14 t1 u7 t60 i13 a3
+|    920k · 2 h 1│  classic     quiet greys, the list beside the details            │
+  a2 i14 t1 a14 c40 a12 t1 i13 a3
+|    ▄▄▄▄▄▄▄▄▄▄▄▄│  cyberpunk   yellow slabs on violet, all limits in a table       │▄▄▄▄▄▄▄▄▄▄▄
+  a2 i2 o12 t1 a14 c45 a7 t1 r4 v7 i2 a3
+|                │  hologram    thin light lines on deep blue, a network            │
+  a2 i14 t1 a14 c40 a12 t1 i13 a3
+|    week        │  panel       calm grey blue, the profiles on a panel             │        12%
+  a2 i2 m4 i8 t1 a14 c39 a13 t1 i13 a3
+|    400k · reset│▌ scoreboard  a card a profile, its limit in large digits         │
+  a2 i2 m12 t2 b13 c43 a9 t1 i13 a3
+|                ╰──────────────────────────────────────────────────────────────────╯
+  a2 i14 t68 i13 a3
+|                                                                                       +1 other →
+  a86 c11 a3
+|
+  a100
+|  Work  all accounts, newest first
+  a2 b4 c28 a66
+|
+  a100
+|  ▌ Translate the help pages                                ~/docs                             1 d
+  a2 w1 a57 c6 a29 c3 a2
+|  ▌ Plan the March release                                  ~/notes                            3 d
+  a2 w1 a57 c7 a28 c3 a2
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  i100
+| ↑↓ see it   enter wear it   esc cancel
+  i1 k2 m7 i3 k5 m8 i3 k3 m7 i61
+|
+  i100

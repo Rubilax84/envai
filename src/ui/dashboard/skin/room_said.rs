@@ -3,6 +3,8 @@
 
 use std::time::SystemTime;
 
+use ratatui::text::Line;
+
 use super::shapes::capitalised;
 use crate::core::room::list::RoomSummary;
 use crate::ui::ago;
@@ -62,6 +64,27 @@ pub(super) fn newest_first(rooms: &[RoomSummary]) -> Vec<&RoomSummary> {
     rooms
 }
 
+/// The `lines` of as many of them as `height` holds whole, in the order of
+/// their page, with a line of air between two.
+pub(super) fn whole_ones(
+    rooms: &[RoomSummary],
+    now: SystemTime,
+    height: usize,
+    lines: impl Fn(RoomSaid) -> Vec<Line<'static>>,
+) -> Vec<Line<'static>> {
+    let mut all = Vec::new();
+    for room in newest_first(rooms) {
+        let own = lines(RoomSaid::of(room, now));
+        let air = usize::from(!all.is_empty());
+        if all.len() + air + own.len() > height {
+            break;
+        }
+        all.extend(std::iter::repeat_n(Line::default(), air));
+        all.extend(own);
+    }
+    all
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::SKINS;
@@ -111,5 +134,24 @@ mod tests {
             .map(|room| RoomSaid::of(room, board.seen.now).waits)
             .collect();
         assert_eq!(&waits[..3], [true, true, false]);
+    }
+
+    #[test]
+    fn as_many_rooms_are_said_as_the_lines_hold_whole() {
+        let board = board("at-work", SKINS[0], Depth::None);
+        let rooms = board.seen.rooms.rows.clone().unwrap();
+        let first = newest_first(&rooms)[0].name.clone();
+        let of = |height| {
+            let two = |said: RoomSaid| vec![Line::from(said.name.to_owned()), "more".into()];
+            let lines = whole_ones(&rooms, board.seen.now, height, two);
+            lines.iter().map(Line::to_string).collect::<Vec<_>>()
+        };
+        assert!(of(0).is_empty());
+        assert!(of(1).is_empty(), "none is cut");
+        assert_eq!(of(2), [first.as_str(), "more"]);
+        assert_eq!(of(4).len(), 2, "with the air there are five");
+        let two = of(5);
+        assert_eq!((two.len(), two[2].as_str()), (5, ""), "air between two");
+        assert_eq!(of(100).len(), rooms.len() * 3 - 1, "and none at the end");
     }
 }

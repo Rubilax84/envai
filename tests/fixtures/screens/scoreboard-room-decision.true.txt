@@ -1,0 +1,107 @@
+== 40x12
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #493429 on #120E1B BOLD
+e #7CC0FF on #241D33
+f #7CC0FF on #241D33 BOLD
+g #D3CBE0 on #241D33
+h #D3CBE0 on #2F2742
+i #FBF8FF on #2F2742 BOLD
+j #A69ABB on #2F2742
+| envai 0.43.0   ~/shop uses work  10:00
+  a1 b5 c7 a3 c12 d4 a1 c7
+|╭ Rooms / naming · decision · 0% ──────╮
+  e1 f32 e7
+|│ Decision of naming.2, 2026-12-01     │
+  e1 g38 e1
+|│ 10:00: every member agreed           │
+  e1 g38 e1
+|│ It stands in place of what was       │
+  e1 g38 e1
+|│ decided up to naming.                │
+  e1 g38 e1
+|│ Reopened by the person.              │
+  e1 g38 e1
+|│ The new fact given:                  │
+  e1 g38 e1
+|╰──────────────────────────────────────╯
+  e40
+|
+  a40
+| ↑↓ scroll   PgUp/PgDn page
+  h1 i2 j7 h3 i9 j5 h13
+| Home/End jump   esc back
+  h1 i8 j5 h3 i3 j5 h15
+== 100x30
+a #3E3A47 on #120E1B
+b #48454E on #120E1B BOLD
+c #332E3D on #120E1B
+d #48454E on #120E1B
+e #493429 on #120E1B BOLD
+f #7CC0FF on #241D33
+g #7CC0FF on #241D33 BOLD
+h #D3CBE0 on #241D33
+i #D3CBE0 on #2F2742
+j #FBF8FF on #2F2742 BOLD
+k #A69ABB on #2F2742
+|
+  a100
+|  envai   in ~/shop uses work                                                    15 January, 10:00
+  a2 b5 c6 d6 c6 e4 a52 c17 a2
+|
+  a100
+|╭ Rooms / naming · decision · 100% ────────────────────────────────────────────────────────────────╮
+  f1 g34 f65
+|│ Decision of naming.2, 2026-12-01 10:00: every member agreed                                      │
+  f1 h98 f1
+|│ It stands in place of what was decided up to naming.                                             │
+  f1 h98 f1
+|│ Reopened by the person.                                                                          │
+  f1 h98 f1
+|│ The new fact given:                                                                              │
+  f1 h98 f1
+|│ > the name nest is taken                                                                         │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ Call it perch, as nest is taken.                                                                 │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│ - short, and free on every registry                                                              │
+  f1 h98 f1
+|│ - a bird goes back to it                                                                         │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|│                                                                                                  │
+  f1 h98 f1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  f100
+|
+  a100
+|
+  i100
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   esc back
+  i1 j2 k7 i3 j9 k5 i3 j8 k5 i3 j3 k5 i46
+|
+  i100
