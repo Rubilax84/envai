@@ -107,7 +107,17 @@ expect -ex "quit" {{}} timeout {{ exit 2 }}
                 }
             };
         }
-        script += "catch { send -- \"q\" }\ncatch { expect eof {} timeout { exit 5 } }\n";
+        // On a busy computer an escape and the `q` after it may be read as
+        // one key, Alt+q, which does nothing: only then `q` is pressed again.
+        let presses = match steps.last() {
+            Some(Step::Press("\\033")) => 4,
+            _ => 1,
+        };
+        script += &format!(
+            "for {{set i 0}} {{$i < {presses}}} {{incr i}} {{\n\
+             catch {{ send -- \"q\" }}\n\
+             if {{[catch {{ expect eof {{ exit 0 }} timeout {{}} }}]}} {{ exit 0 }}\n}}\nexit 5\n"
+        );
         let file = self.world.write("drive.exp", &script);
         // Nothing of the developer's shell reaches envai: the script sets
         // all it is given (`ENVAI_NO_UPDATE_CHECK` there would hide offers).

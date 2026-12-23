@@ -397,16 +397,23 @@ fn start_waits_for_a_member_still_in_the_room() {
     std::fs::create_dir_all(&seats).unwrap();
     let seat = std::fs::File::create(seats.join("A")).unwrap();
     seat.lock().unwrap();
-    let leaves = std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(2));
-        drop(seat);
-    });
-    let said = start(&cli, "r");
-    leaves.join().unwrap();
-    assert!(
-        said.contains("Waiting for the agents of an earlier run"),
-        "{said}"
-    );
+    // The member leaves once the wait is told of, however long that takes.
+    let shown = cli.world.home.join("said");
+    let out = std::fs::File::create(&shown).unwrap();
+    let mut starting = cli
+        .envai(&["room", "start", "r"])
+        .stderr(out.try_clone().unwrap())
+        .stdout(out)
+        .spawn()
+        .unwrap();
+    let read = || std::fs::read_to_string(&shown).unwrap();
+    while !read().contains("Waiting for the agents of an earlier run") {
+        let ended = starting.try_wait().unwrap();
+        assert!(ended.is_none(), "it did not wait: {}", read());
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    drop(seat);
+    assert!(starting.wait().unwrap().success(), "{}", read());
     open_with_agy(&cli, "again");
     assert!(!start(&cli, "again").contains("Waiting for"));
 }
