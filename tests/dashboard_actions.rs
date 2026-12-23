@@ -24,9 +24,13 @@ use support::*;
 /// skin, the watch and what is used everywhere else.
 const CODEGLANCE: &str = ",jjj\\r";
 
+/// The Escape key by its own code: on a busy computer a bare escape and the
+/// key after it are read as one, Alt with that key.
+const ESCAPE: &str = "\\033\\[27u";
+
 /// A step of the person at the keyboard.
 enum Step<'a> {
-    /// Keys, as Tcl writes them: `j`, `\r`, `\033`.
+    /// Keys, as Tcl writes them: `j`, `\r`.
     Press(&'a str),
     /// Until this file, under the home, is there.
     Until(&'a str),
@@ -107,17 +111,8 @@ expect -ex "quit" {{}} timeout {{ exit 2 }}
                 }
             };
         }
-        // On a busy computer an escape and the `q` after it may be read as
-        // one key, Alt+q, which does nothing: only then `q` is pressed again.
-        let presses = match steps.last() {
-            Some(Step::Press("\\033")) => 4,
-            _ => 1,
-        };
-        script += &format!(
-            "for {{set i 0}} {{$i < {presses}}} {{incr i}} {{\n\
-             catch {{ send -- \"q\" }}\n\
-             if {{[catch {{ expect eof {{ exit 0 }} timeout {{}} }}]}} {{ exit 0 }}\n}}\nexit 5\n"
-        );
+        script += "catch { send -- \"q\" }\n\
+             if {[catch { expect eof { exit 0 } timeout {} }]} { exit 0 }\nexit 5\n";
         let file = self.world.write("drive.exp", &script);
         // Nothing of the developer's shell reaches envai: the script sets
         // all it is given (`ENVAI_NO_UPDATE_CHECK` there would hide offers).
@@ -270,10 +265,10 @@ fn codeglance_is_installed_given_to_an_agent_and_its_board_shown() {
         Step::Press(CODEGLANCE),
         Step::Press("y"),
         Step::Until("agy-calls"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
         Step::Press("t"),
         Step::Shows("claimed-by-alice"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
     ]);
     assert_eq!(
         desk.read("cargo-calls").trim(),
@@ -313,10 +308,10 @@ fn keys_are_answered_while_codeglance_is_slow_to_show_its_board() {
         Step::Press("j"),
         Step::Press("t"),
         Step::Until("asked"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
         Step::Press(CODEGLANCE),
         Step::Until("given"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
     ]);
     assert!(desk.world.home.join("in-time").exists());
 }
@@ -335,7 +330,7 @@ fn a_board_codeglance_refuses_is_said_and_not_shown() {
         Step::Until(".cargo/bin/codeglance"),
         Step::Press("t"),
         Step::Shows("here:"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
     ]);
     for words in [
         "codeglance is installed. Give it to an agent in the settings, key ,",
@@ -374,7 +369,7 @@ fn an_ide_found_as_the_dashboard_opens_is_offered_and_set_up() {
         Step::Press(",jj"),
         Step::Press("\\r"),
         Step::Until(settings),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
     ]);
     assert!(shows(&shown, "IDE setup"), "{shown}");
     assert!(
@@ -648,7 +643,7 @@ fn a_skin_chosen_in_the_dashboard_is_kept() {
         Step::Press(",\\r"),
         Step::Press("\\r"),
         Step::Until(SKIN),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
     ]);
     assert_eq!(desk.read(SKIN), "classic");
 }
@@ -670,7 +665,7 @@ fn a_skin_that_cannot_be_kept_is_said_to_be_worn_until_the_end() {
         Step::Press(",\\r"),
         Step::Press("\\r"),
         Step::Shows("closes"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
     ]);
     assert!(shows(&shown, "cannot read"));
     assert!(shows(&shown, "classic is worn until envai closes"));
@@ -699,7 +694,7 @@ fn a_github_folder_set_from_the_settings_says_what_is_left_to_do() {
         Step::Press("j"),
         Step::Press(&row(18)),
         Step::Press("~/gh\\r"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
     ]);
     assert!(shows(&shown, "envai github (octo)"), "{shown}");
     assert!(shows(&shown, "No GitHub login there yet"), "{shown}");
@@ -714,13 +709,13 @@ fn an_option_is_set_from_the_settings_and_a_token_is_never_shown() {
     let shown = desk.drive(&[
         Step::Press("j"),
         Step::Press(&row(6)),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
         Step::Press(&row(15)),
         Step::Press("tok-5f1c\\r"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
         Step::Press("\\r"),
         Step::Press("API=tok-5f1c\\r"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
     ]);
     assert!(shows(&shown, "Not kept. Each is NAME=value"), "{shown}");
     assert!(shows(&shown, "From the next start of Claude"), "{shown}");
@@ -758,7 +753,7 @@ fn a_room_is_reopened_from_the_list_and_no_agent_starts() {
     let shown = desk.drive(&[
         Step::Press("R"),
         Step::Press("d"),
-        Step::Press("\\033"),
+        Step::Press(ESCAPE),
         Step::Press("o"),
         Step::Press("It is taken\\r"),
         Step::Until(".config/envai/rooms/name.2/room.json"),
