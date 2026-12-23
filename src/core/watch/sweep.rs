@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
-use super::quarantine::{self, Noted};
+use super::quarantine::{self, Earlier, Manifest, Noted};
 use super::recheck::{self, Now};
 use super::unit::movable;
 use crate::core::agent::AgentKind;
@@ -180,6 +180,9 @@ pub fn survey(
 /// Why what only the judge finds stays in place.
 pub(super) const JUDGED: &str = "the judge thinks this is dangerous";
 
+/// What a reason begins with where a file of settings names something in it.
+pub(super) const REFERENCED: &str = "referenced by ";
+
 /// Whether the judge found it, no rule.
 pub(super) fn is_judges(noted: &Noted) -> bool {
     noted.rule == opinion::JUDGE_MALICIOUS.id
@@ -213,8 +216,8 @@ pub fn remember(config_dir: &Path, survey: &Survey, done: &Done) -> anyhow::Resu
 /// What a run did.
 #[derive(Debug, Default)]
 pub struct Done {
-    /// The id each unit was moved by.
-    pub moved: Vec<(String, PathBuf)>,
+    /// The id each unit was moved by, and its note.
+    pub moved: Vec<(String, Manifest)>,
     /// What could not be moved, and why: it is told of instead.
     pub failed: Vec<(PathBuf, String)>,
     /// What was changed, trusted or deleted since it was found, and holds
@@ -227,6 +230,10 @@ pub struct Done {
 /// danger any more.
 pub fn apply(config_dir: &Path, home: &Path, survey: &Survey, now: SystemTime) -> Done {
     let mut done = Done::default();
+    if survey.moves.is_empty() {
+        return done;
+    }
+    let earlier = Earlier::read(config_dir);
     for (unit, moving) in &survey.moves {
         let found = match recheck::again(config_dir, home, unit, moving) {
             Now::Dangerous(found) => found,
@@ -243,8 +250,8 @@ pub fn apply(config_dir: &Path, home: &Path, survey: &Survey, now: SystemTime) -
             done.failed.push((unit.clone(), why));
             continue;
         }
-        match quarantine::put(config_dir, unit, &found, &moving.profile, now) {
-            Ok(id) => done.moved.push((id, unit.clone())),
+        match quarantine::put(config_dir, unit, &found, &moving.profile, &earlier, now) {
+            Ok(moved) => done.moved.push(moved),
             Err(error) => done.failed.push((unit.clone(), format!("{error:#}"))),
         }
     }

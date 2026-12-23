@@ -37,7 +37,7 @@ fn at_work(
         cwd,
         only: None,
     };
-    before::tell(app, &start);
+    before::tell(app, &start, args);
     let mut started = outside.at_work(profile, app.home(), cwd);
     started.env(NAME_VAR, app.profiles()?.name_at(profile));
     Ok(started)

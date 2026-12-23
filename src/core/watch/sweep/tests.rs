@@ -167,7 +167,7 @@ fn what_only_the_judge_finds_is_left_and_a_judge_not_had_is_a_caution() {
     );
     assert!(file.exists());
     let notice = crate::ui::watch::notice(&survey, &done, &here.home(), |_| true).unwrap();
-    assert!(notice.contains("the judge thinks this is dangerous"));
+    assert!(notice.contains("only the judge finds it so"), "{notice}");
     assert_eq!(survey.unjudged, 0, "the judge saw it");
     let missing = |_: &Watched| Some(Err("no judge available".to_owned()));
     let survey = here.survey(&[here.claude()], &missing);
@@ -318,7 +318,7 @@ impl Mixed {
 fn what_is_as_it_was_found_is_moved_with_all_that_was_found() {
     let mixed = Mixed::found();
     let done = mixed.apply();
-    assert_eq!(done.moved[0].1, mixed.unit);
+    assert_eq!(done.moved[0].1.original, mixed.unit);
     let rules = mixed.rules_of(&done);
     assert!(rules.contains(&"fetch-run".into()));
     assert!(
@@ -896,4 +896,44 @@ fn a_changed_unit_is_read_as_what_gives_its_files_to_a_shell_says() {
     let large = |at: &Path| fs::write(at, " ".repeat((1 << 20) + 1)).unwrap();
     assert_eq!(ends(&large), (0, 1, 0), "as it was, it is one still");
     assert_eq!(ends(&|at| fs::write(at, "None.\n").unwrap()), (0, 0, 1));
+}
+
+#[test]
+fn what_is_put_back_is_moved_by_no_run_not_even_one_that_looked_before() {
+    let here = Here::new();
+    here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+    let unit = here.home().join(".claude/skills/bad");
+    let survey = here.survey(&[here.claude()], &no_judge);
+    let moving = || {
+        apply(
+            &here.config(),
+            &here.home(),
+            &survey,
+            SystemTime::UNIX_EPOCH,
+        )
+    };
+    let id = moving().moved[0].0.clone();
+    quarantine::restore(&here.config(), &id).unwrap();
+    let late = moving();
+    assert_eq!(late.harmless, std::slice::from_ref(&unit), "{late:?}");
+    assert!(unit.exists());
+    assert!(here.survey(&[here.claude()], &no_judge).is_empty());
+}
+
+#[test]
+fn what_is_installed_again_is_moved_again_and_counted() {
+    let here = Here::new();
+    let skill = || here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
+    for before in 0..3 {
+        skill();
+        let survey = here.survey(&[here.claude()], &no_judge);
+        let done = apply(
+            &here.config(),
+            &here.home(),
+            &survey,
+            SystemTime::UNIX_EPOCH,
+        );
+        assert_eq!(done.moved[0].1.repeats, before);
+        assert!(!here.home().join(".claude/skills/bad").exists());
+    }
 }

@@ -3,6 +3,7 @@
 //! question being asked over it. Everything read from a file is escaped
 //! before it is shown.
 
+use std::ops::Range;
 use std::path::Path;
 
 use ratatui::Frame;
@@ -19,7 +20,7 @@ use super::skin::Look;
 use crate::core::fsutil::tilde;
 use crate::core::profile::Profile;
 use crate::core::scan::{escaped, shown};
-use crate::core::watch::quarantine::Noted;
+use crate::core::watch::quarantine::Manifest;
 use crate::ui::watch as said;
 
 /// As wide as a row with its path usually is, where the screen allows.
@@ -29,6 +30,8 @@ const QUESTION_WIDTH: u16 = 72;
 /// The borders and the padding beside the text.
 const AROUND: u16 = 4;
 const BORDERS: u16 = 2;
+/// Of the screen's height, one part in so many is for the rows.
+const ROWS: usize = 4;
 /// Where the watch is turned on and off.
 const SWITCH: &str = "   turn it on or off in the settings: esc, then ,";
 const EMPTY: &str = "Nothing in quarantine";
@@ -57,16 +60,15 @@ impl Around<'_> {
         match open.current(shelf) {
             None => lines.extend(empty(shelf.watch, &self.look.paint)),
             Some(selected) => {
-                for item in &shelf.items {
-                    lines.push(self.row(item, item.id == selected.id));
-                }
+                lines.extend(self.rows(&selected.id, usize::from(body.height) / ROWS));
                 lines.push(Line::raw(""));
+                // Before what was found, which can be long: the end of the
+                // box is not in sight on a low screen.
+                let back = said::restore_with(&selected.id);
+                lines.push(Line::raw(format!("Put it back and trust it: r, or {back}")));
                 lines.push(Line::raw("Found in it:").bold());
-                lines.extend(findings(
-                    &selected.manifest.findings,
-                    self.home,
-                    &self.look.paint,
-                ));
+                lines.extend(findings(&selected.manifest, self.home, &self.look.paint));
+                lines.extend(again(&selected.manifest, &self.look.paint));
                 let from = said::provenance(&selected.manifest, self.home);
                 lines.extend(
                     from.map(|from| {
@@ -93,6 +95,22 @@ impl Around<'_> {
         if let Some(ask) = &open.asking {
             self.draw_question(ask, frame, over);
         }
+    }
+
+    /// No more than `most` of the rows, the selected one among them, and how
+    /// many there are beside them: what was found stands under them.
+    fn rows(&self, selected: &str, most: usize) -> Vec<Line<'static>> {
+        let items = &self.shelf.items;
+        let at = items.iter().position(|item| item.id == selected);
+        let sight = in_sight(at.unwrap_or(0), items.len(), most.max(1));
+        let (above, below) = (sight.start, items.len() - sight.end);
+        let rows = items[sight].iter();
+        let mut lines: Vec<_> = rows.map(|it| self.row(it, it.id == selected)).collect();
+        if above + below > 0 {
+            let beside = format!("  {above} more above, {below} more below");
+            lines.push(Line::raw(beside).fg(self.look.paint.label()));
+        }
+        lines
     }
 
     /// When, where it was, whose it was, and why.
@@ -202,13 +220,17 @@ impl Around<'_> {
             Line::raw(said::restore_question(&item.manifest.original, self.home)),
             Line::raw(format!("It was moved at {} for:", escaped(&item.when))),
         ];
-        lines.extend(findings(
-            &item.manifest.findings,
-            self.home,
-            &self.look.paint,
-        ));
+        lines.extend(findings(&item.manifest, self.home, &self.look.paint));
+        lines.extend(again(&item.manifest, &self.look.paint));
         lines
     }
+}
+
+/// Which `most` of `count` rows are shown, the one `at` in their middle
+/// where there are as many on both sides.
+fn in_sight(at: usize, count: usize, most: usize) -> Range<usize> {
+    let start = at.saturating_sub(most / 2).min(count.saturating_sub(most));
+    start..count.min(start + most)
 }
 
 /// The watch, its last run, and how many there are.
@@ -242,19 +264,22 @@ fn empty(watch: Watching, paint: &Paint) -> Vec<Line<'static>> {
     vec![Line::raw(EMPTY).bold(), Line::raw(how).fg(paint.label())]
 }
 
-/// Each finding: where, which rule, and the text it was found in.
-fn findings(found: &[Noted], home: &Path, paint: &Paint) -> Vec<Line<'static>> {
-    let place = |noted: &Noted| match noted.line {
-        0 => path(&noted.file, home),
-        n => format!("{}:{n}", path(&noted.file, home)),
-    };
-    let lines = found.iter().flat_map(|noted| {
+/// That it is not the first time, where it is not.
+fn again(manifest: &Manifest, paint: &Paint) -> Option<Line<'static>> {
+    let again = said::again(manifest)?;
+    Some(Line::raw(format!("It is {again}.")).fg(paint.clay()))
+}
+
+/// Each finding: where in what was moved, what the rule says, and the text
+/// it was found in.
+fn findings(manifest: &Manifest, home: &Path, paint: &Paint) -> Vec<Line<'static>> {
+    let lines = manifest.findings.iter().flat_map(|noted| {
         [
             Line::from(vec![
                 "  ".into(),
-                place(noted).into(),
+                said::listed_place(manifest, noted, home).into(),
                 "  ".into(),
-                escaped(&noted.rule).fg(paint.clay()),
+                said::why(noted).fg(paint.clay()),
             ]),
             Line::raw(format!("    {}", shown(&noted.excerpt))).fg(paint.label()),
         ]
@@ -314,4 +339,22 @@ fn boxed(
     super::view::clear(frame, area, paint);
     frame.render_widget(text.block(block), area);
     area
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_selected_row_is_always_in_sight_and_no_room_is_left_empty() {
+        assert_eq!(in_sight(0, 0, 5), 0..0);
+        assert_eq!(in_sight(2, 3, 5), 0..3, "all of them");
+        assert_eq!(in_sight(0, 100, 5), 0..5);
+        assert_eq!(in_sight(50, 100, 5), 48..53);
+        assert_eq!(in_sight(99, 100, 5), 95..100);
+        for at in 0..100 {
+            let sight = in_sight(at, 100, 5);
+            assert!(sight.contains(&at) && sight.len() == 5, "{at}: {sight:?}");
+        }
+    }
 }

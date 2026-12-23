@@ -634,8 +634,31 @@ thing moved, with a note of where it was, when, what was found (each with
 its rule), the profile it was read in, the version of envai that moved it,
 and the SHA-256 of each of its files, however deep. A restore names what
 differs from it, and what it cannot read, and asks once more. A note an older envai wrote has no
-profile or version and still reads. `envai watch` lists each with its rules
-and `(read in ~/.claude by envai 0.26.0)`.
+profile or version and still reads. `envai watch` lists each with where in it
+the danger is, what the rule says, and the command that puts it back:
+
+```
+  20270110-105318-demo  ~/.claude/skills/demo  (read in ~/.claude by envai 0.43.0)
+    SKILL.md:3  downloads code and runs it (fetch-run)
+    put it back and trust it: envai watch restore 20270110-105318-demo
+```
+
+It shows five findings of each and counts the rest; the question of
+`restore` and `forget` shows all. A file outside what was moved is named by
+its whole path.
+
+**What comes back.** A plugin moved away can be installed again by a person,
+an agent or a sync that does not know why it is gone. The watch moves it
+again, each time: an install is no consent, since an agent can do it too.
+Where the same place holds the same files, byte for byte, as something the
+watch moved before, the notice, the log, `envai watch` and the dashboard say
+that it is the same as before, how many times it was moved, and that something
+installs it again. To end it, put one back, which trusts it, or stop what
+installs it. Another version, a file more or a changed byte is no repeat. It
+is told by the notes in the quarantine, so nothing is read or hashed for it,
+and what was deleted for good is counted only while a later one of the same is
+there. A thing that is itself a link, or has a file that cannot be read, is
+never called a repeat.
 
 **Shared folders.** Where several profiles read one folder or file, by one
 name or through a link (a profile's `skills` linked to another's), a run
@@ -658,10 +681,29 @@ Linux); a run that finds nothing shows none. The system starts a run whenever
 a file an agent reads changes, so a unit left in place is told of once: again
 only when what is found in it, or why it was left, changes
 (`~/.config/envai/scan/watch-told.json` keeps a hash of that for each unit).
-`envai watch` and the dashboard still list it after every run. The notice names the first unit
-moved and the first left in place, with how many more and why it was left:
-`left ~/.claude-work/skills/x in place, dangerous; its real path lies outside
-the profile: envai watch`. On macOS it goes through `terminal-notifier` where
+`envai watch` and the dashboard still list it after every run.
+
+The notice is about the first thing moved, or where nothing was, the first
+left in place, and is never longer than the 120 characters a notice shows.
+The name and the reason stand first:
+
+| When | The notice |
+| --- | --- |
+| moved | `quarantined skill "demo": SKILL.md:3 downloads code and runs it; envai watch shows it and puts it back` |
+| moved again | `plugin "demo" reinstalled unchanged, moved again (3 times): hooks/run.sh:3 downloads code and runs it; envai watch` |
+| left for its README | `left plugin "demo" in place: only its README shows a dangerous command; read it, then trust or delete it: envai watch` |
+| left for another reason | `left skill "demo" in place, dangerous: a settings file uses it; envai watch shows it` |
+
+`and 2 more` counts the others, `2 left in place` those that stay beside what
+was moved. Where there is no room for all of it, the last words are said
+shorter first, then the name and the file; nothing ends in the middle of a
+word but a name or a file, which then has a `…`.
+The names are the author's, so each is cut by itself and only letters, digits
+and a few signs of it are shown as they are, in quotes it cannot close; no
+text of the file is in a notice. The log line and the two lists give the whole
+reason and the rule's id.
+
+On macOS it goes through `terminal-notifier` where
 that is installed: the Homebrew formula of envai depends on it, `install.sh`
 installs it with Homebrew where Homebrew is there, and a person turning the
 watch on (`envai watch on`, the dashboard, `envai init` at a terminal) gets it
@@ -694,12 +736,36 @@ open -W -n "$(brew --prefix terminal-notifier)/terminal-notifier.app" --args -me
 
 After that it shows the watch's notices from the command line too.
 
+**At the next start.** A notice can come while nobody looks, and an agent does
+not say that its plugin is gone. So the next start through envai of a profile
+something was moved out of says it in one line, once for each move and
+profile:
+
+```
+envai: the watch moved skill "demo" out of this profile to the quarantine: envai watch shows why and puts it back
+```
+
+Every agent's start says it, a strict one too, and each profile that read the
+thing, also through a link, is told for itself. It is said only to a person:
+where stdout or stderr is not a terminal, or the agent is asked for its
+version, its help or JSON, nothing is said, and it waits for a start where it
+can be. It stops no start. A start reads one small file for it,
+`~/.config/envai/scan/watch-untold.json` (mode 0600): the place, the profile
+and a hash of the id of each, a hundred at most, the oldest going first. What
+is put back or deleted leaves it.
+
 **Putting back.** `envai watch restore <id>` shows what was found and asks.
 Only files whose bytes match the hashes noted when they were moved are
 trusted; if the files changed, it says which and asks again, and the changed
 ones are not trusted. A link inside the thing is put back as a link.
 Then the thing goes back where it was and is trusted as it is, so the next
 start lets it be. If something is in its place now, nothing is moved.
+No run can take it again in between: a run and a restore hold one lock, and
+the trust is written before the thing is moved back; where it cannot be
+written, nothing is moved. A file that is not trusted all the same (it changed
+since, could not be read, or is reached through a link) is named once it is
+back, with how to trust it: the watch moves it again while it finds a danger
+there.
 
 **The tamper warning.** If the watch was turned on and its unit is gone,
 was changed by something else, or starts another envai, every start through
@@ -724,9 +790,11 @@ moved items can be selected, restored or deleted.
 
 Each selectable row shows one thing moved: when,
 where it was, whose profile (the one its note names, else the one that holds
-it), and the rules; the selected one's details end with the profile it was
-read in and the envai that moved it. The selected one's findings are
-listed under it.
+it), and the rules. Under the rows stand how to put the selected one back,
+each of its findings (the file inside it, the line, what the rule says and the
+text), whether it is the same as before, the profile it was read in and the
+envai that moved it. Where there are more things than there is room for, the
+rows around the selected one are shown, and how many are above and below.
 
 | Key | What it does |
 | --- | --- |
@@ -781,12 +849,12 @@ How the scan meets the
 | Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | READMEs of plugins | `src/core/scan/` | readme (which file is one, which rules are of a command; `readme/pointed.rs`: whether a text may send an agent to it, `readme/globs.rs`: whether a pattern may match it), `steps/readmes.rs` (asks that of all a scan kept) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
-| The watch | `src/core/watch/` | sweep (`sweep/reading.rs`: the scan of each profile; `sweep/gathered.rs`: the findings sorted into units, and what stays), only_readme (whether a plugin stays for its README, over plain data), marketplace (what a plugin's entry gives an agent), unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
+| The watch | `src/core/watch/` | sweep (`sweep/reading.rs`: the scan of each profile; `sweep/gathered.rs`: the findings sorted into units, and what stays), only_readme (whether a plugin stays for its README, over plain data), marketplace (what a plugin's entry gives an agent), unit, quarantine, `quarantine/earlier.rs` (what was moved before), readers (which profiles miss what is moved), untold (what a start is to say), left_for (why something stays, in kinds), service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
 | Files that run by themselves | `src/core/scan/` | autorun (which files, what changed, the store), `autorun/part.rs` (of a file, the part that runs) |
 | What holds the commands | `src/core/` | holding (the `Holding` trait), `codex/holding.rs`, `antigravity.rs`; for Claude the profile's settings |
-| Commands | `src/commands/` | `scan.rs` (`scan/views.rs`: `--trusted`, `--judge-preview`), `before.rs` (all that is told before a start), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs`, and `quarantine.rs` for the dashboard |
-| What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
+| Commands | `src/commands/` | `scan.rs` (`scan/views.rs`: `--trusted`, `--judge-preview`), `before.rs` (all that is told before a start), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/moved.rs`: what a start says of a move), and `quarantine.rs` for the dashboard |
+| What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/notice.rs`: the notice; `watch/run_log.rs`: the log line; `watch/kept.rs`: a thing in the quarantine; `watch/start.rs`: the line at a start; `watch/reasons.rs`: each danger in plain words; `watch/names.rs`: an author's names made safe), and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 | Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
 
 **The rules.** 47 rules. 29 read a file's text, each one or two rows of a

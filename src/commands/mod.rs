@@ -504,7 +504,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
                 cwd: &app.cwd,
                 only: None,
             };
-            before::tell(&app, &start);
+            before::tell(&app, &start, &args);
             Ok(())
         }
         Some(Verb::Scan { trusted: true, .. }) => scan::list_trusted(&app),

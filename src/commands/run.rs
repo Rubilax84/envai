@@ -63,7 +63,7 @@ pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     let mut launch = ready(app, &asked, &nest, &app.cwd, start.args, start.told)?;
     warn_of(&launch);
     earlier::keep_current(app, &nest);
-    tell_before(app, &nest, &app.cwd)?;
+    tell_before(app, &nest, &app.cwd, start.args)?;
     Err(launch.command.exec()).context("cannot start Claude")
 }
 
@@ -99,7 +99,7 @@ pub fn before_usual(app: &App, cwd: &Path, args: &[OsString]) -> Result<()> {
         cwd,
         only: None,
     };
-    before::tell(app, &start);
+    before::tell(app, &start, args);
     Ok(())
 }
 
@@ -154,7 +154,7 @@ pub fn session(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<
     let mut launch = ready(app, &asked, nest, cwd, args, &[])?;
     warn_of(&launch);
     earlier::keep_current(app, nest);
-    tell_before(app, nest, cwd)?;
+    tell_before(app, nest, cwd, args)?;
     launch.command.status().context("cannot start Claude")
 }
 
@@ -173,7 +173,7 @@ fn warn_of(launch: &Launch) {
 }
 
 /// What it starts among: of the MCP servers, those it may have.
-fn tell_before(app: &App, nest: &Nest, cwd: &Path) -> Result<()> {
+fn tell_before(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<()> {
     let named = app.record(nest)?.config.allow_mcp;
     let start = exposure::Start {
         agent: AgentKind::Claude,
@@ -181,7 +181,7 @@ fn tell_before(app: &App, nest: &Nest, cwd: &Path) -> Result<()> {
         cwd,
         only: named.as_deref(),
     };
-    before::tell(app, &start);
+    before::tell(app, &start, args);
     Ok(())
 }
 

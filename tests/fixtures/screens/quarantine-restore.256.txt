@@ -26,46 +26,46 @@ o 255 on 234 BOLD
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 d6 a1 e59 a2
-|▌ ○ work             65% week
-  a1 c3 d4 a13 c8 a71
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 f1 g12 f85 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
+|▌│ The watch is on   turn it on or off in the settings: esc, then ,                               │
   a1 f1 h14 i2 j49 h31 f1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 f1 h1 j10 h85 f1 a1
 | │ The quarantine: 2 in it                                                                        │
   a1 f1 h1 j16 h79 f1 a1
-| │            ╭ Put it back? ────────────────────────────────────────────────────────╮            │
+| │                                                                                                │
+  a1 f1 h96 f1 a1
+| │ Left in pla╭ Put it back? ────────────────────────────────────────────────────────╮            │
   a1 f1 h12 f1 g14 f57 h12 f1 a1
-| │ Left in pla│ Put ~/.work/skills/demo back, and trust it as it is?                 │            │
+| │   ~/docs/ol│ Put ~/.work/skills/demo back, and trust it as it is?                 │            │
   a1 f1 h12 f1 h70 f1 h12 f1 a1
-| │   ~/docs/ol│ It was moved at 2027-01-10 12:53:18 +02:00 for:                      │            │
+| │   delete it│ It was moved at 2027-01-10 12:53:18 +02:00 for:                      │            │
   a1 f1 h12 f1 h70 f1 h12 f1 a1
-| │            │   ~/.work/skills/demo/SKILL.md:7  rule-one                           │            │
-  a1 f1 h12 f1 h35 k8 h27 f1 h12 f1 a1
+| │            │   SKILL.md:7  rule-one                                               │            │
+  a1 f1 h12 f1 h15 k8 h47 f1 h12 f1 a1
 | │ › 2027-01-1│     the text of line seven                                           │o           │
   a1 f1 h1 g2 l9 f1 h1 j26 h43 f1 m1 h11 f1 a1
-| │   2027-01-1│   ~/.work/skills/demo/run.sh  rule-two                               │            │
-  a1 f1 h1 g2 j9 f1 h31 k8 h31 f1 h12 f1 a1
+| │   2027-01-1│   run.sh  rule-two                                                   │            │
+  a1 f1 h1 g2 j9 f1 h11 k8 h51 f1 h12 f1 a1
 | │            │     the text it was found in                                         │            │
   a1 f1 h12 f1 h1 j28 h41 f1 h12 f1 a1
-| │ Found in it│ Looking at its files…                                                │            │
-  a1 f1 h1 n11 f1 h1 j21 h48 f1 h12 f1 a1
-| │   ~/.work/s│                                                                      │            │
-  a1 f1 h12 f1 h70 f1 h12 f1 a1
-| │     the tex│ y yes · any other key no                                             │            │
-  a1 f1 h1 j11 f1 h1 j24 h45 f1 h12 f1 a1
-| │   ~/.work/s╰──────────────────────────────────────────────────────────────────────╯            │
-  a1 f1 h12 f72 h12 f1 a1
+| │ Put it back│ Looking at its files…                                                │            │
+  a1 f1 h12 f1 h1 j21 h48 f1 h12 f1 a1
+| │ Found in it│                                                                      │            │
+  a1 f1 h1 n11 f1 h70 f1 h12 f1 a1
+| │   SKILL.md:│ y yes · any other key no                                             │            │
+  a1 f1 h12 f1 h1 j24 h45 f1 h12 f1 a1
+| │     the tex╰──────────────────────────────────────────────────────────────────────╯            │
+  a1 f1 h1 j11 f72 h12 f1 a1
+| │   run.sh  rule-two                                                                             │
+  a1 f1 h11 k8 h77 f1 a1
 | │     the text it was found in                                                                   │
   a1 f1 h1 j28 h67 f1 a1
 | │ It was read in ~/.work                                                                         │
   a1 f1 h1 j22 h73 f1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 f98 a1
-|
-  a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 d5 a1 e60 a2
 |                                                                               pgdn 14 more lines

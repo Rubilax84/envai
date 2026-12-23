@@ -9,11 +9,9 @@ d Reset on Reset BOLD
   a1 b5 a69 b4 a1
 |
   a80
-|  ○ main  Claude Max 5x                                                 92% 5 h
-  a80
-|▌╭ Quarantine ────────────────────────────────────────────────────────────────╮
+| ╭ Quarantine ────────────────────────────────────────────────────────────────╮
   a1 c1 d12 c65 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,           │
+|▌│ The watch is on   turn it on or off in the settings: esc, then ,           │
   a1 c15 d2 c61 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
   a1 c78 a1
@@ -24,6 +22,8 @@ d Reset on Reset BOLD
 | │ Left in place last run:                                                    │
   a1 c78 a1
 | │   ~/docs/old.md (it is in use)                                             │
+  a1 c78 a1
+| │   delete it, or trust its file: envai scan --trust <file>                  │
   a1 c78 a1
 | │                                                                            │
   a1 c78 a1
@@ -37,16 +37,16 @@ d Reset on Reset BOLD
   a1 c2 d10 c66 a1
 | │                                                                            │
   a1 c78 a1
+| │ Put it back and trust it: r, or envai watch restore two                    │
+  a1 c78 a1
 | │ Found in it:                                                               │
   a1 c2 d12 c64 a1
-| │   ~/.main/commands/deploy.md:3  rule-three                                 │
+| │   deploy.md:3  rule-three                                                  │
   a1 c78 a1
 | │     the text of line three                                                 │
   a1 c78 a1
 | ╰────────────────────────────────────────────────────────────────────────────╯
   a1 c78 a1
-|                                                           pgdn 23 more lines
-  a80
 |
   a80
 | ↑↓ move   r put back   x delete   o show in folder   esc close
@@ -70,9 +70,7 @@ d Reset on Reset BOLD
   a32 b6 a62
 |▌ ○ work             65% week
   a4 b4 a92
-|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  a65 b3 a32
-| ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
+|▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d12 c85 a1
 | │ The watch is on   turn it on or off in the settings: esc, then ,                               │
   a1 c15 d2 c81 a1
@@ -86,6 +84,8 @@ d Reset on Reset BOLD
   a1 c98 a1
 | │   ~/docs/old.md (it is in use)                                                                 │
   a1 c98 a1
+| │   delete it, or trust its file: envai scan --trust <file>                                      │
+  a1 c98 a1
 | │                                                                                                │
   a1 c98 a1
 | │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude  rule-one, rule-two           │
@@ -94,16 +94,16 @@ d Reset on Reset BOLD
   a1 c2 d83 c13 a1
 | │                                                                                                │
   a1 c98 a1
+| │ Put it back and trust it: r, or envai watch restore two                                        │
+  a1 c98 a1
 | │ Found in it:                                                                                   │
   a1 c2 d12 c84 a1
-| │   ~/.main/commands/deploy.md:3  rule-three                                                     │
+| │   deploy.md:3  rule-three                                                                      │
   a1 c98 a1
 | │     the text of line three                                                                     │
   a1 c98 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 c98 a1
-|                                on
-  a100
 |                                This week: 412 lookups, 9 files read whole
   a100
 |

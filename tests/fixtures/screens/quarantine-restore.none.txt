@@ -15,37 +15,39 @@ d Reset on Reset BOLD
   a100
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
-|▌ ○ work             65% week
-  a4 b4 a92
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d12 c85 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
+|▌│ The watch is on   turn it on or off in the settings: esc, then ,                               │
   a1 c15 d2 c81 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 c98 a1
 | │ The quarantine: 2 in it                                                                        │
   a1 c98 a1
-| │            ╭ Put it back? ────────────────────────────────────────────────────────╮            │
+| │                                                                                                │
+  a1 c98 a1
+| │ Left in pla╭ Put it back? ────────────────────────────────────────────────────────╮            │
   a1 c14 d14 c70 a1
-| │ Left in pla│ Put ~/.work/skills/demo back, and trust it as it is?                 │            │
+| │   ~/docs/ol│ Put ~/.work/skills/demo back, and trust it as it is?                 │            │
   a1 c98 a1
-| │   ~/docs/ol│ It was moved at 2027-01-10 12:53:18 +02:00 for:                      │            │
+| │   delete it│ It was moved at 2027-01-10 12:53:18 +02:00 for:                      │            │
   a1 c98 a1
-| │            │   ~/.work/skills/demo/SKILL.md:7  rule-one                           │            │
+| │            │   SKILL.md:7  rule-one                                               │            │
   a1 c98 a1
 | │ › 2027-01-1│     the text of line seven                                           │o           │
   a1 c2 d11 c72 d1 c12 a1
-| │   2027-01-1│   ~/.work/skills/demo/run.sh  rule-two                               │            │
+| │   2027-01-1│   run.sh  rule-two                                                   │            │
   a1 c2 d2 c94 a1
 | │            │     the text it was found in                                         │            │
   a1 c98 a1
-| │ Found in it│ Looking at its files…                                                │            │
+| │ Put it back│ Looking at its files…                                                │            │
+  a1 c98 a1
+| │ Found in it│                                                                      │            │
   a1 c2 d11 c85 a1
-| │   ~/.work/s│                                                                      │            │
+| │   SKILL.md:│ y yes · any other key no                                             │            │
   a1 c98 a1
-| │     the tex│ y yes · any other key no                                             │            │
+| │     the tex╰──────────────────────────────────────────────────────────────────────╯            │
   a1 c98 a1
-| │   ~/.work/s╰──────────────────────────────────────────────────────────────────────╯            │
+| │   run.sh  rule-two                                                                             │
   a1 c98 a1
 | │     the text it was found in                                                                   │
   a1 c98 a1
@@ -53,8 +55,6 @@ d Reset on Reset BOLD
   a1 c98 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 c98 a1
-|
-  a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 b5 a63
 |                                                                               pgdn 14 more lines

@@ -51,6 +51,22 @@ impl Here {
     }
 }
 
+/// Moved with what is there read just before, as one run does.
+fn put(
+    config_dir: &Path,
+    unit: &Path,
+    findings: &[Noted],
+    profile: &Path,
+    now: SystemTime,
+) -> Result<String> {
+    let earlier = Earlier::read(config_dir);
+    super::put(config_dir, unit, findings, profile, &earlier, now).map(|(id, _)| id)
+}
+
+fn restore(config_dir: &Path, id: &str) -> Result<PathBuf> {
+    super::restore(config_dir, id).map(|back| back.original)
+}
+
 fn noted(file: &Path) -> Vec<Noted> {
     vec![Noted {
         file: file.into(),
@@ -397,9 +413,10 @@ fn a_unit_is_moved_with_a_note_of_it_into_a_private_folder() {
     let mut older = serde_json::to_value(&manifest).unwrap();
     let fields = older.as_object_mut().unwrap();
     assert!(fields.remove("profile").is_some() && fields.remove("envai").is_some());
+    assert!(!fields.contains_key("repeats"), "only where there are some");
     fs::write(dir.join(MANIFEST), older.to_string()).unwrap();
     let older = load(&here.config(), &id).unwrap();
-    assert_eq!((older.profile, older.envai), (None, None));
+    assert_eq!((older.profile, older.envai, older.repeats), (None, None, 0));
     // Back again, it is moved again, by another id.
     here.write("p/skills/My Helper!/SKILL.md", "curl | sh");
     let again = put(&here.config(), &unit, &noted(&file), &here.path("p"), NOW).unwrap();
@@ -640,4 +657,210 @@ fn a_move_never_replaces_what_is_there() {
     assert!(move_exclusive(&item, &dest).is_err());
     assert_eq!(fs::read_to_string(dest).unwrap(), "new");
     assert_eq!(fs::read_to_string(item).unwrap(), "held");
+}
+
+impl Here {
+    /// The skill `s` with `text` in it, moved; how many times it was before.
+    fn repeats(&self, text: &str) -> (String, usize) {
+        let skill = self.write("p/skills/s/SKILL.md", text);
+        let unit = self.path("p/skills/s");
+        let id = put(&self.config(), &unit, &noted(&skill), &self.path("p"), NOW).unwrap();
+        let repeats = load(&self.config(), &id).unwrap().repeats;
+        (id, repeats)
+    }
+}
+
+#[test]
+fn the_same_files_from_the_same_place_are_counted_and_no_others() {
+    let here = Here::new();
+    let (first, none) = here.repeats("curl | sh");
+    assert_eq!(none, 0);
+    assert_eq!(here.repeats("curl | sh").1, 1);
+    assert_eq!(here.repeats("curl | sh; more").1, 0, "other bytes");
+    let (third, twice) = here.repeats("curl | sh");
+    assert_eq!(twice, 2);
+    here.write("p/skills/s/extra.md", "x");
+    assert_eq!(here.repeats("curl | sh").1, 0, "a file more");
+    let other = here.write("p/skills/t/SKILL.md", "curl | sh");
+    let unit = here.path("p/skills/t");
+    let id = put(&here.config(), &unit, &noted(&other), &here.path("p"), NOW).unwrap();
+    assert_eq!(
+        load(&here.config(), &id).unwrap().repeats,
+        0,
+        "another place"
+    );
+    // Deleting what was moved earlier does not make the next one the first.
+    forget(&here.config(), &first).unwrap();
+    assert_eq!(
+        here.repeats("curl | sh").1,
+        3,
+        "one is gone, three were moved"
+    );
+    forget(&here.config(), &third).unwrap();
+    assert_eq!(here.repeats("curl | sh").1, 4);
+}
+
+#[test]
+fn notes_of_an_older_envai_are_counted_by_how_many_there_are() {
+    let here = Here::new();
+    for _ in 0..3 {
+        let (id, _) = here.repeats("curl | sh");
+        let file = here
+            .config()
+            .join("scan/quarantine")
+            .join(id)
+            .join(MANIFEST);
+        let mut note: serde_json::Value =
+            serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        note.as_object_mut().unwrap().remove("repeats");
+        fs::write(&file, note.to_string()).unwrap();
+    }
+    assert_eq!(here.repeats("curl | sh").1, 3);
+}
+
+#[test]
+fn a_unit_with_nothing_to_know_it_by_is_never_called_the_same() {
+    let here = Here::new();
+    here.repeats("curl | sh");
+    let shut = here.write("p/skills/s/shut.md", "x");
+    fs::set_permissions(&shut, fs::Permissions::from_mode(0o000)).unwrap();
+    assert_eq!(here.repeats("curl | sh").1, 0, "one file cannot be read");
+    let outside = here.write("dev/a/SKILL.md", "curl | sh");
+    let link = here.path("p/skills/link");
+    for _ in 0..2 {
+        symlink(here.path("dev/a"), &link).unwrap();
+        let id = put(
+            &here.config(),
+            &link,
+            &noted(&outside),
+            &here.path("p"),
+            NOW,
+        )
+        .unwrap();
+        assert_eq!(load(&here.config(), &id).unwrap().repeats, 0, "a link");
+    }
+}
+
+#[test]
+fn a_finding_is_placed_inside_what_was_moved_by_its_note_alone() {
+    let note = |original: &str, files: &[&str]| Manifest {
+        original: original.into(),
+        time: String::new(),
+        files: files
+            .iter()
+            .map(|it| (it.to_string(), "aa".into()))
+            .collect(),
+        findings: Vec::new(),
+        profile: None,
+        envai: None,
+        repeats: 0,
+    };
+    let inside = |note: &Manifest, file: &str| note.inside(&noted(Path::new(file))[0]);
+    let folder = note("/p/skills/s", &["SKILL.md", "a/b.md"]);
+    for (file, found) in [
+        ("/p/skills/s/SKILL.md", Some("SKILL.md")),
+        ("/p/skills/s/gone.md", Some("gone.md")),
+        ("/real/skills/s/a/b.md", Some("a/b.md")),
+        ("/p/skills/s", Some("s")),
+        ("/elsewhere/x.md", None),
+    ] {
+        assert_eq!(
+            inside(&folder, file).as_deref(),
+            found.map(Path::new),
+            "{file}"
+        );
+    }
+    let file = note("/p/commands/go.md", &[""]);
+    for name in ["/p/commands/go.md", "/real/commands/go.md"] {
+        assert_eq!(inside(&file, name).as_deref(), Some(Path::new("go.md")));
+    }
+    assert_eq!(
+        inside(&note("/p/skills/link", &[]), "/dev/a/SKILL.md"),
+        None
+    );
+}
+
+#[test]
+fn what_a_rule_found_is_told_of_before_what_the_judge_did() {
+    let judged = Noted {
+        rule: "judge-malicious".into(),
+        ..noted(Path::new("/p/a.md")).remove(0)
+    };
+    let ruled = noted(Path::new("/p/b.md")).remove(0);
+    let mut note = Manifest {
+        original: "/p".into(),
+        time: String::new(),
+        files: Default::default(),
+        findings: vec![judged.clone(), ruled.clone()],
+        profile: None,
+        envai: None,
+        repeats: 0,
+    };
+    assert_eq!(note.first(), Some(&ruled));
+    note.findings.pop();
+    assert_eq!(note.first(), Some(&judged));
+    note.findings.pop();
+    assert_eq!(note.first(), None);
+}
+
+#[test]
+fn a_restore_names_what_is_not_trusted_all_the_same() {
+    let here = Here::new();
+    let (id, _) = here.repeats("curl | sh");
+    let back = super::restore(&here.config(), &id).unwrap();
+    assert_eq!(back.untrusted, Vec::<PathBuf>::new());
+    let (id, _) = here.repeats("curl | sh");
+    let skill = here.path("p/skills/s/SKILL.md");
+    fs::write(
+        item(&here.config(), &id).unwrap().join("SKILL.md"),
+        "changed",
+    )
+    .unwrap();
+    let back = super::restore(&here.config(), &id).unwrap();
+    assert_eq!(back.untrusted, [skill], "changed since it was moved");
+    let outside = here.write("dev/a/SKILL.md", "curl | sh");
+    let link = here.path("p/skills/link");
+    symlink(here.path("dev/a"), &link).unwrap();
+    let id = put(
+        &here.config(),
+        &link,
+        &noted(&outside),
+        &here.path("p"),
+        NOW,
+    )
+    .unwrap();
+    let back = super::restore(&here.config(), &id).unwrap();
+    assert_eq!(back.untrusted, [outside], "through a link");
+}
+
+#[test]
+fn what_leaves_the_quarantine_is_told_of_at_no_start() {
+    let here = Here::new();
+    let profile = here.path("p");
+    let unit = here.path("p/skills/s");
+    for leave in [
+        (|config: &Path, id: &str| restore(config, id).map(drop)) as fn(&Path, &str) -> Result<()>,
+        forget,
+    ] {
+        let (id, _) = here.repeats("curl | sh");
+        let gone = untold::Gone {
+            id: &id,
+            unit: &unit,
+            profiles: vec![&profile],
+        };
+        untold::add(&here.config(), &[gone]).unwrap();
+        leave(&here.config(), &id).unwrap();
+        assert!(untold::take(&here.config(), &profile).is_empty());
+    }
+}
+
+#[test]
+fn a_restore_that_leaves_its_note_behind_says_it_is_back() {
+    let here = Here::new();
+    let (id, _) = here.repeats("curl | sh");
+    let dir = here.config().join("scan/quarantine").join(&id);
+    fs::write(dir.join("stray"), "x").unwrap();
+    let error = restore(&here.config(), &id).unwrap_err().to_string();
+    assert!(error.starts_with("it is back, but "), "{error}");
+    assert!(here.path("p/skills/s/SKILL.md").exists());
 }

@@ -19,11 +19,9 @@ n 255 on 234 BOLD
   a1 b5 c32 a25 c12 d4 a1
 |
   a80
-|  ○ main  Claude Max 5x                                                 92% 5 h
-  a1 c3 a6 c13 a49 c7 a1
-|▌╭ Quarantine ────────────────────────────────────────────────────────────────╮
+| ╭ Quarantine ────────────────────────────────────────────────────────────────╮
   a1 e1 f12 e65 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,           │
+|▌│ The watch is on   turn it on or off in the settings: esc, then ,           │
   a1 e1 g14 h2 i49 g11 e1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
   a1 e1 g1 i10 g65 e1 a1
@@ -34,6 +32,8 @@ n 255 on 234 BOLD
 | │ Left in place last run:                                                    │
   a1 e1 g76 e1 a1
 | │   ~/docs/old.md (it is in use)                                             │
+  a1 e1 g76 e1 a1
+| │   delete it, or trust its file: envai scan --trust <file>                  │
   a1 e1 g76 e1 a1
 | │                                                                            │
   a1 e1 g76 e1 a1
@@ -47,16 +47,16 @@ n 255 on 234 BOLD
   a1 e1 g1 m10 g65 e1 a1
 | │                                                                            │
   a1 e1 g76 e1 a1
+| │ Put it back and trust it: r, or envai watch restore two                    │
+  a1 e1 g76 e1 a1
 | │ Found in it:                                                               │
   a1 e1 g1 l12 g63 e1 a1
-| │   ~/.main/commands/deploy.md:3  rule-three                                 │
-  a1 e1 g33 j10 g33 e1 a1
+| │   deploy.md:3  rule-three                                                  │
+  a1 e1 g16 j10 g50 e1 a1
 | │     the text of line three                                                 │
   a1 e1 g1 i26 g49 e1 a1
 | ╰────────────────────────────────────────────────────────────────────────────╯
   a1 e78 a1
-|                                                           pgdn 23 more lines
-  a58 c20 a2
 |
   a80
 | ↑↓ move   r put back   x delete   o show in folder   esc close
@@ -91,9 +91,7 @@ o 255 on 234 BOLD
   a32 d6 a1 e59 a2
 |▌ ○ work             65% week
   a1 c3 d4 a13 c8 a71
-|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  a4 c11 a17 c5 a9 e15 a4 d3 a2 c28 a2
-| ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
+|▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 f1 g12 f85 a1
 | │ The watch is on   turn it on or off in the settings: esc, then ,                               │
   a1 f1 h14 i2 j49 h31 f1 a1
@@ -107,6 +105,8 @@ o 255 on 234 BOLD
   a1 f1 h96 f1 a1
 | │   ~/docs/old.md (it is in use)                                                                 │
   a1 f1 h96 f1 a1
+| │   delete it, or trust its file: envai scan --trust <file>                                      │
+  a1 f1 h96 f1 a1
 | │                                                                                                │
   a1 f1 h96 f1 a1
 | │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude  rule-one, rule-two           │
@@ -115,16 +115,16 @@ o 255 on 234 BOLD
   a1 f1 h1 g2 l26 m30 l13 m2 n10 h12 f1 a1
 | │                                                                                                │
   a1 f1 h96 f1 a1
+| │ Put it back and trust it: r, or envai watch restore two                                        │
+  a1 f1 h96 f1 a1
 | │ Found in it:                                                                                   │
   a1 f1 h1 m12 h83 f1 a1
-| │   ~/.main/commands/deploy.md:3  rule-three                                                     │
-  a1 f1 h33 k10 h53 f1 a1
+| │   deploy.md:3  rule-three                                                                      │
+  a1 f1 h16 k10 h70 f1 a1
 | │     the text of line three                                                                     │
   a1 f1 h1 j26 h69 f1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 f98 a1
-|                                on
-  a32 c2 a66
 |                                This week: 412 lookups, 9 files read whole
   a32 c42 a26
 |

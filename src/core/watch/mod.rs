@@ -4,6 +4,7 @@
 
 pub mod binary;
 pub mod click;
+pub mod left_for;
 pub mod lock;
 pub mod log;
 mod marketplace;
@@ -11,6 +12,7 @@ pub mod notifier;
 pub mod notify;
 mod only_readme;
 pub mod quarantine;
+pub mod readers;
 mod recheck;
 pub mod refused;
 pub mod reveal;
@@ -19,6 +21,7 @@ pub mod state;
 pub mod sweep;
 pub mod told;
 pub mod unit;
+pub mod untold;
 
 mod launchd;
 mod systemd;

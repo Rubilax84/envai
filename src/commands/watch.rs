@@ -13,14 +13,17 @@ use super::scan;
 use crate::core::identity::SystemLogins;
 use crate::core::scan::choose::{self, Ground};
 use crate::core::scan::settings::{Choice, Settings};
+use crate::core::watch::readers::Readers;
 use crate::core::watch::state::State;
 use crate::core::watch::sweep::{self, Survey, Watched};
 use crate::core::watch::{click, lock, log, notify, quarantine, refused, told};
 use crate::ui::watch as said;
 
+mod moved;
 mod setup;
 mod whose;
 
+pub use moved::tell as tell_moved;
 use setup::watched;
 pub use setup::{check, on_by_default, refresh, repoint, would_turn_on};
 pub(super) use setup::{started, turn_off, turn_on};
@@ -55,11 +58,15 @@ pub fn run(app: &App, what: Option<WatchVerb>, run: bool, dry: bool) -> Result<(
     }
 }
 
-/// Every profile read and judged as a run would; nothing moved.
-/// What a run would do. `judged`: whether the judge looks too; only the
-/// watch's own run in the background waits for it, since judging a backlog
-/// can take minutes and a person waits on everything else.
+/// What a run would do: every profile read and judged as one would, nothing
+/// moved. `judged`: whether the judge looks too; only the watch's own run in
+/// the background waits for it, since judging a backlog can take minutes and
+/// a person waits on everything else.
 pub(super) fn surveyed(app: &App, judged: bool) -> Result<Survey> {
+    Ok(survey_of(app, &watched(app)?, judged))
+}
+
+fn survey_of(app: &App, watched: &[Watched], judged: bool) -> Survey {
     let settings = settings_for(judged, || scan::settings(app));
     let logins = SystemLogins::here(app.home());
     let ground = Ground {
@@ -73,14 +80,14 @@ pub(super) fn surveyed(app: &App, judged: bool) -> Result<Survey> {
     };
     let until = Instant::now() + JUDGING;
     let config_dir = &app.paths.config_dir;
-    Ok(sweep::survey(
+    sweep::survey(
         config_dir,
         app.home(),
-        &watched(app)?,
+        watched,
         &judges,
         &|| choose::stand_in(&ground),
         until,
-    ))
+    )
 }
 
 /// The settings a survey asks a judge by: none where it may not wait for one,
@@ -110,7 +117,13 @@ fn checked(app: &App) -> Result<(String, Result<()>)> {
         return Ok((said::BUSY.into(), Ok(())));
     };
     let started = Instant::now();
-    let survey = surveyed(app, true)?;
+    let watched = watched(app)?;
+    let survey = survey_of(app, &watched, true);
+    // Who reads what is asked before it is gone, and only where it may go.
+    let readers = match survey.moves.is_empty() {
+        true => Readers::default(),
+        false => Readers::of(&watched, app.home()),
+    };
     let done = sweep::apply(config_dir, app.home(), &survey, SystemTime::now());
     let mut line = said::logged(&survey, &done, app.home(), started.elapsed());
     let (before, now) = (told::before(config_dir), told::of(&survey, &done));
@@ -128,6 +141,7 @@ fn checked(app: &App) -> Result<(String, Result<()>)> {
             refused::keep(config_dir, shown.refused.as_deref())
         }),
         told::keep(config_dir, &now),
+        moved::keep(config_dir, &done, &readers),
         sweep::remember(config_dir, &survey, &done),
     ];
     let kept: Result<()> = kept.into_iter().collect();
@@ -214,8 +228,8 @@ fn restore(app: &App, id: &str) -> Result<()> {
         println!("{}", said::untouched(home, &manifest.original));
         return Ok(());
     }
-    let original = quarantine::restore(config_dir, id)?;
-    println!("{}", said::restored(&original, home));
+    let back = quarantine::restore(config_dir, id)?;
+    println!("{}", said::restored(&back, home));
     Ok(())
 }
 

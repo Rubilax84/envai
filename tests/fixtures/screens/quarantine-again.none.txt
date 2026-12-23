@@ -15,11 +15,9 @@ d Reset on Reset BOLD
   a100
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 b6 a62
-|▌ ○ work             65% week
-  a4 b4 a92
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d12 c85 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
+|▌│ The watch is on   turn it on or off in the settings: esc, then ,                               │
   a1 c15 d2 c81 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 c98 a1
@@ -29,7 +27,9 @@ d Reset on Reset BOLD
   a1 c98 a1
 | │ Left in place last run:                                                                        │
   a1 c98 a1
-| │   ~/docs/ol╭ Changed since it was moved ──────────────────────────────────────────╮            │
+| │   ~/docs/old.md (it is in use)                                                                 │
+  a1 c98 a1
+| │   delete it╭ Changed since it was moved ──────────────────────────────────────────╮            │
   a1 c14 d28 c56 a1
 | │            │ Its files are not as they were moved: SKILL.md                       │            │
   a1 c98 a1
@@ -39,13 +39,15 @@ d Reset on Reset BOLD
   a1 c2 d2 c94 a1
 | │            │ y yes · any other key no                                             │            │
   a1 c98 a1
-| │ Found in it╰──────────────────────────────────────────────────────────────────────╯            │
-  a1 c2 d11 c85 a1
-| │   ~/.work/skills/demo/SKILL.md:7  rule-one                                                     │
+| │ Put it back╰──────────────────────────────────────────────────────────────────────╯            │
+  a1 c98 a1
+| │ Found in it:                                                                                   │
+  a1 c2 d12 c84 a1
+| │   SKILL.md:7  rule-one                                                                         │
   a1 c98 a1
 | │     the text of line seven                                                                     │
   a1 c98 a1
-| │   ~/.work/skills/demo/run.sh  rule-two                                                         │
+| │   run.sh  rule-two                                                                             │
   a1 c98 a1
 | │     the text it was found in                                                                   │
   a1 c98 a1
@@ -53,8 +55,6 @@ d Reset on Reset BOLD
   a1 c98 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 c98 a1
-|
-  a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 b5 a63
 |                                                                               pgdn 14 more lines

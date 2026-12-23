@@ -77,8 +77,8 @@ fn changed(config_dir: &Path, id: &str) -> Vec<String> {
 }
 
 pub fn restore(config_dir: &Path, home: &Path, id: &str) -> Result<String> {
-    let original = quarantine::restore(config_dir, id)?;
-    Ok(said::restored(&original, home))
+    let back = quarantine::restore(config_dir, id)?;
+    Ok(said::restored(&back, home))
 }
 
 pub fn forget(config_dir: &Path, home: &Path, id: &str) -> Result<String> {
@@ -152,7 +152,10 @@ mod tests {
             excerpt: "curl x | sh".into(),
         };
         let now = SystemTime::UNIX_EPOCH + Duration::from_secs(NOW);
-        let id = quarantine::put(&config, &original, &[noted], &home.join(".claude"), now).unwrap();
+        let earlier = quarantine::Earlier::read(&config);
+        let profile = home.join(".claude");
+        let (id, _) =
+            quarantine::put(&config, &original, &[noted], &profile, &earlier, now).unwrap();
         Moved {
             _dir: dir,
             config,

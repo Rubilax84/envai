@@ -175,13 +175,18 @@ fn a_run_moves_a_dangerous_skill_tells_of_it_once_and_it_can_be_put_back() {
     assert!(!skill.exists(), "moved away");
     let notice = here.calls("osascript") + &here.calls("notify-send");
     assert!(
-        notice.contains("moved ~/.claude/skills/bad to the quarantine: envai watch"),
+        notice.contains("quarantined skill \"bad\": SKILL.md:3 downloads code and runs it; envai watch shows it and puts it back"),
         "{notice}"
     );
     if cfg!(target_os = "macos") {
         let wanted = "-e\non run argv\n-e\ndisplay notification (item 1 of argv) with title \"envai\"\n-e\nend run\n--\n";
         assert!(notice.starts_with(wanted), "{notice}");
     }
+    let log = logged(&here);
+    assert!(
+        log[0].contains("~/.claude/skills/bad: SKILL.md:3 downloads code and runs it (fetch-run); envai watch shows it and puts it back"),
+        "{log:?}"
+    );
     let (_, status) = here.run(&["watch"]);
     assert!(status.contains("The watch is off"), "{status}");
     assert!(
@@ -197,6 +202,10 @@ fn a_run_moves_a_dangerous_skill_tells_of_it_once_and_it_can_be_put_back() {
         "whose and by which envai: {id}"
     );
     let id = id.split_whitespace().next().unwrap().to_owned();
+    let told = format!(
+        "\n    SKILL.md:3  downloads code and runs it (fetch-run)\n    put it back and trust it: envai watch restore {id}\n"
+    );
+    assert!(status.contains(&told), "{status}");
     let (went, said) = here.run(&["scan", "--guard"]);
     assert!(went, "nothing dangerous is left: {said}");
     let (went, said) = here.at_terminal(&["watch", "restore", &id], "\r");
@@ -225,6 +234,10 @@ fn a_run_moves_a_dangerous_skill_tells_of_it_once_and_it_can_be_put_back() {
         "the findings are shown first: {said}"
     );
     assert!(skill.join("SKILL.md").exists(), "{said}");
+    assert!(
+        said.contains("is back, but not trusted as it is now: ~/.claude/skills/bad/SKILL.md. The watch moves it again"),
+        "{said}"
+    );
     let (went, said) = here.run(&["scan", "--guard"]);
     assert!(
         !went && said.contains("SKILL.md:3"),
@@ -237,6 +250,47 @@ fn a_run_moves_a_dangerous_skill_tells_of_it_once_and_it_can_be_put_back() {
     assert!(went, "trusted as it is now: {said}");
     let (went, _) = here.run(&["watch", "--run"]);
     assert!(went && skill.exists(), "a trusted skill stays");
+}
+
+#[test]
+fn what_is_installed_again_is_moved_again_and_called_the_same_until_it_is_put_back() {
+    const AGAIN: &str = "the same as before, moved 2 times now: something installs it again, and it is moved each time until you put it back, which trusts it";
+    let here = Here::new();
+    here.bad_skill();
+    assert!(here.run(&["watch", "--run"]).0);
+    let notices = || here.calls("osascript") + &here.calls("notify-send");
+    let first = notices();
+    assert!(!first.contains("reinstalled"), "{first}");
+    let skill = here.bad_skill();
+    assert!(here.run(&["watch", "--run"]).0);
+    assert!(!skill.exists(), "an install is no consent");
+    let notice = notices();
+    assert!(
+        notice.contains(
+            "skill \"bad\" reinstalled unchanged, moved again (2 times): SKILL.md:3 downloads code and runs it"
+        ),
+        "{notice}"
+    );
+    let log = logged(&here);
+    assert!(log.last().unwrap().contains(AGAIN), "{log:?}");
+    let (_, status) = here.run(&["watch"]);
+    let listed = format!("\n    {AGAIN}\n");
+    assert_eq!(
+        status.matches(&listed).count(),
+        1,
+        "the second alone: {status}"
+    );
+    // Put back as it was moved, it is trusted, and no run takes it again.
+    let quarantine = here.scan_dir().join("quarantine");
+    let id = fs::read_dir(&quarantine).unwrap().flatten().next().unwrap();
+    let id = id.file_name().into_string().unwrap();
+    let (went, said) = here.at_terminal(&["watch", "restore", &id], "y");
+    assert!(
+        went && said.contains("is back and trusted as it is"),
+        "{said}"
+    );
+    assert!(here.run(&["watch", "--run"]).0);
+    assert!(skill.exists() && notices().is_empty());
 }
 
 #[test]
@@ -613,7 +667,9 @@ fn referenced_skill_is_reported_until_the_next_clean_run() {
     assert!(skill.exists());
     let notice = here.calls("osascript") + &here.calls("notify-send");
     assert!(
-        notice.contains("referenced by ~/.claude/settings.json"),
+        notice.contains(
+            "left skill \"bad\" in place, dangerous: a settings file uses it; envai watch shows it"
+        ),
         "{notice}"
     );
     let notices = |here: &Here| here.calls("osascript") + &here.calls("notify-send");
@@ -625,7 +681,7 @@ fn referenced_skill_is_reported_until_the_next_clean_run() {
     );
     assert!(here.run(&["watch", "--run"]).0);
     assert!(
-        notices(&here).contains("left ~/.claude/skills/bad in place"),
+        notices(&here).contains("left skill \"bad\" in place"),
         "told of again once it changed"
     );
     if cfg!(target_os = "macos") {
@@ -635,12 +691,16 @@ fn referenced_skill_is_reported_until_the_next_clean_run() {
         assert!(here.run(&["watch", "--run"]).0);
         let own = here.calls("terminal-notifier");
         assert!(own.starts_with("-title\nenvai\n-group\n"), "{own}");
-        assert!(own.contains("left ~/.claude/skills/bad in place"), "{own}");
+        assert!(own.contains("left skill \"bad\" in place"), "{own}");
         assert_eq!(here.calls("osascript"), "", "not through Script Editor");
     }
     let (_, status) = here.run(&["watch"]);
     assert!(status.contains("Left in place last run:\n  ~/.claude/skills/bad (referenced by ~/.claude/settings.json)"), "{status}");
-    assert!(status.contains("the quarantine is empty") && !status.contains("restore <id>"));
+    assert!(
+        status.contains("the quarantine is empty")
+            && !status.contains("envai watch restore")
+            && !status.contains("envai watch forget")
+    );
     here.world.write(".claude/skills/bad/SKILL.md", "safe");
     assert!(here.run(&["watch", "--run"]).0);
     assert!(!here.run(&["watch"]).1.contains("Left in place"));
@@ -694,7 +754,9 @@ fn a_plugin_with_a_command_in_its_readme_alone_is_left_and_told_of_once() {
     assert!(here.run(&["watch", "--run"]).0);
     let notice = notices();
     assert!(
-        notice.contains(&format!("left ~/{plugin} in place")) && notice.contains(START),
+        notice.contains(&format!(
+            "left plugin \"p\" in place: {START}; read it, then trust or delete it: envai watch"
+        )),
         "{notice}"
     );
     let log = logged(&here);

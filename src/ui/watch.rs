@@ -1,23 +1,33 @@
 //! What `envai watch` says: what a run would move and what it only tells
-//! of, the watch's state, what is in the quarantine, and the one notice and
-//! log line of a run. Everything taken from a file is already safe to
-//! print; paths are made so here.
+//! of, the watch's state, and what a person is asked and told of a change.
+//! What is said of a thing in the quarantine, a run's notice, its log line
+//! and the line at a start each have a file of their own. Everything taken
+//! from a file is already safe to print; paths are made so here.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use crate::core::fsutil::tilde;
 use crate::core::scan::escaped;
 use crate::core::text::single_quoted;
 use crate::core::watch::binary::Started;
 use crate::core::watch::notifier::Got;
-use crate::core::watch::notify::Shown;
-use crate::core::watch::quarantine::{Manifest, Noted};
-use crate::core::watch::sweep::{Done, Survey};
+use crate::core::watch::quarantine::{Back, Manifest, Noted};
+use crate::core::watch::sweep::Survey;
 
-use super::ago;
 use super::theme::{bad, dim, good};
+
+mod kept;
+mod names;
+mod notice;
+mod reasons;
+mod run_log;
+mod start;
+
+pub use kept::{again, listed_place, manifest, provenance, restore_with, rules, why};
+pub use notice::notice;
+pub use run_log::{BUSY, failed, how_shown, logged, not_kept};
+pub use start::at_start;
 
 /// Why an agent asking to change the watch is refused.
 pub const NOT_A_PERSON: &str = "the watch is turned on and off, and what it moved is put back, by a person at the \
@@ -96,7 +106,6 @@ pub fn plan(survey: &Survey, home: &Path) -> String {
     lines.join("\n")
 }
 
-/// Said once the watch is on.
 /// Said once envai is set up and the watch was turned on by itself.
 pub fn on_by_default(started: &Started, home: &Path) -> String {
     let built = match started.built {
@@ -167,12 +176,16 @@ pub fn notifier(got: &Got) -> Option<String> {
     }
 }
 
+/// Said once the watch is on.
 pub fn on(places: usize) -> String {
     format!(
         "{} The watch is on: {places} places are read whenever they change, and all of them every hour",
         good("✓")
     )
 }
+
+/// What a person can do about what stays in place.
+const LEFT_STEP: &str = "  delete it, or trust its file: envai scan --trust <file>";
 
 pub fn left_lines(left: &[(PathBuf, String)], home: &Path) -> Vec<String> {
     let mut lines = Vec::new();
@@ -181,6 +194,7 @@ pub fn left_lines(left: &[(PathBuf, String)], home: &Path) -> Vec<String> {
         for (unit, why) in left {
             lines.push(format!("  {} ({})", shown(unit, home), escaped(why)));
         }
+        lines.push(LEFT_STEP.into());
         lines.push(String::new());
     }
     lines
@@ -214,58 +228,12 @@ pub fn status(
         lines.push("  the quarantine is empty".into());
     }
     for (id, manifest) in kept {
-        let mut line = format!(
-            "  {id}  {}  {}",
-            shown(&manifest.original, home),
-            escaped(&rules(manifest))
-        );
-        if let Some(from) = provenance(manifest, home) {
-            line.push_str(&format!("  ({from})"));
-        }
-        lines.push(line);
+        lines.extend(kept::item(id, manifest, home));
     }
     if !kept.is_empty() {
-        lines.push(dim(
-            "  put one back with: envai watch restore <id>, or delete it with: envai watch forget <id>",
-        ));
+        lines.push(dim("  delete one for good with: envai watch forget <id>"));
     }
     lines.join("\n")
-}
-
-/// What was found in what was moved.
-pub fn manifest(manifest: &Manifest, home: &Path) -> String {
-    let mut lines = vec![format!(
-        "{} was moved at {} for:",
-        shown(&manifest.original, home),
-        escaped(&manifest.moved_at())
-    )];
-    lines.extend(findings(&manifest.findings, home));
-    lines.extend(provenance(manifest, home).map(|from| format!("It was {from}")));
-    lines.join("\n")
-}
-
-/// The rules that moved it, each once, in the order found.
-pub fn rules(manifest: &Manifest) -> String {
-    let mut rules: Vec<&str> = Vec::new();
-    for noted in &manifest.findings {
-        if !rules.contains(&noted.rule.as_str()) {
-            rules.push(&noted.rule);
-        }
-    }
-    rules.join(", ")
-}
-
-/// The profile it was read in and the envai that moved it, as far as its
-/// note tells: none of an older envai's note.
-pub fn provenance(manifest: &Manifest, home: &Path) -> Option<String> {
-    let profile = manifest.profile.as_deref().map(|it| shown(it, home));
-    let envai = manifest.envai.as_deref().map(escaped);
-    match (profile, envai) {
-        (Some(profile), Some(envai)) => Some(format!("read in {profile} by envai {envai}")),
-        (Some(profile), None) => Some(format!("read in {profile}")),
-        (None, Some(envai)) => Some(format!("moved by envai {envai}")),
-        (None, None) => None,
-    }
 }
 
 pub fn restore_question(original: &Path, home: &Path) -> String {
@@ -299,99 +267,25 @@ pub fn forgotten(original: &Path, home: &Path) -> String {
     )
 }
 
-pub fn restored(original: &Path, home: &Path) -> String {
+/// Said once it is back; and of what is not trusted all the same, since the
+/// watch would move that again.
+pub fn restored(back: &Back, home: &Path) -> String {
+    let name = shown(&back.original, home);
+    if back.untrusted.is_empty() {
+        return format!("{} {name} is back and trusted as it is", good("✓"));
+    }
+    let files = back.untrusted.iter().map(|file| shown(file, home));
+    let files: Vec<String> = files.collect();
     format!(
-        "{} {} is back and trusted as it is",
+        "{} {name} is back, but not trusted as it is now: {}. The watch moves it again while it \
+         finds a danger there; to trust a file: envai scan --trust <file>",
         good("✓"),
-        shown(original, home)
+        files.join(", ")
     )
 }
 
 pub fn untouched(home: &Path, original: &Path) -> String {
     format!("{} stays in the quarantine", shown(original, home))
-}
-
-/// The one notice of a run; none where it found nothing `new` (a unit left
-/// in place is told of once, until what is found in it changes).
-pub fn notice(
-    survey: &Survey,
-    done: &Done,
-    home: &Path,
-    new: impl Fn(&Path) -> bool,
-) -> Option<String> {
-    let mut parts = Vec::new();
-    if let Some((_, first)) = done.moved.first() {
-        let more = done.moved.len() - 1;
-        let name = shown(first, home);
-        parts.push(match more {
-            0 => format!("moved {name} to the quarantine"),
-            _ => format!("moved {name} and {more} more to the quarantine"),
-        });
-    }
-    let held = survey.told.keys().map(|unit| (unit, survey.held.get(unit)));
-    let failed = done.failed.iter().map(|(unit, why)| (unit, Some(why)));
-    let mut left = held.chain(failed).filter(|(unit, _)| new(unit));
-    if let Some((first, why)) = left.next() {
-        let name = shown(first, home);
-        parts.push(match left.count() {
-            0 => format!("left {name} in place, dangerous"),
-            more => format!("left {name} and {more} more in place, dangerous"),
-        });
-        parts.extend(why.cloned());
-    }
-    match parts.is_empty() {
-        true => None,
-        false => Some(format!("{}: envai watch", parts.join("; "))),
-    }
-}
-
-/// The log's line for a run that took `took`: shown as the last run, by
-/// `envai watch` and the dashboard, after the time it was written at.
-pub fn logged(survey: &Survey, done: &Done, home: &Path, took: Duration) -> String {
-    let mut line = format!(
-        "moved {}, told of {}, could not move {}, cautions {}, took {}",
-        done.moved.len(),
-        survey.told.len(),
-        done.failed.len(),
-        survey.cautions,
-        ago::took(took)
-    );
-    for (id, unit) in &done.moved {
-        line.push_str(&format!("; {id} {}", shown(unit, home)));
-    }
-    for (unit, why) in &done.failed {
-        line.push_str(&format!("; not moved {}: {why}", shown(unit, home)));
-    }
-    for unit in &done.harmless {
-        line.push_str(&format!(
-            "; {} changed meanwhile, no danger in it now",
-            shown(unit, home)
-        ));
-    }
-    for (unit, why) in &survey.held {
-        line.push_str(&format!("; left {}: {why}", shown(unit, home)));
-    }
-    if let Some(why) = super::scan::rules_only(survey.unjudged) {
-        line.push_str(&format!("; {why}"));
-    }
-    line
-}
-
-/// What the log says of how a run's notice went; nothing where
-/// `terminal-notifier`, or the system's command where it is not there,
-/// showed it.
-pub fn how_shown(shown: &Shown) -> Option<String> {
-    let refused = shown.refused.as_deref().map(escaped);
-    match (shown.shown, refused) {
-        (true, None) => None,
-        (true, Some(why)) => Some(format!(
-            "the notice went through Script Editor, as terminal-notifier failed: {why}"
-        )),
-        (false, None) => Some("no notice could be shown".into()),
-        (false, Some(why)) => Some(format!(
-            "no notice could be shown; terminal-notifier failed: {why}"
-        )),
-    }
 }
 
 /// `envai watch`, while `terminal-notifier` refuses notices.
@@ -402,19 +296,6 @@ pub fn refused(why: &str) -> String {
          and allow it, or allow terminal-notifier in System Settings → Notifications",
         escaped(why)
     ))
-}
-
-pub const BUSY: &str = "another run was going: this one left";
-
-/// The log's line for a run that ended before it moved anything.
-pub fn failed(why: &anyhow::Error) -> String {
-    format!("failed, nothing was moved: {why:#}")
-}
-
-/// What the log says after a run's own words when it could not write down
-/// what the next run and `envai watch` go by.
-pub fn not_kept(why: &anyhow::Error) -> String {
-    format!("could not keep what it found: {why:#}")
 }
 
 #[cfg(test)]
@@ -444,79 +325,7 @@ mod tests {
     }
 
     #[test]
-    fn a_time_a_note_holds_is_shown_on_the_clock_or_escaped() {
-        let manifest = Manifest {
-            original: "/h/.claude/skills/x".into(),
-            time: "soon\u{1b}[2J".into(),
-            files: BTreeMap::new(),
-            findings: Vec::new(),
-            profile: None,
-            envai: None,
-        };
-        let said = super::manifest(&manifest, Path::new("/h"));
-        assert_eq!(
-            said,
-            "~/.claude/skills/x was moved at soon\\u{001B}[2J for:"
-        );
-    }
-
-    #[test]
-    fn what_was_moved_says_whose_profile_it_was_read_in_by_which_envai_and_why() {
-        let home = Path::new("/h");
-        let noted = |rule: &str| Noted {
-            file: "/h/.claude/skills/x/SKILL.md".into(),
-            line: 1,
-            rule: rule.into(),
-            excerpt: "curl | sh".into(),
-        };
-        let mut manifest = Manifest {
-            original: "/h/.claude/skills/x".into(),
-            time: "soon".into(),
-            files: BTreeMap::new(),
-            findings: vec![
-                noted("fetch-run"),
-                noted("exfiltration"),
-                noted("fetch-run"),
-            ],
-            profile: Some("/h/.claude".into()),
-            envai: Some("1.2.3".into()),
-        };
-        assert_eq!(rules(&manifest), "fetch-run, exfiltration");
-        let said = super::manifest(&manifest, home);
-        assert!(
-            said.ends_with("\nIt was read in ~/.claude by envai 1.2.3"),
-            "{said}"
-        );
-        let kept = [("id-1".to_owned(), manifest.clone())];
-        let listed = status(true, Some(true), None, &kept, &[], home);
-        assert!(
-            listed.contains("  id-1  ~/.claude/skills/x  fetch-run, exfiltration  (read in ~/.claude by envai 1.2.3)"),
-            "{listed}"
-        );
-        manifest.envai = None;
-        assert_eq!(
-            provenance(&manifest, home).as_deref(),
-            Some("read in ~/.claude")
-        );
-        manifest.profile = None;
-        manifest.envai = Some("1.2.3".into());
-        assert_eq!(
-            provenance(&manifest, home).as_deref(),
-            Some("moved by envai 1.2.3")
-        );
-        manifest.envai = None;
-        assert_eq!(provenance(&manifest, home), None, "an older envai's note");
-        assert!(!super::manifest(&manifest, home).contains("It was"));
-        let kept = [("id-1".to_owned(), manifest)];
-        let listed = status(true, Some(true), None, &kept, &[], home);
-        assert!(
-            listed.contains("  id-1  ~/.claude/skills/x  fetch-run, exfiltration\n"),
-            "{listed}"
-        );
-    }
-
-    #[test]
-    fn a_unit_held_back_is_listed_and_logged_with_why() {
+    fn a_unit_held_back_is_listed_with_why() {
         let home = Path::new("/h");
         let unit = PathBuf::from("/h/.claude/skills/x");
         let noted = Noted {
@@ -527,21 +336,49 @@ mod tests {
         };
         let mut survey = Survey::default();
         survey.told.insert(unit.clone(), vec![noted]);
-        survey
-            .held
-            .insert(unit, "the folder skills above it is a link".into());
-        let plan = plan(&survey, home);
-        assert!(
-            plan.contains("  ~/.claude/skills/x (not moved: the folder skills above it is a link)"),
-            "{plan}"
-        );
-        let line = logged(&survey, &Done::default(), home, Duration::ZERO);
-        assert!(
-            line.ends_with("; left ~/.claude/skills/x: the folder skills above it is a link"),
-            "{line}"
-        );
+        let why = "the folder skills above it is a link";
+        survey.held.insert(unit, why.into());
+        let said = plan(&survey, home);
+        let wanted = format!("  ~/.claude/skills/x (not moved: {why})");
+        assert!(said.contains(&wanted), "{said}");
         survey.held.clear();
-        assert!(!plan_of(&survey).contains("not moved"));
+        assert!(!plan(&survey, home).contains("not moved"));
+    }
+
+    #[test]
+    fn what_stays_in_place_is_listed_with_what_to_do_about_it() {
+        let home = Path::new("/h");
+        assert!(left_lines(&[], home).is_empty());
+        let left = [("/h/.claude/CLAUDE.md".into(), "busy".into())];
+        assert_eq!(
+            left_lines(&left, home),
+            [
+                "Left in place last run:",
+                "  ~/.claude/CLAUDE.md (busy)",
+                "  delete it, or trust its file: envai scan --trust <file>",
+                ""
+            ]
+        );
+    }
+
+    #[test]
+    fn what_is_back_says_which_of_it_the_watch_would_move_again() {
+        let home = Path::new("/h");
+        let mut back = Back {
+            original: "/h/.claude/skills/x".into(),
+            untrusted: Vec::new(),
+        };
+        let said = restored(&back, home);
+        assert!(
+            said.ends_with(" ~/.claude/skills/x is back and trusted as it is"),
+            "{said}"
+        );
+        back.untrusted = vec!["/h/.claude/skills/x/a\n.md".into(), "/h/b".into()];
+        let said = restored(&back, home);
+        assert!(
+            said.ends_with(" ~/.claude/skills/x is back, but not trusted as it is now: ~/.claude/skills/x/a\u{FFFD}.md, ~/b. The watch moves it again while it finds a danger there; to trust a file: envai scan --trust <file>"),
+            "{said}"
+        );
     }
 
     #[test]
@@ -564,115 +401,6 @@ mod tests {
     }
 
     #[test]
-    fn a_notice_names_what_it_left_with_why_and_counts_the_rest() {
-        let all = |_: &Path| true;
-        let home = Path::new("/h");
-        let unit = |name: &str| PathBuf::from(format!("/h/.claude/skills/{name}"));
-        let mut survey = Survey::default();
-        let done = Done::default();
-        assert_eq!(notice(&survey, &done, home, all), None, "nothing found");
-        survey.told.insert(unit("a"), Vec::new());
-        survey
-            .held
-            .insert(unit("a"), "its real path lies outside".into());
-        assert_eq!(
-            notice(&survey, &done, home, all).unwrap(),
-            "left ~/.claude/skills/a in place, dangerous; its real path lies outside: envai watch"
-        );
-        survey.told.insert(unit("b"), Vec::new());
-        let failed = Done {
-            moved: vec![("1".into(), unit("m"))],
-            failed: vec![(unit("c"), "busy".into())],
-            ..Done::default()
-        };
-        assert_eq!(
-            notice(&survey, &failed, home, all).unwrap(),
-            "moved ~/.claude/skills/m to the quarantine; left ~/.claude/skills/a and 2 more in place, dangerous; its real path lies outside: envai watch"
-        );
-        let only_failed = Done {
-            moved: Vec::new(),
-            failed: vec![(unit("c"), "busy".into())],
-            ..Done::default()
-        };
-        assert_eq!(
-            notice(&Survey::default(), &only_failed, home, all).unwrap(),
-            "left ~/.claude/skills/c in place, dangerous; busy: envai watch"
-        );
-        let old = |unit: &Path| unit != Path::new("/h/.claude/skills/a");
-        assert_eq!(
-            notice(&survey, &failed, home, old).unwrap(),
-            "moved ~/.claude/skills/m to the quarantine; left ~/.claude/skills/b and 1 more in place, dangerous: envai watch",
-            "what was told of before is left out"
-        );
-        assert_eq!(notice(&survey, &done, home, |_| false), None, "nothing new");
-        let mut without_why = Survey::default();
-        without_why.told.insert(unit("d"), Vec::new());
-        assert_eq!(
-            notice(&without_why, &done, home, all).unwrap(),
-            "left ~/.claude/skills/d in place, dangerous: envai watch"
-        );
-    }
-
-    #[test]
-    fn a_unit_repaired_during_the_run_is_in_the_log_and_in_no_notice() {
-        let home = Path::new("/h");
-        let done = Done {
-            harmless: vec!["/h/.claude/skills/a".into()],
-            ..Done::default()
-        };
-        let line = logged(&Survey::default(), &done, home, Duration::ZERO);
-        assert!(line.starts_with("moved 0, told of 0, could not move 0,"));
-        assert!(
-            line.ends_with("; ~/.claude/skills/a changed meanwhile, no danger in it now"),
-            "{line}"
-        );
-        assert_eq!(notice(&Survey::default(), &done, home, |_| true), None);
-    }
-
-    #[test]
-    fn a_run_whose_files_the_judge_did_not_all_see_logs_so() {
-        let home = Path::new("/h");
-        let mut survey = Survey::default();
-        let took = Duration::from_millis(2400);
-        let line = logged(&survey, &Done::default(), home, took);
-        assert_eq!(
-            line, "moved 0, told of 0, could not move 0, cautions 0, took 2.4 s",
-            "what it did and how long it took"
-        );
-        survey.unjudged = 5;
-        let line = logged(&survey, &Done::default(), home, took);
-        assert!(
-            line.ends_with("; checked by rules only: 5 files the judge did not see"),
-            "{line}"
-        );
-    }
-
-    #[test]
-    fn the_log_says_how_a_notice_went_only_where_it_went_wrong() {
-        let shown = |shown, refused: Option<&str>| {
-            how_shown(&Shown {
-                shown,
-                refused: refused.map(str::to_owned),
-            })
-        };
-        assert_eq!(shown(true, None), None, "its own, or the system's on Linux");
-        assert_eq!(
-            shown(true, Some("not allowed")).as_deref(),
-            Some("the notice went through Script Editor, as terminal-notifier failed: not allowed")
-        );
-        assert_eq!(
-            shown(false, None).as_deref(),
-            Some("no notice could be shown")
-        );
-        assert_eq!(
-            shown(false, Some("not allowed")).as_deref(),
-            Some("no notice could be shown; terminal-notifier failed: not allowed")
-        );
-        let hidden = shown(true, Some("a\u{202E}b")).unwrap();
-        assert!(hidden.ends_with("a\\u{202E}b"), "{hidden}");
-    }
-
-    #[test]
     fn envai_watch_says_where_to_allow_terminal_notifier() {
         let line = refused("not\u{202E} allowed");
         assert!(
@@ -684,9 +412,5 @@ mod tests {
             line.contains("terminal-notifier.app\" --args -message envai` once"),
             "{line}"
         );
-    }
-
-    fn plan_of(survey: &Survey) -> String {
-        plan(survey, Path::new("/h"))
     }
 }

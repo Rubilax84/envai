@@ -646,6 +646,7 @@ fn moved(at: &Place) -> Vec<Item> {
             findings,
             profile,
             envai: None,
+            repeats: 0,
         },
     };
     let skill = |file: &str| at.at(".work/skills/demo").join(file);

@@ -41,4 +41,17 @@ mod tests {
         drop(first);
         assert!(take(dir.path()).unwrap().is_some());
     }
+
+    #[test]
+    fn a_person_s_change_waits_for_a_run_and_says_so_where_it_takes_too_long() {
+        let dir = tempfile::tempdir().unwrap();
+        let run = take(dir.path()).unwrap();
+        let short = Duration::from_millis(50);
+        let error = wait(dir.path(), short).err().unwrap().to_string();
+        assert_eq!(error, BUSY);
+        drop(run);
+        let held = wait(dir.path(), short).unwrap();
+        assert!(take(dir.path()).unwrap().is_none(), "no run goes meanwhile");
+        drop(held);
+    }
 }

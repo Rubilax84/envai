@@ -8,20 +8,17 @@ f #24384C on #101215
 g #3B3D3F on #101215 BOLD
 h #24272B on #101215
 i #453424 on #121517
-j #2C2F32 on #121517
-k #453424 on #121517 BOLD
-l #3B3D3F on #121517
-m #43371F on #121517
-n #E5B04A on #1A1D21
-o #E5B04A on #1A1D21 BOLD
-p #C5C8CC on #1A1D21
-q #86C98A on #1A1D21 BOLD
-r #8A9097 on #1A1D21
-s #F0716B on #1A1D21
-t #F0716B on #1A1D21 BOLD
-u #8A9097 on #1A1D21 BOLD
-v #C5C8CC on #1A1D21 BOLD
-w #ECEEF0 on #1A1D21 BOLD
+j #E5B04A on #1A1D21
+k #E5B04A on #1A1D21 BOLD
+l #C5C8CC on #1A1D21
+m #86C98A on #1A1D21 BOLD
+n #8A9097 on #1A1D21
+o #3B3D3F on #121517
+p #F0716B on #1A1D21
+q #F0716B on #1A1D21 BOLD
+r #8A9097 on #1A1D21 BOLD
+s #C5C8CC on #1A1D21 BOLD
+t #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0  2 in quarantine: press !                                             ~/shop uses work
@@ -34,46 +31,46 @@ w #ECEEF0 on #1A1D21 BOLD
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 g6 a1 h59 a2
-|▌ ○ work             65% week
-  i1 j3 k4 l13 m8 l1 a70
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
-  i1 n1 o12 n85 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
-  l1 n1 p14 q2 r49 p31 n1 a1
+  i1 j1 k12 j85 a1
+|▌│ The watch is on   turn it on or off in the settings: esc, then ,                               │
+  i1 j1 l14 m2 n49 l31 j1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
-  a1 n1 p1 r10 p85 n1 a1
+  o1 j1 l1 n10 l85 j1 a1
 | │ The quarantine: 2 in it                                                                        │
-  a1 n1 p1 r16 p79 n1 a1
+  a1 j1 l1 n16 l79 j1 a1
 | │                                                                                                │
-  a1 n1 p96 n1 a1
+  a1 j1 l96 j1 a1
 | │ Left in place last run:                                                                        │
-  a1 n1 p96 n1 a1
-| │   ~/docs/ol╭ Changed since it was moved ──────────────────────────────────────────╮            │
-  a1 n1 p12 s1 t28 s43 p12 n1 a1
+  a1 j1 l96 j1 a1
+| │   ~/docs/old.md (it is in use)                                                                 │
+  a1 j1 l96 j1 a1
+| │   delete it╭ Changed since it was moved ──────────────────────────────────────────╮            │
+  a1 j1 l12 p1 q28 p43 l12 j1 a1
 | │            │ Its files are not as they were moved: SKILL.md                       │            │
-  a1 n1 p12 s1 p70 s1 p12 n1 a1
+  a1 j1 l12 p1 l70 p1 l12 j1 a1
 | │ › 2027-01-1│ Put it back all the same?                                            │o           │
-  a1 n1 p1 o2 u9 s1 p70 s1 t1 p11 n1 a1
+  a1 j1 l1 k2 r9 p1 l70 p1 q1 l11 j1 a1
 | │   2027-01-1│                                                                      │            │
-  a1 n1 p1 o2 r9 s1 p70 s1 p12 n1 a1
+  a1 j1 l1 k2 n9 p1 l70 p1 l12 j1 a1
 | │            │ y yes · any other key no                                             │            │
-  a1 n1 p12 s1 p1 r24 p45 s1 p12 n1 a1
-| │ Found in it╰──────────────────────────────────────────────────────────────────────╯            │
-  a1 n1 p1 v11 s72 p12 n1 a1
-| │   ~/.work/skills/demo/SKILL.md:7  rule-one                                                     │
-  a1 n1 p35 s8 p53 n1 a1
+  a1 j1 l12 p1 l1 n24 l45 p1 l12 j1 a1
+| │ Put it back╰──────────────────────────────────────────────────────────────────────╯            │
+  a1 j1 l12 p72 l12 j1 a1
+| │ Found in it:                                                                                   │
+  a1 j1 l1 s12 l83 j1 a1
+| │   SKILL.md:7  rule-one                                                                         │
+  a1 j1 l15 p8 l73 j1 a1
 | │     the text of line seven                                                                     │
-  a1 n1 p1 r26 p69 n1 a1
-| │   ~/.work/skills/demo/run.sh  rule-two                                                         │
-  a1 n1 p31 s8 p57 n1 a1
+  a1 j1 l1 n26 l69 j1 a1
+| │   run.sh  rule-two                                                                             │
+  a1 j1 l11 p8 l77 j1 a1
 | │     the text it was found in                                                                   │
-  a1 n1 p1 r28 p67 n1 a1
+  a1 j1 l1 n28 l67 j1 a1
 | │ It was read in ~/.work                                                                         │
-  a1 n1 p1 r22 p73 n1 a1
+  a1 j1 l1 n22 l73 j1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-  a1 n98 a1
-|
-  a100
+  a1 j98 a1
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 g5 a1 h60 a2
 |                                                                               pgdn 14 more lines
@@ -81,4 +78,4 @@ w #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | y yes   any other key no
-  p1 w1 r4 p3 w13 r3 p75
+  l1 t1 n4 l3 t13 n3 l75

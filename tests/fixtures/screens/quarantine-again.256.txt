@@ -26,11 +26,9 @@ o 255 on 234 BOLD
   a4 c13 a83
 |                                LIMITS ───────────────────────────────────────────────────────────
   a32 d6 a1 e59 a2
-|▌ ○ work             65% week
-  a1 c3 d4 a13 c8 a71
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 f1 g12 f85 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
+|▌│ The watch is on   turn it on or off in the settings: esc, then ,                               │
   a1 f1 h14 i2 j49 h31 f1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 f1 h1 j10 h85 f1 a1
@@ -40,7 +38,9 @@ o 255 on 234 BOLD
   a1 f1 h96 f1 a1
 | │ Left in place last run:                                                                        │
   a1 f1 h96 f1 a1
-| │   ~/docs/ol╭ Changed since it was moved ──────────────────────────────────────────╮            │
+| │   ~/docs/old.md (it is in use)                                                                 │
+  a1 f1 h96 f1 a1
+| │   delete it╭ Changed since it was moved ──────────────────────────────────────────╮            │
   a1 f1 h12 k1 l28 k43 h12 f1 a1
 | │            │ Its files are not as they were moved: SKILL.md                       │            │
   a1 f1 h12 k1 h70 k1 h12 f1 a1
@@ -50,22 +50,22 @@ o 255 on 234 BOLD
   a1 f1 h1 g2 j9 k1 h70 k1 h12 f1 a1
 | │            │ y yes · any other key no                                             │            │
   a1 f1 h12 k1 h1 j24 h45 k1 h12 f1 a1
-| │ Found in it╰──────────────────────────────────────────────────────────────────────╯            │
-  a1 f1 h1 n11 k72 h12 f1 a1
-| │   ~/.work/skills/demo/SKILL.md:7  rule-one                                                     │
-  a1 f1 h35 k8 h53 f1 a1
+| │ Put it back╰──────────────────────────────────────────────────────────────────────╯            │
+  a1 f1 h12 k72 h12 f1 a1
+| │ Found in it:                                                                                   │
+  a1 f1 h1 n12 h83 f1 a1
+| │   SKILL.md:7  rule-one                                                                         │
+  a1 f1 h15 k8 h73 f1 a1
 | │     the text of line seven                                                                     │
   a1 f1 h1 j26 h69 f1 a1
-| │   ~/.work/skills/demo/run.sh  rule-two                                                         │
-  a1 f1 h31 k8 h57 f1 a1
+| │   run.sh  rule-two                                                                             │
+  a1 f1 h11 k8 h77 f1 a1
 | │     the text it was found in                                                                   │
   a1 f1 h1 j28 h67 f1 a1
 | │ It was read in ~/.work                                                                         │
   a1 f1 h1 j22 h73 f1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 f98 a1
-|
-  a100
 |                                SETUP ────────────────────────────────────────────────────────────
   a32 d5 a1 e60 a2
 |                                                                               pgdn 14 more lines

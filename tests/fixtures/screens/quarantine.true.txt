@@ -4,67 +4,66 @@ b #444648 on #101215 BOLD
 c #2C2F32 on #101215
 d #452727 on #101215
 e #453424 on #101215 BOLD
-f #24384C on #101215
-g #453424 on #121517
-h #E5B04A on #1A1D21
-i #E5B04A on #1A1D21 BOLD
-j #3B3D3F on #121517
-k #C5C8CC on #1A1D21
-l #86C98A on #1A1D21 BOLD
-m #8A9097 on #1A1D21
-n #F0716B on #1A1D21
-o #8A9097 on #1A1D21 BOLD
-p #C5C8CC on #1A1D21 BOLD
-q #F0716B on #1A1D21 BOLD
-r #ECEEF0 on #1A1D21 BOLD
+f #E5B04A on #1A1D21
+g #E5B04A on #1A1D21 BOLD
+h #453424 on #121517
+i #C5C8CC on #1A1D21
+j #86C98A on #1A1D21 BOLD
+k #8A9097 on #1A1D21
+l #3B3D3F on #121517
+m #F0716B on #1A1D21
+n #8A9097 on #1A1D21 BOLD
+o #C5C8CC on #1A1D21 BOLD
+p #F0716B on #1A1D21 BOLD
+q #ECEEF0 on #1A1D21 BOLD
 |
   a80
 | envai 0.0.0  2 in quarantine: press !                         ~/shop uses work
   a1 b5 c6 d26 a25 c12 e4 a1
 |
   a80
-|  ○ main  Claude Max 5x                                                 92% 5 h
-  a1 c3 f4 a2 c13 a49 d7 a1
-|▌╭ Quarantine ────────────────────────────────────────────────────────────────╮
-  g1 h1 i12 h65 j1
-| │ The watch is on   turn it on or off in the settings: esc, then ,           │
-  a1 h1 k14 l2 m49 k11 h1 a1
+| ╭ Quarantine ────────────────────────────────────────────────────────────────╮
+  a1 f1 g12 f65 a1
+|▌│ The watch is on   turn it on or off in the settings: esc, then ,           │
+  h1 f1 i14 j2 k49 i11 f1 l1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
-  a1 h1 k1 m10 k65 h1 a1
+  a1 f1 i1 k10 i65 f1 a1
 | │ The quarantine: 2 in it                                                    │
-  a1 h1 k1 m16 k59 h1 a1
+  a1 f1 i1 k16 i59 f1 a1
 | │                                                                            │
-  a1 h1 k76 h1 a1
+  a1 f1 i76 f1 a1
 | │ Left in place last run:                                                    │
-  a1 h1 k76 h1 a1
+  a1 f1 i76 f1 a1
 | │   ~/docs/old.md (it is in use)                                             │
-  a1 h1 k76 h1 a1
+  a1 f1 i76 f1 a1
+| │   delete it, or trust its file: envai scan --trust <file>                  │
+  a1 f1 i76 f1 a1
 | │                                                                            │
-  a1 h1 k76 h1 a1
+  a1 f1 i76 f1 a1
 | │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude           │
-  a1 h1 k1 i2 m26 k23 m13 k11 h1 a1
+  a1 f1 i1 g2 k26 i23 k13 i11 f1 a1
 | │ rule-one, rule-two                                                         │
-  a1 h1 k1 n18 k57 h1 a1
+  a1 f1 i1 m18 i57 f1 a1
 | │ › 2027-01-10 13:00:02 +02:00  ~/.main/commands/deploy.md  main · Claude    │
-  a1 h1 k1 i2 o26 p30 o13 k4 h1 a1
+  a1 f1 i1 g2 n26 o30 n13 i4 f1 a1
 | │ rule-three                                                                 │
-  a1 h1 k1 q10 k65 h1 a1
+  a1 f1 i1 p10 i65 f1 a1
 | │                                                                            │
-  a1 h1 k76 h1 a1
+  a1 f1 i76 f1 a1
+| │ Put it back and trust it: r, or envai watch restore two                    │
+  a1 f1 i76 f1 a1
 | │ Found in it:                                                               │
-  a1 h1 k1 p12 k63 h1 a1
-| │   ~/.main/commands/deploy.md:3  rule-three                                 │
-  a1 h1 k33 n10 k33 h1 a1
+  a1 f1 i1 o12 i63 f1 a1
+| │   deploy.md:3  rule-three                                                  │
+  a1 f1 i16 m10 i50 f1 a1
 | │     the text of line three                                                 │
-  a1 h1 k1 m26 k49 h1 a1
+  a1 f1 i1 k26 i49 f1 a1
 | ╰────────────────────────────────────────────────────────────────────────────╯
-  a1 h78 a1
-|                                                           pgdn 23 more lines
-  a58 c20 a2
+  a1 f78 a1
 |
   a80
 | ↑↓ move   r put back   x delete   o show in folder   esc close
-  k1 r2 m5 k3 r1 m9 k3 r1 m7 k3 r1 m15 k3 r3 m6 k17
+  i1 q2 k5 i3 q1 k9 i3 q1 k7 i3 q1 k15 i3 q3 k6 i17
 == 100x30
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD
@@ -88,8 +87,7 @@ s #F0716B on #1A1D21
 t #8A9097 on #1A1D21 BOLD
 u #C5C8CC on #1A1D21 BOLD
 v #F0716B on #1A1D21 BOLD
-w #2B3D2F on #101215
-x #ECEEF0 on #1A1D21 BOLD
+w #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0  2 in quarantine: press !                                             ~/shop uses work
@@ -104,12 +102,10 @@ x #ECEEF0 on #1A1D21 BOLD
   a32 g6 a1 h59 a2
 |▌ ○ work             65% week
   i1 j3 k4 l13 m8 l1 a70
-|▌   Claude Team                 5 h     ━━━━━━───────────────    30%  300k · 2 h 10 min
-  i1 l3 j11 l15 a2 c5 a9 h15 a4 g3 a2 c28 a2
-| ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
-  l1 n1 o12 n85 a1
+|▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
+  i1 n1 o12 n85 a1
 | │ The watch is on   turn it on or off in the settings: esc, then ,                               │
-  a1 n1 p14 q2 r49 p31 n1 a1
+  l1 n1 p14 q2 r49 p31 n1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 n1 p1 r10 p85 n1 a1
 | │ The quarantine: 2 in it                                                                        │
@@ -120,6 +116,8 @@ x #ECEEF0 on #1A1D21 BOLD
   a1 n1 p96 n1 a1
 | │   ~/docs/old.md (it is in use)                                                                 │
   a1 n1 p96 n1 a1
+| │   delete it, or trust its file: envai scan --trust <file>                                      │
+  a1 n1 p96 n1 a1
 | │                                                                                                │
   a1 n1 p96 n1 a1
 | │   2027-01-10 12:53:18 +02:00  ~/.work/skills/demo  work · Claude  rule-one, rule-two           │
@@ -128,16 +126,16 @@ x #ECEEF0 on #1A1D21 BOLD
   a1 n1 p1 o2 t26 u30 t13 u2 v10 p12 n1 a1
 | │                                                                                                │
   a1 n1 p96 n1 a1
+| │ Put it back and trust it: r, or envai watch restore two                                        │
+  a1 n1 p96 n1 a1
 | │ Found in it:                                                                                   │
   a1 n1 p1 u12 p83 n1 a1
-| │   ~/.main/commands/deploy.md:3  rule-three                                                     │
-  a1 n1 p33 s10 p53 n1 a1
+| │   deploy.md:3  rule-three                                                                      │
+  a1 n1 p16 s10 p70 n1 a1
 | │     the text of line three                                                                     │
   a1 n1 p1 r26 p69 n1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 n98 a1
-|                                on
-  a32 w2 a66
 |                                This week: 412 lookups, 9 files read whole
   a32 c42 a26
 |
@@ -149,4 +147,4 @@ x #ECEEF0 on #1A1D21 BOLD
 |
   a100
 | ↑↓ move   r put back   x delete   o show in folder   esc close
-  p1 x2 r5 p3 x1 r9 p3 x1 r7 p3 x1 r15 p3 x3 r6 p37
+  p1 w2 r5 p3 w1 r9 p3 w1 r7 p3 w1 r15 p3 w3 r6 p37

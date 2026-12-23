@@ -12,6 +12,10 @@ use crate::core::scan::{Place, escaped};
 /// How deep a folder is looked into.
 const DEPTH: usize = 8;
 
+/// Why a unit may not be moved; the second after the folder that is a link.
+pub(super) const OUTSIDE: &str = "its real path lies outside the profile";
+pub(super) const ABOVE_IS_LINK: &str = "above it is a link";
+
 /// Where a danger was found, as it is dealt with.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Unit {
@@ -97,7 +101,6 @@ impl Units {
 /// between the two is a link, and its real path lies inside `within`'s.
 /// Checked again just before it is moved.
 pub fn movable(within: &Path, unit: &Path) -> Result<(), String> {
-    const OUTSIDE: &str = "its real path lies outside the profile";
     let Ok(below) = unit.strip_prefix(within) else {
         return Err(OUTSIDE.into());
     };
@@ -112,7 +115,7 @@ pub fn movable(within: &Path, unit: &Path) -> Result<(), String> {
             fs::symlink_metadata(&dir).map_or(true, |found| found.file_type().is_symlink());
         if linked {
             let name = escaped(&part.as_os_str().to_string_lossy());
-            return Err(format!("the folder {name} above it is a link"));
+            return Err(format!("the folder {name} {ABOVE_IS_LINK}"));
         }
     }
     match real(within).zip(real(unit)) {

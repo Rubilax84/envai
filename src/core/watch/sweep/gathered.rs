@@ -9,7 +9,7 @@ use super::super::only_readme::{self, Plugin, Rules};
 use super::super::quarantine::Noted;
 use super::super::unit::{Unit, Units};
 use super::reading::Read;
-use super::{JUDGED, Survey, is_judges};
+use super::{JUDGED, REFERENCED, Survey, is_judges};
 use crate::core::fsutil;
 use crate::core::scan::opinion::JUDGE_SUSPICIOUS;
 use crate::core::scan::{self, Finding, Place, Severity, Ties};
@@ -87,7 +87,7 @@ impl Gathered {
                 .filter(|(target, _)| target.starts_with(&real));
             if let Some((_, settings)) = source {
                 let name = scan::escaped(&fsutil::tilde(settings, home));
-                let why = format!("referenced by {name}");
+                let why = format!("{REFERENCED}{name}");
                 survey.held.insert(unit.clone(), why);
             }
         }

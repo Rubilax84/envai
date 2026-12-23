@@ -25,10 +25,13 @@ pub enum Now {
     Harmless,
 }
 
-const WAITS: &str = "it changed since the judge found it dangerous: the next run judges it again";
-const UNREAD: &str = "it changed since it was found dangerous, and cannot be read now";
-const NO_MANIFEST: &str = "it changed since it was found dangerous, and the manifest of the plugin it is part of cannot be read now";
-const NOT_TOLD_HOW: &str = "it changed since it was found dangerous, and a file or a link that says how it is read cannot be read now";
+/// What each reason for a unit that changed begins with.
+pub(super) const CHANGED: &str = "it changed since";
+pub(super) const WAITS: &str =
+    "it changed since the judge found it dangerous: the next run judges it again";
+pub(super) const UNREAD: &str = "it changed since it was found dangerous, and cannot be read now";
+pub(super) const NO_MANIFEST: &str = "it changed since it was found dangerous, and the manifest of the plugin it is part of cannot be read now";
+pub(super) const NOT_TOLD_HOW: &str = "it changed since it was found dangerous, and a file or a link that says how it is read cannot be read now";
 
 /// How `unit` is now, by the files something was found in; only where one
 /// of them is not as it was then are the rules run on it again.

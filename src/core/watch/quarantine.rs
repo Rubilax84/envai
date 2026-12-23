@@ -11,11 +11,16 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
-use super::lock;
+use super::sweep::is_judges;
+use super::{lock, untold};
 use crate::core::fsutil::{private_dir, write_atomic};
 use crate::core::scan::{Finding, Trusted, path_key, path_of, sha256_of_file, store};
 use crate::core::staged::move_exclusive;
 use crate::core::{local_time, utc};
+
+mod earlier;
+
+pub use earlier::Earlier;
 
 /// The quarantine, in the scan's folder.
 const DIR: &str = "quarantine";
@@ -49,7 +54,8 @@ impl From<&Finding> for Noted {
 
 /// The note kept with what was moved: where it was, when, its files,
 /// what was found in it (each with its rule), and whose profile it was
-/// found in by which envai. A note an older envai wrote has neither.
+/// found in by which envai, and how often it was moved before. A note an
+/// older envai wrote has none of the last three.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Manifest {
     pub original: PathBuf,
@@ -63,9 +69,45 @@ pub struct Manifest {
     /// The version of the envai that moved it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub envai: Option<String>,
+    /// How many times the same files were moved from the same place before.
+    #[serde(default, skip_serializing_if = "is_none")]
+    pub repeats: usize,
+}
+
+fn is_none(repeats: &usize) -> bool {
+    *repeats == 0
 }
 
 impl Manifest {
+    /// The danger a person is told of first: one a rule found, which moved
+    /// it, before one of the judge.
+    pub fn first(&self) -> Option<&Noted> {
+        let mut found = self.findings.iter();
+        let ruled = found.clone().find(|noted| !is_judges(noted));
+        ruled.or_else(|| found.next())
+    }
+
+    /// The file of `noted` by its path in what was moved, or the name it had
+    /// where that is one file; none of one outside it, as a link leads to.
+    /// Told by the note alone: what was moved is no longer there to ask.
+    pub fn inside(&self, noted: &Noted) -> Option<PathBuf> {
+        let named = noted.file.strip_prefix(&self.original).ok();
+        let within = named.map(Path::to_path_buf).or_else(|| {
+            // Found by its real path, which the place's name can differ from.
+            let mut below = noted.file.components();
+            std::iter::from_fn(|| {
+                below.next()?;
+                Some(below.as_path())
+            })
+            .find(|below| self.files.contains_key(path_key(below).as_ref()))
+            .map(Path::to_path_buf)
+        })?;
+        match within.as_os_str().is_empty() {
+            true => self.original.file_name().map(PathBuf::from),
+            false => Some(within),
+        }
+    }
+
     /// When it was moved, on the person's clock; as written where that
     /// cannot be read.
     pub fn moved_at(&self) -> String {
@@ -79,26 +121,35 @@ fn root(config_dir: &Path) -> PathBuf {
 }
 
 /// `unit`, found in `profile`, moved into the quarantine for `findings`;
-/// its id. Its note is written first, so nothing is ever there without
-/// one; nothing is moved, and no note is left, where it cannot be renamed
-/// there.
+/// its id and its note, which says how often the same was moved before by
+/// what was there `earlier`. The note is written first, so nothing is ever
+/// there without one; nothing is moved, and no note is left, where it cannot
+/// be renamed there.
 pub fn put(
     config_dir: &Path,
     unit: &Path,
     findings: &[Noted],
     profile: &Path,
+    earlier: &Earlier,
     now: SystemTime,
-) -> Result<String> {
+) -> Result<(String, Manifest)> {
     let id = new_id(config_dir, unit, now);
     let dir = root(config_dir).join(&id);
     private_dir(&dir)?;
+    let Inside { files, unread } = look_into(unit);
+    let repeats = match unread.is_empty() {
+        true => earlier.times(unit, &files),
+        // What cannot be read may be what differs.
+        false => 0,
+    };
     let manifest = Manifest {
         original: unit.into(),
         time: utc::written(now),
-        files: look_into(unit).files,
+        files,
         findings: findings.to_vec(),
         profile: Some(profile.into()),
         envai: Some(env!("CARGO_PKG_VERSION").into()),
+        repeats,
     };
     let written = serde_json::to_vec_pretty(&manifest).map_err(anyhow::Error::from);
     let moved = written
@@ -112,7 +163,7 @@ pub fn put(
         let _ = fs::remove_dir(&dir);
         return Err(error);
     }
-    Ok(id)
+    Ok((id, manifest))
 }
 
 /// What is in the quarantine, by id, oldest first.
@@ -155,7 +206,10 @@ pub fn forget(config_dir: &Path, id: &str) -> Result<()> {
     let _held = lock::wait(config_dir, LOCK_WAIT)?;
     load(config_dir, id)?;
     let dir = root(config_dir).join(id);
-    fs::remove_dir_all(&dir).with_context(|| format!("cannot delete {}", dir.display()))
+    fs::remove_dir_all(&dir).with_context(|| format!("cannot delete {}", dir.display()))?;
+    // Where that cannot be written, a start tells of it once more.
+    let _ = untold::left(config_dir, id);
+    Ok(())
 }
 
 /// The files whose bytes are not those noted when moved: changed, gone or
@@ -175,13 +229,23 @@ pub fn changed(config_dir: &Path, id: &str, manifest: &Manifest) -> Vec<String> 
     names.map(|name| name.to_string_lossy().into()).collect()
 }
 
+/// What was put back, and what was found in it that is not trusted all the
+/// same: a file changed since it was moved, one through a link, or one whose
+/// bytes cannot be read. The next run moves it again for a danger there.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Back {
+    pub original: PathBuf,
+    pub untrusted: Vec<PathBuf>,
+}
+
 /// Put back where it was, refused where something is there now; each of
 /// its files trusted as it was when moved, which is what the person was
 /// shown and said yes to: a file changed since is not trusted, and nothing
 /// through a link, in it or out of it, is. The trust is kept before it is
 /// moved back, so the check before a start never sees it untrusted, and
-/// taken back where it cannot be moved. Where it was.
-pub fn restore(config_dir: &Path, id: &str) -> Result<PathBuf> {
+/// taken back where it cannot be moved. A run holds the lock from its first
+/// look to its last move, so none is under way meanwhile.
+pub fn restore(config_dir: &Path, id: &str) -> Result<Back> {
     let _held = lock::wait(config_dir, LOCK_WAIT)?;
     let manifest = load(config_dir, id)?;
     let original = &manifest.original;
@@ -203,9 +267,23 @@ pub fn restore(config_dir: &Path, id: &str) -> Result<PathBuf> {
             .with_context(|| format!("cannot move back to {}", original.display()))
     })?;
     let dir = root(config_dir).join(id);
-    fs::remove_file(dir.join(MANIFEST))?;
-    fs::remove_dir(&dir)?;
-    Ok(original.clone())
+    fs::remove_file(dir.join(MANIFEST))
+        .and_then(|()| fs::remove_dir(&dir))
+        .with_context(|| format!("it is back, but {} is still there", dir.display()))?;
+    // Where that cannot be written, a start tells of it once more.
+    let _ = untold::left(config_dir, id);
+    Ok(Back {
+        untrusted: untrusted(config_dir, &manifest.findings),
+        original: manifest.original,
+    })
+}
+
+/// The files something was `found` in that are not trusted as they are now.
+fn untrusted(config_dir: &Path, found: &[Noted]) -> Vec<PathBuf> {
+    let trusted = Trusted::load(config_dir);
+    let files: BTreeSet<&PathBuf> = found.iter().map(|noted| &noted.file).collect();
+    let is_not = |file: &&PathBuf| !trusted.trusts(file, sha256_of_file(file).ok().as_deref());
+    files.into_iter().filter(is_not).cloned().collect()
 }
 
 /// Each file noted in `item` by its path once it is back at `back`, with
