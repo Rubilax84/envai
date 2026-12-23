@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.44.0
+
+### Changes
+
+- The dashboard has skins: `classic`, `cyberpunk`, `hologram`, `panel` and
+  `scoreboard`. Choose one with `envai skin NAME` or on the settings page.
+  They are built in; envai reads no theme from a file. The look you have now
+  is `classic` and stays until you choose another.
+- `,` opens one page with envai's settings and every option of the selected
+  profile. The letters `b c f g w m s i a` no longer change settings on the
+  main screen; `i` now opens the details of a profile in the skins that do
+  not show them beside the list.
+- The list shows the tightest limit of each profile with its name, and `L`
+  the limits of every agent. A session without a title is called by its first
+  message, with secrets masked. `?` lists every key.
+- The list of rooms says what a finished room decided and keeps a room and
+  its reviews together. `d` opens the decision, `o` opens a review with a new
+  fact.
+- `envai room start` tells of the scan's warnings in one line, and only when
+  they changed since the last start in the folder.
+- The watch leaves a Claude plugin in place, and tells of it, when its only
+  danger is a command shown in the README at its root and nothing in the plugin
+  or its marketplace sends an agent there. A start through envai still stops
+  until you trust the file.
+- A notice of the watch says what was moved, in which file the danger is and
+  what it does, in plain words. `envai watch` and the dashboard show the same
+  with the command that puts it back.
+- The next start of a profile something was moved out of says so once, in one
+  line.
+- Something installed again unchanged after it was moved is called that, with
+  how many times it was moved.
+- `envai watch restore` names each file that is back but not trusted, since it
+  changed or is reached through a link.
+
+### Fixes
+
+- The scan follows more of what a plugin can run: the parts its manifest
+  names, files imported late, files under other names, and scripts given to a
+  shell in any way. What it could not follow to the end it tells of.
+- A comment that is only a known tool's marker is no longer told of as hidden
+  text.
+- A lock is given up at once, also while a program is being started.
+
 ## 0.43.0
 
 ### Changes

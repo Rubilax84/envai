@@ -16,9 +16,9 @@ folder up it is yours again. No logging out and in, no personal account in a
 client's code, no work limit spent on a hobby. You sign in to an account once
 and use it in as many folders as you like.
 
-![The dashboard: four profiles with their plans and how much of each limit is
-used, the sessions of one profile with the current one marked, and a group of
-its folders](docs/dashboard.gif)
+![The dashboard: every profile with its plan and its tightest limit, the
+sessions and the history of one, the settings, and the same screen in each of
+the other four skins](docs/dashboard.gif)
 
 envai is one layer over agents of different makers, on a Mac or Linux:
 
@@ -219,7 +219,7 @@ the version:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.43.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.44.0 sh
 ```
 
 With Homebrew, `brew upgrade envai` updates it. To build it yourself you need
