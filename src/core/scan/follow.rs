@@ -24,6 +24,7 @@ use super::named::{self, At, Bases};
 use super::names::{Folders, Link};
 use super::prose;
 use super::rules::Rule;
+use super::script::Script;
 use super::servers;
 use super::walk::Taken;
 use gathered::Gathered;
@@ -57,8 +58,8 @@ pub struct Lead {
     pub path: PathBuf,
     pub imports: bool,
     pub runs: bool,
-    /// A shell runs its lines, whatever its name.
-    pub script: bool,
+    /// A shell runs its lines so, whatever its name.
+    pub script: Option<Script>,
     /// Why the agent must not be led to it, never read: a secret, or an
     /// import outside the project and the profile.
     pub blocked: Option<&'static Rule>,
@@ -89,8 +90,8 @@ pub struct Reads {
     pub settings: bool,
     /// The commands of a page run as it loads.
     pub on_load: bool,
-    /// A shell is given it, and runs its lines.
-    pub script: bool,
+    /// A shell runs its lines so.
+    pub script: Option<Script>,
 }
 
 impl Reads {
@@ -160,8 +161,8 @@ struct Written<'a> {
     commands: Vec<String>,
     /// The code a page shows, which the agent that reads it may run.
     shown: Vec<String>,
-    /// All of it is a shell's script.
-    script: bool,
+    /// All of it is a shell's script, given to it so.
+    script: Option<Script>,
     mentions: Vec<String>,
 }
 
@@ -198,7 +199,9 @@ impl<'a> Written<'a> {
                 true => prose::commands(text),
                 false => Vec::new(),
             },
-            script: reads.script || any(&|name| is_shell_script(name, text)),
+            script: reads
+                .script
+                .or_else(|| any(&|name| is_shell_script(name, text)).then_some(Script::Shell)),
             mentions: match reads.imports {
                 true => mentions(text),
                 false => Vec::new(),
@@ -227,10 +230,11 @@ impl<'a> Written<'a> {
             named.files.retain(|(_, runs)| *runs);
             gathered.add(named, at);
         }
-        if self.script {
+        if let Some(script) = self.script {
             // What a script runs is read; what it runs that cannot be found
             // is its own text's to tell, which the rules read.
-            gathered.add(named::named(self.text, &of(named::Lines::Script)), at);
+            let lines = script.lines(self.text);
+            gathered.add(named::named(&lines, &of(named::Lines::Script)), at);
         }
         gathered.instructions(&self.mentions, true, at);
     }

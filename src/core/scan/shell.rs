@@ -7,6 +7,7 @@ mod blocks;
 mod documents;
 mod pipes;
 
+use super::script::Script;
 use blocks::{Blocks, Mark, Written};
 pub use blocks::{Part, is_reserved};
 use documents::Documents;
@@ -177,7 +178,9 @@ impl<'a> Reader<'a> {
     fn finish(self) -> Parsed {
         // What is fed a text may be a shell, unless it is known to be none.
         let fed = self.fed.iter().map(|&at| self.commands.get(at));
-        let kept = { fed }.all(|command| command.is_some_and(|words| documents::only_reads(words)));
+        let fed =
+            fed.map(|command| command.map_or(Some(Script::Shell), |it| documents::runs_as(it)));
+        let fed = fed.max().flatten();
         let (parts, pipes) = self.blocks.finish();
         let mut count = pipes::past(&pipes);
         let mut parsed = Parsed {
@@ -189,8 +192,10 @@ impl<'a> Reader<'a> {
         let (mut commands, mut parts) = (Vec::new(), Vec::new());
         let (mut pipes, mut inner) = (Vec::new(), Vec::new());
         for document in self.documents.found {
-            let mut text = parse_at(&document.text, self.depth + 1);
-            if document.read && kept {
+            let script = document.script.max(fed);
+            let lines = script.unwrap_or(Script::Shell).lines(&document.text);
+            let mut text = parse_at(&lines, self.depth + 1);
+            if script.is_none() {
                 text.parts.fill(Part::Text);
                 text.inner = match document.quoted {
                     true => Vec::new(),

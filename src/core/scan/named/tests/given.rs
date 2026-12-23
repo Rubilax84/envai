@@ -3,9 +3,9 @@
 
 use super::*;
 
-/// The files whose lines a shell runs by `command`, by their names, and what
-/// it runs that cannot be read; in a hook, or in the lines of a script.
-fn given(command: &str, lines: Lines) -> (Vec<String>, Vec<String>) {
+/// What `command` names in a project of three files; in a hook, or in the
+/// lines of a script.
+pub fn in_a_project(command: &str, lines: Lines) -> Named {
     let Here { _dir, root, bases } = here();
     fs::create_dir_all(root.join("project/sub")).unwrap();
     for name in ["project/a.txt", "project/b.txt", "project/sub/c.txt"] {
@@ -18,11 +18,22 @@ fn given(command: &str, lines: Lines) -> (Vec<String>, Vec<String>) {
         shells: KNOWING,
         ..At::written(&settings, None, &bases, &disk)
     };
-    let found = named(command, &at);
+    named(command, &at)
+}
+
+/// The names of these files, in their order.
+pub fn sorted<'a>(files: impl IntoIterator<Item = &'a PathBuf>) -> Vec<String> {
     let name = |path: &PathBuf| path.file_name().unwrap().to_str().unwrap().to_owned();
-    let mut scripts: Vec<String> = found.scripts.iter().map(name).collect();
-    scripts.sort();
-    (scripts, found.unread)
+    let mut names: Vec<String> = files.into_iter().map(name).collect();
+    names.sort();
+    names
+}
+
+/// The files whose lines a shell runs by `command`, by their names, and what
+/// it runs that cannot be read.
+fn given(command: &str, lines: Lines) -> (Vec<String>, Vec<String>) {
+    let found = in_a_project(command, lines);
+    (sorted(found.scripts.paths()), found.unread)
 }
 
 /// That each of `commands` has a shell run `files`, in a hook and in a
@@ -150,6 +161,7 @@ fn what_a_command_prints_as_a_line_or_a_file_is_run() {
         "bash < <(cat a.txt)",
         "cat <(cat a.txt) | sh",
         "echo \"$(cat a.txt)\" | sh",
+        "printf 'x;\\tsh a.txt\\n' | sh",
         "trap 'sh a.txt' EXIT",
         "trap -- 'sh a.txt' 0",
         "eval 'sh a.txt'",
@@ -168,6 +180,7 @@ fn what_a_command_prints_as_a_line_or_a_file_is_run() {
 fn what_another_program_starts_a_shell_with_is_run_by_it() {
     let commands = [
         "find . -exec sh a.txt ';'",
+        "find . -exec sh -x + a.txt ';'",
         "find . -name x -exec echo '{}' \\; -execdir bash a.txt '{}' +",
         "find . -okdir sh a.txt ';'",
         "ls | xargs sh a.txt",
@@ -421,7 +434,7 @@ fn a_line_is_looked_for_in_each_folder_it_may_be_in() {
         let disk = Disk::default();
         let found = named(command, &At::written(&settings, None, &bases, &disk));
         let name = |path: &PathBuf| path.strip_prefix(&project).unwrap().display().to_string();
-        let mut scripts: Vec<String> = found.scripts.iter().map(name).collect();
+        let mut scripts: Vec<String> = found.scripts.paths().map(name).collect();
         scripts.sort();
         assert_eq!(
             (scripts, found.unread),
@@ -450,7 +463,7 @@ fn a_script_is_looked_for_in_fewer_folders_than_a_hook() {
             ..At::written(&settings, None, &bases, &disk)
         };
         let line = format!("{}sh x.sh", line.collect::<String>());
-        named(&line, &at).scripts.len()
+        named(&line, &at).scripts.count()
     };
     // The one it is in, and of the others all but where it began.
     assert_eq!([looked(3, Lines::Script), looked(5, Lines::Script)], [4, 4]);
@@ -472,7 +485,8 @@ fn a_script_leads_to_the_scripts_it_runs_by_their_paths() {
             ..At::written(&by, None, &bases, &disk)
         };
         let found = named(command, &at);
-        (found.files, found.scripts.into_iter().collect::<Vec<_>>())
+        let scripts = found.scripts.paths().cloned();
+        (found.files, scripts.collect::<Vec<_>>())
     };
     let run = |path: &PathBuf| (path.clone(), true);
     for (command, files, scripts) in [

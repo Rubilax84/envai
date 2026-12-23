@@ -3,7 +3,7 @@
 
 use super::super::shell::{Word, is_reserved};
 use super::wrappers::{self, Wrapped};
-use super::{Use, assignment};
+use super::{Use, assignment, script};
 
 /// Lines that hold no simple command to look into.
 const NO_COMMAND: [&str; 3] = ["for", "case", "select"];
@@ -34,12 +34,12 @@ pub struct Program<'a> {
 
 impl Program<'_> {
     /// The files it is given so, which no word of the line names.
-    pub fn input(&self) -> Option<Use> {
+    pub fn input(&self) -> Option<Word> {
         let unknown = || Word {
             globbed: true,
             ..self.first.clone()
         };
-        self.by_input.then(|| Use::Script(unknown()))
+        self.by_input.then(unknown)
     }
 }
 
@@ -115,7 +115,7 @@ fn assigned(variable: &str, value: &str, word: &Word) -> Use {
         ..word.clone()
     };
     match variable == SOURCED {
-        true => Use::Script(value),
+        true => script(value),
         false => Use::Names(value),
     }
 }

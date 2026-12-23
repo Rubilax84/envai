@@ -242,8 +242,8 @@ impl Steps {
             if lead.imports {
                 self.known.imports.mark(&lead.path);
             }
-            if lead.script {
-                self.known.scripts.insert(lead.path.clone());
+            if let Some(script) = lead.script {
+                self.known.scripts.note(&lead.path, script);
             }
             if !self.taken.contains(&lead.path) && met.insert(lead.path.clone()) {
                 places.push(Place::File(lead.path));

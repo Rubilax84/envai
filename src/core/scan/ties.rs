@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use super::follow::Lead;
 use super::names::{Link, Names};
+use super::script::Script;
 
 /// The most ties told of one unit.
 const MOST: usize = 200;
@@ -25,7 +26,7 @@ pub struct Ties {
 struct Led {
     imported: bool,
     runs: bool,
-    script: bool,
+    script: Option<Script>,
     by: BTreeSet<PathBuf>,
 }
 
@@ -38,8 +39,8 @@ pub struct Outside {
     pub imported: Vec<PathBuf>,
     /// What they run in it.
     pub running: Vec<PathBuf>,
-    /// Those of them whose lines a shell runs.
-    pub scripts: Vec<PathBuf>,
+    /// Those of them whose lines a shell runs, and how.
+    pub scripts: Vec<(PathBuf, Script)>,
     /// The links to it, into it, or to one of those files.
     pub links: Vec<Link>,
     /// There is more than is told.
@@ -51,7 +52,7 @@ pub struct Outside {
 pub struct Said {
     pub imported: Vec<PathBuf>,
     pub running: Vec<PathBuf>,
-    pub scripts: Vec<PathBuf>,
+    pub scripts: Vec<(PathBuf, Script)>,
     pub links: Vec<Link>,
 }
 
@@ -65,7 +66,7 @@ impl Ties {
         let led = self.led.entry(lead.path.clone()).or_default();
         led.imported |= lead.imports;
         led.runs |= lead.runs;
-        led.script |= lead.script;
+        led.script = led.script.max(lead.script);
         led.by.insert(from.to_path_buf());
     }
 
@@ -74,7 +75,7 @@ impl Ties {
             let led = self.led.entry(to).or_default();
             led.imported |= more.imported;
             led.runs |= more.runs;
-            led.script |= more.script;
+            led.script = led.script.max(more.script);
             led.by.extend(more.by);
         }
         self.names.add(other.names);
@@ -93,7 +94,9 @@ impl Ties {
                     let to = || to.to_path_buf();
                     outside.imported.extend(led.imported.then(to));
                     outside.running.extend(led.runs.then(to));
-                    outside.scripts.extend(led.script.then(to));
+                    outside
+                        .scripts
+                        .extend(led.script.map(|script| (to(), script)));
                 }
                 let new: Vec<&PathBuf> = by.filter(|by| met.insert((*by).clone())).collect();
                 next.extend(new.iter().copied().cloned());

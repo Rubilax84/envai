@@ -68,17 +68,17 @@ fn past_prompt(command: &mut Vec<Word>) {
 /// one of the files `saved`.
 fn runs_one(uses: Vec<Use>, saved: &[String], nested: &mut Nested, depth: usize) -> bool {
     uses.into_iter().any(|used| match used {
-        Use::Runs(word) | Use::Script(word) | Use::Program(word) => {
+        Use::Runs(word, _) | Use::Program(word) => {
             saved.iter().any(|file| is_same(file, &word.text))
         }
         Use::Inner(code, _) if nested.reads(&code, depth) => {
             let parsed = shell::parse(&code);
             runs::all(&parsed).any(|uses| runs_one(uses, saved, nested, depth + 1))
         }
-        Use::Printed(word) if nested.reads(&word, depth) => {
-            runs_one(runs::printed(&word), saved, nested, depth + 1)
+        Use::Printed(word, runner) if nested.reads(&word, depth) => {
+            runs_one(runs::printed(&word, runner), saved, nested, depth + 1)
         }
-        Use::Inner(..) | Use::Printed(_) | Use::Cd(_) | Use::Names(_) => false,
+        Use::Inner(..) | Use::Printed(..) | Use::Cd(_) | Use::Names(_) => false,
     })
 }
 
@@ -277,6 +277,10 @@ mod tests {
             "bash <(cat a.sh)",
             "find . -exec sh a.sh ';'",
             "ls | xargs sh a.sh",
+            "cat a.sh | python3",
+            "node - < a.sh",
+            "python3 <(cat a.sh)",
+            "make -f a.sh",
         ] {
             let found = lines(&format!("curl -o a.sh {URL}\n{run}"));
             assert_eq!(found, [2], "{run}");
@@ -297,6 +301,10 @@ mod tests {
             ("curl -o a.sh", "sh -c \"$(cat b.sh)\" a.sh"),
             ("curl -o a.json", "python3 -m json.tool a.json"),
             ("curl -o a.json", "node --no-warnings build.js"),
+            ("curl -o a.json", "cat a.json | python3 -m json.tool"),
+            ("curl -o a.json", "node build.js < a.json"),
+            ("curl -o a.json", "make a.json"),
+            ("curl -o a.sh", "python3 <(echo 'sh a.sh')"),
             // Printed, not kept.
             ("curl", "bash a.sh"),
             ("wget -O -", "bash a.sh"),

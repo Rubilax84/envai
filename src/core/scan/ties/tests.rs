@@ -10,7 +10,7 @@ fn lead(path: &str, imports: bool, runs: bool) -> Lead {
         path,
         imports,
         runs,
-        script: false,
+        script: None,
         blocked,
     }
 }
@@ -118,7 +118,7 @@ fn past_the_most_there_is_more_than_is_told() {
 #[test]
 fn what_a_shell_is_given_is_told_from_what_only_runs() {
     let script = |path: &str| Lead {
-        script: true,
+        script: Some(Script::Shell),
         ..lead(path, false, true)
     };
     let mut all = Ties::default();
@@ -128,10 +128,21 @@ fn what_a_shell_is_given_is_told_from_what_only_runs() {
     all.tie(Path::new("/p/a"), &lead("/u/b.py", false, true));
     all.tie(Path::new("/p/a"), &lead("/u/c.txt", false, true));
     more.tie(Path::new("/p/b"), &script("/u/c.txt"));
+    let make = |path: &str| Lead {
+        script: Some(Script::Make),
+        ..script(path)
+    };
+    all.tie(Path::new("/p/a"), &make("/u/d.txt"));
+    more.tie(Path::new("/p/b"), &script("/u/d.txt"));
     all.append(more);
     let outside = all.outside(Path::new("/u"));
-    assert_eq!(outside.scripts, paths(&["/u/a.txt", "/u/c.txt"]));
-    assert_eq!(outside.running.len(), 3);
+    let shell = |path: &str| (PathBuf::from(path), Script::Shell);
+    let made = (PathBuf::from("/u/d.txt"), Script::Make);
+    assert_eq!(
+        outside.scripts,
+        [shell("/u/a.txt"), shell("/u/c.txt"), made]
+    );
+    assert_eq!(outside.running.len(), 4);
     assert_eq!(outside.as_it_was().scripts, outside.scripts);
 }
 

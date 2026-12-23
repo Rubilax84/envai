@@ -708,7 +708,7 @@ fn a_file_that_runs_in_two_ways_is_a_script_where_one_of_them_is_a_shell() {
     let Here { _dir, root, bases } = here();
     let a = file(&root.join("project/a.txt"), b"echo\n");
     let of = |command: &str| of(command, &root, &bases);
-    let scripts = |command: &str| of(command).scripts.into_iter().collect::<Vec<_>>();
+    let scripts = |command: &str| of(command).scripts.paths().cloned().collect::<Vec<_>>();
     let both = scripts("python3 ./a.txt; sh ./a.txt; jq ./a.txt");
     assert_eq!(both, std::slice::from_ref(&a));
     assert_eq!(
@@ -717,7 +717,7 @@ fn a_file_that_runs_in_two_ways_is_a_script_where_one_of_them_is_a_shell() {
     );
     let fed = of("cat <<E\nsh ./a.txt\nE");
     assert_eq!(fed.files, [(a, false)], "a text runs nothing");
-    assert!(fed.scripts.is_empty());
+    assert!(fed.scripts.count() == 0);
     assert_eq!(of("bash < ./gone.txt").unread, ["./gone.txt"]);
     assert!(of("cat < ./gone.txt").unread.is_empty());
     assert_eq!(of("[[ a && sh ./gone.txt ]]").unread, ["./gone.txt"]);
@@ -759,10 +759,11 @@ fn commands_deeper_inside_one_another_than_are_read_are_told_of() {
     let printed = |deep: usize| {
         let (open, close) = ("cat <(".repeat(deep), ")".repeat(deep));
         let found = of(&format!("{open}cat a.sh{close} | sh"), &root, &bases);
-        (found.scripts.len(), found.deep)
+        (found.scripts.count(), found.deep)
     };
     assert_eq!(printed(7), (1, false));
     assert_eq!(printed(9), (0, true));
 }
 
+mod fed;
 mod given;

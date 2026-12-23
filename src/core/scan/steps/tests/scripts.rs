@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::core::scan::disk;
+use crate::core::scan::script::Script;
 use crate::core::scan::ties::Outside;
 
 /// A world whose hook runs `command`, a file of notes that leads to `next`
@@ -36,6 +37,7 @@ fn what_a_shell_is_given_is_followed_as_its_script_whatever_its_name() {
         "cat ./notes.txt | sh",
         "tail -n +1 ./notes.txt | sudo sh",
         "find . -exec sh ./notes.txt ';'",
+        "make -f notes.txt",
     ] {
         let (world, settings) = world(command, NOTES);
         let notes = Place::File(world.root.join("project/notes.txt"));
@@ -56,6 +58,8 @@ fn what_another_program_is_given_is_no_script_of_a_shell() {
         ("python3 ./notes.txt", NOTES),
         ("cat ./notes.txt", NOTES),
         ("cat < ./notes.txt", NOTES),
+        ("cat ./notes.txt | python3", NOTES),
+        ("node < ./notes.txt", NOTES),
         ("./notes.txt", node.as_str()),
     ] {
         let (world, settings) = world(command, notes);
@@ -140,13 +144,16 @@ fn what_is_said_beforehand_to_be_a_script_is_followed_as_one() {
             &Hashes::default(),
         ))
     };
-    let scripts = vec![notes.clone()];
-    let given = Outside {
-        scripts,
+    let given = |script| Outside {
+        scripts: vec![(notes.clone(), script)],
         ..Outside::default()
     };
-    assert_eq!(found(given), told(&[("project/next.txt", "fetch-run")]));
+    let next = told(&[("project/next.txt", "fetch-run")]);
+    assert_eq!(found(given(Script::Shell)), next);
     assert_eq!(found(Outside::default()), []);
+    world.write("project/notes.txt", "all:\n\t@sh ./next.txt\n");
+    assert_eq!(found(given(Script::Make)), next);
+    assert_eq!(found(given(Script::Shell)), []);
 }
 
 #[test]
@@ -157,7 +164,7 @@ fn a_script_by_its_ending_is_not_read_again_when_a_shell_is_found_to_be_given_it
         let path = world.write(&format!("project/{name}"), NOTES);
         let taken = Taken::alone(path.clone(), false);
         let (before, count) = (known.of(&taken), known.count());
-        known.scripts.insert(path);
+        known.scripts.note(&path, Script::Shell);
         assert_eq!(known.of(&taken) != before, more, "{name}");
         assert_eq!(known.count(), count + 1);
     }
@@ -256,4 +263,41 @@ fn a_secret_run_in_two_ways_is_told_of_once() {
         found,
         told(&[("project/.claude/settings.json", "secret-file")])
     );
+}
+
+#[test]
+fn the_recipes_of_a_file_make_is_given_lead_on_and_its_targets_do_not() {
+    let found = told(&[("project/next.txt", "fetch-run")]);
+    for line in [
+        "\tsh ./next.txt",
+        "\t@sh ./next.txt",
+        "\t-sh ./next.txt",
+        "\t@ - +sh ./next.txt",
+        "\t@# don't\n\t@bash \\\n\t  -x ./next.txt",
+        "all: ; @sh ./next.txt",
+    ] {
+        let recipes = format!("./out/tool: gone.sh\n{line}\n\t$(CC) -o $@ $<\n");
+        for command in ["make -f notes.txt", "make -f - < notes.txt"] {
+            let (world, settings) = world(command, &recipes);
+            assert_eq!(world.told(&world.scan(&[settings])), found, "{line}");
+        }
+    }
+    let (world, settings) = world("sh ./notes.txt", "\t@sh ./next.txt\n");
+    assert_eq!(
+        world.told(&world.scan(&[settings])),
+        [],
+        "a shell keeps them"
+    );
+}
+
+#[test]
+fn a_shells_script_is_read_again_where_make_is_found_to_be_given_it() {
+    let recipes = "all:\n\t@sh ./next.txt\n";
+    let found = told(&[("project/next.txt", "fetch-run")]);
+    for name in ["first.txt", "first.sh"] {
+        let (world, settings) = world(&format!("sh ./{name}; sh ./later.txt"), "");
+        world.write(&format!("project/{name}"), recipes);
+        world.write("project/later.txt", format!("make -f ./{name}\n"));
+        assert_eq!(world.told(&world.scan(&[settings])), found, "{name}");
+    }
 }

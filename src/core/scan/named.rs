@@ -16,7 +16,7 @@ mod assigned;
 mod stands;
 mod state;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use stands::{Found, elsewhere, found};
@@ -28,7 +28,8 @@ use super::disk::{Disk, Program, Stands};
 use super::names::Link;
 use super::nested::Nested;
 use super::once::Once;
-use super::runs::{self, Use};
+use super::runs::{self, Runner, Use};
+use super::script::{Script, Scripts};
 use super::shell::{self, Part, Word};
 use super::shells::Shells;
 
@@ -90,7 +91,7 @@ pub struct Named {
     /// Each file there to read, by its real path, once; and whether it runs.
     pub files: Vec<(PathBuf, bool)>,
     /// Those of `files` whose lines a shell runs, whatever their names.
-    pub scripts: HashSet<PathBuf>,
+    pub scripts: Scripts,
     /// What runs that envai cannot read before it does, as written.
     pub unread: Vec<String>,
     /// Those of `files` named through a link, by the link's name and what
@@ -137,7 +138,7 @@ struct Naming {
     files: Vec<(PathBuf, bool)>,
     /// Where each of `files` is among them.
     places: HashMap<PathBuf, usize>,
-    scripts: HashSet<PathBuf>,
+    scripts: Scripts,
     unread: Once<String>,
     links: Once<Link>,
     nested: Nested,
@@ -148,7 +149,7 @@ impl Naming {
         Self {
             files: Vec::new(),
             places: HashMap::new(),
-            scripts: HashSet::new(),
+            scripts: Scripts::default(),
             unread: Once::default(),
             links: Once::default(),
             nested: Nested::of(command),
@@ -186,22 +187,22 @@ impl Naming {
             return;
         }
         match used {
-            Use::Cd(_) | Use::Inner(..) | Use::Printed(_) if part == Part::Text => {}
+            Use::Cd(_) | Use::Inner(..) | Use::Printed(..) if part == Part::Text => {}
             Use::Cd(dir) => state.goes(dir.as_ref(), at),
             Use::Inner(code, shell) => {
                 let shells = shell.map_or(at.shells, |shell| at.shells.given_to(&shell));
                 self.line(&code, &At { shells, ..*at }, state, depth + 1);
             }
-            Use::Printed(word) => {
+            Use::Printed(word, runner) => {
                 if self.nested.reads(&word, depth + 1) {
-                    for used in runs::printed(&word) {
+                    for used in runs::printed(&word, runner) {
                         // What it runs stands where the command itself does.
-                        let further = usize::from(matches!(used, Use::Printed(_)));
+                        let further = usize::from(matches!(used, Use::Printed(..)));
                         self.used(used, part, state, at, depth + further);
                     }
                 }
             }
-            Use::Runs(ref word) | Use::Script(ref word) | Use::Program(ref word) => {
+            Use::Runs(ref word, _) | Use::Program(ref word) => {
                 self.run(word, &used, part, state, at);
             }
             Use::Names(word) => {
@@ -239,9 +240,12 @@ impl Naming {
                 continue;
             }
             self.add(&file, runs);
-            let by_shell = matches!(each, Use::Script(_)) || program == Some(Program::Bare);
-            if runs && by_shell {
-                self.scripts.insert(file.real.clone());
+            let script = match each {
+                Use::Runs(_, Runner::Script(script)) => Some(*script),
+                _ => (program == Some(Program::Bare)).then_some(Script::Shell),
+            };
+            if let Some(script) = script.filter(|_| runs) {
+                self.scripts.note(&file.real, script);
             }
         }
     }
@@ -265,7 +269,7 @@ fn must_be_read(each: &Use, part: Part, shells: Shells) -> bool {
     match part {
         Part::Command => true,
         Part::Condition if !shells.now => true,
-        Part::Condition | Part::Guarded => matches!(each, Use::Runs(_) | Use::Script(_)),
+        Part::Condition | Part::Guarded => matches!(each, Use::Runs(..)),
         Part::Text => false,
     }
 }

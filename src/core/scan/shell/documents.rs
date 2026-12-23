@@ -1,6 +1,7 @@
 //! The here documents of a command line (`cat <<EOF`): where the text of
-//! each is, and whether the program it goes to only reads it.
+//! each is, and what the program it goes to runs of it.
 
+use super::super::script::{Script, is_make};
 use super::Word;
 use super::blocks::is_reserved;
 
@@ -19,7 +20,7 @@ struct Waiting {
     tabs: bool,
     /// Its end word was quoted, so nothing in it is put in or run.
     quoted: bool,
-    read: bool,
+    script: Option<Script>,
 }
 
 /// A here document, read.
@@ -27,8 +28,8 @@ struct Waiting {
 pub(super) struct Document {
     pub text: String,
     pub quoted: bool,
-    /// The program it goes to only reads it.
-    pub read: bool,
+    /// How its lines run, if the program it goes to does not only read it.
+    pub script: Option<Script>,
     /// How many commands were ended before its text.
     pub at: usize,
 }
@@ -52,14 +53,14 @@ impl Documents {
         if self.named.is_empty() {
             return;
         }
-        let read = only_reads(command);
+        let script = runs_as(command);
         let named = self.named.drain(..);
         self.waiting
             .extend(named.map(|(end, tabs, quoted)| Waiting {
                 end,
                 tabs,
                 quoted,
-                read,
+                script,
             }));
     }
 
@@ -87,7 +88,7 @@ impl Documents {
             self.found.push(Document {
                 text,
                 quoted: waiting.quoted,
-                read: waiting.read,
+                script: waiting.script,
                 at: commands,
             });
         }
@@ -110,8 +111,18 @@ pub(super) fn put<T>(all: Vec<T>, texts: Vec<(usize, Vec<T>)>) -> Vec<T> {
     whole
 }
 
-/// Whether `command` takes what it is fed as no shell's commands.
-pub(super) fn only_reads(command: &[Word]) -> bool {
+/// How the lines `command` is fed run, unless it takes them as no shell's
+/// commands. One that is not known may be a shell.
+pub(super) fn runs_as(command: &[Word]) -> Option<Script> {
+    let makes = |word: &Word| word.text.rsplit('/').next().is_some_and(is_make);
+    match command.iter().any(makes) {
+        _ if only_reads(command) => None,
+        true => Some(Script::Make),
+        false => Some(Script::Shell),
+    }
+}
+
+fn only_reads(command: &[Word]) -> bool {
     let words = command.iter().filter(|word| word.redirect.is_none());
     let mut words = words.skip_while(|word| is_reserved(&word.text));
     words.next().is_some_and(|program| {
@@ -160,6 +171,22 @@ mod tests {
             [Command, Text, Command]
         );
         assert_eq!(parse("cat <<E\n\tE\nb").parts, [Command, Text, Text]);
+    }
+
+    #[test]
+    fn the_lines_of_a_makefile_lose_their_signs_where_make_gets_them() {
+        for (line, first) in [
+            ("make -f - <<E\n\t@a b\nE", "a"),
+            ("/usr/bin/gmake -f - <<E\n\t- @a b\nE", "a"),
+            ("cat <<E | make -f -\n\t@a b\nE", "a"),
+            ("sh <<E\n\t@a b\nE", "@a"),
+            ("cat <<E | sh\n\t@a b\nE", "@a"),
+            ("cat <<E > make\n\t@a b\nE", "@a"),
+        ] {
+            let parsed = parse(line);
+            assert_eq!(parsed.commands.last().unwrap()[0].text, first, "{line}");
+        }
+        assert_eq!(parse("grep make <<E\na\nE").parts, [Command, Text]);
     }
 
     #[test]

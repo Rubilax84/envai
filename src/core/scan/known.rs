@@ -4,13 +4,11 @@
 //! says; what is learned of it once it was read has it read so again, from
 //! the bytes kept.
 
-use std::collections::HashSet;
-use std::path::PathBuf;
-
 use super::follow;
 use super::imports::Imports;
 use super::manifest::{self, Manifests, Parts};
 use super::names::Names;
+use super::script::{Script, Scripts};
 use super::ties::Said;
 use super::walk::Taken;
 
@@ -21,7 +19,7 @@ pub struct Known {
     pub parts: Parts,
     pub names: Names,
     /// The files whose lines a shell runs, whatever their names.
-    pub scripts: HashSet<PathBuf>,
+    pub scripts: Scripts,
 }
 
 /// How a file is read, but for who imports it: that is told of a file read
@@ -31,17 +29,17 @@ pub struct Reads {
     pub part: manifest::Named,
     /// Of how many plugins it is the manifest.
     plugins: usize,
-    /// A shell is given it, and no name of it says that it is a script.
-    script: bool,
+    /// A shell runs its lines so, and no name of it says that already.
+    script: Option<Script>,
 }
 
 impl Known {
     /// What is `said` before anything is read.
     pub fn from(said: &Said) -> Self {
-        let mut known = Self {
-            scripts: said.scripts.iter().cloned().collect(),
-            ..Self::default()
-        };
+        let mut known = Self::default();
+        for (path, script) in &said.scripts {
+            known.scripts.note(path, *script);
+        }
         said.imported.iter().for_each(|at| known.imports.mark(at));
         for (link, to) in &said.links {
             known.names.note(link.clone(), to);
@@ -50,16 +48,18 @@ impl Known {
     }
 
     pub fn of(&self, file: &Taken) -> Reads {
+        let is_named = || file.names().any(follow::is_named_script);
+        let script = self.scripts.of(&file.path);
         Reads {
             part: self.parts.of(file.names()),
             plugins: self.manifests.of(&file.path).len(),
-            script: self.scripts.contains(&file.path) && !file.names().any(follow::is_named_script),
+            script: script.filter(|script| *script != Script::Shell || !is_named()),
         }
     }
 
     /// How much is known of parts, manifests and scripts: more, once more is
     /// said.
     pub fn count(&self) -> usize {
-        self.parts.count() + self.manifests.count() + self.scripts.len()
+        self.parts.count() + self.manifests.count() + self.scripts.count()
     }
 }

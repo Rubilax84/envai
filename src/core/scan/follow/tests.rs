@@ -7,7 +7,7 @@ const IMPORTS: Reads = Reads {
     imports: true,
     settings: false,
     on_load: false,
-    script: false,
+    script: None,
 };
 
 /// What the file at `path`, found by that name alone, leads to.

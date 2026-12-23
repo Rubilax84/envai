@@ -81,7 +81,7 @@ impl<'t> Gathered<'t> {
                 run.push(path.clone());
             }
             self.leads.push(Lead {
-                script: blocked.is_none() && named.scripts.contains(&path),
+                script: named.scripts.of(&path).filter(|_| blocked.is_none()),
                 path,
                 imports: false,
                 runs,
@@ -123,7 +123,7 @@ impl<'t> Gathered<'t> {
                 path: found.real.clone(),
                 imports,
                 runs: false,
-                script: false,
+                script: None,
                 blocked: blocked.then_some(&SECRET_IMPORT),
             });
         }

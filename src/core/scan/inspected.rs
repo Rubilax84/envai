@@ -140,7 +140,7 @@ impl Reading<'_> {
             imports: self.known.imports.is_importing(path),
             settings: named.runs,
             on_load: named.commands,
-            script: self.known.scripts.contains(path),
+            script: self.known.scripts.of(path),
         };
         let reads = reads.by(taken.names());
         let folders = folders(taken, bytes.len());

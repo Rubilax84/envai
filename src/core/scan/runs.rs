@@ -6,22 +6,26 @@
 
 mod fed;
 mod language;
+mod letters;
+mod make;
 mod printed;
+mod runner;
 mod started;
 mod wrappers;
 
+use super::script::is_make;
 use super::shell::Word;
 pub use fed::{all, printed};
 use language::Given;
+pub use runner::Runner;
 use started::{Started, started};
 
 /// What a word of a command is to the scan.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Use {
-    /// A file that runs: it must be found and read as text.
-    Runs(Word),
-    /// Such a file that a shell runs, whatever it is named.
-    Script(Word),
+    /// A file that this one runs, whatever it is named: it must be found and
+    /// read as text.
+    Runs(Word, Runner),
     /// The program itself, named by a path: found and read where it is a
     /// script, a program (Mach-O, ELF) left alone.
     Program(Word),
@@ -30,8 +34,8 @@ pub enum Use {
     /// A command given as text, read in its turn: to the shell named last, or
     /// to the one that reads the line.
     Inner(String, Option<String>),
-    /// What this command line prints is what a shell runs.
-    Printed(String),
+    /// What this command line prints is what such a program runs.
+    Printed(String, Runner),
     /// Any other word: read where it names a file that is there.
     Names(Word),
 }
@@ -52,7 +56,7 @@ const INSERTED: [&str; 7] = ["{}", "%", "@", "$0", "$1", "$@", "$*"];
 /// What the `words` of a command without its redirections are.
 fn given(words: &[&Word]) -> Given {
     let mut uses = Vec::new();
-    let quiet = |uses| Given { uses, fed: false };
+    let quiet = |uses| Given { uses, fed: None };
     let program = match started(words, &mut uses) {
         Started::Program(program) => program,
         Started::Code(code) => {
@@ -64,8 +68,11 @@ fn given(words: &[&Word]) -> Given {
             return quiet(uses);
         }
         Started::Shell => {
-            uses.extend(started::read_by_line(words).map(Use::Script));
-            return Given { uses, fed: true };
+            uses.extend(started::read_by_line(words).map(script));
+            return Given {
+                uses,
+                fed: Some(Runner::SHELL),
+            };
         }
         Started::Nothing => return quiet(uses),
     };
@@ -79,8 +86,8 @@ fn given(words: &[&Word]) -> Given {
         false => arguments(program.name, program.after),
     };
     uses.extend(given.uses);
-    if given.fed {
-        uses.extend(program.input());
+    if let Some(runner) = given.fed {
+        uses.extend(program.input().map(|word| Use::Runs(word, runner)));
     }
     if !program.by_input {
         return Given {
@@ -89,9 +96,9 @@ fn given(words: &[&Word]) -> Given {
         };
     }
     let by_line = |used: &Use| matches!(used, Use::Inner(code, _) if runs_a_line(code));
-    let fed = uses.iter().any(by_line);
-    if fed {
-        uses.extend(started::read_by_line(words).map(Use::Script));
+    let fed = uses.iter().any(by_line).then_some(Runner::SHELL);
+    if fed.is_some() {
+        uses.extend(started::read_by_line(words).map(script));
     }
     Given { uses, fed }
 }
@@ -139,7 +146,7 @@ pub(super) fn assignment(word: &str) -> Option<(&str, &str)> {
 }
 
 /// What the words after `program` are: the file it runs, and the rest; and
-/// whether it is a shell that runs what it is fed.
+/// who runs what it is fed.
 fn arguments(program: &str, after: &[&Word]) -> Given {
     let uses = match (program, language::of(program)) {
         ("cd" | "pushd", _) => {
@@ -151,8 +158,8 @@ fn arguments(program: &str, after: &[&Word]) -> Given {
             let Some((file, rest)) = after[usize::from(dashes)..].split_first() else {
                 return Given::default();
             };
-            let fed = is_input(&file.text);
-            let file = Use::Script((*file).clone());
+            let fed = is_input(&file.text).then_some(Runner::SHELL);
+            let file = script((*file).clone());
             let uses = std::iter::once(file).chain(names(rest)).collect();
             return Given { uses, fed };
         }
@@ -178,10 +185,11 @@ fn arguments(program: &str, after: &[&Word]) -> Given {
             let run = commands.into_iter().flat_map(run_for_each);
             run.chain(names(&own)).collect()
         }
+        (program, _) if is_make(program) => return make::given(after),
         (_, Some(language)) => return language.given(program, after),
         (_, None) => names(after).collect(),
     };
-    Given { uses, fed: false }
+    Given { uses, fed: None }
 }
 
 /// What the `words` are that `find` runs for each file. A `find` among them
@@ -192,7 +200,7 @@ fn run_for_each(words: &[&Word]) -> Vec<Use> {
             if wrappers::is_finder(program.name)
                 && !wrappers::found(program.after).0.is_empty() =>
         {
-            vec![Use::Script(program.first.clone())]
+            vec![script(program.first.clone())]
         }
         _ => given(words).uses,
     }
@@ -204,10 +212,10 @@ fn later(after: &[&Word]) -> Given {
     let file = flag.and_then(|at| after.get(at + 1));
     Given {
         uses: file
-            .map(|file| Use::Script((*file).clone()))
+            .map(|file| script((*file).clone()))
             .into_iter()
             .collect(),
-        fed: file.is_none(),
+        fed: file.is_none().then_some(Runner::SHELL),
     }
 }
 
@@ -217,6 +225,11 @@ pub(super) fn is_input(file: &str) -> bool {
     let of = |start: &str| file.strip_prefix(start);
     let is_number = |rest: &str| rest.parse::<u8>().is_ok();
     file == stdin || numbered.into_iter().filter_map(of).any(is_number)
+}
+
+/// What a shell runs line by line.
+fn script(word: Word) -> Use {
+    Use::Runs(word, Runner::SHELL)
 }
 
 fn names<'a>(words: &'a [&'a Word]) -> impl Iterator<Item = Use> + 'a {
@@ -235,11 +248,11 @@ mod tests {
         first
             .into_iter()
             .map(|each| match each {
-                Use::Runs(word) | Use::Script(word) => format!("runs {}", word.text),
+                Use::Runs(word, _) => format!("runs {}", word.text),
                 Use::Program(word) => format!("program {}", word.text),
                 Use::Cd(word) => format!("cd {}", word.map_or("?".into(), |w| w.text)),
                 Use::Inner(code, _) => format!("inner {code}"),
-                Use::Printed(word) => format!("printed {word}"),
+                Use::Printed(word, _) => format!("printed {word}"),
                 Use::Names(word) => format!("names {}", word.text),
             })
             .collect()
@@ -260,6 +273,7 @@ mod tests {
             ("python3 -u -W ignore t.py", "t.py"),
             ("python3.11 t.py", "t.py"),
             ("python3 -sS t.py", "t.py"),
+            ("python3 -Xpycache_prefix=x t.py", "t.py"),
             ("node --max-old-space-size=4 s.js", "s.js"),
             ("node --input-type module s.mjs", "s.mjs"),
             ("ruby -I lib r.rb", "r.rb"),
@@ -361,7 +375,7 @@ mod tests {
             let parsed = shell::parse(line);
             let found = all(&parsed).next().unwrap_or_default().into_iter();
             let scripts = found.filter_map(|each| match each {
-                Use::Script(word) => Some(word.text),
+                Use::Runs(word, Runner::SHELL) => Some(word.text),
                 _ => None,
             });
             scripts.collect()
@@ -436,5 +450,15 @@ mod tests {
         assert_eq!(of("[1]=./a.sh"), ["program [1]=./a.sh"]);
         assert_eq!(of("jq < in.json > out.json"), ["names in.json"]);
         assert_eq!(of("command -v /opt/x"), ["names -v", "names /opt/x"]);
+    }
+
+    #[test]
+    fn what_a_shell_is_left_to_read_is_given_to_the_first_of_each_kind() {
+        let parsed = shell::parse("exec < a; sh; sh; make -f -; python3; python3");
+        let fed = all(&parsed).map(|uses| {
+            let runs = |each: &Use| matches!(each, Use::Runs(..));
+            uses.iter().filter(|each| runs(each)).count()
+        });
+        assert_eq!(fed.collect::<Vec<_>>(), [0, 1, 0, 1, 1, 0]);
     }
 }

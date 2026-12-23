@@ -63,8 +63,16 @@ it:
   a file too by a pipe from a command that prints it, straight or through
   others that pass it on (`cat a | sed 1d | tee b | sudo sh`), by a group
   (`(cat a; cat b) | sh`), by what a command prints as a line or as a file
-  (`eval "$(cat a)"`, `sh <(cat a)`), and by `BASH_ENV`. Where the file cannot
-  be told (`cat $x | sh`), a hook is `runs-unread` and a script stays quiet.
+  (`eval "$(cat a)"`, `sh <(cat a)`), and by `BASH_ENV`. The program of
+  another language is given one in the same ways (`cat a | python3`,
+  `node - < a`, `python3 <(cat a)`, `deno run -`): the file is read as its
+  code, not as a shell's lines. Where such a program is given its file, code
+  or module (`node x.js`, `-c`, `perl -pe`, `-m json.tool`), what it is fed is data.
+  `make -f a` (`--file`, `--makefile`, `-f -` for what it is fed) runs `a`
+  too, looked for in the folder `-C` names, its recipes read as a shell's
+  lines, without the signs `make` takes off before each (`@`, `-`, `+`).
+  Where the file cannot be told (`cat $x | sh`, `cat $x | python3`), a
+  hook is `runs-unread` and a script stays quiet.
   What a program makes as it runs (a download, a decoded text) is no file
   yet: other rules look for that. A program (Mach-O, ELF) installed outside the
   project is the person's own tool and is not read; one the project brings is,
@@ -743,7 +751,7 @@ How the scan meets the
 | Part | Where | What it does |
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), trust, store |
-| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/fed.rs`: what a line feeds its shells; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
+| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
@@ -805,7 +813,7 @@ variables expanded inside `eval`.
 
 A file a command downloads is followed by its name (`fetched.rs`): run on
 the same line or a later one, with flags before it, under `sudo` or `env`, it
-is a `fetch-then-run`, in each way a shell is given a file (above). `bash -n`, which only reads a script, is not.
+is a `fetch-then-run`, in each way a shell, another language's program or `make` is given a file (above). `bash -n`, which only reads a script, is not.
 
 The text rules read ZIP (`.skill` too), tar, tar.gz and tgz members in
 memory, and those of an archive inside one. A finding

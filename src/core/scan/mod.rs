@@ -46,6 +46,7 @@ mod read;
 mod rules;
 mod runs;
 mod scratch;
+mod script;
 mod secret_words;
 mod secrets;
 mod seen;

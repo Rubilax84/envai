@@ -9,7 +9,7 @@ use super::super::shell::{Parsed, Pipe, Word, is_closing};
 use super::fed::{plain, read};
 use super::started::{Program, Started, started};
 use super::wrappers::value;
-use super::{Use, assignment, given, is_shell, wrappers};
+use super::{Runner, Use, assignment, given, is_shell, script, wrappers};
 
 /// A program that prints the files it is given, or what it is fed, changed
 /// or not.
@@ -107,50 +107,54 @@ struct Printed {
 }
 
 /// The commands of a line by where their output goes. What goes to a pipe is
-/// given out once: to the first shell that reads it.
+/// given out once to each kind of those that run it: to the first that reads
+/// it.
 pub struct Outputs<'a> {
     parsed: &'a Parsed,
-    into: HashMap<Option<usize>, Vec<usize>>,
+    into: HashMap<(Runner, Option<usize>), Vec<usize>>,
 }
 
 impl<'a> Outputs<'a> {
     pub fn of(parsed: &'a Parsed) -> Self {
-        let mut into: HashMap<Option<usize>, Vec<usize>> = HashMap::new();
+        let mut into: HashMap<_, Vec<usize>> = HashMap::new();
         for (at, pipe) in parsed.pipes.iter().enumerate() {
-            into.entry(pipe.into).or_default().push(at);
+            for runner in Runner::EACH {
+                into.entry((runner, pipe.into)).or_default().push(at);
+            }
         }
         Self { parsed, into }
     }
 
-    /// What a shell that is joined to others so runs of what it is fed.
-    pub fn fed(&mut self, pipe: Pipe) -> Vec<Use> {
+    /// What a `runner` that is joined to others so runs of what it is fed.
+    pub fn fed(&mut self, pipe: Pipe, runner: Runner) -> Vec<Use> {
         let from = pipe.from;
-        from.map_or_else(Vec::new, |from| self.printed(Some(from)))
+        from.map_or_else(Vec::new, |from| self.printed(Some(from), runner))
     }
 
-    /// What a shell given all that goes to `pipe`, or out of the line where
+    /// What a `runner` given all that goes to `pipe`, or out of the line where
     /// that is none, runs.
-    pub fn printed(&mut self, pipe: Option<usize>) -> Vec<Use> {
+    pub fn printed(&mut self, pipe: Option<usize>, runner: Runner) -> Vec<Use> {
         let mut uses = Once::default();
         let mut next = vec![pipe];
         while let Some(pipe) = next.pop() {
-            for at in self.into.remove(&pipe).unwrap_or_default() {
+            for at in self.into.remove(&(runner, pipe)).unwrap_or_default() {
                 let printed = printed(&self.parsed.commands[at]);
                 uses.extend(printed.uses);
                 let from = self.parsed.pipes[at].from.filter(|_| printed.passes);
                 next.extend(from.map(Some));
             }
         }
-        uses.into_all()
+        runner.fed(uses.into_all())
     }
 
-    /// What a shell given all that the command `at` prints runs.
-    pub fn of_one(&mut self, at: usize) -> Vec<Use> {
-        let mut printed = printed(&self.parsed.commands[at]);
+    /// What a `runner` given all that the command `at` prints runs.
+    pub fn of_one(&mut self, at: usize, runner: Runner) -> Vec<Use> {
+        let printed = printed(&self.parsed.commands[at]);
+        let mut uses = runner.fed(printed.uses);
         if printed.passes {
-            printed.uses.extend(self.fed(self.parsed.pipes[at]));
+            uses.extend(self.fed(self.parsed.pipes[at], runner));
         }
-        printed.uses
+        uses
     }
 }
 
@@ -205,7 +209,10 @@ fn by_start(words: &[&Word], start: &Started) -> Printed {
 /// What a shell prints that is given these lines.
 fn by_code(lines: impl IntoIterator<Item = String>) -> Printed {
     Printed {
-        uses: lines.into_iter().map(Use::Printed).collect(),
+        uses: lines
+            .into_iter()
+            .map(|line| Use::Printed(line, Runner::SHELL))
+            .collect(),
         passes: false,
     }
 }
@@ -223,7 +230,7 @@ fn told(program: &Program) -> Printed {
     let texts = program
         .after
         .iter()
-        .map(|word| word.text.replace("\\n", "\n"));
+        .map(|word| word.text.replace("\\n", "\n").replace("\\t", "\t"));
     let texts: Vec<String> = match program.name {
         "printf" => texts.collect(),
         _ => {
@@ -275,13 +282,13 @@ fn named_by(program: &Program) -> Printed {
             continue;
         }
         uses.extend((reader.file)(text).map(|file| {
-            Use::Script(Word {
+            script(Word {
                 text: file.to_owned(),
                 ..(*word).clone()
             })
         }));
     }
-    uses.extend(program.input());
+    uses.extend(program.input().map(script));
     Printed {
         uses,
         passes: !program.by_input,
