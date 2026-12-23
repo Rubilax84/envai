@@ -6,8 +6,6 @@ c Reset on Reset BOLD
   a7 b21 c4 b8
 |  work  Claude Team  work@example.com
   b2 c4 b34
-|  login for 18 d 12 h
-  b40
 | ╭ Skins ─────────────────────────────╮
   b2 c7 b31
 | │  classic    quiet greys, the list b│
@@ -15,6 +13,8 @@ c Reset on Reset BOLD
 | │█ cyberpunk  yellow slabs on violet,│
   b3 c12 b25
 | │  hologram   thin light lines on dee│
+  b40
+| │  panel      calm grey blue, the pro│
   b40
 | ╰────────────────────────────────────╯
   b40
@@ -66,9 +66,9 @@ c Reset on Reset BOLD
   b18 c12 b70
 |                │  hologram   thin light lines on deep blue, a network             │
   b100
-| Sessions of wor╰──────────────────────────────────────────────────────────────────╯
+| Sessions of wor│  panel      calm grey blue, the profiles on a panel              │
   a16 b84
-|
+|                ╰──────────────────────────────────────────────────────────────────╯
   b100
 |  ▫ Translate the help pages                                              ~/docs                1 d
   b100

@@ -1,0 +1,92 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|  envai           ~/shop  starts  work
+  a2 b5 a27 b4 a2
+|  work  Claude Team  work@example.com
+  a2 b4 a34
+| ╭ Skins ─────────────────────────────╮
+  a2 b7 a31
+| │  classic    quiet greys, the list b│
+  a40
+| │  cyberpunk  yellow slabs on violet,│
+  a40
+| │  hologram   thin light lines on dee│
+  a40
+| │▌ panel      calm grey blue, the pro│
+  a3 b12 a25
+| ╰────────────────────────────────────╯
+  a40
+| +3 others                     65% week
+  a40
+|
+  a40
+|  ↑↓  see it    enter  wear it
+  a1 c4 a10 c7 a18
+|  esc  cancel
+  a1 c5 a34
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a62 b4 a10
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  a40 b4 a56
+|
+  a100
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  a3 b4 a23 b3 a7 b6 a54
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁
+  a100
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▁▁▁▁▁▁█▁▁▁▁▁▁▁▁   30%   300k · 2 h 10 min
+  a74 b3 a23
+|                                                  slower than the clock
+  a100
+|▌
+  a100
+|▌  work                  week 65%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁   65%   reset unknown
+  a3 b4 a23 b3 a41 b3 a23
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁
+  a100
+|▌  Claude Team                          an estimate from the last time the account was refused
+  a100
+|▌               ╭ Skins ───────────────────────────────────────────────────────────╮
+  a17 b7 a76
+|                │  classic    quiet greys, the list beside the details             │
+  a100
+|   codex        │  cyberpunk  yellow slabs on violet, all limits in a table        │
+  a3 b5 a92
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄│  hologram   thin light lines on deep blue, a network             │           1 d
+  a100
+|   Codex        │▌ panel      calm grey blue, the profiles on a panel              │           3 d
+  a18 b12 a70
+|                ╰──────────────────────────────────────────────────────────────────╯
+  a100
+|                                        Where it applies
+  a40 b16 a44
+|   antigravity           week 88%
+  a3 b11 a16 b3 a67
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁       ├ ~/api  by .envrc
+  a100
+|   Antigravity                          ╰ ~/shop  (this folder)
+  a100
+|
+  a100
+|                                        codeglance
+  a40 b10 a50
+|
+  a100
+|   n new profile                        on
+  a3 b1 a96
+|                                                                               pgdn 17 more lines
+  a100
+|
+  a100
+|  ↑↓  see it    enter  wear it    esc  cancel
+  a1 c4 a10 c7 a11 c5 a62

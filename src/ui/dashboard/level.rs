@@ -41,6 +41,21 @@ impl Level {
             Level::Red => paint.role(Role::Red),
         }
     }
+
+    /// The filled part of a gauge in a skin that draws it in the profile's own
+    /// `hue` until the limit is near.
+    pub(super) fn colour_from(self, hue: Color, paint: &Paint) -> Color {
+        match self {
+            Level::Low => hue,
+            _ => self.colour(paint),
+        }
+    }
+
+    /// The number beside a gauge that has the colour: bright until the limit
+    /// is near.
+    pub(super) fn of_number(self, paint: &Paint) -> Color {
+        self.colour_from(paint.role(Role::Bright), paint)
+    }
 }
 
 pub(super) fn said(percent: Option<u8>) -> String {
@@ -76,6 +91,21 @@ mod tests {
             (Level::Red, Role::Red),
         ] {
             assert_eq!(level.colour(&paint), paint.role(role), "{level:?}");
+        }
+    }
+
+    #[test]
+    fn a_gauge_in_the_profile_s_hue_takes_the_level_s_colour_from_amber_on() {
+        let paint = Paint::new(&BOTH[1].tones, Depth::True);
+        let hue = paint.hue(3);
+        for (level, of_gauge, of_number) in [
+            (Level::Unknown, paint.label(), paint.label()),
+            (Level::Low, hue, paint.role(Role::Bright)),
+            (Level::Amber, paint.straw(), paint.straw()),
+            (Level::Red, paint.clay(), paint.clay()),
+        ] {
+            assert_eq!(level.colour_from(hue, &paint), of_gauge, "{level:?}");
+            assert_eq!(level.of_number(&paint), of_number, "{level:?}");
         }
     }
 

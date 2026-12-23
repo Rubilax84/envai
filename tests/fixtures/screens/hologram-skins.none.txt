@@ -5,8 +5,6 @@ b Reset on Reset BOLD
   a3 b5 a20 b4 a8
 |  work  Claude Team  work@example.com
   a2 b4 a34
-|  login for 18 d 12 h
-  a40
 | ╭ Skins ─────────────────────────────╮
   a2 b7 a31
 | │  classic    quiet greys, the list b│
@@ -15,6 +13,8 @@ b Reset on Reset BOLD
   a40
 | │┃ hologram   thin light lines on dee│
   a3 b12 a25
+| │  panel      calm grey blue, the pro│
+  a40
 | ╰────────────────────────────────────╯
   a40
 | +3 others                     65% week
@@ -57,16 +57,16 @@ c Reset on Reset BOLD
   a30 c3 a67
 |│   │                                        │    │   ○  Plan the March release               3 d  │
   a100
-|│   └───◉┃work                   Claude Team ━━━━━━━━━┙  ~/notes                                   │
-  a10 c4 a86
-|│        ┃5 hour╭ Skins ───────────────────────────────────────────────────────────╮               │
-  a17 c7 a76
-|│        ┃week  │  classic    quiet greys, the list beside the details             │               │
+|│   └───◉┃work  ╭ Skins ───────────────────────────────────────────────────────────╮               │
+  a10 c4 a3 c7 a76
+|│        ┃5 hour│  classic    quiet greys, the list beside the details             │               │
   a100
-|│               │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
+|│        ┃week  │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
   a100
-|│       ○ codex │┃ hologram   thin light lines on deep blue, a network             │               │
-  a10 c5 a3 c12 a70
+|│               │┃ hologram   thin light lines on deep blue, a network             │               │
+  a18 c12 a70
+|│       ○ codex │  panel      calm grey blue, the profiles on a panel              │               │
+  a10 c5 a85
 |│         5 hour╰──────────────────────────────────────────────────────────────────╯               │
   a100
 |│         week     ━●───────  12%        3 d │    │                                                │

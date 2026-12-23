@@ -1,0 +1,64 @@
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a62 b4 a10
+|
+  a100
+|
+  a100
+|                                        Codex  installed, never started
+  a40 b5 a55
+|   main                   5 h 92%
+  a3 b4 a23 b3 a67
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁       Codex is installed but was never started, so it has no
+  a100
+|   Claude Max 5x                        profile yet.
+  a100
+|                                        Enter starts codex in ~/shop; its profile is listed once
+  a100
+|                                        it has run.
+  a100
+|   work                  week 65%
+  a3 b4 a23 b3 a67
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁
+  a100
+|   Claude Team
+  a100
+|
+  a100
+|▌
+  a100
+|▌  Codex
+  a3 b5 a92
+|▌  installed, never started
+  a100
+|▌
+  a100
+|▌
+  a100
+|
+  a100
+|   Antigravity
+  a3 b11 a86
+|   not installed
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|   n new profile
+  a3 b1 a96
+|
+  a100
+|
+  a100
+|  enter  start                                                ,  settings    ?  all keys    q  quit
+  a1 c7 a53 c3 a12 c3 a12 c3 a6

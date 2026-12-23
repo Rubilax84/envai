@@ -13,6 +13,11 @@ use crate::core::room::entry::Kind;
 use crate::core::room::list::{Phase, RoomSummary};
 use crate::core::room::tail::Tail;
 
+/// Whether somebody is waited for in it: a turn or the summary is due.
+pub(super) fn waits(room: &RoomSummary) -> bool {
+    matches!(room.phase(), Phase::Open | Phase::Awaiting)
+}
+
 pub(super) fn badge(rows: Option<&[RoomSummary]>) -> Option<String> {
     let Some(rows) = rows else {
         return Some("rooms: ?".into());

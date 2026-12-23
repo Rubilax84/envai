@@ -41,20 +41,24 @@ pub(super) fn news(screen: &Screen) -> Line<'static> {
 
 /// What there is to look at, each with the colour it is said in.
 pub(super) fn notices(seen: &Seen) -> Vec<(String, Role)> {
-    let newer = match (&seen.installed, &seen.newer) {
-        (Some(installed), _) => Some(format!("{installed} is installed")),
-        (None, Some(newer)) => Some(format!("{newer} is out")),
-        (None, None) => None,
-    };
     let badge = super::rooms::badge(seen.rooms.rows.as_deref());
     [
-        newer.map(|said| (said, Role::Amber)),
+        newer(seen).map(|said| (said, Role::Amber)),
         seen.quarantine.hint().map(|said| (said, Role::Red)),
         badge.map(|said| (said, Role::Red)),
     ]
     .into_iter()
     .flatten()
     .collect()
+}
+
+/// That there is a newer envai, or one that only waits for a restart.
+pub(super) fn newer(seen: &Seen) -> Option<String> {
+    match (&seen.installed, &seen.newer) {
+        (Some(installed), _) => Some(format!("{installed} is installed")),
+        (None, Some(newer)) => Some(format!("{newer} is out")),
+        (None, None) => None,
+    }
 }
 
 /// The profiles that start in the folder, each in its own colour.

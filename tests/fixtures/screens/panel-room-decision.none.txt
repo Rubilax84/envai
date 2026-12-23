@@ -1,0 +1,92 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|  envai           ~/shop  starts  work
+  a2 b5 a27 b4 a2
+|╭ Rooms / naming · decision · 0% ──────╮
+  a1 b32 a7
+|│ Decision of naming.2, 2026-12-01     │
+  a40
+|│ 10:00: every member agreed           │
+  a40
+|│ It stands in place of what was       │
+  a40
+|│ decided up to naming.                │
+  a40
+|│ Reopened by the person.              │
+  a40
+|│ The new fact given:                  │
+  a40
+|╰──────────────────────────────────────╯
+  a40
+|
+  a40
+|  ↑↓  scroll    PgUp/PgDn  page
+  a1 c4 a10 c11 a14
+|  Home/End  jump    esc  back
+  a1 c10 a8 c5 a16
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|
+  a100
+|  envai       Profiles     Rooms     Limits     Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a18 c9 a52 b4 a10
+|
+  a100
+|╭ Rooms / naming · decision · 100% ────────────────────────────────────────────────────────────────╮
+  a1 b34 a65
+|│ Decision of naming.2, 2026-12-01 10:00: every member agreed                                      │
+  a100
+|│ It stands in place of what was decided up to naming.                                             │
+  a100
+|│ Reopened by the person.                                                                          │
+  a100
+|│ The new fact given:                                                                              │
+  a100
+|│ > the name nest is taken                                                                         │
+  a100
+|│                                                                                                  │
+  a100
+|│ Call it perch, as nest is taken.                                                                 │
+  a100
+|│                                                                                                  │
+  a100
+|│ - short, and free on every registry                                                              │
+  a100
+|│ - a bird goes back to it                                                                         │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|│                                                                                                  │
+  a100
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  a100
+|
+  a100
+|  ↑↓  scroll    PgUp/PgDn  page    Home/End  jump    esc  back
+  a1 c4 a10 c11 a8 c10 a8 c5 a43

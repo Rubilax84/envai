@@ -1,0 +1,228 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|  envai           ~/shop  starts  work
+  a2 b5 a27 b4 a2
+|  work  Claude Team  work@example.com
+  a2 b4 a34
+|  login for 18 d 12 h
+  a40
+|
+  a40
+|  Limits
+  a2 b6 a32
+|
+  a40
+|  5 h       ▄▄▁█▁▁   30%   2 h 10 min
+  a21 b3 a16
+|            slower than the clock
+  a40
+|                     pgdn 56 more lines
+  a40
+|
+  a40
+|  ↑↓  scroll    PgUp/PgDn  page
+  a1 c4 a10 c11 a14
+|  esc  back
+  a1 c5 a34
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|  envai       Profiles     Rooms   Limits   Quarantine    ~/shop  starts  work
+  a2 b5 a5 c12 a50 b4 a2
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 b4 a74
+|
+  a80
+|  Limits                                     █ how much of the time has passed
+  a2 b6 a72
+|
+  a80
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁   30%   300k · 2 h 10 min
+  a54 b3 a23
+|            slower than the clock
+  a80
+|
+  a80
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁   65%   reset unknown
+  a54 b3 a23
+|
+  a80
+|  an estimate from the last time the account was refused
+  a80
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  ○ Translate the help pages                ~/docs                         1 d
+  a80
+|  ○ Plan the March release                  ~/notes                        3 d
+  a80
+|    h all history
+  a4 b1 a75
+|
+  a80
+|  Where it applies
+  a2 b16 a62
+|
+  a80
+|                                                             pgdn 29 more lines
+  a80
+|
+  a80
+|  ↑↓  scroll    PgUp/PgDn  page    esc  back
+  a1 c4 a10 c11 a8 c5 a41
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a62 b4 a10
+|
+  a100
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 b4 a94
+|
+  a100
+|  Limits                                                         █ how much of the time has passed
+  a2 b6 a92
+|
+  a100
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁   30%   300k tokens · resets in 2 h 10 min
+  a57 b3 a40
+|            slower than the clock
+  a100
+|
+  a100
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁   65%   650k tokens · reset unknown
+  a57 b3 a40
+|
+  a100
+|  an estimate from the last time the account was refused
+  a100
+|
+  a100
+|  Sessions
+  a2 b8 a90
+|
+  a100
+|  ○ Translate the help pages                                    ~/docs                         1 d
+  a100
+|  ○ Plan the March release                                      ~/notes                        3 d
+  a100
+|    h all history
+  a4 b1 a95
+|
+  a100
+|  Where it applies
+  a2 b16 a82
+|
+  a100
+|  ├ ~/api  by .envrc
+  a100
+|  ╰ ~/shop  (this folder)
+  a100
+|
+  a100
+|  codeglance
+  a2 b10 a88
+|
+  a100
+|                                                                                 pgdn 24 more lines
+  a100
+|
+  a100
+|  ↑↓  scroll    PgUp/PgDn  page    esc  back
+  a1 c4 a10 c11 a8 c5 a61
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|
+  a128
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                        ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a90 b4 a10
+|
+  a128
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 b4 a122
+|
+  a128
+|  Limits                                                                                     █ how much of the time has passed
+  a2 b6 a120
+|
+  a128
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁   30%   300k tokens · resets in 2 h 10 min
+  a57 b3 a68
+|            slower than the clock
+  a128
+|
+  a128
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁   65%   650k tokens · reset unknown
+  a57 b3 a68
+|
+  a128
+|  an estimate from the last time the account was refused
+  a128
+|
+  a128
+|  Sessions
+  a2 b8 a118
+|
+  a128
+|  ○ Translate the help pages                                                                ~/docs                         1 d
+  a128
+|  ○ Plan the March release                                                                  ~/notes                        3 d
+  a128
+|    h all history
+  a4 b1 a123
+|
+  a128
+|  Where it applies
+  a2 b16 a110
+|
+  a128
+|  ├ ~/api  by .envrc
+  a128
+|  ╰ ~/shop  (this folder)
+  a128
+|
+  a128
+|  codeglance
+  a2 b10 a116
+|
+  a128
+|  on
+  a128
+|  This week: 412 lookups, 9 files read whole
+  a128
+|
+  a128
+|  Setup
+  a2 b5 a121
+|
+  a128
+|  Company   Example Ltd
+  a128
+|  Home      ~/.work
+  a128
+|  Claude    installed on the first start (usual)
+  a128
+|            The version it runs. Usual is the one outside envai.
+  a128
+|  Base      ~/notes
+  a128
+|                                                                                                             pgdn 14 more lines
+  a128
+|
+  a128
+|  ↑↓  scroll    PgUp/PgDn  page    esc  back
+  a1 c4 a10 c11 a8 c5 a89

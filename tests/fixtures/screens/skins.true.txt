@@ -21,10 +21,10 @@ f #E5B04A on #1A1D21 BOLD
   a1 e1 a13 c23 e1 a1
 | │  hologram   thin light lines on dee│
   a1 e1 a13 c23 e1 a1
+| │  panel      calm grey blue, the pro│
+  a1 e1 a13 c23 e1 a1
 | ╰────────────────────────────────────╯
-  a1 e38 a1
-| +3 others                     65% week
-  c10 a21 e9
+  c1 e39
 |
   a40
 | ↑↓ see it   enter wear it   esc cancel
@@ -84,10 +84,10 @@ t #86C98A on #1A1D21
   a16 n1 a13 c45 a8 n1 a16
 |                │  hologram   thin light lines on deep blue, a network             │──────────────
   a16 n1 a13 c40 a13 n1 h14 a2
+|                │  panel      calm grey blue, the profiles on a panel              │
+  a16 n1 a13 c39 a14 n1 a16
 |                ╰──────────────────────────────────────────────────────────────────╯
   a16 n68 a16
-|                                ├ ~/api  by .envrc
-  a32 r2 a5 c11 a50
 |                                ╰ ~/shop  (this folder)
   a32 r2 a6 s15 a45
 |

@@ -73,7 +73,7 @@ pub(super) fn find(buffer: &Buffer, words: &str) -> Option<(u16, u16)> {
     })
 }
 
-pub(super) fn colour_of(buffer: &Buffer, words: &str) -> Color {
+pub(in crate::ui::dashboard) fn colour_of(buffer: &Buffer, words: &str) -> Color {
     let at = find(buffer, words);
     buffer[at.unwrap_or_else(|| panic!("no {words}"))].fg
 }
@@ -83,7 +83,11 @@ pub(super) fn role(board: &Dashboard, role: Role) -> Color {
 }
 
 /// `board` with this many profiles and none of its own.
-pub(super) fn with_profiles(mut board: Dashboard, count: usize, selected: usize) -> Dashboard {
+pub(in crate::ui::dashboard) fn with_profiles(
+    mut board: Dashboard,
+    count: usize,
+    selected: usize,
+) -> Dashboard {
     let like = board.rows.profiles[0].clone();
     board.rows.profiles = (0..count)
         .map(|n| Profile {

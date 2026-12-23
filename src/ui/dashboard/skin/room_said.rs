@@ -4,8 +4,9 @@
 use std::time::SystemTime;
 
 use super::shapes::capitalised;
-use crate::core::room::list::{Phase, RoomSummary};
+use crate::core::room::list::RoomSummary;
 use crate::ui::ago;
+use crate::ui::dashboard::rooms::waits;
 
 pub(super) const TITLE: &str = "rooms";
 const UNREADABLE: &str = "cannot be read";
@@ -30,7 +31,7 @@ pub(super) struct RoomSaid<'a> {
 
 impl<'a> RoomSaid<'a> {
     pub(super) fn of(room: &'a RoomSummary, now: SystemTime) -> Self {
-        let waits = matches!(room.phase(), Phase::Open | Phase::Awaiting);
+        let waits = waits(room);
         let (last, lines) = match &room.details {
             Err(_) => (String::new(), vec![(Kind::Quiet, UNREADABLE.to_owned())]),
             Ok(details) => {

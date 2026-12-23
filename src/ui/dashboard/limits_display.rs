@@ -17,8 +17,8 @@ const ABOUT_TOLD: &str = "Anthropic's own count, the share Claude's /usage shows
 /// Said where no window was ever refused, so no share is known.
 const ABOUT_DASH: &str = "— no refusal seen yet, so the share is not known";
 /// The lengths every agent's windows have so far, in minutes.
-const FIVE_HOURS: u64 = 300;
-const WEEK: u64 = 10_080;
+pub(super) const FIVE_HOURS: u64 = 300;
+pub(super) const WEEK: u64 = 10_080;
 const DAY: u64 = 1_440;
 const NO_DATA: &str = "no limit data for this agent";
 
@@ -45,7 +45,7 @@ pub(super) struct Headline {
     /// None where no window's share is known.
     pub percent: Option<u8>,
     /// Which window it is, where the agent said.
-    window: Option<String>,
+    pub window: Option<String>,
 }
 
 impl Headline {
@@ -226,14 +226,6 @@ impl Display<'_> {
                 })
                 .collect(),
             Self::Empty(_) => Vec::new(),
-        }
-    }
-
-    pub(super) fn rows(&self) -> u16 {
-        match self {
-            Self::Claude(_) => 2,
-            Self::Reported(rows, _) => rows.len() as u16,
-            Self::Empty(_) => 1,
         }
     }
 

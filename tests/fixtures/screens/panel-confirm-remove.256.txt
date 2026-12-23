@@ -1,0 +1,72 @@
+== 100x30
+a 237 on 233
+b 238 on 233 BOLD
+c 236 on 233
+d 238 on 233
+e 236 on 233 BOLD
+f 235 on 233
+g 209 on 234
+h 209 on 234 BOLD
+i 252 on 234
+j 255 on 237 BOLD
+k 109 on 234
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 b12 a1 c2 a8 c2 a9 c12 a12 d6 c8 a2 e4 c8 a2
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  a40 e4 a2 c11 a2 c16 a2 c19 a4
+|
+  a100
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  a3 b4 a19 c4 e3 a7 b6 a19 d1 c32 a2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  a3 c28 f2 a67
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄   30%   300k · 2 h 10 min
+  a3 c13 a34 c6 f6 d1 f8 a3 b3 a23
+|                                                  slower than the clock
+  a50 c21 a29
+|▌
+  c1 a99
+|▌  work                  week 65%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   reset unknown
+  c1 a2 b4 a18 c5 e3 a17 c14 f7 a3 e3 a23
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  c1 a2 c20 f10 a67
+|▌  Claude Team                          an estimate from the last time the account was refused
+  c1 a2 c11 a26 c58 a2
+|▌                   ╭ Remove work? ────────────────────────────────────────────╮
+  c1 a19 g1 h14 g45 a20
+|                    │ It signs out and goes to the Trash.                      │
+  a20 g1 i58 g1 a20
+|   codex            │                                                          │
+  a3 b5 a12 g1 i58 g1 a20
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│  y  remove    any other key  cancels                     │               1 d
+  a3 c17 g1 i1 j3 i7 k3 j15 i29 g1 a15 c3 a2
+|   Codex            ╰──────────────────────────────────────────────────────────╯               3 d
+  a3 c5 a12 g60 a15 c3 a2
+|
+  a100
+|                                        Where it applies
+  a40 b16 a44
+|   antigravity           week 88%
+  a3 b11 a11 c5 e3 a67
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ├ ~/api  by .envrc
+  a3 c26 f4 a7 c2 a5 c11 a42
+|   Antigravity                          ╰ ~/shop  (this folder)
+  a3 c11 a26 c2 a6 d15 a37
+|
+  a100
+|                                        codeglance
+  a40 b10 a50
+|
+  a100
+|   n new profile                        on
+  a3 b1 c12 a24 c2 a58
+|                                                                               pgdn 17 more lines
+  a78 c20 a2
+|
+  a100
+|  enter  open    u  stop using here    h  history             ,  settings    ?  all keys    q  quit
+  i1 j7 i8 j3 i19 j3 i20 j3 i12 j3 i12 j3 i6

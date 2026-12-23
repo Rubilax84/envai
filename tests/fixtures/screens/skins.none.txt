@@ -17,9 +17,9 @@ b Reset on Reset BOLD
   a40
 | │  hologram   thin light lines on dee│
   a40
-| ╰────────────────────────────────────╯
+| │  panel      calm grey blue, the pro│
   a40
-| +3 others                     65% week
+| ╰────────────────────────────────────╯
   a40
 |
   a40
@@ -62,9 +62,9 @@ b Reset on Reset BOLD
   a100
 |                │  hologram   thin light lines on deep blue, a network             │──────────────
   a100
-|                ╰──────────────────────────────────────────────────────────────────╯
+|                │  panel      calm grey blue, the profiles on a panel              │
   a100
-|                                ├ ~/api  by .envrc
+|                ╰──────────────────────────────────────────────────────────────────╯
   a100
 |                                ╰ ~/shop  (this folder)
   a100

@@ -1,0 +1,428 @@
+== 40x12
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #F3F7F9 on #0F1F2A
+e #8DA8B7 on #0F1F2A
+|  envai       Profiles          ~/shop
+  a2 b5 a5 c12 a8 d6 a2
+|  No profiles yet. Press n to make one
+  a2 e36 a2
+|
+  a2 e36 a2
+|
+  a2 e36 a2
+|
+  a2 e36 a2
+|
+  a2 e36 a2
+|
+  a2 e36 a2
+|
+  a2 e36 a2
+|
+  a2 e36 a2
+|
+  a40
+|
+  a40
+|  ,  settings    ?  all keys    q  quit
+  a1 c3 a12 c3 a12 c3 a6
+== 80x24
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine      ~/shop   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a6 e6 d8 a2
+|
+  a80
+|  No profiles yet. Press n to make one.
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a2 d76 a2
+|
+  a80
+|                                          ,  settings    ?  all keys    q  quit
+  a41 c3 a12 c3 a12 c3 a6
+== 99x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                         ~/shop   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a25 e6 d8 a2
+|
+  a99
+|  No profiles yet. Press n to make one.
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a2 d95 a2
+|
+  a99
+|                                                             ,  settings    ?  all keys    q  quit
+  a60 c3 a12 c3 a12 c3 a6
+== 100x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                          ~/shop   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a26 e6 d8 a2
+|
+  a100
+|  No profiles yet. Press n to make one.
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a2 d96 a2
+|
+  a100
+|                                                              ,  settings    ?  all keys    q  quit
+  a61 c3 a12 c3 a12 c3 a6
+== 128x40
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+|
+  a128
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                                      ~/shop   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a54 e6 d8 a2
+|
+  a128
+|  No profiles yet. Press n to make one.
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a2 d124 a2
+|
+  a128
+|                                                                                          ,  settings    ?  all keys    q  quit
+  a89 c3 a12 c3 a12 c3 a6
+== 200x60
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+|
+  a200
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                                                                                                              ~/shop   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a126 e6 d8 a2
+|
+  a200
+|  No profiles yet. Press n to make one.
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a2 d196 a2
+|
+  a200
+|                                                                                                                                                                  ,  settings    ?  all keys    q  quit
+  a161 c3 a12 c3 a12 c3 a6

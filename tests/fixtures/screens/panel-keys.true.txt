@@ -1,0 +1,133 @@
+== 40x12
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #0F1F2A
+d #8DA8B7 on #0F1F2A
+e #F0A35E on #0F1F2A BOLD
+f #343C41 on #071015
+g #273239 on #071015
+h #1E354B on #071015
+i #6CB6FF on #0F1F2A
+j #6CB6FF on #0F1F2A BOLD
+k #432726 on #071015
+l #3F3122 on #0B171F
+m #273239 on #0B171F
+n #3F3122 on #0B171F BOLD
+o #3D351E on #0B171F
+p #343C41 on #0B171F
+q #3F3122 on #071015 BOLD
+r #F3F7F9 on #1F3E51 BOLD
+s #404649 on #071015 BOLD
+|  envai           ~/shop  starts  work
+  a2 b5 a11 c6 d8 a2 e4 a2
+|  ○ m╭ Keys ──────────────────────╮ 5 h
+  f1 g3 h1 i1 j6 i23 k4 f1
+|▌ ○ w│ work                      ↑│week
+  l1 m3 n1 i1 a1 b4 a22 d1 i1 o4 p1
+|     │                           █│
+  f5 i1 a27 d1 i1 f5
+|  wor│  enter  open              ║│om
+  f2 q3 i1 a1 r7 a19 d1 i1 g2 f3
+|  log│  u      stop using here   ║│
+  f2 g3 i1 a1 r3 a23 d1 i1 f5
+|     │  h      history           ║│
+  f5 i1 a1 r3 a23 d1 i1 f5
+|  Lim│  i      details           ║│
+  f2 s3 i1 a1 r3 a23 d1 i1 f5
+|     │  r      rename            ↓│
+  f5 i1 a1 r3 a23 d1 i1 f5
+|  5 h╰────────────────────────────╯in
+  f5 i30 f5
+|
+  a40
+|  esc  close
+  a1 r5 a34
+== 100x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #8DA8B7 on #0F1F2A
+d #F3F7F9 on #0F1F2A
+e #F0A35E on #0F1F2A BOLD
+f #343C41 on #091219
+g #343C41 on #071015
+h #3F3122 on #071015 BOLD
+i #273239 on #071015
+j #404649 on #091219 BOLD
+k #273239 on #091219
+l #432726 on #091219 BOLD
+m #404649 on #071015 BOLD
+n #404649 on #071015
+o #432726 on #091219
+p #1B2A34 on #091219
+q #3F3122 on #071015
+r #1B2A34 on #071015
+s #253D31 on #071015
+t #3F3122 on #0B171F
+u #343C41 on #0B171F
+v #6CB6FF on #0F1F2A
+w #6CB6FF on #0F1F2A BOLD
+x #404649 on #0B171F BOLD
+y #3D351E on #0B171F
+z #273239 on #0B171F
+A #F3F7F9 on #1F3E51 BOLD
+B #3D351E on #091219
+|
+  a100
+|  envai       Profiles     Rooms     Limits     Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c2 a11 c2 a8 c2 a9 c12 a12 d6 c8 a2 e4 c8 a2
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  f36 g4 h4 g2 i11 g2 i16 g2 i19 g4
+|
+  f36 g64
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  f3 j4 f19 k4 l3 f3 g4 m6 g19 n1 i32 g2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  f3 o28 p2 f3 g64
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄   30%   300k · 2 h 10 min
+  f3 k13 f20 g14 q6 r6 n1 r8 g3 m3 g23
+|                                                  slower than the clock
+  f36 g14 s21 g29
+|▌            ╭ Keys ───────────────────────────────────────────────────────────────────╮
+  t1 u12 v1 w6 v68 g12
+|▌  work      │ work                       envai                         Screens        │known
+  t1 u2 x4 u6 v1 a1 b4 a23 b5 a25 b7 a8 v1 g12
+|▌  ▄▄▄▄▄▄▄▄▄▄│                                                                         │
+  t1 u2 y10 v1 a73 v1 g12
+|▌  Claude Tea│  enter  open                n          new                t  board      │efused
+  t1 u2 z10 v1 a1 A7 a20 A3 a27 A3 a12 v1 i10 g2
+|▌            │  u      stop using here     o          own login          !  quarantine │
+  t1 u12 v1 a1 A3 a24 A3 a27 A3 a12 v1 g12
+|             │  h      history             ↑↓←→ k j   move               L  limits     │
+  f13 v1 a1 A3 a24 A10 a20 A3 a12 v1 g12
+|   codex     │  i      details             pgup pgdn  scroll details     R  rooms      │
+  f3 j5 f5 v1 a1 A3 a24 A11 a19 A3 a12 v1 g12
+|   ▄▄▄▄▄▄▄▄▄▄│  r      rename              q          quit               ,  settings   │       1 d
+  f3 B10 v1 a1 A3 a24 A3 a27 A3 a12 v1 g7 i3 g2
+|   Codex     │  l      sign out                                          ?  all keys   │       3 d
+  f3 k5 f5 v1 a1 A3 a54 A3 a12 v1 g7 i3 g2
+|             │  v      update                                                          │
+  f13 v1 a1 A3 a69 v1 g12
+|             │  d      doctor                                                          │
+  f13 v1 a1 A3 a69 v1 g12
+|   antigravit│  x      remove                                                          │
+  f3 j10 v1 a1 A3 a69 v1 g12
+|   ▄▄▄▄▄▄▄▄▄▄╰─────────────────────────────────────────────────────────────────────────╯
+  f3 o10 v75 g12
+|   Antigravity                          ╰ ~/shop  (this folder)
+  f3 k11 f22 g4 q2 g6 n15 g37
+|
+  f36 g64
+|                                        codeglance
+  f36 g4 m10 g50
+|
+  f36 g64
+|   n new profile                        on
+  f3 j1 k12 f20 g4 s2 g58
+|                                                                               pgdn 17 more lines
+  f36 g42 i20 g2
+|
+  a100
+|  esc  close
+  a1 A5 a94

@@ -1,0 +1,521 @@
+== 40x12
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #0F1F2A
+d #8DA8B7 on #0F1F2A
+e #F0A35E on #0F1F2A BOLD
+f #F0A35E on #0F1F2A
+g #5E8AA3 on #0F1F2A
+h #E8B64C on #0F1F2A
+i #F3F7F9 on #1F3E51 BOLD
+|  envai           ~/shop  starts  work
+  a2 b5 a11 c6 d8 a2 e4 a2
+|  work  Claude Team  work@example.com
+  a2 e4 a2 d11 a2 d16 a3
+|  login for 18 d 12 h
+  a2 d19 a19
+|
+  a40
+|  Limits
+  a2 b6 a32
+|
+  a40
+|  5 h       ▄▄▄█▄▄   30%   2 h 10 min
+  a12 f2 g1 c1 g2 a3 b3 a16
+| +3 others                     65% week
+  d10 a21 h9
+|
+  a40
+|  enter  open    u  stop using here
+  a1 i7 a8 i3 a21
+|  h  history
+  a1 i3 a36
+|  ,  settings    ?  all keys    q  quit
+  a1 i3 a12 i3 a12 i3 a6
+== 80x24
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #6CB6FF on #0F1F2A
+h #FF7D6E on #0F1F2A
+i #F0A35E on #1F3E51
+j #8DA8B7 on #1F3E51
+k #F0A35E on #1F3E51 BOLD
+l #C3D0D8 on #1F3E51
+m #E8B64C on #1F3E51
+n #7FD1A0 on #0F1F2A
+o #E8B64C on #0F1F2A
+p #E39BD4 on #0F1F2A
+q #F0A35E on #0F1F2A
+r #5E8AA3 on #0F1F2A
+s #E8B64C on #0F1F2A BOLD
+|  envai       Profiles     Rooms   Limits   Quarantine    ~/shop  starts  work
+  a2 b5 a5 c12 a20 d10 a4 e6 d8 a2 f4 a2
+|
+  a80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a1 d3 g4 a2 d13 a49 h7 a1
+|▌ ○ work  Claude Team                                                  65% week
+  i1 j3 k4 l2 j11 l50 m8 l1
+|  ○ codex  Codex                                                        71% 5 h
+  a1 d3 n5 a2 d5 a56 o7 a1
+|  ○ antigravity  Antigravity                                           88% week
+  a1 d3 p11 a2 d11 a43 h8 a1
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 f4 a2 d11 a2 d16 a2 d19 a22
+|
+  a80
+|  Limits                                     █ how much of the time has passed
+  a2 b6 a37 e1 d32 a2
+|
+  a80
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   30%   300k · 2 h 10 min
+  a12 q12 r10 e1 r16 a3 b3 a23
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   reset unknown
+  a12 o25 r14 a3 s3 a23
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  ○ Translate the help pages                ~/docs                         1 d
+  a2 d1 a41 d6 a25 d3 a2
+|  ○ Plan the March release                  ~/notes                        3 d
+  a2 d1 a41 d7 a24 d3 a2
+|
+  a80
+|  Where it applies
+  a2 b16 a62
+|                                                           pgdn 23 more lines
+  a58 d20 a2
+|
+  a80
+|  enter  open    u  stop using here    h  history
+  a1 c7 a8 c3 a19 c3 a39
+|                                          ,  settings    ?  all keys    q  quit
+  a41 c3 a12 c3 a12 c3 a6
+== 99x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #6CB6FF on #0F1F2A
+h #FF7D6E on #0F1F2A
+i #F0A35E on #1F3E51
+j #8DA8B7 on #1F3E51
+k #F0A35E on #1F3E51 BOLD
+l #C3D0D8 on #1F3E51
+m #E8B64C on #1F3E51
+n #7FD1A0 on #0F1F2A
+o #E8B64C on #0F1F2A
+p #E39BD4 on #0F1F2A
+q #F0A35E on #0F1F2A
+r #5E8AA3 on #0F1F2A
+s #86D39A on #0F1F2A
+t #E8B64C on #0F1F2A BOLD
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine           ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a11 e6 d8 a2 f4 d8 a2
+|
+  a99
+|  ○ main                                                                                   92% 5 h
+  a1 d3 g4 a83 h7 a1
+|    Claude Max 5x
+  a4 d13 a82
+|▌ ○ work                                                                                  65% week
+  i1 j3 k4 l82 m8 l1
+|▌   Claude Team
+  i1 l3 j11 l84
+|  ○ codex                                                                                  71% 5 h
+  a1 d3 n5 a82 o7 a1
+|    Codex
+  a4 d5 a90
+|  ○ antigravity                                                                           88% week
+  a1 d3 p11 a75 h8 a1
+|    Antigravity
+  a4 d11 a84
+|
+  a99
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 f4 a2 d11 a2 d16 a2 d19 a41
+|
+  a99
+|  Limits                                                        █ how much of the time has passed
+  a2 b6 a56 e1 d32 a2
+|
+  a99
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   30%   300k tokens · resets in 2 h 10 min
+  a12 q13 r11 e1 r17 a3 b3 a39
+|            slower than the clock
+  a12 s21 a66
+|
+  a99
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   650k tokens · reset unknown
+  a12 o27 r15 a3 t3 a39
+|
+  a99
+|
+  a99
+|  Sessions
+  a2 b8 a89
+|
+  a99
+|  ○ Translate the help pages                                   ~/docs                         1 d
+  a2 d1 a60 d6 a25 d3 a2
+|  ○ Plan the March release                                     ~/notes                        3 d
+  a2 d1 a60 d7 a24 d3 a2
+|
+  a99
+|  Where it applies
+  a2 b16 a81
+|                                                                              pgdn 23 more lines
+  a77 d20 a2
+|
+  a99
+|  enter  open    u  stop using here    h  history            ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a19 c3 a19 c3 a12 c3 a12 c3 a6
+== 100x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #C3D0D8 on #152A38
+h #F3F7F9 on #152A38 BOLD
+i #8DA8B7 on #152A38
+j #FF7D6E on #152A38 BOLD
+k #FF7D6E on #152A38
+l #5E8AA3 on #152A38
+m #F0A35E on #0F1F2A
+n #5E8AA3 on #0F1F2A
+o #86D39A on #0F1F2A
+p #F0A35E on #1F3E51
+q #C3D0D8 on #1F3E51
+r #8DA8B7 on #1F3E51
+s #E8B64C on #1F3E51 BOLD
+t #E8B64C on #0F1F2A
+u #E8B64C on #0F1F2A BOLD
+v #E8B64C on #1F3E51
+w #5E8AA3 on #1F3E51
+x #E8B64C on #152A38 BOLD
+y #E8B64C on #152A38
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a12 e6 d8 a2 f4 d8 a2
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  g36 a4 f4 a2 d11 a2 d16 a2 d19 a4
+|
+  g36 a64
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  g3 h4 g19 i4 j3 g3 a4 b6 a19 e1 d32 a2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  g3 k28 l2 g3 a64
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄   30%   300k · 2 h 10 min
+  g3 i13 g20 a14 m6 n6 e1 n8 a3 b3 a23
+|                                                  slower than the clock
+  g36 a14 o21 a29
+|▌
+  p1 q35 a64
+|▌  work                  week 65%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   reset unknown
+  p1 q2 c4 q18 r5 s3 q3 a14 t14 n7 a3 u3 a23
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  p1 q2 v20 w10 q3 a64
+|▌  Claude Team                          an estimate from the last time the account was refused
+  p1 q2 r11 q22 a4 d58 a2
+|▌
+  p1 q35 a64
+|                                        Sessions
+  g36 a4 b8 a52
+|   codex                  5 h 71%
+  g3 h5 g18 i4 x3 g3 a64
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ○ Translate the help pages                             1 d
+  g3 y21 l9 g3 a4 d1 a54 d3 a2
+|   Codex                                ○ Plan the March release                               3 d
+  g3 i5 g28 a4 d1 a54 d3 a2
+|
+  g36 a64
+|                                        Where it applies
+  g36 a4 b16 a44
+|   antigravity           week 88%
+  g3 h11 g11 i5 j3 g3 a64
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ├ ~/api  by .envrc
+  g3 k26 l4 g3 a4 m2 a5 d11 a42
+|   Antigravity                          ╰ ~/shop  (this folder)
+  g3 i11 g22 a4 m2 a6 e15 a37
+|
+  g36 a64
+|                                        codeglance
+  g36 a4 b10 a50
+|
+  g36 a64
+|   n new profile                        on
+  g3 h1 i12 g20 a4 o2 a58
+|                                                                               pgdn 17 more lines
+  g36 a42 d20 a2
+|
+  a100
+|  enter  open    u  stop using here    h  history             ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a19 c3 a20 c3 a12 c3 a12 c3 a6
+== 128x40
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #C3D0D8 on #152A38
+h #F3F7F9 on #152A38 BOLD
+i #8DA8B7 on #152A38
+j #FF7D6E on #152A38 BOLD
+k #FF7D6E on #152A38
+l #5E8AA3 on #152A38
+m #F0A35E on #0F1F2A
+n #5E8AA3 on #0F1F2A
+o #86D39A on #0F1F2A
+p #F0A35E on #1F3E51
+q #C3D0D8 on #1F3E51
+r #8DA8B7 on #1F3E51
+s #E8B64C on #1F3E51 BOLD
+t #E8B64C on #0F1F2A
+u #E8B64C on #0F1F2A BOLD
+v #E8B64C on #1F3E51
+w #5E8AA3 on #1F3E51
+x #E8B64C on #152A38 BOLD
+y #E8B64C on #152A38
+|
+  a128
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                        ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a40 e6 d8 a2 f4 d8 a2
+|
+  a128
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  g36 a4 f4 a2 d11 a2 d16 a2 d19 a32
+|
+  g36 a92
+|   main                   5 h 92%       Limits                                               █ how much of the time has passed
+  g3 h4 g19 i4 j3 g3 a4 b6 a47 e1 d32 a2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  g3 k28 l2 g3 a92
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   30%   300k · 2 h 10 min
+  g3 i13 g20 a14 m13 n11 e1 n17 a3 b3 a30
+|                                                  slower than the clock
+  g36 a14 o21 a57
+|▌
+  p1 q35 a92
+|▌  work                  week 65%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   650k · reset unknown
+  p1 q2 c4 q18 r5 s3 q3 a14 t27 n15 a3 u3 a30
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  p1 q2 v20 w10 q3 a92
+|▌  Claude Team                          an estimate from the last time the account was refused
+  p1 q2 r11 q22 a4 d86 a2
+|▌
+  p1 q35 a92
+|                                        Sessions
+  g36 a4 b8 a80
+|   codex                  5 h 71%
+  g3 h5 g18 i4 x3 g3 a92
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ○ Translate the help pages                          ~/docs                         1 d
+  g3 y21 l9 g3 a4 d1 a51 d6 a25 d3 a2
+|   Codex                                ○ Plan the March release                            ~/notes                        3 d
+  g3 i5 g28 a4 d1 a51 d7 a24 d3 a2
+|
+  g36 a92
+|                                        Where it applies
+  g36 a4 b16 a72
+|   antigravity           week 88%
+  g3 h11 g11 i5 j3 g3 a92
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ├ ~/api  by .envrc
+  g3 k26 l4 g3 a4 m2 a5 d11 a70
+|   Antigravity                          ╰ ~/shop  (this folder)
+  g3 i11 g22 a4 m2 a6 e15 a65
+|
+  g36 a92
+|                                        codeglance
+  g36 a4 b10 a78
+|
+  g36 a92
+|                                        on
+  g36 a4 o2 a86
+|                                        This week: 412 lookups, 9 files read whole
+  g36 a4 d42 a46
+|
+  g36 a92
+|                                        Setup
+  g36 a4 b5 a83
+|
+  g36 a92
+|                                        Company   Example Ltd
+  g36 a4 d10 a78
+|                                        Home      ~/.work
+  g36 a4 d10 a78
+|                                        Claude    installed on the first start (usual)
+  g36 a4 d10 a78
+|                                        Base      ~/notes
+  g36 a4 d10 a78
+|                                                  nothing to share
+  g36 a4 d10 a78
+|   n new profile                        Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  g3 h1 i12 g20 a4 d10 a78
+|                                                                                                            pgdn 6 more lines
+  g36 a71 d19 a2
+|
+  a128
+|  enter  open    u  stop using here    h  history                                         ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a19 c3 a48 c3 a12 c3 a12 c3 a6
+== 200x60
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #C3D0D8 on #152A38
+h #F3F7F9 on #152A38 BOLD
+i #8DA8B7 on #152A38
+j #FF7D6E on #152A38 BOLD
+k #FF7D6E on #152A38
+l #5E8AA3 on #152A38
+m #F0A35E on #0F1F2A
+n #5E8AA3 on #0F1F2A
+o #86D39A on #0F1F2A
+p #F0A35E on #1F3E51
+q #C3D0D8 on #1F3E51
+r #8DA8B7 on #1F3E51
+s #E8B64C on #1F3E51 BOLD
+t #E8B64C on #0F1F2A
+u #E8B64C on #0F1F2A BOLD
+v #E8B64C on #1F3E51
+w #5E8AA3 on #1F3E51
+x #E8B64C on #152A38 BOLD
+y #E8B64C on #152A38
+|
+  a200
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                                                                                                ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a112 e6 d8 a2 f4 d8 a2
+|
+  a200
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  g36 a4 f4 a2 d11 a2 d16 a2 d19 a104
+|
+  g36 a164
+|   main                   5 h 92%       Limits                                                                     █ how much of the time has passed
+  g3 h4 g19 i4 j3 g3 a4 b6 a69 e1 d32 a52
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  g3 k28 l2 g3 a164
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   30%   300k tokens · resets in 2 h 10 min
+  g3 i13 g20 a14 m13 n11 e1 n17 a3 b3 a102
+|                                                  slower than the clock
+  g36 a14 o21 a129
+|▌
+  p1 q35 a164
+|▌  work                  week 65%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   650k tokens · reset unknown
+  p1 q2 c4 q18 r5 s3 q3 a14 t27 n15 a3 u3 a102
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  p1 q2 v20 w10 q3 a164
+|▌  Claude Team                          an estimate from the last time the account was refused
+  p1 q2 r11 q22 a4 d108 a52
+|▌
+  p1 q35 a164
+|                                        Sessions
+  g36 a4 b8 a152
+|   codex                  5 h 71%
+  g3 h5 g18 i4 x3 g3 a164
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ○ Translate the help pages                                                ~/docs                         1 d
+  g3 y21 l9 g3 a4 d1 a73 d6 a25 d3 a52
+|   Codex                                ○ Plan the March release                                                  ~/notes                        3 d
+  g3 i5 g28 a4 d1 a73 d7 a24 d3 a52
+|                                          h all history
+  g36 a6 b1 d12 a145
+|
+  g36 a164
+|   antigravity           week 88%       Where it applies
+  g3 h11 g11 i5 j3 g3 a4 b16 a144
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  g3 k26 l4 g3 a164
+|   Antigravity                          ├ ~/api  by .envrc
+  g3 i11 g22 a4 m2 a5 d11 a142
+|                                        ╰ ~/shop  (this folder)
+  g36 a4 m2 a6 e15 a137
+|
+  g36 a164
+|                                        codeglance
+  g36 a4 b10 a150
+|
+  g36 a164
+|                                        on
+  g36 a4 o2 a158
+|                                        This week: 412 lookups, 9 files read whole
+  g36 a4 d42 a118
+|
+  g36 a164
+|                                        Setup
+  g36 a4 b5 a155
+|
+  g36 a164
+|                                        Company   Example Ltd
+  g36 a4 d10 a150
+|                                        Home      ~/.work
+  g36 a4 d10 a150
+|                                        Claude    installed on the first start (usual)
+  g36 a4 d10 a150
+|                                                  The version it runs. Usual is the one outside envai.
+  g36 a4 d62 a98
+|                                        Base      ~/notes
+  g36 a4 d10 a150
+|                                                  nothing to share
+  g36 a4 d10 a150
+|                                                  A folder of skills and rules that profiles share.
+  g36 a4 d59 a101
+|                                        Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  g36 a4 d10 a150
+|                                                  edit ~/api
+  g36 a4 d10 a150
+|                                                  read ~/docs
+  g36 a4 d10 a150
+|                                                  What Claude may read and change.
+  g36 a4 d42 a118
+|                                        Groups    storefront: ~/shop, ~/api; to read ~/docs
+  g36 a4 d10 a150
+|                                                  A session in a folder of one may use the others.
+  g36 a4 d58 a102
+|                                        Sites     any
+  g36 a4 d10 a150
+|                                                  What its commands may reach on the network.
+  g36 a4 d53 a107
+|                                        MCP       any
+  g36 a4 d10 a150
+|                                                  The servers it takes along. No limit holds them.
+  g36 a4 d58 a102
+|                                        Parents   not read
+  g36 a4 d10 a150
+|                                                  CLAUDE.md files of the folders above.
+  g36 a4 d47 a113
+|
+  g36 a164
+|
+  g36 a164
+|
+  g36 a164
+|
+  g36 a164
+|
+  g36 a164
+|   n new profile
+  g3 h1 i12 g20 a164
+|
+  g36 a164
+|
+  a200
+|  enter  open    u  stop using here    h  history                                                                                                                 ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a19 c3 a120 c3 a12 c3 a12 c3 a6

@@ -1,0 +1,67 @@
+== 100x30
+a Reset on Reset DIM
+b Reset on Reset BOLD | DIM
+c Reset on Reset BOLD | DIM | REVERSED
+d Reset on Reset
+e Reset on Reset BOLD
+f Reset on Reset BOLD | REVERSED
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a62 b4 a10
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  a40 b4 a56
+|
+  a100
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  a3 b4 a23 b3 a7 b6 a54
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁
+  a100
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▁▁▁▁▁▁█▁▁▁▁▁▁▁▁   30%   300k · 2 h 10 min
+  a74 b3 a23
+|                                                  slower than the clock
+  a100
+|▌
+  a100
+|▌  work                  week 65%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁   65%   reset unknown
+  a3 b4 a23 b3 a41 b3 a23
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁▁▁▁▁▁▁
+  a100
+|▌  Claude Team                          an estimate from the last time the account was refused
+  a100
+|▌                   ╭ Remove work? ────────────────────────────────────────────╮
+  a20 d1 e14 d45 a20
+|                    │ It signs out and goes to the Trash.                      │
+  a20 d60 a20
+|   codex            │                                                          │
+  a3 b5 a12 d60 a20
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│  y  remove    any other key  cancels                     │               1 d
+  a20 d2 f3 d10 f15 d30 a20
+|   Codex            ╰──────────────────────────────────────────────────────────╯               3 d
+  a20 d60 a20
+|
+  a100
+|                                        Where it applies
+  a40 b16 a44
+|   antigravity           week 88%
+  a3 b11 a16 b3 a67
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁▁▁       ├ ~/api  by .envrc
+  a100
+|   Antigravity                          ╰ ~/shop  (this folder)
+  a100
+|
+  a100
+|                                        codeglance
+  a40 b10 a50
+|
+  a100
+|   n new profile                        on
+  a3 b1 a96
+|                                                                               pgdn 17 more lines
+  a100
+|
+  a100
+|  enter  open    u  stop using here    h  history             ,  settings    ?  all keys    q  quit
+  d1 f7 d8 f3 d19 f3 d20 f3 d12 f3 d12 f3 d6

@@ -20,6 +20,13 @@ pub struct Rows {
     pub(super) scroll: Cell<u16>,
 }
 
+/// One of the list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Entry<'a> {
+    Profile(&'a Profile),
+    Absent(AgentKind),
+}
+
 impl Rows {
     /// On the profile that starts where the person is, if one does.
     pub(super) fn new(profiles: Vec<Profile>, here: Here) -> Self {
@@ -84,10 +91,20 @@ impl Rows {
         self.profiles.len() + self.absent().len()
     }
 
+    /// What stands at this place of the list.
+    pub(super) fn entry(&self, n: usize) -> Option<Entry<'_>> {
+        match n.checked_sub(self.profiles.len()) {
+            None => self.profiles.get(n).map(Entry::Profile),
+            Some(past) => self.absent().get(past).copied().map(Entry::Absent),
+        }
+    }
+
     /// The absent agent the selection is on, if it is past the profiles.
     pub(super) fn absent_selected(&self) -> Option<AgentKind> {
-        let past = self.selected.checked_sub(self.profiles.len())?;
-        self.absent().get(past).copied()
+        match self.entry(self.selected)? {
+            Entry::Profile(_) => None,
+            Entry::Absent(kind) => Some(kind),
+        }
     }
 
     /// A profile with one folder of its own can be used in no other, and
@@ -109,5 +126,28 @@ impl Rows {
     pub(super) fn is_told_here(&self) -> bool {
         let told = |profile: &Profile| profile.folders.get(&self.here.dir) == Some(&Link::Told);
         self.current().is_some_and(told)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::dashboard::skin::drawn::board;
+    use crate::ui::dashboard::{Depth, SKINS};
+
+    #[test]
+    fn the_list_has_the_profiles_then_the_absent_agents_and_no_more() {
+        let mut rows = board("never-started", SKINS[0], Depth::None).rows;
+        let (own, absent) = (rows.profiles.len(), rows.absent());
+        assert!(own > 0 && absent.len() > 1);
+        let last = rows.profiles.last().unwrap();
+        assert_eq!(rows.entry(own - 1), Some(Entry::Profile(last)));
+        assert_eq!(rows.entry(own), Some(Entry::Absent(absent[0])));
+        assert_eq!(rows.entry(own + 1), Some(Entry::Absent(absent[1])));
+        assert_eq!(rows.entry(rows.count()), None);
+        rows.selected = own - 1;
+        assert_eq!(rows.absent_selected(), None);
+        rows.selected = own + 1;
+        assert_eq!(rows.absent_selected(), Some(absent[1]));
     }
 }

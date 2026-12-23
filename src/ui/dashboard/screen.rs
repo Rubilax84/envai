@@ -5,6 +5,7 @@ use std::path::Path;
 
 use ratatui::Frame;
 
+use super::page::Page;
 use super::skin::Look;
 use super::{Dashboard, Mode, Rows, Seen};
 
@@ -32,6 +33,10 @@ impl<'a> Screen<'a> {
             home: &dashboard.home,
             look,
         }
+    }
+
+    pub(super) fn page(&self) -> Option<Page> {
+        Page::of(self.mode)
     }
 }
 

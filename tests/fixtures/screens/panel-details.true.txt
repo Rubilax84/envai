@@ -1,0 +1,258 @@
+== 40x12
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #0F1F2A
+d #8DA8B7 on #0F1F2A
+e #F0A35E on #0F1F2A BOLD
+f #F0A35E on #0F1F2A
+g #5E8AA3 on #0F1F2A
+h #86D39A on #0F1F2A
+i #F3F7F9 on #1F3E51 BOLD
+|  envai           ~/shop  starts  work
+  a2 b5 a11 c6 d8 a2 e4 a2
+|  work  Claude Team  work@example.com
+  a2 e4 a2 d11 a2 d16 a3
+|  login for 18 d 12 h
+  a2 d19 a19
+|
+  a40
+|  Limits
+  a2 b6 a32
+|
+  a40
+|  5 h       ▄▄▄█▄▄   30%   2 h 10 min
+  a12 f2 g1 c1 g2 a3 b3 a16
+|            slower than the clock
+  a12 h21 a7
+|                     pgdn 56 more lines
+  a20 d20
+|
+  a40
+|  ↑↓  scroll    PgUp/PgDn  page
+  a1 i4 a10 i11 a14
+|  esc  back
+  a1 i5 a34
+== 80x24
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #F0A35E on #0F1F2A
+h #5E8AA3 on #0F1F2A
+i #86D39A on #0F1F2A
+j #E8B64C on #0F1F2A
+k #E8B64C on #0F1F2A BOLD
+|  envai       Profiles     Rooms   Limits   Quarantine    ~/shop  starts  work
+  a2 b5 a5 c12 a20 d10 a4 e6 d8 a2 f4 a2
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 f4 a2 d11 a2 d16 a2 d19 a22
+|
+  a80
+|  Limits                                     █ how much of the time has passed
+  a2 b6 a37 e1 d32 a2
+|
+  a80
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   30%   300k · 2 h 10 min
+  a12 g12 h10 e1 h16 a3 b3 a23
+|            slower than the clock
+  a12 i21 a47
+|
+  a80
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   reset unknown
+  a12 j25 h14 a3 k3 a23
+|
+  a80
+|  an estimate from the last time the account was refused
+  a2 d76 a2
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  ○ Translate the help pages                ~/docs                         1 d
+  a2 d1 a41 d6 a25 d3 a2
+|  ○ Plan the March release                  ~/notes                        3 d
+  a2 d1 a41 d7 a24 d3 a2
+|    h all history
+  a4 b1 d12 a63
+|
+  a80
+|  Where it applies
+  a2 b16 a62
+|
+  a80
+|                                                             pgdn 29 more lines
+  a60 d20
+|
+  a80
+|  ↑↓  scroll    PgUp/PgDn  page    esc  back
+  a1 c4 a10 c11 a8 c5 a41
+== 100x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #F0A35E on #0F1F2A
+h #5E8AA3 on #0F1F2A
+i #86D39A on #0F1F2A
+j #E8B64C on #0F1F2A
+k #E8B64C on #0F1F2A BOLD
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a12 e6 d8 a2 f4 d8 a2
+|
+  a100
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 f4 a2 d11 a2 d16 a2 d19 a42
+|
+  a100
+|  Limits                                                         █ how much of the time has passed
+  a2 b6 a57 e1 d32 a2
+|
+  a100
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   30%   300k tokens · resets in 2 h 10 min
+  a12 g13 h11 e1 h17 a3 b3 a40
+|            slower than the clock
+  a12 i21 a67
+|
+  a100
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   650k tokens · reset unknown
+  a12 j27 h15 a3 k3 a40
+|
+  a100
+|  an estimate from the last time the account was refused
+  a2 d96 a2
+|
+  a100
+|  Sessions
+  a2 b8 a90
+|
+  a100
+|  ○ Translate the help pages                                    ~/docs                         1 d
+  a2 d1 a61 d6 a25 d3 a2
+|  ○ Plan the March release                                      ~/notes                        3 d
+  a2 d1 a61 d7 a24 d3 a2
+|    h all history
+  a4 b1 d12 a83
+|
+  a100
+|  Where it applies
+  a2 b16 a82
+|
+  a100
+|  ├ ~/api  by .envrc
+  a2 g2 a5 d11 a80
+|  ╰ ~/shop  (this folder)
+  a2 g2 a6 e15 a75
+|
+  a100
+|  codeglance
+  a2 b10 a88
+|
+  a100
+|                                                                                 pgdn 24 more lines
+  a80 d20
+|
+  a100
+|  ↑↓  scroll    PgUp/PgDn  page    esc  back
+  a1 c4 a10 c11 a8 c5 a61
+== 128x40
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #F0A35E on #0F1F2A
+h #5E8AA3 on #0F1F2A
+i #86D39A on #0F1F2A
+j #E8B64C on #0F1F2A
+k #E8B64C on #0F1F2A BOLD
+|
+  a128
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                        ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a40 e6 d8 a2 f4 d8 a2
+|
+  a128
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 f4 a2 d11 a2 d16 a2 d19 a70
+|
+  a128
+|  Limits                                                                                     █ how much of the time has passed
+  a2 b6 a85 e1 d32 a2
+|
+  a128
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   30%   300k tokens · resets in 2 h 10 min
+  a12 g13 h11 e1 h17 a3 b3 a68
+|            slower than the clock
+  a12 i21 a95
+|
+  a128
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   650k tokens · reset unknown
+  a12 j27 h15 a3 k3 a68
+|
+  a128
+|  an estimate from the last time the account was refused
+  a2 d124 a2
+|
+  a128
+|  Sessions
+  a2 b8 a118
+|
+  a128
+|  ○ Translate the help pages                                                                ~/docs                         1 d
+  a2 d1 a89 d6 a25 d3 a2
+|  ○ Plan the March release                                                                  ~/notes                        3 d
+  a2 d1 a89 d7 a24 d3 a2
+|    h all history
+  a4 b1 d12 a111
+|
+  a128
+|  Where it applies
+  a2 b16 a110
+|
+  a128
+|  ├ ~/api  by .envrc
+  a2 g2 a5 d11 a108
+|  ╰ ~/shop  (this folder)
+  a2 g2 a6 e15 a103
+|
+  a128
+|  codeglance
+  a2 b10 a116
+|
+  a128
+|  on
+  a2 i2 a124
+|  This week: 412 lookups, 9 files read whole
+  a2 d42 a84
+|
+  a128
+|  Setup
+  a2 b5 a121
+|
+  a128
+|  Company   Example Ltd
+  a2 d10 a116
+|  Home      ~/.work
+  a2 d10 a116
+|  Claude    installed on the first start (usual)
+  a2 d10 a116
+|            The version it runs. Usual is the one outside envai.
+  a2 d62 a64
+|  Base      ~/notes
+  a2 d10 a116
+|                                                                                                             pgdn 14 more lines
+  a108 d20
+|
+  a128
+|  ↑↓  scroll    PgUp/PgDn  page    esc  back
+  a1 c4 a10 c11 a8 c5 a89

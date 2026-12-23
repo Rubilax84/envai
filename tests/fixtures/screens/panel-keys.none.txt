@@ -1,0 +1,96 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset DIM
+d Reset on Reset BOLD | DIM
+e Reset on Reset BOLD | REVERSED
+|  envai           ~/shop  starts  work
+  a2 b5 a27 b4 a2
+|  ○ m╭ Keys ──────────────────────╮ 5 h
+  c5 a1 b6 a23 c5
+|▌ ○ w│ work                      ↑│week
+  c4 d1 a2 b4 a24 c5
+|     │                           █│
+  c5 a30 c5
+|  wor│  enter  open              ║│om
+  c2 d3 a2 e7 a21 c5
+|  log│  u      stop using here   ║│
+  c5 a2 e3 a25 c5
+|     │  h      history           ║│
+  c5 a2 e3 a25 c5
+|  Lim│  i      details           ║│
+  c2 d3 a2 e3 a25 c5
+|     │  r      rename            ↓│
+  c5 a2 e3 a25 c5
+|  5 h╰────────────────────────────╯in
+  c5 a30 c5
+|
+  a40
+|  esc  close
+  a1 e5 a34
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset DIM
+d Reset on Reset BOLD | DIM
+e Reset on Reset BOLD | REVERSED
+|
+  a100
+|  envai       Profiles     Rooms     Limits     Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a79 b4 a10
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  c40 d4 c56
+|
+  c100
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  c3 d4 c23 d3 c7 d6 c54
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁
+  c100
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▁▁▁▁▁▁█▁▁▁▁▁▁▁▁   30%   300k · 2 h 10 min
+  c74 d3 c23
+|                                                  slower than the clock
+  c100
+|▌            ╭ Keys ───────────────────────────────────────────────────────────────────╮
+  c13 a1 b6 a68 c12
+|▌  work      │ work                       envai                         Screens        │known
+  c3 d4 c6 a2 b4 a23 b5 a25 b7 a9 c12
+|▌  ▄▄▄▄▄▄▄▄▄▄│                                                                         │
+  c13 a75 c12
+|▌  Claude Tea│  enter  open                n          new                t  board      │efused
+  c13 a2 e7 a20 e3 a27 e3 a13 c12
+|▌            │  u      stop using here     o          own login          !  quarantine │
+  c13 a2 e3 a24 e3 a27 e3 a13 c12
+|             │  h      history             ↑↓←→ k j   move               L  limits     │
+  c13 a2 e3 a24 e10 a20 e3 a13 c12
+|   codex     │  i      details             pgup pgdn  scroll details     R  rooms      │
+  c3 d5 c5 a2 e3 a24 e11 a19 e3 a13 c12
+|   ▄▄▄▄▄▄▄▄▄▄│  r      rename              q          quit               ,  settings   │       1 d
+  c13 a2 e3 a24 e3 a27 e3 a13 c12
+|   Codex     │  l      sign out                                          ?  all keys   │       3 d
+  c13 a2 e3 a54 e3 a13 c12
+|             │  v      update                                                          │
+  c13 a2 e3 a70 c12
+|             │  d      doctor                                                          │
+  c13 a2 e3 a70 c12
+|   antigravit│  x      remove                                                          │
+  c3 d10 a2 e3 a70 c12
+|   ▄▄▄▄▄▄▄▄▄▄╰─────────────────────────────────────────────────────────────────────────╯
+  c13 a75 c12
+|   Antigravity                          ╰ ~/shop  (this folder)
+  c100
+|
+  c100
+|                                        codeglance
+  c40 d10 c50
+|
+  c100
+|   n new profile                        on
+  c3 d1 c96
+|                                                                               pgdn 17 more lines
+  c100
+|
+  a100
+|  esc  close
+  a1 e5 a94

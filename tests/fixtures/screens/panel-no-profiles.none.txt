@@ -1,0 +1,416 @@
+== 40x12
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|  envai       Profiles          ~/shop
+  a2 b5 a5 c12 a16
+|  No profiles yet. Press n to make one
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|
+  a40
+|  ,  settings    ?  all keys    q  quit
+  a1 c3 a12 c3 a12 c3 a6
+== 80x24
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine      ~/shop   10:00
+  a2 b5 a5 c12 a56
+|
+  a80
+|  No profiles yet. Press n to make one.
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|
+  a80
+|                                          ,  settings    ?  all keys    q  quit
+  a41 c3 a12 c3 a12 c3 a6
+== 99x30
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                         ~/shop   10:00
+  a2 b5 a5 c12 a75
+|
+  a99
+|  No profiles yet. Press n to make one.
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|
+  a99
+|                                                             ,  settings    ?  all keys    q  quit
+  a60 c3 a12 c3 a12 c3 a6
+== 100x30
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                          ~/shop   10:00
+  a2 b5 a5 c12 a76
+|
+  a100
+|  No profiles yet. Press n to make one.
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|
+  a100
+|                                                              ,  settings    ?  all keys    q  quit
+  a61 c3 a12 c3 a12 c3 a6
+== 128x40
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|
+  a128
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                                      ~/shop   10:00
+  a2 b5 a5 c12 a104
+|
+  a128
+|  No profiles yet. Press n to make one.
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|
+  a128
+|                                                                                          ,  settings    ?  all keys    q  quit
+  a89 c3 a12 c3 a12 c3 a6
+== 200x60
+a Reset on Reset
+b Reset on Reset BOLD
+c Reset on Reset BOLD | REVERSED
+|
+  a200
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                                                                                                              ~/shop   10:00
+  a2 b5 a5 c12 a176
+|
+  a200
+|  No profiles yet. Press n to make one.
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|
+  a200
+|                                                                                                                                                                  ,  settings    ?  all keys    q  quit
+  a161 c3 a12 c3 a12 c3 a6

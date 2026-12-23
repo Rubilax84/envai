@@ -1,0 +1,121 @@
+== 40x12
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #0F1F2A
+d #8DA8B7 on #0F1F2A
+e #F0A35E on #0F1F2A BOLD
+f #6CB6FF on #0F1F2A
+g #6CB6FF on #0F1F2A BOLD
+h #E8B64C on #0F1F2A
+i #F3F7F9 on #1F3E51 BOLD
+|  envai           ~/shop  starts  work
+  a2 b5 a11 c6 d8 a2 e4 a2
+|  work  Claude Team  work@example.com
+  a2 e4 a2 d11 a2 d16 a3
+| ╭ Skins ─────────────────────────────╮
+  a1 f1 g7 f30 a1
+| │  classic    quiet greys, the list b│
+  a1 f1 a13 d23 f1 a1
+| │  cyberpunk  yellow slabs on violet,│
+  a1 f1 a13 d23 f1 a1
+| │  hologram   thin light lines on dee│
+  a1 f1 a13 d23 f1 a1
+| │▌ panel      calm grey blue, the pro│
+  a1 f2 b12 d23 f1 a1
+| ╰────────────────────────────────────╯
+  a1 f38 a1
+| +3 others                     65% week
+  d10 a21 h9
+|
+  a40
+|  ↑↓  see it    enter  wear it
+  a1 i4 a10 i7 a18
+|  esc  cancel
+  a1 i5 a34
+== 100x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #C3D0D8 on #152A38
+h #F3F7F9 on #152A38 BOLD
+i #8DA8B7 on #152A38
+j #FF7D6E on #152A38 BOLD
+k #FF7D6E on #152A38
+l #5E8AA3 on #152A38
+m #F0A35E on #0F1F2A
+n #5E8AA3 on #0F1F2A
+o #86D39A on #0F1F2A
+p #F0A35E on #1F3E51
+q #C3D0D8 on #1F3E51
+r #8DA8B7 on #1F3E51
+s #E8B64C on #1F3E51 BOLD
+t #E8B64C on #0F1F2A
+u #E8B64C on #0F1F2A BOLD
+v #E8B64C on #1F3E51
+w #5E8AA3 on #1F3E51
+x #6CB6FF on #0F1F2A
+y #6CB6FF on #0F1F2A BOLD
+z #E8B64C on #152A38
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a12 e6 d8 a2 f4 d8 a2
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  g36 a4 f4 a2 d11 a2 d16 a2 d19 a4
+|
+  g36 a64
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  g3 h4 g19 i4 j3 g3 a4 b6 a19 e1 d32 a2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  g3 k28 l2 g3 a64
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄   30%   300k · 2 h 10 min
+  g3 i13 g20 a14 m6 n6 e1 n8 a3 b3 a23
+|                                                  slower than the clock
+  g36 a14 o21 a29
+|▌
+  p1 q35 a64
+|▌  work                  week 65%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   reset unknown
+  p1 q2 c4 q18 r5 s3 q3 a14 t14 n7 a3 u3 a23
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  p1 q2 v20 w10 q3 a64
+|▌  Claude Team                          an estimate from the last time the account was refused
+  p1 q2 r11 q22 a4 d58 a2
+|▌               ╭ Skins ───────────────────────────────────────────────────────────╮
+  p1 q15 x1 y7 x60 a16
+|                │  classic    quiet greys, the list beside the details             │
+  g16 x1 a13 d40 a13 x1 a16
+|   codex        │  cyberpunk  yellow slabs on violet, all limits in a table        │
+  g3 h5 g8 x1 a13 d45 a8 x1 a16
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄│  hologram   thin light lines on deep blue, a network             │           1 d
+  g3 z13 x1 a13 d40 a13 x1 a11 d3 a2
+|   Codex        │▌ panel      calm grey blue, the profiles on a panel              │           3 d
+  g3 i5 g8 x2 b12 d39 a14 x1 a11 d3 a2
+|                ╰──────────────────────────────────────────────────────────────────╯
+  g16 x68 a16
+|                                        Where it applies
+  g36 a4 b16 a44
+|   antigravity           week 88%
+  g3 h11 g11 i5 j3 g3 a64
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ├ ~/api  by .envrc
+  g3 k26 l4 g3 a4 m2 a5 d11 a42
+|   Antigravity                          ╰ ~/shop  (this folder)
+  g3 i11 g22 a4 m2 a6 e15 a37
+|
+  g36 a64
+|                                        codeglance
+  g36 a4 b10 a50
+|
+  g36 a64
+|   n new profile                        on
+  g3 h1 i12 g20 a4 o2 a58
+|                                                                               pgdn 17 more lines
+  g36 a42 d20 a2
+|
+  a100
+|  ↑↓  see it    enter  wear it    esc  cancel
+  a1 c4 a10 c7 a11 c5 a62

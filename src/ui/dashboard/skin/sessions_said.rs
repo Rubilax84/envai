@@ -3,6 +3,7 @@
 
 use crate::core::profile::Profile;
 use crate::core::talks::has_history;
+use crate::ui::dashboard::Seen;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::session_rows::{self, SessionRow};
 use crate::ui::dashboard::talks::head;
@@ -26,13 +27,9 @@ pub(super) struct SessionsSaid<'a> {
 impl<'a> SessionsSaid<'a> {
     pub(super) fn of(screen: &Screen, profile: &'a Profile) -> Self {
         let seen = screen.seen;
-        let working = match seen.running(&profile.home).len() {
-            0 => None,
-            at_work => Some(format!("{at_work} working")),
-        };
         Self {
             name: &profile.name,
-            working,
+            working: working(seen, profile),
             rows: session_rows::of(seen, profile, screen.home),
             why_none: session_rows::why_none(seen, profile),
             restarts: session_rows::restarts(seen, profile),
@@ -50,6 +47,14 @@ impl<'a> SessionsSaid<'a> {
     pub(super) fn fitting(&self, lines: usize, each: usize) -> usize {
         let room = lines.saturating_sub(self.restarts.len()) / each;
         self.rows.len().min(room.max(1))
+    }
+}
+
+/// How many of the profile's sessions are at work, where any is.
+pub(super) fn working(seen: &Seen, profile: &Profile) -> Option<String> {
+    match seen.running(&profile.home).len() {
+        0 => None,
+        at_work => Some(format!("{at_work} working")),
     }
 }
 

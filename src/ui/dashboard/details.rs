@@ -10,11 +10,12 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use super::facts::{CODEGLANCE, SETUP, WHERE};
 use super::limits_display::{Display, display};
+use super::limits_view::{LimitsView, Much};
 use super::paint::Paint;
 use super::screen::Screen;
 use super::session_rows::SessionRow;
-use super::skin::Heading;
-use super::{absent, facts, limits_view, session_rows, sessions_view};
+use super::skin::{Heading, noted_at_right};
+use super::{absent, facts, session_rows};
 use crate::core::identity::Login;
 use crate::core::profile::Profile;
 use crate::ui::ending::{Ending, RENEW};
@@ -69,15 +70,15 @@ pub(super) fn height(screen: &Screen, width: u16) -> u16 {
     };
     let width = Rect::new(0, 0, width, 1).inner(MARGIN).width;
     let parts = parts(screen, profile, width);
+    let limits = parts.limits_view(screen);
     let rest = rest(screen, profile, width, true);
     [
         line_count(&parts.title, width),
         1,
-        limits_view::height(&parts.limits, width, true, screen.look),
+        limits.height(width, Much::ALL),
         1,
-        screen.look.skin.ornament.heading_height(),
-        (parts.rows.len() as u16).max(1),
-        parts.restarts.len() as u16,
+        parts.sessions_height(screen, parts.rows.len()),
+        u16::from(parts.under_sessions(screen).is_some()),
         1,
         line_count(&rest, width),
     ]
@@ -95,49 +96,76 @@ fn parts<'a>(screen: &Screen<'a>, profile: &'a Profile, width: u16) -> Parts<'a>
     }
 }
 
+impl Parts<'_> {
+    fn limits_view<'b>(&'b self, screen: &Screen<'b>) -> LimitsView<'b> {
+        LimitsView::of(&self.limits, screen.seen.now, screen.colour(), screen.look)
+    }
+
+    /// With their heading and so many rows of them; the line that says there
+    /// are none takes as much as one.
+    fn sessions_height(&self, screen: &Screen, rows: usize) -> u16 {
+        let heading = screen.look.skin.ornament.heading_height();
+        heading + (rows as u16).max(1) + self.restarts.len() as u16
+    }
+
+    /// What the skin says under the sessions, where there are any.
+    fn under_sessions(&self, screen: &Screen) -> Option<Line<'static>> {
+        let drawn_by = screen.look.skin.ornament.sessions();
+        let under = drawn_by.under(self.profile, &screen.look.paint);
+        under.filter(|_| !self.rows.is_empty())
+    }
+
+    /// The most that can be said of the limits in `area`. The note is the
+    /// first thing a short screen gives up, then what a skin adds in the rows:
+    /// the sessions, and that there is more under them, come before both.
+    fn much(&self, limits: &LimitsView, screen: &Screen, area: Rect) -> Much {
+        let of = |in_rows, note| Much { in_rows, note };
+        let height = |much| limits.height(area.width, much);
+        let least = self.rows.len().min(MIN_ROWS);
+        let others =
+            line_count(&self.title, area.width) + 1 + 1 + self.sessions_height(screen, least) + 1;
+        let rows = height(of(true, false));
+        Much {
+            in_rows: area.height >= others + rows + MIN_REST,
+            note: area.height >= others + rows + NOTE_ROOM,
+        }
+    }
+}
+
 fn draw_parts(screen: &Screen, parts: Parts, frame: &mut Frame, mut area: Rect) {
-    let ornament = screen.look.skin.ornament;
+    let limits = parts.limits_view(screen);
+    let much = parts.much(&limits, screen, area);
+    let title = line_count(&parts.title, area.width);
+    let title = carve(&mut area, title);
+    frame.render_widget(wrapped(parts.title.clone()), title);
+    carve(&mut area, 1);
+    let height = limits.height(area.width, much);
+    limits.draw(much, frame, carve(&mut area, height));
+    carve(&mut area, 1);
+    draw_sessions(screen, &parts, frame, &mut area);
+    carve(&mut area, 1);
+    draw_rest(screen, frame, area, parts.profile);
+}
+
+/// At the top of `area`, which is then what is left under them.
+fn draw_sessions(screen: &Screen, parts: &Parts, frame: &mut Frame, area: &mut Rect) {
     let paint = &screen.look.paint;
-    let Parts {
-        profile,
-        title,
-        limits,
-        rows,
-        restarts,
-    } = parts;
-    let title_height = line_count(&title, area.width);
-    let title = wrapped(title);
-    let width = area.width;
-    let limits_height = |with_note| limits_view::height(&limits, width, with_note, screen.look);
-    let at_least = (rows.len().min(MIN_ROWS) as u16).max(1);
-    // The note under the gauges is the first thing a short screen gives up:
-    // the sessions come before it.
-    let sections = title_height + 1 + limits_height(false) + 1 + ornament.heading_height();
-    let needed = sections + at_least + restarts.len() as u16 + 1;
-    let with_note =
-        limits_height(true) != limits_height(false) && area.height >= needed + NOTE_ROOM;
-    let head = carve(&mut area, title_height);
-    frame.render_widget(title, head);
-    carve(&mut area, 1);
-    let wanted = limits_height(with_note);
-    let limits_area = carve(&mut area, wanted);
-    limits_view::draw(
-        frame,
-        limits_area,
-        &limits,
-        screen.seen.now,
-        with_note,
-        screen.look,
-    );
-    carve(&mut area, 1);
-    let line = carve(&mut area, ornament.heading_height());
-    let heading = ornament.heading(Heading::Title(SESSIONS), line.width, paint);
+    let ornament = screen.look.skin.ornament;
+    let drawn_by = ornament.sessions();
+    let (profile, rows) = (parts.profile, &parts.rows);
+    let restarts = parts.restarts.len() as u16;
+
+    let line = carve(area, ornament.heading_height());
+    let mut heading = ornament.heading(Heading::Title(SESSIONS), line.width, paint);
+    if let Some(note) = drawn_by.note(screen.seen, profile, paint) {
+        heading = noted_at_right(heading, note, line.width);
+    }
     frame.render_widget(Paragraph::new(heading), line);
-    let spare = area
-        .height
-        .saturating_sub(restarts.len() as u16 + 1 + MIN_REST);
-    let shown = (rows.len() as u16).min(spare.max(at_least)).max(1);
-    let table = carve(&mut area, shown);
+
+    let least = rows.len().min(MIN_ROWS) as u16;
+    let spare = area.height.saturating_sub(restarts + 1 + MIN_REST);
+    let shown = (rows.len() as u16).min(spare.max(least)).max(1);
+    let table = carve(area, shown);
     match rows.is_empty() {
         true => {
             let said = session_rows::why_none(screen.seen, profile);
@@ -145,15 +173,21 @@ fn draw_parts(screen: &Screen, parts: Parts, frame: &mut Frame, mut area: Rect) 
         }
         false => {
             let shown = &rows[..usize::from(shown).min(rows.len())];
-            sessions_view::draw(frame, table, shown, screen.colour(), paint);
+            drawn_by.draw(shown, screen.colour(), paint, frame, table);
         }
     }
-    for restart in restarts {
-        let line = Paragraph::new(restart).fg(paint.straw());
-        frame.render_widget(line, carve(&mut area, 1));
+    for restart in &parts.restarts {
+        let line = Paragraph::new(restart.clone()).fg(paint.straw());
+        frame.render_widget(line, carve(area, 1));
     }
-    carve(&mut area, 1);
-    draw_rest(screen, frame, area, profile);
+    // Its key is among those at the bottom too: it takes no line of the rest.
+    let fits = || {
+        let rest = rest(screen, profile, area.width, false);
+        area.height >= 1 + 1 + line_count(&rest, area.width)
+    };
+    if let Some(under) = parts.under_sessions(screen).filter(|_| fits()) {
+        frame.render_widget(under, carve(area, 1));
+    }
 }
 
 /// Name, plan, account and how long the login lasts, on one line where

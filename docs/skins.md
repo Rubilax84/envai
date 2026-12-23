@@ -25,6 +25,7 @@ envai skin cyberpunk  # wear this one
 | `classic` | quiet greys, the list beside the details; the one envai starts in |
 | `cyberpunk` | yellow slabs on violet; the limits of all profiles in one table, under it the selected one's sessions and what the rooms decided |
 | `hologram` | thin light lines on deep blue; the profiles as a network that begins at the folder, a line from the selected one to its sessions, and under both what the rooms decided |
+| `panel` | calm grey blue; envai's pages as tabs in a line of words, the profiles on a panel at the left, and all of the selected one beside it |
 
 `cyberpunk` wants 100 columns or more. Narrower, or too low for the table, it
 keeps its colours and shows the list over the details; its large logo stands
@@ -41,8 +42,26 @@ starts in this folder; it is dotted at its end where one more of them is out of 
 below, and where none of them is in sight their names stand after the words.
 Its list goes with the selection as the table of `cyberpunk` does.
 
+`panel` wants 100 columns, and has air on both sides of its header from 30 lines.
+The tabs `Profiles`, `Rooms`, `Limits` and `Quarantine` show which page is open,
+how many rooms wait for somebody (`?` where that is not known yet) and what is in
+the quarantine. They are no new way to move: the key that opens a page stands
+before its word on the main screen, the only place where it works. Where the line
+is short the time goes first, then the keys, what is new, the pages with nothing
+to say and the other tabs; the folder stays. An entry of the panel has a name with
+its tightest limit, a gauge of it in the profile's colour (amber from 60%, red from
+85%) and the plan. Entries give up the air between them before the list
+scrolls, as the other two do.
+
+The clock's mark is in `panel` alone: in the gauge of a limit a white cell stands
+where the time that has passed since the window began ends, and under the gauge is
+whether the limit is used slower or faster than the clock. Within 5 points either
+way it is in step. A window whose length or reset is not known has no mark. On a
+low screen the words go before the sessions do, and the mark stays.
+
 The main screen of `cyberpunk` and of `hologram` has no details: `i` opens them as a page, as it
-does in every skin, and there the bottom line tells of the key.
+does in every skin, and there the bottom line tells of the key. `classic` and
+`panel` have them beside the list.
 
 Dashboards already open keep the skin they started in.
 
@@ -81,7 +100,7 @@ no more than 64 bytes of a regular file are taken.
 | --- | --- |
 | `name`, `about` | the word it is chosen by, and one line about it |
 | `Tones` | the colour of each role, the hues of the profiles, the shade behind a dialog |
-| `Ornament` | a part's heading, a key's cap and how a dialog says a key, a gauge, the bar before the selection and the pointer of a list without one, the line over the keys |
+| `Ornament` | a part's heading, a key's cap and how a dialog says a key, a gauge, the bar before the selection and the pointer of a list without one, the line over the keys; where it wants others than `classic`, the rows of the limits and of the sessions in the details |
 | `Arrangement` | the zones of the frame, the header, the body, whether a page dims the header, whether the main screen has the details |
 
 A skin is handed the `Screen`, which can be read and not changed: a record of
@@ -121,6 +140,17 @@ them.
 - Where the screen is too low for the list, its last line says how many
   profiles are out of sight, how many of those have a limit used up, and the
   selected one's tightest limit (`glimpse.rs`). It is so in every skin.
+- The rows of a limit are drawn by the ornament's `LimitRows` (`limit_rows.rs`)
+  and those of the sessions by its `SessionRows` (`sessions_view.rs`). Both have
+  a default, a line to each, which every skin but `panel` keeps. A skin whose rows
+  say more than a line says so in `height`, and the details and the page of limits
+  ask for that only where it fits: `Much` in `limits_view.rs`.
+  On the page of all limits it also gives the colour of a profile's name
+  (`name_colour`): that of its gauges where they have its hue.
+- How a limit stands beside the clock is `Pace` in `pace.rs`: from the window's
+  length, its reset and `Seen::now`, with no clock of its own.
+- A header that shows the open page asks `Screen::page`, a `Page` of `page.rs`,
+  and is not handed the mode with all it holds.
 - The time in a header is `Seen::now` with the offset of the person's clock,
   which `src/commands/local_zone.rs` asks `date` for away from the screen, at
   the start and once an hour. Drawing asks no clock, and no timer was added:
@@ -134,7 +164,7 @@ them.
 ### Add one
 
 Write `src/ui/dashboard/skin/<name>.rs` with a `SKIN` in it, or a folder of
-that name where it draws parts in its own way, as `cyberpunk` and `hologram` do,
+that name where it draws parts in its own way, as all but `classic` do,
 a file to a part. Name it in `skin/mod.rs`: its `mod` line and its place in `SKINS`. The
 picker, `envai skin`, Tab in the shell and the tests take it from there. A shape
 that needs room goes back to `stacked` on a small screen.
@@ -148,24 +178,30 @@ What there is to call, each in the module of `src/ui/dashboard` before the
 | `header::news`, `notices` | envai with what is new; only what is new, each with its colour |
 | `header::place`, `folder`, `starting` | the folder with what starts there; each of the two alone |
 | `header::time` | the time on the person's clock |
+| `header::newer` | that there is a newer envai, or one that waits for a restart |
 | `header::draw_after` | a header of one line that begins with the skin's own words |
 | `list::lines_each`, `draw`, `entries` | how high an entry may be, the list, its entries to be placed one by one |
 | `list::plan`, `warning`, `plan_or_warning` | what stands under a profile's name, and a login that ends; both in so many cells, or the second alone |
+| `rows::Rows::entry` | what stands at a place of the list: a profile or an absent agent |
+| `level::Level::colour_from`, `of_number` | the colours of a gauge in the profile's own hue and of its number, until the limit is near |
 | `absent::state_of` | whether an agent with no profile is installed |
 | `glimpse::draw`, `out_of_sight` | the line in place of the list; how many are out of sight |
 | `details::draw` | the selected profile, or what is said where there is none |
 | `limits_display::display` with `columns` | the limits, for a table of them |
+| `limits_view::LimitsView` | the limits of one profile under their heading, or without it |
+| `rooms::waits` | whether somebody is waited for in a room |
+| `key_table::called` | the key that has this word now |
 | `session_rows::of` | the sessions |
 | `scrollbar::draw`, `THUMB` | the bar beside a list that is cut; the shape in it that says where one is |
 | `skin::in_sight::InSight` | which entries of a list are in sight, and on what line each begins |
-| `skin::sessions_said::SessionsSaid` | the selected profile's sessions with their title, how many are at work, the restarts, and why there are none |
+| `skin::sessions_said::SessionsSaid` | the selected profile's sessions with their title, how many are at work, the restarts, and why there are none; `working` and `age` alone |
 | `skin::room_said::newest_first`, `RoomSaid` | the rooms in the order of their page; whose turn it is in one, or what it decided |
 | `skin::shapes` | the cells of a gauge, a capital for a title, a key and its air, one line of a place |
 
 A table that is cut holds the selected entry in the middle of those in sight,
 so the next one is seen whichever way the arrows go; `InSight` finds them
 from the selection alone and keeps nothing between draws.
-`noted` sets a few words beside a heading, and
+`noted` sets a few words beside a heading, `noted_at_right` at the end of its line, and
 `Zones::with_rule` keeps a row for the ornament's line over the keys. What a
 part says must not differ from what the other skins say.
 

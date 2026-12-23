@@ -129,6 +129,23 @@ mod tests {
     }
 
     #[test]
+    fn a_page_that_says_there_is_no_more_has_its_last_line_in_every_skin() {
+        for skin in every_skin() {
+            let mut board = board("browse", skin, Depth::None);
+            board.mode = Mode::Details(DetailsPage::default());
+            let whole = |height| !shown(&board, (100, height)).contains("more line");
+            let least = (20..60).find(|height| whole(*height)).unwrap();
+            let last = "  Parents  ";
+            let page = shown(&board, (100, least));
+            assert!(shown(&board, TALL).contains(last));
+            let after = page.lines().skip_while(|line| !line.contains(last));
+            // What it means is under it.
+            let meant = after.skip(1).any(|line| line.contains("CLAUDE.md"));
+            assert!(meant, "{skin:?} {least}\n{page}");
+        }
+    }
+
+    #[test]
     fn where_the_screen_is_low_it_scrolls_to_its_end_and_no_further() {
         let mut board = opened("running");
         let first = shown(&board, SMALL);

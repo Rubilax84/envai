@@ -166,6 +166,14 @@ pub(super) fn in_the_footer(facts: &Facts) -> Vec<(Section, Pair<'static>)> {
     said(facts, |key| key.footer.has_it(facts))
 }
 
+/// The key that is called `word` now, for a skin that tells of it beside what
+/// it is about.
+pub(super) fn called(word: &str, facts: &Facts) -> Option<&'static str> {
+    let mut keys = KEYS.iter();
+    let key = keys.find(|key| (key.word)(facts) == Some(word))?;
+    Some(key.name)
+}
+
 /// All that do something now, of one section.
 pub(super) fn of(section: Section, facts: &Facts) -> Vec<Pair<'static>> {
     let all = said(facts, |key| key.section == section);
@@ -272,6 +280,16 @@ mod tests {
             }
         }
         assert_eq!(met.len(), KEYS.len(), "each was on a page once: {met:?}");
+    }
+
+    #[test]
+    fn a_key_is_found_by_its_word_only_while_it_has_it() {
+        let of = |board: &Dashboard, word| called(word, &Facts::of(board));
+        let board = on("browse", None, &[]);
+        assert_eq!(of(&board, "new"), Some("n"));
+        assert_eq!(of(&board, "rooms"), Some("R"));
+        assert_eq!(of(&board, "upgrade envai"), None);
+        assert_eq!(of(&on("news", None, &[]), "upgrade envai"), Some("e"));
     }
 
     fn footer(board: &Dashboard) -> Vec<Pair<'static>> {

@@ -11,8 +11,6 @@ h #D8FBFF on #0E2F66 BOLD
   a3 b5 c8 d12 e4 c1 d7
 |  work  Claude Team  work@example.com
   c2 e4 c2 d11 c2 d16 c3
-|  login for 18 d 12 h
-  c2 d19 c19
 | ╭ Skins ─────────────────────────────╮
   c1 a1 f7 a30 c1
 | │  classic    quiet greys, the list b│
@@ -21,6 +19,8 @@ h #D8FBFF on #0E2F66 BOLD
   c1 a1 c13 d23 a1 c1
 | │┃ hologram   thin light lines on dee│
   c1 a2 b12 d23 a1 c1
+| │  panel      calm grey blue, the pro│
+  c1 a1 c13 d23 a1 c1
 | ╰────────────────────────────────────╯
   c1 a38 c1
 | +3 others                     65% week
@@ -97,16 +97,16 @@ K #4FE3F7 on #06203A BOLD
   x1 c3 w1 c5 E4 c5 w4 x5 c2 y3 c12 x1 c4 x1 c3 x1 c44 x1
 |│   │                                        │    │   ○  Plan the March release               3 d  │
   x1 c3 w1 c40 x1 c4 x1 c3 E1 c39 E3 c2 x1
-|│   └───◉ work                   Claude Team ━━━━━━━━━┙  ~/notes                                   │
-  x1 c3 w4 H1 I1 J4 I31 w10 c2 E7 c35 x1
-|│         5 hour╭ Skins ───────────────────────────────────────────────────────────╮               │
-  x1 c7 I8 w1 K7 w60 c15 x1
-|│         week  │  classic    quiet greys, the list beside the details             │               │
+|│   └───◉ work  ╭ Skins ───────────────────────────────────────────────────────────╮               │
+  x1 c3 w4 H1 I1 J4 I2 w1 K7 w60 c15 x1
+|│         5 hour│  classic    quiet greys, the list beside the details             │               │
   x1 c7 I8 w1 c13 E40 c13 w1 c15 x1
-|│               │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
-  x1 c15 w1 c13 E45 c8 w1 c15 x1
-|│       ○ codex │┃ hologram   thin light lines on deep blue, a network             │               │
-  x1 c7 E1 c1 y5 c1 w2 y12 E40 c13 w1 c15 x1
+|│         week  │  cyberpunk  yellow slabs on violet, all limits in a table        │               │
+  x1 c7 I8 w1 c13 E45 c8 w1 c15 x1
+|│               │┃ hologram   thin light lines on deep blue, a network             │               │
+  x1 c15 w2 y12 E40 c13 w1 c15 x1
+|│       ○ codex │  panel      calm grey blue, the profiles on a panel              │               │
+  x1 c7 E1 c1 y5 c1 w1 c13 E39 c14 w1 c15 x1
 |│         5 hour╰──────────────────────────────────────────────────────────────────╯               │
   x1 c9 E6 w68 c15 x1
 |│         week     ━●───────  12%        3 d │    │                                                │

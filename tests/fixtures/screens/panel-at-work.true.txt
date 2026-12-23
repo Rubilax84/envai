@@ -1,0 +1,417 @@
+== 80x24
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #E8B64C on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #8DA8B7 on #0F1F2A
+g #F0A35E on #0F1F2A BOLD
+h #6CB6FF on #0F1F2A
+i #FF7D6E on #0F1F2A
+j #F0A35E on #1F3E51
+k #F0A35E on #1F3E51 BOLD
+l #C3D0D8 on #1F3E51
+m #8DA8B7 on #1F3E51
+n #FF7D6E on #1F3E51
+o #7FD1A0 on #0F1F2A
+p #E39BD4 on #0F1F2A
+q #FF7D6E on #0F1F2A BOLD
+r #5E8AA3 on #0F1F2A
+s #E8B64C on #0F1F2A BOLD
+t #86D39A on #0F1F2A
+u #86D39A on #152A38
+v #C3D0D8 on #152A38
+w #F3F7F9 on #152A38 BOLD
+x #8DA8B7 on #152A38
+|  envai       Profiles     Rooms 2                        ~/shop  starts  work
+  a2 b5 a5 c12 a8 d2 a24 e6 f8 a2 g4 a2
+|
+  a80
+|  ○ main  Claude Max 5x                                                 92% 5 h
+  a1 f3 h4 a2 f13 a49 i7 a1
+|▌ ● work  Claude Team                                                  100% 5 h
+  j4 k4 l2 m11 l50 n8 l1
+|  ● codex  Codex                                                        71% 5 h
+  a1 o8 a2 f5 a56 d7 a1
+|  ○ antigravity  Antigravity                                           88% week
+  a1 f3 p11 a2 f11 a43 i8 a1
+|
+  a80
+|  work  Claude Team  work@example.com  login for 18 d 12 h
+  a2 g4 a2 f11 a2 f16 a2 f19 a22
+|
+  a80
+|  Limits                                     █ how much of the time has passed
+  a2 b6 a37 e1 f32 a2
+|
+  a80
+|  5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄  100%   reached
+  a12 i22 e1 i16 a2 q4 a23
+|  week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   reset unknown
+  a12 d25 r14 a3 s3 a23
+|
+  a80
+|  Sessions                                                           3 working
+  a2 b8 a59 f9 a2
+|
+  a80
+|  ● Add the storefront cart badge           ~/shop                         now
+  a2 t1 a1 e29 a11 f6 a25 t3 a2
+|  ● Why does the invoice total round twice  ~/shop                this session
+  a2 u1 v1 w38 v2 x6 v16 u12 a2
+|  ● Review the order board migration        ~/shop                         4 h
+  a2 t1 a1 e32 a8 f6 a25 t3 a2
+|  runs 2.1.100, restart for 2.1.132
+  a2 d76 a2
+|
+  a80
+|
+  a80
+|  enter  open    u  stop using here    h  history
+  a1 c7 a8 c3 a19 c3 a39
+|                                          ,  settings    ?  all keys    q  quit
+  a41 c3 a12 c3 a12 c3 a6
+== 100x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #E8B64C on #0F1F2A
+f #F3F7F9 on #0F1F2A
+g #F0A35E on #0F1F2A BOLD
+h #C3D0D8 on #152A38
+i #F3F7F9 on #152A38 BOLD
+j #8DA8B7 on #152A38
+k #FF7D6E on #152A38 BOLD
+l #FF7D6E on #152A38
+m #5E8AA3 on #152A38
+n #FF7D6E on #0F1F2A
+o #FF7D6E on #0F1F2A BOLD
+p #F0A35E on #1F3E51
+q #C3D0D8 on #1F3E51
+r #8DA8B7 on #1F3E51
+s #FF7D6E on #1F3E51 BOLD
+t #5E8AA3 on #0F1F2A
+u #E8B64C on #0F1F2A BOLD
+v #FF7D6E on #1F3E51
+w #E8B64C on #152A38 BOLD
+x #E8B64C on #152A38
+y #86D39A on #0F1F2A
+z #86D39A on #152A38
+A #F0A35E on #0F1F2A
+|
+  a100
+|  envai       Profiles   R Rooms 2   L Limits   ! Quarantine          ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a5 e2 a3 d2 a9 d12 a10 f6 d8 a2 g4 d8 a2
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  h36 a4 g4 a2 d11 a2 d16 a2 d19 a4
+|
+  h36 a64
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  h3 i4 h19 j4 k3 h3 a4 b6 a19 f1 d32 a2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  h3 l28 m2 h3 a64
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄  100%   reached
+  h3 j13 h20 a14 n12 f1 n8 a2 o4 a23
+|                                                  faster than the clock
+  h36 a14 e21 a29
+|▌
+  p1 q35 a64
+|▌  work                  5 h 100%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   reset unknown
+  p1 q2 c4 q18 r4 s4 q3 a14 e14 t7 a3 u3 a23
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  p1 q2 v30 q3 a64
+|▌  Claude Team                          an estimate from the last time the account was refused
+  p1 q2 r11 q22 a4 d58 a2
+|▌
+  p1 q35 a64
+|                                        Sessions                                         3 working
+  h36 a4 b8 a41 d9 a2
+|   codex                  5 h 71%
+  h3 i5 h18 j4 w3 h3 a64
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ● Add the storefront cart badge                        now
+  h3 x21 m9 h3 a4 y1 a1 f29 a24 y3 a2
+|   Codex                                ● Why does the invoice total round twice      this session
+  h3 j5 h28 a4 z1 h1 i38 h6 z12 a2
+|                                        ● Review the order board migration                     4 h
+  h36 a4 y1 a1 f32 a21 y3 a2
+|                                        ○ Translate the help pages                             1 d
+  h36 a4 d1 a54 d3 a2
+|   antigravity           week 88%       runs 2.1.100, restart for 2.1.132
+  h3 i11 h11 j5 k3 h3 a4 e58 a2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  h3 l26 m4 h3 a64
+|   Antigravity                          Where it applies
+  h3 j11 h22 a4 b16 a44
+|
+  h36 a64
+|                                        ├ ~/api  by .envrc
+  h36 a4 A2 a5 d11 a42
+|                                        ╰ ~/shop  (this folder)
+  h36 a4 A2 a6 f15 a37
+|   n new profile
+  h3 i1 j12 h20 a64
+|                                                                               pgdn 20 more lines
+  h36 a42 d20 a2
+|
+  a100
+|  enter  open    u  stop using here    h  history             ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a19 c3 a20 c3 a12 c3 a12 c3 a6
+== 128x40
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #E8B64C on #0F1F2A
+f #F3F7F9 on #0F1F2A
+g #F0A35E on #0F1F2A BOLD
+h #C3D0D8 on #152A38
+i #F3F7F9 on #152A38 BOLD
+j #8DA8B7 on #152A38
+k #FF7D6E on #152A38 BOLD
+l #FF7D6E on #152A38
+m #5E8AA3 on #152A38
+n #FF7D6E on #0F1F2A
+o #FF7D6E on #0F1F2A BOLD
+p #F0A35E on #1F3E51
+q #C3D0D8 on #1F3E51
+r #8DA8B7 on #1F3E51
+s #FF7D6E on #1F3E51 BOLD
+t #5E8AA3 on #0F1F2A
+u #E8B64C on #0F1F2A BOLD
+v #FF7D6E on #1F3E51
+w #E8B64C on #152A38 BOLD
+x #E8B64C on #152A38
+y #86D39A on #0F1F2A
+z #86D39A on #152A38
+A #F0A35E on #0F1F2A
+|
+  a128
+|  envai       Profiles   R Rooms 2   L Limits   ! Quarantine                                      ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a5 e2 a3 d2 a9 d12 a38 f6 d8 a2 g4 d8 a2
+|
+  a128
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  h36 a4 g4 a2 d11 a2 d16 a2 d19 a32
+|
+  h36 a92
+|   main                   5 h 92%       Limits                                               █ how much of the time has passed
+  h3 i4 h19 j4 k3 h3 a4 b6 a47 f1 d32 a2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  h3 l28 m2 h3 a92
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄  100%   reached · 2 h 10 min
+  h3 j13 h20 a14 n24 f1 n17 a2 o4 a30
+|                                                  faster than the clock
+  h36 a14 e21 a57
+|▌
+  p1 q35 a92
+|▌  work                  5 h 100%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   650k · reset unknown
+  p1 q2 c4 q18 r4 s4 q3 a14 e27 t15 a3 u3 a30
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  p1 q2 v30 q3 a92
+|▌  Claude Team                          an estimate from the last time the account was refused
+  p1 q2 r11 q22 a4 d86 a2
+|▌
+  p1 q35 a92
+|                                        Sessions                                                                     3 working
+  h36 a4 b8 a69 d9 a2
+|   codex                  5 h 71%
+  h3 i5 h18 j4 w3 h3 a92
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ● Add the storefront cart badge                     ~/shop                         now
+  h3 x21 m9 h3 a4 y1 a1 f29 a21 d6 a25 y3 a2
+|   Codex                                ● Why does the invoice total round twice            ~/shop                this session
+  h3 j5 h28 a4 z1 h1 i38 h12 j6 h16 z12 a2
+|                                        ● Review the order board migration                  ~/shop                         4 h
+  h36 a4 y1 a1 f32 a18 d6 a25 y3 a2
+|                                        ○ Translate the help pages                          ~/docs                         1 d
+  h36 a4 d1 a51 d6 a25 d3 a2
+|   antigravity           week 88%       runs 2.1.100, restart for 2.1.132
+  h3 i11 h11 j5 k3 h3 a4 e86 a2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  h3 l26 m4 h3 a92
+|   Antigravity                          Where it applies
+  h3 j11 h22 a4 b16 a72
+|
+  h36 a92
+|                                        ├ ~/api  by .envrc
+  h36 a4 A2 a5 d11 a70
+|                                        ╰ ~/shop  (this folder)
+  h36 a4 A2 a6 f15 a65
+|
+  h36 a92
+|                                        codeglance
+  h36 a4 b10 a78
+|
+  h36 a92
+|                                        on
+  h36 a4 y2 a86
+|                                        This week: 412 lookups, 9 files read whole
+  h36 a4 d42 a46
+|
+  h36 a92
+|                                        Setup
+  h36 a4 b5 a83
+|
+  h36 a92
+|                                        Company   Example Ltd
+  h36 a4 d10 a78
+|                                        Home      ~/.work
+  h36 a4 d10 a78
+|   n new profile                        Claude    installed on the first start (usual)
+  h3 i1 j12 h20 a4 d10 a78
+|                                                                                                            pgdn 9 more lines
+  h36 a71 d19 a2
+|
+  a128
+|  enter  open    u  stop using here    h  history                                         ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a19 c3 a48 c3 a12 c3 a12 c3 a6
+== 200x60
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #E8B64C on #0F1F2A
+f #F3F7F9 on #0F1F2A
+g #F0A35E on #0F1F2A BOLD
+h #C3D0D8 on #152A38
+i #F3F7F9 on #152A38 BOLD
+j #8DA8B7 on #152A38
+k #FF7D6E on #152A38 BOLD
+l #FF7D6E on #152A38
+m #5E8AA3 on #152A38
+n #FF7D6E on #0F1F2A
+o #FF7D6E on #0F1F2A BOLD
+p #F0A35E on #1F3E51
+q #C3D0D8 on #1F3E51
+r #8DA8B7 on #1F3E51
+s #FF7D6E on #1F3E51 BOLD
+t #5E8AA3 on #0F1F2A
+u #E8B64C on #0F1F2A BOLD
+v #FF7D6E on #1F3E51
+w #E8B64C on #152A38 BOLD
+x #E8B64C on #152A38
+y #86D39A on #0F1F2A
+z #86D39A on #152A38
+A #F0A35E on #0F1F2A
+|
+  a200
+|  envai       Profiles   R Rooms 2   L Limits   ! Quarantine                                                                                                              ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a5 e2 a3 d2 a9 d12 a110 f6 d8 a2 g4 d8 a2
+|
+  a200
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  h36 a4 g4 a2 d11 a2 d16 a2 d19 a104
+|
+  h36 a164
+|   main                   5 h 92%       Limits                                                                     █ how much of the time has passed
+  h3 i4 h19 j4 k3 h3 a4 b6 a69 f1 d32 a52
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  h3 l28 m2 h3 a164
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄  100%   reached · 1.0M tokens · resets in 2 h 10 min
+  h3 j13 h20 a14 n24 f1 n17 a2 o4 a102
+|                                                  faster than the clock
+  h36 a14 e21 a129
+|▌
+  p1 q35 a164
+|▌  work                  5 h 100%       week      ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   65%   650k tokens · reset unknown
+  p1 q2 c4 q18 r4 s4 q3 a14 e27 t15 a3 u3 a102
+|▌  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  p1 q2 v30 q3 a164
+|▌  Claude Team                          an estimate from the last time the account was refused
+  p1 q2 r11 q22 a4 d108 a52
+|▌
+  p1 q35 a164
+|                                        Sessions                                                                                           3 working
+  h36 a4 b8 a91 d9 a52
+|   codex                  5 h 71%
+  h3 i5 h18 j4 w3 h3 a164
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       ● Add the storefront cart badge                                           ~/shop                         now
+  h3 x21 m9 h3 a4 y1 a1 f29 a43 d6 a25 y3 a52
+|   Codex                                ● Why does the invoice total round twice                                  ~/shop                this session
+  h3 j5 h28 a4 z1 h1 i38 h34 j6 h16 z12 a52
+|                                        ● Review the order board migration                                        ~/shop                         4 h
+  h36 a4 y1 a1 f32 a40 d6 a25 y3 a52
+|                                        ○ Translate the help pages                                                ~/docs                         1 d
+  h36 a4 d1 a73 d6 a25 d3 a52
+|   antigravity           week 88%       runs 2.1.100, restart for 2.1.132
+  h3 i11 h11 j5 k3 h3 a4 e108 a52
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄         h all history
+  h3 l26 m4 h3 a6 b1 d12 a145
+|   Antigravity
+  h3 j11 h22 a164
+|                                        Where it applies
+  h36 a4 b16 a144
+|
+  h36 a164
+|                                        ├ ~/api  by .envrc
+  h36 a4 A2 a5 d11 a142
+|                                        ╰ ~/shop  (this folder)
+  h36 a4 A2 a6 f15 a137
+|
+  h36 a164
+|                                        codeglance
+  h36 a4 b10 a150
+|
+  h36 a164
+|                                        on
+  h36 a4 y2 a158
+|                                        This week: 412 lookups, 9 files read whole
+  h36 a4 d42 a118
+|
+  h36 a164
+|                                        Setup
+  h36 a4 b5 a155
+|
+  h36 a164
+|                                        Company   Example Ltd
+  h36 a4 d10 a150
+|                                        Home      ~/.work
+  h36 a4 d10 a150
+|                                        Claude    installed on the first start (usual)
+  h36 a4 d10 a150
+|                                                  The version it runs. Usual is the one outside envai.
+  h36 a4 d62 a98
+|                                        Base      ~/notes
+  h36 a4 d10 a150
+|                                                  nothing to share
+  h36 a4 d10 a150
+|                                                  A folder of skills and rules that profiles share.
+  h36 a4 d59 a101
+|                                        Files     only this folder, the base, 1 to edit, 1 to read and its groups
+  h36 a4 d10 a150
+|                                                  edit ~/api
+  h36 a4 d10 a150
+|                                                  read ~/docs
+  h36 a4 d10 a150
+|                                                  What Claude may read and change.
+  h36 a4 d42 a118
+|                                        Groups    storefront: ~/shop, ~/api; to read ~/docs
+  h36 a4 d10 a150
+|                                                  A session in a folder of one may use the others.
+  h36 a4 d58 a102
+|                                        Sites     any
+  h36 a4 d10 a150
+|                                                  What its commands may reach on the network.
+  h36 a4 d53 a107
+|                                        MCP       any
+  h36 a4 d10 a150
+|                                                  The servers it takes along. No limit holds them.
+  h36 a4 d58 a102
+|                                        Parents   not read
+  h36 a4 d10 a150
+|                                                  CLAUDE.md files of the folders above.
+  h36 a4 d47 a113
+|
+  h36 a164
+|
+  h36 a164
+|   n new profile
+  h3 i1 j12 h20 a164
+|
+  h36 a164
+|
+  a200
+|  enter  open    u  stop using here    h  history                                                                                                                 ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a19 c3 a120 c3 a12 c3 a12 c3 a6

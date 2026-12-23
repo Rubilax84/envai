@@ -7,11 +7,13 @@ use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Row, Table};
 
+use super::Seen;
 use super::paint::Paint;
 use super::session_rows::SessionRow;
 use super::talks::head;
 use super::tones::Role;
 use super::view::tail;
+use crate::core::profile::Profile;
 
 /// `● 4 min`, `○ 11 h`: a dot and the longest age.
 const STATE: u16 = 8;
@@ -57,13 +59,46 @@ impl Columns {
     }
 }
 
-pub(super) fn draw(
-    frame: &mut Frame,
-    area: Rect,
-    rows: &[SessionRow],
-    colour: Color,
-    paint: &Paint,
-) {
+/// How a skin draws the sessions and what it says around them.
+pub(super) trait SessionRows: Sync {
+    /// A line to each, `colour` being the profile's own.
+    fn draw(
+        &self,
+        rows: &[SessionRow],
+        colour: Color,
+        paint: &Paint,
+        frame: &mut Frame,
+        area: Rect,
+    );
+
+    /// At the right of their heading.
+    fn note(&self, _seen: &Seen, _profile: &Profile, _paint: &Paint) -> Option<Line<'static>> {
+        None
+    }
+
+    /// Under them, where the rest of the details keeps its place.
+    fn under(&self, _profile: &Profile, _paint: &Paint) -> Option<Line<'static>> {
+        None
+    }
+}
+
+/// In columns, the age first.
+pub(super) struct InColumns;
+
+impl SessionRows for InColumns {
+    fn draw(
+        &self,
+        rows: &[SessionRow],
+        colour: Color,
+        paint: &Paint,
+        frame: &mut Frame,
+        area: Rect,
+    ) {
+        draw(frame, area, rows, colour, paint);
+    }
+}
+
+fn draw(frame: &mut Frame, area: Rect, rows: &[SessionRow], colour: Color, paint: &Paint) {
     let area = Rect {
         width: area.width.min(WIDEST),
         ..area

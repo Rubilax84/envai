@@ -1,0 +1,136 @@
+== 80x24
+a 252 on 234
+b 255 on 234 BOLD
+c 255 on 237 BOLD
+d 255 on 234
+e 109 on 234
+f 215 on 234 BOLD
+g 75 on 234
+h 75 on 234 BOLD
+i 75 on 237 BOLD
+j 252 on 237 BOLD
+k 109 on 237 BOLD
+l 109 on 234 DIM
+m 255 on 234 BOLD | DIM
+|  envai       Rooms 2                                     ~/shop  starts  work
+  a2 b5 a5 c11 a35 d6 e8 a2 f4 a2
+|
+  a80
+|╭ Rooms ───────────────────────────────────────────────────────────────────────╮
+  g1 h7 g72
+|│ open                                                                         │
+  g1 a1 h76 a1 g1
+|│ ▌ search  How should we rank search results?                       6 min ago │
+  g1 a1 i2 c6 j59 k9 a1 g1
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)          │
+  g1 a1 j26 k16 j2 k4 j1 k4 j1 k13 j9 a1 g1
+|│ awaiting summary                                                             │
+  g1 a1 h76 a1 g1
+|│   storage  Keeping history on disk                                   1 h ago │
+  g1 a3 b7 a60 e7 a1 g1
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)               │
+  g1 a22 e16 a2 e4 a1 e4 a1 e13 a15 g1
+|│ today                                                                        │
+  g1 a1 h76 a1 g1
+|│   layout  Keyboard navigation                                        2 h ago │
+  g1 a3 b6 a61 e7 a1 g1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  g1 a18 e16 a2 e4 a1 e4 a1 e13 a19 g1
+|│   ▸ this week (1)                                                            │
+  g1 a3 h15 a60 g1
+|│ unreadable                                                                   │
+  g1 a1 h76 a1 g1
+|│   broken  Could not read the room setup                                      │
+  g1 a1 l2 m6 l68 a1 g1
+|│                                                                              │
+  g1 a78 g1
+|│                                                                              │
+  g1 a78 g1
+|│                                                                              │
+  g1 a78 g1
+|│                                                                              │
+  g1 a78 g1
+|│                                                                              │
+  g1 a78 g1
+|│                                                                              │
+  g1 a78 g1
+|╰──────────────────────────────────────────────────────────────────────────────╯
+  g80
+|
+  a80
+|  ↑↓  move    enter  read    d  decision    o  reopen    esc  close
+  a1 c4 a8 c7 a8 c3 a12 c3 a10 c5 a19
+== 100x30
+a 252 on 234
+b 255 on 234 BOLD
+c 109 on 234
+d 255 on 237 BOLD
+e 255 on 234
+f 215 on 234 BOLD
+g 75 on 234
+h 75 on 234 BOLD
+i 75 on 237 BOLD
+j 252 on 237 BOLD
+k 109 on 237 BOLD
+l 109 on 234 DIM
+m 255 on 234 BOLD | DIM
+|
+  a100
+|  envai       Profiles     Rooms 2     Limits     Quarantine          ~/shop  starts  work   10:00
+  a2 b5 a5 c2 a11 d11 a1 c2 a9 c12 a10 e6 c8 a2 f4 c8 a2
+|
+  a100
+|╭ Rooms ───────────────────────────────────────────────────────────────────────────────────────────╮
+  g1 h7 g92
+|│ open                                                                                             │
+  g1 a1 h96 a1 g1
+|│ ▌ search  How should we rank search results?                                           6 min ago │
+  g1 a1 i2 d6 j79 k9 a1 g1
+|│   waiting on Lin · round 2 · 12 min a turn  Ada, Lin, Sam (dropped)                              │
+  g1 a1 j26 k16 j2 k4 j1 k4 j1 k13 j29 a1 g1
+|│ awaiting summary                                                                                 │
+  g1 a1 h96 a1 g1
+|│   storage  Keeping history on disk                                                       1 h ago │
+  g1 a3 b7 a80 c7 a1 g1
+|│   summary owed by Ada · 12 min a turn  Ada, Lin, Sam (dropped)                                   │
+  g1 a22 c16 a2 c4 a1 c4 a1 c13 a35 g1
+|│ today                                                                                            │
+  g1 a1 h96 a1 g1
+|│   layout  Keyboard navigation                                                            2 h ago │
+  g1 a3 b6 a81 c7 a1 g1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  g1 a18 c16 a2 c4 a1 c4 a1 c13 a39 g1
+|│   ▸ this week (1)                                                                                │
+  g1 a3 h15 a80 g1
+|│ unreadable                                                                                       │
+  g1 a1 h96 a1 g1
+|│   broken  Could not read the room setup                                                          │
+  g1 a1 l2 m6 l88 a1 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|│                                                                                                  │
+  g1 a98 g1
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+  g100
+|
+  a100
+|  ↑↓  move    enter  read    d  decision    o  reopen    esc  close
+  a1 d4 a8 d7 a8 d3 a12 d3 a10 d5 a39

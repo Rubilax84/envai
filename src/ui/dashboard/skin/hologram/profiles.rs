@@ -18,6 +18,7 @@ use crate::ui::dashboard::glimpse::out_of_sight;
 use crate::ui::dashboard::level::{self, Level};
 use crate::ui::dashboard::limits_display::{Column, Display, display};
 use crate::ui::dashboard::list;
+use crate::ui::dashboard::rows::Entry;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::scrollbar;
 use crate::ui::dashboard::skin::in_sight::InSight;
@@ -144,17 +145,13 @@ impl<'a> Profiles<'a> {
             width: area.width.saturating_sub(EDGE - 1),
             ..area
         };
-        match rows.profiles.get(n) {
-            Some(profile) => {
+        match rows.entry(n) {
+            Some(Entry::Profile(profile)) => {
                 self.draw_name(profile, quiet, frame, words);
                 self.draw_limits(profile, quiet, frame, words);
             }
-            None => {
-                let absent = rows.absent();
-                if let Some(kind) = absent.get(n - rows.profiles.len()) {
-                    self.draw_absent(*kind, quiet, frame, words);
-                }
-            }
+            Some(Entry::Absent(kind)) => self.draw_absent(kind, quiet, frame, words),
+            None => {}
         }
     }
 
@@ -211,11 +208,9 @@ impl<'a> Profiles<'a> {
             let gauge = look.skin.ornament.gauge(share, width, colour, paint);
             frame.render_widget(gauge, spot(row, gauge_at, 0));
         }
-        let number = match level {
-            Level::Low => paint.role(Role::Bright),
-            _ => colour,
-        };
-        let share = level::said(window.percent).fg(number).bold();
+        let share = level::said(window.percent)
+            .fg(level.of_number(paint))
+            .bold();
         let place = Rect {
             width: SHARE,
             ..spot(row, share_at, 0)

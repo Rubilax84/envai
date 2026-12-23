@@ -10,8 +10,6 @@ g 231 on 233 BOLD
   a7 b1 c8 d12 e4 c1 d7
 |  work  Claude Team  work@example.com
   c2 e4 c2 d11 c2 d16 c3
-|  login for 18 d 12 h
-  c2 d19 c19
 | ╭ Skins ─────────────────────────────╮
   c1 b1 f7 b30 c1
 | │  classic    quiet greys, the list b│
@@ -19,6 +17,8 @@ g 231 on 233 BOLD
 | │█ cyberpunk  yellow slabs on violet,│
   c1 b2 g12 d23 b1 c1
 | │  hologram   thin light lines on dee│
+  c1 b1 c13 d23 b1 c1
+| │  panel      calm grey blue, the pro│
   c1 b1 c13 d23 b1 c1
 | ╰────────────────────────────────────╯
   c1 b38 c1
@@ -94,10 +94,10 @@ A 205 on 234
   c16 b2 e12 f45 c8 b1 c16
 |                │  hologram   thin light lines on deep blue, a network             │
   c16 b1 c13 f40 c13 b1 c16
-| Sessions of wor╰──────────────────────────────────────────────────────────────────╯
-  a16 b68 c16
-|
-  c100
+| Sessions of wor│  panel      calm grey blue, the profiles on a panel              │
+  a16 b1 c13 f39 c14 b1 c16
+|                ╰──────────────────────────────────────────────────────────────────╯
+  c16 b68 c16
 |  ▫ Translate the help pages                                              ~/docs                1 d
   c2 f1 c71 f6 c16 f3 c1
 |  ▫ Plan the March release                                                ~/notes               3 d

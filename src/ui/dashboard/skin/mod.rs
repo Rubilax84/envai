@@ -7,6 +7,7 @@
 //! its `mod` and its place in `SKINS`. `contracts` then holds it to what
 //! every skin owes.
 
+mod calm;
 mod classic;
 #[cfg(test)]
 mod contracts;
@@ -32,12 +33,19 @@ use ratatui::text::{Line, Span};
 
 pub use look::Look;
 
+use super::limit_rows::{InALine, LimitRows};
 use super::paint::Paint;
 use super::screen::Screen;
+use super::sessions_view::{InColumns, SessionRows};
 use super::tones::Tones;
 
 /// The skins there are to choose from; the first is the one envai starts in.
-pub static SKINS: &[&Skin] = &[&classic::SKIN, &cyberpunk::SKIN, &hologram::SKIN];
+pub static SKINS: &[&Skin] = &[
+    &classic::SKIN,
+    &cyberpunk::SKIN,
+    &hologram::SKIN,
+    &calm::SKIN,
+];
 
 /// Known by its name: no two in a list share one.
 pub struct Skin {
@@ -120,6 +128,16 @@ pub(super) trait Ornament: Sync {
         vec![format!("{key} {what}").fg(paint.label())]
     }
 
+    /// How the details and the page of limits have the windows.
+    fn limits(&self) -> &'static dyn LimitRows {
+        &InALine
+    }
+
+    /// How the details have the profile's sessions.
+    fn sessions(&self) -> &'static dyn SessionRows {
+        &InColumns
+    }
+
     /// The line over the keys, where the skin's zones keep a row for it.
     fn rule(&self, _width: u16, _paint: &Paint) -> Line<'static> {
         Line::default()
@@ -138,6 +156,24 @@ pub(super) fn noted(
         && first.width() + note.width() <= width.into()
     {
         first.push_span(note);
+    }
+    heading
+}
+
+/// A heading with `note` at the right end of its line, where it stands apart
+/// from the words.
+pub(super) fn noted_at_right(
+    mut heading: Vec<Line<'static>>,
+    note: Line<'static>,
+    width: u16,
+) -> Vec<Line<'static>> {
+    const APART: usize = 2;
+    if let Some(first) = heading.first_mut()
+        && let Some(air) = usize::from(width).checked_sub(first.width() + note.width())
+        && air >= APART
+    {
+        first.push_span(" ".repeat(air));
+        first.extend(note.spans);
     }
     heading
 }
@@ -207,6 +243,21 @@ mod tests {
         assert_eq!(beside(10), "Rooms open");
         assert_eq!(beside(9), "Rooms");
         assert!(noted(Vec::new(), "open", 9, &Paint::PLAIN).is_empty());
+    }
+
+    #[test]
+    fn a_note_at_the_right_ends_with_the_line_or_is_left_out() {
+        let of = |width| {
+            let heading = vec![Line::raw("Rooms"), Line::raw("")];
+            let noted = noted_at_right(heading, Line::raw("open"), width);
+            assert_eq!(noted.len(), 2);
+            noted[0].to_string()
+        };
+        assert_eq!(of(14), "Rooms     open");
+        assert_eq!(of(11), "Rooms  open");
+        assert_eq!(of(10), "Rooms");
+        assert_eq!(of(3), "Rooms");
+        assert!(noted_at_right(Vec::new(), Line::raw("open"), 9).is_empty());
     }
 
     #[test]

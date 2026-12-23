@@ -1,0 +1,78 @@
+== 100x30
+a 252 on 234
+b 255 on 234 BOLD
+c 255 on 237 BOLD
+d 109 on 234
+e 255 on 234
+f 215 on 234 BOLD
+g 252 on 235
+h 255 on 235 BOLD
+i 109 on 235
+j 209 on 235 BOLD
+k 209 on 235
+l 67 on 235
+m 179 on 235 BOLD
+n 179 on 235
+o 115 on 237
+p 252 on 237
+q 109 on 237
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a12 e6 d8 a2 f4 d8 a2
+|
+  a100
+|
+  g36 a64
+|                                        Codex  installed, never started
+  g36 a4 b5 a2 d24 a29
+|   main                   5 h 92%
+  g3 h4 g19 i4 j3 g3 a64
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄       Codex is installed but was never started, so it has no
+  g3 k28 l2 g3 a64
+|   Claude Max 5x                        profile yet.
+  g3 i13 g20 a64
+|                                        Enter starts codex in ~/shop; its profile is listed once
+  g36 a64
+|                                        it has run.
+  g36 a64
+|   work                  week 65%
+  g3 h4 g18 i5 m3 g3 a64
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  g3 n20 l10 g3 a64
+|   Claude Team
+  g3 i11 g22 a64
+|
+  g36 a64
+|▌
+  o1 p35 a64
+|▌  Codex
+  o1 p2 c5 p28 a64
+|▌  installed, never started
+  o1 p2 q24 p9 a64
+|▌
+  o1 p35 a64
+|▌
+  o1 p35 a64
+|
+  g36 a64
+|   Antigravity
+  g3 h11 g22 a64
+|   not installed
+  g3 i13 g20 a64
+|
+  g36 a64
+|
+  g36 a64
+|
+  g36 a64
+|
+  g36 a64
+|   n new profile
+  g3 h1 i12 g20 a64
+|
+  g36 a64
+|
+  a100
+|  enter  start                                                ,  settings    ?  all keys    q  quit
+  a1 c7 a53 c3 a12 c3 a12 c3 a6

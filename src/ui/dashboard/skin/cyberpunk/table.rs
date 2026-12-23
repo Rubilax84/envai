@@ -9,6 +9,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Block;
 
 use super::ornament::BAR;
+use crate::core::agent::AgentKind;
 use crate::core::profile::Profile;
 use crate::ui::dashboard::absent::state_of;
 use crate::ui::dashboard::colours::Depth;
@@ -16,6 +17,7 @@ use crate::ui::dashboard::glimpse::out_of_sight;
 use crate::ui::dashboard::level::{self, Level};
 use crate::ui::dashboard::limits_display::{Column, Display, display};
 use crate::ui::dashboard::list;
+use crate::ui::dashboard::rows::Entry;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::scrollbar;
 use crate::ui::dashboard::skin::in_sight::InSight;
@@ -160,24 +162,23 @@ impl<'a> Table<'a> {
             true => paint.role(Role::Text),
             false => paint.label(),
         };
+        match rows.entry(n) {
+            Some(Entry::Profile(profile)) => {
+                self.draw_profile(profile, quiet, frame, area);
+                let gauges = area.rows().next_back().unwrap_or_default();
+                self.draw_limits(profile, hue, frame, gauges);
+            }
+            Some(Entry::Absent(kind)) => self.draw_absent(kind, quiet, frame, area),
+            None => {}
+        }
+    }
+
+    fn draw_profile(&self, profile: &Profile, quiet: Color, frame: &mut Frame, area: Rect) {
+        let paint = &self.screen.look.paint;
         let room = self.columns.first - NAME_AT - 1;
         let place = Rect {
             width: room,
             ..after(area, NAME_AT)
-        };
-        let Some(profile) = rows.profiles.get(n) else {
-            let absent = rows.absent();
-            if let Some(kind) = absent.get(n - rows.profiles.len()) {
-                let name = kind.agent().title().fg(paint.role(Role::Bright)).bold();
-                let state = state_of(self.screen.seen, *kind).fg(quiet);
-                // It has no limits: the state may take their place.
-                let place = Rect {
-                    width: area.width.saturating_sub(NAME_AT + 2),
-                    ..place
-                };
-                draw_name(Line::from(name), Line::from(state), frame, place);
-            }
-            return;
         };
         let at_work = !self.screen.seen.running(&profile.home).is_empty();
         let name = head(&profile.name, usize::from(room) - 2);
@@ -187,8 +188,18 @@ impl<'a> Table<'a> {
         }
         let plan = list::plan_or_warning(profile, self.screen.seen, quiet, room.into(), paint);
         draw_name(name, plan, frame, place);
-        let gauges = area.rows().next_back().unwrap_or_default();
-        self.draw_limits(profile, hue, frame, gauges);
+    }
+
+    fn draw_absent(&self, kind: AgentKind, quiet: Color, frame: &mut Frame, area: Rect) {
+        let bright = self.screen.look.paint.role(Role::Bright);
+        let name = kind.agent().title().fg(bright).bold();
+        let state = state_of(self.screen.seen, kind).fg(quiet);
+        // It has no limits: the state may take their place.
+        let place = Rect {
+            width: area.width.saturating_sub(NAME_AT + 2),
+            ..after(area, NAME_AT)
+        };
+        draw_name(Line::from(name), Line::from(state), frame, place);
     }
 
     fn draw_limits(&self, profile: &Profile, hue: Color, frame: &mut Frame, row: Rect) {
@@ -214,15 +225,16 @@ impl<'a> Table<'a> {
         let paint = &look.paint;
         let level = Level::of(window.percent);
         let gauge = self.columns.gauge;
-        let (filled, number) = match level {
-            Level::Low => (hue, paint.role(Role::Bright)),
-            _ => (level.colour(paint), level.colour(paint)),
-        };
         if let Some(share) = window.percent {
-            let line = look.skin.ornament.gauge(share, gauge.into(), filled, paint);
+            let line =
+                look.skin
+                    .ornament
+                    .gauge(share, gauge.into(), level.colour_from(hue, paint), paint);
             frame.render_widget(line, area);
         }
-        let share = level::said(window.percent).fg(number).bold();
+        let share = level::said(window.percent)
+            .fg(level.of_number(paint))
+            .bold();
         let place = Rect {
             width: SHARE_END,
             ..after(area, gauge)

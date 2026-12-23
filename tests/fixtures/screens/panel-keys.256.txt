@@ -1,0 +1,112 @@
+== 40x12
+a 252 on 234
+b 255 on 234 BOLD
+c 255 on 234
+d 109 on 234
+e 215 on 234 BOLD
+f 237 on 233
+g 236 on 233
+h 75 on 234
+i 75 on 234 BOLD
+j 236 on 233 BOLD
+k 255 on 237 BOLD
+l 238 on 233 BOLD
+|  envai           ~/shop  starts  work
+  a2 b5 a11 c6 d8 a2 e4 a2
+|  ○ m╭ Keys ──────────────────────╮ 5 h
+  f1 g4 h1 i6 h23 g4 f1
+|▌ ○ w│ work                      ↑│week
+  g4 j1 h1 a1 b4 a22 d1 h1 g4 f1
+|     │                           █│
+  f5 h1 a27 d1 h1 f5
+|  wor│  enter  open              ║│om
+  f2 j3 h1 a1 k7 a19 d1 h1 g2 f3
+|  log│  u      stop using here   ║│
+  f2 g3 h1 a1 k3 a23 d1 h1 f5
+|     │  h      history           ║│
+  f5 h1 a1 k3 a23 d1 h1 f5
+|  Lim│  i      details           ║│
+  f2 l3 h1 a1 k3 a23 d1 h1 f5
+|     │  r      rename            ↓│
+  f5 h1 a1 k3 a23 d1 h1 f5
+|  5 h╰────────────────────────────╯in
+  f5 h30 f5
+|
+  a40
+|  esc  close
+  a1 k5 a34
+== 100x30
+a 252 on 234
+b 255 on 234 BOLD
+c 109 on 234
+d 255 on 234
+e 215 on 234 BOLD
+f 237 on 233
+g 236 on 233 BOLD
+h 236 on 233
+i 238 on 233 BOLD
+j 238 on 233
+k 235 on 233
+l 75 on 234
+m 75 on 234 BOLD
+n 255 on 237 BOLD
+|
+  a100
+|  envai       Profiles     Rooms     Limits     Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c2 a11 c2 a8 c2 a9 c12 a12 d6 c8 a2 e4 c8 a2
+|
+  a100
+|                                        work  Claude Team  work@example.com  login for 18 d 12 h
+  f40 g4 f2 h11 f2 h16 f2 h19 f4
+|
+  f100
+|   main                   5 h 92%       Limits                   █ how much of the time has passed
+  f3 i4 f19 h4 g3 f7 i6 f19 j1 h32 f2
+|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+  f3 h28 k2 f67
+|   Claude Max 5x                        5 h       ▄▄▄▄▄▄▄▄▄▄▄▄█▄▄▄▄▄▄▄▄   30%   300k · 2 h 10 min
+  f3 h13 f34 h6 k6 j1 k8 f3 i3 f23
+|                                                  slower than the clock
+  f50 h21 f29
+|▌            ╭ Keys ───────────────────────────────────────────────────────────────────╮
+  h1 f12 l1 m6 l68 f12
+|▌  work      │ work                       envai                         Screens        │known
+  h1 f2 i4 f6 l1 a1 b4 a23 b5 a25 b7 a8 l1 f12
+|▌  ▄▄▄▄▄▄▄▄▄▄│                                                                         │
+  h1 f2 h10 l1 a73 l1 f12
+|▌  Claude Tea│  enter  open                n          new                t  board      │efused
+  h1 f2 h10 l1 a1 n7 a20 n3 a27 n3 a12 l1 h10 f2
+|▌            │  u      stop using here     o          own login          !  quarantine │
+  h1 f12 l1 a1 n3 a24 n3 a27 n3 a12 l1 f12
+|             │  h      history             ↑↓←→ k j   move               L  limits     │
+  f13 l1 a1 n3 a24 n10 a20 n3 a12 l1 f12
+|   codex     │  i      details             pgup pgdn  scroll details     R  rooms      │
+  f3 i5 f5 l1 a1 n3 a24 n11 a19 n3 a12 l1 f12
+|   ▄▄▄▄▄▄▄▄▄▄│  r      rename              q          quit               ,  settings   │       1 d
+  f3 h10 l1 a1 n3 a24 n3 a27 n3 a12 l1 f7 h3 f2
+|   Codex     │  l      sign out                                          ?  all keys   │       3 d
+  f3 h5 f5 l1 a1 n3 a54 n3 a12 l1 f7 h3 f2
+|             │  v      update                                                          │
+  f13 l1 a1 n3 a69 l1 f12
+|             │  d      doctor                                                          │
+  f13 l1 a1 n3 a69 l1 f12
+|   antigravit│  x      remove                                                          │
+  f3 i10 l1 a1 n3 a69 l1 f12
+|   ▄▄▄▄▄▄▄▄▄▄╰─────────────────────────────────────────────────────────────────────────╯
+  f3 h10 l75 f12
+|   Antigravity                          ╰ ~/shop  (this folder)
+  f3 h11 f26 h2 f6 j15 f37
+|
+  f100
+|                                        codeglance
+  f40 i10 f50
+|
+  f100
+|   n new profile                        on
+  f3 i1 h12 f24 h2 f58
+|                                                                               pgdn 17 more lines
+  f78 h20 f2
+|
+  a100
+|  esc  close
+  a1 n5 a94

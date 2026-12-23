@@ -1,0 +1,478 @@
+== 40x12
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #0F1F2A
+d #8DA8B7 on #0F1F2A
+e #F0A35E on #0F1F2A BOLD
+f #6CB6FF on #0F1F2A BOLD
+g #F3F7F9 on #1F3E51 BOLD
+|  envai           ~/shop  starts  work
+  a2 b5 a11 c6 d8 a2 e4 a2
+|  client-37  Claude Pro
+  a2 f9 a2 d10 a17
+|  client-37@example.com
+  a2 d21 a17
+|
+  a40
+|  Limits
+  a2 b6 a32
+|
+  a40
+|  reading Claude usage…
+  a2 d36 a2
+| +63 others
+  d11 a29
+|
+  a40
+|  enter  open    u  use here
+  a1 g7 a8 g3 a21
+|  h  history
+  a1 g3 a36
+|  ,  settings    ?  all keys    q  quit
+  a1 g3 a12 g3 a12 g3 a6
+== 80x24
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #E39BD4 on #0F1F2A
+h #8FD3D9 on #0F1F2A
+i #EC8F95 on #0F1F2A
+j #D9C97A on #0F1F2A
+k #A99CF0 on #0F1F2A
+l #6CB6FF on #1F3E51
+m #8DA8B7 on #1F3E51
+n #6CB6FF on #1F3E51 BOLD
+o #C3D0D8 on #1F3E51
+p #6CB6FF on #0F1F2A BOLD
+|  envai       Profiles     Rooms   Limits   Quarantine    ~/shop  starts  work
+  a2 b5 a5 c12 a20 d10 a4 e6 d8 a2 f4 a2
+|
+  a80
+|  ○ client-32  Claude Pro                                                     ↑
+  a1 d3 g9 a2 d10 a53 d1 a1
+|  ○ client-33  Claude Pro                                                     ║
+  a1 d3 h9 a2 d10 a53 d1 a1
+|  ○ client-34  Claude Pro                                                     ║
+  a1 d3 i9 a2 d10 a53 d1 a1
+|  ○ client-35  Claude Pro                                                     █
+  a1 d3 j9 a2 d10 a53 d1 a1
+|  ○ client-36  Claude Pro                                                     ║
+  a1 d3 k9 a2 d10 a53 d1 a1
+|▌ ○ client-37  Claude Pro                                                     ↓
+  l1 m3 n9 o2 m10 o53 m1 o1
+|
+  a80
+|  client-37  Claude Pro  client-37@example.com
+  a2 p9 a2 d10 a2 d21 a34
+|
+  a80
+|  Limits
+  a2 b6 a72
+|
+  a80
+|  reading Claude usage…
+  a2 d76 a2
+|
+  a80
+|  Sessions
+  a2 b8 a70
+|
+  a80
+|  Looking for its conversations…
+  a2 d76 a2
+|
+  a80
+|  Where it applies
+  a2 b16 a62
+|                                                           pgdn 14 more lines
+  a58 d20 a2
+|
+  a80
+|  enter  open    u  use here    h  history
+  a1 c7 a8 c3 a12 c3 a46
+|                                          ,  settings    ?  all keys    q  quit
+  a41 c3 a12 c3 a12 c3 a6
+== 99x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #F0A35E on #0F1F2A
+h #7FD1A0 on #0F1F2A
+i #E39BD4 on #0F1F2A
+j #8FD3D9 on #0F1F2A
+k #EC8F95 on #0F1F2A
+l #D9C97A on #0F1F2A
+m #A99CF0 on #0F1F2A
+n #6CB6FF on #1F3E51
+o #8DA8B7 on #1F3E51
+p #6CB6FF on #1F3E51 BOLD
+q #C3D0D8 on #1F3E51
+r #6CB6FF on #0F1F2A BOLD
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine           ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a11 e6 d8 a2 f4 d8 a2
+|
+  a99
+|  ○ client-30  Claude Pro                                                                        ↑
+  a1 d3 g9 a2 d10 a72 d1 a1
+|  ○ client-31  Claude Pro                                                                        ║
+  a1 d3 h9 a2 d10 a72 d1 a1
+|  ○ client-32  Claude Pro                                                                        ║
+  a1 d3 i9 a2 d10 a72 d1 a1
+|  ○ client-33  Claude Pro                                                                        ║
+  a1 d3 j9 a2 d10 a72 d1 a1
+|  ○ client-34  Claude Pro                                                                        █
+  a1 d3 k9 a2 d10 a72 d1 a1
+|  ○ client-35  Claude Pro                                                                        ║
+  a1 d3 l9 a2 d10 a72 d1 a1
+|  ○ client-36  Claude Pro                                                                        ║
+  a1 d3 m9 a2 d10 a72 d1 a1
+|▌ ○ client-37  Claude Pro                                                                        ↓
+  n1 o3 p9 q2 o10 q72 o1 q1
+|
+  a99
+|  client-37  Claude Pro  client-37@example.com
+  a2 r9 a2 d10 a2 d21 a53
+|
+  a99
+|  Limits
+  a2 b6 a91
+|
+  a99
+|  reading Claude usage…
+  a2 d95 a2
+|
+  a99
+|  Sessions
+  a2 b8 a89
+|
+  a99
+|  Looking for its conversations…
+  a2 d95 a2
+|
+  a99
+|  Where it applies
+  a2 b16 a81
+|
+  a99
+|  Not used in any folder. Press u to use it in this one.
+  a2 d54 a43
+|
+  a99
+|  codeglance
+  a2 b10 a87
+|
+  a99
+|                                                                               pgdn 9 more lines
+  a78 d19 a2
+|
+  a99
+|  enter  open    u  use here    h  history                   ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a12 c3 a26 c3 a12 c3 a12 c3 a6
+== 100x30
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #C3D0D8 on #152A38
+h #8DA8B7 on #152A38
+i #6CB6FF on #0F1F2A BOLD
+j #F3F7F9 on #152A38 BOLD
+k #6CB6FF on #1F3E51
+l #C3D0D8 on #1F3E51
+m #8DA8B7 on #1F3E51
+|
+  a100
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a12 e6 d8 a2 f4 d8 a2
+|
+  a100
+|                                   ↑    client-37  Claude Pro  client-37@example.com
+  g35 h1 a4 i9 a2 d10 a2 d21 a16
+|   client-34                       ║
+  g3 j9 g23 h1 a64
+|   reading Claude usage…           ║    Limits
+  g3 h21 g11 h1 a4 b6 a54
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a64
+|   client-35                       ║    reading Claude usage…
+  g3 j9 g23 h1 a4 d58 a2
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a64
+|   Claude Pro                      ║    Sessions
+  g3 h10 g22 h1 a4 b8 a52
+|   client-36                       ║
+  g3 j9 g23 h1 a64
+|   reading Claude usage…           ║    Looking for its conversations…
+  g3 h21 g11 h1 a4 d58 a2
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a64
+|▌  client-37                       ║    Where it applies
+  k1 l2 c9 l23 m1 a4 b16 a44
+|▌  reading Claude usage…           █
+  k1 l2 m21 l11 m1 a64
+|▌  Claude Pro                      █    Not used in any folder. Press u to use it in this one.
+  k1 l2 m10 l22 m1 a4 d54 a6
+|   client-38                       █
+  g3 j9 g23 h1 a64
+|   reading Claude usage…           █    codeglance
+  g3 h21 g11 h1 a4 b10 a50
+|   Claude Pro                      █
+  g3 h10 g22 h1 a64
+|   client-39                       █    off
+  g3 j9 g23 h1 a64
+|   reading Claude usage…           █
+  g3 h21 g11 h1 a64
+|   Claude Pro                      ║    Setup
+  g3 h10 g22 h1 a4 b5 a55
+|   client-40                       ║
+  g3 j9 g23 h1 a64
+|   reading Claude usage…           ║    Home      ~/.client-37
+  g3 h21 g11 h1 a4 d10 a50
+|   Claude Pro                      ║    Claude    installed on the first start (usual)
+  g3 h10 g22 h1 a4 d10 a50
+|   +57 others                      ║    Base      none
+  g2 h11 g22 h1 a4 d10 a50
+|                                   ║    Files     no limit
+  g35 h1 a4 d10 a50
+|                                   ↓    Parents   not read
+  g35 h1 a4 d10 a50
+|
+  a100
+|  enter  open    u  use here    h  history                    ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a12 c3 a27 c3 a12 c3 a12 c3 a6
+== 128x40
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #C3D0D8 on #152A38
+h #8DA8B7 on #152A38
+i #6CB6FF on #0F1F2A BOLD
+j #F3F7F9 on #152A38 BOLD
+k #6CB6FF on #1F3E51
+l #C3D0D8 on #1F3E51
+m #8DA8B7 on #1F3E51
+|
+  a128
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                        ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a40 e6 d8 a2 f4 d8 a2
+|
+  a128
+|                                   ↑    client-37  Claude Pro  client-37@example.com
+  g35 h1 a4 i9 a2 d10 a2 d21 a44
+|   client-32                       ║
+  g3 j9 g23 h1 a92
+|   reading Claude usage…           ║    Limits
+  g3 h21 g11 h1 a4 b6 a82
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a92
+|   client-33                       ║    reading Claude usage…
+  g3 j9 g23 h1 a4 d86 a2
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a92
+|   Claude Pro                      ║    Sessions
+  g3 h10 g22 h1 a4 b8 a80
+|   client-34                       ║
+  g3 j9 g23 h1 a92
+|   reading Claude usage…           ║    Looking for its conversations…
+  g3 h21 g11 h1 a4 d86 a2
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a92
+|   client-35                       ║    Where it applies
+  g3 j9 g23 h1 a4 b16 a72
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a92
+|   Claude Pro                      ║    Not used in any folder. Press u to use it in this one.
+  g3 h10 g22 h1 a4 d54 a34
+|   client-36                       ║
+  g3 j9 g23 h1 a92
+|   reading Claude usage…           █    codeglance
+  g3 h21 g11 h1 a4 b10 a78
+|   Claude Pro                      █
+  g3 h10 g22 h1 a92
+|▌  client-37                       █    off
+  k1 l2 c9 l23 m1 a92
+|▌  reading Claude usage…           █
+  k1 l2 m21 l11 m1 a92
+|▌  Claude Pro                      █    Setup
+  k1 l2 m10 l22 m1 a4 b5 a83
+|   client-38                       █
+  g3 j9 g23 h1 a92
+|   reading Claude usage…           █    Home      ~/.client-37
+  g3 h21 g11 h1 a4 d10 a78
+|   Claude Pro                      █    Claude    installed on the first start (usual)
+  g3 h10 g22 h1 a4 d10 a78
+|   client-39                       █              The version it runs. Usual is the one outside envai.
+  g3 j9 g23 h1 a4 d62 a26
+|   reading Claude usage…           █    Base      none
+  g3 h21 g11 h1 a4 d10 a78
+|   Claude Pro                      █              A folder of skills and rules that profiles share.
+  g3 h10 g22 h1 a4 d59 a29
+|   client-40                       █    Files     no limit
+  g3 j9 g23 h1 a4 d10 a78
+|   reading Claude usage…           ║              What Claude may read and change.
+  g3 h21 g11 h1 a4 d42 a46
+|   Claude Pro                      ║    Parents   not read
+  g3 h10 g22 h1 a4 d10 a78
+|   client-41                       ║              CLAUDE.md files of the folders above.
+  g3 j9 g23 h1 a4 d47 a41
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a92
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a92
+|   client-42                       ║
+  g3 j9 g23 h1 a92
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a92
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a92
+|   +53 others                      ↓
+  g2 h11 g22 h1 a92
+|
+  a128
+|  enter  open    u  use here    h  history                                                ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a12 c3 a55 c3 a12 c3 a12 c3 a6
+== 200x60
+a #C3D0D8 on #0F1F2A
+b #F3F7F9 on #0F1F2A BOLD
+c #F3F7F9 on #1F3E51 BOLD
+d #8DA8B7 on #0F1F2A
+e #F3F7F9 on #0F1F2A
+f #F0A35E on #0F1F2A BOLD
+g #C3D0D8 on #152A38
+h #8DA8B7 on #152A38
+i #6CB6FF on #0F1F2A BOLD
+j #F3F7F9 on #152A38 BOLD
+k #6CB6FF on #1F3E51
+l #C3D0D8 on #1F3E51
+m #8DA8B7 on #1F3E51
+|
+  a200
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                                                                                                ~/shop  starts  work   10:00
+  a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a112 e6 d8 a2 f4 d8 a2
+|
+  a200
+|                                   ↑    client-37  Claude Pro  client-37@example.com
+  g35 h1 a4 i9 a2 d10 a2 d21 a116
+|   client-29                       ║
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           ║    Limits
+  g3 h21 g11 h1 a4 b6 a154
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a164
+|   client-30                       ║    reading Claude usage…
+  g3 j9 g23 h1 a4 d108 a52
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a164
+|   Claude Pro                      ║    Sessions
+  g3 h10 g22 h1 a4 b8 a152
+|   client-31                       ║
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           ║    Looking for its conversations…
+  g3 h21 g11 h1 a4 d108 a52
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a164
+|   client-32                       ║    Where it applies
+  g3 j9 g23 h1 a4 b16 a144
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a164
+|   Claude Pro                      ║    Not used in any folder. Press u to use it in this one.
+  g3 h10 g22 h1 a4 d54 a106
+|   client-33                       ║
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           ║    codeglance
+  g3 h21 g11 h1 a4 b10 a150
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a164
+|   client-34                       ║    off
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a164
+|   Claude Pro                      ║    Setup
+  g3 h10 g22 h1 a4 b5 a155
+|   client-35                       █
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           █    Home      ~/.client-37
+  g3 h21 g11 h1 a4 d10 a150
+|   Claude Pro                      █    Claude    installed on the first start (usual)
+  g3 h10 g22 h1 a4 d10 a150
+|   client-36                       █              The version it runs. Usual is the one outside envai.
+  g3 j9 g23 h1 a4 d62 a98
+|   reading Claude usage…           █    Base      none
+  g3 h21 g11 h1 a4 d10 a150
+|   Claude Pro                      █              A folder of skills and rules that profiles share.
+  g3 h10 g22 h1 a4 d59 a101
+|▌  client-37                       █    Files     no limit
+  k1 l2 c9 l23 m1 a4 d10 a150
+|▌  reading Claude usage…           █              What Claude may read and change.
+  k1 l2 m21 l11 m1 a4 d42 a118
+|▌  Claude Pro                      █    Parents   not read
+  k1 l2 m10 l22 m1 a4 d10 a150
+|   client-38                       █              CLAUDE.md files of the folders above.
+  g3 j9 g23 h1 a4 d47 a113
+|   reading Claude usage…           █
+  g3 h21 g11 h1 a164
+|   Claude Pro                      █
+  g3 h10 g22 h1 a164
+|   client-39                       █
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           █
+  g3 h21 g11 h1 a164
+|   Claude Pro                      █
+  g3 h10 g22 h1 a164
+|   client-40                       █
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           █
+  g3 h21 g11 h1 a164
+|   Claude Pro                      █
+  g3 h10 g22 h1 a164
+|   client-41                       █
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           █
+  g3 h21 g11 h1 a164
+|   Claude Pro                      █
+  g3 h10 g22 h1 a164
+|   client-42                       █
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           █
+  g3 h21 g11 h1 a164
+|   Claude Pro                      █
+  g3 h10 g22 h1 a164
+|   client-43                       █
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a164
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a164
+|   client-44                       ║
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a164
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a164
+|   client-45                       ║
+  g3 j9 g23 h1 a164
+|   reading Claude usage…           ║
+  g3 h21 g11 h1 a164
+|   Claude Pro                      ║
+  g3 h10 g22 h1 a164
+|   +47 others                      ║
+  g2 h11 g22 h1 a164
+|                                   ║
+  g35 h1 a164
+|                                   ↓
+  g35 h1 a164
+|
+  a200
+|  enter  open    u  use here    h  history                                                                                                                        ,  settings    ?  all keys    q  quit
+  a1 c7 a8 c3 a12 c3 a127 c3 a12 c3 a12 c3 a6
