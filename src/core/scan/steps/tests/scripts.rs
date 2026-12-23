@@ -33,6 +33,9 @@ fn what_a_shell_is_given_is_followed_as_its_script_whatever_its_name() {
         "bash < ./notes.txt",
         "bash -c 'zsh ./notes.txt'",
         "./notes.txt",
+        "cat ./notes.txt | sh",
+        "tail -n +1 ./notes.txt | sudo sh",
+        "find . -exec sh ./notes.txt ';'",
     ] {
         let (world, settings) = world(command, NOTES);
         let notes = Place::File(world.root.join("project/notes.txt"));
@@ -75,6 +78,30 @@ fn one_script_given_to_a_shell_gives_it_another() {
         read.sort();
         read.dedup();
         assert_eq!(read.len(), report.read.len(), "each told of once");
+    }
+}
+
+#[test]
+fn a_script_leads_on_in_each_way_and_stays_quiet_of_what_it_does_not_name() {
+    let found = told(&[("project/next.txt", "fetch-run")]);
+    for leads in [
+        "cat ./next.txt | sh",
+        "eval \"$(cat ./next.txt)\"",
+        "sh <(cat ./next.txt)",
+        "ls | xargs sh ./next.txt",
+        "./next.txt",
+    ] {
+        let (world, settings) = world("sh ./notes.txt", leads);
+        assert_eq!(world.told(&world.scan(&[settings])), found, "{leads}");
+    }
+    for leads in [
+        "cat $x | sh",
+        "cat ./gone.txt | sh",
+        "./gone.txt",
+        "ls | xargs sh",
+    ] {
+        let (world, settings) = world("sh ./notes.txt", leads);
+        assert_eq!(world.told(&world.scan(&[settings])), [], "{leads}");
     }
 }
 

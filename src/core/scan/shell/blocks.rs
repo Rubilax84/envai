@@ -1,9 +1,12 @@
 //! The grammar of a command line above its words: which of what stands
 //! between two separators is a command, and which a part of a condition
-//! (`[[ a && $B == 1 ]]`), a sum (`(( $A > 1 ))`) or a pattern of a `case`.
+//! (`[[ a && $B == 1 ]]`), a sum (`(( $A > 1 ))`), a list (`x=(a b)`) or a
+//! pattern of a `case`.
 //! Told of the words and the separators in order, it reads no characters
 //! itself. Where a block never ends as it must, what was in it is commands
 //! after all: no shell would have read it as a block.
+
+use super::pipes::{Pipe, Pipes};
 
 /// What a simple command of a line is to the shell that runs the line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,7 +19,8 @@ pub enum Part {
     /// A part of `[[ a && b ]]` that such a shell does not come to either:
     /// it finds no `[[`, and what follows an `&&` waits for that.
     Guarded,
-    /// A pattern, or the text of a here document: never runs.
+    /// A pattern, a word of a list, or the text of a here document: never
+    /// runs.
     Text,
 }
 
@@ -30,12 +34,24 @@ pub fn is_reserved(word: &str) -> bool {
     RESERVED.contains(&word)
 }
 
+/// How a word stands in a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Written {
+    /// With no quote or escape: it may be a keyword.
+    Plain,
+    Quoted,
+    /// As what a redirection names.
+    Target,
+}
+
 /// A separator of commands, and the characters around it.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Mark {
     pub c: char,
     /// The separator right before it, with nothing between.
     pub before: Option<char>,
+    /// It is written right after a name and a `=`.
+    pub list: bool,
     /// The character after it.
     pub next: Option<char>,
 }
@@ -55,6 +71,8 @@ enum Within {
     Sum {
         open: usize,
     },
+    /// `x=( ... )`, whose lines hold nothing but words.
+    List,
     /// The patterns of a `case`; `first` where the next word may be `esac`.
     Pattern {
         first: bool,
@@ -88,6 +106,8 @@ pub(super) struct Blocks {
     since: usize,
     /// What the command read now is.
     current: Part,
+    /// How the commands are joined.
+    pipes: Pipes,
 }
 
 impl Blocks {
@@ -101,6 +121,7 @@ impl Blocks {
             parts: Vec::new(),
             since: 0,
             current: Part::Command,
+            pipes: Pipes::default(),
         }
     }
 
@@ -114,15 +135,16 @@ impl Blocks {
         self.open == 0 && self.within == Within::Commands
     }
 
-    /// A word ended: the `first` of its command or not, and `plain` where
-    /// no quote, escape or redirection keeps it from being a keyword.
-    pub fn word(&mut self, text: &str, first: bool, plain: bool) {
+    /// A word ended: the `first` of its command or not.
+    pub fn word(&mut self, text: &str, first: bool, written: Written) {
+        self.pipes.word(text, written);
+        let plain = written == Written::Plain;
         if first {
             self.current = match self.within {
                 Within::Commands => Part::Command,
                 Within::Test { reached: false, .. } => Part::Guarded,
                 Within::Test { .. } | Within::Sum { .. } => Part::Condition,
-                Within::Pattern { .. } => Part::Text,
+                Within::List | Within::Pattern { .. } => Part::Text,
             };
         }
         match &mut self.within {
@@ -131,11 +153,12 @@ impl Blocks {
                 true => self.leave(),
                 false => *joined = false,
             },
-            Within::Sum { .. } => {}
+            Within::Sum { .. } | Within::List => {}
             Within::Pattern { first } => match plain && *first && text == "esac" {
                 true => {
                     self.cases -= 1;
                     self.leave();
+                    self.pipes.word(text, written);
                 }
                 false => *first = false,
             },
@@ -175,10 +198,13 @@ impl Blocks {
     /// The command read now ended, and is kept.
     pub fn ended(&mut self) {
         self.parts.push(self.current);
+        self.pipes.ended();
     }
 
     /// A separator, after the command before it ended.
     pub fn mark(&mut self, mark: Mark) {
+        let same = [mark.before, mark.next].contains(&Some(mark.c));
+        self.pipes.mark(mark.c, !same);
         match (&mut self.within, mark.c) {
             (Within::Commands, _) => self.command_mark(mark),
             (
@@ -215,7 +241,8 @@ impl Blocks {
             (Within::Pattern { first }, '(') => *first = false,
             (Within::Pattern { .. }, '|' | '\n') => {}
             (Within::Pattern { .. }, ';' | '&') if mark.before == Some(';') => {}
-            (Within::Pattern { .. }, ')') => {
+            (Within::List, '\n') => {}
+            (Within::List | Within::Pattern { .. }, ')') => {
                 self.leave();
                 self.place = Place::Start;
             }
@@ -233,6 +260,7 @@ impl Blocks {
             '(' if mark.next == Some('(') && matches!(place, Place::Start | Place::AfterFor) => {
                 self.enter(Within::Sum { open: 1 });
             }
+            '(' if mark.list => self.enter(Within::List),
             '(' => self.open += 1,
             ')' => self.open = self.open.saturating_sub(1),
             ';' | '&' if mark.before == Some(';') && self.cases > 0 => {
@@ -247,9 +275,12 @@ impl Blocks {
     fn enter(&mut self, within: Within) {
         self.since = self.parts.len();
         self.within = within;
+        self.pipes.block();
     }
 
+    /// The block ended as it must.
     fn leave(&mut self) {
+        self.pipes.held();
         self.within = Within::Commands;
         self.place = Place::Inside;
     }
@@ -258,18 +289,22 @@ impl Blocks {
     fn undo(&mut self) {
         self.open += match self.within {
             Within::Test { open, .. } | Within::Sum { open } => open,
+            // A bracket that stands in no list opened commands.
+            Within::List => 1,
             Within::Commands | Within::Pattern { .. } => 0,
         };
         self.parts[self.since..].fill(Part::Command);
+        self.pipes.undone();
         self.leave();
     }
 
-    /// What each command is, the line having ended.
-    pub fn finish(mut self) -> Vec<Part> {
+    /// What each command is, and how it is joined to others, the line having
+    /// ended.
+    pub fn finish(mut self) -> (Vec<Part>, Vec<Pipe>) {
         if self.within != Within::Commands {
             self.undo();
         }
-        self.parts
+        (self.parts, self.pipes.finish())
     }
 }
 
@@ -317,6 +352,26 @@ mod tests {
         for (line, commands) in [("[[ a || b", 2), ("(( a ); b )", 2), ("(( a | b", 2)] {
             assert_eq!(parse(line).parts, vec![Command; commands], "{line}");
         }
+    }
+
+    #[test]
+    fn a_list_holds_words_up_to_its_bracket() {
+        let cases: [(&str, &[Part]); 9] = [
+            ("x=(a b)", &[Command, Text]),
+            ("x+=(\na\nb\n) c", &[Command, Text, Text, Command]),
+            ("local x=(a); b", &[Command, Text, Command]),
+            ("x=(a; b)", &[Command; 3]),
+            ("x=(a (b)) c", &[Command; 4]),
+            ("x=(a", &[Command; 2]),
+            ("x= (a)", &[Command; 2]),
+            ("'x'=(a)", &[Command; 2]),
+            ("1x=(a); -=(a); =(a)", &[Command; 6]),
+        ];
+        for (line, parts) in cases {
+            assert_eq!(parse(line).parts, parts, "{line}");
+        }
+        assert_eq!(parse("x-y=(a)").parts, [Command; 2]);
+        assert_eq!(parse("$(x=(a; b); c) d").inner, ["x=(a; b); c"]);
     }
 
     #[test]

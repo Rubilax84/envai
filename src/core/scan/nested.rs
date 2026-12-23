@@ -7,7 +7,7 @@
 const DEEP: usize = 8;
 /// How many times its own length is read of a command: what honest scripts
 /// hold deep inside is short.
-const TIMES: usize = 4;
+const TIMES: usize = 3;
 /// What is read besides, whatever its length, in bytes.
 const SHORT: usize = 10_000;
 

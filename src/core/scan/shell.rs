@@ -5,10 +5,12 @@
 
 mod blocks;
 mod documents;
+mod pipes;
 
-use blocks::{Blocks, Mark};
+use blocks::{Blocks, Mark, Written};
 pub use blocks::{Part, is_reserved};
 use documents::Documents;
+pub use pipes::{Pipe, is_closing};
 
 /// The commands that test a condition: words of their own, no patterns.
 const TESTS: [&str; 2] = ["[", "[["];
@@ -17,7 +19,7 @@ const TESTS: [&str; 2] = ["[", "[["];
 const DEPTH: usize = 8;
 
 /// A word of a command, its quotes and escapes taken off.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Word {
     pub text: String,
     /// Holds a pattern a shell expands (`*`, `?`, `[`) outside quotes.
@@ -26,14 +28,16 @@ pub struct Word {
     pub redirect: Option<Redirect>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Redirect {
     /// `< file`: read by the command.
     In,
     /// `> file`, `>> file`: written.
     Out,
+    /// `<<< text`: read by the command as it stands.
+    Text,
     /// What only looks like a target: a descriptor (`2>&1`), a here
-    /// document's end word, a here string.
+    /// document's end word.
     Other,
 }
 
@@ -45,6 +49,8 @@ pub struct Parsed {
     pub commands: Vec<Vec<Word>>,
     /// What each of `commands` is.
     pub parts: Vec<Part>,
+    /// How each of `commands` is joined to others.
+    pub pipes: Vec<Pipe>,
     /// The commands it runs inside `$(...)`, backticks and `<(...)`, as
     /// written, to be read in their turn.
     pub inner: Vec<String>,
@@ -172,13 +178,16 @@ impl<'a> Reader<'a> {
         // What is fed a text may be a shell, unless it is known to be none.
         let fed = self.fed.iter().map(|&at| self.commands.get(at));
         let kept = { fed }.all(|command| command.is_some_and(|words| documents::only_reads(words)));
+        let (parts, pipes) = self.blocks.finish();
+        let mut count = pipes::past(&pipes);
         let mut parsed = Parsed {
             commands: self.commands,
-            parts: self.blocks.finish(),
+            parts,
+            pipes,
             inner: self.inner,
         };
         let (mut commands, mut parts) = (Vec::new(), Vec::new());
-        let mut inner = Vec::new();
+        let (mut pipes, mut inner) = (Vec::new(), Vec::new());
         for document in self.documents.found {
             let mut text = parse_at(&document.text, self.depth + 1);
             if document.read && kept {
@@ -188,12 +197,16 @@ impl<'a> Reader<'a> {
                     false => expansions(&document.text, self.depth + 1),
                 };
             }
+            let own = text.pipes.iter().map(|pipe| pipe.after(count)).collect();
+            count += pipes::past(&text.pipes);
             commands.push((document.at, text.commands));
+            pipes.push((document.at, own));
             parts.push((document.at, text.parts));
             inner.push(text.inner);
         }
         parsed.commands = documents::put(parsed.commands, commands);
         parsed.parts = documents::put(parsed.parts, parts);
+        parsed.pipes = documents::put(parsed.pipes, pipes);
         parsed.inner.extend(inner.into_iter().rev().flatten());
         parsed
     }
@@ -359,7 +372,7 @@ impl<'a> Reader<'a> {
     /// What runs inside, where all that was read is a sum; `((a); (b))` only
     /// starts and ends as one.
     fn sum(self) -> Option<Vec<String>> {
-        let parts = self.blocks.finish();
+        let (parts, _) = self.blocks.finish();
         let sum = parts.iter().all(|part| *part == Part::Condition);
         sum.then_some(self.inner)
     }
@@ -412,6 +425,7 @@ impl<'a> Reader<'a> {
             way: match operator.as_str() {
                 "<" | "<>" => Redirect::In,
                 ">" | ">>" | ">|" | "&>" | "&>>" => Redirect::Out,
+                "<<<" => Redirect::Text,
                 _ => Redirect::Other,
             },
             document: documents::starts(&operator),
@@ -427,8 +441,12 @@ impl<'a> Reader<'a> {
         if let Some(tabs) = target.as_ref().and_then(|target| target.document) {
             self.documents.name(&text, tabs, quoted);
         }
-        let plain = !quoted && target.is_none();
-        self.blocks.word(&text, self.command.is_empty(), plain);
+        let written = match (&target, quoted) {
+            (Some(_), _) => Written::Target,
+            (None, true) => Written::Quoted,
+            (None, false) => Written::Plain,
+        };
+        self.blocks.word(&text, self.command.is_empty(), written);
         let globbed = std::mem::take(&mut self.globbed) && !TESTS.contains(&text.as_str());
         self.command.push(Word {
             text,
@@ -448,12 +466,17 @@ impl<'a> Reader<'a> {
     }
 
     fn separator(&mut self, c: char) {
+        let list = self
+            .word
+            .as_deref()
+            .is_some_and(|word| !self.quoted && names_a_list(word));
         self.end_command();
         let at = self.at;
         let before = self.marked.filter(|(last, _)| last + 1 == at);
         let mark = Mark {
             c,
             before: before.map(|(_, c)| c),
+            list,
             next: self.peek(),
         };
         if c == '|' && mark.before != Some('|') && mark.next != Some('|') {
@@ -465,6 +488,16 @@ impl<'a> Reader<'a> {
             self.at = self.documents.take(self.chars, at, self.commands.len());
         }
     }
+}
+
+/// Whether `word` is a name with a `=` after it, and no more.
+fn names_a_list(word: &str) -> bool {
+    let name = word.strip_suffix('=');
+    let name = name.map(|name| name.strip_suffix('+').unwrap_or(name));
+    name.is_some_and(|name| {
+        let letter = |c: char| c.is_ascii_alphanumeric() || c == '_';
+        name.starts_with(|c: char| letter(c) && !c.is_ascii_digit()) && name.chars().all(letter)
+    })
 }
 
 #[cfg(test)]

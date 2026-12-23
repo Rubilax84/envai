@@ -4,13 +4,19 @@
 //! and every other word, which may still name a file to read. Nothing is
 //! looked up on the disk here.
 
+mod fed;
 mod language;
+mod printed;
+mod started;
+mod wrappers;
 
-use super::shell::{Redirect, Word, is_reserved};
+use super::shell::Word;
+pub use fed::{all, printed};
 use language::Given;
+use started::{Started, started};
 
 /// What a word of a command is to the scan.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Use {
     /// A file that runs: it must be found and read as text.
     Runs(Word),
@@ -21,81 +27,96 @@ pub enum Use {
     Program(Word),
     /// The folder the rest of the line runs in.
     Cd(Option<Word>),
-    /// A command given as text to a shell, named last; read in its turn.
-    Inner(String, String),
+    /// A command given as text, read in its turn: to the shell named last, or
+    /// to the one that reads the line.
+    Inner(String, Option<String>),
+    /// What this command line prints is what a shell runs.
+    Printed(String),
     /// Any other word: read where it names a file that is there.
     Names(Word),
 }
 
-/// Programs that run the rest as a command, which leave it the program as a
-/// reserved word does.
-const BEFORE: [&str; 4] = ["exec", "nohup", "builtin", "eval"];
-/// Programs that run the rest as a command, past flags of their own.
-const WRAPPERS: [&str; 5] = ["env", "sudo", "nice", "command", "timeout"];
 /// What a shell runs with a script, or a command with `-c`.
-const SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
-/// Lines that hold no simple command to look into.
-const NO_COMMAND: [&str; 4] = ["for", "case", "function", "select"];
-
-/// What each word of `command` is.
-pub fn uses(command: &[Word]) -> Vec<Use> {
-    let words: Vec<&Word> = command
-        .iter()
-        .filter(|word| word.redirect.is_none())
-        .collect();
-    let Given { uses, fed } = given(&words);
-    let read = command
-        .iter()
-        .filter(|word| word.redirect == Some(Redirect::In));
-    let read = read.map(|word| match fed {
-        true => Use::Script(word.clone()),
-        false => Use::Names(word.clone()),
-    });
-    read.chain(uses).collect()
-}
+const SHELLS: [&str; 11] = [
+    "sh", "bash", "zsh", "dash", "ksh", "ash", "mksh", "yash", "csh", "tcsh", "fish",
+];
+/// The variables that name the shell a line is read by, or the person's own.
+const OWN_SHELL: [&str; 2] = ["SHELL", "BASH"];
+/// What a program that is fed something may name it by, a number after the
+/// last two.
+const INPUT: [&str; 3] = ["/dev/stdin", "/dev/fd/", "/proc/self/fd/"];
+/// What stands for a line of what it reads in the command `xargs` runs, as
+/// it is mostly written.
+const INSERTED: [&str; 7] = ["{}", "%", "@", "$0", "$1", "$@", "$*"];
 
 /// What the `words` of a command without its redirections are.
 fn given(words: &[&Word]) -> Given {
     let mut uses = Vec::new();
-    let mut rest = words;
-    while let Some((first, after)) = rest.split_first() {
-        let name = first.text.as_str();
-        if let Some((_, value)) = assignment(name) {
-            uses.push(Use::Names(Word {
-                text: value.to_owned(),
-                ..(*first).clone()
-            }));
-            rest = after;
-            continue;
+    let quiet = |uses| Given { uses, fed: false };
+    let program = match started(words, &mut uses) {
+        Started::Program(program) => program,
+        Started::Code(code) => {
+            uses.push(Use::Inner(code, None));
+            return quiet(uses);
         }
-        let program = name.rsplit('/').next().unwrap_or(name);
-        if is_reserved(name) || BEFORE.contains(&name) {
-            rest = after;
-            continue;
+        Started::Words(words) => {
+            uses.extend(names(words));
+            return quiet(uses);
         }
-        if NO_COMMAND.contains(&name) {
-            uses.extend(names(rest));
-            break;
+        Started::Shell => {
+            uses.extend(started::read_by_line(words).map(Use::Script));
+            return Given { uses, fed: true };
         }
-        if WRAPPERS.contains(&program) {
-            let Some(after) = wrapped(program, after) else {
-                uses.extend(names(after));
-                break;
-            };
-            if name.contains('/') {
-                uses.push(Use::Program((*first).clone()));
-            }
-            rest = after;
-            continue;
-        }
-        if name.contains('/') || name.starts_with('~') || name.contains('$') || first.globbed {
-            uses.push(Use::Program((*first).clone()));
-        }
-        let given = arguments(program, after);
-        uses.extend(given.uses);
-        return Given { uses, ..given };
+        Started::Nothing => return quiet(uses),
+    };
+    let first = program.first;
+    let own = is_own_shell(&first.text);
+    if is_path(first) || own {
+        uses.push(Use::Program(first.clone()));
     }
-    Given { uses, fed: false }
+    let given = match own {
+        true => arguments("sh", program.after),
+        false => arguments(program.name, program.after),
+    };
+    uses.extend(given.uses);
+    if given.fed {
+        uses.extend(program.input());
+    }
+    if !program.by_input {
+        return Given {
+            uses,
+            fed: given.fed,
+        };
+    }
+    let by_line = |used: &Use| matches!(used, Use::Inner(code, _) if runs_a_line(code));
+    let fed = uses.iter().any(by_line);
+    if fed {
+        uses.extend(started::read_by_line(words).map(Use::Script));
+    }
+    Given { uses, fed }
+}
+
+/// Whether the command of an `xargs`, given as text, is a line it reads.
+fn runs_a_line(code: &str) -> bool {
+    let words = code.split_whitespace().map(|word| word.trim_matches('"'));
+    let mut words = words.skip_while(|word| *word == "eval");
+    words.next().is_some_and(|word| INSERTED.contains(&word))
+}
+
+/// Whether `$SHELL`, `${SHELL}` or `${SHELL:-sh}` is the first word.
+fn is_own_shell(first: &str) -> bool {
+    let name = first.strip_prefix('$').unwrap_or_default();
+    let inner = name
+        .strip_prefix('{')
+        .and_then(|name| name.strip_suffix('}'));
+    let name = inner.map_or(name, |name| name.split(':').next().unwrap_or(name));
+    OWN_SHELL.contains(&name)
+}
+
+/// Whether the first word of a command names its program by a path.
+fn is_path(first: &Word) -> bool {
+    let name = first.text.as_str();
+    name.contains(['/', '$', '`']) || name.starts_with('~') || first.globbed
 }
 
 /// Whether `program` is a shell, by its name or its path.
@@ -117,44 +138,6 @@ pub(super) fn assignment(word: &str) -> Option<(&str, &str)> {
     good.then_some((name, value))
 }
 
-/// The words after a program that runs the rest as a command, from that
-/// command on; none where it runs none (`command -v`).
-fn wrapped<'a>(program: &str, after: &'a [&'a Word]) -> Option<&'a [&'a Word]> {
-    let valued: &[&str] = match program {
-        "env" => &["-u", "-C", "-S"],
-        "sudo" => &["-u", "-g", "-h", "-p", "-C", "-r", "-t", "-U", "-D"],
-        "nice" => &["-n"],
-        "timeout" => &["-s", "-k"],
-        _ => &[],
-    };
-    let mut rest = after;
-    while let Some((word, more)) = rest.split_first() {
-        let text = word.text.as_str();
-        if program == "command" && (text == "-v" || text == "-V") {
-            return None;
-        }
-        if text == "--" {
-            return Some(more);
-        }
-        if program == "env" && assignment(text).is_some() {
-            rest = more;
-            continue;
-        }
-        if !text.starts_with('-') || text == "-" {
-            break;
-        }
-        rest = match valued.contains(&text) {
-            true => more.get(1..).unwrap_or_default(),
-            false => more,
-        };
-    }
-    if program == "timeout" {
-        // Its first word is how long.
-        rest = rest.get(1..).unwrap_or_default();
-    }
-    Some(rest)
-}
-
 /// What the words after `program` are: the file it runs, and the rest; and
 /// whether it is a shell that runs what it is fed.
 fn arguments(program: &str, after: &[&Word]) -> Given {
@@ -163,17 +146,77 @@ fn arguments(program: &str, after: &[&Word]) -> Given {
             let dir = after.iter().find(|word| !word.text.starts_with('-'));
             vec![Use::Cd(dir.map(|word| (*word).clone()))]
         }
-        ("source" | ".", _) => match after.split_first() {
-            Some((file, rest)) => {
-                let file = Use::Script((*file).clone());
-                std::iter::once(file).chain(names(rest)).collect()
-            }
-            None => Vec::new(),
-        },
+        ("source" | ".", _) => {
+            let dashes = after.first().is_some_and(|word| word.text == "--");
+            let Some((file, rest)) = after[usize::from(dashes)..].split_first() else {
+                return Given::default();
+            };
+            let fed = is_input(&file.text);
+            let file = Use::Script((*file).clone());
+            let uses = std::iter::once(file).chain(names(rest)).collect();
+            return Given { uses, fed };
+        }
+        ("alias", _) => {
+            let code = after.iter().filter_map(|word| assignment(&word.text));
+            code.map(|(_, code)| Use::Inner(code.to_owned(), None))
+                .collect()
+        }
+        ("at" | "batch", _) => return later(after),
+        ("trap", _) => {
+            let code = after.iter().find(|word| !word.text.starts_with('-'));
+            let code = code.map(|code| code.text.clone());
+            code.map(|code| Use::Inner(code, None))
+                .into_iter()
+                .collect()
+        }
+        ("export", _) => {
+            let sourced = after.iter().filter_map(|word| started::sourced(word));
+            sourced.chain(names(after)).collect()
+        }
+        (finder, _) if wrappers::is_finder(finder) => {
+            let (commands, own) = wrappers::found(after);
+            let run = commands.into_iter().flat_map(run_for_each);
+            run.chain(names(&own)).collect()
+        }
         (_, Some(language)) => return language.given(program, after),
         (_, None) => names(after).collect(),
     };
     Given { uses, fed: false }
+}
+
+/// What the `words` are that `find` runs for each file. A `find` among them
+/// that runs others in its turn is told of, not followed.
+fn run_for_each(words: &[&Word]) -> Vec<Use> {
+    match started(words, &mut Vec::new()) {
+        Started::Program(program)
+            if wrappers::is_finder(program.name)
+                && !wrappers::found(program.after).0.is_empty() =>
+        {
+            vec![Use::Script(program.first.clone())]
+        }
+        _ => given(words).uses,
+    }
+}
+
+/// What `at` runs later: the file after `-f`, or what it is fed.
+fn later(after: &[&Word]) -> Given {
+    let flag = after.iter().position(|word| word.text == "-f");
+    let file = flag.and_then(|at| after.get(at + 1));
+    Given {
+        uses: file
+            .map(|file| Use::Script((*file).clone()))
+            .into_iter()
+            .collect(),
+        fed: file.is_none(),
+    }
+}
+
+/// Whether a file so named is what the program that is given it is fed.
+pub(super) fn is_input(file: &str) -> bool {
+    let [stdin, numbered @ ..] = INPUT;
+    let of = |start: &str| file.strip_prefix(start);
+    let is_number = |rest: &str| rest.parse::<u8>().is_ok();
+    file == stdin || numbered.into_iter().filter_map(of).any(is_number)
 }
 
 fn names<'a>(words: &'a [&'a Word]) -> impl Iterator<Item = Use> + 'a {
@@ -188,14 +231,15 @@ mod tests {
     /// Each use of the first command of `line`, as text.
     fn of(line: &str) -> Vec<String> {
         let parsed = shell::parse(line);
-        let first = parsed.commands.first().cloned().unwrap_or_default();
-        uses(&first)
+        let first = all(&parsed).next().unwrap_or_default();
+        first
             .into_iter()
             .map(|each| match each {
                 Use::Runs(word) | Use::Script(word) => format!("runs {}", word.text),
                 Use::Program(word) => format!("program {}", word.text),
                 Use::Cd(word) => format!("cd {}", word.map_or("?".into(), |w| w.text)),
                 Use::Inner(code, _) => format!("inner {code}"),
+                Use::Printed(word) => format!("printed {word}"),
                 Use::Names(word) => format!("names {}", word.text),
             })
             .collect()
@@ -215,6 +259,7 @@ mod tests {
             ("zsh --rcfile r.sh", "r.sh"),
             ("python3 -u -W ignore t.py", "t.py"),
             ("python3.11 t.py", "t.py"),
+            ("python3 -sS t.py", "t.py"),
             ("node --max-old-space-size=4 s.js", "s.js"),
             ("node --input-type module s.mjs", "s.mjs"),
             ("ruby -I lib r.rb", "r.rb"),
@@ -295,7 +340,12 @@ mod tests {
                 runs(line)
             );
         }
-        for line in ["deno task build", "bun -- start", "bun run start"] {
+        for line in [
+            "deno task build",
+            "bun -- start",
+            "bun run start",
+            "bun run run s.ts",
+        ] {
             assert!(runs(line).is_empty(), "{line}: {:?}", runs(line));
         }
         assert_eq!(
@@ -309,7 +359,7 @@ mod tests {
     fn what_a_shell_is_given_in_any_way_is_its_script() {
         let scripts = |line: &str| -> Vec<String> {
             let parsed = shell::parse(line);
-            let found = uses(&parsed.commands[0]).into_iter();
+            let found = all(&parsed).next().unwrap_or_default().into_iter();
             let scripts = found.filter_map(|each| match each {
                 Use::Script(word) => Some(word.text),
                 _ => None,

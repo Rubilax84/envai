@@ -34,9 +34,9 @@ it:
   agent's own `hooks:` in its header (a header's hooks are read as settings'
   hooks are), and those a skill or command runs as it loads (`` !`...` ``).
   The command is read as a shell reads it: each command of a line (`;`,
-  `&&`, `|`, `$(...)`, `sh -c '...'`), past `env`, `sudo`, `nohup` and the
-  like. A value in a condition or a sum (`[[ a && $B == 1 ]]`,
-  `(( $A > 1 ))`), a pattern of a `case` and the text of a here document
+  `&&`, `|`, `$(...)`, `sh -c '...'`), past `env`, `sudo`, `nohup`, `xargs`,
+  `timeout` and the like, and in what `find -exec` or `fd -x` runs. A value in a condition or a sum (`[[ a && $B == 1 ]]`,
+  `(( $A > 1 ))`), a pattern of a `case`, a list (`x=(a b)`) and the text of a here document
   given to a program that only reads it (`cat`, `jq`, `python`, unless piped
   on to another) are no commands. Where the `sh` of the computer, or your own
   shell, does not know `[[ ]]` and `(( ))`, as Debian's does not, what it
@@ -44,7 +44,10 @@ it:
   names a file is read; a file given to an interpreter (`sh`, `bash`, `zsh`, `python`, `node`, `ruby`, `perl`, `deno`,
   `bun`, `source`, `.`) is read without one too (`bash guard.sh`), past the
   interpreter's own flags. A relative path is looked for after a `cd` of the
-  same line where there is one; otherwise in the folder of the file that
+  same line where there is one, and in the folders the line was in before it
+  too, as a `cd` in brackets or to the background moves nothing after it (a
+  hook that goes to more than 9 folders is `runs-unread` for what it runs by
+  a relative path); otherwise in the folder of the file that
   names it, then the project, then the profile (the agent runs hooks in the
   project; a skill may name its own files). `~`, `$HOME`,
   `$CLAUDE_PROJECT_DIR`, `$GEMINI_PROJECT_DIR`, `${CLAUDE_PLUGIN_ROOT}` and
@@ -55,7 +58,15 @@ it:
   its own folder). A file is such a script by its ending or its first line,
   and, whatever its name, where a shell is given it (`sh notes.txt`,
   `. notes.txt`, `bash < notes.txt`) or it is run by its path and no first
-  line says what runs it. A program (Mach-O, ELF) installed outside the
+  line says what runs it. A script leads to what it runs by its path as well,
+  a page's code does not: a path there is mostly an example. A shell is given
+  a file too by a pipe from a command that prints it, straight or through
+  others that pass it on (`cat a | sed 1d | tee b | sudo sh`), by a group
+  (`(cat a; cat b) | sh`), by what a command prints as a line or as a file
+  (`eval "$(cat a)"`, `sh <(cat a)`), and by `BASH_ENV`. Where the file cannot
+  be told (`cat $x | sh`), a hook is `runs-unread` and a script stays quiet.
+  What a program makes as it runs (a download, a decoded text) is no file
+  yet: other rules look for that. A program (Mach-O, ELF) installed outside the
   project is the person's own tool and is not read; one the project brings is,
   and is found to be no text. The project is the folder the agent starts in: one
   started in `/` has every program on the computer in its project, and each
@@ -138,7 +149,7 @@ it:
   measured on need 18 at most). A file that names more is the danger
   `too-many-files`, as one of them may lead to a file that was not read. So is
   one with commands more than 8 deep inside one another (`$(... $(...))`,
-  `sh -c "..."`), or so many of them that more than about 4 times its length
+  `sh -c "..."`), or so many of them that more than about 3 times its length
   would have to be read, as the rest is not read.
 - **The parts a plugin names.** A plugin's `.claude-plugin/plugin.json` may
   put its parts under any name: `commands`, `skills`, `agents`,
@@ -732,7 +743,7 @@ How the scan meets the
 | Part | Where | What it does |
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), trust, store |
-| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (`named/assigned.rs`: the variables a command sets itself; `named/nested.rs`: how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), runs (what each word of a command does; `runs/language.rs`: how each interpreter is given its file), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
+| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/fed.rs`: what a line feeds its shells; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
@@ -794,7 +805,7 @@ variables expanded inside `eval`.
 
 A file a command downloads is followed by its name (`fetched.rs`): run on
 the same line or a later one, with flags before it, under `sudo` or `env`, it
-is a `fetch-then-run`. `bash -n`, which only reads a script, is not.
+is a `fetch-then-run`, in each way a shell is given a file (above). `bash -n`, which only reads a script, is not.
 
 The text rules read ZIP (`.skill` too), tar, tar.gz and tgz members in
 memory, and those of an archive inside one. A finding
@@ -817,6 +828,13 @@ zstd, or unreadable content gives the danger `unreadable`.
   from memory, and what was found in it before is replaced. Where that goes on for more than 5 more rounds the file
   is `too-many-steps`; where its bytes were not kept (more than 64 MB in all)
   it is `too-many-files`. Neither is passed over in silence.
+- How a shell comes to a file is said in tables: a program that runs another
+  is a row of `runs/wrappers.rs`, one that prints its files a row of
+  `runs/printed.rs`. Each command's output is handed on once, so a line is
+  read once however its pipes and groups lie. What is taken for a condition or
+  a sum and proves to be none is joined by its pipes after all.
+- `/dev/stdin` and `/dev/fd/3` in a command are never looked up on the disk:
+  there they are what envai itself is fed.
 - What a file leads to is told of, but only what settings and files of
   servers name by their own names is a reference that keeps the watch from
   moving a file (`report.references`): late imports and a manifest's parts

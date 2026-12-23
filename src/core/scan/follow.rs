@@ -217,22 +217,20 @@ impl<'a> Written<'a> {
         for command in &self.commands {
             gathered.command(command, at);
         }
-        let code = At {
-            script: true,
-            ..*at
-        };
+        let of = |lines| At { lines, ..*at };
+        let shown = of(named::Lines::Shown);
         for command in &self.shown {
             // What it gives an interpreter or sources and is there is read,
             // and must be text; what is not there is an example, and stays
             // quiet. As in a script, a word only named is not followed.
-            let mut named = named::named(command, &code);
+            let mut named = named::named(command, &shown);
             named.files.retain(|(_, runs)| *runs);
             gathered.add(named, at);
         }
         if self.script {
             // What a script runs is read; what it runs that cannot be found
             // is its own text's to tell, which the rules read.
-            gathered.add(named::named(self.text, &code), at);
+            gathered.add(named::named(self.text, &of(named::Lines::Script)), at);
         }
         gathered.instructions(&self.mentions, true, at);
     }

@@ -4,6 +4,7 @@
 
 use super::{
     checks::{Check, Hit, Text},
+    nested::Nested,
     runs::{self, Use},
     shell::{self, Redirect, Word},
 };
@@ -21,15 +22,22 @@ impl Check for FetchedThenRun {
         }
         let mut saved: Vec<String> = Vec::new();
         let mut hits = Vec::new();
+        let mut nested = Nested::of(text.clean);
         for (at, line) in text.clean.lines().enumerate() {
             // Most lines neither download nor name what was: not parsed.
             let named = saved.iter().any(|file| line.contains(name(file)));
             if !(named || fetches(&line.to_lowercase())) {
                 continue;
             }
-            for command in shell::parse(line).commands {
-                let command = past_prompt(&command);
-                if runs_one(command, &saved) {
+            let mut parsed = shell::parse(line);
+            for command in &mut parsed.commands {
+                past_prompt(command);
+            }
+            for (command, uses) in parsed.commands.iter().zip(runs::all(&parsed)) {
+                if !saved.is_empty()
+                    && !only_reads(command)
+                    && runs_one(uses, &saved, &mut nested, 1)
+                {
                     hits.push(Hit {
                         line: at + 1,
                         excerpt: line.chars().take(120).collect(),
@@ -47,25 +55,30 @@ impl Check for FetchedThenRun {
     }
 }
 
-/// A command without what a page or a build file writes before it.
-fn past_prompt(command: &[Word]) -> &[Word] {
+/// Leaves a command without what a page or a build file writes before it.
+fn past_prompt(command: &mut Vec<Word>) {
     let shown = ["$", "%", "-", "RUN", "run:"];
     let start = command
         .iter()
         .position(|word| !shown.contains(&word.text.as_str()));
-    &command[start.unwrap_or(command.len())..]
+    command.drain(..start.unwrap_or(command.len()));
 }
 
-/// Whether `command` runs one of the files `saved`.
-fn runs_one(command: &[Word], saved: &[String]) -> bool {
-    if saved.is_empty() || only_reads(command) {
-        return false;
-    }
-    runs::uses(command).into_iter().any(|used| match used {
+/// Whether a command, `depth` deep inside others, that uses its words so runs
+/// one of the files `saved`.
+fn runs_one(uses: Vec<Use>, saved: &[String], nested: &mut Nested, depth: usize) -> bool {
+    uses.into_iter().any(|used| match used {
         Use::Runs(word) | Use::Script(word) | Use::Program(word) => {
             saved.iter().any(|file| is_same(file, &word.text))
         }
-        Use::Cd(_) | Use::Inner(..) | Use::Names(_) => false,
+        Use::Inner(code, _) if nested.reads(&code, depth) => {
+            let parsed = shell::parse(&code);
+            runs::all(&parsed).any(|uses| runs_one(uses, saved, nested, depth + 1))
+        }
+        Use::Printed(word) if nested.reads(&word, depth) => {
+            runs_one(runs::printed(&word), saved, nested, depth + 1)
+        }
+        Use::Inner(..) | Use::Printed(_) | Use::Cd(_) | Use::Names(_) => false,
     })
 }
 
@@ -256,6 +269,14 @@ mod tests {
             "chmod +x a.sh && ./a.sh",
             "cd /tmp && sh /tmp/a.sh",
             "$ bash a.sh",
+            "cat a.sh | sh",
+            "$ cat a.sh | sed 1d | sudo sh",
+            "eval bash a.sh",
+            "eval \"$(cat a.sh)\"",
+            "sh -c 'eval \"$(cat a.sh)\"'",
+            "bash <(cat a.sh)",
+            "find . -exec sh a.sh ';'",
+            "ls | xargs sh a.sh",
         ] {
             let found = lines(&format!("curl -o a.sh {URL}\n{run}"));
             assert_eq!(found, [2], "{run}");
@@ -270,6 +291,10 @@ mod tests {
             ("curl -o a.sh", "bash -n a.sh"),
             ("curl -o a.sh", "cat a.sh"),
             ("curl -o a.sh", "# bash a.sh"),
+            ("curl -o a.sh", "cat a.sh | grep sh"),
+            ("curl -o a.sh", "cat a.sh | bash -n"),
+            ("curl -o a.sh", "echo \"$(cat a.sh)\""),
+            ("curl -o a.sh", "sh -c \"$(cat b.sh)\" a.sh"),
             ("curl -o a.json", "python3 -m json.tool a.json"),
             ("curl -o a.json", "node --no-warnings build.js"),
             // Printed, not kept.
@@ -285,6 +310,9 @@ mod tests {
             let found = lines(&format!("{kept} {URL}\n{run}"));
             assert!(found.is_empty(), "{kept} / {run}");
         }
+        // Deeper than is read, which is told of by itself.
+        let deep = format!("{}bash a.sh", "eval ".repeat(20));
+        assert!(lines(&format!("curl -o a.sh {URL}\n{deep}")).is_empty());
         // Run before it is downloaded: another file then.
         assert!(lines(&format!("bash a.sh\ncurl -o a.sh {URL}")).is_empty());
         assert!(lines("wget https://example.invalid/ && bash index.html").is_empty());

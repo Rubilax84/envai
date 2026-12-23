@@ -2,7 +2,28 @@
 //! flags.
 
 use super::super::shell::Word;
-use super::{SHELLS, Use, names};
+use super::{SHELLS, Use, is_input, names};
+
+/// Flags of `bash` that are a word after one dash too, not letters.
+const WORDS: [&str; 11] = [
+    "-debugger",
+    "-help",
+    "-init-file",
+    "-login",
+    "-noediting",
+    "-noprofile",
+    "-norc",
+    "-posix",
+    "-rcfile",
+    "-restricted",
+    "-verbose",
+];
+
+/// The letters of a flag of one sign (`-euo`).
+fn letters(flag: &str) -> Option<&str> {
+    let word = flag.starts_with("--") || WORDS.contains(&flag);
+    flag.get(1..).filter(|_| !word)
+}
 
 /// A word that names a file by a path, not a package's name.
 fn is_path(text: &str) -> bool {
@@ -39,6 +60,7 @@ pub struct Language {
 }
 
 /// What the words after a program are.
+#[derive(Default)]
 pub struct Given {
     pub uses: Vec<Use>,
     /// It is a shell that runs what it is fed: no word was its script.
@@ -61,37 +83,35 @@ impl Language {
             if text.starts_with('-') || (text.starts_with('+') && self.shell) {
                 let split = text.split_once('=');
                 let (flag, value) = split.map_or((text, None), |(flag, it)| (flag, Some(it)));
+                let takes = value.is_none() && self.takes_value(flag);
                 if self.is_code(flag) {
+                    // `-ceo pipefail 'code'`: the value stands first.
+                    let more = more.get(usize::from(takes)..).unwrap_or_default();
                     uses.extend(self.code(program, more));
                     fed = false;
                     break;
                 }
-                if self.stdin.contains(&flag) {
+                if self.reads_input(flag) {
                     break;
                 }
-                let takes = value.is_none() && self.takes_value(flag);
                 if self.files.contains(&flag) {
                     uses.extend(self.flagged(word, value, more));
                 }
                 rest = more.get(usize::from(takes)..).unwrap_or_default();
                 continue;
             }
-            if !started {
+            if !started && self.subcommands.contains(&text) {
                 started = true;
-                if self.subcommands.contains(&text) {
-                    rest = more;
-                    continue;
-                }
-                if !is_file(text) {
-                    // A script of package.json, a task: no file.
-                    break;
-                }
+                rest = more;
+                continue;
             }
-            if !self.named_only || is_file(text) {
+            // Else a script of package.json, a task: no file.
+            let any = started && !self.named_only;
+            if any || is_file(text) {
                 uses.push(self.runs((*word).clone()));
                 uses.extend(names(more));
             }
-            fed = false;
+            fed = self.shell && is_input(text);
             break;
         }
         Given { uses, fed }
@@ -107,7 +127,7 @@ impl Language {
     /// Code given as text, and the words after it.
     fn code(&self, program: &str, more: &[&Word]) -> Vec<Use> {
         let code = more.first().filter(|_| self.shell);
-        let inner = code.map(|code| Use::Inner(code.text.clone(), program.to_owned()));
+        let inner = code.map(|code| Use::Inner(code.text.clone(), Some(program.to_owned())));
         let rest = more.get(1..).unwrap_or_default();
         inner.into_iter().chain(names(rest)).collect()
     }
@@ -129,12 +149,18 @@ impl Language {
     }
 
     fn takes_value(&self, flag: &str) -> bool {
-        self.files.contains(&flag) || self.values.contains(&flag)
+        // `-euo pipefail`.
+        let option = self.shell && letters(flag).is_some_and(|all| all.contains(['o', 'O']));
+        option || self.files.contains(&flag) || self.values.contains(&flag)
     }
 
     fn is_code(&self, flag: &str) -> bool {
-        let single = flag.len() > 1 && !flag.starts_with("--");
-        self.code.contains(&flag) || single && flag[1..].chars().any(|c| self.letters.contains(&c))
+        self.code.contains(&flag) || letters(flag).is_some_and(|all| all.contains(self.letters))
+    }
+
+    fn reads_input(&self, flag: &str) -> bool {
+        let shell = self.shell && letters(flag).is_some_and(|all| all.contains('s'));
+        shell || self.stdin.contains(&flag)
     }
 }
 
@@ -142,10 +168,10 @@ const SHELL: Language = Language {
     shell: true,
     code: &[],
     letters: &['c'],
-    files: &["--rcfile", "--init-file"],
+    files: &["--rcfile", "--init-file", "-rcfile", "-init-file"],
     modules: false,
-    values: &["-o", "-O", "+o", "+O"],
-    stdin: &["-s"],
+    values: &[],
+    stdin: &[],
     subcommands: &[],
     named_only: false,
 };

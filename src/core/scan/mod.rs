@@ -36,6 +36,7 @@ mod memo;
 mod mixed;
 mod named;
 mod names;
+mod nested;
 mod once;
 pub mod opinion;
 mod pinned;
@@ -329,7 +330,7 @@ fn checked(taken: &Taken, bytes: &[u8], sha256: &str, bases: Option<&Bases>) -> 
     let text = read::decoded(bytes);
     let disk = disk::Disk::default();
     let at = bases.map(|bases| named::At {
-        script: true,
+        lines: named::Lines::Script,
         ..named::At::written(&taken.path, None, bases, &disk)
     });
     let kept = |bases| {
