@@ -46,6 +46,15 @@ pub fn servers_or_bare(bytes: &[u8]) -> serde_json::Result<Found> {
     Ok(Found { own, ..found })
 }
 
+/// The object `bytes` hold, each key in it once however deep; an error
+/// where they hold something else.
+pub fn object(bytes: &[u8]) -> serde_json::Result<Map<String, Value>> {
+    match serde_json::from_slice(bytes)? {
+        Strict(Value::Object(all)) => Ok(all),
+        _ => Err(de::Error::custom("its top is no object")),
+    }
+}
+
 /// What a key leads to, where the servers are.
 trait Keys {
     /// Takes the value of `key`, or skips it.

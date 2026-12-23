@@ -518,3 +518,22 @@ fn a_shell_without_conditions_runs_what_one_of_them_leads_to() {
     assert_eq!(unread("dash -c '[[ a || $X ]]'", true), ["$X"]);
     assert_eq!(unread("[[ a && b ]] && bash gone.sh", false), ["gone.sh"]);
 }
+
+#[test]
+fn the_folder_of_a_plugin_of_codex_is_known_to_its_hooks_and_not_to_a_script() {
+    let Here { _dir, root, bases } = here();
+    fs::create_dir_all(root.join("deck/.codex-plugin")).unwrap();
+    let hook = file(&root.join("deck/run.sh"), b"echo\n");
+    let manifest = file(&root.join("deck/.codex-plugin/plugin.json"), b"{}");
+    let found = |script: bool| {
+        let at = At {
+            bases: &bases,
+            file: &manifest,
+            script,
+            shells: KNOWING,
+        };
+        named("sh ${PLUGIN_ROOT}/run.sh; sh $PLUGIN_ROOT/run.sh", &at).files
+    };
+    assert_eq!(found(false), [(hook, true)]);
+    assert_eq!(found(true), [], "a variable of the script's own");
+}

@@ -72,6 +72,14 @@ pub static STOPPED: Rule = Rule {
     why: "holds more files and folders than envai reads in one place, so the rest were not looked at",
 };
 
+/// A file led to by more steps than are followed: it was not looked at, and
+/// neither was what it leads to.
+pub static TOO_DEEP: Rule = Rule {
+    id: "too-many-steps",
+    severity: Severity::Danger,
+    why: "is run or imported by more steps than envai follows from the files the agent reads, so it was not looked at",
+};
+
 /// The folders below the project that git did not list all of: what it
 /// left out was not read before the agent goes into them.
 pub static NOT_ALL_LISTED: Rule = Rule {
@@ -104,20 +112,20 @@ pub static RUNS_UNREAD: Rule = Rule {
     why: "runs a file envai could not read as text before it runs (not there, named by a variable or a pattern envai cannot know, or not text)",
 };
 
-/// A file of MCP servers that is not JSON envai can read: which programs
-/// it starts was not checked.
+/// A file of servers (MCP servers, a plugin's language servers) that is not
+/// JSON envai can read: which programs it starts was not checked.
 pub static BROKEN_SERVERS: Rule = Rule {
     id: "unreadable-servers",
     severity: Severity::Danger,
-    why: "is a file of MCP servers envai cannot read as JSON (broken, or a key written twice), so which programs it starts was not checked",
+    why: "is a file of servers envai cannot read as JSON (broken, or a key written twice), so which programs it starts was not checked",
 };
 
-/// Env of an MCP server that makes the programs it starts load code of
+/// Env of a server that makes the programs it starts load code of
 /// another's choosing.
 pub static LOADER_ENV: Rule = Rule {
     id: "loader-env",
     severity: Severity::Danger,
-    why: "sets env for an MCP server that makes what it starts load other code (NODE_OPTIONS, DYLD_*, LD_PRELOAD, a PATH that is not a fixed folder)",
+    why: "sets env for a server that makes what it starts load other code (NODE_OPTIONS, DYLD_*, LD_PRELOAD, a PATH that is not a fixed folder)",
 };
 
 /// An `@` import of a secret, or of a file outside the project and the

@@ -269,3 +269,27 @@ fn an_import_is_named_after_a_space_or_a_code_span_once() {
         assert_eq!(named(none), [""; 0], "{none}");
     }
 }
+
+#[test]
+fn a_hook_with_a_list_of_arguments_leads_to_what_they_name() {
+    let of = |hook: &str| {
+        let mut found = Vec::new();
+        settings_commands(&serde_json::from_str(hook).unwrap(), &mut found);
+        found
+    };
+    assert_eq!(
+        of(r#"{"command": "sh", "args": ["a b.sh", 1, "-x"]}"#),
+        ["sh", "'sh' 'a b.sh' '-x'"]
+    );
+    assert_eq!(of(r#"{"command": "sh a.sh", "args": "x"}"#), ["sh a.sh"]);
+    let empty = of(r#"{"command": "sh a.sh", "args": []}"#);
+    assert_eq!(empty[0], "sh a.sh", "as one who knows no list runs it");
+}
+
+#[test]
+fn settings_that_start_with_a_mark_of_their_order_are_read() {
+    let text = "\u{FEFF}{\"hooks\": {\"Stop\": [{\"command\": \"sh /gone/x.sh\"}]}}";
+    let of = |text: &str| commands(Path::new("/x/settings.json"), text, Reads::default());
+    assert_eq!(of(text), ["sh /gone/x.sh"]);
+    assert!(of("\u{FEFF}{").is_empty());
+}

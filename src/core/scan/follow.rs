@@ -21,6 +21,7 @@ use super::named::{self, At, Bases};
 use super::prose;
 use super::rules::{Rule, SECRET_FILE, SECRET_IMPORT, SECRET_NEAR};
 use super::secrets::{Secret, secret, sensitive};
+use super::servers;
 use super::shells::Shells;
 
 /// Files whose `@path` lines the agent reads in, by name; the files they
@@ -124,6 +125,22 @@ pub fn leads(path: &Path, text: &str, reads: Reads, bases: &Bases) -> Followed {
         followed
             .leads
             .extend(imported(path, &mentions(text), bases));
+    }
+    followed
+}
+
+/// What `commands`, which run as those of settings do, lead to; written in
+/// `text`, and run as from a file at `path`.
+pub fn run(path: &Path, text: &str, commands: &[String], bases: &Bases) -> Followed {
+    let mut followed = Followed::default();
+    let at = At {
+        bases,
+        file: path,
+        script: false,
+        shells: Shells::here(),
+    };
+    for command in commands {
+        followed.command(command, &at, Some(text));
     }
     followed
 }
@@ -265,6 +282,7 @@ pub fn settings(path: &Path) -> bool {
 /// as it loads runs.
 fn commands(path: &Path, text: &str, reads: Reads) -> Vec<String> {
     if reads.settings || settings(path) {
+        let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
         let Ok(settings) = serde_json::from_str::<Value>(text) else {
             return Vec::new();
         };
@@ -284,13 +302,18 @@ fn commands(path: &Path, text: &str, reads: Reads) -> Vec<String> {
 
 /// Every `command` anywhere in the settings (hooks, the status line, file
 /// suggestions), and the helpers that run one.
-fn settings_commands(value: &Value, found: &mut Vec<String>) {
+pub fn settings_commands(value: &Value, found: &mut Vec<String>) {
     match value {
         Value::Object(map) => {
             for (key, value) in map {
-                let runs = key == "command" || HELPERS.contains(&key.as_str());
                 match value {
-                    Value::String(command) if runs => found.push(command.clone()),
+                    Value::String(command) if key == "command" => {
+                        found.push(command.clone());
+                        found.extend(with_args(command, map.get("args")));
+                    }
+                    Value::String(command) if HELPERS.contains(&key.as_str()) => {
+                        found.push(command.clone());
+                    }
                     _ => settings_commands(value, found),
                 }
             }
@@ -300,6 +323,14 @@ fn settings_commands(value: &Value, found: &mut Vec<String>) {
             .for_each(|value| settings_commands(value, found)),
         _ => {}
     }
+}
+
+/// The program `command` with its list of arguments, where it has one: no
+/// shell reads them, so each is one word.
+fn with_args(command: &str, args: Option<&Value>) -> Option<String> {
+    let args = args?.as_array()?.iter().filter_map(Value::as_str);
+    let words = std::iter::once(command).chain(args);
+    Some(words.map(servers::quote).collect::<Vec<_>>().join(" "))
 }
 
 static IMPORT: OnceLock<Regex> = OnceLock::new();

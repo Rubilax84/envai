@@ -48,7 +48,9 @@ it:
   names it, then the project, then the profile (the agent runs hooks in the
   project; a skill may name its own files). `~`, `$HOME`,
   `$CLAUDE_PROJECT_DIR`, `$GEMINI_PROJECT_DIR`, `${CLAUDE_PLUGIN_ROOT}` and
-  `${extensionPath}` are put in. A shell script that runs is read for what
+  `${extensionPath}` are put in, and `${PLUGIN_ROOT}` in a plugin with a
+  manifest of Codex's. A hook with a list of `args` is read with each as one
+  word. A shell script that runs is read for what
   it `source`s or gives an interpreter, up to 5 steps (`$(dirname "$0")` is
   its own folder). A program (Mach-O, ELF) installed outside the project is
   the person's own tool and is not read; one the project brings is, and is
@@ -113,16 +115,34 @@ it:
 - **Imports.** The files a `CLAUDE.md` or `GEMINI.md` imports with `@path`,
   and what those import, up to 5 steps. A file is read once: where it is
   found to be imported only after it was read (it lies in a skill, or beside
-  the file that imports it), what it imports is followed all the same.
+  the file that imports it), what it imports is followed all the same. A file
+  more than 5 steps away, imported or run, is not read: it is the danger
+  `too-many-steps`, for the first five of them.
 - **The parts a plugin names.** A plugin's `.claude-plugin/plugin.json` may
   put its parts under any name: `commands`, `skills`, `agents`,
-  `outputStyles`, `hooks`, `mcpServers` and `lspServers`, each a path or a
-  list of paths. A file of hooks named there is followed as `hooks.json` is,
-  a page named or in a folder named as commands runs its commands as it
-  loads, and a file of servers is read as `.mcp.json` is, whatever each is
-  called. A part in `node_modules` or `.git` is read too. A path that is
-  absolute, or leads out of the plugin by `..` or through a link, is not
-  followed. Past 200 paths the manifest is the danger `too-many-files`.
+  `outputStyles`, `workflows`, `hooks`, `mcpServers`, `lspServers` and
+  `monitors` (also under `experimental`), each a path or a list of paths. A
+  file of hooks or of monitors named there is followed as `hooks.json` is, a
+  page named or in a folder named as commands runs its commands as it loads,
+  and a file of servers is read as `.mcp.json` is, whatever each is called.
+  One of them that is no text (a server packed in one file) is the danger
+  `runs-unread`. `.lsp.json` and `monitors/monitors.json` are read so by
+  their names alone. A part in `node_modules` or `.git` is read too. A path
+  that is absolute, or leads out of the plugin by `..` or through a link, is
+  not followed.
+- **The parts a manifest holds itself.** Hooks, monitors and servers written
+  in the manifest, alone or in a list beside paths, are followed and read as
+  those in a file are; so is a command listed by its name, by its `source` or
+  its `content`. What is found in them is told of at the manifest, and
+  trusting it trusts all of it as it is. A manifest that holds servers and a
+  key twice is the danger `unreadable-servers`.
+- **Which file is a manifest** is told by the name it is found by: where the
+  file or its folder is a link, the plugin is the folder the link stands in.
+  Beside Claude's, two more are read: `.claude-plugin/marketplace.json`, for
+  an entry whose `source` is that very folder (`./`), and Codex's
+  `.codex-plugin/plugin.json`, for its `hooks` and `skills`. A manifest that
+  names more than 200 paths, or is linked into more than 8 plugins, is the
+  danger `too-many-files`.
 - **MCP servers.** Each server in Claude's `.claude.json` (its own and each
   project's), a project's `.mcp.json`, the managed `managed-mcp.json` and
   Antigravity's `mcp_config.json`: its `env`, command and arguments, its
@@ -174,6 +194,9 @@ plugin's manifest names a folder there, which is then read, and whatever a
 hook, a server or a page runs from them is read as above. A link is read where
 it points, and a FIFO, a socket or a device, named by itself or found in a
 folder, is never opened (`not-a-file`). It counts towards the 20,000 too.
+The folders manifests name in `node_modules` or `.git`, of all plugins,
+count together as one more place; past its 20,000 each plugin with more is
+the danger `too-many-files`.
 
 `envai scan` shows the same list for the folder you are in, without starting
 anything: `envai scan codex`, or `--profile work` for another profile.
@@ -512,8 +535,10 @@ thinks this is dangerous”. Text in the file can steer a judge.
 
 **Right before a move** the watch looks again at each file it found something
 in, as a run can judge for minutes. Where all are as they were and none was
-trusted since, the thing is moved. Else the rules read it again: it is moved
-only if they still find a danger in it. A danger only the judge found, in a
+trusted since, the thing is moved. Else the rules read it again, with the
+manifests of the plugins it lies in, which may say how it is read: it is moved
+only if they still find a danger in it, and left, not called harmless, where
+such a manifest cannot be read. A danger only the judge found, in a
 file changed since, is left for the next run to judge, and what cannot be read
 any more is left too; both are named in the log, the notice and the list of
 what was left. What was repaired, trusted or deleted meanwhile is only in the
@@ -678,7 +703,7 @@ How the scan meets the
 | Part | Where | What it does |
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), trust, store |
-| Following | `src/core/scan/` | steps (the files of the places, then those they lead to), inspected (one file: its rules and what it leads to), follow, imports (what is imported only after it was read), manifest (the parts a plugin names) |
+| Following | `src/core/scan/` | steps (the files of the places, then those they lead to), inspected (one file: its rules and what it leads to), follow, imports (what is imported only after it was read), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
@@ -688,7 +713,7 @@ How the scan meets the
 | What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs`, and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 | Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
 
-**The rules.** 46 rules. 29 read a file's text, each one or two rows of a
+**The rules.** 47 rules. 29 read a file's text, each one or two rows of a
 table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run`,
 `decode-run`, `reverse-shell`, `exfiltration`, `persistence`,
 `poison-instructions`, `destroy`, `injection`, `fake-system`, `conceal`,
@@ -696,10 +721,10 @@ table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run
 `no-permission-checks`, `no-confirmations`, `styled-hidden`, `off-screen`,
 `remote-package`, `shell-on-load`, `wide-tools`, `padding`, `unsafe-yaml`,
 `mixed-script`), and two that are a danger or a caution by what the line
-holds (`drives-agent`, `untrusted-source`). 15 are about the file itself,
+holds (`drives-agent`, `untrusted-source`). 16 are about the file itself,
 what runs it and what its settings set: the dangers `unreadable`,
-`runs-unread`, `unreadable-servers`, `loader-env` and `too-many-files`, the
-cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
+`runs-unread`, `unreadable-servers`, `loader-env`, `too-many-files` and
+`too-many-steps`, the cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
 `not-all-listed`, `look-alike`, `unpinned-package` and `real-browser-session`, and `redirects-agent` and
 `approves-servers`, a danger in a project's settings and a caution in one's
 own (`no-permission-checks` is read from a project's settings as a danger

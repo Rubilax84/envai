@@ -67,8 +67,12 @@ const PLUGIN_ROOT: [&str; 3] = [
     "$CLAUDE_PLUGIN_ROOT",
     "${extensionPath}",
 ];
+/// The same as Codex names it to the hooks of a plugin with a manifest of
+/// Codex's; elsewhere, and in a script, a variable like any other.
+const CODEX_ROOT: [&str; 2] = ["${PLUGIN_ROOT}", "$PLUGIN_ROOT"];
+const CODEX_MARK: &str = ".codex-plugin";
 /// What marks a plugin's own folder.
-const PLUGIN_MARKS: [&str; 2] = [".claude-plugin", "gemini-extension.json"];
+const PLUGIN_MARKS: [&str; 3] = [".claude-plugin", CODEX_MARK, "gemini-extension.json"];
 /// How a script names its own folder.
 const OWN_FOLDER: [&str; 6] = [
     "$(dirname \"$0\")",
@@ -302,6 +306,13 @@ fn expanded(word: &str, at: &At) -> Result<String, Unknown> {
     if PLUGIN_ROOT.iter().any(|name| word.contains(name)) {
         let root = plugin_root(at.file).ok_or(Unknown::Unknown)?;
         for name in PLUGIN_ROOT {
+            word = word.replace(name, &root.to_string_lossy());
+        }
+    }
+    if !at.script && CODEX_ROOT.iter().any(|name| word.contains(name)) {
+        let root = plugin_root(at.file).filter(|root| root.join(CODEX_MARK).exists());
+        let root = root.ok_or(Unknown::Unknown)?;
+        for name in CODEX_ROOT {
             word = word.replace(name, &root.to_string_lossy());
         }
     }

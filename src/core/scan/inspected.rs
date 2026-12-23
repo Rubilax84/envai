@@ -1,16 +1,18 @@
 //! One file inspected: read once, the rules run on it, and what it leads
 //! to followed as far as its own text goes.
 
+mod plugin;
+
 use std::path::{Path, PathBuf};
 
 use super::checks::Hit;
 use super::follow::{self, Followed, Lead, Reads};
 use super::hashes::Hashes;
 use super::imports::{Imports, Mentions};
-use super::manifest::{self, Parts};
+use super::manifest::{Manifests, Parts};
 use super::named::Bases;
 use super::read::{self, Content};
-use super::rules::{BROKEN_SERVERS, RUNS_UNREAD, STOPPED};
+use super::rules::{BROKEN_SERVERS, RUNS_UNREAD};
 use super::servers::{self, Servers};
 use super::walk::Taken;
 use super::{
@@ -45,6 +47,7 @@ pub struct Reading<'a> {
     pub bases: &'a Bases,
     pub hashes: &'a Hashes,
     pub imports: &'a Imports,
+    pub manifests: &'a Manifests,
     pub parts: &'a Parts,
 }
 
@@ -74,6 +77,7 @@ impl Reading<'_> {
         let mut told = match &content {
             Content::Text(bytes) => self.text(taken, bytes),
             Content::Servers(servers) => self.servers(path, servers),
+            Content::Opaque(_) if self.starts(path) => Told::packed(),
             _ => Told::default(),
         };
         let codex_commands = told.followed.codex_servers.take();
@@ -105,7 +109,7 @@ impl Reading<'_> {
         let named = self.parts.of(path);
         let reads = Reads {
             imports: follow::imports(path) || self.imports.is_importing(path),
-            settings: named.hooks,
+            settings: named.runs,
             on_load: named.commands,
         };
         let mut told = Told {
@@ -116,20 +120,15 @@ impl Reading<'_> {
         if !reads.imports {
             told.mentions = follow::mentions(&text);
         }
-        if manifest::is_manifest(path) {
-            told.parts = manifest::read(path, &text);
-        }
-        if told.parts.too_many {
-            let why = format!("names more than {} parts of a plugin", manifest::MOST);
-            told.findings.push(whole(
-                path.clone(),
-                &STOPPED,
-                &why,
-                Some(read::sha256(bytes)),
-            ));
+        let plugins = self.manifests.of(path);
+        if !plugins.is_empty() {
+            self.manifest(taken, bytes, plugins, &mut told);
         }
         if named.servers {
-            self.servers_of_a_plugin(taken, bytes, &mut told);
+            self.servers_named(taken, bytes, servers::of_plugin(bytes), &mut told);
+        }
+        if named.languages {
+            self.servers_named(taken, bytes, servers::of_languages(bytes), &mut told);
         }
         told
     }
@@ -153,25 +152,6 @@ impl Reading<'_> {
             ));
         }
         told
-    }
-
-    /// A file of any name a plugin's manifest names as its MCP servers:
-    /// what they start is followed and told of too, under the SHA-256 of
-    /// the whole file, as a person trusts it.
-    fn servers_of_a_plugin(&self, taken: &Taken, bytes: &[u8], told: &mut Told) {
-        let path = &taken.path;
-        let sha256 = read::sha256(bytes);
-        let servers = match servers::of_plugin(bytes) {
-            Ok(servers) => Servers { sha256, ..servers },
-            Err(why) => {
-                let broken = whole(path.clone(), &BROKEN_SERVERS, &why, Some(sha256));
-                return told.findings.push(broken);
-            }
-        };
-        let followed = follow::servers(path, &servers.commands, self.bases);
-        told.followed.also(followed);
-        let (found, _) = found_in(taken, Content::Servers(servers), None, None);
-        told.findings.extend(found);
     }
 }
 

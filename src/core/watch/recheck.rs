@@ -9,7 +9,10 @@ use std::path::{Path, PathBuf};
 
 use super::quarantine::Noted;
 use super::sweep::{JUDGED, Moving, is_judges};
-use crate::core::scan::{self, Bases, Place, Trusted, sha256_of_file};
+use crate::core::scan::{
+    self, Bases, Finding, Place, Report, STOPPED, Trusted, UNREADABLE, manifests_above,
+    sha256_of_file,
+};
 
 /// How a unit found dangerous is now.
 #[derive(Debug, PartialEq, Eq)]
@@ -24,6 +27,7 @@ pub enum Now {
 
 const WAITS: &str = "it changed since the judge found it dangerous: the next run judges it again";
 const UNREAD: &str = "it changed since it was found dangerous, and cannot be read now";
+const NO_MANIFEST: &str = "it changed since it was found dangerous, and the manifest of the plugin it is part of cannot be read now";
 
 /// How `unit` is now, by the files something was found in; only where one
 /// of them is not as it was then are the rules run on it again.
@@ -37,13 +41,9 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
     if moving.found.iter().all(|noted| as_found(&noted.file)) {
         return Now::Dangerous(moving.found.clone());
     }
-    let bases = Bases {
-        home: home.to_path_buf(),
-        project: None,
-        dirs: vec![moving.profile.clone()],
-    };
-    let report = scan::scan(&[Place::Tree(unit.into())], &bases, config_dir).untrusted(&trusted);
     let real = unit.canonicalize().unwrap_or_else(|_| unit.into());
+    let (report, known) = scanned(config_dir, home, &real, moving);
+    let report = report.untrusted(&trusted);
     // What it leads to elsewhere is no part of what would be moved.
     let mut found: Vec<Noted> = report
         .dangers()
@@ -71,11 +71,38 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
         Now::Unsure(JUDGED.into())
     } else if report.unread().any(|unread| was_found(&unread.file)) {
         Now::Unsure(UNREAD.into())
+    } else if !known {
+        Now::Unsure(NO_MANIFEST.into())
     } else if changed.iter().any(waits) {
         Now::Unsure(WAITS.into())
     } else {
         Now::Harmless
     }
+}
+
+/// What the rules find in the unit at the real path `unit`, and whether it
+/// is known how each file of it is read: a manifest above it may say so,
+/// and is read with it.
+fn scanned(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> (Report, bool) {
+    let within = moving.within.canonicalize();
+    let manifests = within.map_or_else(|_| Vec::new(), |within| manifests_above(unit, &within));
+    let bases = Bases {
+        home: home.to_path_buf(),
+        project: None,
+        dirs: vec![moving.profile.clone()],
+    };
+    let mut places = vec![Place::Tree(unit.into())];
+    places.extend(manifests.iter().cloned().map(Place::File));
+    let report = scan::scan(&places, &bases, config_dir);
+    let real = manifests.iter().filter_map(|path| path.canonicalize().ok());
+    let named: Vec<PathBuf> = real.chain(manifests.iter().cloned()).collect();
+    let not_whole = |found: &&Finding| {
+        let rules = [&UNREADABLE, &STOPPED];
+        named.contains(&found.file) && rules.iter().any(|rule| rule.id == found.rule.id)
+    };
+    let known = !report.unread().any(|found| named.contains(&found.file))
+        && !report.dangers().any(|found| not_whole(&found));
+    (report, known)
 }
 
 /// Nothing is there, not even a link.

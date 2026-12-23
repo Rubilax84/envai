@@ -3,6 +3,8 @@
 //! file after it was read (that something runs it, or imports it) is told
 //! of all the same, and no file is read again for it.
 
+mod left;
+
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -11,7 +13,7 @@ use super::follow::{self, Lead};
 use super::hashes::Hashes;
 use super::imports::Imports;
 use super::inspected::{self, Inspected, Reading};
-use super::manifest::{self, Parts};
+use super::manifest::{Manifests, Parts};
 use super::named::Bases;
 use super::places::Place;
 use super::rules::{NOT_A_FILE, RUNS_UNREAD, SKIPPED, STOPPED, UNOPENED};
@@ -32,10 +34,11 @@ pub fn scan_within(places: &[Place], bases: &Bases, limits: Limits, hashes: &Has
         let files = steps.walk(&places, limits);
         leads.extend(steps.inspect(&files, bases, hashes));
         places = steps.next_places(leads);
-        if places.is_empty() && !steps.imports.any_late() {
+        if places.is_empty() && !steps.imports.any_late() && steps.parts.unwalked.is_empty() {
             break;
         }
     }
+    steps.left(places, bases);
     steps.report()
 }
 
@@ -48,6 +51,7 @@ struct Steps {
     ran: Ran,
     led: Led,
     imports: Imports,
+    manifests: Manifests,
     parts: Parts,
 }
 
@@ -64,11 +68,11 @@ impl Steps {
         self.led.kept(leads)
     }
 
-    /// The files of `places` not taken yet; what else the walk came to is
-    /// told of.
+    /// The files of `places`, and of the parts of plugins no walk came to,
+    /// not taken yet; what else the walk came to is told of.
     fn walk(&mut self, places: &[Place], limits: Limits) -> Vec<Taken> {
         let started = Instant::now();
-        let walked = walk::walk(places, limits);
+        let walked = walk::walk(places, &mut self.parts.unwalked, limits);
         self.report.took.finding += started.elapsed();
         let Walked {
             files,
@@ -76,7 +80,9 @@ impl Steps {
             not_files,
             stopped,
             skipped,
+            plugins,
         } = walked;
+        plugins.iter().for_each(|at| self.manifests.note(at));
         let findings = &mut self.report.findings;
         let unreadable = unreadable.into_iter();
         findings
@@ -104,7 +110,7 @@ impl Steps {
     /// read may be told in one. What they lead to, in the order found.
     fn inspect(&mut self, files: &[Taken], bases: &Bases, hashes: &Hashes) -> Vec<Lead> {
         let started = Instant::now();
-        let is_manifest = |file: &&Taken| manifest::is_manifest(&file.path);
+        let is_manifest = |file: &&Taken| !self.manifests.of(&file.path).is_empty();
         let (first, rest): (Vec<&Taken>, Vec<&Taken>) = files.iter().partition(is_manifest);
         let mut found = HashMap::with_capacity(files.len());
         for files in [first, rest] {
@@ -112,6 +118,7 @@ impl Steps {
                 bases,
                 hashes,
                 imports: &self.imports,
+                manifests: &self.manifests,
                 parts: &self.parts,
             };
             let each = reading.all(&files).into_iter();
@@ -148,9 +155,8 @@ impl Steps {
         self.led.kept(found.leads)
     }
 
-    /// The files led to that were not read yet, once each, and the parts of
-    /// a plugin its walk did not come to; those imported are marked to
-    /// read their own imports.
+    /// The files led to that were not read yet, once each; those imported
+    /// are marked to read their own imports.
     fn next_places(&mut self, leads: Vec<Lead>) -> Vec<Place> {
         let mut met = HashSet::new();
         let mut places = Vec::new();
@@ -165,7 +171,6 @@ impl Steps {
                 places.push(Place::File(lead.path));
             }
         }
-        places.extend(self.parts.unwalked());
         places
     }
 

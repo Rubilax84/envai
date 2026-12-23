@@ -1,44 +1,64 @@
-//! What a plugin's `.claude-plugin/plugin.json` names as its parts, where
-//! they do not lie under their usual names: a folder of commands, a file of
-//! hooks or of MCP servers called anything. Each is read as what it is
-//! named to be. A path is taken only as Claude takes it, from the plugin's
-//! own folder: an absolute one, or one that leads out of the plugin, by
-//! `..` or through a link, is not followed.
+//! What a plugin's manifest says of its parts, where they do not lie under
+//! their usual names: a folder of commands, a file of hooks or of servers
+//! called anything, or what the manifest holds itself. Each is read as what
+//! it is named to be. A path is taken only as the agent takes it, from the
+//! plugin's own folder: an absolute one, or one that leads out of the
+//! plugin, by `..` or through a link, is not followed.
+
+mod inline;
+mod known;
 
 use std::collections::HashSet;
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::places::Place;
-use super::walk;
+use super::servers;
+use super::walk::{self, Together};
+pub use inline::Inline;
+use known::Sort;
+pub use known::{Manifests, Plugin, SHARED, above, holds};
 
-/// The folder a plugin's manifest is in, and its name.
-const FOLDER: &str = ".claude-plugin";
-const NAME: &str = "plugin.json";
-/// The keys that name parts of a plugin, each a path or a list of them,
-/// and what the agent does with what is there.
-const PARTS: [(&str, Part); 7] = [
+/// The keys Claude reads the parts of a plugin from, and what it does with
+/// what is there.
+const CLAUDE: [(&str, Part); 10] = [
+    ("/commands", Part::Commands),
+    ("/hooks", Part::Runs),
+    ("/monitors", Part::Runs),
+    ("/experimental/monitors", Part::Runs),
+    ("/mcpServers", Part::Servers),
+    ("/lspServers", Part::Languages),
+    ("/skills", Part::Pages),
+    ("/agents", Part::Pages),
+    ("/outputStyles", Part::Pages),
+    ("/workflows", Part::Pages),
+];
+/// Those of them Codex reads from its own manifest.
+const CODEX: [(&str, Part); 2] = [("/hooks", Part::Runs), ("/skills", Part::Pages)];
+/// Where Claude looks for a part no manifest needs to name.
+const LANGUAGES: &str = ".lsp.json";
+const MONITORS: &str = "monitors/monitors.json";
+/// The parts under their usual names, any of which may be a link.
+const USUAL: [(&str, Part); 5] = [
     ("commands", Part::Commands),
-    ("hooks", Part::Hooks),
-    ("mcpServers", Part::Servers),
-    ("skills", Part::Pages),
-    ("agents", Part::Pages),
-    ("outputStyles", Part::Pages),
-    ("lspServers", Part::Pages),
+    ("hooks/hooks.json", Part::Runs),
+    (MONITORS, Part::Runs),
+    (".mcp.json", Part::Servers),
+    (LANGUAGES, Part::Languages),
 ];
 /// The most paths taken from one manifest: far more than a plugin names.
 pub const MOST: usize = 200;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum Part {
+pub enum Part {
     /// Pages whose on-load commands run, one or a folder of them.
     Commands,
-    /// A file of settings whose commands run.
-    Hooks,
-    /// A file of MCP servers, which are started.
+    /// Hooks or monitors, whose commands run.
+    Runs,
+    /// MCP servers, which are started.
     Servers,
+    /// The servers of languages, which are started.
+    Languages,
     /// What is read by its own name and kind wherever it lies.
     Pages,
 }
@@ -47,8 +67,9 @@ enum Part {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Named {
     pub commands: bool,
-    pub hooks: bool,
+    pub runs: bool,
     pub servers: bool,
+    pub languages: bool,
 }
 
 /// What manifests name: real paths, each in its plugin.
@@ -56,52 +77,55 @@ pub struct Named {
 pub struct Parts {
     named: HashSet<(Part, PathBuf)>,
     /// Those of them in a folder a walk does not go into, not read yet.
-    unwalked: Vec<PathBuf>,
-    /// The manifest names more than are taken from one.
+    pub unwalked: Together,
+    /// A manifest names more than is taken from one.
     pub too_many: bool,
 }
 
-/// Whether `path` is a plugin's manifest; in any case, as a disk may not
-/// tell one from another.
-pub fn is_manifest(path: &Path) -> bool {
-    let is = |found: Option<&OsStr>, name: &str| {
-        found.is_some_and(|found| found.eq_ignore_ascii_case(name))
-    };
-    is(path.file_name(), NAME) && is(path.parent().and_then(Path::file_name), FOLDER)
+/// What one manifest says of the plugins it is read for.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Manifest {
+    pub parts: Parts,
+    /// What it holds itself, by the folder of the plugin.
+    pub inline: Vec<(PathBuf, Inline)>,
+    /// It holds servers, and a key twice: which one counts, and which key.
+    pub twice: Option<String>,
 }
 
-/// What the manifest at the real path `path` names; nothing where it is
-/// not JSON, as no agent loads such a plugin.
-pub fn read(path: &Path, text: &str) -> Parts {
-    let mut parts = Parts::default();
+/// What the manifest of `plugins` says; nothing where it is not JSON, as no
+/// agent loads such a plugin.
+pub fn read(plugins: &[Plugin], text: &str) -> Manifest {
+    let mut read = Manifest::default();
     let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
-    let (Ok(manifest), Some(root)) = (
-        serde_json::from_str::<Value>(text),
-        path.parent().and_then(Path::parent),
-    ) else {
-        return parts;
+    let Ok(manifest) = serde_json::from_str::<Value>(text) else {
+        return read;
     };
-    let named = PARTS.iter().flat_map(|(key, part)| {
-        let named = manifest.get(*key).into_iter().flat_map(paths);
-        named.map(move |named| (*part, named))
-    });
-    for (n, (part, named)) in named.enumerate() {
-        if n == MOST {
-            parts.too_many = true;
-            break;
-        }
-        if let Some(real) = within(root, named) {
-            parts.take(part, real, root);
+    read.parts.too_many = plugins.len() > SHARED;
+    for plugin in plugins.iter().take(SHARED) {
+        let mut inline = Inline::default();
+        read.parts.usual(plugin);
+        read.parts.named_in(plugin, &manifest, &mut inline);
+        if !inline.is_empty() {
+            read.inline.push((plugin.root.clone(), inline));
         }
     }
-    parts
+    let starts = |(_, inline): &(PathBuf, Inline)| !inline.servers.shown.is_empty();
+    if read.inline.iter().any(starts) {
+        read.twice = servers::twice(text);
+    }
+    read
 }
 
-/// The paths a key names: one, or each of a list.
-fn paths(value: &Value) -> Vec<&str> {
+/// The paths a key names: one, each of a list, or the `source` of each
+/// command listed by its name.
+fn paths(part: Part, value: &Value) -> Vec<&str> {
     match value {
         Value::String(path) => vec![path],
         Value::Array(all) => all.iter().filter_map(Value::as_str).collect(),
+        Value::Object(all) if part == Part::Commands => {
+            let sources = all.values().filter_map(|command| command.get("source"));
+            sources.filter_map(Value::as_str).collect()
+        }
         _ => Vec::new(),
     }
 }
@@ -117,10 +141,50 @@ fn within(root: &Path, named: &str) -> Option<PathBuf> {
 }
 
 impl Parts {
+    /// The parts of `plugin` under their usual names.
+    fn usual(&mut self, plugin: &Plugin) {
+        if plugin.sort == Sort::Codex {
+            return;
+        }
+        for (name, part) in USUAL {
+            if let Some(real) = within(&plugin.root, name) {
+                self.take(part, real, &plugin.root);
+            }
+        }
+    }
+
+    /// The parts `manifest` names for `plugin`, up to `MOST`; what it holds
+    /// itself goes to `inline`.
+    fn named_in(&mut self, plugin: &Plugin, manifest: &Value, inline: &mut Inline) {
+        let keys: &[(&str, Part)] = match plugin.sort {
+            Sort::Codex => &CODEX,
+            Sort::Claude | Sort::Marketplace => &CLAUDE,
+        };
+        let mut left = MOST;
+        for entry in plugin.sort.entries(manifest) {
+            for (key, part) in keys {
+                let Some(value) = entry.pointer(key) else {
+                    continue;
+                };
+                inline.add(*part, value);
+                for named in paths(*part, value) {
+                    if left == 0 {
+                        self.too_many = true;
+                        return;
+                    }
+                    left -= 1;
+                    if let Some(real) = within(&plugin.root, named) {
+                        self.take(*part, real, &plugin.root);
+                    }
+                }
+            }
+        }
+    }
+
     fn take(&mut self, part: Part, real: PathBuf, root: &Path) {
         let below = real.strip_prefix(root).unwrap_or(&real);
-        if below.iter().any(walk::skips) && !self.unwalked.contains(&real) {
-            self.unwalked.push(real.clone());
+        if below.iter().any(walk::skips) {
+            self.unwalked.add(root, &real);
         }
         if part != Part::Pages {
             self.named.insert((part, real));
@@ -130,27 +194,20 @@ impl Parts {
     /// Adds what another manifest names.
     pub fn add(&mut self, other: Self) {
         self.named.extend(other.named);
-        self.unwalked.extend(other.unwalked);
+        self.unwalked.append(other.unwalked);
     }
 
-    /// How `path` is read because it is named, or is a page in a folder of
-    /// commands that is.
+    /// How `path` is read because it is named, is a page in a folder of
+    /// commands that is, or has the usual name of a part.
     pub fn of(&self, path: &Path) -> Named {
-        if self.named.is_empty() {
-            return Named::default();
-        }
         let is = |part, path: &Path| self.named.contains(&(part, path.to_path_buf()));
+        let any = !self.named.is_empty();
         Named {
-            commands: path.ancestors().any(|at| is(Part::Commands, at)),
-            hooks: is(Part::Hooks, path),
-            servers: is(Part::Servers, path),
+            commands: any && path.ancestors().any(|at| is(Part::Commands, at)),
+            runs: path.ends_with(MONITORS) || any && is(Part::Runs, path),
+            servers: any && is(Part::Servers, path),
+            languages: path.ends_with(LANGUAGES) || any && is(Part::Languages, path),
         }
-    }
-
-    /// The parts a walk of their plugin did not come to, each once.
-    pub fn unwalked(&mut self) -> Vec<Place> {
-        let unwalked = std::mem::take(&mut self.unwalked);
-        unwalked.into_iter().map(Place::Tree).collect()
     }
 }
 

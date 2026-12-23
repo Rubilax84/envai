@@ -966,20 +966,10 @@ fn imports_are_read_five_steps_deep_once_each_even_in_a_ring() {
         Place::File(root.join("project/AGENTS.md")),
     ];
     let report = scan(&places, &bases_at(&root), dir.path());
-    let found: Vec<_> = dangers_in(&report, &root)
-        .into_iter()
-        .map(|(file, _)| file)
-        .collect();
-    assert_eq!(
-        found,
-        [
-            "project/1.md",
-            "project/2.md",
-            "project/3.md",
-            "project/4.md",
-            "project/5.md"
-        ]
-    );
+    let file = |n: usize| format!("project/{n}.md");
+    let mut wanted: Vec<_> = (1..=5).map(|n| (file(n), "fetch-run")).collect();
+    wanted.push((file(6), "too-many-steps"));
+    assert_eq!(dangers_in(&report, &root), wanted);
 }
 
 #[test]

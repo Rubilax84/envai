@@ -186,3 +186,25 @@ fn a_url_is_read_under_every_name_agents_give_it() {
         );
     }
 }
+
+#[test]
+fn the_servers_of_languages_are_all_a_file_holds_at_its_top() {
+    let text = br#"{"mcpServers": {"command": "a"}, "x": {"args": ["b"]}, "y": 1}"#;
+    let servers = of_languages(text).unwrap();
+    assert_eq!(servers.commands, ["'a'"]);
+    assert_eq!(servers.shown, ["a", "1"]);
+    assert!(of_languages(b"[]").unwrap_err().contains("no object"));
+    assert!(
+        of_languages(br#"{"x": {}, "x": {}}"#)
+            .unwrap_err()
+            .contains("twice")
+    );
+    assert!(of_languages(b"{").is_err());
+}
+
+#[test]
+fn a_key_twice_is_named_however_deep() {
+    assert_eq!(twice(r#"{"a": {"b": [{"c": 1}]}, "b": 1}"#), None);
+    let said = twice(r#"{"a": {"b": [{"c": 1, "c": 2}]}}"#).unwrap();
+    assert!(said.contains("\"c\" is written twice"), "{said}");
+}

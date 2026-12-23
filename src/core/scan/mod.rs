@@ -66,6 +66,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 pub use hashes::Hashes;
+pub use manifest::above as manifests_above;
 pub use named::Bases;
 pub use places::{BELOW, Named, Place, below, beyond, given, in_folders, managed, under};
 pub use read::{sha256, sha256_of_file};

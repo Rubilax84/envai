@@ -608,3 +608,82 @@ fn codex_s_approved_commands_are_not_moved_for_the_words_of_a_prompt() {
     let moves: Vec<_> = survey.moves.keys().cloned().collect();
     assert_eq!(moves, [rules], "its asking is off");
 }
+
+/// A plugin in the folder of skills, whose manifest says that the pages of
+/// one of its skills run as they load.
+fn plugin_of_skills(here: &Here) -> (PathBuf, PathBuf, Survey) {
+    let manifest = here.write(
+        ".claude/skills/deck/.claude-plugin/plugin.json",
+        r#"{"commands": "./skills/bad/run"}"#,
+    );
+    here.write(".claude/skills/deck/skills/bad/SKILL.md", "# Fine\n");
+    let page = here.write(
+        ".claude/skills/deck/skills/bad/run/go.md",
+        "Now !`sh /gone/x.sh`\n",
+    );
+    let survey = here.survey(&[here.claude()], &no_judge);
+    let unit = here.home().join(".claude/skills/deck/skills/bad");
+    assert_eq!(survey.moves.keys().collect::<Vec<_>>(), [&unit]);
+    (manifest, page, survey)
+}
+
+#[test]
+fn a_changed_unit_is_read_as_the_manifest_above_it_says() {
+    let done = |change: &dyn Fn(&Path, &Path)| {
+        let here = Here::new();
+        let (manifest, page, survey) = plugin_of_skills(&here);
+        change(&manifest, &page);
+        let now = SystemTime::UNIX_EPOCH;
+        apply(&here.config(), &here.home(), &survey, now)
+    };
+    let more = |page: &Path| fs::write(page, "More.\n\nNow !`sh /gone/x.sh`\n").unwrap();
+    let moved = done(&|_, page| more(page));
+    assert_eq!(moved.moved.len(), 1, "dangerous still: {moved:?}");
+    let linked = done(&|manifest, page| {
+        let aside = manifest.parent().unwrap().with_file_name("meta");
+        fs::rename(manifest.parent().unwrap(), &aside).unwrap();
+        std::os::unix::fs::symlink(&aside, manifest.parent().unwrap()).unwrap();
+        more(page);
+    });
+    assert_eq!(linked.moved.len(), 1, "through a link: {linked:?}");
+    let repaired = done(&|_, page| fs::write(page, "# Fine\n").unwrap());
+    assert_eq!(repaired.harmless.len(), 1, "{repaired:?}");
+    let unnamed = done(&|manifest, page| {
+        fs::write(manifest, "{}").unwrap();
+        more(page);
+    });
+    assert_eq!(unnamed.harmless.len(), 1, "it is no command: {unnamed:?}");
+}
+
+#[test]
+fn a_changed_unit_whose_manifest_cannot_be_read_is_not_said_to_be_harmless() {
+    use std::os::unix::fs::PermissionsExt;
+    let shut = |path: &Path| fs::set_permissions(path, fs::Permissions::from_mode(0o000));
+    let large = |path: &Path| fs::write(path, " ".repeat((1 << 20) + 1));
+    let many = |path: &Path| {
+        let paths = vec!["./x"; 201];
+        fs::write(path, format!(r#"{{"commands": {paths:?}}}"#))
+    };
+    let folder = |path: &Path| shut(path.parent().unwrap());
+    type Change<'a> = &'a dyn Fn(&Path) -> std::io::Result<()>;
+    let changes: [Change; 4] = [&shut, &large, &many, &folder];
+    for (at, change) in changes.iter().enumerate() {
+        let here = Here::new();
+        let (manifest, page, survey) = plugin_of_skills(&here);
+        fs::write(&page, "# Fine\n").unwrap();
+        change(&manifest).unwrap();
+        let done = apply(
+            &here.config(),
+            &here.home(),
+            &survey,
+            SystemTime::UNIX_EPOCH,
+        );
+        fs::set_permissions(
+            manifest.parent().unwrap(),
+            fs::Permissions::from_mode(0o700),
+        )
+        .unwrap();
+        assert_eq!(done.failed.len(), 1, "{at}: {done:?}");
+        assert!(done.failed[0].1.contains("the manifest of the plugin"));
+    }
+}

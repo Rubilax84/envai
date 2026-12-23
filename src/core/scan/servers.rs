@@ -64,7 +64,7 @@ pub fn is_config(path: &Path) -> bool {
 }
 
 /// What a file of MCP servers holds.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Servers {
     /// A line for each server, which the rules read.
     pub lines: String,
@@ -117,6 +117,21 @@ pub fn of_plugin(bytes: &[u8]) -> Result<Servers, String> {
     Ok(every(&found))
 }
 
+/// The same, of a plugin's file of the servers of languages: each by its
+/// name, with nothing around them.
+pub fn of_languages(bytes: &[u8]) -> Result<Servers, String> {
+    let all = parse::object(bytes).map_err(|error| error.to_string())?;
+    let mut servers = Servers::default();
+    all.values().for_each(|server| servers.add(server));
+    Ok(servers)
+}
+
+/// Which key `text`, JSON, holds twice, where it does.
+pub fn twice(text: &str) -> Option<String> {
+    let read = parse::object(text.as_bytes());
+    read.err().map(|error| error.to_string())
+}
+
 fn every(found: &parse::Found) -> Servers {
     let mut servers = Servers {
         sha256: sha256(&identity(found)),
@@ -138,7 +153,8 @@ fn identity(found: &parse::Found) -> Vec<u8> {
 }
 
 impl Servers {
-    fn add(&mut self, server: &Value) {
+    /// Adds a server as an agent's file or a plugin's manifest holds it.
+    pub fn add(&mut self, server: &Value) {
         let Value::Object(server) = server else {
             self.line(server.to_string(), server.to_string());
             return;

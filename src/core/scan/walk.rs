@@ -3,7 +3,11 @@
 //! files and folders as are taken from one, where it stops (which is said)
 //! and the next place is read. Links are followed, but no file or folder is
 //! taken twice, so a link back up ends the walk instead of looping. What is
-//! not there is no file; what is there and cannot be read is said.
+//! not there is no file; what is there and cannot be read is said. The
+//! folders that hold a plugin's manifest are noted by the name they are met
+//! by.
+
+mod together;
 
 use std::collections::HashSet;
 use std::ffi::OsStr;
@@ -11,7 +15,9 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
+use super::manifest;
 use super::places::Place;
+pub use together::Together;
 
 /// How many files and folders are taken from one place at most.
 pub const FILES: usize = 20_000;
@@ -85,9 +91,12 @@ pub struct Walked {
     pub stopped: Vec<PathBuf>,
     /// The folders of packages or history it did not go into.
     pub skipped: Vec<PathBuf>,
+    /// The folders of a plugin's manifest, each in the folder it, or a link
+    /// to it, stands in.
+    pub plugins: Vec<PathBuf>,
 }
 
-pub fn walk(places: &[Place], limits: Limits) -> Walked {
+pub fn walk(places: &[Place], together: &mut Together, limits: Limits) -> Walked {
     let mut walker = Walker {
         limits,
         seen: HashSet::new(),
@@ -112,6 +121,7 @@ pub fn walk(places: &[Place], limits: Limits) -> Walked {
             walker.walked.stopped.push(root.clone());
         }
     }
+    walker.together(together);
     walker.walked
 }
 
@@ -127,10 +137,29 @@ struct Walker {
 }
 
 impl Walker {
+    /// Those that count together: past the limit each plugin with more is
+    /// told of, itself.
+    fn together(&mut self, all: &mut Together) {
+        self.here = all.taken;
+        for (plugin, part) in all.take() {
+            self.stopped = false;
+            self.tree(&part);
+            if self.stopped && self.walked.stopped.last() != Some(&plugin) {
+                self.walked.stopped.push(plugin);
+            }
+        }
+        all.taken = self.here;
+    }
+
     fn file(&mut self, path: &Path) {
         if let Some(found) = self.found(path) {
             if found.is_dir() {
                 return self.tree(path);
+            }
+            let folder = path.parent();
+            let named = folder.and_then(Path::file_name);
+            if let Some(folder) = folder.filter(|_| named.is_some_and(manifest::holds)) {
+                self.walked.plugins.push(folder.to_path_buf());
             }
             if let Some(real) = self.real(path) {
                 self.take_file(path, real, found.file_type(), false);
@@ -172,42 +201,50 @@ impl Walker {
             if !self.counted() {
                 return;
             }
-            let entries = match fs::read_dir(&dir) {
-                Ok(entries) => entries,
-                Err(error) => {
-                    self.unreadable(&real_dir, &error);
-                    continue;
+            match fs::read_dir(&dir) {
+                Ok(entries) => {
+                    folders.extend(entries.filter_map(|entry| self.entry(entry, &real_dir)));
                 }
-            };
-            for entry in entries {
-                let (path, kind) =
-                    match entry.and_then(|entry| Ok((entry.path(), entry.file_type()?))) {
-                        Ok(found) => found,
-                        Err(error) => {
-                            self.unreadable(&real_dir, &error);
-                            continue;
-                        }
-                    };
-                let Some(name) = path.file_name() else {
-                    continue;
-                };
-                if skips(name) {
-                    self.walked.skipped.push(real_dir.join(name));
-                    continue;
-                }
-                let (kind, real) = match kind.is_symlink() {
-                    false => (kind, real_dir.join(name)),
-                    true => match self.found(&path).zip(self.real(&path)) {
-                        Some((found, real)) => (found.file_type(), real),
-                        None => continue,
-                    },
-                };
-                match kind.is_dir() {
-                    true => folders.push((path, real)),
-                    false => self.take_file(&path, real, kind, true),
-                }
+                Err(error) => self.unreadable(&real_dir, &error),
             }
         }
+    }
+
+    /// What a folder holds, taken or noted; a folder to go into, by its name
+    /// and by its real path.
+    fn entry(
+        &mut self,
+        entry: io::Result<fs::DirEntry>,
+        real_dir: &Path,
+    ) -> Option<(PathBuf, PathBuf)> {
+        let found = entry.and_then(|entry| Ok((entry.path(), entry.file_type()?)));
+        let (path, kind) = match found {
+            Ok(found) => found,
+            Err(error) => {
+                self.unreadable(real_dir, &error);
+                return None;
+            }
+        };
+        let name = path.file_name()?;
+        if skips(name) {
+            self.walked.skipped.push(real_dir.join(name));
+            return None;
+        }
+        let (kind, real) = match kind.is_symlink() {
+            false => (kind, real_dir.join(name)),
+            true => {
+                let (found, real) = self.found(&path).zip(self.real(&path))?;
+                (found.file_type(), real)
+            }
+        };
+        if !kind.is_dir() {
+            self.take_file(&path, real, kind, true);
+            return None;
+        }
+        if manifest::holds(name) {
+            self.walked.plugins.push(real_dir.join(name));
+        }
+        Some((path, real))
     }
 
     /// What is at `path`, through a link; none where nothing is.
@@ -270,6 +307,10 @@ mod tests {
     use std::os::unix::fs::{PermissionsExt, symlink};
 
     use super::*;
+
+    fn walk(places: &[Place], limits: Limits) -> Walked {
+        super::walk(places, &mut Together::default(), limits)
+    }
 
     fn write(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
