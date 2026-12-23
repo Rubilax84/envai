@@ -18,8 +18,8 @@ p 231 on 235 BOLD | DIM
 q 188 on 236
 r 231 on 236 BOLD
 s 248 on 236
-| envai 0.43.0  rooms: 1 open · 1 awaiting summary       ~/shop uses work  10:00
-  a1 b5 c7 d36 a7 c12 e4 a1 c7
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary        ~/shop uses work  10:00
+  a1 b5 c6 d36 a8 c12 e4 a1 c7
 |╭ Rooms ───────────────────────────────────────────────────────────────────────╮
   f1 g7 f72
 |│ open                                                                         │

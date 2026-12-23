@@ -13,8 +13,8 @@ k #837C95 on #241D33
 l #D3CBE0 on #2F2742
 m #FBF8FF on #2F2742 BOLD
 n #A69ABB on #2F2742
-| envai 0.43.0   ~/shop uses work  10:00
-  a1 b5 c7 a3 c12 d4 a1 c7
+| envai 0.0.0    ~/shop uses work  10:00
+  a1 b5 c6 a4 c12 d4 a1 c7
 |  ○ main  Claude Max 5x         92% 5 h
   a1 c3 e4 a2 c13 a9 f7 a1
 |▌╭ Skins ─────────────────────────────╮

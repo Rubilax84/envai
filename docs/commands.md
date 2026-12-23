@@ -17,7 +17,7 @@ token or password `envai recall` would mask is masked there too, before the
 message is cut to the line. What an agent or a program put there for you is
 passed over. Only the screen shows it: it goes to no log and no file of
 envai's, and not to `--json`. `untitled` stands where there is no message yet,
-or where two Antigravity windows are open in one folder: Antigravity does not
+where the conversation of a running session is not found, or where two Antigravity windows are open in one folder: Antigravity does not
 say which conversation is whose.
 
 The bottom line has the keys used most, and what is offered now: a newer

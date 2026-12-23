@@ -290,7 +290,7 @@ fn codeglance_is_installed_given_to_an_agent_and_its_board_shown() {
 }
 
 /// The board is asked beside the screen: closed and left while codeglance
-/// still thinks, it holds neither the keys nor what they do.
+/// still thinks (until the key did its work, or 15 seconds), it holds neither the keys nor what they do.
 #[test]
 fn keys_are_answered_while_codeglance_is_slow_to_show_its_board() {
     let desk = Desk::new();
@@ -298,7 +298,9 @@ fn keys_are_answered_while_codeglance_is_slow_to_show_its_board() {
     desk.program(
         ".cargo/bin/codeglance",
         "#!/bin/sh\n[ \"$1\" = board ] || exit 0\n\
-         touch \"$HOME/asked\"; sleep 4; touch \"$HOME/answered\"\n",
+         touch \"$HOME/asked\"; n=0\n\
+         until [ -e \"$HOME/given\" ] || [ $n = 150 ]; do sleep 0.1; n=$((n+1)); done\n\
+         touch \"$HOME/answered\"\n",
     );
     desk.program(
         ".local/bin/agy",

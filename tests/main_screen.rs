@@ -462,14 +462,14 @@ fn a_session_that_is_not_this_one_has_no_mark_and_none_without_a_session_id() {
 }
 
 #[test]
-fn an_agent_without_titles_still_lists_what_runs() {
+fn a_codex_session_with_no_conversation_found_is_listed_untitled() {
     let mut board = board();
     board.rows.selected = 2;
     let shown = screen(&board, 140, 40);
     assert!(
-        !shown.contains("untitled")
-            && shown.matches("api").count() >= 2
-            && shown.contains("~/work/api"),
+        shown
+            .lines()
+            .any(|row| row.contains("untitled") && row.contains("~/work/api")),
         "{shown}"
     );
     board.rows.selected = 3;
@@ -980,7 +980,8 @@ fn codex_history_matches_by_id_and_blocks_open_or_missing_folders() {
     for name in ["First thread", "Second thread"] {
         assert_eq!(page.matches(name).count(), 1, "{page}");
     }
-    assert!(!page.contains("untitled"));
+    // Only the one whose id is not known is not named.
+    assert_eq!(page.matches("untitled").count(), 1, "{page}");
     board.press(KeyCode::Char('h'));
     assert!(screen(&board, 130, 40).contains("open now"));
     assert!(board.press(KeyCode::Enter).is_none());

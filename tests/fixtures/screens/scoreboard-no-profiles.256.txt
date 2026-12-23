@@ -5,8 +5,8 @@ c 248 on 235
 d 188 on 236
 e 231 on 236 BOLD
 f 248 on 236
-| envai 0.43.0             ~/shop  10:00
-  a1 b5 c7 a13 c6 a1 c7
+| envai 0.0.0              ~/shop  10:00
+  a1 b5 c6 a14 c6 a1 c7
 |  No profiles yet. Press n to make one
   a2 c36 a2
 |
@@ -36,8 +36,8 @@ c 248 on 235
 d 188 on 236
 e 231 on 236 BOLD
 f 248 on 236
-| envai 0.43.0                                                     ~/shop  10:00
-  a1 b5 c7 a53 c6 a1 c7
+| envai 0.0.0                                                      ~/shop  10:00
+  a1 b5 c6 a54 c6 a1 c7
 |  No profiles yet. Press n to make one.
   a2 c76 a2
 |

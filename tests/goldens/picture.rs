@@ -6,15 +6,14 @@ use envai::core::release::Version;
 use ratatui::buffer::{Buffer, Cell};
 use ratatui::style::{Color, Modifier};
 
-/// Where the header stands, and what comes before the version in it.
-const HEADER: u16 = 1;
+/// What comes before the version in a header that begins with it.
 const BEFORE_VERSION: &str = " envai ";
 /// Stands for the version of the envai that draws, so a release changes no
 /// picture. No version is shorter.
 const ANY_VERSION: &str = "0.0.0";
 /// The least room between the two halves of the header: a longer version
 /// takes from it, and with none left the folder would be cut.
-const HEADER_ROOM: usize = 6;
+const HEADER_ROOM: usize = 2;
 /// The rows a header with a logo in it has at the most.
 const TALL_HEADER: usize = 6;
 /// More than the alphabet has: a logo may go from one colour to another.
@@ -26,12 +25,12 @@ type Look = (Color, Color, Modifier);
 pub fn of(buffer: &Buffer) -> String {
     let width = usize::from(buffer.area.width);
     let mut rows: Vec<Vec<Cell>> = buffer.content.chunks(width).map(<[_]>::to_vec).collect();
-    let header = &mut rows[usize::from(HEADER)];
-    if says_version(header) {
-        *header = with_any_version(header, &Version::of_envai().to_string());
-    }
+    let version = Version::of_envai().to_string();
     for row in rows.iter_mut().take(TALL_HEADER) {
-        steady_at_right(row, &Version::of_envai().to_string());
+        if says_version(row, &version) {
+            *row = with_any_version(row, &version);
+        }
+        steady_at_right(row, &version);
     }
 
     let mut looks: Vec<Look> = Vec::new();
@@ -51,10 +50,10 @@ pub fn of(buffer: &Buffer) -> String {
     format!("{legend}{drawn}")
 }
 
-/// Whether the skin names envai here, with the version after it.
-fn says_version(row: &[Cell]) -> bool {
-    let start = row.iter().take(BEFORE_VERSION.len()).map(symbol);
-    start.eq(BEFORE_VERSION.chars())
+/// Whether `row` begins with envai's name and its version.
+fn says_version(row: &[Cell], version: &str) -> bool {
+    let text: String = row.iter().map(symbol).collect();
+    text.starts_with(&format!("{BEFORE_VERSION}{version}"))
 }
 
 /// The header as it would be with `ANY_VERSION` in it: what the other
@@ -62,10 +61,6 @@ fn says_version(row: &[Cell]) -> bool {
 fn with_any_version(row: &[Cell], version: &str) -> Vec<Cell> {
     let at = BEFORE_VERSION.len();
     let text: String = row.iter().map(symbol).collect();
-    assert!(
-        text.starts_with(&format!("{BEFORE_VERSION}{version}")),
-        "no version in the header: {text}"
-    );
     let end = at + version.len();
     let mut steady = row[..at].to_vec();
     steady.extend(ANY_VERSION.chars().map(|c| {
@@ -173,11 +168,24 @@ mod tests {
 
     #[test]
     fn a_header_that_names_no_envai_has_no_version_to_look_for() {
-        assert!(says_version(&header("0.43.0", 19)));
+        assert!(says_version(&header("0.43.0", 19), "0.43.0"));
+        assert!(!says_version(&header("0.43.0", 19), "0.44.0"));
         let mut buffer = Buffer::empty(Rect::new(0, 0, 40, 2));
         buffer.set_string(0, 1, "███ ~/shop", Style::new());
-        assert!(!says_version(&buffer.content[40..]));
+        assert!(!says_version(&buffer.content[40..], ""));
         assert!(of(&buffer).contains("|███ ~/shop"));
+    }
+
+    #[test]
+    fn a_header_is_found_in_each_row_it_may_stand_in() {
+        let version = Version::of_envai();
+        for y in 0..TALL_HEADER as u16 {
+            let mut buffer = Buffer::empty(Rect::new(0, 0, 40, 8));
+            let said = format!("{BEFORE_VERSION}{version}");
+            buffer.set_string(0, y, said, Style::new());
+            let steady = format!("|{BEFORE_VERSION}{ANY_VERSION}\n");
+            assert!(of(&buffer).contains(&steady), "row {y}");
+        }
     }
 
     #[test]
@@ -203,7 +211,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "too full")]
     fn a_header_with_no_room_for_a_longer_version_is_no_picture() {
-        with_any_version(&header("0.43.0", 5), "0.43.0");
+        with_any_version(&header("0.43.0", 1), "0.43.0");
     }
 
     #[test]

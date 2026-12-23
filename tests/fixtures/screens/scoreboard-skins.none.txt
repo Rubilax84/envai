@@ -1,7 +1,7 @@
 == 40x12
 a Reset on Reset
 b Reset on Reset BOLD
-| envai 0.43.0   ~/shop uses work  10:00
+| envai 0.0.0    ~/shop uses work  10:00
   a1 b5 a22 b4 a8
 |  ○ main  Claude Max 5x         92% 5 h
   a40

@@ -13,8 +13,8 @@ k 238 on 234
 l 188 on 236
 m 231 on 236 BOLD
 n 248 on 236
-| envai 0.43.0   ~/shop uses work  10:00
-  a1 b5 c7 a3 c12 d4 a1 c7
+| envai 0.0.0    ~/shop uses work  10:00
+  a1 b5 c6 a4 c12 d4 a1 c7
 | ╭ Settings ──────────────────────────╮
   a1 e1 f10 e27 a1
 |▌│envai                              ↑│
@@ -50,8 +50,8 @@ i 248 on 235
 j 188 on 236
 k 231 on 236 BOLD
 l 248 on 236
-| envai 0.43.0                                           ~/shop uses work  10:00
-  a1 b5 c7 a43 c12 d4 a1 c7
+| envai 0.0.0                                            ~/shop uses work  10:00
+  a1 b5 c6 a44 c12 d4 a1 c7
 | ╭ Settings ──────────────────────────────────────────────────────────────────╮
   a1 e1 f10 e67 a1
 | │envai                                                                      ↑│

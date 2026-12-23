@@ -3,7 +3,7 @@ a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
 c Reset on Reset
 d Reset on Reset BOLD
-| envai 0.43.0  rooms: 1 open · 1 awaiting summary       ~/shop uses work  10:00
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary        ~/shop uses work  10:00
   a1 b5 a62 b4 a8
 |╭ Rooms ───────────────────────────────────────────────────────────────────────╮
   c1 d7 c72

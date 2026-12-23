@@ -27,7 +27,7 @@ b Reset on Reset BOLD
   a32 b8 a60
 |  ○ antigravity      88% week
   a100
-|    Antigravity                 ● 10 min api
+|    Antigravity                 ● 10 min untitled
   a100
 |
   a100

@@ -9,8 +9,8 @@ g 188 on 235
 h 188 on 236
 i 231 on 236 BOLD
 j 248 on 236
-| envai 0.43.0   ~/shop uses work  10:00
-  a1 b5 c7 a3 c12 d4 a1 c7
+| envai 0.0.0    ~/shop uses work  10:00
+  a1 b5 c6 a4 c12 d4 a1 c7
 |╭ Rooms / naming · decision · 0% ──────╮
   e1 f32 e7
 |│ Decision of naming.2, 2026-12-01     │

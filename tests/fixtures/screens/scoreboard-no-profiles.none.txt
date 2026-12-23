@@ -1,7 +1,7 @@
 == 40x12
 a Reset on Reset
 b Reset on Reset BOLD
-| envai 0.43.0             ~/shop  10:00
+| envai 0.0.0              ~/shop  10:00
   a1 b5 a34
 |  No profiles yet. Press n to make one
   a40
@@ -28,7 +28,7 @@ b Reset on Reset BOLD
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
-| envai 0.43.0                                                     ~/shop  10:00
+| envai 0.0.0                                                      ~/shop  10:00
   a1 b5 a74
 |  No profiles yet. Press n to make one.
   a80

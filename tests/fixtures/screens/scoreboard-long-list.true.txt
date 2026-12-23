@@ -7,8 +7,8 @@ e #7CC0FF on #241D33 BOLD
 f #D3CBE0 on #2F2742
 g #FBF8FF on #2F2742 BOLD
 h #A69ABB on #2F2742
-| envai 0.43.0   ~/shop uses work  10:00
-  a1 b5 c7 a3 c12 d4 a1 c7
+| envai 0.0.0    ~/shop uses work  10:00
+  a1 b5 c6 a4 c12 d4 a1 c7
 |  client-37  Claude Pro
   a2 e9 a2 c10 a17
 |  client-37@example.com
@@ -49,8 +49,8 @@ n #7CC0FF on #241D33 BOLD
 o #D3CBE0 on #2F2742
 p #FBF8FF on #2F2742 BOLD
 q #A69ABB on #2F2742
-| envai 0.43.0                                           ~/shop uses work  10:00
-  a1 b5 c7 a43 c12 d4 a1 c7
+| envai 0.0.0                                            ~/shop uses work  10:00
+  a1 b5 c6 a44 c12 d4 a1 c7
 |  ○ client-32  Claude Pro                                                     ↑
   a1 c3 e9 a2 c10 a53 c1 a1
 |  ○ client-33  Claude Pro                                                     ║

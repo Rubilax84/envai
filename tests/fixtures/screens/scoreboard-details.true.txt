@@ -14,8 +14,8 @@ l #F2C14E on #241D33 BOLD
 m #D3CBE0 on #2F2742
 n #FBF8FF on #2F2742 BOLD
 o #A69ABB on #2F2742
-| envai 0.43.0   ~/shop uses work  10:00
-  a1 b5 c7 a3 c12 d4 a1 c7
+| envai 0.0.0    ~/shop uses work  10:00
+  a1 b5 c6 a4 c12 d4 a1 c7
 |  work  Claude Team  work@example.com
   e2 f4 e2 g11 e2 g16 e3
 |  login for 18 d 12 h
@@ -55,8 +55,8 @@ m #FBF8FF on #241D33
 n #D3CBE0 on #2F2742
 o #FBF8FF on #2F2742 BOLD
 p #A69ABB on #2F2742
-| envai 0.43.0                                           ~/shop uses work  10:00
-  a1 b5 c7 a43 c12 d4 a1 c7
+| envai 0.0.0                                            ~/shop uses work  10:00
+  a1 b5 c6 a44 c12 d4 a1 c7
 |  work  Claude Team  work@example.com  login for 18 d 12 h
   e2 f4 e2 g11 e2 g16 e2 g19 e22
 |

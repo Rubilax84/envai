@@ -1,7 +1,7 @@
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
-| envai 0.43.0  rooms: 1 open · 1 awaiting summary       ~/shop uses work  10:00
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary        ~/shop uses work  10:00
   a1 b5 a62 b4 a8
 |  ○ main  Claude Max 5x                                                 92% 5 h
   a80
@@ -100,7 +100,7 @@ b Reset on Reset BOLD
   a62 b6 a32
 |    work         Why does the invoice total…  this session    Waiting on Lin · round 2
   a17 b27 a56
-|    codex        api                               working
+|    codex        untitled                          working
   a100
 |    work: runs 2.1.100, restart for 2.1.132
   a100
@@ -163,7 +163,7 @@ b Reset on Reset BOLD
   a80 b6 a42
 |    work         Why does the invoice tot…  ~/shop              this session    Waiting on Lin · round 2
   a17 b25 a86
-|    codex        api                        ~/api                    working
+|    codex        untitled                   ~/api                    working
   a128
 |    work         Review the order board m…  ~/shop                   working    storage                                1 h ago
   a80 b7 a41
@@ -246,7 +246,7 @@ b Reset on Reset BOLD
   a110 b6 a84
 |    work         Why does the invoice total round twice           ~/shop                      this session    Waiting on Lin · round 2
   a17 b38 a145
-|    codex        api                                              ~/api                            working
+|    codex        untitled                                         ~/api                            working
   a200
 |    work         Review the order board migration                 ~/shop                           working    storage                                                  1 h ago
   a110 b7 a83

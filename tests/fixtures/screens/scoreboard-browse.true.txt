@@ -9,8 +9,8 @@ g #F2C14E on #241D33
 h #D3CBE0 on #2F2742
 i #FBF8FF on #2F2742 BOLD
 j #A69ABB on #2F2742
-| envai 0.43.0   ~/shop uses work  10:00
-  a1 b5 c7 a3 c12 d4 a1 c7
+| envai 0.0.0    ~/shop uses work  10:00
+  a1 b5 c6 a4 c12 d4 a1 c7
 |  work  Claude Team  work@example.com
   a2 d4 a2 c11 a2 c16 a3
 |  login for 18 d 12 h
@@ -54,8 +54,8 @@ q #F2C14E on #241D33 BOLD
 r #D3CBE0 on #2F2742
 s #FBF8FF on #2F2742 BOLD
 t #A69ABB on #2F2742
-| envai 0.43.0                                           ~/shop uses work  10:00
-  a1 b5 c7 a43 c12 d4 a1 c7
+| envai 0.0.0                                            ~/shop uses work  10:00
+  a1 b5 c6 a44 c12 d4 a1 c7
 |  ○ main  Claude Max 5x                                                 92% 5 h
   a1 c3 e4 a2 c13 a49 f7 a1
 |▌ ○ work  Claude Team                                                  65% week

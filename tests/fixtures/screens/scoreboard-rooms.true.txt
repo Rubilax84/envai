@@ -18,8 +18,8 @@ p #FBF8FF on #241D33 BOLD | DIM
 q #D3CBE0 on #2F2742
 r #FBF8FF on #2F2742 BOLD
 s #A69ABB on #2F2742
-| envai 0.43.0  rooms: 1 open · 1 awaiting summary       ~/shop uses work  10:00
-  a1 b5 c7 d36 a7 c12 e4 a1 c7
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary        ~/shop uses work  10:00
+  a1 b5 c6 d36 a8 c12 e4 a1 c7
 |╭ Rooms ───────────────────────────────────────────────────────────────────────╮
   f1 g7 f72
 |│ open                                                                         │

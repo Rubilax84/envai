@@ -16,8 +16,8 @@ n 238 on 234
 o 188 on 236
 p 231 on 236 BOLD
 q 248 on 236
-| envai 0.43.0   ~/shop uses work  10:00
-  a1 b5 c7 a3 c12 d4 a1 c7
+| envai 0.0.0    ~/shop uses work  10:00
+  a1 b5 c6 a4 c12 d4 a1 c7
 |  ○ ma╭ Keys ────────────────────╮% 5 h
   a1 c3 e2 f1 g6 f21 e5 a1
 |▌ ○ wo│ work                    ↑│ week

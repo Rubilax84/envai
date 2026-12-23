@@ -50,7 +50,7 @@ fn the_sessions_of_all_are_listed_newest_first_with_the_hue_of_their_profile() {
     let titles = [
         ("Add the storefront cart badge", 1, "working"),
         ("Why does the invoice total round twice", 1, "this session"),
-        ("api", 2, "working"),
+        ("untitled", 2, "working"),
         ("Review the order board migration", 1, "working"),
         ("Translate the help pages", 1, "1 d"),
     ];

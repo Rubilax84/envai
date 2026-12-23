@@ -45,8 +45,8 @@ t 255 on 234
   o30 a2 h8 a1 i57 a2
 |  ○ antigravity      88% week
   a1 c3 r11 a6 f8 a71
-|    Antigravity                 ● 10 min api
-  a4 c11 a17 s1 c7 a1 t3 a56
+|    Antigravity                 ● 10 min untitled
+  a4 c11 a17 s1 c7 a1 t8 a51
 |
   a100
 |                                WHERE IT APPLIES ─────────────────────────────────────────────────

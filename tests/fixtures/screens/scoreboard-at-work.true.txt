@@ -21,8 +21,8 @@ s #FBF8FF on #241D33
 t #D3CBE0 on #2F2742
 u #FBF8FF on #2F2742 BOLD
 v #A69ABB on #2F2742
-| envai 0.43.0  rooms: 1 open · 1 awaiting summary       ~/shop uses work  10:00
-  a1 b5 c7 d36 a7 c12 e4 a1 c7
+| envai 0.0.0  rooms: 1 open · 1 awaiting summary        ~/shop uses work  10:00
+  a1 b5 c6 d36 a8 c12 e4 a1 c7
 |  ○ main  Claude Max 5x                                                 92% 5 h
   a1 c3 f4 a2 c13 a49 d7 a1
 |▌ ● work  Claude Team                                                  100% 5 h
@@ -146,8 +146,8 @@ B #86DFAE on #241D33
   a2 y1 a1 d29 a18 z7 a4 b6 a21 x9 a2
 |  ▌ Why does the invoice total round twice    this session    Waiting on Lin · round 2
   a1 k1 h1 k1 m38 k4 A12 k1 a3 x24 a14
-|  ▌ api                                            working
-  a2 B1 a1 d3 a44 z7 a42
+|  ▌ untitled                                       working
+  a2 B1 a1 d8 a39 z7 a42
 |    work: runs 2.1.100, restart for 2.1.132
   a4 x39 a57
 |
@@ -235,8 +235,8 @@ B #86DFAE on #241D33
   a2 y1 a1 d29 a11 c6 a19 z7 a4 b6 a31 x9 a2
 |  ▌ Why does the invoice total round twice  ~/shop              this session    Waiting on Lin · round 2
   a1 k1 g1 k1 m38 k2 o6 k14 A12 k1 a3 x24 a24
-|  ▌ api                                     ~/api                    working
-  a2 B1 a1 d3 a37 c5 a20 z7 a52
+|  ▌ untitled                                ~/api                    working
+  a2 B1 a1 d8 a32 c5 a20 z7 a52
 |  ▌ Review the order board migration        ~/shop                   working    storage                                1 h ago
   a2 y1 a1 d32 a8 c6 a19 z7 a4 b7 a32 x7 a2
 |  ▌ Translate the help pages                ~/docs                       1 d    Summary owed by Ada
@@ -344,8 +344,8 @@ B #86DFAE on #241D33
   a2 y1 a1 d29 a33 c6 a27 z7 a4 b6 a49 x9 a26
 |  ▌ Why does the invoice total round twice                        ~/shop                      this session    Waiting on Lin · round 2
   a1 k1 g1 k1 m38 k24 o6 k22 A12 k1 a3 x24 a66
-|  ▌ api                                                           ~/api                            working
-  a2 B1 a1 d3 a59 c5 a28 z7 a94
+|  ▌ untitled                                                      ~/api                            working
+  a2 B1 a1 d8 a54 c5 a28 z7 a94
 |  ▌ Review the order board migration                              ~/shop                           working    storage                                                  1 h ago
   a2 y1 a1 d32 a30 c6 a27 z7 a4 b7 a50 x7 a26
 |  ▌ Translate the help pages                                      ~/docs                               1 d    Summary owed by Ada

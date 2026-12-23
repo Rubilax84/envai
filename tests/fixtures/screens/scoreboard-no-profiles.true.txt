@@ -5,8 +5,8 @@ c #A69ABB on #241D33
 d #D3CBE0 on #2F2742
 e #FBF8FF on #2F2742 BOLD
 f #A69ABB on #2F2742
-| envai 0.43.0             ~/shop  10:00
-  a1 b5 c7 a13 c6 a1 c7
+| envai 0.0.0              ~/shop  10:00
+  a1 b5 c6 a14 c6 a1 c7
 |  No profiles yet. Press n to make one
   a2 c36 a2
 |
@@ -36,8 +36,8 @@ c #A69ABB on #241D33
 d #D3CBE0 on #2F2742
 e #FBF8FF on #2F2742 BOLD
 f #A69ABB on #2F2742
-| envai 0.43.0                                                     ~/shop  10:00
-  a1 b5 c7 a53 c6 a1 c7
+| envai 0.0.0                                                      ~/shop  10:00
+  a1 b5 c6 a54 c6 a1 c7
 |  No profiles yet. Press n to make one.
   a2 c76 a2
 |
