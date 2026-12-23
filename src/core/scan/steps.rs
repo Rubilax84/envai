@@ -5,6 +5,7 @@
 
 mod kept;
 mod left;
+mod readmes;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -22,6 +23,7 @@ use super::ties::Said;
 use super::walk::{self, Limits, Taken, Walked};
 use super::{Finding, Report, command_findings, read, servers, sha256_of_file, whole};
 use kept::{Changed, Kept};
+use readmes::Looked;
 
 /// How many steps from the places are followed: an import of an import of
 /// an import… (Claude follows four).
@@ -259,9 +261,9 @@ impl Steps {
             ran,
             led,
             known,
+            kept,
             ..
         } = self;
-        report.ties.names = known.names;
         report.findings.extend(ran.unread());
         report.read.retain(|path| !led.blocked.contains(path));
         let started = report.read.iter();
@@ -276,6 +278,15 @@ impl Steps {
         if !led.scripts.is_empty() {
             report.read.sort_by_key(|path| !led.scripts.contains(path));
         }
+        report.ties.readmes = Looked {
+            findings: &report.findings,
+            kept: &kept,
+            manifests: &known.manifests,
+            ties: &report.ties,
+            led: &led,
+        }
+        .readmes();
+        report.ties.names = known.names;
         report
     }
 }
@@ -292,6 +303,12 @@ struct Led {
 }
 
 impl Led {
+    /// The files another names, but to import one it may.
+    fn named(&self) -> impl Iterator<Item = &Path> {
+        let named = self.scripts.iter().chain(&self.blocked);
+        named.map(PathBuf::as_path)
+    }
+
     /// The leads that may be followed, each noted as what it is.
     fn kept(&mut self, leads: Vec<Lead>) -> Vec<Lead> {
         let mut kept = Vec::with_capacity(leads.len());

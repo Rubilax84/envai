@@ -43,6 +43,7 @@ mod pinned;
 mod places;
 mod prose;
 mod read;
+pub mod readme;
 mod rules;
 mod runs;
 mod scratch;
@@ -76,6 +77,7 @@ pub use hashes::Hashes;
 pub use manifest::above as manifests_above;
 pub use named::Bases;
 pub use places::{BELOW, Named, Place, below, beyond, given, in_folders, managed, under};
+pub(crate) use read::limited;
 pub use read::{sha256, sha256_of_file};
 pub use rules::{
     BROKEN_SERVERS, LOADER_ENV, NOT_A_FILE, NOT_ALL_LISTED, OPAQUE, RUNS_UNREAD, Rule, SKIPPED,

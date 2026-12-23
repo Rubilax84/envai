@@ -3,17 +3,21 @@
 //! and, where a judge is set, judged; then unreferenced units with rule dangers moved away.
 //! The survey moves nothing, so it is also what a person is shown first.
 
+mod gathered;
+mod reading;
+
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
 use super::quarantine::{self, Noted};
 use super::recheck::{self, Now};
-use super::unit::{Unit, Units, movable};
+use super::unit::movable;
 use crate::core::agent::AgentKind;
 use crate::core::scan::judge::Model;
-use crate::core::scan::opinion::{self, Budget};
-use crate::core::scan::{self, Bases, Finding, Outside, Place, Ties, Trusted};
+use crate::core::scan::{self, Finding, Outside, Place, Trusted, opinion};
+use gathered::Gathered;
+use reading::Reading;
 
 /// A profile the watch reads.
 #[derive(Debug, Clone)]
@@ -154,118 +158,27 @@ pub fn survey(
     until: Instant,
 ) -> Survey {
     let trusted = Trusted::load(config_dir);
-    let mut survey = Survey::default();
-    let mut references = BTreeMap::new();
-    let mut ties = Ties::default();
+    let reading = Reading {
+        config_dir,
+        home,
+        trusted: &trusted,
+        judges,
+        stand_in,
+        until,
+    };
+    let mut gathered = Gathered::default();
     for (each, places) in places(watched, home) {
-        if places.is_empty() {
-            continue;
-        }
-        let bases = Bases {
-            home: home.to_path_buf(),
-            project: None,
-            dirs: vec![each.profile.clone()],
-        };
-        let mut report = scan::scan(&places, &bases, config_dir).untrusted(&trusted);
-        references.append(&mut report.references);
-        ties.append(std::mem::take(&mut report.ties));
-        match judges(&each) {
-            Some(Ok(judge)) => {
-                let time = until.saturating_duration_since(Instant::now());
-                let budget = Budget {
-                    files: None,
-                    time: Some(time),
-                    at_once: Budget::ALL.at_once,
-                    apart: false,
-                    new_only: false,
-                };
-                let added = opinion::routed(
-                    &*judge,
-                    stand_in,
-                    &report.read,
-                    &trusted,
-                    config_dir,
-                    &each.profile,
-                    budget,
-                );
-                report.findings.extend(added);
-            }
-            Some(Err(why)) => report
-                .findings
-                .push(opinion::unavailable(&each.profile, &why)),
-            None => {}
-        }
-        survey.cautions += report.cautions().count();
-        survey.unjudged += opinion::kept(&report.read, &trusted, config_dir).unjudged;
-        let dangers: Vec<_> = report.dangers().collect();
-        if dangers.is_empty() {
-            continue;
-        }
-        let units = Units::of(&places, &each.profile, home);
-        for found in dangers {
-            let noted = || Noted::from(found);
-            match units.unit(&found.file) {
-                Unit::Move { unit, within } => {
-                    let moving = survey.moves.entry(unit).or_default();
-                    moving.within = within;
-                    moving.profile.clone_from(&each.profile);
-                    moving.note(found);
-                }
-                Unit::Tell(file) => survey.told.entry(file).or_default().push(noted()),
-                Unit::Held(unit, why) => {
-                    survey.held.insert(unit.clone(), why);
-                    survey.told.entry(unit).or_default().push(noted());
-                }
-            }
+        if !places.is_empty() {
+            let read = reading.of(&each, &places);
+            gathered.add(read, &places, &each.profile, home);
         }
     }
-    // Decide once per unit, after all profiles (some places are shared).
-    // A harmless helper anywhere inside a folder would move with it.
-    for unit in survey.moves.keys().chain(survey.told.keys()) {
-        let real = unit.canonicalize().unwrap_or_else(|_| unit.clone());
-        let source = references
-            .range(real.clone()..)
-            .next()
-            .filter(|(target, _)| target.starts_with(&real));
-        if let Some((_, settings)) = source {
-            let name = crate::core::fsutil::tilde(settings, home);
-            survey.held.insert(
-                unit.clone(),
-                format!("referenced by {}", scan::escaped(&name)),
-            );
-        }
-    }
-    survey.moves.retain(|unit, moving| {
-        if survey.held.contains_key(unit) || judge_only(&moving.found) {
-            survey
-                .told
-                .entry(unit.clone())
-                .or_default()
-                .append(&mut moving.found);
-            return false;
-        }
-        let real = unit.canonicalize().unwrap_or_else(|_| unit.clone());
-        moving.outside = ties.outside(&real);
-        true
-    });
-    for (unit, found) in &survey.told {
-        if judge_only(found) {
-            let why = survey.held.entry(unit.clone()).or_default();
-            if !why.is_empty() {
-                why.push_str("; ");
-            }
-            why.push_str(JUDGED);
-        }
-    }
-    survey
+    let profiles: Vec<_> = watched.iter().map(|each| each.profile.clone()).collect();
+    gathered.decided(home, &profiles)
 }
 
 /// Why what only the judge finds stays in place.
 pub(super) const JUDGED: &str = "the judge thinks this is dangerous";
-
-fn judge_only(found: &[Noted]) -> bool {
-    !found.is_empty() && found.iter().all(is_judges)
-}
 
 /// Whether the judge found it, no rule.
 pub(super) fn is_judges(noted: &Noted) -> bool {

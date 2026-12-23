@@ -279,8 +279,11 @@ impl Walker {
         let (kind, real) = match kind.is_symlink() {
             false => (kind, real_dir.join(name)),
             true => {
-                let (found, real) = self.found(&path).zip(self.real(&path))?;
-                self.walked.names.note(real_dir.join(name), &real);
+                // By its real place, as all that is told of a file is.
+                let at = real_dir.join(name);
+                let found = self.found(&at)?;
+                let real = self.real(&at)?;
+                self.walked.names.note(at, &real);
                 (found.file_type(), real)
             }
         };
@@ -626,6 +629,18 @@ mod tests {
         let (link, real) = (root.join("l"), root.join("real"));
         let noted = walked.names.leading_to(Path::new("/"));
         assert_eq!(noted, [(link.as_path(), real.as_path())]);
+    }
+
+    #[test]
+    fn a_link_that_leads_nowhere_is_told_by_its_real_place() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        fs::create_dir(root.join("real")).unwrap();
+        symlink(root.join("real/round"), root.join("real/round")).unwrap();
+        symlink(root.join("real"), root.join("l")).unwrap();
+        let walked = walk(&[Place::Tree(root.join("l"))], LIMITS);
+        let told: Vec<&PathBuf> = walked.unreadable.iter().map(|(path, _)| path).collect();
+        assert_eq!(told, [&root.join("real/round")]);
     }
 
     #[test]

@@ -433,7 +433,8 @@ pub fn sha256_of_file(path: &Path) -> io::Result<String> {
     hashes::of_reader(&mut file)
 }
 
-pub(super) fn limited(path: &Path, max: u64) -> io::Result<Vec<u8>> {
+/// The regular file at `path`, read whole; none over `max` bytes.
+pub(crate) fn limited(path: &Path, max: u64) -> io::Result<Vec<u8>> {
     let f = open(path)?;
     let meta = f.metadata()?;
     if !meta.is_file() || meta.len() > max {

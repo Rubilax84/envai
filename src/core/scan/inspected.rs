@@ -74,6 +74,12 @@ struct Told {
     many: bool,
 }
 
+/// How many files are looked at once: one a core, up to `THREADS`.
+pub fn threads() -> usize {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    cores.clamp(1, THREADS)
+}
+
 impl Reading<'_> {
     /// Each file inspected, on as many threads as the computer has cores,
     /// up to `THREADS`; in the order given.
@@ -82,8 +88,7 @@ impl Reading<'_> {
         files: &[&Taken],
         kept: impl Fn(&Path) -> Option<Raw> + Sync,
     ) -> Vec<Inspected> {
-        let cores = std::thread::available_parallelism().map_or(1, usize::from);
-        in_order(files, cores.clamp(1, THREADS), |taken| {
+        in_order(files, threads(), |taken| {
             let raw = kept(&taken.path).unwrap_or_else(|| Raw::of(taken));
             self.one(taken, raw)
         })

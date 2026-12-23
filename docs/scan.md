@@ -590,7 +590,9 @@ A danger only the judge found, in a
 file changed since, is left for the next run to judge, and what cannot be read
 any more is left too; both are named in the log, the notice and the list of
 what was left. What was repaired, trusted or deleted meanwhile is only in the
-log (`changed meanwhile, no danger in it now`).
+log (`changed meanwhile, no danger in it now`). This second look sees some
+files, not the whole plugin, so it cannot tell that a danger is only in a
+README (below): what was to be moved is moved then too.
 
 **What stays in place.** The watch leaves `CLAUDE.md`, `AGENTS.md` and
 settings in place. It also leaves a file or an entire folder in place if
@@ -601,6 +603,31 @@ in that skill. The watch names the referring settings file so you can
 review it without breaking the next start. This covers paths resolved by
 the existing scan, including project servers in `.claude.json`. The watch
 does not search project folders for additional settings.
+
+**A plugin whose only danger is a command in its README** stays in place too.
+Such a page is written for people (`curl ... | sh` to install a tool), and an
+agent does not load it by itself. The run tells of it once, with the reason
+`only its README shows a dangerous command, and nothing in the plugin sends an
+agent there`. It is still a danger: a start through envai stops until you
+trust the file. The plugin stays only when all of this holds, in every
+profile that reads it; else, and whenever envai cannot tell, it is moved:
+
+- Every danger in it is in a README at its root (`README`, `README.md` or
+  `README.<language>.md`, in any letter case), a file and not a link.
+- Each is a command the page shows. Text that speaks to the model, hidden
+  text, a decoded script, a judge's finding and what could not be read are
+  none.
+- Nothing sends an agent to the README. No other file of the plugin names
+  it, points to it in words or by a pattern such as `*.md`, or reads the
+  plugin's whole folder; nothing links to it, imports it or runs it; the
+  manifest and the entry in the marketplace give the agent neither it nor the
+  plugin's root; and no other unit, settings or server leads into the plugin.
+- The plugin was read completely, and envai can read the language of its
+  other files. A skipped folder, a file over 1 MB or a scan cut short means
+  it was not.
+
+A plugin whose marketplace is not known in the profile, and so any of Codex,
+is moved as before.
 
 **The quarantine** is `~/.config/envai/scan/quarantine`, one folder for each
 thing moved, with a note of where it was, when, what was found (each with
@@ -752,8 +779,9 @@ How the scan meets the
 | --- | --- | --- |
 | Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), trust, store |
 | Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
+| READMEs of plugins | `src/core/scan/` | readme (which file is one, which rules are of a command; `readme/pointed.rs`: whether a text may send an agent to it, `readme/globs.rs`: whether a pattern may match it), `steps/readmes.rs` (asks that of all a scan kept) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
-| The watch | `src/core/watch/` | sweep, unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
+| The watch | `src/core/watch/` | sweep (`sweep/reading.rs`: the scan of each profile; `sweep/gathered.rs`: the findings sorted into units, and what stays), only_readme (whether a plugin stays for its README, over plain data), marketplace (what a plugin's entry gives an agent), unit, quarantine, service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
 | Files that run by themselves | `src/core/scan/` | autorun (which files, what changed, the store), `autorun/part.rs` (of a file, the part that runs) |
 | What holds the commands | `src/core/` | holding (the `Holding` trait), `codex/holding.rs`, `antigravity.rs`; for Claude the profile's settings |
@@ -847,6 +875,11 @@ zstd, or unreadable content gives the danger `unreadable`.
   servers name by their own names is a reference that keeps the watch from
   moving a file (`report.references`): late imports and a manifest's parts
   are none.
+- What keeps a plugin in place for its README is a list of doubts, and any
+  doubt moves it. The doubts are gathered from every profile before a unit is
+  decided, and the reason is written only after the decision, so a danger met
+  later or in another profile is never passed over. The severity of what was
+  found does not change.
 - The judge only adds findings; it never removes one, and it never stops a
   start by failing.
 - The trust store is keyed by a file's real path and the SHA-256 of its exact
@@ -884,7 +917,11 @@ times, so an unchanged file is not hashed again. The judge asks only about files
 not judged in their present bytes, and at a start only those new or changed
 since the initial backlog, at most 3 for at most 30 seconds. The next start,
 the watch and `envai scan --judge` can pick up deferred files. The tamper check is one small JSON read and one file
-stat. The watch's plan took 27 seconds the first time on a large Mac and half a second
+stat. Whether a plugin may stay for its README is asked only where one of its
+READMEs shows a dangerous command: its other files are then looked through
+once more, from memory and on as many threads as the scan, and the
+marketplace's list is read. A run without such a plugin does none of it. The
+watch's plan took 27 seconds the first time on a large Mac and half a second
 once its answers were kept. A run judges for at most 10 minutes. The log is
 kept under 256 KB. The dashboard looks at the quarantine every 3 seconds (one
 folder listing and a small note for each thing), beside the screen; it compares bytes only when

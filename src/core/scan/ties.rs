@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use super::follow::Lead;
 use super::names::{Link, Names};
+use super::readme::Readmes;
 use super::script::Script;
 
 /// The most ties told of one unit.
@@ -19,6 +20,8 @@ pub struct Ties {
     /// What leads to each file, by its real path.
     led: BTreeMap<PathBuf, Led>,
     pub(super) names: Names,
+    /// What speaks of the READMEs with a danger in them.
+    pub readmes: Readmes,
 }
 
 /// How a file is led to, and by which files.
@@ -79,6 +82,13 @@ impl Ties {
             led.by.extend(more.by);
         }
         self.names.add(other.names);
+        self.readmes.append(other.readmes);
+    }
+
+    /// Each file led to, with each that leads to it.
+    pub(super) fn each(&self) -> impl Iterator<Item = (&Path, &Path)> {
+        let each = self.led.iter();
+        each.flat_map(|(to, led)| led.by.iter().map(|by| (to.as_path(), by.as_path())))
     }
 
     /// What is said from outside of the files in the unit at the real path

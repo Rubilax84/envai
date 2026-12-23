@@ -1,3 +1,5 @@
+mod readme;
+
 use std::fs;
 use std::time::Duration;
 

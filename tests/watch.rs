@@ -669,6 +669,52 @@ impl Here {
 }
 
 #[test]
+fn a_plugin_with_a_command_in_its_readme_alone_is_left_and_told_of_once() {
+    const START: &str = "only its README shows a dangerous command";
+    const REASON: &str =
+        "only its README shows a dangerous command, and nothing in the plugin sends an agent there";
+    let here = Here::new();
+    let plugin = ".claude/plugins/cache/m/p/1.0.0";
+    let page = here.world.write(&format!("{plugin}/README.md"), MALICIOUS);
+    here.world
+        .write(&format!("{plugin}/skills/a/SKILL.md"), "# Greets\n");
+    let market = here.world.home.join("market");
+    here.world.write(
+        "market/.claude-plugin/marketplace.json",
+        r#"{"plugins": [{"name": "p", "source": "./p"}]}"#,
+    );
+    let known = format!(r#"{{"m": {{"installLocation": "{}"}}}}"#, market.display());
+    here.world
+        .write(".claude/plugins/known_marketplaces.json", &known);
+    let (_, plan) = here.run(&["watch", "--run", "--dry"]);
+    assert!(!plan.contains("Would be moved"), "{plan}");
+    let told = format!("Would only be told of:\n  ~/{plugin} (not moved: {REASON})");
+    assert!(plan.contains(&told), "{plan}");
+    let notices = || here.calls("osascript") + &here.calls("notify-send");
+    assert!(here.run(&["watch", "--run"]).0);
+    let notice = notices();
+    assert!(
+        notice.contains(&format!("left ~/{plugin} in place")) && notice.contains(START),
+        "{notice}"
+    );
+    let log = logged(&here);
+    let line = log.last().unwrap();
+    assert!(
+        line.contains(&format!("left ~/{plugin}: {REASON}")),
+        "{line}"
+    );
+    assert!(here.run(&["watch", "--run"]).0);
+    assert_eq!(notices(), "", "told of once, not on every run");
+    let (_, status) = here.run(&["watch"]);
+    let left = format!("Left in place last run:\n  ~/{plugin} ({REASON})");
+    assert!(status.contains(&left), "{status}");
+    fs::write(&page, format!("New.\n\n{MALICIOUS}")).unwrap();
+    assert!(here.run(&["watch", "--run"]).0);
+    assert!(notices().contains(START), "told of again once it changed");
+    assert!(page.exists());
+}
+
+#[test]
 fn a_moved_list_leaves_the_usual_lists_watch_as_it_is() {
     let here = Here::new();
     let (went, said) = here.at_terminal(&["watch", "on"], "y");

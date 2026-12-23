@@ -145,6 +145,23 @@ fn a_dangerous_skill_of_the_profile_keeps_claude_from_starting() {
     assert!(!cli.claude_ran());
 }
 
+/// The watch leaves such a plugin in place; a start asks all the same.
+#[test]
+fn a_command_in_the_readme_of_a_plugin_keeps_claude_from_starting_until_trusted() {
+    let cli = Cli::new();
+    let page = "plugins/cache/m/p/1.0.0/README.md";
+    let page = cli.nest.profile().join(page);
+    fs::create_dir_all(page.parent().unwrap()).unwrap();
+    fs::write(&page, MALICIOUS).unwrap();
+    let said = cli.fails(&["run"]);
+    assert!(said.contains("p/1.0.0/README.md"), "{said}");
+    assert!(!cli.claude_ran());
+    let real = page.canonicalize().unwrap();
+    let (_, sha256) = scan_one(&real);
+    Trusted::trust(&cli.world.paths.config_dir, &real, &sha256.unwrap()).unwrap();
+    assert_eq!(cli.ok(&["run"]), "claude ran\n");
+}
+
 #[test]
 fn a_clean_folder_starts_claude_and_says_nothing_more() {
     let cli = Cli::new();

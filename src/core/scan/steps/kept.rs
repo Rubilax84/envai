@@ -59,6 +59,12 @@ impl Kept {
         self.files.get(path)?.raw.clone()
     }
 
+    /// Every file read, and what was read of it where there was room.
+    pub fn files(&self) -> impl Iterator<Item = (&Taken, Option<&Raw>)> {
+        let files = self.files.values();
+        files.map(|file| (&file.taken, file.raw.as_ref()))
+    }
+
     pub fn taken(&self, path: &Path) -> Option<&Taken> {
         Some(&self.files.get(path)?.taken)
     }
