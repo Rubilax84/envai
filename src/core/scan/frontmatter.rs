@@ -25,6 +25,16 @@ pub fn of(text: &str) -> Option<(&str, usize)> {
     None
 }
 
+/// The numbers in the text, from 0, of the lines that say what the hooks of
+/// its header run.
+pub fn hook_lines(text: &str) -> Vec<usize> {
+    let Some((header, first)) = of(text) else {
+        return Vec::new();
+    };
+    let lines = block(header, "hooks").into_iter();
+    lines.map(|(n, _)| first - 1 + n).collect()
+}
+
 /// The lines below a key at the left edge, up to the next such key: the
 /// key's own line first. Each with its number in the header, from 0.
 fn block<'a>(header: &'a str, key: &str) -> Vec<(usize, &'a str)> {

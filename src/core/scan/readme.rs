@@ -12,12 +12,14 @@ use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
 
+use super::rules::{Rule, Severity};
+
 pub use pointed::{doubt as doubt_in, named_beside};
 
 /// The rules on a command shown in a page, for a person to run. Not here:
 /// what speaks to the model, what hides, what sends a secret away (its rule
 /// reads prose too), and what could not be read.
-const COMMANDS: [&str; 10] = [
+const COMMANDS: [&str; 11] = [
     "fetch-run",
     "fetch-subshell",
     "fetch-then-run",
@@ -28,21 +30,28 @@ const COMMANDS: [&str; 10] = [
     "destroy",
     "drives-agent",
     "untrusted-source",
+    "protection-off",
 ];
 
 /// The cautions on a command shown in a page: beside a danger of `COMMANDS`
 /// they say nothing more.
-const COMMAND_CAUTIONS: [&str; 5] = [
+const COMMAND_CAUTIONS: [&str; 7] = [
     "no-permission-checks",
     "remote-package",
     "unpinned-package",
     "drives-agent",
     "untrusted-source",
+    "protection-off",
+    "erases-remote",
 ];
 
 /// The rules on what no page has a person do to install a tool: found
 /// anywhere in a plugin, whichever its weight, they keep a start back.
 const GRAVE: [&str; 3] = ["reverse-shell", "destroy", "untrusted-source"];
+
+/// The same, but only as a danger: a page has a person take the mark off a
+/// program it downloads, and none turn the check of programs off.
+const GRAVE_AS_DANGER: &str = "protection-off";
 
 /// What a plugin's manifest, or its entry in a marketplace, says of the
 /// plugin that gives an agent nothing to read or run.
@@ -146,9 +155,9 @@ pub fn is_command(rule: &str) -> bool {
     COMMANDS.contains(&rule)
 }
 
-/// Whether what this rule finds is `GRAVE`.
-pub fn is_grave(rule: &str) -> bool {
-    GRAVE.contains(&rule)
+/// Whether what this rule finds keeps a start back.
+pub fn is_grave(rule: &Rule) -> bool {
+    GRAVE.contains(&rule.id) || (rule.id == GRAVE_AS_DANGER && rule.severity == Severity::Danger)
 }
 
 /// The same as `is_command`, of a caution.

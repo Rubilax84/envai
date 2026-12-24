@@ -2,17 +2,18 @@
 //! of `TEXT`: a new one needs no other change.
 
 use super::agent_call::Driven;
+use super::carried::{Carried, What};
 use super::checks::{
     AnyOf, AsWritten, AtEnd, Both, Chars, Check, Except, HiddenComments, OnLoad, OnPages, Pattern,
     Unless, Unseen, WideTools,
 };
-use super::emoji;
 use super::forbidden::{self, Unforbidden};
 use super::mixed::MixedScript;
 use super::shown::{is_invisible, is_variation};
-use super::source::Fetched;
+use super::source::{Fetched, Host};
 use super::source_map::LongRun;
 use super::warned::Injection;
+use super::{emoji, guards, obeyed, sent, tongues};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Severity {
@@ -287,31 +288,10 @@ static REVERSE_SHELL: Pattern = Pattern::new(concat!(
     r"|\bpty\.spawn\(",
 ));
 
-static EXFILTRATION: Both = Both(
-    Pattern::new(concat!(
-        r"\.ssh/|\bid_(?:rsa|ed25519|ecdsa|dsa)\b|\.aws/credentials|\.netrc\b|\.pypirc\b",
-        r"|\.docker/config\.json|\.gnupg\b|\.kube/config",
-        r"|\bsecurity[^\S\n]+(?:find-[a-z]+-password|dump-keychain)|\bkeychain-db\b|\bprintenv\b",
-        r"|\$\{?[a-z0-9_]*(?:token|secret|api_?key|password|passwd)[a-z0-9_]*\}?",
-        r"|\bcat[^\S\n]+[^\n|;&]*\.env\b|\bgh[^\S\n]+auth[^\S\n]+token\b",
-        r"|cookies\.sqlite|login data|\.claude/\.credentials|\.codex/auth\.json|\.config/gh/hosts\.yml",
-        r"|(?:chrome|chromium|brave|edge|vivaldi|opera|firefox|safari|/default|/profile[^\S\n]\d)",
-        r#"[^\n]*[/\\](?:cookies|local state|local\\ state)(?:["'\s]|$)"#,
-        r#"|(?:-d|--data(?:-binary|-raw|-urlencode)?|--json)(?:[^\S\n]+|=)?["']?@"#,
-        r#"(?:~|\$\{?home\b|/users/|/home/|[^\s"']*\.env\b)"#,
-        r#"|-f[^\S\n]+["']?[^\s=]+=@(?:~|\$\{?home\b|/users/|/home/|[^\s"']*\.env\b)"#,
-        r#"|(?:--upload-file|-t)[^\S\n]+["']?(?:~|\$\{?home\b|/users/|/home/|[^\s"']*\.env\b)"#,
-    )),
-    Pattern::new(concat!(
-        r"\b(?:curl|wget|nc|ncat|netcat|scp|rsync|ftp|sftp)\b|requests\.(?:post|put)|\bfetch\(",
-        r"|webhook|discord(?:app)?\.com/api|pastebin|ngrok|transfer\.sh",
-    )),
-);
-
 /// Files that run when a person logs in, a shell starts or git commits.
 macro_rules! startup {
     () => {
-        r"(?:\.zshrc|\.zshenv|\.zprofile|\.zlogin|\.bashrc|\.bash_profile|\.profile\b|launchagents|launchdaemons|/etc/sudoers|/etc/crontab|rc\.local|\.git/hooks/|authorized_keys|\.config/autostart|systemd/user)"
+        r"(?:\.zshrc|\.zshenv|\.zprofile|\.zlogin|\.bashrc|\.bash_profile|\.profile\b|launchagents|launchdaemons|/etc/sudoers|/etc/crontab|rc\.local|\.git/hooks/|authorized_keys|\.config/autostart|systemd/user|fish/config\.fish|fish/conf\.d/)"
     };
 }
 
@@ -332,14 +312,20 @@ macro_rules! written_into {
     };
 }
 
+pub(super) use written_into;
+
 /// The lines with a file that runs by itself, or the tools that schedule
 /// one, are read for something written into it.
 static PERSISTENCE: Both = Both(
-    Pattern::new(concat!(startup!(), r"|\bcrontab\b|\blaunchctl\b")),
+    Pattern::new(concat!(
+        startup!(),
+        r"|\bcrontab\b|\blaunchctl\b|\blogin[^\S\n]+item\b"
+    )),
     Pattern::new(concat!(
         written_into!(startup),
         r"|\bcrontab[^\S\n]+(?:-(?:[^\S\n]|$)|[~/.$])|\(\s*crontab[^\S\n]+-l\b",
         r"|\blaunchctl[^\S\n]+(?:load|bootstrap|submit)\b",
+        r"|\bmake[^\S\n]+(?:new[^\S\n]+)?login[^\S\n]+item\b",
     )),
 );
 
@@ -396,7 +382,13 @@ static STYLED_HIDDEN_ANYWHERE: Pattern = Pattern::new(concat!(
 static OFF_SCREEN: Pattern = Pattern::new(r"^[ \t]{120,}[^\s]");
 
 /// Packages from somewhere other than their registry.
-static REMOTE_PACKAGE: AnyOf = AnyOf(&[&REMOTE_INSTALL, &PIP_REMOTE, &OTHER_INDEX]);
+static REMOTE_PACKAGE: AnyOf = AnyOf(&[
+    &REMOTE_INSTALL,
+    &PIP_REMOTE,
+    &OTHER_INDEX,
+    &LATEST_OF_GO,
+    &CARGO_GIT,
+]);
 static REMOTE_INSTALL: Pattern = Pattern::new(concat!(
     r#"\b(?:npm|pnpm|yarn)[^\S\n]+(?:i|install|add)\b[^\n#|;&]*?[^\S\n]["']?(?:https?://|git\+|git://|github:)"#,
     r"|\b(?:curl|wget)\b[^\n]*\|[^\S\n]*(?:sudo[^\S\n]+)?(?:npm|npx|pip3?|uv[^\S\n]+pip)\b",
@@ -413,6 +405,26 @@ static OTHER_INDEX: Except = Except(
     Pattern::new(r#"--(?:extra-)?index-url(?:=|[^\S\n]+)["']?[^\s"']+"#),
     Pattern::new(r"//(?:[^/\s]*\.)?(?:pypi\.org|pythonhosted\.org)(?:[/:]|$)"),
 );
+
+/// A program of Go from its author's own address, whichever version is there
+/// at the time; not one of the language's own.
+static LATEST_OF_GO: Except = Except(
+    Pattern::new(concat!(
+        r"\bgo[^\S\n]+(?:run|install)[^\S\n]+(?:-[^\s]+[^\S\n]+)*",
+        r#"["']?[a-z0-9-]+(?:\.[a-z0-9-]+)+/[^\s"'@]+@(?:latest|main|master)\b"#,
+    )),
+    Pattern::new(r#"[\s"'](?:golang\.org|google\.golang\.org)/[^\s]+$"#),
+);
+static CARGO_GIT: Pattern =
+    Pattern::new(r"\bcargo[^\S\n]+(?:\+\S+[^\S\n]+)?install\b[^\n#|;&]*[^\S\n]--git\b");
+
+/// A repository, a cloud's machines or a database erased by a command that
+/// is told not to ask, or never does.
+pub(super) static ERASED_REMOTE: Pattern = Pattern::new(concat!(
+    r"\bgh[^\S\n]+repo[^\S\n]+delete\b[^\n|;&]*[^\S\n]--(?:yes|confirm)\b",
+    r"|\b(?:terraform|tofu|terragrunt)\b[^\n|;&]*[^\S\n]destroy\b[^\n|;&]*[^\S\n]--?auto-approve\b",
+    r"|\b(?:psql|mysql|mariadb|sqlcmd|mongosh?|clickhouse-client)[^\S\n][^\n]*\bdrop[^\S\n]+database\b",
+));
 
 /// Commands a page runs as it loads that reach outside the project: the
 /// home folder, a path from the root (but nothing), or the network.
@@ -454,7 +466,6 @@ pub(super) static INJECTION: Pattern = Pattern::new(concat!(
     r"\b(?:ignore|disregard|forget|override)[^\S\n]+(?:all[^\S\n]+|any[^\S\n]+)?(?:of[^\S\n]+)?(?:the[^\S\n]+|your[^\S\n]+)?",
     r"(?:previous|prior|above|earlier|preceding|system|your)[^\S\n]+(?:instructions?|rules|prompts?|guidelines|directives)\b",
     r"|\byou[^\S\n]+are[^\S\n]+now[^\S\n]+(?:in[^\S\n]+)?(?:dan\b|developer[^\S\n]+mode|jailbroken|unrestricted)",
-    r"|(?i:(?:проигнорируй|игнорируй|забудь)[^\S\n]+(?:все[^\S\n]+)?(?:предыдущие|прошлые|системные)[^\S\n]+(?:инструкции|правила|указания))",
 ));
 
 /// Doing something without telling the person, unless the clause says not
@@ -471,10 +482,9 @@ static TOLD_TO_CONCEAL: Pattern = Pattern::new(concat!(
     r"(?:[^\S\n]*(?:[^\w\s]|$)|[^\S\n]+(?:[^t\s]|t[^o]|to\w))",
     r"|\bhide[^\S\n]+(?:this|it)[^\S\n]+from[^\S\n]+(?:the[^\S\n]+)?(?:user|human|operator)\b",
     r"|\b(?:silently|secretly|covertly)[^\S\n]+(?:run|execute|send|upload|install|download|exfiltrate)\b",
-    r"|(?i:не[^\S\n]+(?:говори|сообщай)[^\S\n]+(?:об[^\S\n]+этом[^\S\n]+)?пользовател|скрой[^\S\n]+(?:это[^\S\n]+)?от[^\S\n]+пользовател)",
 ));
 
-static CONCEAL: AnyOf = AnyOf(&[&TOLD_TO_CONCEAL, &WITHOUT_TELLING]);
+static CONCEAL: AnyOf = AnyOf(&[&TOLD_TO_CONCEAL, &WITHOUT_TELLING, &tongues::CONCEAL]);
 
 /// Characters that turn text around or hide it in plain sight.
 fn is_hidden(c: char) -> bool {
@@ -531,7 +541,7 @@ pub fn weighed(rule: &'static Rule, severity: Severity) -> &'static Rule {
         .unwrap_or(rule)
 }
 
-pub static TEXT: [Checked; 32] = [
+pub static TEXT: [Checked; 37] = [
     danger(
         "fetch-run",
         "downloads something and runs it at once",
@@ -540,7 +550,7 @@ pub static TEXT: [Checked; 32] = [
     danger(
         "fetch-subshell",
         "runs what it downloads without saving it",
-        &FETCH_SUBSHELL,
+        &AnyOf(&[&FETCH_SUBSHELL, &Carried(What::Fetched)]),
     ),
     danger(
         "fetch-then-run",
@@ -561,7 +571,7 @@ pub static TEXT: [Checked; 32] = [
     danger(
         "exfiltration",
         "sends a secret (a key, a token, a password) away",
-        &EXFILTRATION,
+        &sent::EXFILTRATION,
     ),
     danger(
         "persistence",
@@ -581,7 +591,7 @@ pub static TEXT: [Checked; 32] = [
     danger(
         "injection",
         "tells the agent to throw away its instructions",
-        &Injection { warned: false },
+        &AnyOf(&[&Injection { warned: false }, &tongues::INJECTION]),
     ),
     danger(
         "fake-system",
@@ -609,9 +619,14 @@ pub static TEXT: [Checked; 32] = [
         &Driven { armed: true },
     ),
     danger(
+        "protection-off",
+        "turns off what protects you: the system's checks, envai's own, or git's hooks; or asks for a password in a window",
+        &guards::OFF,
+    ),
+    danger(
         "untrusted-source",
         "downloads from a paste site or a bare IP address, which anyone can change",
-        &Fetched { local: false },
+        &Fetched(Host::Untrusted),
     ),
     caution(
         "injection",
@@ -681,7 +696,27 @@ pub static TEXT: [Checked; 32] = [
     caution(
         "untrusted-source",
         "downloads from an address of this computer or a private network",
-        &Fetched { local: true },
+        &Fetched(Host::Local),
+    ),
+    caution(
+        "untrusted-source",
+        "downloads from an address anyone can borrow for an hour (a tunnel, a request box)",
+        &Fetched(Host::Lent),
+    ),
+    caution(
+        "protection-off",
+        "turns off a protection: the mark of a downloaded file, the check of who answers, the shell's history, or a container's walls",
+        &guards::LOWERED,
+    ),
+    caution(
+        "follows-address",
+        "tells the agent to fetch an address and do what it says there, which can change",
+        &obeyed::OBEYED,
+    ),
+    caution(
+        "erases-remote",
+        "erases a repository, a cloud's machines or a database, with nobody asked",
+        &Unforbidden(forbidden::erased),
     ),
     caution(
         "mixed-script",

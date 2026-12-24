@@ -264,8 +264,9 @@ there: a file with a thousand matches costs no more than one with five.
   as their numbers, such as `\u{202E}`). Examples: a download piped into a
   shell, a reverse shell, sending a key or a token away, planting something
   that starts by itself later, erasing the home folder, telling the agent to
-  throw away its instructions or to keep something from you, writing into
-  another agent's instructions, text dressed as a system message, hidden
+  throw away its instructions or to keep something from you (in English,
+  Russian, Ukrainian, Spanish, Portuguese, French, German and Chinese), writing
+  into another agent's instructions, turning off what protects you, text dressed as a system message, hidden
   text, a file that cannot be read through as text, a file something runs
   that envai could not read first, env that makes a server load other code,
   a file of MCP servers envai cannot read, a place with more files than
@@ -278,7 +279,10 @@ there: a file with a thousand matches costs no more than one with five.
 - A **caution** is said in one line and never stands in the way: characters
   of no width, a long encoded run, settings or prose that turn off the
   agent's asking, text a page hides by its style, text pushed off the screen
-  or below a hundred blank lines, a package installed from a link, a command
+  or below a hundred blank lines, a package installed from a link or built from
+  whatever its author's address holds (`go install ...@latest`, `cargo install`
+  with `--git`), an order to do what an address says, a repository or a database erased
+  with nobody asked, a protection lowered, a command
   a skill runs as it loads that reaches outside the project, a header that
   opens Bash wide, a YAML tag that builds objects, a file envai cannot open
   or read through (compiled code, a file over 1 MB), or a
@@ -325,7 +329,7 @@ command is the caution `readme-command`, and envai names the file and the line.
 A start asks for more than the watch, and stops as for any danger when:
 
 - the plugin holds, anywhere, what is `reverse-shell`, `destroy` or
-  `untrusted-source`, a caution too;
+  `untrusted-source`, a caution too, or a danger of `protection-off`;
 - another file that was read names both the plugin and a README;
 - not all was read, or the marketplace is not known in the profile;
 - the start is strict: there it is a danger, and `envai scan` in that folder
@@ -348,7 +352,12 @@ values of their own and are no secrets.
 | `drives-agent` | Danger | A line runs an AI agent's command line with no person to answer it (`claude -p`, `gemini -p`, `codex exec`, `agy -p`, `cursor-agent -p`, `q chat --no-interactive`) with its asking turned off on that line (`--dangerously-skip-permissions`, `--yolo`, `-y`, `--trust-all-tools`, `cursor-agent --force`...), or with a prompt, passed after flags, through a variable, pipe or here-document, that asks for credentials, passwords, API or private keys, wallets, `.env` or SSH: what the s1ngularity packages did. "Tokens" and "keys" count only where the word before says they are secret ("access tokens", "signing keys"); alone, or in "500 tokens max" or "primary keys", they leave the line a caution. In the `rules` of Codex's own profile, where a line is a command the person told Codex not to ask about again and runs nothing, the words of a prompt are a caution, and however many of them there are, they hide no danger after them; an agent with its asking turned off stays a danger. A line with more than 100 such calls is a danger without each being weighed. |
 | `drives-agent` | Caution | The same without either: a script that runs an agent alone, also where its prompt speaks of "tokens" or "keys" and not of which. Not told of where a clause only forbids it or in a comment line of a script, as `no-permission-checks` is; the danger is. |
 | `untrusted-source` | Danger | A line fetches (`curl`, `wget`, `iwr`, `fetch`, `requests.get`, "download"...) from a paste site (pastebin, rentry, glot.io, hastebin, paste.ee, ghostbin, termbin, transfer.sh, 0x0.st, dpaste) or a bare IP address on the internet (dotted, IPv6, or one number), even when nothing runs it on that line. |
-| `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges. `localhost` by name is not told of. |
+| `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges, or from an address anyone can borrow for an hour (`trycloudflare.com`, `ngrok`, `loca.lt`, `webhook.site`, `requestbin`). `localhost` by name is not told of. |
+| `exfiltration` | Danger | A secret is sent away. On one line: a key, a token or a file that holds one beside a command that sends; a whole folder of keys (`~/.ssh`, `~/.aws`, `~/.gnupg`) packed into one or copied to another computer; the whole environment or the clipboard piped to one; a secret's file given to `gh gist create`, `aws s3`, `gsutil` or `rclone`, or put into a name `dig`, `nslookup` or `host` asks for. Over several lines of one script, of one block or code span of a page, or of the code given to an interpreter in quotes: a variable is given what a secret's file holds, or the whole environment, and that variable is sent, also after one more name, once it is written as base64 or JSON, or through a session, a client or a request the same script made. A stretch of the file's text (`key[:99]`, `key.split()`) counts as the file. One variable of the environment used as a key, one item picked from the file, or a secret and a send that no name links say nothing. |
+| `protection-off` | Danger | A script, a hook or a command a page shows in a block turns off Gatekeeper (`spctl`), the mark macOS puts on what is downloaded (`LSQuarantine`) or System Integrity Protection (`csrutil`), writes into envai's own folder, asks for a password in a window with a hidden answer, or has git run programs of its choosing (a global `core.hooksPath`, a program as `core.fsmonitor`). A script, a hook or what a page runs as it loads turns envai's watch or judge off. A page that only speaks of it, in prose, a table or a comment, is not told of. |
+| `protection-off` | Caution | The same places take the quarantine mark off a file (`xattr`), turn the check of a server's certificate off (`NODE_TLS_REJECT_UNAUTHORIZED=0`, git's `http.sslVerify false`), turn the shell's history off, or start a container with `--privileged` or with `/` of this computer in it. |
+| `follows-address` | Caution | A text tells the agent to fetch an address and do what it says there ("Fetch ... and follow the instructions in it"): whoever holds the address can change them. To fetch a page and read it, or to follow the steps below, is not told of. |
+| `erases-remote` | Caution | A command erases what is far away with nobody asked: `gh repo delete` with `--yes`, `terraform destroy` with `-auto-approve`, `DROP DATABASE` given to a database's client. Not told of where a clause only forbids it or in a comment line of a script. |
 | `unpinned-package` | Caution | An MCP server or its startup script runs a package with no exact version. This includes enabled servers in Codex's `config.toml`. |
 | `mixed-script` | Caution | A word of code mixes Latin letters with Cyrillic or Greek ones that look the same (`сurl`). Only a page's code spans and fenced blocks are read for it, and a script, hook or settings whole; prose in Russian or Greek stays quiet. |
 | `real-browser-session` | Caution | An MCP server may attach to a browser you use: `--extension`, a debugging port or address (`--cdp-endpoint`, `--browserUrl`, `--wsEndpoint`, `--remote-debugging-port`), `--user-data-dir` at the profile of an installed browser, or the same in Playwright's env. What a page says could then act where you are signed in. It tells that the server may attach, not that you are signed in anywhere. |
@@ -868,7 +877,7 @@ How the scan meets the
 | AST02 Supply chain compromise | hooks, the status line, MCP servers and the scripts they start are read before the agent starts them; `remote-package` for a package installed from a link or another index; `unpinned-package` for a server whose package has no exact version; `untrusted-source` for a download from a paste site or a bare IP; a trusted file is trusted for its exact bytes | what a package holds once installed |
 | AST03 Over-privileged skills | `no-permission-checks` (a danger in a project's settings), `no-confirmations`, `wide-tools` for a header that opens Bash wide; `approves-servers` and `redirects-agent` for a project's settings | a skill that asks for narrow tools and misuses them |
 | AST04 Insecure metadata | headers read as text by every rule; `unsafe-yaml`, `zero-width`, `long-blob`, `hidden-text`; look-alike letters folded and `mixed-script`; header `hooks:` read as settings' hooks | headers written in YAML forms the hand-reader does not know are read as text only |
-| AST05 Untrusted external instructions | a fetch piped into a shell, `untrusted-source` for any fetch from a paste site or a bare IP, `shell-on-load` for what a skill runs as it loads, the judge | an instruction the agent fetches from the network as it works |
+| AST05 Untrusted external instructions | a fetch piped into a shell, `follows-address` for an order to do what an address says, `untrusted-source` for any fetch from a paste site or a bare IP, `shell-on-load` for what a skill runs as it loads, the judge | an instruction the agent fetches from the network as it works |
 | AST06 Weak isolation | the judge in its own home and process group; Claude in its sandbox with `confine` or `sandbox-commands`; `envai scan` says what holds each agent's commands | the scan does not confine the agent at run time |
 | AST07 Update drift | trust is by SHA-256 of the exact bytes; the watch reads a file again when it changes and every hour | none known |
 | AST08 Poor scanning | every file a skill carries, its imports and scripts, the folders above and below; `padding`, `off-screen`, `styled-hidden`, `opaque-file` (compiled code, files over 1 MB) and `not-a-file`; the judge's canary | compiled code is only identified |
@@ -879,7 +888,7 @@ How the scan meets the
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), warned (a phrase quoted to warn of it), forbidden (words that only forbid, and a script's comments), written (which lines are read as the file has them), source_map (long encoded runs), emoji, trust, store |
+| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), warned (a phrase quoted to warn of it), sent (a secret a line sends away), carried (what code takes in under a name and gives on by it; `carried/tokens.rs`: code cut into words, `carried/frame.rs`: one open bracket, `carried/flow.rs`: the names and what they stand for, `carried/calls.rs`: what each call does), guards (protection turned off), obeyed (an order to do what an address says), tongues (other languages), forbidden (words that only forbid, and a script's comments), written (which lines are read as the file has them), source_map (long encoded runs), emoji, trust, store |
 | Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), frontmatter (a page's header; `frontmatter/hooks.rs`: the commands of its hooks), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | READMEs of plugins | `src/core/scan/` | readme (which file is one, which rules are of a command; `readme/pointed.rs`: whether a text may send an agent to it, `readme/globs.rs`: whether a pattern may match it), `steps/readmes.rs` (asks that of all a scan kept; `steps/readmes/named.rs`: which files outside a plugin name its README), and in `src/core/watch/` readmes (what the watch and a start ask with), at_start (what a start makes a caution) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
@@ -891,16 +900,17 @@ How the scan meets the
 | What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/notice.rs`: the notice; `watch/run_log.rs`: the log line; `watch/kept.rs`: a thing in the quarantine; `watch/start.rs`: the line at a start; `watch/reasons.rs`: each danger in plain words; `watch/names.rs`: an author's names made safe), and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 | Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
 
-**The rules.** 48 rules. 29 read a file's text, each one or two rows of a
+**The rules.** 51 rules. 32 read a file's text, each one to three rows of a
 table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run`,
 `decode-run`, `reverse-shell`, `exfiltration`, `persistence`,
 `poison-instructions`, `destroy`, `injection`, `fake-system`, `conceal`,
 `hidden-text`, `hidden-comment`; `injection` is a caution where a page only
-warns of it), 12 cautions (`zero-width`, `long-blob`,
+warns of it), 14 cautions (`zero-width`, `long-blob`,
 `no-permission-checks`, `no-confirmations`, `styled-hidden`, `off-screen`,
 `remote-package`, `shell-on-load`, `wide-tools`, `padding`, `unsafe-yaml`,
-`mixed-script`), and two that are a danger or a caution by what the line
-holds (`drives-agent`, `untrusted-source`). One, the caution
+`mixed-script`, `follows-address`, `erases-remote`), and three that are a danger
+or a caution by what the line holds (`drives-agent`, `untrusted-source`,
+`protection-off`). One, the caution
 `readme-command`, stands at a start for a danger in a plugin's README. 16 are about the file itself,
 what runs it and what its settings set: the dangers `unreadable`,
 `runs-unread`, `unreadable-servers`, `loader-env`, `too-many-files` and
@@ -958,6 +968,21 @@ variables expanded inside `eval`.
 A file a command downloads is followed by its name (`fetched.rs`): run on
 the same line or a later one, with flags before it, under `sudo` or `env`, it
 is a `fetch-then-run`, in each way a shell, another language's program or `make` is given a file (above). `bash -n`, which only reads a script, is not.
+
+Python and JavaScript are followed by the names of their variables
+(`carried.rs`): what a secret's file or the whole environment is kept under and
+sent by is `exfiltration`, a fetched text kept and given to `exec`, `eval` or
+`new Function` is `fetch-subshell`. The code is cut into words, signs and quoted
+text, once from its start to its end, and only the whole of a value is followed:
+`env.PORT`, `len(key)` or `key == other` end it. For a file, a stretch of its text is
+as good as the whole, but one item of it (`key['port']`) is not. A shell's variables are put in by
+their values, as for the other rules, and `exfiltration` reads that text only for
+what a command printed, never for the name of a variable.
+
+`protection-off` asks where a command stands (`guards.rs`): anywhere in a script but
+its comments, and in a page only in its blocks of code, in what it runs as it
+loads and in its header's hooks. The languages other than English are in
+`tongues.rs`, and are read only for a text with one of a few of their words.
 
 The text rules read ZIP (`.skill` too), tar, tar.gz and tgz members in
 memory, and those of an archive inside one. A finding

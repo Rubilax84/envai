@@ -96,9 +96,23 @@ fn what_keeps_a_start_back_in_one_scan_does_in_all_and_is_no_doubt() {
     first.append(second);
     assert!(first.is_kept_back(root) && !first.is_kept_back(other));
     assert_eq!(first.of(root), Some(BTreeSet::new()));
-    let grave = |rule: &&str| is_grave(rule);
-    let commands: Vec<_> = COMMANDS.iter().copied().filter(grave).collect();
-    assert_eq!(commands, ["reverse-shell", "destroy", "untrusted-source"]);
+    let grave = |severity| {
+        let rule = |id| Rule {
+            id,
+            severity,
+            why: "",
+        };
+        let commands = COMMANDS.iter().copied();
+        commands
+            .filter(|id| is_grave(&rule(id)))
+            .collect::<Vec<_>>()
+    };
+    let always = ["reverse-shell", "destroy", "untrusted-source"];
+    assert_eq!(grave(Severity::Caution), always);
+    assert_eq!(
+        grave(Severity::Danger),
+        [&always[..], &["protection-off"]].concat()
+    );
 }
 
 /// What a page and a script of a plugin may say with no doubt.

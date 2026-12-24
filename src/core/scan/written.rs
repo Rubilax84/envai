@@ -11,6 +11,8 @@ use super::checks::Text;
 /// One line of the text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Line<'a> {
+    /// Its number, from 0.
+    pub number: usize,
     /// Where it starts in the text.
     pub from: usize,
     pub text: &'a str,
@@ -29,7 +31,7 @@ impl<'a> Lines<'a> {
     pub fn of(text: &Text<'a>) -> Self {
         let mut clean = text.clean.split('\n');
         let mut raw = text.raw.split('\n');
-        let line = beside(0, clean.next().unwrap_or(""), raw.next());
+        let line = beside(0, 0, clean.next().unwrap_or(""), raw.next());
         Self { clean, raw, line }
     }
 
@@ -38,14 +40,16 @@ impl<'a> Lines<'a> {
         while at > self.line.from + self.line.text.len() {
             let from = self.line.from + self.line.text.len() + 1;
             let Some(next) = self.clean.next() else { break };
-            self.line = beside(from, next, self.raw.next());
+            let number = self.line.number + 1;
+            self.line = beside(number, from, next, self.raw.next());
         }
         self.line
     }
 }
 
-fn beside<'a>(from: usize, text: &'a str, raw: Option<&str>) -> Line<'a> {
+fn beside<'a>(number: usize, from: usize, text: &'a str, raw: Option<&str>) -> Line<'a> {
     Line {
+        number,
         from,
         text,
         as_written: raw.is_some_and(|raw| raw.trim_end() == text.trim_end()),
@@ -65,17 +69,18 @@ mod tests {
             markup: false,
         };
         let mut lines = Lines::of(&text);
-        for (at, from, line, as_written) in [
-            (0, 0, "one", true),
-            (3, 0, "one", true),
-            (4, 4, "two\r", false),
-            (9, 9, "three", true),
-            (12, 9, "three", true),
-            (15, 15, "", true),
-            (18, 16, "more", false),
-            (99, 16, "more", false),
+        for (at, number, from, line, as_written) in [
+            (0, 0, 0, "one", true),
+            (3, 0, 0, "one", true),
+            (4, 1, 4, "two\r", false),
+            (9, 2, 9, "three", true),
+            (12, 2, 9, "three", true),
+            (15, 3, 15, "", true),
+            (18, 4, 16, "more", false),
+            (99, 4, 16, "more", false),
         ] {
             let expected = Line {
+                number,
                 from,
                 text: line,
                 as_written,

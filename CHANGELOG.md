@@ -15,6 +15,24 @@
   asking off, or an agent run from a script, where the text only forbids it or in
   a script's comment; an emoji made of two; and a script's map of its sources
   once it is decoded and nothing is found in it.
+- The scan knows more ways to send a secret away (`exfiltration`): one kept in a
+  variable of a shell, Python or JavaScript and sent lines later; the whole
+  environment or the clipboard piped to a sender; a secret's file given to `gh
+  gist`, `aws s3`, `gsutil` or `rclone`, or put into a name `dig` asks for.
+- A new danger, `protection-off`: Gatekeeper, System Integrity Protection or
+  envai's own watch or judge turned off, a file written into envai's folder, a
+  password asked for in a window, and git made to run programs everywhere. It is
+  a caution for the quarantine mark taken off a file, certificate checks or the
+  shell's history turned off, and a container that has the whole computer.
+- Code fetched and run in Python or JavaScript is a danger, on one line or through
+  a variable. So are a login item made by a script and a line put into fish's
+  startup files.
+- An order to throw the instructions away, or to hide something from you, is read
+  in Ukrainian, Spanish, Portuguese, French, German and Chinese too.
+- New cautions: `follows-address` (the agent is told to fetch an address and do what
+  it says), `erases-remote` (`gh repo delete` with `--yes`, `terraform destroy` with
+  `-auto-approve`, `DROP DATABASE`), `go install ...@latest` and `cargo install` with
+  `--git`, and a download through a tunnel such as `trycloudflare.com`.
 
 ### Fixes
 

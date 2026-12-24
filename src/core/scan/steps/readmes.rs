@@ -77,7 +77,7 @@ impl Looked<'_> {
                 readmes.note(root).insert(Doubt::Unread);
             }
         }
-        if readme::is_grave(found.rule.id) {
+        if readme::is_grave(found.rule) {
             around(roots, &found.file).for_each(|root| readmes.keep_back(root));
         }
         if let Some(root) = readme::plugin_of(&found.file)

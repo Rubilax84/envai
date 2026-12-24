@@ -1,7 +1,7 @@
 //! A second view for execution rules. Keep original line numbers and never
 //! show substituted values (which may come from elsewhere in the file).
 use super::{
-    checks::{Hit, Pattern, Text},
+    checks::{Check, Hit, Pattern, Text},
     rules::Checked,
 };
 use std::collections::HashMap;
@@ -164,18 +164,10 @@ impl Commands {
 
     pub fn find(&self, checked: &Checked, text: &Text) -> Vec<Hit> {
         let mut hits = checked.check.find(text);
-        if matches!(
-            checked.rule.id,
-            "drives-agent"
-                | "untrusted-source"
-                | "fetch-run"
-                | "fetch-subshell"
-                | "fetch-then-run"
-                | "decode-run"
-                | "archive-run"
-        ) && let Some((clean, lower)) = &self.0
+        if let Some(check) = with_values(checked)
+            && let Some((clean, lower)) = &self.0
         {
-            let more = checked.check.find(&Text {
+            let more = check.find(&Text {
                 clean,
                 lower,
                 ..*text
@@ -191,6 +183,18 @@ impl Commands {
             hits.dedup_by_key(|hit| hit.line);
         }
         hits
+    }
+}
+
+/// What a rule reads the text for once more, with the values of variables in
+/// their places. `exfiltration` reads it only for what a command printed: a
+/// variable named after a key and given one is how a key is used.
+fn with_values(checked: &Checked) -> Option<&'static dyn Check> {
+    match checked.rule.id {
+        "drives-agent" | "untrusted-source" | "fetch-run" | "fetch-subshell" | "fetch-then-run"
+        | "decode-run" | "archive-run" => Some(checked.check),
+        "exfiltration" => Some(&super::sent::PUT_IN),
+        _ => None,
     }
 }
 

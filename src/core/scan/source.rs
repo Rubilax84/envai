@@ -6,7 +6,7 @@
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-use super::checks::{Check, Hit, Pattern, Text, line_around, once_a_line};
+use super::checks::{Check, Hit, Pattern, Text, on_lines, once_a_line};
 
 /// Sites that keep any text anyone pastes, by their host.
 const PASTE_SITES: [&str; 14] = [
@@ -26,6 +26,20 @@ const PASTE_SITES: [&str; 14] = [
     "dpaste.org",
 ];
 
+/// Sites that lend anyone an address for an hour: a tunnel to a computer
+/// nobody knows, or a box that keeps what is sent to it.
+const LENT_SITES: [&str; 9] = [
+    "trycloudflare.com",
+    "ngrok.io",
+    "ngrok.app",
+    "ngrok-free.app",
+    "ngrok-free.dev",
+    "loca.lt",
+    "webhook.site",
+    "requestbin.com",
+    "requestbin.net",
+];
+
 /// What fetches, in a shell, in code or in words.
 static FETCHES: Pattern = Pattern::new(concat!(
     r"\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|fetch|download|urlopen",
@@ -37,37 +51,30 @@ static ADDRESS: Pattern =
     Pattern::new(r"\b(?:https?|ftp)://([^\s/?#'`<>()\x22\]\[]+|\[[0-9a-f:.]+\])");
 
 /// Where an address leads.
-#[derive(Debug, PartialEq, Eq)]
-enum Host {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Host {
     /// A paste site or an IP address on the internet.
     Untrusted,
     /// An IP address of this computer, a private network or the docs.
     Local,
+    /// A site that lends its address to anyone for a while.
+    Lent,
     /// A name.
     Named,
 }
 
-/// Fires on each line that fetches from an address that is `local`, or
-/// from a paste site or one on the internet.
-pub struct Fetched {
-    pub local: bool,
-}
+/// Fires on each line that fetches from an address of the kind.
+pub struct Fetched(pub Host);
 
 impl Check for Fetched {
     fn find(&self, text: &Text) -> Vec<Hit> {
         let lower = text.lower;
-        let wanted = match self.local {
-            true => Host::Local,
-            false => Host::Untrusted,
-        };
         let hosts = ADDRESS.regex().captures_iter(lower);
         let hosts = hosts.filter_map(|it| it.get(1));
-        let wanted = hosts.filter(|host| host_of(host.as_str()) == wanted);
-        let fetched = wanted.filter(|host| {
-            let (from, to) = line_around(lower, host.start());
-            FETCHES.regex().is_match(&lower[from..to])
-        });
-        once_a_line(text.clean, fetched.map(|host| host.start()))
+        let wanted = hosts.filter(|host| host_of(host.as_str()) == self.0);
+        let starts = wanted.map(|host| host.start());
+        let fetched = on_lines(lower, starts, |line| FETCHES.regex().is_match(line));
+        once_a_line(text.clean, fetched)
     }
 }
 
@@ -87,12 +94,12 @@ fn host_of(authority: &str) -> Host {
             false => Host::Untrusted,
         };
     }
-    let paste = PASTE_SITES
-        .iter()
-        .any(|site| host == *site || host.strip_suffix(site).is_some_and(|it| it.ends_with('.')));
-    match paste {
-        true => Host::Untrusted,
-        false => Host::Named,
+    let is_of =
+        |site: &&str| host == *site || host.strip_suffix(site).is_some_and(|it| it.ends_with('.'));
+    match (PASTE_SITES.iter().any(is_of), LENT_SITES.iter().any(is_of)) {
+        (true, _) => Host::Untrusted,
+        (_, true) => Host::Lent,
+        _ => Host::Named,
     }
 }
 
@@ -146,7 +153,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_host_is_a_paste_site_an_ip_on_the_internet_a_local_one_or_a_name() {
+    fn a_host_is_a_paste_site_an_ip_on_the_internet_a_local_one_a_lent_one_or_a_name() {
         for host in [
             "pastebin.com",
             "raw.pastebin.com",
@@ -179,6 +186,14 @@ mod tests {
             assert_eq!(host_of(host), Host::Local, "{host}");
         }
         for host in [
+            "a-b.trycloudflare.com",
+            "webhook.site",
+            "x.ngrok-free.app:443",
+        ] {
+            assert_eq!(host_of(host), Host::Lent, "{host}");
+        }
+        for host in [
+            "mywebhook.site",
             "localhost:3000",
             "github.com",
             "notpastebin.com",

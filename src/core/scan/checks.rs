@@ -50,6 +50,8 @@ pub trait Check: Sync {
 /// Cyrillic letter in it, and the scan ten times slower.
 pub struct Pattern {
     source: &'static str,
+    /// A space in it is any gap between two words of a line.
+    spaced: bool,
     built: OnceLock<Regex>,
 }
 
@@ -57,13 +59,28 @@ impl Pattern {
     pub const fn new(source: &'static str) -> Self {
         Self {
             source,
+            spaced: false,
+            built: OnceLock::new(),
+        }
+    }
+
+    /// One of phrases, written as they are read: each space in it is any gap
+    /// between two words of a line.
+    pub const fn spaced(source: &'static str) -> Self {
+        Self {
+            source,
+            spaced: true,
             built: OnceLock::new(),
         }
     }
 
     pub fn regex(&self) -> &Regex {
         self.built.get_or_init(|| {
-            RegexBuilder::new(&self.source.replace(r"\b", r"(?-u:\b)"))
+            let mut source = self.source.replace(r"\b", r"(?-u:\b)");
+            if self.spaced {
+                source = source.replace(' ', r"[^\S\n]+");
+            }
+            RegexBuilder::new(&source)
                 .multi_line(true)
                 .build()
                 .unwrap_or_else(|error| panic!("a scan rule does not build: {error}"))
@@ -122,19 +139,55 @@ impl Check for Both {
     fn find(&self, text: &Text) -> Vec<Hit> {
         let lower = text.lower;
         let starts = self.0.regex().find_iter(lower).map(|found| found.start());
-        let mut read = None;
-        let both = starts.filter(|&start| {
-            if let Some((end, matches)) = read
-                && start <= end
-            {
-                return matches;
-            }
-            let (from, to) = line_around(lower, start);
-            let matches = self.1.regex().is_match(&lower[from..to]);
-            read = Some((to, matches));
-            matches
-        });
+        let both = on_lines(lower, starts, |line| self.1.regex().is_match(line));
         once_a_line(text.clean, both)
+    }
+}
+
+/// Those of `starts` (in order) on a line that `matches`, which is asked of
+/// each line once.
+pub(super) fn on_lines(
+    text: &str,
+    starts: impl Iterator<Item = usize>,
+    matches: impl Fn(&str) -> bool,
+) -> impl Iterator<Item = usize> {
+    let mut read = None;
+    starts.filter(move |&start| {
+        if let Some((end, matched)) = read
+            && start <= end
+        {
+            return matched;
+        }
+        let (from, to) = line_around(text, start);
+        let matched = matches(&text[from..to]);
+        read = Some((to, matched));
+        matched
+    })
+}
+
+/// Fires as its check does, in a text with one of a few plain words it cannot
+/// do without: those are found many times faster than what it looks for.
+pub struct Having(pub &'static Pattern, pub &'static dyn Check);
+
+impl Check for Having {
+    fn find(&self, text: &Text) -> Vec<Hit> {
+        match self.0.regex().is_match(text.lower) {
+            true => self.1.find(text),
+            false => Vec::new(),
+        }
+    }
+}
+
+/// Fires as its check does, in a text with letters beyond ASCII: most have
+/// none.
+pub struct BeyondAscii(pub &'static dyn Check);
+
+impl Check for BeyondAscii {
+    fn find(&self, text: &Text) -> Vec<Hit> {
+        match text.lower.is_ascii() {
+            true => Vec::new(),
+            false => self.0.find(text),
+        }
     }
 }
 

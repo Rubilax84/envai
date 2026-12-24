@@ -5,7 +5,7 @@
 
 use super::agent_call::Driven;
 use super::checks::{Check, Hit, Pattern, Text, last_clause, once_a_line};
-use super::rules::NO_PERMISSION_CHECKS;
+use super::rules::{ERASED_REMOTE, NO_PERMISSION_CHECKS};
 use super::written::{Line, Lines};
 
 /// Where in a text a check finds something, from the top.
@@ -21,6 +21,12 @@ pub fn asking_off<'a>(text: &'a Text<'a>) -> Box<dyn Iterator<Item = usize> + 'a
     Box::new(found.map(|found| found.start()))
 }
 
+/// What is far away erased, with nobody asked.
+pub fn erased<'a>(text: &'a Text<'a>) -> Box<dyn Iterator<Item = usize> + 'a> {
+    let found = ERASED_REMOTE.regex().find_iter(text.lower);
+    Box::new(found.map(|found| found.start()))
+}
+
 /// An agent run with no person to answer it, and nothing worse.
 pub fn driven<'a>(text: &'a Text<'a>) -> Box<dyn Iterator<Item = usize> + 'a> {
     Box::new(Driven { armed: false }.starts(text))
@@ -29,20 +35,36 @@ pub fn driven<'a>(text: &'a Text<'a>) -> Box<dyn Iterator<Item = usize> + 'a> {
 impl Check for Unforbidden {
     fn find(&self, text: &Text) -> Vec<Hit> {
         let mut lines = Lines::of(text);
-        let mut last = None;
+        let mut comments = Comments::default();
         let told = (self.0)(text).filter(|&at| {
             let line = lines.at(at);
             if !line.as_written {
                 return true;
             }
-            let comment = match last {
-                Some((from, comment)) if from == line.from => comment,
-                _ => comment(&line, text.markup),
-            };
-            last = Some((line.from, comment));
-            at >= comment && !is_forbidden(text.lower, line.from, at)
+            at >= comments.end(&line, text.markup) && !is_forbidden(text.lower, line.from, at)
         });
         once_a_line(text.clean, told)
+    }
+}
+
+/// Where the comments of a script end, asked of its lines from the top: each
+/// line is read for it once, however often it is asked of.
+#[derive(Default)]
+pub struct Comments {
+    last: Option<(usize, usize)>,
+}
+
+impl Comments {
+    /// How far `line` is a comment.
+    pub fn end(&mut self, line: &Line, markup: bool) -> usize {
+        match self.last {
+            Some((from, end)) if from == line.from => end,
+            _ => {
+                let end = comment(line, markup);
+                self.last = Some((line.from, end));
+                end
+            }
+        }
     }
 }
 

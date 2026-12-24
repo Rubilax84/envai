@@ -3,6 +3,8 @@
 //! shell (no language, or `sh`, `bash`, `zsh`, `shell`, `console`,
 //! `terminal`). A prompt (`$ `, `% `, `> `) before a command is taken off.
 
+use std::ops::Range;
+
 /// The languages of a fenced block whose lines are commands.
 const SHELLS: [&str; 7] = ["", "sh", "bash", "zsh", "shell", "console", "terminal"];
 /// What a page shows before a command, as a prompt.
@@ -24,6 +26,8 @@ pub struct Code<'a> {
     pub text: &'a str,
     /// A span, or a line of a block written for a shell: a command.
     pub shell: bool,
+    /// A span, not a line of a block.
+    pub span: bool,
 }
 
 /// Each code span of `text` and each line of its fenced blocks that is not
@@ -39,9 +43,7 @@ pub fn code(text: &str) -> Vec<Code<'_>> {
         at += whole.len();
         let marker = fence_marker(trimmed);
         match (&fence, marker) {
-            (Some((open, _)), Some(marker))
-                if trimmed[marker.len()..].trim().is_empty() && marker.starts_with(*open) =>
-            {
+            (Some((open, _)), Some(marker)) if closes(trimmed.trim_end(), marker, open) => {
                 fence = None;
             }
             (Some((_, shell)), _) => {
@@ -51,6 +53,7 @@ pub fn code(text: &str) -> Vec<Code<'_>> {
                         at: start,
                         text,
                         shell,
+                        span: false,
                     });
                 }
             }
@@ -66,11 +69,48 @@ pub fn code(text: &str) -> Vec<Code<'_>> {
                     at: from + offset,
                     text,
                     shell: true,
+                    span: true,
                 }));
             }
         }
     }
     found
+}
+
+/// Each code span of `text`, outside its fenced blocks.
+pub fn spans_in(text: &str) -> Vec<Range<usize>> {
+    let spans = code(text).into_iter().filter(|code| code.span);
+    spans.map(|it| it.at..it.at + it.text.len()).collect()
+}
+
+/// The inside of each fenced block of `text`, one never closed to the end.
+pub fn blocks(text: &str) -> Vec<Range<usize>> {
+    let mut found = Vec::new();
+    let mut fence: Option<(&str, usize)> = None;
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        let from = at;
+        at += line.len();
+        let trimmed = line.trim();
+        let Some(marker) = fence_marker(trimmed) else {
+            continue;
+        };
+        match fence {
+            None => fence = Some((marker, at)),
+            Some((open, start)) if closes(trimmed, marker, open) => {
+                found.push(start..from);
+                fence = None;
+            }
+            Some(_) => {}
+        }
+    }
+    found.extend(fence.map(|(_, start)| start..text.len()));
+    found
+}
+
+/// Whether a line that begins with `marker` ends the block `open` began.
+fn closes(line: &str, marker: &str, open: &str) -> bool {
+    line.len() == marker.len() && marker.starts_with(open)
 }
 
 /// The fence a line opens or closes with: three or more of one of ` or ~.
@@ -150,5 +190,26 @@ mod tests {
         for (at, text, _) in found {
             assert_eq!(&page[at..at + text.len()], text);
         }
+    }
+
+    #[test]
+    fn a_block_is_what_stands_between_its_fences() {
+        let inside = |page: &str| -> Vec<String> {
+            let blocks = blocks(page).into_iter();
+            blocks.map(|at| page[at].to_owned()).collect()
+        };
+        for (page, blocks) in [
+            ("a\n```sh\nb\nc\n```\nd\n", vec!["b\nc\n"]),
+            ("```\na\n```x\nb\n```\nc", vec!["a\n```x\nb\n"]),
+            ("````\n```\na\n````\n", vec!["```\na\n"]),
+            ("```\n~~~\n```\n~~~\nb\n~~~", vec!["~~~\n", "b\n"]),
+            ("```\n```\n  ```\na", vec!["", "a"]),
+            ("a `b` c", vec![]),
+        ] {
+            assert_eq!(inside(page), blocks, "{page:?}");
+        }
+        let page = "`a` b ``c`` \n```\n`d`\n```\n";
+        let spans = spans_in(page).into_iter().map(|at| &page[at]);
+        assert_eq!(spans.collect::<Vec<_>>(), ["a", "c"]);
     }
 }

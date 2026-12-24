@@ -29,6 +29,7 @@ pub fn plain(rule: &str) -> Cow<'static, str> {
         "hidden-comment" => "hides an order in a comment",
         "drives-agent" => "runs an AI agent that never asks",
         "untrusted-source" => "downloads from an unsafe address",
+        "protection-off" => "turns off what protects you",
         "unreadable" => "cannot be read, so was not checked",
         "too-many-files" => "holds too many files to check",
         "too-many-steps" => "runs through too many files to check",
