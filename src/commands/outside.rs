@@ -6,6 +6,7 @@ use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::process::ExitStatus;
 
 use anyhow::{Context, Result, bail};
 use serde_json::json;
@@ -102,13 +103,13 @@ pub fn profile_of(app: &App, agent: AgentKind, name: Option<&str>) -> Result<Pat
 }
 
 /// A session in `folder`, from which one comes back.
-pub fn open(app: &App, profile: &Profile, folder: &Path, args: &[OsString]) -> Result<()> {
+pub fn open(app: &App, profile: &Profile, folder: &Path, args: &[OsString]) -> Result<ExitStatus> {
     session(app, profile.agent, &profile.home, folder, args)
 }
 
 /// The first session of an agent never started: it makes its usual profile
 /// itself, as without envai.
-pub fn first(app: &App, agent: AgentKind, folder: &Path) -> Result<()> {
+pub fn first(app: &App, agent: AgentKind, folder: &Path) -> Result<ExitStatus> {
     let usual = of(agent)?.usual_profile(app.home());
     session(app, agent, &usual, folder, &[])
 }
@@ -119,12 +120,11 @@ fn session(
     profile: &Path,
     folder: &Path,
     args: &[OsString],
-) -> Result<()> {
+) -> Result<ExitStatus> {
     let opened = at_work(app, agent, profile, folder, args)?
         .args(args)
         .status();
-    opened.with_context(|| format!("cannot start {}", agent.agent().title()))?;
-    Ok(())
+    opened.with_context(|| format!("cannot start {}", agent.agent().title()))
 }
 
 /// The named profile, which must be of `agent`.

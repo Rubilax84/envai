@@ -37,6 +37,10 @@ home folder at every start, and any other folder once. A confined profile does
 not start in the home folder, which holds everything else, nor where it could
 let itself out: among envai's own files or in a profile.
 
+Where envai refuses to start an agent, or the agent ends with an error, what
+was said stays on the terminal until you press Enter. Only then does the
+dashboard come back.
+
 An agent with no profile yet, Codex or Antigravity, has a row of its own under
 the profiles: Enter offers to install one this Mac lacks, and starts one
 installed and never run in the folder you are in, after which its usual

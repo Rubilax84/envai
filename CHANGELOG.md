@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- A page that only mentions `<!--` in a code span no longer stops a start as
+  `hidden-comment`.
+- The dashboard shows why an agent was not started, or what it said as it
+  failed, until you press Enter. Before, it came back at once and wiped it.
+
 ## 0.44.0
 
 ### Changes

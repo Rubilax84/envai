@@ -1,5 +1,7 @@
+mod pause;
+mod starts;
+
 use std::collections::BTreeSet;
-use std::ffi::OsString;
 use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::mpsc::Receiver;
@@ -8,6 +10,8 @@ use std::time::{Duration, Instant, SystemTime};
 use anyhow::{Context, Result, bail};
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
+
+use pause::{seen_through, wait_for_enter};
 
 use super::app::App;
 use super::codeglance_weeks::Weeks;
@@ -18,9 +22,8 @@ use super::recent_talks;
 use super::rooms_watch;
 use super::surroundings::Surroundings;
 use super::{
-    InitArgs, autorun, codeglance, codeglance_newer, config, doctor, gh_config, group, ide, init,
-    login, outside, profile, quarantine, remove, room, room_review, run as launch, show, skin,
-    update, upgrade,
+    InitArgs, codeglance, codeglance_newer, config, doctor, gh_config, group, ide, init, login,
+    outside, profile, quarantine, remove, room, room_review, show, skin, update, upgrade,
 };
 use crate::core::agent::AgentKind;
 use crate::core::codeglance as core_codeglance;
@@ -28,13 +31,12 @@ use crate::core::codeglance::version as codeglance_version;
 use crate::core::config::{Key, NestConfig};
 use crate::core::installed::Installed;
 use crate::core::nest::Nest;
-use crate::core::profile::{NAME_VAR, Profile, Profiles};
+use crate::core::profile::{Profile, Profiles};
 use crate::core::release::Version;
-use crate::core::talks::Talk;
 use crate::core::text::printable;
 use crate::core::watch::reveal;
 use crate::ui::dashboard::{Action, Dashboard, Depth, Glance, Here, Look, SKINS, Seen};
-use crate::ui::{palette, screen, wizard};
+use crate::ui::{palette, screen};
 
 const TICK: Duration = Duration::from_millis(250);
 /// How old the rooms, the installed envai and the shown ages may be.
@@ -368,8 +370,8 @@ fn can_be_env(value: &str, home: &Path) -> bool {
 fn carry_out(app: &App, action: &Action) -> Result<String> {
     match action {
         Action::Quit => Ok(String::new()),
-        Action::Open(home) => open(app, home),
-        Action::Resume(home, talk) => resume(app, home, talk),
+        Action::Open(home) => seen_through(starts::open(app, home)),
+        Action::Resume(home, talk) => seen_through(starts::resume(app, home, talk)),
         Action::Use(home) => {
             let said = profile::set(app, &name(app, home)?, &app.cwd)?;
             app.make_typing_work();
@@ -435,10 +437,7 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             }
         }
         Action::Codeglance(home, on) => codeglance::switch(app, home, *on),
-        Action::FirstStart(kind) => {
-            outside::first(app, *kind, &app.cwd)?;
-            back(app, kind.agent().title(), &app.cwd)
-        }
+        Action::FirstStart(kind) => seen_through(starts::first(app, *kind)),
         Action::InstallAgent(kind) => {
             let agent = kind.agent();
             seen_through(agent.getting().run(std::env::var_os("PATH"), app.home()))?;
@@ -465,14 +464,6 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
     }
 }
 
-/// An installer's failure stays on the screen until the person has read it.
-fn seen_through<T>(outcome: Result<T>) -> Result<T> {
-    if outcome.is_err() {
-        wait_for_enter()?;
-    }
-    outcome
-}
-
 fn name(app: &App, home: &Path) -> Result<String> {
     let profiles = app.profiles()?;
     let profile = profiles.at(home).context("that profile is gone")?;
@@ -488,80 +479,6 @@ fn plain(app: &App, home: &Path) -> Result<Option<Profile>> {
     app.unmanaged(Some(&name(app, home)?))
 }
 
-/// The selected Claude in the folder the person is in, or in one of its own
-/// when that is the home folder.
-fn open(app: &App, home: &Path) -> Result<String> {
-    let profiles = app.profiles()?;
-    let profile = profiles.at(home).context("that profile is gone")?;
-    let choices = profile.choices(&app.cwd, app.home());
-    let Some(folder) = wizard::place(&choices, app.home())? else {
-        return Ok("Nothing was started".into());
-    };
-    start(app, profile, &folder, &[])
-}
-
-/// A conversation goes on where it was.
-fn resume(app: &App, home: &Path, talk: &Talk) -> Result<String> {
-    let profiles = app.profiles()?;
-    let profile = profiles.at(home).context("that profile is gone")?;
-    let args = resume_args(profile.agent, &talk.id)?;
-    start(app, profile, &talk.folder, &args)
-}
-
-fn resume_args(agent: AgentKind, id: &str) -> Result<[&str; 2]> {
-    if !crate::core::talks::is_an_id(id) {
-        bail!("invalid session id")
-    }
-    let command = match agent {
-        AgentKind::Codex => "resume",
-        AgentKind::Claude => "--resume",
-        AgentKind::Antigravity => bail!("this agent has no history"),
-    };
-    Ok([command, id])
-}
-
-fn start(app: &App, profile: &Profile, folder: &Path, args: &[&str]) -> Result<String> {
-    let args: Vec<_> = args.iter().map(OsString::from).collect();
-    let real = folder.canonicalize();
-    let folder = real.as_deref().unwrap_or(folder);
-    if !profile.agent.agent().is_managed() {
-        outside::open(app, profile, folder, &args)?;
-        return back(app, &profile.name, folder);
-    }
-    match app.nest_in(profile, folder) {
-        Some(nest) => {
-            let inside = folder.starts_with(nest.root());
-            let cwd = if inside { folder } else { nest.root() };
-            launch::session(app, &nest, cwd, &args)?;
-            return back(app, &profile.name, cwd);
-        }
-        None => {
-            launch::before_usual(app, folder, &[])?;
-            let mut claude = launch::usual(folder);
-            claude.env(NAME_VAR, &profile.name);
-            claude.args(args).status().context("cannot start Claude")?;
-        }
-    }
-    back(app, &profile.name, folder)
-}
-
-/// Back from a session in `cwd`: what the agent left there that runs by
-/// itself is told before the dashboard takes the screen again.
-fn back(app: &App, name: &str, cwd: &Path) -> Result<String> {
-    if autorun::tell(app, cwd) {
-        wait_for_enter()?;
-    }
-    Ok(format!("Back from {name}"))
-}
-
-fn wait_for_enter() -> Result<()> {
-    println!("\nPress Enter to go back");
-    std::io::stdin()
-        .read_line(&mut String::new())
-        .context("cannot read the key")?;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
@@ -569,22 +486,6 @@ mod tests {
 
     use super::*;
     use crate::ui::dashboard::RoomAsk;
-
-    #[test]
-    fn codex_resume_accepts_only_plain_ids() {
-        for id in ["", "-x", "a b", "a/b", "é"] {
-            assert!(resume_args(AgentKind::Codex, id).is_err());
-        }
-        assert_eq!(
-            resume_args(AgentKind::Claude, "a-9").unwrap(),
-            ["--resume", "a-9"]
-        );
-        assert_eq!(
-            resume_args(AgentKind::Codex, "a-9").unwrap(),
-            ["resume", "a-9"]
-        );
-        assert!(resume_args(AgentKind::Antigravity, "a-9").is_err());
-    }
 
     /// What works beside the screen, with nothing found out yet.
     struct Beside {
