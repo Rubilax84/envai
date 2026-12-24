@@ -7,9 +7,11 @@ const HOME: &str = "/Users/me";
 fn targets(command: &str) -> Vec<String> {
     let mut walk = Walk::new(Path::new(HOME), Some(Path::new("/work")));
     let mut last = Vec::new();
-    for words in lines(command).iter().flat_map(|line| &line.commands) {
-        last = walk.targets(words);
-        walk.pass(words);
+    for line in lines(command) {
+        for words in &line.commands {
+            last = walk.targets(words);
+            walk.pass(words, line.lasts);
+        }
     }
     last.into_iter().map(|target| target.0).collect()
 }
@@ -66,6 +68,10 @@ fn what_is_not_known_stays_as_written() {
     assert_eq!(targets("echo x > ${D:-a}/b"), ["${D:-a}/b"]);
     assert_eq!(targets("cd $D; echo x > b"), ["b"]);
     assert_eq!(targets("cd $D; cd /a; echo x > b"), ["/a/b"]);
+    // What a subshell or a pipe sets is gone after it, or may be.
+    assert_eq!(targets("(cd /tmp); echo x > b"), ["b"]);
+    assert_eq!(targets("cd /tmp | cat; echo x > b"), ["b"]);
+    assert_eq!(targets("D=/a; ( D=/tmp ); echo x > $D/b"), ["$D/b"]);
     let nowhere = Walk::new(Path::new(HOME), None);
     assert_eq!(nowhere.target("a").0, "a");
 }

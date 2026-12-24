@@ -79,6 +79,9 @@ pub struct Line {
     /// What stands in each `$(...)` of the words, in order, where it is a
     /// line of its own as well.
     pub apart: Vec<String>,
+    /// Whether what it sets, and where it goes, holds for the next ones:
+    /// not in a pipe, a `$(...)` or beside a subshell.
+    pub lasts: bool,
 }
 
 impl Line {
@@ -203,6 +206,7 @@ fn quoted(text: &str) -> Cow<'_, str> {
 fn read(command: &str, depth: usize, lines: &mut Vec<Line>) {
     let parsed = shell::parse(command);
     let mut line = Line::default();
+    let lasts = depth == 0 && !has_subshell(command);
     let is_apart = depth < DEPTH;
     let mut inner = parsed.inner.iter().filter(|_| is_apart).peekable();
     for (at, words) in parsed.commands.into_iter().enumerate() {
@@ -226,7 +230,10 @@ fn read(command: &str, depth: usize, lines: &mut Vec<Line>) {
         line.commands.push(words);
         match handed {
             true => line.text.push_str(" | "),
-            false => lines.push(std::mem::take(&mut line)),
+            false => {
+                line.lasts = lasts && line.commands.len() == 1;
+                lines.push(std::mem::take(&mut line));
+            }
         }
     }
     if !line.commands.is_empty() {
@@ -237,6 +244,18 @@ fn read(command: &str, depth: usize, lines: &mut Vec<Line>) {
             read(&inner, depth + 1, lines);
         }
     }
+}
+
+/// Whether a command starts with a bracket, as far as what is before it
+/// tells: one in quotes may be taken for it.
+fn has_subshell(command: &str) -> bool {
+    command.match_indices('(').any(|(at, _)| {
+        let before = command[..at].trim_end_matches([' ', '\t']);
+        let opens = ["then", "do", "else", "{", "!"].iter();
+        before.is_empty()
+            || before.ends_with([';', '&', '|', '\n', '('])
+            || opens.copied().any(|word| before.ends_with(word))
+    })
 }
 
 fn only_reads(words: &[Word]) -> bool {

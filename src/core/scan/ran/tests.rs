@@ -135,3 +135,15 @@ fn the_pipes_of_what_is_read_apart_are_not_the_lines_own() {
     assert_eq!(outer(&read[1]), "f \"$(g h)\"");
     assert_eq!(read[2].text, "b | 1");
 }
+
+#[test]
+fn what_a_subshell_or_a_pipe_sets_does_not_last() {
+    let lasts = |command: &str| lines(command)[0].lasts;
+    for command in ["cd a", "cd a; (b)x", "a=$(b)", "a 'f(x)'"] {
+        assert_eq!(lasts(command), command != "cd a; (b)x", "{command}");
+    }
+    for command in ["(cd a)", "x; ( cd a )", "if x; then (cd a); fi", "cd a | b"] {
+        assert!(!lasts(command), "{command}");
+    }
+    assert!(!lines("a $(cd b)")[1].lasts);
+}

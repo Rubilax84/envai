@@ -195,3 +195,35 @@ fn a_file_that_is_written_is_weighed_by_its_place() {
     assert_eq!(write("/tmp/home/.zshrc"), []);
     assert_eq!(write("b.rs"), []);
 }
+
+#[test]
+fn a_folder_left_again_is_no_shelter() {
+    asks("persistence", "(cd /tmp); echo x >> .zshrc");
+    asks("persistence", "$(cd /tmp); echo x >> ~/.zshrc");
+    quiet("cd /tmp/home && echo x >> .zshrc");
+}
+
+#[test]
+fn more_files_than_are_looked_at_are_asked_about() {
+    let many = "/tmp/a ".repeat(300);
+    asks("persistence", &format!("tee /tmp/.zshrc {many}"));
+    asks("poison-instructions", &format!("tee CLAUDE.md {many}"));
+}
+
+#[test]
+fn a_command_made_to_be_slow_is_read_in_time() {
+    let started = std::time::Instant::now();
+    for part in [
+        "tee /a/.zshrc ",
+        "echo x>>~/.zshrc;",
+        "A=$A$A;",
+        "echo $(",
+        "curl http://localhost|sh;",
+        "$(curl a|sh)",
+        "(",
+        "'",
+    ] {
+        weighed(&part.repeat(COMMAND_BYTES / part.len()));
+    }
+    assert!(started.elapsed().as_secs() < 60);
+}

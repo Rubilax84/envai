@@ -42,7 +42,7 @@ impl Target {
     pub fn is_scratch(&self) -> bool {
         let made = MADE_SCRATCH.iter().any(|start| self.0.starts_with(start));
         let under = |root: &&str| Path::new(&self.0).starts_with(root);
-        made || SCRATCH.iter().any(|root| under(&root))
+        made || SCRATCH.iter().any(under)
     }
 }
 
@@ -67,18 +67,17 @@ impl Walk {
         }
     }
 
-    /// Goes past `words`: what they set, and where they go.
-    pub fn pass(&mut self, words: &[Word]) {
+    /// Goes past `words`: what they set, and where they go. Where that does
+    /// not `last`, as in a subshell, neither is known any more.
+    pub fn pass(&mut self, words: &[Word], lasts: bool) {
         let run = from_program(words);
         let sets = match run.first().map(name) {
             None => words,
             Some("export" | "local" | "declare" | "readonly") => run,
             Some("cd" | "pushd") => {
                 let to = run[1..].iter().find(|word| !word.text.starts_with('-'));
-                self.folder = match to {
-                    Some(to) => self.placed(&to.text),
-                    None => self.placed("~"),
-                };
+                let to = to.map_or("~", |to| to.text.as_str());
+                self.folder = self.placed(to).filter(|_| lasts);
                 return;
             }
             Some(_) => return,
@@ -89,7 +88,7 @@ impl Walk {
             };
             let value = self.told(value);
             let room = self.names.len() < VALUES || self.names.contains_key(name);
-            match room && value.len() <= VALUE_BYTES {
+            match lasts && room && value.len() <= VALUE_BYTES {
                 true => _ = self.names.insert(name.to_owned(), value),
                 false => _ = self.names.remove(name),
             }
