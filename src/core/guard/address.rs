@@ -1,5 +1,5 @@
-//! Whether a command that sends something sends it off this computer and
-//! the network it is in, as far as the addresses in it tell.
+//! Whether a command that sends or fetches something reaches past this
+//! computer and the network it is in, as far as the addresses in it tell.
 
 use std::net::{Ipv4Addr, Ipv6Addr};
 
@@ -7,7 +7,7 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 const HERE: [&str; 2] = ["localhost", "host.docker.internal"];
 const HERE_UNDER: [&str; 3] = [".localhost", ".local", ".test"];
 
-/// Whether `text` sends to somewhere else. One whose address is not known is
+/// Whether `text` reaches somewhere else. One whose address is not known is
 /// taken for one that does.
 pub fn leaves(text: &str) -> bool {
     let mut hosts = text.split("://").skip(1).map(host).peekable();

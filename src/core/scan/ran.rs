@@ -4,6 +4,8 @@
 //! left out unless a pipe hands them on; the text of a here document stays
 //! only where a program runs it.
 
+use std::borrow::Cow;
+
 use super::shell::{self, Part, Redirect, Word};
 use super::{HITS, Rule, contextual};
 
@@ -74,6 +76,32 @@ pub struct Line {
     pub text: String,
     /// The words of each command; none for code.
     pub commands: Vec<Vec<Word>>,
+    /// What stands in each `$(...)` of the words, in order, where it is a
+    /// line of its own as well.
+    pub apart: Vec<String>,
+}
+
+impl Line {
+    /// The words of each command, with no pipe left in what is read apart:
+    /// only the pipes of this line are its own.
+    pub fn outer(&self) -> Vec<Vec<Word>> {
+        let mut apart = self.apart.iter().peekable();
+        let mut commands = self.commands.clone();
+        for word in commands.iter_mut().flatten() {
+            let mut from = 0;
+            while let Some(at) = apart
+                .peek()
+                .and_then(|inner| word.text[from..].find(*inner))
+            {
+                let start = from + at;
+                let len = apart.next().map_or(0, String::len);
+                let inside = word.text[start..start + len].replace('|', " ");
+                word.text.replace_range(start..start + len, &inside);
+                from = start + len;
+            }
+        }
+        commands
+    }
 }
 
 /// What `command` runs, in order.
@@ -83,7 +111,7 @@ pub fn lines(command: &str) -> Vec<Line> {
     read(&command, 0, &mut lines);
     lines.extend(code.into_iter().map(|text| Line {
         text,
-        commands: Vec::new(),
+        ..Line::default()
     }));
     lines
 }
@@ -154,17 +182,29 @@ pub fn written(words: &[Word], only_reads: bool) -> String {
             Some(Redirect::Text) => "<<< ",
             Some(Redirect::Other) | None => "",
         };
-        match word.text.contains(char::is_whitespace) {
-            true => format!("{way}\"{}\"", word.text),
-            false => format!("{way}{}", word.text),
-        }
+        format!("{way}{}", quoted(&word.text))
     });
     kept.collect::<Vec<_>>().join(" ")
+}
+
+/// A word as a shell would be given it. How it was quoted is not kept, so one
+/// a shell may put something in stands as if it does.
+fn quoted(text: &str) -> Cow<'_, str> {
+    let parts = |c: char| c.is_whitespace() || "'\"();|&<>".contains(c);
+    if !text.contains(parts) {
+        return text.into();
+    }
+    match text.contains(['\'', '$', '`']) {
+        true => format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\"")).into(),
+        false => format!("'{text}'").into(),
+    }
 }
 
 fn read(command: &str, depth: usize, lines: &mut Vec<Line>) {
     let parsed = shell::parse(command);
     let mut line = Line::default();
+    let is_apart = depth < DEPTH;
+    let mut inner = parsed.inner.iter().filter(|_| is_apart).peekable();
     for (at, words) in parsed.commands.into_iter().enumerate() {
         if parsed.parts.get(at) == Some(&Part::Text) || words.is_empty() {
             continue;
@@ -172,6 +212,17 @@ fn read(command: &str, depth: usize, lines: &mut Vec<Line>) {
         let handed = parsed.pipes.get(at).is_some_and(|pipe| pipe.into.is_some());
         line.text
             .push_str(&written(&words, !handed && only_reads(&words)));
+        for word in &words {
+            let mut rest = word.text.as_str();
+            while let Some((inside, at)) = inner
+                .peek()
+                .and_then(|text| Some((*text, rest.find(*text)?)))
+            {
+                rest = &rest[at + inside.len()..];
+                line.apart.push(inside.clone());
+                inner.next();
+            }
+        }
         line.commands.push(words);
         match handed {
             true => line.text.push_str(" | "),
@@ -181,7 +232,7 @@ fn read(command: &str, depth: usize, lines: &mut Vec<Line>) {
     if !line.commands.is_empty() {
         lines.push(line);
     }
-    if depth < DEPTH {
+    if is_apart {
         for inner in parsed.inner {
             read(&inner, depth + 1, lines);
         }

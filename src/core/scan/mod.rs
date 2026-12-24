@@ -46,7 +46,7 @@ mod obeyed;
 mod once;
 pub mod opinion;
 mod pinned;
-mod piped;
+pub(crate) mod piped;
 mod places;
 mod prose;
 pub mod ran;

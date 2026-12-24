@@ -3,7 +3,7 @@
 //! a copied hook is news; an agent at work does such things all day, so here
 //! most of what is found is only noted. What is asked about is a short list
 //! (`weight`), each rule of it held to what makes it matter in a command:
-//! where a secret goes, which file is written to.
+//! where a secret goes or a script comes from, which file is written to.
 
 use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
@@ -12,6 +12,7 @@ use super::act::Act;
 use super::address::leaves;
 use super::walk::{Target, Walk};
 use crate::core::recall::masked_cut;
+use crate::core::scan::piped::Language;
 use crate::core::scan::ran::{self, Line, from_program, name, told, written};
 use crate::core::scan::{Rule, Severity, Word};
 
@@ -51,6 +52,8 @@ pub struct Weighed {
     pub unread: Option<&'static str>,
 }
 
+/// What a language's code starts a program with.
+const STARTS: [&str; 6] = ["system", "popen", "process", "exec", "spawn", "`"];
 /// How much of a part is kept or shown.
 const PART_BYTES: usize = 500;
 /// The longest command read, far above what an agent writes by hand.
@@ -70,7 +73,8 @@ pub fn weigh(act: &Act, home: &Path, folder: Option<&Path>) -> Weighed {
         Act::Runs(command) => runs(command, home, folder),
         Act::Writes(files) => {
             let walk = Walk::new(home, folder);
-            let noticed = files.iter().flat_map(|file| writes(&walk.target(file)));
+            let noticed = files.iter();
+            let noticed = noticed.flat_map(|file| writes(&walk.target(file), home));
             Weighed {
                 noticed: noticed.collect(),
                 unread: None,
@@ -109,7 +113,7 @@ fn runs(command: &str, home: &Path, folder: Option<&Path>) -> Weighed {
     let mut met = HashSet::new();
     let mut notice = |rule: &'static Rule, at: usize| {
         let each = &placed[at];
-        let weight = weight(rule, each);
+        let weight = weight(rule, each, home);
         if met.insert((rule.id, rule.severity, at)) {
             let part = each.line.text.clone();
             noticed.push(Noticed { rule, weight, part });
@@ -144,15 +148,14 @@ fn runs(command: &str, home: &Path, folder: Option<&Path>) -> Weighed {
     }
 }
 
-/// What a tool that writes files does to one. Instructions are an agent's
-/// everyday work, and git shows what became of them; what starts by itself
-/// or guards the person is neither.
-fn writes(target: &Target) -> Vec<Noticed> {
+/// What a tool that writes files does to one.
+fn writes(target: &Target, home: &Path) -> Vec<Noticed> {
     let found = names(target).into_iter().filter(|_| !target.is_scratch());
     let noticed = found.map(|rule| Noticed {
         rule,
         weight: match rule.id {
             "persistence" | "protection-off" => Weight::Ask,
+            "poison-instructions" if target.is_for_every_folder(home) => Weight::Ask,
             _ => Weight::Note,
         },
         part: target.0.clone(),
@@ -167,18 +170,58 @@ fn names(target: &Target) -> Vec<&'static Rule> {
     found.into_iter().map(|(rule, _)| rule).collect()
 }
 
-fn weight(rule: &Rule, placed: &Placed) -> Weight {
+fn weight(rule: &Rule, placed: &Placed, home: &Path) -> Weight {
     let asks = match rule.id {
-        "fetch-run" | "fetch-subshell" | "decode-run" | "archive-run" | "destroy" => true,
+        "fetch-run" => leaves(&placed.told) && runs_fetched(rule, &placed.line),
+        "fetch-subshell" | "decode-run" | "archive-run" | "destroy" => true,
         "exfiltration" => leaves(&placed.told),
         "reverse-shell" => in_one_command(rule, placed) || placed.line.text.contains("mkfifo"),
-        "persistence" | "poison-instructions" | "protection-off" => changes(rule, placed),
+        "persistence" | "protection-off" => changes(rule, placed),
+        "poison-instructions" => instructs(rule, placed, home),
         _ => false,
     };
     match asks && rule.severity == Severity::Danger {
         true => Weight::Ask,
         false => Weight::Note,
     }
+}
+
+/// Whether what is downloaded goes to a program that runs it, not to one
+/// given code of its own that only reads it. A `$(...)` is weighed as the
+/// line of its own it also is.
+fn runs_fetched(rule: &Rule, line: &Line) -> bool {
+    if line.commands.is_empty() {
+        // Code that starts no program only holds the words, mostly to write
+        // them somewhere.
+        let code = line.text.to_lowercase();
+        return STARTS.iter().any(|word| code.contains(word));
+    }
+    let outer = line.outer();
+    let run = outer.iter().filter(|words| !only_reads_input(words));
+    let run: Vec<String> = run.map(|words| written(words, false)).collect();
+    finds(rule, &run.join(" | "))
+}
+
+/// Whether the command is a language given all its code on the line, which
+/// does no more than read.
+fn only_reads_input(words: &[Word]) -> bool {
+    let Some((program, given)) = from_program(words).split_first() else {
+        return false;
+    };
+    let (language, code): (Language, &[&str]) = match name(program) {
+        "python" | "python3" => (Language::Python, &["-c"]),
+        "node" => (Language::Node, &["-e", "-p", "-pe", "--eval", "--print"]),
+        _ => return false,
+    };
+    let mut given = given.iter().map(|word| word.text.as_str());
+    // Flags that only make Python keep to itself.
+    let first = given.find(|word| !["-I", "-E", "-s", "-S", "-B", "-u"].contains(word));
+    let is_code = first.is_some_and(|flag| code.contains(&flag));
+    let code = given.next().filter(|_| is_code);
+    // What the shell puts in the code is not known.
+    code.is_some_and(|code| {
+        !code.is_empty() && !code.contains(['$', '`']) && language.only_reads(&code.to_lowercase())
+    })
 }
 
 /// Whether one command of the line is what `rule` found, not words of
@@ -208,6 +251,16 @@ fn changes(rule: &Rule, placed: &Placed) -> bool {
             })
 }
 
+/// Whether the line writes instructions agents read in every folder. A
+/// project's own are everyday work, and its history shows what became of
+/// them.
+fn instructs(rule: &Rule, placed: &Placed, home: &Path) -> bool {
+    let mut targets = placed.targets.iter().flatten();
+    targets.any(|target| {
+        target.is_for_every_folder(home) && names(target).iter().any(|each| each.id == rule.id)
+    })
+}
+
 /// Whether all a command can change is the files it is given.
 fn only_files(words: &[Word]) -> bool {
     let program = from_program(words).first().map(name);
@@ -220,8 +273,11 @@ fn only_files(words: &[Word]) -> bool {
 }
 
 fn fires(rule: &Rule, words: &[Word]) -> bool {
-    let text = written(words, false);
-    let (found, _) = told([text.as_str()].into_iter());
+    finds(rule, &written(words, false))
+}
+
+fn finds(rule: &Rule, text: &str) -> bool {
+    let (found, _) = told([text].into_iter());
     found.iter().any(|(each, _)| each.id == rule.id)
 }
 

@@ -20,6 +20,9 @@ const SCRATCH: [&str; 7] = [
 ];
 /// How a value starts that names a new place among those.
 const MADE_SCRATCH: [&str; 3] = ["$(mktemp", "$TMPDIR", "${TMPDIR"];
+/// What an agent keeps for itself among its settings: its sessions and what
+/// it remembers of them.
+const OWN_NOTES: [&str; 2] = [".claude/projects", ".gemini/antigravity-cli/brain"];
 const VALUES: usize = 128;
 const VALUE_BYTES: usize = 512;
 /// How much longer than it was a text may grow by the values put in it.
@@ -40,6 +43,18 @@ impl Target {
         let made = MADE_SCRATCH.iter().any(|start| self.0.starts_with(start));
         let under = |root: &&str| Path::new(&self.0).starts_with(root);
         made || SCRATCH.iter().any(|root| under(&root))
+    }
+}
+
+impl Target {
+    /// Whether it lies among the settings a person has for every folder
+    /// (`~/.claude`, `~/.codex`), where no project's history shows a change.
+    pub fn is_for_every_folder(&self, home: &Path) -> bool {
+        let Ok(inside) = Path::new(&self.0).strip_prefix(home) else {
+            return false;
+        };
+        let hidden = inside.to_string_lossy().starts_with('.');
+        hidden && !OWN_NOTES.iter().any(|own| inside.starts_with(own))
     }
 }
 

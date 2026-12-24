@@ -84,12 +84,31 @@ fn is_data(from: &str) -> bool {
     let Some(code) = quoted(&from[start - 1..]) else {
         return false;
     };
-    let (reads, runs) = match given.name("python") {
-        Some(_) => (&PYTHON_READS, &PYTHON_RUNS),
-        None => (&NODE_READS, &NODE_RUNS),
+    let language = match given.name("python") {
+        Some(_) => Language::Python,
+        None => Language::Node,
     };
-    let rest: Cow<str> = reads.regex().replace_all(code, " ");
-    !runs.regex().is_match(&rest)
+    language.only_reads(code)
+}
+
+/// A language that may be given its code on the line itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Language {
+    Python,
+    Node,
+}
+
+impl Language {
+    /// Whether `code`, in lower case and as the program is given it, has
+    /// nothing to run what it reads with, nor to leave it somewhere.
+    pub fn only_reads(self, code: &str) -> bool {
+        let (reads, runs) = match self {
+            Self::Python => (&PYTHON_READS, &PYTHON_RUNS),
+            Self::Node => (&NODE_READS, &NODE_RUNS),
+        };
+        let rest: Cow<str> = reads.regex().replace_all(code, " ");
+        code.len() <= LONGEST && !runs.regex().is_match(&rest)
+    }
 }
 
 /// What stands in the quotes `text` begins with, as the program is given it:

@@ -102,3 +102,36 @@ fn the_rules_tell_which_text_and_whether_there_may_be_more() {
     assert!(told(std::iter::repeat_n(harmful, HITS)).1);
     assert_eq!(told([].into_iter()), (Vec::new(), false));
 }
+
+#[test]
+fn a_word_is_quoted_as_a_shell_would_read_it_back() {
+    for (command, text) in [
+        ("make 'a b'", "make 'a b'"),
+        ("make \"a \\\"b\\\"\"", "make 'a \"b\"'"),
+        ("make \"it's\"", "make \"it's\""),
+        ("make \"a $B\"", "make \"a $B\""),
+        ("make 'a \"$B\" \\'", "make \"a \\\"$B\\\" \\\\\""),
+        ("make 'f(x)'", "make 'f(x)'"),
+        ("make a=b/c", "make a=b/c"),
+    ] {
+        assert_eq!(texts(command)[0], text, "{command}");
+        assert_eq!(
+            lines(text)[0].commands,
+            lines(command)[0].commands,
+            "{command}"
+        );
+    }
+}
+
+#[test]
+fn the_pipes_of_what_is_read_apart_are_not_the_lines_own() {
+    let read = lines("a \"x $(b|1) y $(c 2) |\" | d $(e); f $(g|h)");
+    let outer = |line: &Line| {
+        let commands = line.outer();
+        let texts = commands.iter().map(|words| written(words, false));
+        texts.collect::<Vec<_>>().join(" | ")
+    };
+    assert_eq!(outer(&read[0]), "a \"x $(b 1) y $(c 2) |\" | d \"$(e)\"");
+    assert_eq!(outer(&read[1]), "f \"$(g h)\"");
+    assert_eq!(read[2].text, "b | 1");
+}
