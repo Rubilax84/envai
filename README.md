@@ -252,6 +252,8 @@ can reach, and narrows that where the agent allows it. The longer, exact answer 
 - [Rooms](docs/room.md): agents discussing one topic in turns, and how.
 - [The scan and the watch](docs/scan.md): what is read before an agent
   starts, the second opinion, and the quarantine.
+- [The guard and the review](docs/guard.md): a journal of what agents run,
+  and a look over what earlier sessions ran.
 - [The base and the settings](docs/settings.md): what several projects
   share, and every setting of a profile.
 - [Skins](docs/skins.md): how the dashboard looks, and how to choose.

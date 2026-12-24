@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- `envai guard on` keeps a journal of what a profile's agent (Claude, Codex or
+  Antigravity) is about to run that the scan's rules would mind. It asks nothing
+  and stops nothing; `envai guard` shows how often it would have been worth a
+  question, and for what. Secrets are masked, and nothing leaves the computer.
+- `envai review` goes over what the agents of earlier sessions ran, by the same
+  rules.
+
 ## 0.45.0
 
 ### Changes

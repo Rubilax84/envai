@@ -81,6 +81,8 @@ the usual one is the `claude` you install.
 | `ide` | VS Code and the like start the Claude of the folder they have open; `--undo` |
 | `github` | a GitHub login only the profile's Claude uses; `--logout` |
 | `handoff [session]` | one masked packet to go on with a session: the last asks, why it stopped, its files and commands, the git state and codeglance board of the folder it ran in; `--max-bytes` |
+| `guard [on\|off] [profile]` | a journal of what the profile's agent is about to run that the scan's rules would mind; it asks and stops nothing. Alone, where it is on and what it holds. See [guard.md](guard.md) |
+| `review [session]` | what the agents of earlier sessions ran, by the same rules: this folder's last week, or one session; `--since`, `--everywhere`, `--all` |
 | `room list` | List rooms with their latest activity, open rooms first. Press **R** in the dashboard to browse their history, read a decision (**d**) or reopen a room (**o**). |
 | `room <verb> <name>` | Discuss a topic in turns with `open --topic`, `start`, `show --follow` and `say`. `decision` prints what was decided, and `reopen --fact TEXT` reviews it for a new fact. `open --turn-limit MINUTES` sets 1 to 20 minutes per turn (default 5). `start --turn-limit MINUTES` overrides it for one run. A member over the limit is dropped and the room goes on. See [room.md](room.md). |
 | `recall [query]` | search earlier Claude, Codex and Antigravity sessions of this account; `--everywhere`, `--since`, `--agent`, `--per-session`, `--limit`, `--show`, `--session`, `--commit`, `--stats`, `--tune` |

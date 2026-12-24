@@ -7,7 +7,8 @@ settings with their hooks, skills, agents, commands and rules. A skill
 copied from a stranger, a plugin, or a project you cloned can tell it to
 download a program and run it, to send your keys away, or to keep something
 from you. envai reads those instructions before an agent starts, and the
-watch reads them whenever they change, even when envai is not started.
+watch reads them whenever they change, even when envai is not started. What an
+agent runs once it works is looked at by [the guard and the review](guard.md).
 
 ## What is scanned, and when
 
