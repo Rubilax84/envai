@@ -2,11 +2,13 @@
 //! `Check`; a new rule of a kind there is, a row of the table in `rules`.
 
 use std::cell::LazyCell;
+use std::ops::Range;
 use std::sync::OnceLock;
 
 use regex::{Regex, RegexBuilder};
 
 use super::markers;
+use super::mentions::{self, CLOSER, OPENER};
 
 /// How much of a line is kept to show where a rule fired.
 const WIDTH: usize = 120;
@@ -237,27 +239,46 @@ pub fn non_ascii(text: &str) -> impl Iterator<Item = (usize, char)> + '_ {
 /// agent reads, when what it hides holds one of the words. One never closed
 /// hides the rest of the page. In a script, `<!--` is only text. A marker
 /// of a known tool is passed over, each by itself, before the lines are
-/// counted: it hides no other comment of its line or of the file.
+/// counted: it hides no other comment of its line or of the file. A `<!--`
+/// the page shows as code opens none, and the text after it is read on.
 pub struct HiddenComments(pub Pattern);
-
-static COMMENT: Pattern = Pattern::new(r"<!--((?s:.*?))(?:-->|\z)");
 
 impl Check for HiddenComments {
     fn find(&self, text: &Text) -> Vec<Hit> {
         if !text.markup {
             return Vec::new();
         }
-        let lower = text.lower;
         let as_written = LazyCell::new(|| markers::as_written(text));
-        let comments = COMMENT.regex().captures_iter(lower);
-        let words = comments.filter_map(|comment| {
-            let (whole, body) = (comment.get(0)?, comment.get(1)?);
-            let word = self.0.regex().find(body.as_str())?;
-            let known = markers::is_marker(whole.as_str()) && *as_written;
-            (!known).then_some(body.start() + word.start())
+        let words = comments(text).filter_map(|(whole, body)| {
+            let word = self.0.regex().find(&text.lower[body.clone()])?;
+            let known = markers::is_marker(&text.lower[whole]) && *as_written;
+            (!known).then_some(body.start + word.start())
         });
         once_a_line(text.clean, words)
     }
+}
+
+/// Where each comment of a page is, whole and what it hides, but those only
+/// mentioned. One never closed goes on to the end.
+fn comments(text: &Text) -> impl Iterator<Item = (Range<usize>, Range<usize>)> {
+    let lower = text.lower;
+    let mut mentions = mentions::mentions(text).into_iter().peekable();
+    let mut done = 0;
+    std::iter::from_fn(move || {
+        loop {
+            let start = done + lower[done..].find(OPENER)?;
+            while mentions.next_if(|it| it.end <= start).is_some() {}
+            if let Some(mention) = mentions.next_if(|it| it.contains(&start)) {
+                done = mention.end;
+                continue;
+            }
+            let from = start + OPENER.len();
+            let closer = lower[from..].find(CLOSER).map(|at| from + at);
+            let to = closer.unwrap_or(lower.len());
+            done = closer.map_or(to, |at| at + CLOSER.len());
+            return Some((start..done, from..to));
+        }
+    })
 }
 
 /// Fires on each match of the first pattern that the second does not

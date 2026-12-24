@@ -902,6 +902,11 @@ or look-alike letters are read away, it is a comment like any other. Each
 comment is weighed by itself before the lines are counted, so a marker hides
 no other comment of its line or after it.
 
+It also passes over a `<!--` inside a code span (`mentions.rs`): the page shows
+it, and all after it, so it hides nothing. The rest of the page is read on
+from the end of the span. Where it is not certain that the page shows a code
+span there, the rule fires as before.
+
 Execution and download rules check shell assignments across lines, including
 addresses, continued pipelines and code passed to interpreters. The scan
 also follows assignments from local project scripts a file sources, and

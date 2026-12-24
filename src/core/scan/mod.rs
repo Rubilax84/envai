@@ -33,6 +33,7 @@ mod manifest;
 mod markers;
 mod members;
 mod memo;
+mod mentions;
 mod mixed;
 mod named;
 mod names;
