@@ -26,7 +26,7 @@ pub fn journal(summary: &Summary) -> String {
     };
     let asked = summary.asked();
     let mut page = format!(
-        "Journal of {first} to {last} (a day is kept for {DAYS_KEPT})\n  {} worth a question",
+        "Journal of {first} to {last} (each day is kept for {DAYS_KEPT} days)\n  {} worth a question",
         accent(calls(asked)),
     );
     if let Some((day, count)) = summary.worst() {
