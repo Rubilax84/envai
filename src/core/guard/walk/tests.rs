@@ -22,7 +22,6 @@ fn a_command_writes_where_its_words_say() {
         ("echo x > a", "/work/a"),
         ("echo x >> ~/.zshrc", "/Users/me/.zshrc"),
         ("cp -p a b /c", "/c"),
-        ("mv a ./b/../c", "/work/c"),
         ("ln -s a b", "/work/b"),
         ("install -m 600 a b", "/work/b"),
         ("rsync -a a/ b", "/work/b"),
@@ -34,7 +33,16 @@ fn a_command_writes_where_its_words_say() {
     ] {
         assert_eq!(targets(command), [written], "{command}");
     }
-    assert_eq!(targets("rm a b"), ["/work/a", "/work/b"]);
+    // A file moved away is gone from where it was.
+    for command in [
+        "rm a b",
+        "mv a ./c/../b",
+        "cp -t a b",
+        "ln --target-directory a b",
+    ] {
+        assert_eq!(targets(command), ["/work/a", "/work/b"], "{command}");
+    }
+    assert_eq!(targets("rsync -t a b"), ["/work/b"]);
 }
 
 #[test]
@@ -72,6 +80,7 @@ fn what_is_not_known_stays_as_written() {
     assert_eq!(targets("(cd /tmp); echo x > b"), ["b"]);
     assert_eq!(targets("cd /tmp | cat; echo x > b"), ["b"]);
     assert_eq!(targets("D=/a; ( D=/tmp ); echo x > $D/b"), ["$D/b"]);
+    assert_eq!(targets("pushd /tmp; popd; echo x > b"), ["b"]);
     let nowhere = Walk::new(Path::new(HOME), None);
     assert_eq!(nowhere.target("a").0, "a");
 }

@@ -80,6 +80,11 @@ impl Walk {
                 self.folder = self.placed(to).filter(|_| lasts);
                 return;
             }
+            // Back to a folder that is not kept here.
+            Some("popd") => {
+                self.folder = None;
+                return;
+            }
             Some(_) => return,
         };
         for word in sets {
@@ -133,8 +138,12 @@ impl Walk {
             .map(|word| word.text.as_str())
             .filter(|word| !word.is_empty() && !word.starts_with('-'));
         match run.first().map(name) {
-            Some("cp" | "mv" | "ln" | "rsync" | "install") => targets.extend(given.next_back()),
-            Some("tee" | "rm" | "touch" | "truncate") => targets.extend(given),
+            Some("cp" | "ln" | "rsync" | "install") if !names_folder_first(run) => {
+                targets.extend(given.next_back());
+            }
+            Some("cp" | "ln" | "install" | "mv" | "tee" | "rm" | "touch" | "truncate") => {
+                targets.extend(given);
+            }
             // The first is what it does to them.
             Some("sed") if edits_in_place(run) => targets.extend(given.skip(1)),
             _ => {}
@@ -179,6 +188,15 @@ fn tidied(path: &Path) -> PathBuf {
         }
     }
     tidied
+}
+
+/// Whether where to is given by a flag, not last (`cp -t folder file`).
+fn names_folder_first(run: &[Word]) -> bool {
+    let flag = |word: &Word| {
+        word.text.starts_with("--target-directory")
+            || word.text.starts_with("-t") && name(&run[0]) != "rsync"
+    };
+    run.iter().any(flag)
 }
 
 fn edits_in_place(run: &[Word]) -> bool {
