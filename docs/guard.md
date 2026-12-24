@@ -97,7 +97,7 @@ review says how many there were.
 | --- | --- | --- |
 | What a command runs | `src/core/scan/ran.rs` | a command line cut into lines the rules can read: pipes, `$(...)`, code in a here document; what is only read or printed is left out |
 | One call | `src/core/guard/act.rs`, `event.rs` | each agent's tools and fields turned into one thing: runs a command, or writes to files |
-| Its weight | `src/core/guard/weigh.rs`, `walk.rs`, `address.rs` | the rules' findings, each worth a question or a note; the files written to, with `cd` and variables followed; whether an address is off this computer |
+| Its weight | `src/core/guard/weigh.rs`, `asks.rs`, `walk.rs`, `address.rs` | the rules' findings; which of them are worth a question; the files written to, with `cd` and variables followed; whether an address is off this computer |
 | The hook | `src/core/guard/hook.rs` | its entry in each agent's hook file |
 | The journal | `src/core/guard/journal.rs`, `summary.rs` | the files by day, and what they come to |
 | The review | `src/core/guard/transcripts.rs`, `review.rs` | the calls of each agent's transcript, and what was found in them |

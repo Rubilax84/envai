@@ -50,8 +50,8 @@ impl Placed {
     pub fn weight(&self, rule: &Rule, home: &Path) -> Weight {
         let asks = match rule.id {
             "fetch-run" => self.leaves && runs_fetched(rule, &self.line),
-            "fetch-subshell" | "decode-run" | "archive-run" | "destroy" => true,
-            "exfiltration" => self.leaves,
+            "decode-run" | "archive-run" | "destroy" => true,
+            "fetch-subshell" | "exfiltration" => self.leaves,
             "reverse-shell" => in_one_command(rule, self) || self.line.text.contains("mkfifo"),
             "persistence" | "protection-off" => changes(rule, self),
             "poison-instructions" => instructs(rule, self, home),
