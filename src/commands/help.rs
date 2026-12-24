@@ -39,7 +39,12 @@ pub const SECTIONS: &[(&str, &[&str])] = &[
         "Usage and diagnostics",
         &["limits", "doctor", "skin", "help"],
     ),
-    ("Protection", &["scan", "copy", "watch", "why", "approval"]),
+    (
+        "Protection",
+        &[
+            "scan", "guard", "review", "copy", "watch", "why", "approval",
+        ],
+    ),
 ];
 
 const OTHER: &str = "Other commands";

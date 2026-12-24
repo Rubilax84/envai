@@ -11,15 +11,13 @@ mod session;
 mod session_folder;
 mod stats;
 
-use std::io::Read;
-
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 
 use super::RecallArgs;
 use super::app::{App, refuse_unmanaged};
+use super::hooked;
 use crate::core::claude;
 use crate::core::fsutil::rewrite;
-use crate::core::profile::Profile;
 use crate::core::recall::{
     self, Cache, Narrow, Reranker, SearchOptions, SearchOutcome, Since, TranscriptRef,
 };
@@ -92,6 +90,17 @@ pub fn run(app: &App, args: RecallArgs) -> Result<()> {
         &narrow,
         args.output.compact,
     )
+}
+
+/// The transcripts of the one session `id` names, its subagents' too.
+pub(super) fn session_transcripts(
+    app: &App,
+    id: &str,
+    everywhere: bool,
+) -> Result<Vec<TranscriptRef>> {
+    let registry = app.store.load()?;
+    let homes = scope::homes_in_scope(app, &registry, app.named_by_terminal().as_deref());
+    Ok(session::named(app, &homes, id, everywhere)?.transcripts)
 }
 
 /// What a search is narrowed to: `--since`, `--agent`, `--per-session`.
@@ -209,11 +218,7 @@ fn get_model(_app: &App) -> Result<()> {
 }
 
 fn run_event(app: &App) {
-    let mut input = String::new();
-    if std::io::stdin().read_to_string(&mut input).is_err() {
-        return;
-    }
-    let Ok(event) = serde_json::from_str::<serde_json::Value>(&input) else {
+    let Some(event) = hooked::event() else {
         return;
     };
     let Ok(registry) = app.store.load() else {
@@ -238,14 +243,11 @@ fn hook_profile(app: &App) -> std::path::PathBuf {
 }
 
 fn set(app: &App, on: bool, name: Option<&str>) -> Result<()> {
-    let profile = resolve_profile(app, name)?;
+    let profile = hooked::profile(app, name)?;
     refuse_unmanaged(&profile)?;
     let settings = profile.home.join(recall::events::HOOKED.file);
     if on {
-        let program = std::env::current_exe()
-            .and_then(std::path::absolute)
-            .context("cannot tell where this envai is")?;
-        let program = program.to_string_lossy();
+        let program = hooked::program()?;
         rewrite(&settings, |before| {
             recall::events::HOOKED.with(before, &program)
         })?;
@@ -260,21 +262,4 @@ fn set(app: &App, on: bool, name: Option<&str>) -> Result<()> {
     let state = if on { "on" } else { "off" };
     println!("recall after a compaction is {state} for {}", profile.name);
     Ok(())
-}
-
-fn resolve_profile(app: &App, name: Option<&str>) -> Result<Profile> {
-    let profiles = app.profiles()?;
-    if let Some(name) = name {
-        return Ok(profiles.named(name)?.clone());
-    }
-    let home = match app.place()? {
-        Some(place) => place.profile,
-        None => app
-            .named_by_terminal()
-            .unwrap_or_else(|| claude::usual_profile(app.home())),
-    };
-    profiles
-        .at(&home)
-        .cloned()
-        .context("nothing starts here: name the profile")
 }

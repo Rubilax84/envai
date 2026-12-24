@@ -5,6 +5,7 @@ pub mod copies;
 pub mod dashboard;
 pub mod ending;
 pub mod exposure;
+pub mod guard;
 pub mod holding;
 pub mod limits;
 pub mod listing;

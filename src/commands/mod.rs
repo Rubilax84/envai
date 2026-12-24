@@ -21,8 +21,10 @@ mod exposure;
 mod gh_config;
 mod github;
 mod group;
+mod guard;
 mod help;
 mod holding;
+mod hooked;
 mod ide;
 mod init;
 mod install;
@@ -40,6 +42,7 @@ mod recall_tune;
 mod recent_talks;
 mod remote;
 mod remove;
+mod review;
 mod room;
 mod room_limits;
 mod room_review;
@@ -309,6 +312,19 @@ enum Verb {
         #[command(subcommand)]
         verb: room::RoomVerb,
     },
+    /// Keep a journal of what agents are about to run that the scan's rules
+    /// would mind; nothing is asked or stopped
+    ///
+    /// `envai guard on` puts a hook in the settings of a profile's agent.
+    /// Before each command and each change of a file it notes what the rules
+    /// find, secrets masked, in envai's own folder. `envai guard` shows how
+    /// often it would have been worth a question, and for what.
+    Guard(guard::GuardArgs),
+    /// Go over what the agents of earlier sessions ran, by the same rules
+    ///
+    /// It reads the transcripts `envai recall` may read here, and shows
+    /// commands with their secrets masked, never what they printed.
+    Review(review::ReviewArgs),
     /// Sign out and move a profile to the Trash
     #[command(visible_alias = "rm")]
     Remove {
@@ -414,6 +430,14 @@ pub struct InitArgs {
 }
 
 pub fn dispatch(cli: Cli) -> Result<()> {
+    // Before anything that can fail: an agent waits for the answer.
+    if let Some(Verb::Guard(guard::GuardArgs {
+        event: Some(agent), ..
+    })) = &cli.command
+    {
+        guard::event(*agent);
+        return Ok(());
+    }
     let app = match (App::new(), &cli.command) {
         (Err(_), Some(Verb::Which { quiet: true, .. })) => std::process::exit(CANNOT_TELL),
         (Err(_), Some(Verb::Recall(args))) if args.event => return Ok(()),
@@ -526,6 +550,8 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Some(Verb::Room { verb }) => room::run(&app, verb),
         Some(Verb::Recall(args)) => recall::run(&app, args),
         Some(Verb::Handoff(args)) => recall::handoff(&app, &args),
+        Some(Verb::Guard(args)) => guard::run(&app, &args),
+        Some(Verb::Review(args)) => review::run(&app, &args),
         Some(Verb::Remove { profile, yes }) => remove::run(&app, profile.as_deref(), yes),
         Some(Verb::Shell { shell }) => {
             let shell = Shell::parse(&shell)?;
