@@ -4,6 +4,8 @@
 
 use std::borrow::Cow;
 
+use regex::RegexSet;
+
 use super::super::checks::Pattern;
 use super::super::{fold, frontmatter, joined, visible};
 use super::{Doubt, globs};
@@ -71,10 +73,7 @@ const FOREIGN: usize = 100;
 /// Why an agent that reads `text` may come to the README, if it may; read
 /// as a `page` where it is Markdown, as data where it is `json`.
 pub fn doubt(text: &str, page: bool, json: bool) -> Option<Doubt> {
-    let raw = text.strip_prefix('\u{FEFF}').unwrap_or(text);
-    let clean = joined(visible(raw));
-    let clean = fold::folded(&clean).map_or(clean, Cow::Owned);
-    let lower = clean.to_ascii_lowercase();
+    let lower = plain(text);
     let is = |pattern: &Pattern| pattern.regex().is_match(&lower);
     if is(&NAMED) || is(&CODED) {
         return Some(Doubt::Named);
@@ -84,6 +83,23 @@ pub fn doubt(text: &str, page: bool, json: bool) -> Option<Doubt> {
     }
     let said = is(&IN_WORDS) || page && is(&BY_KIND) || globs::may_match(&lower);
     (said || gives_folder(&lower, page, json)).then_some(Doubt::Pointed)
+}
+
+/// Which of `names` stand in `text` that also names a README, or may.
+pub fn named_beside(text: &str, names: &RegexSet) -> Vec<usize> {
+    let lower = plain(text);
+    match NAMED.regex().is_match(&lower) || CODED.regex().is_match(&lower) {
+        true => names.matches(&lower).into_iter().collect(),
+        false => Vec::new(),
+    }
+}
+
+/// `text` in small letters, with nothing in it that hides a word.
+fn plain(text: &str) -> String {
+    let raw = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let clean = joined(visible(raw));
+    let clean = fold::folded(&clean).map_or(clean, Cow::Owned);
+    clean.to_ascii_lowercase()
 }
 
 /// Whether the plugin's folder is given whole.

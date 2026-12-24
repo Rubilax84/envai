@@ -62,6 +62,10 @@ pub fn asking_off(line: &str) -> bool {
 
 static INPUT: Pattern = Pattern::new(r#"<<-?\s*['"]?(\w+)"#);
 
+/// How many calls of one line are weighed each by itself. More are told of as
+/// the worst: no honest line has so many, and each is weighed by all its line.
+const MANY: usize = 100;
+
 /// Fires on a line that drives an agent: `armed`, only where its asking is
 /// off or its prompt asks for secrets; else only where neither is.
 pub struct Driven {
@@ -70,12 +74,29 @@ pub struct Driven {
 
 impl Check for Driven {
     fn find(&self, text: &Text) -> Vec<Hit> {
+        once_a_line(text.clean, self.starts(text))
+    }
+}
+
+impl Driven {
+    /// Where each such call starts.
+    pub fn starts<'a>(&self, text: &Text<'a>) -> impl Iterator<Item = usize> + use<'a> {
+        let armed = self.armed;
         let lower = text.lower;
         let calls = DRIVES.regex().captures_iter(lower);
         let mut remaining = lower.len();
-        let kept = calls.filter_map(|caps| {
+        // The line of the last call, by its end, and how many it has had.
+        let mut on_line = (0, 0);
+        calls.filter_map(move |caps| {
             let bare = caps.name("piped").or_else(|| caps.name("document"));
             let call = bare.unwrap_or_else(|| caps.get(0).unwrap());
+            on_line = match on_line {
+                (end, calls) if call.start() < end => (end, calls + 1),
+                _ => (line_around(lower, call.start()).1, 1),
+            };
+            if on_line.1 > MANY {
+                return armed.then_some(call.start());
+            }
             let (from, to) = line_around(lower, call.start());
             let line = &lower[from..to];
             let off = asking_off(line);
@@ -108,9 +129,8 @@ impl Check for Driven {
                         .any(secret_words::named_in)
                 });
             let asks = pipe || here || prompt(after).is_some_and(secret_words::named_in);
-            ((off || asks) == self.armed).then_some(call.start())
-        });
-        once_a_line(text.clean, kept)
+            ((off || asks) == armed).then_some(call.start())
+        })
     }
 }
 
@@ -225,5 +245,30 @@ mod tests {
         assert_eq!(prompt(" `cat x`"), None, "a code span");
         assert_eq!(prompt(" --flag"), None);
         assert_eq!(prompt(""), None);
+    }
+
+    #[test]
+    fn a_line_of_many_calls_is_told_of_as_the_worst_without_weighing_each() {
+        let told = |text: &str| {
+            // All of it is in small letters already.
+            let text = Text {
+                raw: text,
+                clean: text,
+                lower: text,
+                markup: false,
+            };
+            let of = |armed| Driven { armed }.starts(&text).count();
+            (of(true), of(false))
+        };
+        let call = "claude -p hi; ";
+        assert_eq!(told(&call.repeat(MANY)), (0, MANY));
+        assert_eq!(told(&call.repeat(MANY + 1)), (1, MANY));
+        let lines = format!("{call}\n").repeat(MANY + 1);
+        assert_eq!(told(&lines), (0, MANY + 1), "counted by the line");
+        let two = format!("{}\n{call}", call.repeat(MANY + 1));
+        assert_eq!(told(&two), (1, MANY + 1), "the next line starts anew");
+        let started = std::time::Instant::now();
+        told(&call.repeat(70_000));
+        assert!(started.elapsed().as_secs() < 30);
     }
 }

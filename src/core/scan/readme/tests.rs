@@ -86,6 +86,21 @@ fn what_several_scans_tell_of_one_readme_is_put_together() {
     assert_eq!(first.of(other), Some(cut), "one scan was cut short");
 }
 
+#[test]
+fn what_keeps_a_start_back_in_one_scan_does_in_all_and_is_no_doubt() {
+    let (root, other) = (Path::new("/a"), Path::new("/b"));
+    let mut first = Readmes::new(false);
+    first.note(root);
+    let mut second = Readmes::new(false);
+    second.keep_back(root);
+    first.append(second);
+    assert!(first.is_kept_back(root) && !first.is_kept_back(other));
+    assert_eq!(first.of(root), Some(BTreeSet::new()));
+    let grave = |rule: &&str| is_grave(rule);
+    let commands: Vec<_> = COMMANDS.iter().copied().filter(grave).collect();
+    assert_eq!(commands, ["reverse-shell", "destroy", "untrusted-source"]);
+}
+
 /// What a page and a script of a plugin may say with no doubt.
 #[test]
 fn a_text_that_points_nowhere_leaves_no_doubt() {

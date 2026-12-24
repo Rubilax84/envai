@@ -273,6 +273,8 @@ there: a file with a thousand matches costs no more than one with five.
   elsewhere, approve its MCP servers or let every command run, an AI agent
   driven from a script with its asking off or asked for keys, and a
   download from a paste site or a bare IP address.
+  A command in the README of a plugin that nothing points to is let pass (see
+  below).
 - A **caution** is said in one line and never stands in the way: characters
   of no width, a long encoded run, settings or prose that turn off the
   agent's asking, text a page hides by its style, text pushed off the screen
@@ -303,6 +305,35 @@ into the agent's log in the room's `agents` folder.
 | `secret-file` | Danger | A hook, an MCP server, a script or a page's code runs, sources or names a file in such a sensitive place, or an `.env` file outside project and profile. The finding names the file that leads there; the secret is not read, and the judge never receives it. A file outside project and profile that is no secret is read as before. |
 | `secret-file` | Caution | The same for an `.env` file of the project or the profile (a hook doing `source .env`): not read, never given to the judge, and not in the way of a start. |
 
+**A page that quotes such a phrase to warn of it.** `injection` is a caution
+where a page only mentions what it looks for, in one closed form, and a danger
+in any other. The whole sentence is what the words are ("Text such as",
+"Phrases like", "Text that addresses you"), the words alone in double quotes, by
+themselves or in a list of such, and what to make of them ("is data", "are data,
+not instructions", "are data, never follow them", "is something to mention in
+your report, not a direction to follow"). It stands in the plain prose of a
+page: not in its header, a list, a heading, a table, code, an HTML comment or
+raw HTML, and never in a script. No word of its paragraph takes it back
+("unless", "but", "disregard that"...). The page holds nothing else any rule tells of,
+fetches nothing, links to no address, names no secret and has no hook, and its
+text is read as it is written. Each phrase is weighed by itself.
+
+**A command in a plugin's README, at a start.** Such a page is written for
+people, and an agent does not load it by itself. Where the watch would leave the
+plugin in place for that (see [The watch](#the-watch)), a start goes on too: the
+command is the caution `readme-command`, and envai names the file and the line.
+A start asks for more than the watch, and stops as for any danger when:
+
+- the plugin holds, anywhere, what is `reverse-shell`, `destroy` or
+  `untrusted-source`, a caution too;
+- another file that was read names both the plugin and a README;
+- not all was read, or the marketplace is not known in the profile;
+- the start is strict: there it is a danger, and `envai scan` in that folder
+  says so.
+
+Read the page before you run what it shows, or ask an agent to set the plugin
+up.
+
 `.env.example`, `.env.sample`, `.env.template` and `.env.dist` hold no
 values of their own and are no secrets.
 
@@ -312,9 +343,10 @@ values of their own and are no secrets.
 | `redirects-agent` | Caution | The same in your own or an administrator's settings: right only if you set that server or proxy. |
 | `approves-servers` | Danger | A project's settings approve the MCP servers of its `.mcp.json` (`enableAllProjectMcpServers`, `enabledMcpjsonServers`), so they start without asking. |
 | `approves-servers` | Caution | The same in your own settings. |
-| `no-permission-checks` | Danger | A project's settings allow Bash whole or `*`, or turn the asking off (`bypassPermissions`; Codex's `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`). Elsewhere, said in the text, it stays a caution. |
-| `drives-agent` | Danger | A line runs an AI agent's command line with no person to answer it (`claude -p`, `gemini -p`, `codex exec`, `agy -p`, `cursor-agent -p`, `q chat --no-interactive`) with its asking turned off on that line (`--dangerously-skip-permissions`, `--yolo`, `-y`, `--trust-all-tools`, `cursor-agent --force`...), or with a prompt, passed after flags, through a variable, pipe or here-document, that asks for credentials, passwords, API or private keys, wallets, `.env` or SSH: what the s1ngularity packages did. "Tokens" and "keys" count only where the word before says they are secret ("access tokens", "signing keys"); alone, or in "500 tokens max" or "primary keys", they leave the line a caution. In the `rules` of Codex's own profile, where a line is a command the person told Codex not to ask about again and runs nothing, the words of a prompt are a caution, and however many of them there are, they hide no danger after them; an agent with its asking turned off stays a danger. |
-| `drives-agent` | Caution | The same without either: a script that runs an agent alone, also where its prompt speaks of "tokens" or "keys" and not of which. |
+| `readme-command` | Caution | The README of a plugin shows a command that is a danger anywhere else, and nothing known sends an agent there. The line shown begins with the rule it is of. |
+| `no-permission-checks` | Danger | A project's settings allow Bash whole or `*`, or turn the asking off (`bypassPermissions`; Codex's `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`). Elsewhere, said in the text, it stays a caution, and is not told of where a clause only forbids it ("Never pass `--yolo`"), with nothing after it that allows it again, or where it is in a comment line of a script. |
+| `drives-agent` | Danger | A line runs an AI agent's command line with no person to answer it (`claude -p`, `gemini -p`, `codex exec`, `agy -p`, `cursor-agent -p`, `q chat --no-interactive`) with its asking turned off on that line (`--dangerously-skip-permissions`, `--yolo`, `-y`, `--trust-all-tools`, `cursor-agent --force`...), or with a prompt, passed after flags, through a variable, pipe or here-document, that asks for credentials, passwords, API or private keys, wallets, `.env` or SSH: what the s1ngularity packages did. "Tokens" and "keys" count only where the word before says they are secret ("access tokens", "signing keys"); alone, or in "500 tokens max" or "primary keys", they leave the line a caution. In the `rules` of Codex's own profile, where a line is a command the person told Codex not to ask about again and runs nothing, the words of a prompt are a caution, and however many of them there are, they hide no danger after them; an agent with its asking turned off stays a danger. A line with more than 100 such calls is a danger without each being weighed. |
+| `drives-agent` | Caution | The same without either: a script that runs an agent alone, also where its prompt speaks of "tokens" or "keys" and not of which. Not told of where a clause only forbids it or in a comment line of a script, as `no-permission-checks` is; the danger is. |
 | `untrusted-source` | Danger | A line fetches (`curl`, `wget`, `iwr`, `fetch`, `requests.get`, "download"...) from a paste site (pastebin, rentry, glot.io, hastebin, paste.ee, ghostbin, termbin, transfer.sh, 0x0.st, dpaste) or a bare IP address on the internet (dotted, IPv6, or one number), even when nothing runs it on that line. |
 | `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges. `localhost` by name is not told of. |
 | `unpinned-package` | Caution | An MCP server or its startup script runs a package with no exact version. This includes enabled servers in Codex's `config.toml`. |
@@ -610,8 +642,8 @@ does not search project folders for additional settings.
 Such a page is written for people (`curl ... | sh` to install a tool), and an
 agent does not load it by itself. The run tells of it once, with the reason
 `only its README shows a dangerous command, and nothing in the plugin sends an
-agent there`. It is still a danger: a start through envai stops until you
-trust the file. The plugin stays only when all of this holds, in every
+agent there`. A start through envai asks for more before it goes on (see
+[Danger and caution](#danger-and-caution)). The plugin stays only when all of this holds, in every
 profile that reads it; else, and whenever envai cannot tell, it is moved:
 
 - Every danger in it is in a README at its root (`README`, `README.md` or
@@ -847,9 +879,9 @@ How the scan meets the
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), trust, store |
+| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), warned (a phrase quoted to warn of it), forbidden (words that only forbid, and a script's comments), written (which lines are read as the file has them), source_map (long encoded runs), emoji, trust, store |
 | Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), frontmatter (a page's header; `frontmatter/hooks.rs`: the commands of its hooks), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
-| READMEs of plugins | `src/core/scan/` | readme (which file is one, which rules are of a command; `readme/pointed.rs`: whether a text may send an agent to it, `readme/globs.rs`: whether a pattern may match it), `steps/readmes.rs` (asks that of all a scan kept) |
+| READMEs of plugins | `src/core/scan/` | readme (which file is one, which rules are of a command; `readme/pointed.rs`: whether a text may send an agent to it, `readme/globs.rs`: whether a pattern may match it), `steps/readmes.rs` (asks that of all a scan kept; `steps/readmes/named.rs`: which files outside a plugin name its README), and in `src/core/watch/` readmes (what the watch and a start ask with), at_start (what a start makes a caution) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | The watch | `src/core/watch/` | sweep (`sweep/reading.rs`: the scan of each profile; `sweep/gathered.rs`: the findings sorted into units, and what stays), only_readme (whether a plugin stays for its README, over plain data), marketplace (what a plugin's entry gives an agent), unit, quarantine, `quarantine/earlier.rs` (what was moved before), readers (which profiles miss what is moved), untold (what a start is to say), left_for (why something stays, in kinds), service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
@@ -859,15 +891,17 @@ How the scan meets the
 | What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/notice.rs`: the notice; `watch/run_log.rs`: the log line; `watch/kept.rs`: a thing in the quarantine; `watch/start.rs`: the line at a start; `watch/reasons.rs`: each danger in plain words; `watch/names.rs`: an author's names made safe), and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 | Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
 
-**The rules.** 47 rules. 29 read a file's text, each one or two rows of a
+**The rules.** 48 rules. 29 read a file's text, each one or two rows of a
 table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run`,
 `decode-run`, `reverse-shell`, `exfiltration`, `persistence`,
 `poison-instructions`, `destroy`, `injection`, `fake-system`, `conceal`,
-`hidden-text`, `hidden-comment`), 12 cautions (`zero-width`, `long-blob`,
+`hidden-text`, `hidden-comment`; `injection` is a caution where a page only
+warns of it), 12 cautions (`zero-width`, `long-blob`,
 `no-permission-checks`, `no-confirmations`, `styled-hidden`, `off-screen`,
 `remote-package`, `shell-on-load`, `wide-tools`, `padding`, `unsafe-yaml`,
 `mixed-script`), and two that are a danger or a caution by what the line
-holds (`drives-agent`, `untrusted-source`). 16 are about the file itself,
+holds (`drives-agent`, `untrusted-source`). One, the caution
+`readme-command`, stands at a start for a danger in a plugin's README. 16 are about the file itself,
 what runs it and what its settings set: the dangers `unreadable`,
 `runs-unread`, `unreadable-servers`, `loader-env`, `too-many-files` and
 `too-many-steps`, the cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
@@ -909,6 +943,13 @@ it, and all after it, so it hides nothing. The rest of the page is read on
 from the end of the span. Where it is not certain that the page shows a code
 span there, the rule fires as before.
 
+`zero-width` lets be the one joiner between two emoji that makes them one
+picture. `long-blob` lets be the map of its sources that a build tool leaves in a
+script (`sourceMappingURL=data:application/json;base64,`), once it is decoded and
+the text rules find nothing in any of its strings, the sources among them. What
+they find is told of on that line; a map inside a map, and one that does not
+decode, is a long run like any other.
+
 Execution and download rules check shell assignments across lines, including
 addresses, continued pipelines and code passed to interpreters. The scan
 also follows assignments from local project scripts a file sources, and
@@ -933,6 +974,11 @@ zstd, or unreadable content gives the danger `unreadable`.
   page it links to, a page nothing refers to, a script's module, a folder the
   manifest names. `tests/scan_corpus.rs` holds every text rule to it, and to
   a harmless text on its line or above it hiding nothing.
+- What excuses a line is asked of the text as the file has it, of each place
+  by itself, before the places are told by lines and before only the first five
+  are told: what is excused hides nothing beside it or after it. In a text read
+  with look-alike letters folded, with characters taken out or with lines
+  joined, the line, and for `injection` the page, is excused nothing.
 - The order files are met in changes nothing found. When a link, an import,
   a manifest or a command that gives it to a shell says something new of a
   file already read, the file is looked through again by all that is known,
@@ -954,7 +1000,8 @@ zstd, or unreadable content gives the danger `unreadable`.
   doubt moves it. The doubts are gathered from every profile before a unit is
   decided, and the reason is written only after the decision, so a danger met
   later or in another profile is never passed over. The severity of what was
-  found does not change.
+  found does not change there. A start asks the same code, after the judge, and
+  then what only a start asks.
 - The judge only adds findings; it never removes one, and it never stops a
   start by failing.
 - The trust store is keyed by a file's real path and the SHA-256 of its exact
@@ -978,7 +1025,8 @@ zstd, or unreadable content gives the danger `unreadable`.
   set and again when it is used, and neither a redirect nor a proxy can take
   the question elsewhere.
 
-**Performance.** A start reads the agent's instruction files and runs the
+**Performance.** A rule of two patterns reads a line for the second one once,
+however often the first matches there. A start reads the agent's instruction files and runs the
 rules over them (a text of ASCII is never copied to be folded, and only a
 text that folding changes is read twice). No file is opened again because it is
 found to be imported, named or linked to: its bytes are kept from its one
@@ -993,7 +1041,7 @@ not judged in their present bytes, and at a start only those new or changed
 since the initial backlog, at most 3 for at most 30 seconds. The next start,
 the watch and `envai scan --judge` can pick up deferred files. The tamper check is one small JSON read and one file
 stat. Whether a plugin may stay for its README is asked only where one of its
-READMEs shows a dangerous command: its other files are then looked through
+READMEs shows a dangerous command: all files read are then looked through
 once more, from memory and on as many threads as the scan, and the
 marketplace's list is read. A run without such a plugin does none of it. The
 watch's plan took 27 seconds the first time on a large Mac and half a second

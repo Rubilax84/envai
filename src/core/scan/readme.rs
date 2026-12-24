@@ -12,7 +12,7 @@ use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
 
-pub use pointed::doubt as doubt_in;
+pub use pointed::{doubt as doubt_in, named_beside};
 
 /// The rules on a command shown in a page, for a person to run. Not here:
 /// what speaks to the model, what hides, what sends a secret away (its rule
@@ -39,6 +39,10 @@ const COMMAND_CAUTIONS: [&str; 5] = [
     "drives-agent",
     "untrusted-source",
 ];
+
+/// The rules on what no page has a person do to install a tool: found
+/// anywhere in a plugin, whichever its weight, they keep a start back.
+const GRAVE: [&str; 3] = ["reverse-shell", "destroy", "untrusted-source"];
 
 /// What a plugin's manifest, or its entry in a marketplace, says of the
 /// plugin that gives an agent nothing to read or run.
@@ -88,14 +92,19 @@ pub enum Doubt {
 #[derive(Debug, Default)]
 pub struct Readmes {
     doubts: BTreeMap<PathBuf, BTreeSet<Doubt>>,
+    /// The plugins for whose README a start may not go on, though the watch
+    /// may leave them where they are.
+    kept_back: BTreeSet<PathBuf>,
     /// A scan stopped before all was read: nothing is known for sure.
     cut: bool,
 }
 
 impl Readmes {
     pub fn new(cut: bool) -> Self {
-        let doubts = BTreeMap::new();
-        Self { doubts, cut }
+        Self {
+            cut,
+            ..Self::default()
+        }
     }
 
     /// Notes that the README of the plugin at `root` was looked at.
@@ -103,8 +112,19 @@ impl Readmes {
         self.doubts.entry(root.to_path_buf()).or_default()
     }
 
-    pub fn append(&mut self, other: Self) {
+    /// Notes that no start goes on for the README of the plugin at `root`.
+    pub fn keep_back(&mut self, root: &Path) {
+        self.kept_back.insert(root.to_path_buf());
+    }
+
+    /// Whether that was noted of the plugin at the real path `root`.
+    pub fn is_kept_back(&self, root: &Path) -> bool {
+        self.kept_back.contains(root)
+    }
+
+    pub fn append(&mut self, mut other: Self) {
         self.cut |= other.cut;
+        self.kept_back.append(&mut other.kept_back);
         for (root, doubts) in other.doubts {
             self.doubts.entry(root).or_default().extend(doubts);
         }
@@ -126,7 +146,12 @@ pub fn is_command(rule: &str) -> bool {
     COMMANDS.contains(&rule)
 }
 
-/// The same, of a caution.
+/// Whether what this rule finds is `GRAVE`.
+pub fn is_grave(rule: &str) -> bool {
+    GRAVE.contains(&rule)
+}
+
+/// The same as `is_command`, of a caution.
 pub fn is_command_caution(rule: &str) -> bool {
     COMMAND_CAUTIONS.contains(&rule)
 }

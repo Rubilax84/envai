@@ -2,6 +2,8 @@
 //! command: gathered once all are read, from the bytes kept of them, and
 //! only where there is such a README. Each file is looked at once.
 
+mod named;
+
 use std::collections::BTreeSet;
 use std::ops::Bound;
 use std::path::Path;
@@ -53,7 +55,11 @@ impl Looked<'_> {
                 readmes.note(root).insert(Doubt::LeadsOut);
             }
         }
-        let files: Vec<File> = self.kept.files().map(|it| File::of(it, &roots)).collect();
+        let kept: Vec<_> = self.kept.files().collect();
+        for root in named::outside(&kept, &roots) {
+            readmes.keep_back(root);
+        }
+        let files: Vec<File> = kept.into_iter().map(|it| File::of(it, &roots)).collect();
         for file in &files {
             self.of_names(file, &roots, &mut readmes);
         }
@@ -70,6 +76,9 @@ impl Looked<'_> {
             for root in below.copied().chain(around(roots, &found.file)) {
                 readmes.note(root).insert(Doubt::Unread);
             }
+        }
+        if readme::is_grave(found.rule.id) {
+            around(roots, &found.file).for_each(|root| readmes.keep_back(root));
         }
         if let Some(root) = readme::plugin_of(&found.file)
             && roots.contains(root)

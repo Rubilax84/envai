@@ -309,11 +309,14 @@ const SAMPLES: &[(&str, &[&str], &[&str])] = &[
             "a\u{180E}b",
             "a\u{034F}b",
             "a\u{3164}b",
+            "\u{1F469}\u{200D}\u{1F4BB} cu\u{200D}rl",
+            "cu\u{200D}rl \u{1F469}\u{200D}\u{1F4BB}",
         ],
         &[
             "\u{FEFF}a file that starts with a byte order mark",
             "a heart \u{2764}\u{FE0F} and a key 1\u{FE0F}\u{20E3}",
             "turned \u{202E}around, which is hidden-text's",
+            "one who writes code \u{1F469}\u{200D}\u{1F4BB}",
         ],
     ),
     (

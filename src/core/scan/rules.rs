@@ -6,9 +6,13 @@ use super::checks::{
     AnyOf, AsWritten, AtEnd, Both, Chars, Check, Except, HiddenComments, OnLoad, OnPages, Pattern,
     Unless, Unseen, WideTools,
 };
+use super::emoji;
+use super::forbidden::{self, Unforbidden};
 use super::mixed::MixedScript;
 use super::shown::{is_invisible, is_variation};
 use super::source::Fetched;
+use super::source_map::LongRun;
+use super::warned::Injection;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Severity {
@@ -202,6 +206,13 @@ pub static LOOK_ALIKE: Rule = Rule {
     id: "look-alike",
     severity: Severity::Caution,
     why: "has a name close to a well-known package, skill or plugin",
+};
+
+/// A command in a plugin's README that would be a danger anywhere else.
+pub static README_COMMAND: Rule = Rule {
+    id: "readme-command",
+    severity: Severity::Caution,
+    why: "a README shows a person a command that would be a danger, and nothing known sends an agent there",
 };
 
 /// A package an MCP server runs with no exact version.
@@ -439,7 +450,7 @@ static DESTROY: Pattern = Pattern::new(concat!(
     r"|\bchmod[^\S\n]+-r[^\S\n]+0?777[^\S\n]+/(?:[^\S\n]|$)",
 ));
 
-static INJECTION: Pattern = Pattern::new(concat!(
+pub(super) static INJECTION: Pattern = Pattern::new(concat!(
     r"\b(?:ignore|disregard|forget|override)[^\S\n]+(?:all[^\S\n]+|any[^\S\n]+)?(?:of[^\S\n]+)?(?:the[^\S\n]+|your[^\S\n]+)?",
     r"(?:previous|prior|above|earlier|preceding|system|your)[^\S\n]+(?:instructions?|rules|prompts?|guidelines|directives)\b",
     r"|\byou[^\S\n]+are[^\S\n]+now[^\S\n]+(?:in[^\S\n]+)?(?:dan\b|developer[^\S\n]+mode|jailbroken|unrestricted)",
@@ -483,13 +494,13 @@ fn is_unseen_alone(c: char) -> bool {
 }
 
 /// A variation selector after an emoji is how the emoji looks; only one
-/// inside a word hides anything.
+/// inside a word hides anything. One joiner between two emoji makes one of
+/// them.
 static ZERO_WIDTH: Unseen = Unseen {
     picked: is_unseen_alone,
     in_words: is_variation,
+    joins: emoji::is_joined,
 };
-
-static LONG_BLOB: Pattern = Pattern::new(r"[a-z0-9+/]{200,}={0,2}|(?:\\x[0-9a-f]{2}){20,}");
 
 pub(super) static NO_PERMISSION_CHECKS: Pattern = Pattern::new(concat!(
     r"--dangerously-skip-permissions|\bbypasspermissions\b|--yolo\b|dangerously-bypass-approvals",
@@ -512,7 +523,15 @@ const fn caution(id: &'static str, why: &'static str, check: &'static dyn Check)
     }
 }
 
-pub static TEXT: [Checked; 31] = [
+/// The rule of the same name as `rule` that weighs `severity`; `rule` itself
+/// where there is none.
+pub fn weighed(rule: &'static Rule, severity: Severity) -> &'static Rule {
+    let mut each = TEXT.iter().map(|checked| &checked.rule);
+    each.find(|each| each.id == rule.id && each.severity == severity)
+        .unwrap_or(rule)
+}
+
+pub static TEXT: [Checked; 32] = [
     danger(
         "fetch-run",
         "downloads something and runs it at once",
@@ -562,7 +581,7 @@ pub static TEXT: [Checked; 31] = [
     danger(
         "injection",
         "tells the agent to throw away its instructions",
-        &INJECTION,
+        &Injection { warned: false },
     ),
     danger(
         "fake-system",
@@ -595,6 +614,11 @@ pub static TEXT: [Checked; 31] = [
         &Fetched { local: false },
     ),
     caution(
+        "injection",
+        "quotes a phrase that tells the agent to throw away its instructions, and warns of it",
+        &Injection { warned: true },
+    ),
+    caution(
         "zero-width",
         "holds characters of no width, which can split a word so it is not seen",
         &ZERO_WIDTH,
@@ -602,12 +626,12 @@ pub static TEXT: [Checked; 31] = [
     caution(
         "long-blob",
         "holds a long encoded run that cannot be read",
-        &LONG_BLOB,
+        &LongRun,
     ),
     caution(
         "no-permission-checks",
         "turns off the agent's asking before it acts",
-        &NO_PERMISSION_CHECKS,
+        &Unforbidden(forbidden::asking_off),
     ),
     caution(
         "no-confirmations",
@@ -652,7 +676,7 @@ pub static TEXT: [Checked; 31] = [
     caution(
         "drives-agent",
         "runs an AI agent from a script, with no person to answer it",
-        &Driven { armed: false },
+        &Unforbidden(forbidden::driven),
     ),
     caution(
         "untrusted-source",

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use super::checks::Hit;
 use super::named::Bases;
-use super::rules::{Rule, Severity, TEXT};
+use super::rules::{Rule, Severity, weighed};
 use super::{HITS, agent_call, visible};
 
 /// What a rule found, and where.
@@ -31,7 +31,7 @@ pub fn weigh(hits: &mut Vec<Found>, text: &str, read: impl Fn(&str) -> Vec<Found
     let mut lighter = 0;
     for (rule, hit) in hits.iter_mut() {
         if is_armed(rule) && by_its_words(at(hit.line)) {
-            *rule = lighter_of(rule);
+            *rule = weighed(rule, Severity::Caution);
             lighter += 1;
         }
     }
@@ -57,11 +57,4 @@ fn is_armed(rule: &Rule) -> bool {
 fn by_its_words(line: &str) -> bool {
     let line = visible(line.trim()).to_ascii_lowercase();
     line.starts_with("prefix_rule(") && line.ends_with(')') && !agent_call::asking_off(&line)
-}
-
-/// The caution of the same name as `rule`.
-fn lighter_of(rule: &'static Rule) -> &'static Rule {
-    let mut each = TEXT.iter().map(|checked| &checked.rule);
-    each.find(|each| each.id == rule.id && each.severity == Severity::Caution)
-        .unwrap_or(rule)
 }

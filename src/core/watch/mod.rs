@@ -2,6 +2,7 @@
 //! changes, without envai being started, and what holds a danger is moved
 //! where no agent reads it.
 
+pub mod at_start;
 pub mod binary;
 pub mod click;
 pub mod left_for;
@@ -13,6 +14,7 @@ pub mod notify;
 mod only_readme;
 pub mod quarantine;
 pub mod readers;
+mod readmes;
 mod recheck;
 pub mod refused;
 pub mod reveal;

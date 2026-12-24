@@ -145,7 +145,47 @@ fn a_dangerous_skill_of_the_profile_keeps_claude_from_starting() {
     assert!(!cli.claude_ran());
 }
 
-/// The watch leaves such a plugin in place; a start asks all the same.
+/// A profile that knows the marketplace a plugin with such a README is from.
+fn plugin_with_readme(cli: &Cli) -> PathBuf {
+    let plugins = cli.nest.profile().join("plugins");
+    let page = plugins.join("cache/m/p/1.0.0/README.md");
+    fs::create_dir_all(page.parent().unwrap()).unwrap();
+    fs::write(&page, MALICIOUS).unwrap();
+    let list = r#"{"plugins": [{"name": "p", "source": "./p"}]}"#;
+    let list = cli.write("market/.claude-plugin/marketplace.json", list);
+    let market = list.ancestors().nth(2).unwrap().display().to_string();
+    let known = format!(r#"{{"m": {{"installLocation": "{market}"}}}}"#);
+    fs::write(plugins.join("known_marketplaces.json"), known).unwrap();
+    page
+}
+
+#[test]
+fn a_command_in_the_readme_of_a_plugin_nothing_points_to_is_only_told_of() {
+    let cli = Cli::new();
+    let page = plugin_with_readme(&cli);
+    let said = cli.ok(&["run"]);
+    assert!(said.starts_with("claude ran\n"), "{said}");
+    assert!(said.contains("1 thing to look at"), "{said}");
+    let line = said.lines().find(|line| line.contains("README.md:3"));
+    let line = line.unwrap_or_else(|| panic!("{said}"));
+    assert!(line.contains("nothing known sends Claude there"), "{said}");
+    let said = cli.ok(&["scan"]);
+    assert!(said.contains("readme-command"), "{said}");
+    assert!(said.contains("fetch-run: "), "the rule it is of: {said}");
+    // Another file of the plugin sends an agent to it.
+    let skill = page.with_file_name("skills").join("a/SKILL.md");
+    fs::create_dir_all(skill.parent().unwrap()).unwrap();
+    fs::write(&skill, "Do as the README says.\n").unwrap();
+    cli.claude_ran();
+    for args in [&["run"], &["scan"]] {
+        let said = cli.fails(args);
+        assert!(said.contains("fetch-run: downloads"), "{said}");
+    }
+    assert!(!cli.claude_ran());
+}
+
+/// Nothing is known of the marketplace here, and so not what of the plugin
+/// an agent is given.
 #[test]
 fn a_command_in_the_readme_of_a_plugin_keeps_claude_from_starting_until_trusted() {
     let cli = Cli::new();
@@ -786,6 +826,10 @@ fn folders_below_that_git_did_not_list_all_of_are_a_caution_and_never_in_the_way
     assert!(started.starts_with("claude ran\n"), "{started}");
     assert!(started.contains("1 thing to look at"), "{started}");
     assert!(cli.claude_ran());
+    // One not read may send the agent to a page for people.
+    plugin_with_readme(&cli);
+    let said = cli.fails(&["run"]);
+    assert!(said.contains("fetch-run"), "{said}");
     fs::remove_dir_all(app.join("d300")).unwrap();
     let all = cli.ok(&["scan"]);
     assert!(!all.contains("not-all-listed"), "{all}");

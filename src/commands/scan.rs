@@ -20,9 +20,11 @@ use crate::core::identity::SystemLogins;
 use crate::core::scan::choose::{self, Ground};
 use crate::core::scan::judge::Model;
 use crate::core::scan::opinion::{self, Budget};
+use crate::core::scan::readme::Readmes;
 use crate::core::scan::settings::{Choice, Key, Settings};
 use crate::core::scan::told::{self, Noting};
 use crate::core::scan::{self, Bases, Finding, Report, Trusted};
+use crate::core::watch::at_start;
 use crate::ui::checking::Checking;
 use crate::ui::scan as said;
 
@@ -61,6 +63,9 @@ pub fn guard(
         let command = &passed.shown_by;
         let unjudged = passed.unjudged;
         eprintln!("{}", said::cautions(cautions, title, command, unjudged));
+        if let Some(shown) = said::in_readmes(&passed.cautions, title, app.home()) {
+            eprintln!("envai: {shown}");
+        }
     } else if let Some(why) = said::rules_only(passed.unjudged_new) {
         eprintln!("envai: {why}");
     }
@@ -89,6 +94,9 @@ fn passed(
     };
     let mut report = judged(app, &settings, agent, profile, report, asking);
     checking.stop();
+    if !asked.is_strict() {
+        report = at_start::eased(report, profile);
+    }
     let missed = if auto && report.findings.iter().any(|f| opinion::is_unseen(f.rule)) {
         report.findings.retain(|f| !opinion::is_unseen(f.rule));
         let config = &app.paths.config_dir;
@@ -198,16 +206,19 @@ pub fn run(
         // What judges said before stands; `--judge` added it already.
         report.findings.extend(kept.found);
     }
+    let config = match agent.agent().is_managed() {
+        true => run::config_of(app, name).unwrap_or_default(),
+        false => None,
+    };
+    if !strict::is_here(app, config.as_ref()) {
+        report = at_start::eased(report, &profile);
+    }
     let title = agent.agent().title();
     println!(
         "{}",
         said::listing(&report, title, app.home(), kept.unjudged)
     );
     println!("{}", said::coverage(&report, started.elapsed(), judging));
-    let config = match agent.agent().is_managed() {
-        true => run::config_of(app, name).unwrap_or_default(),
-        false => None,
-    };
     let only = config
         .as_ref()
         .and_then(|config| config.allow_mcp.as_deref());
@@ -284,6 +295,9 @@ fn untrusted(app: &App, agent: AgentKind, profile: &Path, cwd: &Path, args: &[Os
         dirs: vec![cwd.to_path_buf(), profile.to_path_buf()],
     };
     let mut report = scan::scan(&places, &bases, &app.paths.config_dir);
+    if !short.is_empty() {
+        report.ties.readmes.append(Readmes::new(true));
+    }
     report.findings.extend(short);
     report.untrusted(&trusted)
 }

@@ -2,8 +2,24 @@
 
 ## Unreleased
 
+### Changes
+
+- A dangerous command in the README of a Claude plugin no longer stops a start
+  when it is the plugin's only danger and nothing known sends an agent there.
+  The start names the file and the line. It still stops where another file
+  names that README, where the plugin holds a reverse shell, an erased disk or a
+  download from a paste site or an IP address, and where the start is strict.
+- A page that quotes a phrase such as `injection` looks for only to say that it is
+  data is told of as a caution, and no longer stops a start.
+- The scan says less of what does no harm: a flag that turns the agent's
+  asking off, or an agent run from a script, where the text only forbids it or in
+  a script's comment; an emoji made of two; and a script's map of its sources
+  once it is decoded and nothing is found in it.
+
 ### Fixes
 
+- A large file on one line that names a secret, a startup file or an agent's
+  instructions over and over no longer holds up a scan for minutes.
 - A hook in the header of a skill, a command or an agent is read whole,
   whichever way its YAML writes it. One with `${CLAUDE_PLUGIN_ROOT}` in it no
   longer stops a start as `runs-unread`.

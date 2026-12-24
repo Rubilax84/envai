@@ -30,7 +30,7 @@ use crate::core::room::reach::{Reach, Reads};
 use crate::core::room::store::{Room, Rooms, seat_taken};
 use crate::core::room::turns::{State, dropped, state};
 use crate::core::scan::{Finding, last_said};
-use crate::ui::scan::rules_only;
+use crate::ui::scan::{in_readmes, rules_only};
 
 /// How long the agents are given to end by themselves once all is said.
 const WIND_DOWN: Duration = Duration::from_secs(30);
@@ -124,7 +124,7 @@ fn checked_commands<'a>(
         commands.push((member, command));
         passed.extend(scanned.map(|scanned| (member.agent, scanned)));
     }
-    if let Some(line) = scanned(&app.paths.config_dir, &app.cwd, &passed) {
+    if let Some(line) = scanned(app.home(), &app.paths.config_dir, &app.cwd, &passed) {
         eprintln!("{line}");
     }
     Ok(commands)
@@ -132,9 +132,15 @@ fn checked_commands<'a>(
 
 /// What the scan let pass for these agents, in one line: its cautions where
 /// they are not those of the last start in `folder`, else the files that no
-/// judge saw, the first time they are met. A danger never comes here: it
+/// judge saw, the first time they are met; and where a README shows a
+/// dangerous command, on a line of its own. A danger never comes here: it
 /// stopped the start.
-fn scanned(config_dir: &Path, folder: &Path, passed: &[(AgentKind, Passed)]) -> Option<String> {
+fn scanned(
+    home: &Path,
+    config_dir: &Path,
+    folder: &Path,
+    passed: &[(AgentKind, Passed)],
+) -> Option<String> {
     let of_all = || passed.iter().map(|(_, passed)| passed);
     let found: Vec<&Finding> = of_all().flat_map(|passed| &passed.cautions).collect();
     if !last_said::is_news(config_dir, folder, &found) {
@@ -170,9 +176,11 @@ fn scanned(config_dir: &Path, folder: &Path, passed: &[(AgentKind, Passed)]) -> 
         false => "",
     };
     let (agents, commands) = (and(&agents), and(&commands));
-    Some(format!(
-        "scan: {warnings} for {agents}, {commands} {show}{unjudged}"
-    ))
+    let said = format!("scan: {warnings} for {agents}, {commands} {show}{unjudged}");
+    Some(match in_readmes(found, &agents, home) {
+        Some(shown) => format!("{said}\nscan: {shown}"),
+        None => said,
+    })
 }
 
 /// `a, b and c`.
@@ -306,7 +314,7 @@ fn log_file(path: &Path) -> Result<File> {
 mod tests {
     use super::*;
     use crate::core::room::entry::Setup;
-    use crate::core::scan::UNOPENED;
+    use crate::core::scan::{README_COMMAND, UNOPENED};
 
     fn room_of_two(dir: &Path) -> Room {
         let member = |name: &str| Member {
@@ -422,7 +430,9 @@ mod tests {
     #[test]
     fn what_passed_is_said_in_one_line_for_the_agents_it_is_about() {
         let dir = tempfile::tempdir().unwrap();
-        let said = |passed: Vec<(AgentKind, Passed)>| scanned(dir.path(), Path::new("/w"), &passed);
+        let said = |passed: Vec<(AgentKind, Passed)>| {
+            scanned(Path::new("/h"), dir.path(), Path::new("/w"), &passed)
+        };
         let (claude, codex) = (AgentKind::Claude, AgentKind::Codex);
         assert_eq!(said(vec![]), None);
         assert_eq!(said(vec![(claude, passed(&[], "", 0, 0))]), None);
@@ -463,5 +473,12 @@ mod tests {
             both.unwrap(),
             "scan: 3 warnings for Claude and Codex, envai scan and envai scan codex show them"
         );
+        let mut shown = passed(&[4], "envai scan", 0, 0);
+        shown.cautions[0].rule = &README_COMMAND;
+        let shown = said(vec![(claude, shown)]).unwrap();
+        let (first, second) = shown.split_once('\n').unwrap();
+        assert_eq!(first, "scan: 1 warning for Claude, envai scan shows it");
+        assert!(second.starts_with("scan: a README shows"), "{second}");
+        assert!(second.ends_with(": /w/AGENTS.md:4"), "{second}");
     }
 }

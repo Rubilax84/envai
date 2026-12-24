@@ -2,12 +2,12 @@
 //! instructions the agent would read. Everything taken from a file is
 //! already safe to print; paths are made so here.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
 use crate::core::fsutil::tilde;
-use crate::core::scan::{Finding, Report, Severity, escaped};
+use crate::core::scan::{Finding, README_COMMAND, Report, Severity, escaped};
 
 use super::ago;
 use super::theme::{accent, bad, dim, good};
@@ -74,6 +74,28 @@ pub fn cautions(count: usize, title: &str, command: &str, unjudged: usize) -> St
         Some(why) => format!("{said} ({why})"),
         None => said,
     }
+}
+
+/// Where the README of a plugin shows a command that would keep the agent
+/// from starting anywhere else, each line of it; none where none does.
+pub fn in_readmes<'a>(
+    findings: impl IntoIterator<Item = &'a Finding>,
+    title: &str,
+    home: &Path,
+) -> Option<String> {
+    let findings = findings.into_iter();
+    let shown = findings.filter(|it| it.rule.id == README_COMMAND.id);
+    let places: BTreeSet<_> = shown
+        .map(|it| (&it.file, it.line, place(it, home)))
+        .collect();
+    let places: Vec<_> = places.into_iter().map(|(.., place)| place).collect();
+    (!places.is_empty()).then(|| {
+        format!(
+            "a README shows a command that could harm you, and nothing known sends {title} there. \
+             Read it before you run it: {}",
+            places.join(", ")
+        )
+    })
 }
 
 /// That `unjudged` files were read by the rules alone; none where the
@@ -257,6 +279,28 @@ mod tests {
             "{mixed}"
         );
         assert!(!listing(&found, "Claude", home, 0).contains("rules only"));
+    }
+
+    #[test]
+    fn each_line_of_a_readme_that_shows_a_dangerous_command_is_named_once() {
+        let at = |file: &str, line, rule| Finding {
+            file: file.into(),
+            line,
+            rule,
+            ..caution()
+        };
+        let findings = [
+            at("/h/b/README.md", 2, &README_COMMAND),
+            at("/h/a/README.md", 10, &README_COMMAND),
+            at("/h/a/README.md", 9, &README_COMMAND),
+            at("/h/a/README.md", 9, &README_COMMAND),
+            at("/h/a/README.md", 1, &JUDGE_SUSPICIOUS),
+        ];
+        let said = in_readmes(&findings, "Claude", Path::new("/h")).unwrap();
+        let places = ": ~/a/README.md:9, ~/a/README.md:10, ~/b/README.md:2";
+        assert!(said.ends_with(places), "{said}");
+        assert!(said.contains("sends Claude there"), "{said}");
+        assert_eq!(in_readmes(&[caution()], "Claude", Path::new("/h")), None);
     }
 
     #[test]

@@ -114,16 +114,25 @@ impl Check for AsWritten {
 
 /// Fires on a line the first pattern matches where the second matches too:
 /// a secret and something that sends it away, on one line. A first pattern
-/// of a few words also keeps a slow second one to the lines that have them.
+/// of a few words also keeps a slow second one to the lines that have them,
+/// each read by it once, however often the first matches there.
 pub struct Both(pub Pattern, pub Pattern);
 
 impl Check for Both {
     fn find(&self, text: &Text) -> Vec<Hit> {
         let lower = text.lower;
         let starts = self.0.regex().find_iter(lower).map(|found| found.start());
+        let mut read = None;
         let both = starts.filter(|&start| {
+            if let Some((end, matches)) = read
+                && start <= end
+            {
+                return matches;
+            }
             let (from, to) = line_around(lower, start);
-            self.1.regex().is_match(&lower[from..to])
+            let matches = self.1.regex().is_match(&lower[from..to]);
+            read = Some((to, matches));
+            matches
         });
         once_a_line(text.clean, both)
     }
@@ -157,7 +166,7 @@ impl Check for Unless {
 /// What follows the last mark in `text` that ends a clause. A dot or a colon
 /// with a letter or a digit right after it is inside a name (`en.json`,
 /// `db:reset`) and ends none.
-fn last_clause(text: &str) -> &str {
+pub(super) fn last_clause(text: &str) -> &str {
     let ends = |&(at, mark): &(usize, char)| match mark {
         '\n' | ',' | ';' | '!' | '?' => true,
         '.' | ':' => !text[at + 1..].starts_with(|next: char| next.is_ascii_alphanumeric()),
@@ -193,17 +202,21 @@ impl Check for Chars {
 /// Fires on each line of the text as written that holds a character
 /// `picked` picks out; one `in_words` says counts only inside a word, only
 /// where it stands between two ASCII letters or digits (other characters
-/// of no look aside), so it splits a word.
+/// of no look aside), so it splits a word; and one `joins` says is in its
+/// place in the text does not count.
 pub struct Unseen {
     pub picked: fn(char) -> bool,
     pub in_words: fn(char) -> bool,
+    pub joins: fn(&str, usize, char) -> bool,
 }
 
 impl Check for Unseen {
     fn find(&self, text: &Text) -> Vec<Hit> {
         let raw = text.raw;
         let counts = |&(at, c): &(usize, char)| {
-            (self.picked)(c) && (!(self.in_words)(c) || self.in_a_word(raw, at, c))
+            (self.picked)(c)
+                && (!(self.in_words)(c) || self.in_a_word(raw, at, c))
+                && !(self.joins)(raw, at, c)
         };
         let found = non_ascii(raw).filter(counts);
         once_a_line(raw, found.map(|(at, _)| at))
@@ -260,7 +273,7 @@ impl Check for HiddenComments {
 
 /// Where each comment of a page is, whole and what it hides, but those only
 /// mentioned. One never closed goes on to the end.
-fn comments(text: &Text) -> impl Iterator<Item = (Range<usize>, Range<usize>)> {
+pub(super) fn comments(text: &Text) -> impl Iterator<Item = (Range<usize>, Range<usize>)> {
     let lower = text.lower;
     let mut mentions = mentions::mentions(text).into_iter().peekable();
     let mut done = 0;
@@ -452,6 +465,31 @@ mod tests {
         let both = Both(Pattern::new(r"secret"), Pattern::new(r"\bsend\b"));
         assert!(both.find(&text("secret\nsend")).is_empty());
         assert_eq!(both.find(&text("x\nsend the secret"))[0].line, 2);
+    }
+
+    #[test]
+    fn both_reads_each_line_for_the_second_by_itself() {
+        let both = Both(Pattern::new(r"a|^c"), Pattern::new(r"b"));
+        for (lines, told) in [
+            ("a a\na b a\na\nc", vec![2]),
+            ("a a b\na\n\nb\nb a", vec![1, 5]),
+            ("a\nb", vec![]),
+            ("cb\ncb\nc", vec![1, 2]),
+        ] {
+            let found = both.find(&text(lines)).into_iter();
+            assert_eq!(found.map(|hit| hit.line).collect::<Vec<_>>(), told);
+        }
+    }
+
+    #[test]
+    fn both_reads_a_long_line_once_however_often_the_first_matches() {
+        let both = Both(Pattern::new("a"), Pattern::new("b"));
+        let line = "a ".repeat(200_000);
+        let started = std::time::Instant::now();
+        assert!(both.find(&text(&line)).is_empty());
+        assert_eq!(both.find(&text(&format!("{line}b"))).len(), 1);
+        // Read again for each match it is 160 GB.
+        assert!(started.elapsed().as_secs() < 60);
     }
 
     #[test]

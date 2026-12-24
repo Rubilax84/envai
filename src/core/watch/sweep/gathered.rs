@@ -4,15 +4,14 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::super::marketplace;
-use super::super::only_readme::{self, Plugin, Rules};
+use super::super::only_readme::Rules;
 use super::super::quarantine::Noted;
+use super::super::readmes;
 use super::super::unit::{Unit, Units};
 use super::reading::Read;
 use super::{JUDGED, REFERENCED, Survey, is_judges};
 use crate::core::fsutil;
-use crate::core::scan::opinion::JUDGE_SUSPICIOUS;
-use crate::core::scan::{self, Finding, Place, Severity, Ties};
+use crate::core::scan::{self, Finding, Place, Ties};
 
 #[derive(Default)]
 pub struct Gathered {
@@ -35,10 +34,7 @@ impl Gathered {
         self.ties.append(std::mem::take(&mut report.ties));
         self.survey.cautions += report.cautions().count();
         self.survey.unjudged += unjudged;
-        for found in report.findings.iter().filter(|it| is_against(it)) {
-            let rules = self.found.entry(found.file.clone()).or_default();
-            rules.insert(found.rule.id);
-        }
+        readmes::note(&mut self.found, &report.findings);
         let mut dangers = report.dangers().peekable();
         if dangers.peek().is_none() {
             return;
@@ -98,19 +94,10 @@ impl Gathered {
     fn hold_readmes(&mut self, profiles: &[PathBuf]) {
         let Survey { moves, held, .. } = &mut self.survey;
         for unit in moves.keys() {
-            let root = real(unit);
-            let doubts = self.ties.readmes.of(&root);
-            if held.contains_key(unit) || doubts.is_none() {
+            if held.contains_key(unit) {
                 continue;
             }
-            let plugin = Plugin {
-                root: &root,
-                found: &self.found,
-                doubts,
-                outside: &self.ties.outside(&root),
-                listed_plainly: marketplace::gives_nothing(profiles, &root),
-            };
-            if let Ok(why) = only_readme::stays(&plugin) {
+            if let Ok(why) = readmes::stays(&real(unit), &self.found, &self.ties, profiles) {
                 held.insert(unit.clone(), why.to_string());
             }
         }
@@ -146,12 +133,6 @@ fn hold_judged(survey: &mut Survey) {
     }
 }
 
-/// Whether `found` speaks for moving the unit it is in: a danger, or what a
-/// judge thinks odd.
-fn is_against(found: &Finding) -> bool {
-    found.rule.severity == Severity::Danger || found.rule.id == JUDGE_SUSPICIOUS.id
-}
-
 fn judge_only(found: &[Noted]) -> bool {
     !found.is_empty() && found.iter().all(is_judges)
 }
@@ -163,7 +144,9 @@ fn real(unit: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::scan::opinion::JUDGE_SUSPICIOUS;
     use crate::core::scan::{Report, STOPPED, UNOPENED};
+    use crate::core::watch::only_readme;
 
     #[test]
     fn what_every_profile_finds_against_a_unit_is_kept_by_its_file() {

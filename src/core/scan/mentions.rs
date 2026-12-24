@@ -15,7 +15,8 @@ pub const CLOSER: &str = "-->";
 
 /// What opens raw HTML that goes on past a blank line. Nothing after the
 /// first of these is a mention.
-static RAW_HTML: Pattern = Pattern::new(r"<(?:pre|script|style|textarea|\?|!\[cdata\[|![a-z])");
+pub(super) static RAW_HTML: Pattern =
+    Pattern::new(r"<(?:pre|script|style|textarea|\?|!\[cdata\[|![a-z])");
 
 /// The mentions of a comment in one block of a page.
 struct Block<'a> {

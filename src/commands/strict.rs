@@ -73,6 +73,13 @@ pub fn refuse_unheld(
     )
 }
 
+/// Whether a start here with the settings `config` is strict; it is taken to
+/// be where that cannot be told.
+pub fn is_here(app: &App, config: Option<&NestConfig>) -> bool {
+    let of_folder = || !matches!(strict_by(app, &app.cwd, None), Ok(None));
+    config.is_some_and(|config| config.strict) || of_folder()
+}
+
 /// Where the folder is strict, only its own Claude may start in a copy of it:
 /// the copy lies outside the folder, where its strictness is not asked.
 pub fn refuse_stranger(app: &App, agent: AgentKind, profile: &Path) -> Result<()> {

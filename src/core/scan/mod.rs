@@ -16,10 +16,12 @@ pub mod cli;
 pub(crate) mod codex_config;
 mod commands;
 mod disk;
+mod emoji;
 pub mod exposure;
 mod fetched;
 mod fold;
 mod follow;
+mod forbidden;
 mod frontmatter;
 mod hashes;
 mod imports;
@@ -60,12 +62,15 @@ mod shells;
 mod shown;
 mod similar;
 mod source;
+mod source_map;
 mod steps;
 pub mod store;
 mod ties;
 pub mod told;
 mod trust;
 mod walk;
+mod warned;
+mod written;
 mod zip;
 
 use std::borrow::Cow;
@@ -81,8 +86,8 @@ pub use places::{BELOW, Named, Place, below, beyond, given, in_folders, managed,
 pub(crate) use read::limited;
 pub use read::{sha256, sha256_of_file};
 pub use rules::{
-    BROKEN_SERVERS, LOADER_ENV, NOT_A_FILE, NOT_ALL_LISTED, OPAQUE, RUNS_UNREAD, Rule, SKIPPED,
-    STOPPED, Severity, TEXT, UNOPENED, UNREADABLE,
+    BROKEN_SERVERS, LOADER_ENV, NOT_A_FILE, NOT_ALL_LISTED, OPAQUE, README_COMMAND, RUNS_UNREAD,
+    Rule, SKIPPED, STOPPED, Severity, TEXT, UNOPENED, UNREADABLE,
 };
 pub use shown::{escaped, shown};
 pub use ties::{Outside, Said, Ties};
@@ -446,6 +451,7 @@ fn ruled(
     found.retain(|(r, h)| {
         r.id != "drives-agent" || r.severity == Severity::Danger || !armed.contains(&h.line)
     });
+    warned::weigh(&mut found);
     found
 }
 
