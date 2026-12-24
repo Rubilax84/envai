@@ -54,6 +54,8 @@ fn a_file_that_cannot_be_read_is_not_written_over() {
     for agent in AgentKind::ALL {
         assert!(with(agent, "{broken", "/opt/envai").is_err());
         assert!(!is_on(agent, "{broken"));
+        // It holds no guard, so there is nothing to take out.
+        assert_eq!(without(agent, "{broken").unwrap(), "{broken");
     }
 }
 

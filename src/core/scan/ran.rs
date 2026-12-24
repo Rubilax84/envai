@@ -69,7 +69,8 @@ const BEFORE: [&str; 6] = ["sudo", "env", "command", "exec", "nohup", "time"];
 /// are read as a part of the word they are in.
 const DEPTH: usize = 4;
 
-/// Commands joined by pipes, or code given to a language.
+/// Commands joined by pipes, or code given to a language. A pipe made by a
+/// name (`mkfifo`) joins all that comes after it: any of it may use it.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Line {
     /// As the rules read it.
@@ -185,7 +186,12 @@ pub fn written(words: &[Word], only_reads: bool) -> String {
             Some(Redirect::Text) => "<<< ",
             Some(Redirect::Other) | None => "",
         };
-        format!("{way}{}", quoted(&word.text))
+        // The name a value is given stands before its quotes.
+        let (name, value) = assigned(&word.text).unwrap_or_default();
+        match name.is_empty() {
+            true => format!("{way}{}", quoted(&word.text)),
+            false => format!("{way}{name}={}", quoted(value)),
+        }
     });
     kept.collect::<Vec<_>>().join(" ")
 }
@@ -194,7 +200,9 @@ pub fn written(words: &[Word], only_reads: bool) -> String {
 /// a shell may put something in stands as if it does.
 fn quoted(text: &str) -> Cow<'_, str> {
     let parts = |c: char| c.is_whitespace() || "'\"();|&<>".contains(c);
-    if !text.contains(parts) {
+    // A command read from as a file is no text, and is told by its bracket.
+    let is_command = text.starts_with("<(") || text.starts_with(">(");
+    if is_command || !text.contains(parts) {
         return text.into();
     }
     match text.contains(['\'', '$', '`']) {
@@ -209,11 +217,15 @@ fn read(command: &str, depth: usize, lines: &mut Vec<Line>) {
     let lasts = depth == 0 && !has_subshell(command);
     let is_apart = depth < DEPTH;
     let mut inner = parsed.inner.iter().filter(|_| is_apart).peekable();
+    let mut named = false;
     for (at, words) in parsed.commands.into_iter().enumerate() {
         if parsed.parts.get(at) == Some(&Part::Text) || words.is_empty() {
             continue;
         }
-        let handed = parsed.pipes.get(at).is_some_and(|pipe| pipe.into.is_some());
+        named |= from_program(&words)
+            .first()
+            .is_some_and(|word| name(word) == "mkfifo");
+        let handed = named || parsed.pipes.get(at).is_some_and(|pipe| pipe.into.is_some());
         line.text
             .push_str(&written(&words, !handed && only_reads(&words)));
         for word in &words {

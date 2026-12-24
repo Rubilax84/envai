@@ -12,6 +12,28 @@ fn commands_a_pipe_joins_are_one_line() {
 }
 
 #[test]
+fn a_pipe_with_a_name_joins_what_comes_after_it() {
+    let read = lines("ls; mkfifo f; cat f | a; b");
+    let commands: Vec<usize> = read.iter().map(|line| line.commands.len()).collect();
+    assert_eq!(commands, [1, 4]);
+    assert!(read[1].text.starts_with("mkfifo f | cat f | a | b"));
+}
+
+#[test]
+fn a_command_read_from_as_a_file_stands_as_one() {
+    assert_eq!(texts("sh <(make 'a b')")[0], "sh <(make 'a b')");
+    assert_eq!(texts("make > >(sh -x)")[0], "make > >(sh -x)");
+    assert_eq!(texts("make 'a <(b)'")[0], "make 'a <(b)'");
+}
+
+#[test]
+fn a_name_is_given_its_value_in_quotes() {
+    assert_eq!(texts("A=$(make b)")[0], "A=\"$(make b)\"");
+    assert_eq!(texts("A='b c' make 'd e'")[0], "A='b c' make 'd e'");
+    assert_eq!(texts("A=b make 'x y=z'")[0], "A=b make 'x y=z'");
+}
+
+#[test]
 fn what_is_only_looked_for_or_printed_is_left_out() {
     for (command, text) in [
         ("grep -r 'some words' .", "grep"),
