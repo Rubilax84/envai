@@ -236,11 +236,7 @@ macro_rules! runner {
         r"(?:sudo[^\S\n]+(?:-\S+[^\S\n]+)*)?(?:env[^\S\n]+)?(?:/usr)?(?:/local)?(?:/bin/)?(?:sh|bash|zsh|dash|ksh|fish|python[0-9.]*|perl|ruby|node|php|iex|invoke-expression|powershell|pwsh|osascript)(?:[^\w.]|$)"
     };
 }
-
-static FETCH_RUN: Pattern = Pattern::new(concat!(
-    r"\b(?:curl|wget|fetch|iwr|irm|invoke-webrequest|invoke-restmethod)[^\S\n]+[^\s|.…][^\n]*\|[^\S\n]*",
-    runner!()
-));
+pub(super) use runner;
 
 macro_rules! inline {
     () => {r"\b(?:(?:python[0-9.]*|(?:powershell|pwsh)(?:[ \t]+-[\w-]+)*)[ \t]+-(?:c|command)|(?:node|perl|ruby|osascript)[ \t]+-e|php[ \t]+-r|osascript|eval)[ \t]+"};
@@ -545,7 +541,7 @@ pub static TEXT: [Checked; 37] = [
     danger(
         "fetch-run",
         "downloads something and runs it at once",
-        &FETCH_RUN,
+        &super::piped::Piped,
     ),
     danger(
         "fetch-subshell",

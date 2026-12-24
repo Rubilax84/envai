@@ -939,6 +939,13 @@ agent runs as it loads (`` !`...` `` and ```` ```! ````), and only where
 the command reaches outside the project (`~`, `$HOME`, an absolute path,
 the network).
 
+`fetch-run` passes over a download piped to `python3 -m json.tool`, and to Python
+or Node given their code in quotes on the line (`-c`, `-e`, `-p`): what they are
+fed is data there. The code has to be whole, short and free of what the shell puts
+in, bring in only modules that read (`json`, `sys`, `re`..., Node's `fs`), and hold
+nothing that runs text or writes a file. Each pipe of a line is weighed by itself,
+so one that reads hides none that runs (`piped.rs`).
+
 `hidden-comment` passes over the marker a page's highlighter reads
 (`<!-- language: bash -->`, also `language-all:` and `lang-bash`), which
 holds one of its words and hides nothing. The whole comment has to be the

@@ -36,6 +36,8 @@
 
 ### Fixes
 
+- A download piped to `python3 -m json.tool`, or to Python or Node given their code
+  on the line, is no longer a danger where that code only reads it.
 - A large file on one line that names a secret, a startup file or an agent's
   instructions over and over no longer holds up a scan for minutes.
 - A hook in the header of a skill, a command or an agent is read whole,

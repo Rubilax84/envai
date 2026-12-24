@@ -46,6 +46,7 @@ mod obeyed;
 mod once;
 pub mod opinion;
 mod pinned;
+mod piped;
 mod places;
 mod prose;
 mod read;
