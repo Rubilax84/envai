@@ -3,7 +3,7 @@ members = ["crates/envai-embed"]
 
 [package]
 name = "envai"
-version = "0.44.0"
+version = "0.44.1"
 edition = "2024"
 rust-version = "1.89"
 description = "The right Claude or Codex account in every folder, and a say in what the agent may touch"
