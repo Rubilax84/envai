@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- A hook in the header of a skill, a command or an agent is read whole,
+  whichever way its YAML writes it. One with `${CLAUDE_PLUGIN_ROOT}` in it no
+  longer stops a start as `runs-unread`.
+- `${CLAUDE_SKILL_DIR}` in a skill's page is read as the skill's folder. A skill
+  that runs its own script by it no longer stops a start, and the script is
+  read.
+
 ## 0.44.1
 
 ### Fixes

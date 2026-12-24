@@ -26,7 +26,8 @@ pub struct Gathered<'t> {
     unread: Vec<Unread>,
     /// The rule each file named must not be read by, if any.
     secrets: HashMap<PathBuf, Option<&'static Rule>>,
-    /// One of the commands holds others deeper than are read.
+    /// Not all its commands were read: one holds others deeper than are
+    /// read, or there are more.
     deep: bool,
 }
 
@@ -58,6 +59,11 @@ impl<'t> Gathered<'t> {
         }));
         self.commands.push(command);
         self.add(named, at)
+    }
+
+    /// The file has more commands than were read.
+    pub fn cut(&mut self) {
+        self.deep = true;
     }
 
     /// The commands that start servers.

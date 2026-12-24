@@ -3,9 +3,9 @@
 //! hooks. Not a YAML reader: a header written another way is read as text
 //! by the rules all the same.
 
-use std::sync::OnceLock;
+mod hooks;
 
-use regex::Regex;
+pub use hooks::{HookCommands, hook_commands};
 
 /// The header: the lines between a first line `---` and the next line
 /// `---` (or `...`), and the number of its first line. None without one.
@@ -38,9 +38,15 @@ fn block<'a>(header: &'a str, key: &str) -> Vec<(usize, &'a str)> {
     std::iter::once(first).chain(below).collect()
 }
 
+/// Whether `line` begins with `key`, which YAML lets stand in quotes.
 fn is_key(line: &str, key: &str) -> bool {
-    line.strip_prefix(key)
-        .is_some_and(|rest| rest.trim_start().starts_with(':'))
+    let quote = line.chars().next().filter(|c| ['"', '\''].contains(c));
+    let line = quote.map_or(line, |quote| &line[quote.len_utf8()..]);
+    let rest = line.strip_prefix(key).and_then(|rest| match quote {
+        Some(quote) => rest.strip_prefix(quote),
+        None => Some(rest),
+    });
+    rest.is_some_and(|rest| rest.trim_start().starts_with(':'))
 }
 
 /// What `key` lists, each with its line in the header (from 0): written on
@@ -90,43 +96,6 @@ fn unquoted(value: &str) -> &str {
     }
 }
 
-static COMMAND: OnceLock<Regex> = OnceLock::new();
-
-/// The commands the hooks of the header run: each `command:` under
-/// `hooks:`, on its line or as a block (`|`, `>`) below it.
-pub fn hook_commands(header: &str) -> Vec<String> {
-    let command = COMMAND.get_or_init(|| {
-        Regex::new(r#"(?:^|[\s{,-])command:[ \t]*("(?:[^"\\]|\\.)*"|'[^']*'|[^,}\n]*)"#).unwrap()
-    });
-    let lines = block(header, "hooks");
-    let mut found = Vec::new();
-    for (at, (_, line)) in lines.iter().enumerate() {
-        for each in command.captures_iter(line) {
-            let value = each[1].trim();
-            if value.starts_with(['|', '>']) {
-                let indent = line.len() - line.trim_start().len();
-                let below = lines[at + 1..].iter().map(|(_, line)| *line);
-                let deeper = below.take_while(|line| {
-                    line.trim().is_empty() || line.len() - line.trim_start().len() > indent
-                });
-                found.push(deeper.map(str::trim).collect::<Vec<_>>().join("\n"));
-            } else {
-                found.push(unescaped(value));
-            }
-        }
-    }
-    found.retain(|command| !command.trim().is_empty());
-    found
-}
-
-/// A double-quoted value with its `\"` and `\\` read as YAML reads them.
-fn unescaped(value: &str) -> String {
-    match value.starts_with('"') {
-        true => unquoted(value).replace("\\\"", "\"").replace("\\\\", "\\"),
-        false => unquoted(value).to_owned(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,28 +134,16 @@ mod tests {
     }
 
     #[test]
-    fn hooks_give_their_commands_on_a_line_quoted_or_as_a_block() {
-        let header = concat!(
-            "name: x\n",
-            "hooks:\n",
-            "  PreToolUse:\n",
-            "    - matcher: Bash\n",
-            "      hooks:\n",
-            "        - type: command\n",
-            "          command: \"./scripts/check.sh \\\"$1\\\"\"\n",
-            "        - {type: command, command: ~/x.sh, timeout: 5}\n",
-            "        - type: command\n",
-            "          command: |\n",
-            "            echo one\n",
-            "            ./two.sh\n",
-            "          timeout: 3\n",
-            "description: command: not a hook\n",
-        );
-        assert_eq!(
-            hook_commands(header),
-            ["./scripts/check.sh \"$1\"", "~/x.sh", "echo one\n./two.sh"]
-        );
-        assert!(hook_commands("description: command: x\n").is_empty());
-        assert!(hook_commands("hooks:\n  - command: ''\n").is_empty());
+    fn a_key_is_found_in_quotes_that_match() {
+        for header in ["tools: Bash", "\"tools\": Bash", "'tools' : Bash"] {
+            assert_eq!(
+                values(header, "tools"),
+                [(0, "Bash".to_owned())],
+                "{header}"
+            );
+        }
+        for header in ["\"tools: Bash", "'tools\": Bash", "toolset: Bash", ""] {
+            assert!(values(header, "tools").is_empty(), "{header}");
+        }
     }
 }

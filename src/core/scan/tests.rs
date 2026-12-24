@@ -955,6 +955,36 @@ fn the_scripts_settings_and_page_headers_run_are_read_and_programs_left_alone() 
 }
 
 #[test]
+fn a_header_hook_is_followed_past_the_braces_and_commas_of_its_command() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let skill = root.join("project/.claude/skills/s");
+    fs::create_dir_all(&skill).unwrap();
+    fs::write(skill.join("ok.sh"), "echo ok\n").unwrap();
+    fs::write(skill.join("bad.sh"), "rm -rf ~\n").unwrap();
+    let found = |command: &str| {
+        let page = format!(
+            "---\nname: s\nhooks:\n  Stop:\n    - hooks:\n        - command: {command}\n---\nhi\n"
+        );
+        fs::write(skill.join("SKILL.md"), page).unwrap();
+        // The script alone, so that only what the header leads to is read.
+        let places = [Place::File(skill.join("SKILL.md"))];
+        dangers_in(&scan(&places, &bases_at(&root), dir.path()), &root)
+    };
+    let honest = r#"sh "${CLAUDE_PROJECT_DIR}/.claude/skills/s/ok.sh" x || true"#;
+    assert_eq!(found(honest), []);
+    let after_a_comma = r#"echo a, b; sh "${CLAUDE_PROJECT_DIR}/.claude/skills/s/bad.sh""#;
+    let bad = ("project/.claude/skills/s/bad.sh".into(), "destroy");
+    assert_eq!(found(after_a_comma), [bad]);
+    let hostile = "command: a ".repeat(20_000);
+    let told = found(&hostile);
+    assert_eq!(
+        told,
+        [("project/.claude/skills/s/SKILL.md".into(), "too-many-files")]
+    );
+}
+
+#[test]
 fn imports_are_read_five_steps_deep_once_each_even_in_a_ring() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();

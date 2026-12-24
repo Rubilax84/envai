@@ -7,11 +7,12 @@ use super::super::runs;
 use super::super::shell::Word;
 
 /// The variables a path is put in for, `~` as `HOME`.
-const KNOWN: [&str; 6] = [
+const KNOWN: [&str; 7] = [
     HOME,
     "CLAUDE_PROJECT_DIR",
     "GEMINI_PROJECT_DIR",
     "CLAUDE_PLUGIN_ROOT",
+    "CLAUDE_SKILL_DIR",
     "PLUGIN_ROOT",
     "extensionPath",
 ];

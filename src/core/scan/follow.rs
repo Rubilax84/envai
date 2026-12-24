@@ -19,7 +19,7 @@ use serde_json::Value;
 use super::checks::{self, Hit};
 use super::codex_config;
 use super::disk::Disk;
-use super::frontmatter;
+use super::frontmatter::{self, HookCommands};
 use super::named::{self, At, Bases};
 use super::names::{Folders, Link};
 use super::prose;
@@ -159,6 +159,8 @@ struct Written<'a> {
     codex: Option<Codex>,
     /// What runs because the agent loads the file.
     commands: Vec<String>,
+    /// The commands of its header's hooks, which run too.
+    hooks: HookCommands,
     /// The code a page shows, which the agent that reads it may run.
     shown: Vec<String>,
     /// All of it is a shell's script, given to it so.
@@ -195,6 +197,7 @@ impl<'a> Written<'a> {
                 .then(|| Codex::of(text))
                 .flatten(),
             commands: commands(text, reads),
+            hooks: header_hooks(text),
             shown: match any(&is_page) {
                 true => prose::commands(text),
                 false => Vec::new(),
@@ -217,8 +220,11 @@ impl<'a> Written<'a> {
             gathered.servers(&codex.servers, at);
             gathered.instructions(&codex.instructions, false, at);
         }
-        for command in &self.commands {
+        for command in self.commands.iter().chain(&self.hooks.commands) {
             gathered.command(command, at);
+        }
+        if self.hooks.cut {
+            gathered.cut();
         }
         let of = |lines| At { lines, ..*at };
         let shown = of(named::Lines::Shown);
@@ -331,8 +337,13 @@ pub fn settings(path: &Path) -> bool {
     SETTINGS.contains(&name) || managed
 }
 
-/// The commands a settings file, a page's header, or a skill or a command
-/// as it loads runs.
+/// The commands the hooks of a page's header run.
+fn header_hooks(text: &str) -> HookCommands {
+    let header = frontmatter::of(text).map(|(header, _)| header);
+    header.map(frontmatter::hook_commands).unwrap_or_default()
+}
+
+/// The commands a settings file, or a skill or a command as it loads, runs.
 fn commands(text: &str, reads: Reads) -> Vec<String> {
     let mut found = Vec::new();
     if reads.settings {
@@ -340,9 +351,6 @@ fn commands(text: &str, reads: Reads) -> Vec<String> {
         if let Ok(settings) = serde_json::from_str::<Value>(text) {
             settings_commands(&settings, &mut found);
         }
-    }
-    if let Some((header, _)) = frontmatter::of(text) {
-        found.extend(frontmatter::hook_commands(header));
     }
     if reads.on_load {
         found.extend(checks::on_load(text).map(|command| command.as_str().to_owned()));

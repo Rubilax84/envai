@@ -24,6 +24,10 @@ const PLUGIN_ROOT: [&str; 3] = [
 /// The same as Codex names it to the hooks of a plugin with a manifest of
 /// Codex's; elsewhere, and in a script, a variable like any other.
 const CODEX_ROOT: [&str; 2] = ["${PLUGIN_ROOT}", "$PLUGIN_ROOT"];
+/// The folder of a skill, which Claude puts into the text of its page before
+/// anything runs. Only so written: in a script it is a variable like any other.
+const SKILL_DIR: &str = "${CLAUDE_SKILL_DIR}";
+const SKILL_PAGE: &str = "SKILL.md";
 /// How a script names its own folder.
 const OWN_FOLDER: [&str; 6] = [
     "$(dirname \"$0\")",
@@ -175,8 +179,8 @@ pub enum Unknown {
     Unknown,
 }
 
-/// `~`, `$HOME`, `$CLAUDE_PROJECT_DIR`, a plugin's folder and, in a
-/// script, its own folder put in; unknown where another variable is left.
+/// `~`, `$HOME`, `$CLAUDE_PROJECT_DIR`, a plugin's or a skill's folder and,
+/// in a script, its own folder put in; unknown where another variable is left.
 pub fn expanded(word: &str, at: &At) -> Result<String, Unknown> {
     let home = at.bases.home.to_string_lossy();
     let mut word = match word.strip_prefix('~') {
@@ -210,6 +214,10 @@ pub fn expanded(word: &str, at: &At) -> Result<String, Unknown> {
             word = word.replace(name, &root.to_string_lossy());
         }
     }
+    if word.contains(SKILL_DIR) {
+        let skill = at.skill_dir().ok_or(Unknown::Unknown)?;
+        word = word.replace(SKILL_DIR, &skill.to_string_lossy());
+    }
     if at.lines != Lines::Run {
         let own = at.file.parent().unwrap_or(Path::new("/")).to_string_lossy();
         for name in OWN_FOLDER {
@@ -223,6 +231,12 @@ pub fn expanded(word: &str, at: &At) -> Result<String, Unknown> {
 }
 
 impl At<'_> {
+    /// The folder of the skill whose page the command is written in.
+    fn skill_dir(&self) -> Option<&Path> {
+        let page = self.lines != Lines::Script && self.file.file_name()? == SKILL_PAGE;
+        page.then(|| self.file.parent())?
+    }
+
     fn plugin_root(&self) -> Option<Rc<Path>> {
         let own = self.disk.plugin_root(self.file);
         own.or_else(|| self.plugin.map(Rc::from))

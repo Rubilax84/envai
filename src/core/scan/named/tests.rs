@@ -64,6 +64,34 @@ fn scripts(command: &str, root: &Path, bases: &Bases) -> Vec<PathBuf> {
 }
 
 #[test]
+fn a_skill_folder_is_put_in_only_in_the_page_of_a_skill() {
+    let Here { _dir, root, bases } = here();
+    let run = file(&root.join("plugin/hooks/h.sh"), b"echo\n");
+    let found = |name: &str, lines: Lines, command: &str| {
+        let page = root.join("plugin/hooks").join(name);
+        let disk = Disk::default();
+        let written = At::written(&page, None, &bases, &disk);
+        let found = named(command, &At { lines, ..written });
+        let files: Vec<_> = found.files.into_iter().map(|(path, _)| path).collect();
+        (files, found.unread)
+    };
+    let command = r#"sh "${CLAUDE_SKILL_DIR}/h.sh""#;
+    let unread = |path: &str| (vec![], vec![path.to_owned()]);
+    let read = (vec![run], vec![]);
+    assert_eq!(found("SKILL.md", Lines::Run, command), read);
+    assert_eq!(found("SKILL.md", Lines::Shown, command), read);
+    let unknown = unread("${CLAUDE_SKILL_DIR}/h.sh");
+    assert_eq!(found("SKILL.md", Lines::Script, command), unknown);
+    assert_eq!(found("other.md", Lines::Run, command), unknown);
+    assert_eq!(
+        found("SKILL.md", Lines::Run, "sh ${CLAUDE_SKILL_DIR}/gone.sh"),
+        unread("${CLAUDE_SKILL_DIR}/gone.sh")
+    );
+    let set = "CLAUDE_SKILL_DIR=/x; sh ${CLAUDE_SKILL_DIR}/h.sh";
+    assert_eq!(found("SKILL.md", Lines::Run, set).1, unknown.1);
+}
+
+#[test]
 fn a_path_is_found_from_home_the_project_or_the_profile() {
     let Here { _dir, root, bases } = here();
     let home = file(&root.join("home/.claude/hooks/a.sh"), b"echo\n");
