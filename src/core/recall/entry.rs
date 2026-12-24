@@ -132,7 +132,7 @@ impl EntryLog {
 }
 
 /// `2026-12-03T09:17:00Z` as `2026-12-03 09:17`.
-pub(super) fn minute(timestamp: &str) -> String {
+pub(crate) fn minute(timestamp: &str) -> String {
     timestamp
         .get(..16)
         .unwrap_or(timestamp)
@@ -141,7 +141,7 @@ pub(super) fn minute(timestamp: &str) -> String {
 
 /// `text` masked, then cut to `limit` bytes, and whether the cut took any:
 /// a secret cut first could fall under the length its rule masks.
-pub(super) fn masked_cut(text: &str, limit: usize) -> (String, bool) {
+pub(crate) fn masked_cut(text: &str, limit: usize) -> (String, bool) {
     let masked = mask(text);
     let kept = cut_bytes(&masked, limit);
     (kept.to_owned(), kept.len() < masked.len())

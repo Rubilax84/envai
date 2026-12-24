@@ -49,6 +49,7 @@ mod pinned;
 mod piped;
 mod places;
 mod prose;
+pub mod ran;
 mod read;
 pub mod readme;
 mod rules;
@@ -95,6 +96,7 @@ pub use rules::{
     BROKEN_SERVERS, LOADER_ENV, NOT_A_FILE, NOT_ALL_LISTED, OPAQUE, README_COMMAND, RUNS_UNREAD,
     Rule, SKIPPED, STOPPED, Severity, TEXT, UNOPENED, UNREADABLE,
 };
+pub use shell::{Redirect, Word};
 pub use shown::{escaped, shown};
 pub use ties::{Outside, Said, Ties};
 pub use trust::{AsTrusted, Listed, Trusted, path_key, path_of};

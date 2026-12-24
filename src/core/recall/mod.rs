@@ -61,6 +61,7 @@ pub use antigravity_scope::{antigravity_homes_in_scope, conversations_in_scope};
 pub use cache::Cache;
 pub use claude_scope::{transcripts_in_scope, transcripts_inside};
 pub use codex_scope::{codex_homes_in_scope, rollouts_in_scope};
+pub(crate) use entry::{masked_cut, minute};
 pub use format::Format;
 pub use load::Unread;
 pub use scope::{Address, CallerWhy, TranscriptRef, caller_of, caller_profile_of, scoped_profiles};

@@ -26,6 +26,7 @@ pub mod gh_wrapper;
 pub mod git;
 pub mod github;
 pub mod groups;
+pub mod guard;
 pub mod holding;
 pub mod hooks;
 pub mod ide;
