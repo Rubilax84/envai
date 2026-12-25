@@ -31,6 +31,7 @@ mod inspected;
 mod itself;
 pub mod judge;
 mod known;
+pub(crate) mod language;
 pub mod last_said;
 mod local;
 mod manifest;

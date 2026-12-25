@@ -2,11 +2,11 @@
 //! their words tell: the values given to names, the folder a `cd` went to,
 //! and the files each command changes.
 
-use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
-use crate::core::scan::ran::{assigned, from_program, name};
+use crate::core::scan::ran::{assigned, from_program, name, turned};
 use crate::core::scan::{Redirect, Word};
+use values::Values;
 
 /// Places for what is thrown away.
 const SCRATCH: [&str; 7] = [
@@ -23,13 +23,9 @@ const MADE_SCRATCH: [&str; 3] = ["$(mktemp", "$TMPDIR", "${TMPDIR"];
 /// What an agent keeps for itself among its settings: its sessions and what
 /// it remembers of them.
 const OWN_NOTES: [&str; 2] = [".claude/projects", ".gemini/antigravity-cli/brain"];
-const VALUES: usize = 128;
-const VALUE_BYTES: usize = 512;
-/// How much longer than it was a text may grow by the values put in it.
-const TOLD_BYTES: usize = 16 * 1024;
 
 pub struct Walk {
-    names: HashMap<String, String>,
+    values: Values,
     /// None once a `cd` went where the words do not tell.
     folder: Option<PathBuf>,
 }
@@ -60,9 +56,8 @@ impl Target {
 
 impl Walk {
     pub fn new(home: &Path, folder: Option<&Path>) -> Self {
-        let home = home.to_string_lossy().into_owned();
         Self {
-            names: HashMap::from([("HOME".to_owned(), home)]),
+            values: Values::new(home),
             folder: folder.map(Path::to_path_buf),
         }
     }
@@ -70,9 +65,19 @@ impl Walk {
     /// Goes past `words`: what they set, and where they go. Where that does
     /// not `last`, as in a subshell, neither is known any more.
     pub fn pass(&mut self, words: &[Word], lasts: bool) {
+        if let Some((name, values)) = turned(words) {
+            return self.values.turn(name, values, lasts);
+        }
         let run = from_program(words);
         let sets = match run.first().map(name) {
             None => words,
+            // What is read from elsewhere is not known.
+            Some("read") => {
+                for word in &run[1..] {
+                    self.values.forget(&word.text);
+                }
+                return;
+            }
             Some("export" | "local" | "declare" | "readonly") => run,
             Some("cd" | "pushd") => {
                 let to = run[1..].iter().find(|word| !word.text.starts_with('-'));
@@ -91,33 +96,19 @@ impl Walk {
             let Some((name, value)) = assigned(&word.text) else {
                 continue;
             };
-            let value = self.told(value);
-            let room = self.names.len() < VALUES || self.names.contains_key(name);
-            match lasts && room && value.len() <= VALUE_BYTES {
-                true => _ = self.names.insert(name.to_owned(), value),
-                false => _ = self.names.remove(name),
-            }
+            self.values.set(name, value, lasts);
         }
     }
 
-    /// `text` with each name it holds put in its value, once; a name nobody
-    /// gave a value here stays.
+    /// `text` with each name it holds put in its value, where it is known.
     pub fn told(&self, text: &str) -> String {
-        let mut told = String::with_capacity(text.len());
-        let mut rest = text;
-        while let Some(at) = rest.find('$') {
-            told.push_str(&rest[..at]);
-            rest = &rest[at..];
-            let (name, after) = named(rest);
-            let room = told.len() < text.len() + TOLD_BYTES;
-            match self.names.get(name).filter(|_| room) {
-                Some(value) => told.push_str(value),
-                None => told.push_str(&rest[..rest.len() - after.len()]),
-            }
-            rest = after;
-        }
-        told.push_str(rest);
-        told
+        self.values.told(text)
+    }
+
+    /// `text` with everything the shell puts in it put in; none where some
+    /// of it is not known.
+    pub fn whole(&self, text: &str) -> Option<String> {
+        self.values.whole(text)
     }
 
     pub fn target(&self, word: &str) -> Target {
@@ -152,7 +143,7 @@ impl Walk {
     }
 
     fn expanded(&self, word: &str) -> String {
-        let home = || self.names.get("HOME").map_or("~", String::as_str);
+        let home = || self.values.known("HOME").unwrap_or("~");
         match word.strip_prefix('~') {
             Some(rest) if rest.is_empty() || rest.starts_with('/') => {
                 format!("{}{}", home(), self.told(rest))
@@ -204,22 +195,6 @@ fn edits_in_place(run: &[Word]) -> bool {
     run.iter().any(flag)
 }
 
-/// The name `text`, which starts at a `$`, puts in, and what comes after it.
-fn named(text: &str) -> (&str, &str) {
-    let rest = &text[1..];
-    let end = |text: &str| {
-        text.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-            .unwrap_or(text.len())
-    };
-    if let Some(inside) = rest.strip_prefix('{') {
-        let (name, after) = inside.split_at(end(inside));
-        if let Some(after) = after.strip_prefix('}') {
-            return (name, after);
-        }
-        return ("", rest);
-    }
-    rest.split_at(end(rest))
-}
-
 #[cfg(test)]
 mod tests;
+mod values;

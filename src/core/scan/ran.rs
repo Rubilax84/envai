@@ -171,6 +171,20 @@ pub fn assigned(word: &str) -> Option<(&str, &str)> {
     is_name.then_some((name, value))
 }
 
+/// The name a `for` goes over its values with, and those.
+pub fn turned(words: &[Word]) -> Option<(&str, &[Word])> {
+    let start = words.iter().position(|word| word.text == "for")?;
+    let is_first = words[..start]
+        .iter()
+        .all(|word| shell::is_reserved(&word.text));
+    match &words[start + 1..] {
+        [name, within, values @ ..] if is_first && within.text == "in" => {
+            Some((name.text.as_str(), values))
+        }
+        _ => None,
+    }
+}
+
 /// A command as the rules read it: whole, or, where it only reads or prints,
 /// its program and what it writes to.
 pub fn written(words: &[Word], only_reads: bool) -> String {

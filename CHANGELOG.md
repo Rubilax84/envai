@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- A download that Python only reads is no longer taken for one that is run where
+  the code uses `hashlib` or another module that only computes, a module under
+  another name, `-I` before `-c`, quotes inside quotes, a word such as `open` in
+  a string, or a name a `for` gives known words to. A script given to `ssh` or
+  `bash -c` is weighed by its own lines.
+- More code that can run a download is told of: Python's `breakpoint()`,
+  `sys.modules` and `-i`, and Node's `getBuiltinModule`.
+
 ## 0.46.0
 
 ### New

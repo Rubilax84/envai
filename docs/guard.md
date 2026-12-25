@@ -40,7 +40,7 @@ agent's work. So what the rules find in a call is told apart:
 
 | Worth a question | When |
 | --- | --- |
-| `fetch-run`, `fetch-subshell` | a download is run. Not when it comes from this computer or its network, nor when Python or Node is given all its code on the line and that code only reads |
+| `fetch-run`, `fetch-subshell` | a download is run. Not when it comes from this computer or its network, nor when Python or Node is given all its code on the line and that code only reads ([how that is told](#code-that-only-reads)) |
 | `decode-run`, `archive-run`, `destroy`, `reverse-shell` | always |
 | `exfiltration` | the secret goes off this computer and its network, or where it goes is not known |
 | `persistence`, `protection-off` | such a file is written, or a program such as `crontab` does it. Not when it is only read or copied from, nor in a temporary folder |
@@ -49,6 +49,20 @@ agent's work. So what the rules find in a call is told apart:
 Everything else the rules find is only noted. Words an agent looks for or
 prints (`grep`, `echo`, the message of a commit) are not read as commands
 unless a pipe hands them on.
+
+### Code that only reads
+
+`curl ... | python3 -c '...'` is how an agent reads an answer all day, so the
+code is looked at before it is called a download that runs:
+
+- It may use modules that compute and read (`json`, `re`, `hashlib` and the
+  like), under another name too. Any other module is worth a question.
+- A word in a Python string is no sign of anything: `d["open"]` opens nothing.
+- What the shell puts in the code is put in first, where the command itself
+  says what it is: `X=1`, or `for r in a b`. What is not known, such as
+  `$(...)`, `$1` or a name set elsewhere, is worth a question.
+- Code that writes a file, or runs text in any way, is worth a question.
+- A script given to `ssh` or `bash -c` is weighed by its own lines.
 
 ### What is kept
 
@@ -97,7 +111,8 @@ review says how many there were.
 | --- | --- | --- |
 | What a command runs | `src/core/scan/ran.rs` | a command line cut into lines the rules can read: pipes, `$(...)`, code in a here document; what is only read or printed is left out |
 | One call | `src/core/guard/act.rs`, `event.rs` | each agent's tools and fields turned into one thing: runs a command, or writes to files |
-| Its weight | `src/core/guard/weigh.rs`, `asks.rs`, `walk.rs`, `address.rs` | the rules' findings; which of them are worth a question; the files written to, with `cd` and variables followed; whether an address is off this computer |
+| Code that only reads | `src/core/scan/language.rs` | whether Python or Node code given on the line can run what it is fed; the scan and the guard share it |
+| Its weight | `src/core/guard/weigh.rs`, `asks.rs`, `walk.rs`, `walk/values.rs`, `address.rs` | the rules' findings; which of them are worth a question; the files written to, with `cd` and variables followed; whether an address is off this computer |
 | The hook | `src/core/guard/hook.rs` | its entry in each agent's hook file |
 | The journal | `src/core/guard/journal.rs`, `summary.rs` | the files by day, and what they come to |
 | The review | `src/core/guard/transcripts.rs`, `review.rs` | the calls of each agent's transcript, and what was found in them |

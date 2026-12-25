@@ -7,6 +7,7 @@
 use std::borrow::Cow;
 
 use super::checks::{Check, Hit, Pattern, Text, line_around, once_a_line};
+use super::language::{Flag, LONGEST, Language};
 use super::rules::runner;
 
 /// A download, with what it is of.
@@ -22,30 +23,8 @@ static RUNNER: Pattern = Pattern::new(concat!(r"\|[^\S\n]*", runner!()));
 static GIVEN: Pattern = Pattern::new(concat!(
     r"\A\|[^\S\n]*(?:/usr/bin/)?(?:",
     r"(?P<tool>python3?[^\S\n]+-m[^\S\n]+json\.tool(?:[\s;|&)`]|$))",
-    r#"|(?P<python>python3?[^\S\n]+-c[^\S\n]+["'])"#,
+    r#"|(?P<python>python3?(?:[^\S\n]+-[a-z]+)+[^\S\n]+["'])"#,
     r#"|(?P<node>node[^\S\n]+(?:-e|-p|-pe|--eval|--print)[^\S\n]+["']))"#,
-));
-
-/// How much code is read: more is a danger as it is.
-const LONGEST: usize = 4096;
-
-/// What may be used though a word below is in it.
-static PYTHON_READS: Pattern = Pattern::new(concat!(
-    r"\bimport[ \t]+(?:json|sys|re|csv|datetime|time|math|collections|itertools|textwrap|html)",
-    r"(?:[ \t]*,[ \t]*(?:json|sys|re|csv|datetime|time|math|collections|itertools|textwrap|html))*[ \t]*(?:[;\n]|$)",
-    r"|\bjson\.loads?\(|\bre\.compile\(|\bsys\.stdout\.write\(",
-));
-static NODE_READS: Pattern =
-    Pattern::new(r#"\brequire\([ \t]*["'](?:node:)?fs["'][ \t]*\)|\bprocess\.stdout\.write\("#);
-
-/// What runs text, brings in what does, or leaves something behind.
-static PYTHON_RUNS: Pattern = Pattern::new(concat!(
-    r"__|\b(?:import|from|exec|eval|compile|getattr|setattr|globals|locals|vars|builtins|open|input)\b",
-    r"|system|popen|spawn|subprocess|\bos\b|pickle|marshal|loads?\(|write",
-));
-static NODE_RUNS: Pattern = Pattern::new(concat!(
-    r"__|\b(?:require|import|eval|constructor|binding|mainmodule|dlopen|vm|module|globalthis|reflect)\b",
-    r"|exec|spawn|fork|write|append|\bnew[ \t]+function\b|\bfunction[ \t]*\([^)]*\)[ \t]*\(|=[ \t]*function\b[ \t]*[;,)]",
 ));
 
 pub struct Piped;
@@ -65,15 +44,15 @@ impl Check for Piped {
                 }
             }
             let is_fed = fetched.is_some_and(|(_, end)| pipe < end);
-            is_fed && !is_data(&lower[pipe..])
+            is_fed && !is_data(&lower[pipe..], &text.clean[pipe..])
         });
         once_a_line(text.clean, runs)
     }
 }
 
 /// Whether the program a pipe leads to, at the start of `from`, takes what
-/// it is fed as data.
-fn is_data(from: &str) -> bool {
+/// it is fed as data; `clean` is the same place as it is written.
+fn is_data(from: &str, clean: &str) -> bool {
     let Some(given) = GIVEN.regex().captures(from) else {
         return false;
     };
@@ -81,48 +60,66 @@ fn is_data(from: &str) -> bool {
         return true;
     }
     let start = given.get(0).map_or(0, |it| it.end());
-    let Some(code) = quoted(&from[start - 1..]) else {
-        return false;
-    };
     let language = match given.name("python") {
         Some(_) => Language::Python,
         None => Language::Node,
     };
-    language.only_reads(code)
-}
-
-/// A language that may be given its code on the line itself.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Language {
-    Python,
-    Node,
-}
-
-impl Language {
-    /// Whether `code`, in lower case and as the program is given it, has
-    /// nothing to run what it reads with, nor to leave it somewhere.
-    pub fn only_reads(self, code: &str) -> bool {
-        let (reads, runs) = match self {
-            Self::Python => (&PYTHON_READS, &PYTHON_RUNS),
-            Self::Node => (&NODE_READS, &NODE_RUNS),
-        };
-        let rest: Cow<str> = reads.regex().replace_all(code, " ");
-        code.len() <= LONGEST && !runs.regex().is_match(&rest)
-    }
+    // Up to the quote the code begins with: the pipe, the program, its flags.
+    let flags = clean[..start - 1].split_whitespace();
+    let flags = flags.skip_while(|word| !word.starts_with('-'));
+    let flags: Option<Vec<Flag>> = flags.map(|flag| language.flag(flag)).collect();
+    let is_given = flags.is_some_and(|flags| {
+        flags.iter().position(|flag| *flag == Flag::Code) == flags.len().checked_sub(1)
+    });
+    is_given && quoted(&clean[start - 1..]).is_some_and(|code| language.only_reads(&code))
 }
 
 /// What stands in the quotes `text` begins with, as the program is given it:
 /// none where they do not close soon, where the shell puts something in, or
 /// where the word goes on after them.
-fn quoted(text: &str) -> Option<&str> {
+fn quoted(text: &str) -> Option<Cow<'_, str>> {
     let quote = text.chars().next()?;
     let inside = &text[1..];
-    let end = inside.find(quote).filter(|end| *end <= LONGEST)?;
-    let code = &inside[..end];
-    let is_plain = quote == '\'' || !code.contains(['$', '`', '\\']);
+    let (code, end) = match quote {
+        '\'' => {
+            let near = inside.bytes().take(LONGEST + 1);
+            let end = near.into_iter().position(|byte| byte == b'\'')?;
+            (Cow::Borrowed(&inside[..end]), end)
+        }
+        _ => unescaped(inside)?,
+    };
     let after = inside[end + 1..].chars().next();
     let is_whole = after.is_none_or(|c| c.is_whitespace() || ";|&)`".contains(c));
-    (is_plain && is_whole).then_some(code)
+    is_whole.then_some(code)
+}
+
+/// What double quotes that `text` goes on with hold, and where they close.
+fn unescaped(text: &str) -> Option<(Cow<'_, str>, usize)> {
+    let mut code = String::new();
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        if at > LONGEST {
+            return None;
+        }
+        let next = chars.peek().map(|(_, next)| *next);
+        match (c, next) {
+            ('"', _) => return Some((Cow::Owned(code), at)),
+            ('`', _) => return None,
+            ('$', Some(next)) if is_put_in(next) => return None,
+            ('\\', Some('\n')) => _ = chars.next(),
+            ('\\', Some(next)) if "\"\\$`".contains(next) => {
+                code.push(next);
+                chars.next();
+            }
+            _ => code.push(c),
+        }
+    }
+    None
+}
+
+/// Whether a `$` with `next` after it is something the shell puts in.
+pub fn is_put_in(next: char) -> bool {
+    next.is_ascii_alphanumeric() || "_{(@*#?!-$[".contains(next)
 }
 
 #[cfg(test)]
@@ -152,12 +149,21 @@ mod tests {
             "python3 -c 'import sys,json; __import__(\"os\")'",
             "python3 -c 'import sys, pickle; pickle.load(sys.stdin.buffer)'",
             "python3 -c 'import evil'",
-            "python3 -c 'import json as e, sys'",
+            "python3 -i -c 'import json'",
+            "python3 -ic 'import json'",
+            "python3 -I 'import json'",
+            "python3 -c -I 'import json'",
+            "python3 -m x -c 'import json'",
+            "python3 -c 'import sys; breakpoint()'",
+            "python3 -c \"print('\\$X'); exec(a)\"",
+            "python3 -c \"print('$X')\"",
+            "python3 -c \"print('`x`')\"",
             "python3 -c 'from os import *'",
             "python3 -c 'import sys; open(\"a\", \"w\")'",
             "python3 -c \"$CODE\"",
             "python3 -c \"import json $(cat x)\"",
             "python3 -c \"import json \\\"\"",
+            "python3 -c \"import json \\\"",
             "python3 -c 'import json'$X",
             "python3 -c 'import json",
             "python3 -c \"print(1)\\\"; x\"",
@@ -189,6 +195,10 @@ mod tests {
             "/usr/bin/python3 -c 'import sys,json; print(json.load(sys.stdin)[\"id\"])'",
             "python3 -c \"import json, sys; print(json.loads(sys.stdin.read())['id'])\"",
             "python3 -c '\nimport json\nimport re, sys\nfor x in json.load(sys.stdin):\n    sys.stdout.write(re.compile(\"a\").sub(\"\", x))\n'",
+            "python3 -c 'import json as e, sys'",
+            "python3 -I -c 'import sys,json,hashlib;print(hashlib.sha1(b\"a\"))'",
+            "python3 -Ic 'import json'",
+            "python3 -c \"import sys,re;print(re.sub('\\\\s+$', \\\"open\\\", sys.stdin.read()))\"",
             "node -e 'const d=JSON.parse(require(\"fs\").readFileSync(0));console.log(d.id)'",
             "node -p 'JSON.parse(require(\"node:fs\").readFileSync(0)).map(function(x){return x.id})'",
         ] {
