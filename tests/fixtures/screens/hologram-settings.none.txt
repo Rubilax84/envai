@@ -191,7 +191,7 @@ e Reset on Reset BOLD | DIM
   d1 a126 d1
 |││  confine               on                          keep Claude's file access inside the folder                             ││
   d1 a126 d1
-|││  strict                off                         start an agent here only where every guarantee holds                    ││
+|││  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  ││
   d1 a126 d1
 |││  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    ││
   d1 a126 d1

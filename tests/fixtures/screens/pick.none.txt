@@ -43,7 +43,7 @@ d Reset on Reset BOLD
   a16 c11 d6 c51 a16
 | │  strict      ╰──────────────────────────────────────────────────────────────────╯             █│
   a16 c68 a16
-| │    start an agent here only where every guarantee holds                                       █│
+| │    on: start only where every guarantee holds; whole: no hooks or servers                     █│
   a100
 | │  sandbox-commands      off                                                                    █│
   a100

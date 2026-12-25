@@ -154,8 +154,8 @@ k 255 on 234 BOLD
   a1 e1 h4 j43 h48 j1 e1 a1
 | │  strict                off                                                                    ║│
   a1 e1 h95 j1 e1 a1
-| │    start an agent here only where every guarantee holds                                       ║│
-  a1 e1 h4 j52 h39 j1 e1 a1
+| │    on: start only where every guarantee holds; whole: no hooks or servers                     ║│
+  a1 e1 h4 j70 h21 j1 e1 a1
 | │  sandbox-commands      off                                                                    ║│
   a1 e1 h95 j1 e1 a1
 | │    commands change only the folder and allow-edit, and run nowhere else                       ↓│
@@ -219,8 +219,8 @@ l 246 on 234
   a1 f1 i52 l51 i21 f1 a1
 | │  confine               on                          keep Claude's file access inside the folder                             │
   a1 f1 i52 l43 i29 f1 a1
-| │  strict                off                         start an agent here only where every guarantee holds                    │
-  a1 f1 i52 l52 i20 f1 a1
+| │  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  │
+  a1 f1 i52 l70 i2 f1 a1
 | │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
   a1 f1 i52 l68 i4 f1 a1
 | │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │

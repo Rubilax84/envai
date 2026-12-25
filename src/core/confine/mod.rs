@@ -10,6 +10,8 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 pub mod guarantees;
+pub mod outside;
+mod settings_files;
 #[cfg(test)]
 mod tests;
 mod toolchains;
@@ -133,6 +135,9 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     merge(&mut walls, commands_held(config));
     if config.allow_mcp.is_some() {
         merge(&mut walls, json!({ "disableClaudeAiConnectors": true }));
+    }
+    if config.strict.is_whole() {
+        merge(&mut walls, json!({ "disableAllHooks": true }));
     }
     walls
 }

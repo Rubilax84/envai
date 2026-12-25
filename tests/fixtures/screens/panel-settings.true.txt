@@ -154,8 +154,8 @@ k #F3F7F9 on #1F3E51 BOLD
   f1 g1 a4 c43 a48 c1 g1 i1
 | │  strict                off                                                                    ║│
   f1 g1 a95 c1 g1 i1
-| │    start an agent here only where every guarantee holds                                       ║│
-  f1 g1 a4 c52 a39 c1 g1 i1
+| │    on: start only where every guarantee holds; whole: no hooks or servers                     ║│
+  f1 g1 a4 c70 a21 c1 g1 i1
 | │  sandbox-commands      off                                                                    ║│
   f1 g1 a95 c1 g1 i1
 | │    commands change only the folder and allow-edit, and run nowhere else                       ↓│
@@ -227,8 +227,8 @@ t #F3F7F9 on #1F3E51 BOLD
   f1 q1 a52 c51 a21 q1 g1
 | │  confine               on                          keep Claude's file access inside the folder                             │
   f1 q1 a52 c43 a29 q1 g1
-| │  strict                off                         start an agent here only where every guarantee holds                    │
-  f1 q1 a52 c52 a20 q1 g1
+| │  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  │
+  f1 q1 a52 c70 a2 q1 g1
 | │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
   f1 q1 a52 c68 a4 q1 g1
 | │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │

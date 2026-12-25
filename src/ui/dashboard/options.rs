@@ -10,6 +10,7 @@ use super::{Action, Field, Mode, Question, loosening};
 use crate::core::config::{Key, NestConfig};
 use crate::core::folders::Folders;
 use crate::core::profile::Kind;
+use crate::core::strictness::Strictness;
 
 /// What `config` takes for an empty list.
 const NOTHING: &str = "none";
@@ -19,8 +20,8 @@ const VEIL: char = '•';
 
 /// How a person changes one.
 enum By {
-    /// On or off.
-    Turning,
+    /// From one of these to the next, and around.
+    Turning(&'static [&'static str]),
     /// In a line, which says what may be typed.
     Typing(&'static str),
     /// In a line that is never shown: it may hold a password or a token.
@@ -32,9 +33,10 @@ enum By {
 /// A key with no place here does not compile, and so is not left out.
 fn by(key: Key) -> By {
     match key {
-        Key::Confine | Key::Strict | Key::SandboxCommands | Key::AllowRecall | Key::Inherit => {
-            By::Turning
+        Key::Confine | Key::SandboxCommands | Key::AllowRecall | Key::Inherit => {
+            By::Turning(&["off", "on"])
         }
+        Key::Strict => By::Turning(&Strictness::NAMES),
         Key::AllowRead | Key::AllowEdit => By::Folders,
         Key::Base => By::Typing("a folder, empty for none"),
         Key::Channel => By::Typing("usual, stable, latest or 2.1.330"),
@@ -73,12 +75,11 @@ pub(super) fn shown(facts: &Facts, key: Key) -> String {
 /// What Enter does on it.
 pub(super) fn change(facts: &Facts, key: Key) -> Next {
     match by(key) {
-        By::Turning => {
-            let other = match shown(facts, key).as_str() {
-                "on" => "off",
-                _ => "on",
-            };
-            set(facts, key, other.into())
+        By::Turning(states) => {
+            let now = shown(facts, key);
+            let at = states.iter().position(|state| *state == now);
+            let next = at.map_or(0, |at| (at + 1) % states.len());
+            set(facts, key, states[next].into())
         }
         By::Typing(_) => typing(key, editable(key, shown(facts, key))),
         By::Secret(_) => typing(key, String::new()),
@@ -144,7 +145,7 @@ fn clears(key: Key, before: &NestConfig, after: &NestConfig) -> bool {
 pub(super) fn retyped(key: Key, text: &str) -> Option<Mode> {
     match by(key) {
         By::Typing(_) | By::Secret(_) => Some(Mode::Type(Field::Option(key), text.into())),
-        By::Turning | By::Folders => None,
+        By::Turning(_) | By::Folders => None,
     }
 }
 
@@ -152,7 +153,7 @@ pub(super) fn retyped(key: Key, text: &str) -> Option<Mode> {
 pub(super) fn hint(key: Key) -> &'static str {
     match by(key) {
         By::Typing(hint) | By::Secret(hint) => hint,
-        By::Turning | By::Folders => "",
+        By::Turning(_) | By::Folders => "",
     }
 }
 
@@ -160,7 +161,7 @@ pub(super) fn hint(key: Key) -> &'static str {
 pub(super) fn asked(key: Key, value: &str, name: &str) -> String {
     let key_name = key.name();
     match by(key) {
-        By::Turning => format!(" Turn {key_name} {value} for {name}? "),
+        By::Turning(_) => format!(" Turn {key_name} {value} for {name}? "),
         By::Secret(_) => format!(" Clear {key_name} of {name}? "),
         By::Typing(_) | By::Folders => format!(" Let {key_name} of {name} be any? "),
     }

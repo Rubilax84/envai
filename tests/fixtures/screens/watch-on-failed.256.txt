@@ -59,8 +59,8 @@ l 255 on 234 BOLD
   a1 c1 a4 c43 a48 c2 a1
 | │  strict                off                                                                    ║│
   a1 c1 a95 c2 a1
-| │    start an agent here only where every guarantee holds                                       ║│
-  a1 c1 a4 c52 a39 c2 a1
+| │    on: start only where every guarantee holds; whole: no hooks or servers                     ║│
+  a1 c1 a4 c70 a21 c2 a1
 | │  sandbox-commands      off                                                                    ║│
   a1 c1 a95 c2 a1
 | │    commands change only the folder and allow-edit, and run nowhere else                       ↓│

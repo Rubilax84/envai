@@ -160,8 +160,8 @@ m 248 on 236
   a1 f1 i4 j43 i48 j1 f1 a1
 | │  strict                off                                                                    ║│
   a1 f1 i95 j1 f1 a1
-| │    start an agent here only where every guarantee holds                                       ↓│
-  a1 f1 i4 j52 i39 j1 f1 a1
+| │    on: start only where every guarantee holds; whole: no hooks or servers                     ↓│
+  a1 f1 i4 j70 i21 j1 f1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 f98 a1
 |
@@ -227,8 +227,8 @@ p 248 on 236
   a1 i1 l52 m51 l21 i1 a1
 | │  confine               on                          keep Claude's file access inside the folder                             │
   a1 i1 l52 m43 l29 i1 a1
-| │  strict                off                         start an agent here only where every guarantee holds                    │
-  a1 i1 l52 m52 l20 i1 a1
+| │  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  │
+  a1 i1 l52 m70 l2 i1 a1
 | │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
   a1 i1 l52 m68 l4 i1 a1
 | │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │

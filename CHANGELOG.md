@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### New
+
+- `envai config strict whole` starts Claude only where nothing it starts runs
+  outside the walls: hooks are turned off, and MCP servers and helper programs
+  have to be. `strict on` asks what it asked before.
+- A start inside walls says in one line what they do not hold, such as MCP
+  servers and hooks, and says it again only when that changes.
+
+### Changes
+
+- `envai doctor` tells what holds in short lines, each reason once, and what
+  Claude starts outside the walls.
+
 ### Fixes
 
 - A download that Python only reads is no longer taken for one that is run where

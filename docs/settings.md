@@ -35,7 +35,7 @@ the base disappears, Claude does not start without its requirements.
 | `allow-net` | any | sites its commands may reach while confined or with `sandbox-commands`: `any`, `none`, or a list |
 | `allow-mcp` | any | MCP servers it takes: `any`, `none`, or a list |
 | `allow-recall` | `off` | while confined, masked copies of the folder's earlier Claude sessions to read ([how](how-it-works.md)) |
-| `strict` | `off` | start an agent only where every guarantee holds ([how](how-it-works.md)) |
+| `strict` | `off` | `on`: start an agent only where every guarantee holds; `whole`: and only with no hooks, MCP servers or helper programs outside the walls ([how](how-it-works.md)) |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
 | `env` | none | `NAME=value` pairs for Claude |
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |
@@ -78,7 +78,7 @@ goes back. No setting has a key of its own on the main screen.
 | `IDE setup` | envai, while an IDE found here is not set up | does what `envai ide` does |
 | `use everywhere else` | the profile, unless it is of one folder | makes it the profile of every folder that was given no other |
 | `codeglance` | the profile | turns it on or off, or offers to install it |
-| every key of the table above | a Claude profile, but the usual one | on or off, a line to type in, or for `allow-read` and `allow-edit` the tree of folders |
+| every key of the table above | a Claude profile, but the usual one | the next of its values, a line to type in, or for `allow-read` and `allow-edit` the tree of folders |
 | `folder groups` | a Claude profile, but the usual one | the groups, to add, change and forget |
 
 The second half of the page is of the profile that is selected on the main

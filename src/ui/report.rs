@@ -354,7 +354,9 @@ pub fn findings(findings: &[Finding]) -> String {
             Verdict::Attention => accent("!"),
             Verdict::Broken => bad("✗"),
         };
-        format!("{mark} {}\n  {}", finding.title, dim(&finding.detail))
+        let detail = finding.detail.lines();
+        let detail = detail.map(|line| format!("\n  {}", dim(line)));
+        format!("{mark} {}{}", finding.title, detail.collect::<String>())
     });
     lines.collect::<Vec<_>>().join("\n")
 }

@@ -2,17 +2,17 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use super::base::{self, Memory};
-use super::confine::guarantees::{self, Walls};
-use super::doors::Doors;
 use super::fsutil::{pasteable, tilde};
 use super::install::{AnthropicSignature, SignatureCheck, sha256_of};
 use super::isolation;
 use super::nest::Nest;
 use super::os::Os;
 use super::paths::Paths;
-use super::registry::{Record, RegistryStore};
+use super::registry::Record;
 use super::sandbox;
 use super::shell::Terminal;
+
+mod holding;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
@@ -25,6 +25,7 @@ pub enum Verdict {
 pub struct Finding {
     pub verdict: Verdict,
     pub title: String,
+    /// A line, or a few of them.
     pub detail: String,
 }
 
@@ -51,11 +52,12 @@ pub struct Examined<'a> {
 
 /// One question each. A new check is a new function in the list.
 type Check = fn(&Examined) -> Finding;
-pub const CHECKS: [Check; 9] = [
+pub const CHECKS: [Check; 10] = [
     installed,
     signed,
     walls_can_stand,
-    guarantees_hold,
+    holding::guarantees_hold,
+    holding::outside_the_walls,
     untracked,
     private,
     base_linked,
@@ -122,47 +124,6 @@ fn signed(e: &Examined) -> Finding {
             "macOS cannot tell from inside a sandbox; use a terminal of your own",
         ),
         Err(_) => Finding::new(Verdict::Broken, TITLE, "no valid signature"),
-    }
-}
-
-/// What envai makes hold for Claude here; for the agents it only starts,
-/// nothing but the scan yet.
-fn guarantees_hold(e: &Examined) -> Finding {
-    const TITLE: &str = "What envai makes hold here";
-    let config = e.record.config.in_folder(e.nest.root());
-    let walls = Walls::around(e.nest, &config, e.nest.root(), &[]);
-    let registry = RegistryStore::new(e.paths.registry_file()).load();
-    let Ok(registry) = registry else {
-        return Finding::new(Verdict::Broken, TITLE, "envai's list cannot be read");
-    };
-    let rows = guarantees::rows(walls.as_ref(), &Doors::known(&registry, e.paths));
-    let unheld: Vec<String> = guarantees::unheld(&rows)
-        .iter()
-        .map(|row| format!("{} ({})", row.guarantee.name(), row.why))
-        .collect();
-    let others = match config.strict {
-        true => "Codex and Antigravity are not started here: envai cannot wall them yet",
-        false => "Codex and Antigravity: only the scan",
-    };
-    match (unheld.is_empty(), config.strict) {
-        (true, _) => Finding::new(
-            Verdict::Good,
-            TITLE,
-            format!("everything for Claude; {others}"),
-        ),
-        (false, false) => Finding::new(
-            Verdict::Good,
-            TITLE,
-            format!("not strict; for Claude not {}; {others}", unheld.join(", ")),
-        ),
-        (false, true) => Finding::new(
-            Verdict::Broken,
-            TITLE,
-            format!(
-                "strict, so Claude is not started: not {}; {others}",
-                unheld.join(", ")
-            ),
-        ),
     }
 }
 

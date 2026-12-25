@@ -100,7 +100,7 @@ impl App {
         let mut all = shared.map(|(home, r)| (home.clone(), r)).chain(of_folders);
         Ok(all.any(|(home, record)| {
             let config = &record.config;
-            (config.holds_commands() || config.strict) && real(&home) == named
+            (config.holds_commands() || config.strict.is_on()) && real(&home) == named
         }))
     }
 

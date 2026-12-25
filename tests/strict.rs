@@ -7,9 +7,12 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use envai::core::config::NestConfig;
+use envai::core::confine::outside;
 use envai::core::doctor::{Examined, Finding, Verdict, examine};
 use envai::core::nest::Nest;
 use envai::core::registry::{Record, RegistryStore};
+use envai::core::strictness::Strictness;
 use support::*;
 
 /// A Claude that writes down that it ran.
@@ -88,6 +91,11 @@ impl Cli {
         self.set("confine", "on");
         self.set("allow-net", "example.com");
         self.set("strict", "on");
+    }
+
+    fn config(&self) -> NestConfig {
+        let registry = RegistryStore::new(self.world.paths.registry_file());
+        registry.load().unwrap().nests[&self.app()].config.clone()
     }
 
     fn refuses(&self, args: &[&str], why: &str) {
@@ -239,7 +247,7 @@ fn a_folder_it_may_change_that_holds_envai_keeps_claude_from_starting() {
     assert!(!went && !cli.claude_ran(), "{said}");
     assert!(said.contains("~/.config/envai"), "{said}");
     let (_, said) = cli.at(&cli.app(), &["doctor"]);
-    assert!(said.contains("not envai out of reach"), "{said}");
+    assert!(said.contains("not held  envai out of reach"), "{said}");
 }
 
 #[test]
@@ -248,7 +256,7 @@ fn the_doctor_says_what_holds_and_what_strict_refuses() {
     let (_, said) = cli.at(&cli.app(), &["doctor"]);
     assert!(said.contains("What envai makes hold here"), "{said}");
     assert!(
-        said.contains("not strict; for Claude not files walled"),
+        said.contains("not held  files walled, network closed, envai out of reach\n"),
         "{said}"
     );
     cli.set("strict", "on");
@@ -258,6 +266,102 @@ fn the_doctor_says_what_holds_and_what_strict_refuses() {
         said.contains("Codex and Antigravity are not started here"),
         "{said}"
     );
+}
+
+#[test]
+fn a_wholly_strict_folder_starts_claude_with_nothing_beside_it() {
+    let cli = Cli::new();
+    cli.walled();
+    let (went, said) = cli.at(&cli.app(), &["run", "--"]);
+    assert!(
+        went && cli.claude_ran(),
+        "on asks no more than before: {said}"
+    );
+    cli.set("strict", "whole");
+    cli.refuses(&["run", "--"], "MCP servers: allow-mcp is any");
+    let (_, said) = cli.at(&cli.app(), &["run", "--"]);
+    assert!(
+        said.contains("\n  envai config --profile app allow-mcp none\n"),
+        "{said}"
+    );
+    assert!(said.contains("app strict on"), "{said}");
+    assert!(
+        !said.contains("hooks:"),
+        "envai turns them off itself: {said}"
+    );
+    cli.set("allow-mcp", "none");
+    let (went, said) = cli.at(&cli.app(), &["run", "--"]);
+    assert!(went && cli.claude_ran(), "{said}");
+    for (flag, why) in [
+        ("--chrome", "MCP servers"),
+        ("--plugin-dir=/x", "helper programs"),
+    ] {
+        cli.refuses(&["run", "--", flag], why);
+    }
+    let settings = cli.nest.profile().join("settings.json");
+    fs::write(&settings, r#"{"apiKeyHelper": "hunter2"}"#).unwrap();
+    cli.refuses(&["run", "--"], "helper programs: apiKeyHelper in ");
+    let (_, said) = cli.at(&cli.app(), &["run", "--"]);
+    assert!(!said.contains("hunter2"), "{said}");
+}
+
+#[test]
+fn walls_are_asked_of_a_wholly_strict_start_as_well() {
+    let cli = Cli::new();
+    cli.set("strict", "whole");
+    cli.refuses(&["run", "--"], "files walled");
+    cli.refuses(&["run", "--"], "MCP servers");
+    cli.refuses(&["run", "--"], "app strict off");
+    let (went, said) = cli.at(&cli.app(), &["scan", "codex", "--guard", "--"]);
+    assert!(!went, "{said}");
+}
+
+#[test]
+fn a_profile_that_keeps_its_hooks_does_not_start_in_a_wholly_strict_folder() {
+    let cli = Cli::new();
+    cli.walled();
+    cli.set("allow-mcp", "none");
+    let on = NestConfig {
+        strict: Strictness::On,
+        ..cli.config()
+    };
+    // The folder asks for more than the profile that is started.
+    let root = cli.app();
+    let rows = outside::rows(&outside::Start {
+        nest: &cli.nest,
+        config: &on,
+        cwd: &root,
+        args: &[],
+        managed: &[],
+    });
+    let loose: Vec<_> = rows.iter().filter(|row| !row.is_held()).collect();
+    assert_eq!(loose.len(), 1);
+    assert_eq!(loose[0].process, outside::Process::Hooks);
+}
+
+#[test]
+fn the_doctor_says_what_runs_outside_the_walls() {
+    let cli = Cli::new();
+    cli.walled();
+    let (_, said) = cli.at(&cli.app(), &["doctor"]);
+    for line in [
+        "What Claude starts beside itself",
+        "  walled    commands: in Claude's sandbox\n",
+        "  not held  MCP servers: allow-mcp is any\n",
+        "  not held  hooks: only strict whole turns them off\n",
+        "  off       helper programs: no settings name one\n",
+    ] {
+        assert!(said.contains(line), "{line}: {said}");
+    }
+    cli.set("strict", "whole");
+    let (_, said) = cli.at(&cli.app(), &["doctor"]);
+    assert!(
+        said.contains("strict is whole, so Claude is not started"),
+        "{said}"
+    );
+    cli.set("allow-mcp", "none");
+    let (_, said) = cli.at(&cli.app(), &["doctor"]);
+    assert!(said.contains("nothing runs outside the walls"), "{said}");
 }
 
 #[test]
@@ -461,14 +565,11 @@ fn the_doctor_finds_everything_held_behind_walls_with_named_sites() {
     let (_, mut record) = world.installed(CLAUDE);
     record.config.confine = true;
     record.config.allow_net = Some(vec!["example.com".into()]);
-    for strict in [false, true] {
+    for strict in [Strictness::Off, Strictness::On] {
         record.config.strict = strict;
         let finding = guarantees_finding(&world, &record);
         assert_eq!(finding.verdict, Verdict::Good, "{finding:?}");
-        assert!(
-            finding.detail.starts_with("everything for Claude"),
-            "{finding:?}"
-        );
+        assert!(!finding.detail.contains("not held"), "{finding:?}");
     }
 }
 

@@ -48,6 +48,18 @@ pub fn beyond(cwd: &Path, home: &Path, files: &[&str]) -> Vec<Place> {
         .collect()
 }
 
+/// The settings among what an administrator sets, which may hold hooks.
+pub fn managed_settings() -> Vec<PathBuf> {
+    let paths = managed().into_iter().map(|place| match place {
+        Place::File(path) | Place::Tree(path) => path,
+    });
+    let is_settings = |path: &PathBuf| {
+        let name = path.file_name().and_then(|name| name.to_str());
+        name.is_some_and(|name| name.starts_with("managed-settings"))
+    };
+    paths.filter(is_settings).collect()
+}
+
 /// What an administrator sets for every Claude on the computer: its
 /// CLAUDE.md, settings (with what is dropped beside them) and servers.
 pub fn managed() -> Vec<Place> {

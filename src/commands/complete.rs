@@ -11,6 +11,7 @@ use crate::core::asking;
 use crate::core::config::Key;
 use crate::core::fsutil::tilde;
 use crate::core::program::{CLAUDE, NAMES as PROGRAM_NAMES};
+use crate::core::strictness::Strictness;
 use crate::core::text::printable;
 use crate::ui::dashboard::SKINS;
 use crate::ui::report;
@@ -184,9 +185,10 @@ fn settings(key: &str) -> Offer {
     match Key::parse(key) {
         Ok(Key::Base | Key::AllowRead | Key::AllowEdit) => one(DIRS),
         Ok(Key::Channel) => several(&CHANNELS),
-        Ok(Key::Confine | Key::Strict | Key::SandboxCommands | Key::AllowRecall | Key::Inherit) => {
+        Ok(Key::Confine | Key::SandboxCommands | Key::AllowRecall | Key::Inherit) => {
             several(&STATES)
         }
+        Ok(Key::Strict) => several(&Strictness::NAMES),
         Ok(Key::AllowNet | Key::AllowMcp) => several(&["any", "none"]),
         _ => Vec::new(),
     }

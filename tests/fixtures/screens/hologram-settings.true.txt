@@ -271,8 +271,8 @@ K #D8FBFF on #0E2F66 BOLD
   G1 w1 c52 E51 c21 w1 G1
 |││  confine               on                          keep Claude's file access inside the folder                             ││
   G1 w1 c52 E43 c29 w1 G1
-|││  strict                off                         start an agent here only where every guarantee holds                    ││
-  G1 w1 c52 E52 c20 w1 G1
+|││  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  ││
+  G1 w1 c52 E70 c2 w1 G1
 |││  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    ││
   G1 w1 c52 E68 c4 w1 G1
 |││  allow-read            ~/docs                      extra folders readable while confined, comma separated                  ││

@@ -71,6 +71,7 @@ pub mod sites;
 pub mod skill;
 pub mod skin_choice;
 pub mod staged;
+pub mod strictness;
 pub mod talks;
 pub mod text;
 pub mod toml_lines;

@@ -174,12 +174,14 @@ fn warn_of(launch: &Launch) {
 
 /// What it starts among: of the MCP servers, those it may have.
 fn tell_before(app: &App, nest: &Nest, cwd: &Path, args: &[OsString]) -> Result<()> {
-    let named = app.record(nest)?.config.allow_mcp;
+    let config = app.record(nest)?.config.in_folder(cwd);
+    let config = &config;
+    strict::tell_outside(app, cwd, &Started { nest, config, args });
     let start = exposure::Start {
         agent: AgentKind::Claude,
         profile: &nest.profile(),
         cwd,
-        only: named.as_deref(),
+        only: config.allow_mcp.as_deref(),
     };
     before::tell(app, &start, args);
     Ok(())

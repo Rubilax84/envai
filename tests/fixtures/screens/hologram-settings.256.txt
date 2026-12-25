@@ -233,8 +233,8 @@ s 195 on 17 BOLD
   p1 k1 c52 n51 c21 k1 p1
 |││  confine               on                          keep Claude's file access inside the folder                             ││
   p1 k1 c52 n43 c29 k1 p1
-|││  strict                off                         start an agent here only where every guarantee holds                    ││
-  p1 k1 c52 n52 c20 k1 p1
+|││  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  ││
+  p1 k1 c52 n70 c2 k1 p1
 |││  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    ││
   p1 k1 c52 n68 c4 k1 p1
 |││  allow-read            ~/docs                      extra folders readable while confined, comma separated                  ││

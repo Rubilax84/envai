@@ -64,8 +64,8 @@ q #ECEEF0 on #1A1D21 BOLD
   a1 f1 a4 c43 a48 c1 f1 a1
 | │  strict                off                                                                    ║│
   a1 f1 a95 c1 f1 a1
-| │    start an agent here only where every guarantee holds                                       ║│
-  a1 f1 a4 c52 a39 c1 f1 a1
+| │    on: start only where every guarantee holds; whole: no hooks or servers                     ║│
+  a1 f1 a4 c70 a21 c1 f1 a1
 | │  sandbox-commands      off                                                                    ║│
   a1 f1 a95 c1 f1 a1
 | │    commands change only the folder and allow-edit, and run nowhere else                       ↓│

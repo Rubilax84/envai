@@ -13,7 +13,7 @@ use super::text::printable;
 const KINDS: [&str; 5] = ["skills", "agents", "commands", "rules", "output-styles"];
 const RULES: &str = "rules";
 const REQUIREMENTS: &str = "CLAUDE.md";
-const SETTINGS: &str = "settings.json";
+pub const SETTINGS: &str = "settings.json";
 /// The base's CLAUDE.md arrives as a rule, so the profile's own CLAUDE.md
 /// stays free and `/memory` cannot edit the base by accident.
 const REQUIREMENTS_LINK: &str = "envai-base.md";

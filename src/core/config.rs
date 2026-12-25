@@ -13,6 +13,7 @@ use super::recall::mask::mask;
 use super::release::Channel;
 use super::servers;
 use super::sites;
+use super::strictness::Strictness;
 
 /// What a person can set for one folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,8 +24,8 @@ pub struct NestConfig {
     pub confine: bool,
     /// Every agent started here only where each guarantee holds. Not written
     /// while off, so an older envai still reads the list.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub strict: bool,
+    #[serde(skip_serializing_if = "Strictness::is_off")]
+    pub strict: Strictness,
     /// The commands of Claude held in its sandbox without the other walls.
     /// Not written while off, as `strict`.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -58,7 +59,7 @@ impl Default for NestConfig {
             base: None,
             channel: Channel::Usual,
             confine: false,
-            strict: false,
+            strict: Strictness::Off,
             sandbox_commands: false,
             allow_read: Vec::new(),
             allow_edit: Vec::new(),
@@ -138,7 +139,7 @@ impl Key {
             Key::Base => "folder with shared skills, rules and settings, or none",
             Key::Channel => "usual, stable, latest, or a version such as 2.1.330",
             Key::Confine => "keep Claude's file access inside the folder",
-            Key::Strict => "start an agent here only where every guarantee holds",
+            Key::Strict => "on: start only where every guarantee holds; whole: no hooks or servers",
             Key::SandboxCommands => {
                 "commands change only the folder and allow-edit, and run nowhere else"
             }
@@ -178,9 +179,9 @@ impl NestConfig {
     }
 
     /// Whether a session gets copies of the folder's earlier ones: without
-    /// walls it needs none.
+    /// walls it needs none, and with no hooks it could not be told of them.
     pub fn gives_earlier(&self) -> bool {
-        self.confine && self.allow_recall
+        self.confine && self.allow_recall && !self.strict.is_whole()
     }
 
     pub fn get(&self, key: Key, home: &Path) -> String {
@@ -191,7 +192,7 @@ impl NestConfig {
                 .map_or("none".into(), |path| tilde(path, home)),
             Key::Channel => self.channel.to_string(),
             Key::Confine => on_off(self.confine).into(),
-            Key::Strict => on_off(self.strict).into(),
+            Key::Strict => self.strict.to_string(),
             Key::SandboxCommands => on_off(self.sandbox_commands).into(),
             Key::AllowRead => join(self.allow_read.iter().map(|path| tilde(path, home))),
             Key::AllowEdit => join(self.allow_edit.iter().map(|path| tilde(path, home))),
@@ -241,7 +242,7 @@ impl NestConfig {
             Key::Base => self.base = Some(existing_dir(raw, home)?),
             Key::Channel => self.channel = raw.parse()?,
             Key::Confine => self.confine = parse_bool(raw)?,
-            Key::Strict => self.strict = parse_bool(raw)?,
+            Key::Strict => self.strict = raw.parse()?,
             Key::SandboxCommands => self.sandbox_commands = parse_bool(raw)?,
             Key::AllowRead => {
                 self.allow_read = split(raw)

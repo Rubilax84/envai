@@ -3,18 +3,17 @@
 //! gather with it.
 
 use std::ffi::OsString;
-use std::fs;
-use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
 
+use super::outside::is_flag;
+use super::settings_files::{self, Read, with_the_project};
 use super::{opens_elsewhere, reaches_out};
 use crate::core::config::NestConfig;
 use crate::core::nest::Nest;
 
 const ADD_DIR: &str = "--add-dir";
-const OF_A_PROJECT: [&str; 2] = [".claude/settings.json", ".claude/settings.local.json"];
 
 /// Keys that open files, or let a command out of the sandbox.
 const OPEN_FILES: [&str; 4] = [
@@ -47,33 +46,22 @@ impl Widened {
         let mut widened = Self::default();
         let set = config.args.iter().map(|arg| arg.as_bytes());
         let typed = args.iter().map(|arg| arg.as_encoded_bytes());
-        if set.chain(typed).any(is_add_dir) {
+        if set.chain(typed).any(|arg| is_flag(arg, ADD_DIR)) {
             let why = format!("{ADD_DIR} opens more folders; allow-read and allow-edit give them");
             widened.files.push(why);
         }
-        for dir in cwd
-            .ancestors()
-            .take_while(|dir| dir.starts_with(nest.root()))
-        {
-            for name in OF_A_PROJECT {
-                widened.read(&dir.join(name), false);
-            }
+        for file in with_the_project(nest, cwd) {
+            widened.read(&file, false);
         }
         widened.read(&nest.profile().join("settings.json"), true);
         widened
     }
 
-    fn read(&mut self, file: &PathBuf, of_profile: bool) {
-        let text = match fs::read_to_string(file) {
-            Ok(text) => text,
-            Err(error) if error.kind() == ErrorKind::NotFound => return,
-            Err(_) => return self.files.push(unreadable(file)),
-        };
-        if text.trim().is_empty() {
-            return;
-        }
-        let Ok(settings) = serde_json::from_str::<Value>(&text) else {
-            return self.files.push(unreadable(file));
+    fn read(&mut self, file: &Path, of_profile: bool) {
+        let settings = match settings_files::read(file) {
+            Read::Nothing => return,
+            Read::Settings(settings) => settings,
+            Read::Unreadable => return self.files.push(unreadable(file)),
         };
         let says = |key: &&str| settings.pointer(key).is_some_and(is_said);
         let named = |key: &str| format!("{} sets {}", file.display(), dotted(key));
@@ -97,11 +85,6 @@ impl Widened {
     }
 }
 
-fn is_add_dir(arg: &[u8]) -> bool {
-    let rest = arg.strip_prefix(ADD_DIR.as_bytes());
-    rest.is_some_and(|rest| rest.is_empty() || rest.starts_with(b"="))
-}
-
 /// Set to something that opens: not an empty list, `false` or `null`.
 fn is_said(value: &Value) -> bool {
     match value {
@@ -121,6 +104,9 @@ fn unreadable(file: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::path::PathBuf;
+
     use super::*;
 
     struct Place {

@@ -159,8 +159,8 @@ m #3B3D3F on #121517
   a1 e1 h4 j43 h48 j1 e1 a1
 | │  strict                off                                                                    ║│
   a1 e1 h95 j1 e1 a1
-| │    start an agent here only where every guarantee holds                                       ║│
-  a1 e1 h4 j52 h39 j1 e1 a1
+| │    on: start only where every guarantee holds; whole: no hooks or servers                     ║│
+  a1 e1 h4 j70 h21 j1 e1 a1
 | │  sandbox-commands      off                                                                    ║│
   a1 e1 h95 j1 e1 a1
 | │    commands change only the folder and allow-edit, and run nowhere else                       ↓│
@@ -232,8 +232,8 @@ t #8A9097 on #1A1D21
   a1 n1 q52 t51 q21 n1 a1
 | │  confine               on                          keep Claude's file access inside the folder                             │
   a1 n1 q52 t43 q29 n1 a1
-| │  strict                off                         start an agent here only where every guarantee holds                    │
-  a1 n1 q52 t52 q20 n1 a1
+| │  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  │
+  a1 n1 q52 t70 q2 n1 a1
 | │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
   a1 n1 q52 t68 q4 n1 a1
 | │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │

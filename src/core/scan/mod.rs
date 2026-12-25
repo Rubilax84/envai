@@ -90,7 +90,9 @@ use std::time::Duration;
 pub use hashes::Hashes;
 pub use manifest::above as manifests_above;
 pub use named::Bases;
-pub use places::{BELOW, Named, Place, below, beyond, given, in_folders, managed, under};
+pub use places::{
+    BELOW, Named, Place, below, beyond, given, in_folders, managed, managed_settings, under,
+};
 pub(crate) use read::limited;
 pub use read::{sha256, sha256_of_file};
 pub use rules::{

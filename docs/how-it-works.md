@@ -155,11 +155,33 @@ profile gets no files.
   setting belongs to the folder's profile and goes with it: a strict or
   confined profile that the terminal names is started through envai too.
   Signing in and out is not held to it. `envai doctor` says what holds here.
-  It is checked before each start, not during the session; MCP servers and
-  hooks still run outside the walls, as [What it is not](#what-it-is-not) says.
+  It is checked before each start, not during the session. MCP servers and
+  hooks still run outside the walls: `strict whole` is for that.
   In the code the guarantees are `confine/guarantees.rs`, what opens the walls
   `confine/widened.rs`, and the question before a start `commands/strict.rs`;
   the scan takes its answer, so no start can leave it out.
+- **`strict whole`** asks all that `strict` asks, and that nothing Claude
+  starts runs outside the walls. The sandbox is around its commands alone;
+  what else it starts can do all that you can:
+
+  | What | Held when |
+  | --- | --- |
+  | commands | `confine` or `sandbox-commands` is on |
+  | MCP servers | `allow-mcp` is `none`, and no `--mcp-config`, `--chrome` or `--agents` is given |
+  | hooks | `strict` is `whole`: envai hands Claude `disableAllHooks`, which nothing in a project, a plugin or a skill undoes; the status line goes with them |
+  | helper programs | no settings name one (`apiKeyHelper` and the like) or turn a plugin on, and no `--settings` or `--plugin-dir` is given |
+
+  Where one is not held, or it cannot be told, nothing starts and the start
+  says what to change. envai's own hooks are off as well: codeglance's, the
+  guard's, and the one `allow-recall` tells a session by. An administrator's
+  hooks stay on whatever envai says, so a `managed-settings` file on the
+  computer stops the start; settings an organisation sends from its server
+  are not seen here. It is what holds as Claude starts, not a watch over the
+  session. Checked with Claude Code 2.1.355. An envai before this one cannot
+  read its list of profiles while a profile has it. In every other start
+  inside walls one line names what they do not hold, again only when that
+  changes, and `envai doctor` tells the reasons. In the code it is
+  `confine/outside.rs`.
 - **What an agent reads is read first.** Before an agent starts through
   envai, its instructions (`CLAUDE.md`, settings with hooks, skills, agents,
   commands, rules, and the project's own) are read for what could make it
@@ -176,7 +198,7 @@ or against other programs: anyone who runs as your user can set
 Claude Code's own limits and its sandbox, and is as strong as they are.
 MCP servers run outside it, so do the programs that plugins, or a project you
 trusted, name as hooks: `allow-mcp` chooses the servers, the hooks are chosen by
-whom you trust. Commands can read what lies outside
+whom you trust, and `strict whole` starts Claude with neither. Commands can read what lies outside
 your home, such as `/etc` and `/Applications`. Unless `allow-net` names the sites,
 which ones Claude reaches is up to its own questions, and in `bypassPermissions`
 it asks none.

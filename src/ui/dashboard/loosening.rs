@@ -7,6 +7,7 @@ use crate::core::config::NestConfig;
 const CONFINE: &str =
     "Claude may then read and change files outside the folder and reach any site.";
 const STRICT: &str = "An agent may then start here even where a guarantee does not hold.";
+const WHOLE: &str = "Claude's hooks and MCP servers may then run, outside the walls.";
 const SANDBOX: &str =
     "Unless confine is on, Claude's commands may then change any file and reach any site.";
 const SITES: &str = "Claude may then reach any site, and send there what it reads.";
@@ -17,7 +18,7 @@ pub(super) fn opens(before: &NestConfig, after: &NestConfig) -> Option<&'static 
     let lost = |was: bool, is: bool| was && !is;
     let opened = [
         (lost(before.confine, after.confine), CONFINE),
-        (lost(before.strict, after.strict), STRICT),
+        (after.strict < before.strict, strict_lost(after)),
         (
             lost(before.sandbox_commands, after.sandbox_commands),
             SANDBOX,
@@ -35,9 +36,29 @@ pub(super) fn opens(before: &NestConfig, after: &NestConfig) -> Option<&'static 
     first.map(|(_, means)| means)
 }
 
+fn strict_lost(after: &NestConfig) -> &'static str {
+    match after.strict.is_on() {
+        true => WHOLE,
+        false => STRICT,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::strictness::Strictness;
+
+    #[test]
+    fn strict_is_asked_about_at_each_step_down() {
+        let at = |strict| NestConfig {
+            strict,
+            ..NestConfig::default()
+        };
+        let opens = |before, after| opens(&at(before), &at(after));
+        assert_eq!(opens(Strictness::Whole, Strictness::On), Some(WHOLE));
+        assert_eq!(opens(Strictness::Whole, Strictness::Off), Some(STRICT));
+        assert_eq!(opens(Strictness::On, Strictness::Whole), None);
+    }
 
     /// One wall as a test builds it: up or down.
     type Wall = fn(bool) -> NestConfig;
@@ -54,7 +75,7 @@ mod tests {
         (
             "strict",
             |up| NestConfig {
-                strict: up,
+                strict: if up { Strictness::On } else { Strictness::Off },
                 ..NestConfig::default()
             },
             STRICT,

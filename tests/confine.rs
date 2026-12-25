@@ -16,6 +16,23 @@ fn filesystem(world: &World, nest: &Nest) -> Value {
 }
 
 #[test]
+fn hooks_are_turned_off_in_a_wholly_strict_start_alone() {
+    let world = World::new();
+    for (strict, off) in [("off", false), ("on", false), ("whole", true)] {
+        let config = NestConfig {
+            confine: true,
+            allow_recall: true,
+            strict: strict.parse().unwrap(),
+            ..NestConfig::default()
+        };
+        let walls = walls(&world.nest(), &config, &world.paths);
+        assert_eq!(walls["disableAllHooks"] == true, off, "{strict}");
+        // Nobody could tell the session of its copies.
+        assert_eq!(config.gives_earlier(), !off, "{strict}");
+    }
+}
+
+#[test]
 fn a_login_among_the_toolchains_stays_shut() {
     let world = World::new();
     let files = filesystem(&world, &world.nest());

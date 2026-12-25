@@ -47,7 +47,7 @@ d Reset on Reset BOLD
   a100
 | │  strict                off                                                                    ║│
   a100
-| │    start an agent here only where every guarantee holds                                       ║│
+| │    on: start only where every guarantee holds; whole: no hooks or servers                     ║│
   a100
 | │  sandbox-commands      off                                                                    ║│
   a100

@@ -232,8 +232,8 @@ s #04040F on #403D08 BOLD
   h1 b1 c52 f51 c21 b1 h1
 | │  confine               on                          keep Claude's file access inside the folder                             │
   h1 b1 c52 f43 c29 b1 h1
-| │  strict                off                         start an agent here only where every guarantee holds                    │
-  s1 b1 c52 f52 c20 b1 h1
+| │  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  │
+  s1 b1 c52 f70 c2 b1 h1
 | │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
   h1 b1 c52 f68 c4 b1 h1
 | │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │
