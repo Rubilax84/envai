@@ -3,6 +3,7 @@
 //! `envai scan` shows the same, and trusts a file for a person at the
 //! terminal, never for an agent.
 
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -14,6 +15,7 @@ use super::ask::a_person;
 use super::strict::Asked;
 use super::{autorun, exposure, holding, outside, run, strict, watch};
 use crate::core::agent::AgentKind;
+use crate::core::fsutil::real;
 use crate::core::git;
 use crate::core::scan::opinion::{self, Budget};
 use crate::core::scan::readme::Readmes;
@@ -373,9 +375,195 @@ fn command(app: &App, agent: AgentKind, profile: &Path) -> String {
 fn trust_files(app: &App, files: &[PathBuf]) -> Result<()> {
     a_person(said::NOT_A_PERSON)?;
     for file in files {
-        trust_file(app, &app.cwd.join(file))?;
+        let file = app.cwd.join(file);
+        match file.is_dir() {
+            true => trust_folder(app, &file)?,
+            false => trust_file(app, &file)?,
+        }
     }
     Ok(())
+}
+
+/// The files of `folder` that keep an agent from starting here, all shown
+/// and asked of once: a plugin holds more than a person would name one by
+/// one. Read as a start reads them, so what is shown is what stops it. The
+/// others are not trusted: a danger the rules learn to see later is told.
+fn trust_folder(app: &App, folder: &Path) -> Result<()> {
+    let home = app.home();
+    let real = folder.canonicalize()?;
+    let mut in_the_way = InTheWay::default();
+    for (agent, profile) in reading(app, folder, &real)? {
+        in_the_way.of_start(app, agent, &profile, &real)?;
+    }
+    let InTheWay {
+        files,
+        unread,
+        linked,
+        is_read,
+    } = in_the_way;
+    for found in files.values() {
+        let found: Vec<&Finding> = found.iter().collect();
+        println!("{}", said::of_file(&found, home).join("\n"));
+    }
+    if !unread.is_empty() {
+        println!("{}", said::not_trustable(&unread, home));
+    }
+    if !linked.is_empty() {
+        println!("{}", said::linked(&linked, home));
+    }
+    let still = !unread.is_empty() || !linked.is_empty();
+    if files.is_empty() {
+        if !still {
+            println!("{}", said::nothing_stops(&real, is_read, home));
+        }
+        return Ok(());
+    }
+    let on_disk: BTreeSet<PathBuf> = files.keys().map(|file| scan::on_disk(file)).collect();
+    let question = said::question_of(on_disk.len(), &real, still, home);
+    let yes = cliclack::confirm(question)
+        .initial_value(false)
+        .interact()?;
+    if !yes {
+        println!("{}", said::untouched(&real, home));
+        return Ok(());
+    }
+    // As they were read and shown, whatever they hold by now.
+    let mut as_shown = Vec::with_capacity(files.len());
+    for (file, found) in files {
+        let read: BTreeSet<String> = found.into_iter().filter_map(|it| it.sha256).collect();
+        let mut read = read.into_iter();
+        match (read.next(), read.next()) {
+            (Some(sha256), None) => as_shown.push((file, sha256)),
+            _ => bail!(said::changed_meanwhile(&file, home)),
+        }
+    }
+    Trusted::trust_for(&app.paths.config_dir, &as_shown, || Ok(()))?;
+    println!("{}", said::trusted_in(on_disk.len(), &real, home));
+    Ok(())
+}
+
+/// The agents that may read the folder at `given`, which is `folder` by its
+/// real path: the one in whose profile it lies by either; else each with the
+/// profile it takes here, and every other one, which may link to it.
+fn reading(app: &App, given: &Path, folder: &Path) -> Result<Vec<(AgentKind, Profiled)>> {
+    // As it was named, a link at its end not followed.
+    let named = match (given.parent(), given.file_name()) {
+        (Some(parent), Some(name)) => real(parent).join(name),
+        _ => folder.to_path_buf(),
+    };
+    let known = app.profiles()?.list.into_iter().map(|profile| {
+        let profiled = Profiled {
+            name: Some(profile.name),
+            home: profile.home,
+        };
+        (profile.agent, profiled)
+    });
+    let known: Vec<(AgentKind, Profiled)> = known.collect();
+    let holds = |home: &Path| {
+        let home = real(home);
+        folder.starts_with(&home) || named.starts_with(&home)
+    };
+    let owner = known.iter().filter(|(_, profile)| holds(&profile.home));
+    let depth = |home: &Path| home.components().count();
+    if let Some(owner) = owner.max_by_key(|(_, profile)| depth(&profile.home)) {
+        return Ok(vec![owner.clone()]);
+    }
+    let mut reading = Vec::new();
+    for agent in AgentKind::ALL {
+        let home = profile_of(app, agent, None)?;
+        reading.push((agent, Profiled { name: None, home }));
+    }
+    for (agent, profile) in known {
+        let is_met = |(_, it): &(AgentKind, Profiled)| it.home == profile.home;
+        if !reading.iter().any(is_met) {
+            reading.push((agent, profile));
+        }
+    }
+    Ok(reading)
+}
+
+#[derive(Clone)]
+struct Profiled {
+    name: Option<String>,
+    home: PathBuf,
+}
+
+/// What of a folder keeps the agents from starting.
+#[derive(Default)]
+struct InTheWay {
+    /// All that was found in each file that does, its cautions too: the
+    /// file is trusted as a whole.
+    files: BTreeMap<PathBuf, Vec<Finding>>,
+    /// Without bytes that could be trusted.
+    unread: Vec<Finding>,
+    /// Files elsewhere that a link in the folder leads to.
+    linked: BTreeSet<PathBuf>,
+    /// An agent reads something of the folder at all.
+    is_read: bool,
+}
+
+impl InTheWay {
+    fn of_start(
+        &mut self,
+        app: &App,
+        agent: AgentKind,
+        profile: &Profiled,
+        folder: &Path,
+    ) -> Result<()> {
+        let starting = Starting {
+            agent,
+            profile: &profile.home,
+            cwd: &app.cwd,
+            args: &[],
+        };
+        let mut report = untrusted(app, &starting);
+        let config_dir = &app.paths.config_dir;
+        if settings(app).judge != Choice::Off {
+            let judged = opinion::kept(&report.read, &Trusted::load(config_dir), config_dir);
+            report.findings.extend(judged.found);
+        }
+        let config = match agent.agent().is_managed() {
+            true => run::config_of(app, profile.name.as_deref()).unwrap_or_default(),
+            false => None,
+        };
+        let is_strict = strict::is_here(app, config.as_ref());
+        if !is_strict {
+            report = at_start::eased(report, &profile.home);
+        }
+        self.is_read |= report.read.iter().any(|file| file.starts_with(folder));
+        let unread: HashSet<PathBuf> = match is_strict {
+            true => report.unread().map(|it| it.file.clone()).collect(),
+            false => HashSet::new(),
+        };
+        let dangers = report.dangers().map(|it| it.file.clone());
+        let stops: HashSet<PathBuf> = dangers.chain(unread).collect();
+        let ties = &report.ties;
+        let linked = stops.iter().filter(|file| !file.starts_with(folder));
+        let linked = linked.filter(|file| ties.is_linked_from(folder, file));
+        self.linked.extend(linked.cloned());
+        for found in report.findings {
+            // Of a folder around it that was not read to its end, nothing
+            // is known in it either.
+            let is_around = folder.starts_with(&found.file) && found.sha256.is_none();
+            let is_here = found.file.starts_with(folder) || is_around;
+            if !is_here || !stops.contains(&found.file) {
+                continue;
+            }
+            let known = match found.sha256 {
+                Some(_) => self.files.entry(found.file.clone()).or_default(),
+                None => &mut self.unread,
+            };
+            // Several agents may read it, and find the same.
+            let is_same = |it: &Finding| {
+                (&it.file, it.line, it.rule.id, &it.excerpt)
+                    == (&found.file, found.line, found.rule.id, &found.excerpt)
+            };
+            if !known.iter().any(is_same) {
+                known.push(found);
+            }
+        }
+        Ok(())
+    }
 }
 
 fn trust_file(app: &App, file: &Path) -> Result<()> {
@@ -406,7 +594,11 @@ fn trust_file(app: &App, file: &Path) -> Result<()> {
         .interact()?;
     match trusted {
         true => {
-            Trusted::trust(&app.paths.config_dir, &real, &sha256)?;
+            // What is packed in an archive is told of by a name of its own.
+            let packed = found.into_iter().filter(|it| it.file != real);
+            let packed = packed.filter_map(|it| Some((it.file, it.sha256?)));
+            let files: Vec<_> = packed.chain([(real.clone(), sha256)]).collect();
+            Trusted::trust_for(&app.paths.config_dir, &files, || Ok(()))?;
             println!("{}", said::trusted(&real, home));
         }
         false => println!("{}", said::untouched(&real, home)),

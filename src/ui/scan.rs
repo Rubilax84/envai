@@ -3,7 +3,7 @@
 //! already safe to print; paths are made so here.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::core::fsutil::tilde;
@@ -230,6 +230,71 @@ pub fn untouched(file: &Path, home: &Path) -> String {
 pub fn nothing_in(file: &Path, home: &Path) -> String {
     let file = escaped(&tilde(file, home));
     format!("Nothing was found in {file} by the rules or by a judge before")
+}
+
+/// A folder with nothing in it to trust, and whether an agent reads it at
+/// all as it starts here.
+pub fn nothing_stops(folder: &Path, is_read: bool, home: &Path) -> String {
+    let folder = escaped(&tilde(folder, home));
+    match is_read {
+        true => format!("Nothing in {folder} keeps an agent from starting here"),
+        false => format!("No agent reads {folder} as it starts here: there is nothing to trust"),
+    }
+}
+
+/// Asked once for all that was shown of a folder; `still` some of it stays
+/// in the way.
+pub fn question_of(files: usize, folder: &Path, still: bool, home: &Path) -> String {
+    let folder = escaped(&tilde(folder, home));
+    let files = counted(files);
+    let then = match still {
+        true => "They will stop no agent; the rest named above still does",
+        false => "What is shown above will stop no agent",
+    };
+    format!("Trust {files} of {folder} as now? {then}")
+}
+
+/// Files elsewhere that the folder only links to.
+pub fn linked<'a>(files: impl IntoIterator<Item = &'a PathBuf>, home: &Path) -> String {
+    let each = files.into_iter();
+    let lines: Vec<String> = each
+        .map(|file| format!("  {}", escaped(&tilde(file, home))))
+        .collect();
+    format!(
+        "These also keep an agent from starting. The folder only links to them, so trust them \
+         where they are:\n{}",
+        lines.join("\n")
+    )
+}
+
+/// A file saved while the folder was read for one agent after another.
+pub fn changed_meanwhile(file: &Path, home: &Path) -> String {
+    let file = escaped(&tilde(file, home));
+    format!("{file} changed while it was read, so nothing was trusted: try again")
+}
+
+pub fn trusted_in(files: usize, folder: &Path, home: &Path) -> String {
+    let folder = escaped(&tilde(folder, home));
+    let files = counted(files);
+    format!("{} {files} of {folder} trusted until changed", good("✓"))
+}
+
+/// What stays in the way: envai has no bytes of it to trust.
+pub fn not_trustable(found: &[Finding], home: &Path) -> String {
+    let each = found.iter();
+    let each = each.map(|it| format!("  {}  {}", place(it, home), rule(it)));
+    let lines: Vec<String> = each.collect();
+    format!(
+        "These cannot be trusted, as envai did not read them:\n{}",
+        lines.join("\n")
+    )
+}
+
+fn counted(files: usize) -> String {
+    match files {
+        1 => "1 file".into(),
+        _ => format!("{files} files"),
+    }
 }
 
 fn place(finding: &Finding, home: &Path) -> String {

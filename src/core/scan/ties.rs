@@ -91,6 +91,14 @@ impl Ties {
         each.flat_map(|(to, led)| led.by.iter().map(|by| (to.as_path(), by.as_path())))
     }
 
+    /// Whether a link that stands in `folder` leads to the file at the real
+    /// path `file`, or to a folder it is in.
+    pub fn is_linked_from(&self, folder: &Path, file: &Path) -> bool {
+        let to = file.ancestors();
+        to.into_iter()
+            .any(|to| self.names.links_to(to).any(|it| it.starts_with(folder)))
+    }
+
     /// What is said from outside of the files in the unit at the real path
     /// `unit`, and of those that say it.
     pub fn outside(&self, unit: &Path) -> Outside {

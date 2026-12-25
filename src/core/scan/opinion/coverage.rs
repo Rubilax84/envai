@@ -46,7 +46,7 @@ fn counted(
         let Some((sha256, _)) = read::judge_sha256(file, &hashes) else {
             continue;
         };
-        if trusted.trusts(file, Some(&sha256)) {
+        if trusted.trusts_bytes(file, Some(&sha256)) {
             continue;
         }
         let said = verdicts.all_of(&sha256);

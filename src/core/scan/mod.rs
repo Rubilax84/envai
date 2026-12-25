@@ -106,7 +106,7 @@ pub use rules::{
 pub use shell::{Redirect, Word};
 pub use shown::{escaped, shown};
 pub use ties::{Outside, Said, Ties};
-pub use trust::{AsTrusted, Listed, Trusted, path_key, path_of};
+pub use trust::{AsTrusted, Listed, Trusted, on_disk, path_key, path_of};
 
 use super::git::Short;
 use checks::{Hit, Text};
@@ -156,7 +156,9 @@ impl Report {
     /// Without what a person trusts.
     pub fn untrusted(self, trusted: &Trusted) -> Self {
         let mut findings = self.findings;
-        findings.retain(|found| !trusted.trusts(&found.file, found.sha256.as_deref()));
+        let is_trusted =
+            |it: &Finding| trusted.trusts_found(it.rule.id, &it.file, it.sha256.as_deref());
+        findings.retain(|found| !is_trusted(found));
         Self { findings, ..self }
     }
 

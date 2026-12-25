@@ -37,12 +37,13 @@ pub(super) const NOT_TOLD_HOW: &str = "it changed since it was found dangerous, 
 /// of them is not as it was then are the rules run on it again.
 pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> Now {
     let trusted = Trusted::load(config_dir);
-    let as_found = |file: &PathBuf| {
+    let as_found = |noted: &Noted| {
+        let (rule, file) = (&noted.rule, &noted.file);
         let then = moving.hashes.get(file);
         let now = sha256_of_file(file).ok();
-        now.is_some() && then == now.as_ref() && !trusted.trusts(file, now.as_deref())
+        now.is_some() && then == now.as_ref() && !trusted.trusts_found(rule, file, now.as_deref())
     };
-    if moving.found.iter().all(|noted| as_found(&noted.file)) {
+    if moving.found.iter().all(as_found) {
         return Now::Dangerous(moving.found.clone());
     }
     let real = unit.canonicalize().unwrap_or_else(|_| unit.into());
@@ -56,10 +57,11 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
         .collect();
     let ruled = !found.is_empty();
     let judged = moving.found.iter().filter(|noted| is_judges(noted));
-    let (stands, changed): (Vec<_>, Vec<_>) = judged.partition(|noted| as_found(&noted.file));
+    let (stands, changed): (Vec<_>, Vec<_>) = judged.partition(|noted| as_found(noted));
     let sha256 = |file: &Path| sha256_of_file(file).ok();
     let waits = |noted: &&Noted| {
-        !gone(&noted.file) && !trusted.trusts(&noted.file, sha256(&noted.file).as_deref())
+        let now = sha256(&noted.file);
+        !gone(&noted.file) && !trusted.trusts_found(&noted.rule, &noted.file, now.as_deref())
     };
     // The file itself, or a folder it lies in.
     let was_found = |shut: &Path| {

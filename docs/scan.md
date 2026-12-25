@@ -456,9 +456,32 @@ Trusting is asked of a person at a terminal: an agent that runs `envai scan
 --trust` is refused, unless it goes out of its way to get past that (Known
 gaps, below).
 
+**A whole plugin.** Given a folder, `--trust` reads it as an agent started here
+would, shows each file in it that keeps the agent from starting, with all that
+was found in that file, and asks once for them all:
+
+```
+envai scan --trust ~/.claude/plugins/cache/<marketplace>/<plugin>/<version>
+```
+
+Only the files shown are trusted, each as its exact bytes were read. A file with
+nothing but cautions stops no start, so it is neither shown nor trusted (in a
+strict folder one that could not be read through stops it, and is). What envai
+has no bytes of is named and stays in the way, and so is a file elsewhere that
+the folder only links to: trust that one by its own path.
+
+**After a plugin's update** a trusted file of it stays trusted for its own bytes,
+what its text says or that it is a program nobody can read, while it is the same
+file: of the same plugin, marketplace and profile, at the same path in it and with
+the same bytes, in whichever version. A file changed, moved or added by the update
+is asked of anew. So is what a file leads to, such as a secret it imports or a
+program it runs, even where the file itself is unchanged: that can be another one
+in the new version.
+
 `envai scan --trusted` lists the trusted files, when each was trusted, and
 whether its bytes are still the ones trusted (`as it is now`, `changed since,
-so no longer trusted`, or `not there`). It needs no terminal and changes
+so no longer trusted`, or `not there`; a plugin's file whose version is gone is
+still trusted in the others). It needs no terminal and changes
 nothing. The time is kept in `~/.config/envai/scan/trusted-times.json`, beside
 the trust store; a file trusted before the time was kept says `date unknown`.
 

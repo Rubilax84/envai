@@ -1,20 +1,24 @@
 //! The files a person looked at and trusts as they are: each by its real
 //! path and the SHA-256 of its bytes then. A file changed since is not
-//! trusted any more. A store that is not there, or cannot be read, trusts
+//! trusted any more. A plugin's file is trusted for its own bytes in every
+//! version of it that has the same ones there (`versions`). A store that is not there, or cannot be read, trusts
 //! nothing. When each was trusted is kept beside it (`times`), for the
 //! person's list.
 
 mod times;
+mod versions;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result};
 
-use super::{sha256_of_file, store};
+use super::opinion::{JUDGE_MALICIOUS, JUDGE_SUSPICIOUS};
+use super::{OPAQUE, TEXT, UNREADABLE, scan_one, store};
 use crate::core::fsutil::Locked;
 use times::{Times, seconds};
+use versions::InPlugin;
 
 const FILE: &str = "trusted.json";
 
@@ -28,6 +32,28 @@ const WAIT: Duration = Duration::from_secs(5);
 fn held(config_dir: &Path) -> Result<Locked> {
     store::lock(config_dir, LOCK, WAIT)?
         .context("another envai is changing what is trusted: try again in a moment")
+}
+
+/// Whether a rule tells of a file's own bytes and of nothing else: what its
+/// text says, or that it cannot be read as text.
+fn is_of_its_own(rule: &str) -> bool {
+    let whole = [&JUDGE_MALICIOUS, &JUDGE_SUSPICIOUS, &UNREADABLE, &OPAQUE];
+    let rules = TEXT.iter().map(|checked| &checked.rule);
+    rules.chain(whole).any(|it| it.id == rule)
+}
+
+/// The file on the disk `file` is, or is packed in: what was found in an
+/// archive is told of by the archive's path and its own, a `!` between.
+pub fn on_disk(file: &Path) -> PathBuf {
+    if let Some(path) = file.to_str().filter(|_| !file.exists()) {
+        let archives = path
+            .match_indices('!')
+            .map(|(at, _)| Path::new(&path[..at]));
+        if let Some(archive) = archives.into_iter().find(|it| it.is_file()) {
+            return archive.to_path_buf();
+        }
+    }
+    file.to_path_buf()
 }
 
 /// A trusted file, as a person is shown it.
@@ -46,17 +72,28 @@ pub enum AsTrusted {
     Same,
     /// Changed since, so no longer trusted.
     Changed,
+    /// The same, of a plugin's file: other versions with the bytes trusted
+    /// are trusted still.
+    ChangedHere,
+    /// Its version of the plugin is not there, and another may hold the same
+    /// bytes: those are trusted.
+    Elsewhere,
     /// Not there, or cannot be read.
     Gone,
 }
 
 impl Listed {
-    /// Whether its bytes are still those trusted; read, never changed.
+    /// Whether it is still as it was trusted; read, never changed. Hashed as
+    /// a start hashes it: of a file of servers, what it starts.
     pub fn now(&self) -> AsTrusted {
-        match sha256_of_file(&self.file) {
-            Ok(sha256) if sha256 == self.sha256 => AsTrusted::Same,
-            Ok(_) => AsTrusted::Changed,
-            Err(_) => AsTrusted::Gone,
+        let in_plugin = InPlugin::of(&self.file).is_some();
+        let file = on_disk(&self.file);
+        match scan_one(&file).1 {
+            Some(sha256) if sha256 == self.sha256 => AsTrusted::Same,
+            Some(_) if in_plugin => AsTrusted::ChangedHere,
+            Some(_) => AsTrusted::Changed,
+            None if in_plugin && !file.exists() => AsTrusted::Elsewhere,
+            None => AsTrusted::Gone,
         }
     }
 }
@@ -67,6 +104,8 @@ type Files = BTreeMap<String, String>;
 #[derive(Debug, Default)]
 pub struct Trusted {
     files: Files,
+    /// Those in a plugin, whichever version of it, and what each hashed to.
+    in_plugins: BTreeSet<(InPlugin, String)>,
 }
 
 // Preserve ordinary JSON keys. Legacy keys containing U+FFFD could be
@@ -101,8 +140,13 @@ impl Trusted {
     }
 
     pub fn load(config_dir: &Path) -> Self {
-        let files = store::load(config_dir, FILE);
-        Self { files }
+        let files: Files = store::load(config_dir, FILE);
+        let in_plugin = |(key, sha256): (&String, &String)| {
+            let file = InPlugin::of(&path_of(key)?)?;
+            Some((file, sha256.clone()))
+        };
+        let in_plugins = files.iter().filter_map(in_plugin).collect();
+        Self { files, in_plugins }
     }
 
     /// Whether `file`, which hashes to `sha256` now, is trusted. One whose
@@ -110,6 +154,26 @@ impl Trusted {
     pub fn trusts(&self, file: &Path, sha256: Option<&str>) -> bool {
         let kept = self.files.get(path_key(file).as_ref());
         sha256.is_some_and(|now| kept.is_some_and(|kept| kept == now))
+    }
+
+    /// Whether `file` is trusted for what its own bytes are: as itself, or as the
+    /// same file of the same plugin in another version. Not what it leads
+    /// to, which may be another file there.
+    pub fn trusts_bytes(&self, file: &Path, sha256: Option<&str>) -> bool {
+        if self.files.contains_key(path_key(file).as_ref()) {
+            return self.trusts(file, sha256);
+        }
+        sha256.is_some_and(|now| {
+            InPlugin::of(file).is_some_and(|it| self.in_plugins.contains(&(it, now.to_owned())))
+        })
+    }
+
+    /// Whether what the rule called `rule` found in `file` is trusted.
+    pub fn trusts_found(&self, rule: &str, file: &Path, sha256: Option<&str>) -> bool {
+        match is_of_its_own(rule) {
+            true => self.trusts_bytes(file, sha256),
+            false => self.trusts(file, sha256),
+        }
     }
 
     /// Trusts `file` as it hashed to `sha256`, beside what was trusted.
