@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.47.1
 
 ### Fixes
 
