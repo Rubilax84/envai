@@ -129,13 +129,14 @@ envai config strict on
   much: a poisoned test or build changes only that folder, what `allow-edit`
   names and temporary folders.
 - **`strict`** starts an agent there only where all of it holds. Otherwise
-  nothing starts, and envai says what is missing.
+  nothing starts, and envai says what is missing. `strict whole` also asks that
+  no hook, MCP server or helper program runs outside the walls.
 
 For a task you do not trust with the project itself, `envai copy start` runs
 the agent in a copy of it. You look at what it changed, then take it or drop
 it. See [Working in a copy](docs/copy.md).
 
-MCP servers and hooks run outside the walls. Codex has a sandbox of its own:
+Without `strict whole`, MCP servers and hooks run outside the walls. Codex has a sandbox of its own:
 `envai approval ask` has it ask you before it acts outside it. Details:
 [how it works](docs/how-it-works.md).
 
@@ -219,7 +220,7 @@ the version:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/Rubilax84/envai/main/install.sh |
-  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.46.0 sh
+  ENVAI_INSTALL_DIR=~/bin ENVAI_VERSION=0.47.0 sh
 ```
 
 With Homebrew, `brew upgrade envai` updates it. To build it yourself you need
