@@ -105,8 +105,11 @@ pub use rules::{
 };
 pub use shell::{Redirect, Word};
 pub use shown::{escaped, shown};
-pub use ties::{Outside, Said, Ties};
-pub use trust::{AsTrusted, Listed, Trusted, on_disk, path_key, path_of};
+pub use ties::{Outside, Said, Ties, Uses};
+pub use trust::{
+    AsTrusted, Held, Listed, Trusted, Update, hash_now, is_of_what_it_leads_to, on_disk, path_key,
+    path_of, plugin_of,
+};
 
 use super::git::Short;
 use checks::{Hit, Text};
@@ -140,6 +143,9 @@ pub struct Report {
     pub references: std::collections::BTreeMap<PathBuf, PathBuf>,
     /// What the files read say of each other's reading.
     pub ties: Ties,
+    /// By the folder of a plugin's version, what it did to what a person had
+    /// trusted of another one.
+    pub updates: std::collections::BTreeMap<PathBuf, Update>,
     pub took: Stages,
 }
 
@@ -153,13 +159,30 @@ pub struct Stages {
 }
 
 impl Report {
-    /// Without what a person trusts.
+    /// Without what a person trusts, in a plugin's update too where that
+    /// left it all as it was.
     pub fn untrusted(self, trusted: &Trusted) -> Self {
-        let mut findings = self.findings;
-        let is_trusted =
-            |it: &Finding| trusted.trusts_found(it.rule.id, &it.file, it.sha256.as_deref());
-        findings.retain(|found| !is_trusted(found));
-        Self { findings, ..self }
+        let findings = self.findings;
+        let mut report = Self {
+            findings: Vec::new(),
+            ..self
+        };
+        report.add_untrusted(findings, trusted);
+        report
+    }
+
+    /// Adds those of `found`, a judge's as the rules', that a person does not
+    /// trust.
+    pub fn add_untrusted(&mut self, mut found: Vec<Finding>, trusted: &Trusted) {
+        found.retain(|it| !trusted.trusts(&it.file, it.sha256.as_deref()));
+        self.findings.extend(found);
+        for (root, update) in trusted.updates(&self.findings, &self.ties) {
+            self.updates.entry(root).or_default().append(update);
+        }
+        let quiet = self.updates.values().filter(|update| update.is_quiet());
+        let quiet: HashSet<&PathBuf> = quiet.flat_map(|update| &update.same).collect();
+        self.findings
+            .retain(|it| !quiet.contains(&it.file) || trust::is_of_what_it_leads_to(it.rule));
     }
 
     pub fn dangers(&self) -> impl Iterator<Item = &Finding> {
@@ -265,6 +288,23 @@ pub fn scan_one(path: &Path) -> (Vec<Finding>, Option<String>) {
         false => sha256,
     };
     (found, sha256)
+}
+
+/// Each name and hash a start asks for the file at `path` with, where it
+/// holds `bytes`: of a file of servers the hash of what it starts, and of an
+/// archive also what was found in it, by names of their own.
+pub fn asked_as(path: &Path, bytes: &[u8]) -> Vec<(PathBuf, String)> {
+    let sha256 = read::sha256(bytes);
+    if servers::is_config(path) {
+        let hash = servers::read([path], bytes).map_or(sha256, |servers| servers.sha256);
+        return vec![(path.to_path_buf(), hash)];
+    }
+    let packed = archives::named(path).then(|| members::scan(path, bytes, &sha256));
+    let packed = packed.flatten().unwrap_or_default().into_iter();
+    let packed = packed.filter_map(|it| Some((it.file, it.sha256?)));
+    packed
+        .chain([(path.to_path_buf(), sha256.clone())])
+        .collect()
 }
 
 /// What the rules find in what a file holds, and its SHA-256 where its

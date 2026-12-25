@@ -157,7 +157,7 @@ fn unjudged(files: &[PathBuf], trusted: &Trusted, config_dir: &Path, id: &str) -
     let read = files
         .iter()
         .filter_map(|file| Some((file, read::judge_sha256(file, &hashes)?.0)));
-    let untrusted = read.filter(|(file, sha256)| !trusted.trusts_bytes(file, Some(sha256)));
+    let untrusted = read.filter(|(file, sha256)| !trusted.trusts(file, Some(sha256)));
     let found = untrusted.map(|(file, sha256)| whole(file.clone(), &JUDGE_SELF, id, Some(sha256)));
     found.collect()
 }

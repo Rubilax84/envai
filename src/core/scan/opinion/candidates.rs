@@ -56,7 +56,7 @@ pub(super) fn placed(
     id: &str,
     found: &mut Vec<Finding>,
 ) -> Option<String> {
-    if trusted.trusts_bytes(file, Some(&sha256)) {
+    if trusted.trusts(file, Some(&sha256)) {
         return None;
     }
     if let Err(size) = size {

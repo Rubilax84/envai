@@ -33,6 +33,13 @@ struct Led {
     by: BTreeSet<PathBuf>,
 }
 
+/// How a file is used: by which files and links, and in which ways.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Uses {
+    pub by: BTreeSet<PathBuf>,
+    pub ways: BTreeSet<&'static str>,
+}
+
 /// What the files outside a unit say of those in it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Outside {
@@ -89,6 +96,30 @@ impl Ties {
     pub(super) fn each(&self) -> impl Iterator<Item = (&Path, &Path)> {
         let each = self.led.iter();
         each.flat_map(|(to, led)| led.by.iter().map(|by| (to.as_path(), by.as_path())))
+    }
+
+    /// What runs or imports the file at the real path `file`, or links to it.
+    pub fn uses(&self, file: &Path) -> Uses {
+        let mut uses = Uses::default();
+        if let Some(led) = self.led.get(file) {
+            uses.by.extend(led.by.iter().cloned());
+            let ways = [
+                (led.runs, "run"),
+                (led.imported, "imported"),
+                (led.script.is_some(), "script"),
+            ];
+            uses.ways
+                .extend(ways.iter().filter(|it| it.0).map(|it| it.1));
+        }
+        for to in file.ancestors() {
+            let links = self.names.links_to(to).map(Path::to_path_buf);
+            let had = uses.by.len();
+            uses.by.extend(links);
+            if uses.by.len() > had {
+                uses.ways.insert("linked");
+            }
+        }
+        uses
     }
 
     /// Whether a link that stands in `folder` leads to the file at the real

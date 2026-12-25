@@ -97,7 +97,7 @@ pub fn judged(
             if by_default {
                 tell_once(config_dir, &noting);
             }
-            report.findings.extend(added);
+            report.add_untrusted(added, &trusted);
         }
         Some(Err(why)) if allowed == Allowed::Anybody => {
             let finding = opinion::unavailable(starting.profile, &why);
@@ -105,8 +105,9 @@ pub fn judged(
         }
         Some(Err(why)) => {
             // What a judge said before is known here, whoever may be sent it.
-            let kept = opinion::kept(&report.read, &Trusted::load(config_dir), config_dir);
-            report.findings.extend(kept.found);
+            let trusted = Trusted::load(config_dir);
+            let kept = opinion::kept(&report.read, &trusted, config_dir);
+            report.add_untrusted(kept.found, &trusted);
             kept_back = (kept.unjudged > 0).then_some(why);
         }
     }

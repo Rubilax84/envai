@@ -470,18 +470,34 @@ strict folder one that could not be read through stops it, and is). What envai
 has no bytes of is named and stays in the way, and so is a file elsewhere that
 the folder only links to: trust that one by its own path.
 
-**After a plugin's update** a trusted file of it stays trusted for its own bytes,
-what its text says or that it is a program nobody can read, while it is the same
-file: of the same plugin, marketplace and profile, at the same path in it and with
-the same bytes, in whichever version. A file changed, moved or added by the update
-is asked of anew. So is what a file leads to, such as a secret it imports or a
-program it runs, even where the file itself is unchanged: that can be another one
-in the new version.
+Under a file's name stands what uses it: which hooks, commands and scripts run or
+import it, and which links lead to it.
+
+**After a plugin's update** the new version is read in whole, and compared with
+the one trusted through its folder:
+
+| In the new version | What envai does |
+| --- | --- |
+| Nothing of what follows | stays quiet: the trusted files are the same, at the same path and used in the same way |
+| Something new runs, imports or links to a trusted file | asks, and names what does |
+| A file that stops a start was changed, moved or added | asks |
+| Any other file was changed, added or removed | asks: a skill can say "run the tests" and name no file, and send an agent to any page |
+| It cannot be told: a part was not read, or the marketplace is not known or gives more of the plugin | asks |
+
+The number of the version in a manifest is no change. It is one question for the
+update, `envai scan --trust <folder>`: the files that are as they were are counted,
+and what is new is shown. A plugin changed in place, in the folder of the same
+version, is not compared: its files are trusted there by their bytes, as any are.
+
+How a file was used is kept beside the trust store, in
+`~/.config/envai/scan/trusted-plugins.json`. Trust given to a file by its own path,
+by `envai watch restore` or by an older envai has no such note, and neither has one
+that cannot be read: such a file is trusted in its own version alone. What a trusted
+file leads to, such as a secret it imports, is asked of again in any case.
 
 `envai scan --trusted` lists the trusted files, when each was trusted, and
 whether its bytes are still the ones trusted (`as it is now`, `changed since,
-so no longer trusted`, or `not there`; a plugin's file whose version is gone is
-still trusted in the others). It needs no terminal and changes
+so no longer trusted`, or `not there`). It needs no terminal and changes
 nothing. The time is kept in `~/.config/envai/scan/trusted-times.json`, beside
 the trust store; a file trusted before the time was kept says `date unknown`.
 

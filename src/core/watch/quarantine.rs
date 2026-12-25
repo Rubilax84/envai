@@ -14,7 +14,10 @@ use serde::{Deserialize, Serialize};
 use super::sweep::is_judges;
 use super::{lock, untold};
 use crate::core::fsutil::{private_dir, write_atomic};
-use crate::core::scan::{Finding, Trusted, path_key, path_of, sha256_of_file, store};
+use crate::core::plain_file;
+use crate::core::scan::{
+    self, Finding, Trusted, hash_now, path_key, path_of, sha256_of_file, store,
+};
 use crate::core::staged::move_exclusive;
 use crate::core::{local_time, utc};
 
@@ -29,6 +32,9 @@ const ITEM: &str = "item";
 const MANIFEST: &str = "manifest.json";
 /// The most characters of a name kept in an id.
 const SLUG: usize = 24;
+/// The largest file read again as it is put back: no larger one is a file of
+/// servers or an archive that is looked into.
+const READ_AGAIN: u64 = 8 * 1024 * 1024;
 /// How long a person's restore or forget waits for a run to end.
 pub const LOCK_WAIT: Duration = Duration::from_secs(15);
 
@@ -282,23 +288,46 @@ pub fn restore(config_dir: &Path, id: &str) -> Result<Back> {
 fn untrusted(config_dir: &Path, found: &[Noted]) -> Vec<PathBuf> {
     let trusted = Trusted::load(config_dir);
     let files: BTreeSet<&PathBuf> = found.iter().map(|noted| &noted.file).collect();
-    let is_not = |file: &&PathBuf| !trusted.trusts(file, sha256_of_file(file).ok().as_deref());
+    let is_not = |file: &&PathBuf| !trusted.trusts(file, hash_now(file).as_deref());
     files.into_iter().filter(is_not).cloned().collect()
 }
 
 /// Each file noted in `item` by its path once it is back at `back`, with
 /// the SHA-256 noted: only a plain file reached from `item` by no link and
-/// no step outside it.
+/// no step outside it. One a start hashes in another way, a file of servers
+/// by what it starts and what is packed in an archive by a name of its own,
+/// is kept as a start hashes it.
 fn approved(item: &Path, back: &Path, noted: &BTreeMap<String, String>) -> Vec<(PathBuf, String)> {
-    let kept = noted.iter().filter_map(|(name, sha)| {
-        let inside = path_of(name)?;
+    let mut kept = Vec::new();
+    for (name, sha) in noted {
+        let Some(inside) = path_of(name) else {
+            continue;
+        };
         let file = match name.is_empty() {
             true => back.to_path_buf(),
             false => back.join(&inside),
         };
-        reached_plainly(item, &inside).then(|| (file, sha.clone()))
-    });
-    kept.collect()
+        if !reached_plainly(item, &inside) {
+            continue;
+        }
+        let held = match name.is_empty() {
+            true => item.to_path_buf(),
+            false => item.join(&inside),
+        };
+        kept.extend(as_a_start_does(&held, &file, sha));
+    }
+    kept
+}
+
+/// `held`, back at `back`, by each name and hash a start asks for it with.
+/// It is read once, so what is trusted is what was noted as `sha256`: one
+/// changed since is kept by that hash alone, which it does not have.
+fn as_a_start_does(held: &Path, back: &Path, sha256: &str) -> Vec<(PathBuf, String)> {
+    let bytes = plain_file::bytes_up_to(held, READ_AGAIN).ok();
+    match bytes.filter(|bytes| scan::sha256(bytes) == sha256) {
+        Some(bytes) => scan::asked_as(back, &bytes),
+        None => vec![(back.to_path_buf(), sha256.to_owned())],
+    }
 }
 
 /// Whether `name` in `item` is a plain file, each folder on the way a

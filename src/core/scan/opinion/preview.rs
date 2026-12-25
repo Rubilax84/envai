@@ -31,7 +31,7 @@ pub fn preview(file: &Path, trusted: &Trusted, config_dir: &Path) -> Preview {
     let Some((sha256, text)) = read::for_judge(file, &hashes) else {
         return Preview::Unreadable;
     };
-    if trusted.trusts_bytes(file, Some(&sha256)) {
+    if trusted.trusts(file, Some(&sha256)) {
         return Preview::Trusted;
     }
     let text = match text {

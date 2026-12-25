@@ -28,14 +28,6 @@ pub fn trusted_list(listed: &[(AsTrusted, Listed)], home: &Path, now: SystemTime
         let (mark, how) = match state {
             AsTrusted::Same => (good("✓"), "as it is now"),
             AsTrusted::Changed => (accent("!"), "changed since, so no longer trusted"),
-            AsTrusted::ChangedHere => (
-                accent("!"),
-                "changed since, so not trusted here; still trusted in any version of the plugin with the bytes it had",
-            ),
-            AsTrusted::Elsewhere => (
-                good("✓"),
-                "not there; trusted for its own bytes in any version of the plugin that has them",
-            ),
             AsTrusted::Gone => (accent("!"), "not there, or cannot be read"),
         };
         let file = escaped(&tilde(&it.file, home));

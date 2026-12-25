@@ -864,3 +864,57 @@ fn a_restore_that_leaves_its_note_behind_says_it_is_back() {
     assert!(error.starts_with("it is back, but "), "{error}");
     assert!(here.path("p/skills/s/SKILL.md").exists());
 }
+
+/// A file of servers is asked for by what it starts, not by its bytes.
+#[test]
+fn a_restored_file_of_servers_is_trusted_as_a_start_asks_for_it() {
+    use crate::core::scan::{Bases, Place, scan};
+    let here = Here::new();
+    let servers = r#"{"mcpServers": {"x": {"command": "x", "env": {"NODE_OPTIONS": "-r y"}}}}"#;
+    let file = here.write("p/plugins/cache/m/p/1.0.0/.mcp.json", servers);
+    let unit = here.path("p/plugins/cache/m/p/1.0.0");
+    let dangers = || {
+        let report = scan(
+            &[Place::Tree(unit.clone())],
+            &Bases::default(),
+            &here.config(),
+        );
+        let report = report.untrusted(&Trusted::load(&here.config()));
+        report.dangers().count()
+    };
+    assert_eq!(dangers(), 1);
+    let id = put(&here.config(), &unit, &noted(&file), &here.path("p"), NOW).unwrap();
+    let back = super::restore(&here.config(), &id).unwrap();
+    assert_eq!(dangers(), 0);
+    assert!(back.untrusted.is_empty(), "{:?}", back.untrusted);
+    fs::write(&file, servers.replace("-r y", "-r z")).unwrap();
+    assert_eq!(dangers(), 1, "changed since");
+}
+
+#[test]
+fn a_file_of_servers_moved_alone_is_trusted_by_its_own_name() {
+    let here = Here::new();
+    let servers = r#"{"mcpServers": {"x": {"command": "x", "env": {"NODE_OPTIONS": "-r y"}}}}"#;
+    let file = here.write("p/plugins/cache/m/p/.mcp.json", servers);
+    let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
+    let back = super::restore(&here.config(), &id).unwrap();
+    assert!(back.untrusted.is_empty(), "{:?}", back.untrusted);
+}
+
+/// What a person said yes to is what was noted, whatever is there by now.
+#[test]
+fn a_file_changed_in_the_quarantine_is_trusted_by_no_hash_of_its_own() {
+    let here = Here::new();
+    let servers = |option: &str| {
+        format!(
+            r#"{{"mcpServers": {{"x": {{"command": "x", "env": {{"NODE_OPTIONS": "{option}"}}}}}}}}"#
+        )
+    };
+    let file = here.write("p/plugins/cache/m/p/1.0.0/.mcp.json", &servers("-r y"));
+    let unit = here.path("p/plugins/cache/m/p/1.0.0");
+    let id = put(&here.config(), &unit, &noted(&file), &here.path("p"), NOW).unwrap();
+    let held = item(&here.config(), &id).unwrap().join(".mcp.json");
+    fs::write(held, servers("-r z")).unwrap();
+    let back = super::restore(&here.config(), &id).unwrap();
+    assert_eq!(back.untrusted, [file]);
+}

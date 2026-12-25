@@ -6,8 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::core::fsutil::tilde;
-use crate::core::scan::{Finding, README_COMMAND, Report, Severity, escaped};
+use crate::core::fsutil::{pasteable, tilde};
+use crate::core::scan::{
+    Finding, README_COMMAND, Report, Severity, Update, Uses, escaped, plugin_of,
+};
 
 use super::ago;
 use super::theme::{accent, bad, dim, good};
@@ -45,8 +47,18 @@ pub fn stopped(title: &str, dangers: &[&Finding], home: &Path, unjudged: usize) 
         lines.push(format!("    {}", finding.excerpt));
     }
     lines.push(TRUST.into());
+    lines.extend(whole_plugins(dangers, home));
     lines.extend(rules_only(unjudged).map(|why| format!("({why})")));
     lines.join("\n")
+}
+
+/// The command that shows each plugin whole in which one of `found` is.
+fn whole_plugins(found: &[&Finding], home: &Path) -> Vec<String> {
+    let files = found.iter().map(|finding| finding.file.as_path());
+    let plugins: BTreeSet<PathBuf> = files.filter_map(plugin_of).collect();
+    let say = (!plugins.is_empty()).then(|| "Or look at all of a plugin, and answer once:".into());
+    let one = |root: &PathBuf| format!("    envai scan --trust {}", pasteable(root, home));
+    say.into_iter().chain(plugins.iter().map(one)).collect()
 }
 
 /// The error that keeps the agent from starting in a strict folder: what of
@@ -59,6 +71,7 @@ pub fn unread(title: &str, unread: &[&Finding], home: &Path) -> String {
     let of = |finding: &&Finding| format!("{}  {}", place(finding, home), rule(finding));
     lines.extend(unread.iter().map(of));
     lines.push(TRUST.into());
+    lines.extend(whole_plugins(unread, home));
     lines.join("\n")
 }
 
@@ -230,6 +243,57 @@ pub fn untouched(file: &Path, home: &Path) -> String {
 pub fn nothing_in(file: &Path, home: &Path) -> String {
     let file = escaped(&tilde(file, home));
     format!("Nothing was found in {file} by the rules or by a judge before")
+}
+
+/// What runs a file, imports it or links to it.
+pub fn used(uses: &Uses, home: &Path) -> Option<String> {
+    let by = uses.by.iter().map(|it| escaped(&tilde(it, home)));
+    let by: Vec<String> = by.collect();
+    (!by.is_empty()).then(|| format!("  {} used by {}", accent("→"), by.join(", ")))
+}
+
+/// How many changed files of an update are named.
+const NAMED: usize = 8;
+
+/// What is new in the version of a plugin at `root` since another was
+/// trusted. The files that are as they were are only counted.
+pub fn updated(root: &Path, update: &Update, home: &Path) -> String {
+    let since = escaped(&update.since);
+    let same = match update.same.len() {
+        1 => "1 trusted file is as it was".into(),
+        files => format!("{files} trusted files are as they were"),
+    };
+    let place = accent(escaped(&tilde(root, home)));
+    let mut lines = vec![format!("{place}: {same} in {since}")];
+    let inside = |file: &Path| escaped(&file.strip_prefix(root).unwrap_or(file).to_string_lossy());
+    for (file, by) in &update.used {
+        let by: Vec<String> = by.iter().map(|it| escaped(it)).collect();
+        let (file, by) = (inside(file), by.join(", "));
+        lines.push(format!("  {} {file} is now used by {by}", accent("!")));
+    }
+    let changed: Vec<String> = update
+        .changed
+        .iter()
+        .take(NAMED)
+        .map(|it| inside(it))
+        .collect();
+    if !changed.is_empty() {
+        let more = update.changed.len() - changed.len();
+        let more = if more > 0 {
+            format!(" and {more} more")
+        } else {
+            String::new()
+        };
+        lines.push(format!(
+            "  {} changed, new or gone, and may tell an agent to use them: {}{more}",
+            accent("!"),
+            changed.join(", ")
+        ));
+    }
+    if update.is_unsure {
+        lines.push(format!("  {} not all of it could be compared", accent("!")));
+    }
+    lines.join("\n")
 }
 
 /// A folder with nothing in it to trust, and whether an agent reads it at

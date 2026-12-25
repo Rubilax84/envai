@@ -796,8 +796,7 @@ envai config judge local           only a model on this computer may be sent thi
 
 `--trust` asks at the terminal and refuses an agent; `--trusted` and
 `--judge-preview` only read, and need no terminal. A trusted file is trusted
-for its exact bytes: change it and it is read again. A plugin's file stays
-trusted for its own bytes after an update that leaves them as they were.
+for its exact bytes: change it and it is read again.
 
 ```
 envai watch                        on or off, its last run, the quarantine
