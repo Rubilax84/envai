@@ -134,6 +134,12 @@ pub fn of_languages(bytes: &[u8]) -> Result<Servers, String> {
     Ok(servers)
 }
 
+/// The object `bytes` hold, JSON; none where a key in it is written twice:
+/// of the two only one would be seen.
+pub fn each_key_once(bytes: &[u8]) -> Option<serde_json::Map<String, Value>> {
+    parse::object(bytes).ok()
+}
+
 /// Which key `text`, JSON, holds twice, where it does.
 pub fn twice(text: &str) -> Option<String> {
     let read = parse::object(text.as_bytes());

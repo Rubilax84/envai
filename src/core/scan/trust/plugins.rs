@@ -9,25 +9,17 @@
 //! against it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use super::super::ties::{Ties, Uses};
-use super::super::{Finding, read, rules, store};
+use super::super::{Finding, marketplace, rules, store};
 use super::versions::InPlugin;
-use super::{path_key, sha256_of_file};
-use crate::core::plain_file;
-use crate::core::watch::marketplace;
+use super::{contents, path_key};
 
 const FILE: &str = "trusted-plugins.json";
-/// The most files of a plugin that are compared.
-const MOST: usize = 20_000;
-/// The largest manifest read without its version.
-const LARGEST: u64 = 1024 * 1024;
 
 /// By the folder of a plugin, which holds its versions.
 #[derive(Debug, Clone, Default)]
@@ -98,7 +90,7 @@ impl Held {
             .collect();
         let held = roots.into_iter();
         Self(
-            held.filter_map(|at| Some((at.into(), held_in(at)?)))
+            held.filter_map(|at| Some((at.into(), contents::of(at)?)))
                 .collect(),
         )
     }
@@ -170,7 +162,7 @@ impl Kept {
             is_unsure: found.iter().any(|it| leaves_unsure(it, root)) || !is_listed_plainly(root),
             ..Update::default()
         };
-        let Some(all) = held_in(root) else {
+        let Some(all) = contents::of(root) else {
             update.is_unsure = true;
             return update;
         };
@@ -229,68 +221,6 @@ fn is_listed_plainly(root: &Path) -> bool {
     // <profile>/plugins/cache/<marketplace>/<plugin>/<version>
     let profile = root.ancestors().nth(5).map(Path::to_path_buf);
     profile.is_some_and(|profile| marketplace::gives_nothing(&[profile], root))
-}
-
-/// Every file of the version at `root` with its hash, and every link with
-/// where it leads; none where it cannot all be read.
-fn held_in(root: &Path) -> Option<BTreeMap<String, String>> {
-    let mut held = BTreeMap::new();
-    let mut folders = vec![root.to_path_buf()];
-    while let Some(folder) = folders.pop() {
-        for entry in fs::read_dir(folder).ok()? {
-            let entry = entry.ok()?;
-            let (path, kind) = (entry.path(), entry.file_type().ok()?);
-            if kind.is_dir() {
-                folders.push(path);
-                continue;
-            }
-            let name = path.strip_prefix(root).ok()?;
-            if is_claudes_own(name) {
-                continue;
-            }
-            let hash = match kind.is_symlink() {
-                true => format!("link to {}", path_key(&fs::read_link(&path).ok()?)),
-                false if kind.is_file() => {
-                    without_version(&path).or_else(|| sha256_of_file(&path).ok())?
-                }
-                false => return None,
-            };
-            held.insert(path_key(name).into_owned(), hash);
-            if held.len() > MOST {
-                return None;
-            }
-        }
-    }
-    Some(held)
-}
-
-/// Where Claude notes, by its process, that it uses a version.
-fn is_claudes_own(name: &Path) -> bool {
-    let process = name.strip_prefix(".in_use").ok().and_then(Path::to_str);
-    process.is_some_and(|it| !it.is_empty() && it.bytes().all(|b| b.is_ascii_digit()))
-}
-
-/// The hash of a manifest but for the number of its version, which every
-/// update changes. Only a number is left out: words there could tell an agent
-/// something.
-fn without_version(file: &Path) -> Option<String> {
-    const MANIFESTS: [&str; 3] = ["plugin.json", "package.json", "gemini-extension.json"];
-    let name = file.file_name()?.to_str()?;
-    if !MANIFESTS.contains(&name) {
-        return None;
-    }
-    let bytes = plain_file::bytes_up_to(file, LARGEST).ok()?;
-    let mut manifest: Value = serde_json::from_slice(&bytes).ok()?;
-    let version = manifest.as_object_mut()?.remove("version")?;
-    is_a_number(version.as_str()?).then(|| read::sha256(manifest.to_string().as_bytes()))
-}
-
-/// `1.4.0`, and no more than that.
-fn is_a_number(version: &str) -> bool {
-    let parts: Vec<&str> = version.split('.').collect();
-    let is_number =
-        |part: &&str| (1..=8).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_digit());
-    (1..=4).contains(&parts.len()) && parts.iter().all(is_number)
 }
 
 #[cfg(test)]

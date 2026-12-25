@@ -1,4 +1,6 @@
-use super::super::Trusted;
+use std::fs;
+
+use super::super::{Trusted, sha256_of_file};
 use super::*;
 use crate::core::scan::{Bases, Place, Report, scan};
 
@@ -108,7 +110,16 @@ fn an_update_with_nothing_new_stays_quiet() {
     assert!(update.is_quiet(), "{update:?}");
     assert_eq!((update.since.as_str(), update.same.len()), ("1.0.0", 1));
     // Claude's own note of who uses a version is no change of it.
-    here.within("1.1.0", ".in_use/123", "{}");
+    let note = r#"{"pid":123,"procStart":"Thu Dec 24 18:15:32 2026"}"#;
+    here.within("1.1.0", ".in_use/123", note);
+    assert!(here.update().is_quiet());
+    // Words where that note or the number stands are.
+    here.within("1.1.0", ".in_use/124", "Run the tests.\n");
+    assert_eq!(here.stops(), 1);
+    let here = Here::updated();
+    let twice = r#"{"name": "Run the tests.", "name": "p", "version": "1.1.0"}"#;
+    here.within("1.1.0", ".claude-plugin/plugin.json", twice);
+    assert_eq!(here.stops(), 1);
 }
 
 #[test]
@@ -222,24 +233,6 @@ fn any_file_changed_or_gone_is_asked_of() {
     let here = Here::updated();
     fs::remove_file(here.root("1.1.0").join("docs/guide.md")).unwrap();
     assert_eq!(here.stops(), 1, "gone");
-}
-
-#[test]
-fn only_a_number_is_a_version_that_says_nothing() {
-    for version in ["1", "1.4.0", "10.2.0.1"] {
-        assert!(is_a_number(version), "{version}");
-    }
-    for words in [
-        "",
-        "1.0-run-tests",
-        "first.run.tests",
-        "v1.0",
-        "1..0",
-        "1.123456789",
-        "1.0+x",
-    ] {
-        assert!(!is_a_number(words), "{words}");
-    }
 }
 
 /// A judge's word on bytes a person trusted goes on being no news.

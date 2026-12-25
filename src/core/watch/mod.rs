@@ -8,7 +8,6 @@ pub mod click;
 pub mod left_for;
 pub mod lock;
 pub mod log;
-pub(crate) mod marketplace;
 pub mod notifier;
 pub mod notify;
 mod only_readme;

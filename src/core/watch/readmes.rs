@@ -3,8 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::marketplace;
 use super::only_readme::{self, Against, OnlyReadme, Plugin, Rules};
+use crate::core::scan::marketplace;
 use crate::core::scan::opinion::JUDGE_SUSPICIOUS;
 use crate::core::scan::{Finding, Severity, Ties};
 

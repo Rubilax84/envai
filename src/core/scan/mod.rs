@@ -38,6 +38,7 @@ pub mod last_said;
 mod local;
 mod manifest;
 mod markers;
+pub mod marketplace;
 mod members;
 mod memo;
 mod mentions;

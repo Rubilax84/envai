@@ -4,6 +4,7 @@
 //! nothing. When each was trusted is kept beside it (`times`), for the
 //! person's list.
 
+mod contents;
 mod plugins;
 mod times;
 mod versions;
