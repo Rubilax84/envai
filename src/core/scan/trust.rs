@@ -4,7 +4,9 @@
 //! nothing. When each was trusted is kept beside it (`times`), for the
 //! person's list.
 
+mod plugins;
 mod times;
+mod versions;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -12,9 +14,14 @@ use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result};
 
-use super::{sha256_of_file, store};
+use super::rules::{RUNS_UNREAD, Rule, SECRET_FILE, SECRET_IMPORT, SECRET_NEAR};
+use super::ties::{Ties, Uses};
+use super::{Finding, scan_one, sha256_of_file, store};
 use crate::core::fsutil::Locked;
+use plugins::Plugins;
+pub use plugins::{Held, Update};
 use times::{Times, seconds};
+pub use versions::plugin_of;
 
 const FILE: &str = "trusted.json";
 
@@ -28,6 +35,36 @@ const WAIT: Duration = Duration::from_secs(5);
 fn held(config_dir: &Path) -> Result<Locked> {
     store::lock(config_dir, LOCK, WAIT)?
         .context("another envai is changing what is trusted: try again in a moment")
+}
+
+/// Whether a rule tells of what a file leads to, which can be another thing
+/// after an update though the file is the same.
+pub fn is_of_what_it_leads_to(rule: &Rule) -> bool {
+    let leads = [&SECRET_IMPORT, &SECRET_FILE, &SECRET_NEAR, &RUNS_UNREAD];
+    leads.iter().any(|it| it.id == rule.id)
+}
+
+/// The file on the disk `file` is, or is packed in: what was found in an
+/// archive is told of by the archive's path and its own, a `!` between.
+pub fn on_disk(file: &Path) -> PathBuf {
+    if let Some(path) = file.to_str().filter(|_| !file.exists()) {
+        let archives = path
+            .match_indices('!')
+            .map(|(at, _)| Path::new(&path[..at]));
+        if let Some(archive) = archives.into_iter().find(|it| it.is_file()) {
+            return archive.to_path_buf();
+        }
+    }
+    file.to_path_buf()
+}
+
+/// What `file` is trusted by now: hashed as a start hashes it, of a file of
+/// servers what it starts; none where it is not there or cannot be read.
+pub fn hash_now(file: &Path) -> Option<String> {
+    let file = on_disk(file);
+    let hashed = scan_one(&file).1;
+    // An archive too large to look into has none there.
+    hashed.or_else(|| sha256_of_file(&file).ok())
 }
 
 /// A trusted file, as a person is shown it.
@@ -51,12 +88,12 @@ pub enum AsTrusted {
 }
 
 impl Listed {
-    /// Whether its bytes are still those trusted; read, never changed.
+    /// Whether it is still as it was trusted; read, never changed.
     pub fn now(&self) -> AsTrusted {
-        match sha256_of_file(&self.file) {
-            Ok(sha256) if sha256 == self.sha256 => AsTrusted::Same,
-            Ok(_) => AsTrusted::Changed,
-            Err(_) => AsTrusted::Gone,
+        match hash_now(&self.file) {
+            Some(sha256) if sha256 == self.sha256 => AsTrusted::Same,
+            Some(_) => AsTrusted::Changed,
+            None => AsTrusted::Gone,
         }
     }
 }
@@ -67,6 +104,7 @@ type Files = BTreeMap<String, String>;
 #[derive(Debug, Default)]
 pub struct Trusted {
     files: Files,
+    plugins: Plugins,
 }
 
 // Preserve ordinary JSON keys. Legacy keys containing U+FFFD could be
@@ -101,8 +139,10 @@ impl Trusted {
     }
 
     pub fn load(config_dir: &Path) -> Self {
-        let files = store::load(config_dir, FILE);
-        Self { files }
+        Self {
+            files: store::load(config_dir, FILE),
+            plugins: Plugins::load(config_dir),
+        }
     }
 
     /// Whether `file`, which hashes to `sha256` now, is trusted. One whose
@@ -110,6 +150,27 @@ impl Trusted {
     pub fn trusts(&self, file: &Path, sha256: Option<&str>) -> bool {
         let kept = self.files.get(path_key(file).as_ref());
         sha256.is_some_and(|now| kept.is_some_and(|kept| kept == now))
+    }
+
+    /// What each plugin did, of which something is `found`, since another
+    /// version of it was trusted.
+    pub fn updates(&self, found: &[Finding], ties: &Ties) -> BTreeMap<PathBuf, Update> {
+        self.plugins.updates(found, ties)
+    }
+
+    /// The same as `trust_for`, and how the files were used in a plugin, by
+    /// which an update of it is compared.
+    pub fn trust_used(
+        config_dir: &Path,
+        files: &[(PathBuf, String)],
+        uses: &BTreeMap<PathBuf, Uses>,
+        held: &Held,
+    ) -> Result<()> {
+        Self::trust_for(config_dir, files, || {
+            // Only a note: without it an update is asked of in whole.
+            let _ = Plugins::keep(config_dir, files, uses, held);
+            Ok(())
+        })
     }
 
     /// Trusts `file` as it hashed to `sha256`, beside what was trusted.

@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- `envai scan --trust <folder>` trusts a plugin at once: it shows every file
+  that keeps an agent from starting, and asks one question for them all. A refused
+  start prints the command for the plugin.
+- A plugin trusted so stays trusted after an update with nothing new in it but its
+  number. Where anything else changed, or something new uses a trusted file, envai
+  asks once and shows what is new.
+
+### Fixes
+
+- An archive trusted with `envai scan --trust` lets the agent start: what is
+  packed in it was still told of as a danger.
+- `envai scan --trusted` no longer says of an unchanged `.mcp.json` that it
+  changed.
+- A plugin put back with `envai watch restore` no longer keeps the agent from
+  starting for its `.mcp.json` or for what is packed in its archives.
+
 ## 0.48.2
 
 ### Fixes

@@ -456,6 +456,45 @@ Trusting is asked of a person at a terminal: an agent that runs `envai scan
 --trust` is refused, unless it goes out of its way to get past that (Known
 gaps, below).
 
+**A whole plugin.** Given a folder, `--trust` reads it as an agent started here
+would, shows each file in it that keeps the agent from starting, with all that
+was found in that file, and asks once for them all:
+
+```
+envai scan --trust ~/.claude/plugins/cache/<marketplace>/<plugin>/<version>
+```
+
+Only the files shown are trusted, each as its exact bytes were read. A file with
+nothing but cautions stops no start, so it is neither shown nor trusted (in a
+strict folder one that could not be read through stops it, and is). What envai
+has no bytes of is named and stays in the way, and so is a file elsewhere that
+the folder only links to: trust that one by its own path.
+
+Under a file's name stands what uses it: which hooks, commands and scripts run or
+import it, and which links lead to it.
+
+**After a plugin's update** the new version is read in whole, and compared with
+the one trusted through its folder:
+
+| In the new version | What envai does |
+| --- | --- |
+| Nothing of what follows | stays quiet: the trusted files are the same, at the same path and used in the same way |
+| Something new runs, imports or links to a trusted file | asks, and names what does |
+| A file that stops a start was changed, moved or added | asks |
+| Any other file was changed, added or removed | asks: a skill can say "run the tests" and name no file, and send an agent to any page |
+| It cannot be told: a part was not read, or the marketplace is not known or gives more of the plugin | asks |
+
+The number of the version in a manifest is no change. It is one question for the
+update, `envai scan --trust <folder>`: the files that are as they were are counted,
+and what is new is shown. A plugin changed in place, in the folder of the same
+version, is not compared: its files are trusted there by their bytes, as any are.
+
+How a file was used is kept beside the trust store, in
+`~/.config/envai/scan/trusted-plugins.json`. Trust given to a file by its own path,
+by `envai watch restore` or by an older envai has no such note, and neither has one
+that cannot be read: such a file is trusted in its own version alone. What a trusted
+file leads to, such as a secret it imports, is asked of again in any case.
+
 `envai scan --trusted` lists the trusted files, when each was trusted, and
 whether its bytes are still the ones trusted (`as it is now`, `changed since,
 so no longer trusted`, or `not there`). It needs no terminal and changes

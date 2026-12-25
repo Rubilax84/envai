@@ -96,7 +96,7 @@ the usual one is the `claude` you install.
 | `uninstall <program>` | a Claude version out of envai's store, or `codex`, `agy`, `codeglance` by whatever put it here; asks first, `--yes` does not |
 | `ls-remote [program]` | the newest of each, and which this Mac has and who uses it |
 | `doctor [profile]` | check that it works and nothing else can use it; with no name, the profile `current` names here |
-| `scan [agent]` | [what the agent reads as instructions here](scan.md), checked; `--trust <file>...` trusts files as they are, `--trusted` lists them, `--judge` asks the second opinion on every file not judged yet, `--judge-preview <file>` shows what a judge would be sent, `--profile` for another one |
+| `scan [agent]` | [what the agent reads as instructions here](scan.md), checked; `--trust <path>...` trusts files as they are, or what stops a start in a folder, `--trusted` lists them, `--judge` asks the second opinion on every file not judged yet, `--judge-preview <file>` shows what a judge would be sent, `--profile` for another one |
 | `skin [name]` | [how the dashboard looks](skins.md); alone, the skins there are and the one it wears |
 | `watch [on\|off\|restore <id>\|forget <id>]` | [read the instructions whenever they change](scan.md#the-watch) and move away what holds a danger; alone, its state and the quarantine |
 | `rm [profile]` | sign out and move it to the Trash |
@@ -786,6 +786,7 @@ said in one line. `envai scan` shows the same for the folder you are in.
 envai scan                         what Claude reads here
 envai scan codex --profile team    another agent, another profile
 envai scan --trust a.md b.md       trust files as they are now (or --trust a.md --trust b.md)
+envai scan --trust <folder>        what stops a start in it, such as a plugin's, shown and asked once
 envai scan --judge                 a second opinion on every file not judged yet
 envai scan --trusted               the trusted files, when, and whether each still matches
 envai scan --judge-preview a.md    what a judge would be sent of a.md, secrets masked; asks none

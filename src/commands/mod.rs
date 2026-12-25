@@ -266,9 +266,9 @@ enum Verb {
         agent: Option<AgentKind>,
         #[arg(long)]
         profile: Option<String>,
-        /// Trust files as they are now, after you looked at them; asks at the
-        /// terminal
-        #[arg(long, value_name = "FILE", num_args = 1.., conflicts_with_all = ["agent", "profile"])]
+        /// Trust files as they are now, after you looked at them, or what
+        /// stops a start in a folder, such as a plugin's; asks at the terminal
+        #[arg(long, value_name = "PATH", num_args = 1.., conflicts_with_all = ["agent", "profile"])]
         trust: Vec<PathBuf>,
         /// Asked by the shell before it starts an agent envai uses no profile
         /// for: fails, and the agent is not started, on a danger or an error

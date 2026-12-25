@@ -91,6 +91,12 @@ impl Names {
         }
     }
 
+    /// The links met that lead right to the real path `real`.
+    pub fn links_to(&self, real: &Path) -> impl Iterator<Item = &Path> {
+        let links = self.links.get(real).into_iter().flatten();
+        links.map(PathBuf::as_path)
+    }
+
     /// Adds what was noted elsewhere.
     pub fn add(&mut self, other: Self) {
         for (real, links) in other.links {

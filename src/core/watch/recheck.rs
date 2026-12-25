@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use super::quarantine::Noted;
 use super::sweep::{JUDGED, Moving, is_judges};
 use crate::core::scan::{
-    self, Bases, Finding, Place, Report, STOPPED, Said, Trusted, UNREADABLE, manifests_above,
-    sha256_of_file,
+    self, Bases, Finding, Place, Report, STOPPED, Said, Trusted, UNREADABLE, hash_now,
+    manifests_above,
 };
 
 /// How a unit found dangerous is now.
@@ -39,7 +39,7 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
     let trusted = Trusted::load(config_dir);
     let as_found = |file: &PathBuf| {
         let then = moving.hashes.get(file);
-        let now = sha256_of_file(file).ok();
+        let now = hash_now(file);
         now.is_some() && then == now.as_ref() && !trusted.trusts(file, now.as_deref())
     };
     if moving.found.iter().all(|noted| as_found(&noted.file)) {
@@ -57,9 +57,8 @@ pub fn again(config_dir: &Path, home: &Path, unit: &Path, moving: &Moving) -> No
     let ruled = !found.is_empty();
     let judged = moving.found.iter().filter(|noted| is_judges(noted));
     let (stands, changed): (Vec<_>, Vec<_>) = judged.partition(|noted| as_found(&noted.file));
-    let sha256 = |file: &Path| sha256_of_file(file).ok();
     let waits = |noted: &&Noted| {
-        !gone(&noted.file) && !trusted.trusts(&noted.file, sha256(&noted.file).as_deref())
+        !gone(&noted.file) && !trusted.trusts(&noted.file, hash_now(&noted.file).as_deref())
     };
     // The file itself, or a folder it lies in.
     let was_found = |shut: &Path| {

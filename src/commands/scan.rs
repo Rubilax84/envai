@@ -24,10 +24,12 @@ use crate::ui::checking::Checking;
 use crate::ui::scan as said;
 
 mod judging;
+mod trust_folder;
 mod views;
 
 use judging::{Asking, Judged, Starting, judged};
 pub(super) use judging::{ground, settings};
+use trust_folder::trust_folder;
 pub use views::{judge_preview, list_trusted};
 
 /// What the check before a start lets pass, and is only told.
@@ -229,7 +231,7 @@ pub fn run(
     let kept = opinion::kept(&report.read, &Trusted::load(config_dir), config_dir);
     if !judge {
         // What judges said before stands; `--judge` added it already.
-        report.findings.extend(kept.found);
+        report.add_untrusted(kept.found, &Trusted::load(config_dir));
     }
     let config = match agent.agent().is_managed() {
         true => run::config_of(app, name).unwrap_or_default(),
@@ -373,7 +375,11 @@ fn command(app: &App, agent: AgentKind, profile: &Path) -> String {
 fn trust_files(app: &App, files: &[PathBuf]) -> Result<()> {
     a_person(said::NOT_A_PERSON)?;
     for file in files {
-        trust_file(app, &app.cwd.join(file))?;
+        let file = app.cwd.join(file);
+        match file.is_dir() {
+            true => trust_folder(app, &file)?,
+            false => trust_file(app, &file)?,
+        }
     }
     Ok(())
 }
@@ -406,7 +412,11 @@ fn trust_file(app: &App, file: &Path) -> Result<()> {
         .interact()?;
     match trusted {
         true => {
-            Trusted::trust(&app.paths.config_dir, &real, &sha256)?;
+            // What is packed in an archive is told of by a name of its own.
+            let packed = found.into_iter().filter(|it| it.file != real);
+            let packed = packed.filter_map(|it| Some((it.file, it.sha256?)));
+            let files: Vec<_> = packed.chain([(real.clone(), sha256)]).collect();
+            Trusted::trust_for(&app.paths.config_dir, &files, || Ok(()))?;
             println!("{}", said::trusted(&real, home));
         }
         false => println!("{}", said::untouched(&real, home)),

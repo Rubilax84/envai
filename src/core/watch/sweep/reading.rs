@@ -47,7 +47,7 @@ impl Reading<'_> {
         let report = scan::scan(places, &bases(each, self.home), self.config_dir);
         let mut report = report.untrusted(self.trusted);
         for share in (self.judges)(each, &report.read) {
-            report.findings.extend(self.judged(&share, &each.profile));
+            report.add_untrusted(self.judged(&share, &each.profile), self.trusted);
         }
         let unjudged = opinion::kept(&report.read, self.trusted, self.config_dir).unjudged;
         Read { report, unjudged }
