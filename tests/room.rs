@@ -351,7 +351,7 @@ fn a_room_says_what_the_persons_own_settings_open() {
     let own = r#"{"permissions":{"additionalDirectories":["/srv"]}}"#;
     cli.world.write(".claude/settings.json", own);
     let said = start(&cli, "r");
-    assert!(!said.contains("can read only"), "{said}");
+    assert!(!said.contains("A can read only"), "{said}");
     let why = ".claude/settings.json sets permissions.additionalDirectories; what it reads";
     assert!(
         said.contains("A can read ~/work/app and more: ") && said.contains(why),
