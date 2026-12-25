@@ -85,25 +85,31 @@ fn a_server_is_outside_wherever_one_may_be() {
     place.config.allow_mcp = Some(vec!["docs".into()]);
     place.is(Process::Servers, Status::Loose, "docs");
     place.config.allow_mcp = Some(Vec::new());
-    for flag in [
-        "--chrome",
-        "--mcp-config=a.json",
-        "--mcp-config",
-        "--agents",
-    ] {
+    for flag in ["--chrome", "--mcp-config=a.json", "--mcp-config"] {
         place.args = vec![flag.into()];
         place.is(Process::Servers, Status::Loose, "may bring one");
     }
     place.args = vec!["--no-chrome".into(), "--mcp-configs".into()];
     assert!(place.rows().iter().all(Row::is_held));
+    place.args = Vec::new();
+    let settings = place.root().join(".claude/settings.json");
+    let lets = r#"{"allowedMcpServers": [{"serverName": "x"}]}"#;
+    place.write(&settings, lets);
+    place.is(Process::Servers, Status::Loose, "allowedMcpServers in ");
+    place.write(&settings, r#"{"allowedMcpServers": []}"#);
+    assert!(place.rows().iter().all(Row::is_held));
 }
 
 #[test]
-fn hooks_are_off_only_in_a_wholly_strict_start() {
+fn hooks_and_an_agents_servers_are_off_only_in_a_wholly_strict_start() {
     let mut place = whole();
     for strict in [Strictness::Off, Strictness::On] {
         place.config.strict = strict;
-        place.is(Process::Hooks, Status::Loose, "strict whole");
+        let [_, servers, hooks, _] = place.rows();
+        assert_eq!(servers.status, Status::Loose, "{servers:?}");
+        assert!(servers.why.contains("an agent"), "{servers:?}");
+        assert_eq!(hooks.status, Status::Loose, "{hooks:?}");
+        assert!(hooks.why.contains("strict whole"), "{hooks:?}");
     }
     place.config.strict = Strictness::Whole;
     // An administrator's stay on, so what they are is asked.

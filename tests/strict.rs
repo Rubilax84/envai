@@ -335,8 +335,8 @@ fn a_profile_that_keeps_its_hooks_does_not_start_in_a_wholly_strict_folder() {
         managed: &[],
     });
     let loose: Vec<_> = rows.iter().filter(|row| !row.is_held()).collect();
-    assert_eq!(loose.len(), 1);
-    assert_eq!(loose[0].process, outside::Process::Hooks);
+    let loose: Vec<_> = loose.iter().map(|row| row.process).collect();
+    assert_eq!(loose, [outside::Process::Servers, outside::Process::Hooks]);
 }
 
 #[test]

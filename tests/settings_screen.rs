@@ -306,6 +306,10 @@ fn a_switch_is_turned_with_enter_and_the_person_stays_on_it() {
             assert!(is_on(&board, key.name()), "nothing was typed to keep");
             assert_eq!(board.message, Some(outcome));
         }
+        // Strict goes on to whole before it is off again.
+        if key == Key::Strict {
+            continue;
+        }
         // Once kept it is turned the other way.
         let mut board = with(having(&[(key, other)]));
         assert!(goes_to(&mut board, key.name()));
@@ -316,6 +320,19 @@ fn a_switch_is_turned_with_enter_and_the_person_stays_on_it() {
         }
         let first = if is_on_first { "on" } else { "off" };
         assert_eq!(action, Some(set(key, first)), "{}", key.name());
+    }
+}
+
+#[test]
+fn strict_goes_through_its_three_steps() {
+    for (now, next) in [("off", "on"), ("on", "whole")] {
+        let mut board = with(having(&[(Key::Strict, now)]));
+        let action = change(&mut board, "strict");
+        assert_eq!(
+            action,
+            Some(set(Key::Strict, next)),
+            "{now}: nothing is asked"
+        );
     }
 }
 
@@ -575,7 +592,7 @@ fn codeglance_is_turned_offered_or_waits_for_the_agent() {
 fn what_opens_something_is_asked_first() {
     for (key, before, typed, now, opens) in [
         (Key::Confine, "on", None, "off", "outside the folder"),
-        (Key::Strict, "on", None, "off", "a guarantee"),
+        (Key::Strict, "whole", None, "off", "a guarantee"),
         (Key::SandboxCommands, "on", None, "off", "Claude's commands"),
         (Key::AllowNet, "a.org", Some("any"), "any", "any site"),
         (Key::AllowNet, "none", Some("any"), "any", "any site"),

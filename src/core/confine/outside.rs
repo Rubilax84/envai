@@ -84,16 +84,18 @@ const HELPERS: [&str; 7] = [
 ];
 const PLUGINS: &str = "enabledPlugins";
 /// Flags that bring a server along though none is allowed.
-const BRING_SERVERS: [&str; 3] = ["--mcp-config", "--chrome", "--agents"];
+const BRING_SERVERS: [&str; 2] = ["--mcp-config", "--chrome"];
+const LETS_SERVERS: &str = "allowedMcpServers";
 /// Flags that bring settings or plugins, which are not read here.
 const BRING_HELPERS: [&str; 3] = ["--settings", "--plugin-dir", "--plugin-url"];
 
 pub fn rows(start: &Start) -> [Row; 4] {
+    let files = start.settings();
     [
         commands(start),
-        servers(start),
+        servers(start, &files),
         hooks(start),
-        helpers(start),
+        helpers(start, &files),
     ]
 }
 
@@ -116,14 +118,22 @@ fn commands(start: &Start) -> Row {
     }
 }
 
-fn servers(start: &Start) -> Row {
+fn servers(start: &Start, files: &[(PathBuf, Read)]) -> Row {
     let loose = |why: String| row(Process::Servers, Status::Loose, why);
     match &start.config.allow_mcp {
         None => loose("allow-mcp is any".into()),
         Some(names) if !names.is_empty() => loose(format!("allow-mcp names {}", names.join(", "))),
         Some(_) => match start.given(&BRING_SERVERS) {
             Some(flag) => loose(format!("{flag} may bring one")),
-            None => row(Process::Servers, Status::Off, "allow-mcp is none"),
+            // An agent's own file may name a server, which only a wholly
+            // strict start shuts.
+            None if !start.config.strict.is_whole() => {
+                loose("allow-mcp is none, but an agent may bring its own".into())
+            }
+            None => match keys(files, lets_servers).as_slice() {
+                [] => row(Process::Servers, Status::Off, "allow-mcp is none"),
+                named => loose(named.join("; ")),
+            },
         },
     }
 }
@@ -147,30 +157,40 @@ fn hooks(start: &Start) -> Row {
     }
 }
 
-fn helpers(start: &Start) -> Row {
+fn helpers(start: &Start, files: &[(PathBuf, Read)]) -> Row {
     let unknown = |why: String| row(Process::Helpers, Status::Unknown, why);
     if let Some(flag) = start.given(&BRING_HELPERS) {
         return unknown(format!("{flag} may name some"));
     }
-    let mut files = with_the_project(start.nest, start.cwd);
-    files.push(start.nest.profile().join(SETTINGS));
-    files.extend(start.config.base.iter().map(|base| base.join(SETTINGS)));
-    let mut named = Vec::new();
-    for file in files {
-        match read(&file) {
-            Read::Nothing => {}
-            Read::Unreadable => {
-                return unknown(format!("{} cannot be read as settings", file.display()));
-            }
-            Read::Settings(settings) => {
-                let of_file = named_in(&settings).into_iter();
-                named.extend(of_file.map(|key| format!("{key} in {}", file.display())));
-            }
-        }
+    let is_unread = |(_, read): &&(PathBuf, Read)| matches!(read, Read::Unreadable);
+    if let Some((file, _)) = files.iter().find(is_unread) {
+        return unknown(format!("{} cannot be read as settings", file.display()));
     }
+    let named = keys(files, named_in);
     match named.is_empty() {
         true => row(Process::Helpers, Status::Off, "no settings name one"),
         false => row(Process::Helpers, Status::Loose, named.join("; ")),
+    }
+}
+
+/// What `of` finds in each file, with where it stands.
+fn keys(files: &[(PathBuf, Read)], of: fn(&Value) -> Vec<&'static str>) -> Vec<String> {
+    let mut found = Vec::new();
+    for (file, read) in files {
+        if let Read::Settings(settings) = read {
+            let keys = of(settings).into_iter();
+            found.extend(keys.map(|key| format!("{key} in {}", file.display())));
+        }
+    }
+    found
+}
+
+/// Claude adds up the lists of servers it may start from all its settings.
+fn lets_servers(settings: &Value) -> Vec<&'static str> {
+    match settings.get(LETS_SERVERS) {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(names)) if names.is_empty() => Vec::new(),
+        Some(_) => vec![LETS_SERVERS],
     }
 }
 
@@ -193,6 +213,18 @@ fn named_in(settings: &Value) -> Vec<&'static str> {
 }
 
 impl Start<'_> {
+    /// Every settings file it reads beside what envai hands it.
+    fn settings(&self) -> Vec<(PathBuf, Read)> {
+        let mut files = with_the_project(self.nest, self.cwd);
+        files.push(self.nest.profile().join(SETTINGS));
+        files.extend(self.config.base.iter().map(|base| base.join(SETTINGS)));
+        let read = |file: PathBuf| {
+            let read = read(&file);
+            (file, read)
+        };
+        files.into_iter().map(read).collect()
+    }
+
     /// The first of `flags` it is started with.
     fn given(&self, flags: &[&'static str]) -> Option<&'static str> {
         let set = self.config.args.iter().map(|arg| arg.as_bytes());

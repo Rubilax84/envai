@@ -167,7 +167,7 @@ profile gets no files.
   | What | Held when |
   | --- | --- |
   | commands | `confine` or `sandbox-commands` is on |
-  | MCP servers | `allow-mcp` is `none`, and no `--mcp-config`, `--chrome` or `--agents` is given |
+  | MCP servers | `allow-mcp` is `none`, `strict` is `whole`, no settings let one in (`allowedMcpServers`), and no `--mcp-config` or `--chrome` is given |
   | hooks | `strict` is `whole`: envai hands Claude `disableAllHooks`, which nothing in a project, a plugin or a skill undoes; the status line goes with them |
   | helper programs | no settings name one (`apiKeyHelper` and the like) or turn a plugin on, and no `--settings` or `--plugin-dir` is given |
 
