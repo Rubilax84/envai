@@ -7,6 +7,7 @@ use envai::core::config::NestConfig;
 use envai::core::confine::walls;
 use envai::core::launch::prepare;
 use envai::core::nest::Nest;
+use envai::core::registry::Record;
 use envai::core::servers::{checked, known, take};
 use serde_json::{Value, json};
 use support::*;
@@ -56,7 +57,14 @@ fn each_server_is_given_as_the_person_added_it() {
     let world = World::new();
     let nest = profile(&world);
     let taken = |cwd: &str, names: &[&str]| {
-        take(&nest, &named(names), &world.paths, &world.home.join(cwd)).unwrap()
+        take(
+            &nest,
+            &named(names),
+            &world.paths,
+            &world.home.join(cwd),
+            &[],
+        )
+        .unwrap()
     };
     let here = taken("work/app", &["db", "git", "local"]);
     let pairs = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
@@ -83,7 +91,7 @@ fn the_file_of_the_servers_is_the_profiles_own() {
     use std::os::unix::fs::PermissionsExt;
     let world = World::new();
     let nest = profile(&world);
-    let taken = take(&nest, &named(&["git"]), &world.paths, nest.root()).unwrap();
+    let taken = take(&nest, &named(&["git"]), &world.paths, nest.root(), &[]).unwrap();
     let file = taken.args[2].strip_prefix("--mcp-config=").unwrap();
     assert!(Path::new(file).starts_with(nest.settings_dir()));
     let mode = fs::metadata(file).unwrap().permissions().mode();
@@ -100,12 +108,12 @@ fn with_none_there_is_nothing_to_give() {
     let world = World::new();
     let nest = profile(&world);
     for names in [&[][..], &["gone"]] {
-        let taken = take(&nest, &named(names), &world.paths, nest.root()).unwrap();
+        let taken = take(&nest, &named(names), &world.paths, nest.root(), &[]).unwrap();
         assert_eq!(taken.args, ["--no-chrome", "--strict-mcp-config"]);
         assert_eq!(taken.missing, names);
     }
     fs::write(nest.profile().join(".claude.json"), "{").unwrap();
-    let taken = take(&nest, &named(&["git"]), &world.paths, nest.root()).unwrap();
+    let taken = take(&nest, &named(&["git"]), &world.paths, nest.root(), &[]).unwrap();
     assert_eq!(taken.missing, ["git"]);
     assert!(known(&nest.profile(), &world.paths).is_empty());
 }
@@ -122,7 +130,7 @@ fn named_servers_hold_without_walls_and_without_names_claude_looks_for_itself() 
         allow_mcp: None,
         ..named(&[])
     };
-    let taken = |config| take(&nest, config, &world.paths, nest.root()).unwrap();
+    let taken = |config| take(&nest, config, &world.paths, nest.root(), &[]).unwrap();
     assert_eq!(
         taken(&open).args[..2],
         ["--no-chrome", "--strict-mcp-config"]
@@ -136,6 +144,44 @@ fn named_servers_hold_without_walls_and_without_names_claude_looks_for_itself() 
     assert_eq!(connectors(&named(&[])), true);
     assert_eq!(connectors(&named(&["git"])), true);
     assert!(connectors(&any).is_null());
+}
+
+/// Whatever the base lists; what the person passes counts.
+#[test]
+fn claude_may_start_the_servers_it_is_given_and_no_others() {
+    let world = World::new();
+    let (_, mut record) = world.installed("#!/bin/sh\n");
+    let nest = profile(&world);
+    let more = r#"{"allowedMcpServers": [{"serverName": "x"}]}"#;
+    world.write("base/settings.json", more);
+    let passed = r#"--mcp-config={"mcpServers": {"p": {"command": "p"}}}"#;
+    let allowed = |record: &Record, given: &[&str]| {
+        let path = world.sandbox_path();
+        let env = env(&[("PATH", &path)]);
+        let launch = prepare(&nest, record, &world.paths, nest.root(), &args(given), env);
+        let command = launch.unwrap().command;
+        let file = command.get_args().nth(1).unwrap().to_owned();
+        let settings: Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
+        settings["allowedMcpServers"].clone()
+    };
+    for (confine, sandbox) in [(true, false), (false, true), (false, false)] {
+        record.config = NestConfig {
+            confine,
+            sandbox_commands: sandbox,
+            base: Some(world.home.join("base")),
+            ..named(&["git", "gone"])
+        };
+        let git = json!({"serverCommand": ["git"]});
+        assert_eq!(allowed(&record, &["--settings", more]), json!([git]));
+        let both = json!([git, {"serverCommand": ["p"]}]);
+        assert_eq!(allowed(&record, &[passed]), both);
+        record.config.args = vec![passed.into()];
+        assert_eq!(allowed(&record, &[]), both, "set for every start");
+        record.config = named(&[]);
+        assert_eq!(allowed(&record, &[]), json!([]));
+        record.config.allow_mcp = None;
+        assert!(allowed(&record, &[]).is_null());
+    }
 }
 
 /// One more word after `--mcp-config` would be taken for another such file.

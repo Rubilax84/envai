@@ -2,6 +2,7 @@
 //! run outside its walls where it is confined.
 
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 
@@ -14,6 +15,8 @@ use super::fsutil::{private_dir, write_atomic};
 use super::launch::short_hash;
 use super::nest::Nest;
 use super::paths::Paths;
+
+pub mod allowed;
 
 const SERVERS: &str = "mcpServers";
 const PROJECTS: &str = "projects";
@@ -31,12 +34,21 @@ pub fn checked(name: &str) -> Result<String> {
 pub struct Taken {
     pub args: Vec<String>,
     pub missing: Vec<String>,
+    /// The only ones it may start, where that can be told.
+    pub allowed: Option<Value>,
 }
 
 /// Claude goes by the name alone, and a project may have a server under any
 /// name. So it is given the servers themselves, as the person added them to the
-/// profile, and looks for no others.
-pub fn take(nest: &Nest, config: &NestConfig, paths: &Paths, cwd: &Path) -> Result<Taken> {
+/// profile, and looks for no others. Those that `args` pass are the person's
+/// own as well.
+pub fn take(
+    nest: &Nest,
+    config: &NestConfig,
+    paths: &Paths,
+    cwd: &Path,
+    args: &[OsString],
+) -> Result<Taken> {
     let Some(named) = &config.allow_mcp else {
         return Ok(Taken::default());
     };
@@ -56,6 +68,7 @@ pub fn take(nest: &Nest, config: &NestConfig, paths: &Paths, cwd: &Path) -> Resu
             None => taken.missing.push(name.clone()),
         }
     }
+    taken.allowed = allowed::list(&servers, args, cwd);
     if !servers.is_empty() {
         let file = keep(nest, servers)?;
         taken.args.push(format!("--mcp-config={file}"));

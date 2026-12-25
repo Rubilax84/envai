@@ -13,6 +13,7 @@ use super::settings_files::{Read, read, with_the_project};
 use crate::core::base::SETTINGS;
 use crate::core::config::NestConfig;
 use crate::core::nest::Nest;
+use crate::core::servers::allowed;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Process {
@@ -85,15 +86,16 @@ const HELPERS: [&str; 7] = [
 const PLUGINS: &str = "enabledPlugins";
 /// Flags that bring a server along though none is allowed.
 const BRING_SERVERS: [&str; 2] = ["--mcp-config", "--chrome"];
-const LETS_SERVERS: &str = "allowedMcpServers";
 /// Flags that bring settings or plugins, which are not read here.
 const BRING_HELPERS: [&str; 3] = ["--settings", "--plugin-dir", "--plugin-url"];
 
 pub fn rows(start: &Start) -> [Row; 4] {
-    let files = start.settings();
+    let mut files = start.settings();
+    let servers = servers(start, &files);
+    files.extend(start.of_base());
     [
         commands(start),
-        servers(start, &files),
+        servers,
         hooks(start),
         helpers(start, &files),
     ]
@@ -125,11 +127,6 @@ fn servers(start: &Start, files: &[(PathBuf, Read)]) -> Row {
         Some(names) if !names.is_empty() => loose(format!("allow-mcp names {}", names.join(", "))),
         Some(_) => match start.given(&BRING_SERVERS) {
             Some(flag) => loose(format!("{flag} may bring one")),
-            // An agent's own file may name a server, which only a wholly
-            // strict start shuts.
-            None if !start.config.strict.is_whole() => {
-                loose("allow-mcp is none, but an agent may bring its own".into())
-            }
             None => match keys(files, lets_servers).as_slice() {
                 [] => row(Process::Servers, Status::Off, "allow-mcp is none"),
                 named => loose(named.join("; ")),
@@ -173,6 +170,11 @@ fn helpers(start: &Start, files: &[(PathBuf, Read)]) -> Row {
     }
 }
 
+fn with_what_it_says(file: PathBuf) -> (PathBuf, Read) {
+    let read = read(&file);
+    (file, read)
+}
+
 /// What `of` finds in each file, with where it stands.
 fn keys(files: &[(PathBuf, Read)], of: fn(&Value) -> Vec<&'static str>) -> Vec<String> {
     let mut found = Vec::new();
@@ -187,10 +189,10 @@ fn keys(files: &[(PathBuf, Read)], of: fn(&Value) -> Vec<&'static str>) -> Vec<S
 
 /// Claude adds up the lists of servers it may start from all its settings.
 fn lets_servers(settings: &Value) -> Vec<&'static str> {
-    match settings.get(LETS_SERVERS) {
+    match settings.get(allowed::KEY) {
         None | Some(Value::Null) => Vec::new(),
         Some(Value::Array(names)) if names.is_empty() => Vec::new(),
-        Some(_) => vec![LETS_SERVERS],
+        Some(_) => vec![allowed::KEY],
     }
 }
 
@@ -213,16 +215,17 @@ fn named_in(settings: &Value) -> Vec<&'static str> {
 }
 
 impl Start<'_> {
-    /// Every settings file it reads beside what envai hands it.
+    /// The settings files Claude reads by itself.
     fn settings(&self) -> Vec<(PathBuf, Read)> {
         let mut files = with_the_project(self.nest, self.cwd);
         files.push(self.nest.profile().join(SETTINGS));
-        files.extend(self.config.base.iter().map(|base| base.join(SETTINGS)));
-        let read = |file: PathBuf| {
-            let read = read(&file);
-            (file, read)
-        };
-        files.into_iter().map(read).collect()
+        files.into_iter().map(with_what_it_says).collect()
+    }
+
+    /// Those of the base, which envai hands to Claude.
+    fn of_base(&self) -> Option<(PathBuf, Read)> {
+        let base = self.config.base.as_ref()?;
+        Some(with_what_it_says(base.join(SETTINGS)))
     }
 
     /// The first of `flags` it is started with.

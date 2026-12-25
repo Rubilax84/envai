@@ -101,15 +101,11 @@ fn a_server_is_outside_wherever_one_may_be() {
 }
 
 #[test]
-fn hooks_and_an_agents_servers_are_off_only_in_a_wholly_strict_start() {
+fn hooks_are_off_only_in_a_wholly_strict_start() {
     let mut place = whole();
     for strict in [Strictness::Off, Strictness::On] {
         place.config.strict = strict;
-        let [_, servers, hooks, _] = place.rows();
-        assert_eq!(servers.status, Status::Loose, "{servers:?}");
-        assert!(servers.why.contains("an agent"), "{servers:?}");
-        assert_eq!(hooks.status, Status::Loose, "{hooks:?}");
-        assert!(hooks.why.contains("strict whole"), "{hooks:?}");
+        place.is(Process::Hooks, Status::Loose, "strict whole");
     }
     place.config.strict = Strictness::Whole;
     // An administrator's stay on, so what they are is asked.
@@ -150,8 +146,12 @@ fn the_bases_settings_and_those_of_a_flag_count_too() {
     let mut place = whole();
     let base = place.dir.path().join("base");
     place.write(&base.join(SETTINGS), r#"{"awsAuthRefresh": "x"}"#);
-    place.config.base = Some(base);
+    place.config.base = Some(base.clone());
     place.is(Process::Helpers, Status::Loose, "awsAuthRefresh");
+    // envai puts its own list of servers in place of the base's.
+    let lets = r#"{"allowedMcpServers": [{"serverName": "x"}]}"#;
+    place.write(&base.join(SETTINGS), lets);
+    assert!(place.rows().iter().all(Row::is_held));
     place.config.base = None;
     for flag in [
         "--settings",

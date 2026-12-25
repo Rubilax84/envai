@@ -104,7 +104,12 @@ profile gets no files.
   those in the profile's own settings do. With `allow-mcp`, confined or not, Claude is handed the
   servers it names, as you added them to the profile, and looks for no others:
   not those of the project, of plugins or agents, whatever they are called, nor
-  your connectors and Chrome. An `--mcp-config` you pass counts too. Memory and
+  your connectors and Chrome. An `--mcp-config` you pass counts too. Claude is
+  told to start these alone, each by its command or address
+  (`allowedMcpServers`), and an editor's link to Claude stays. Two things open
+  this again: the same setting in the project's or the profile's own settings,
+  which Claude adds to envai's and `envai doctor` tells of, and an
+  `--mcp-config` that envai cannot read, such as a pipe. Memory and
   plans of a profile inside the folder are kept in `.envai/memory` and
   `.claude/plans`.
 - **`allow-recall`** gives a confined Claude the memory its walls shut out.
@@ -167,7 +172,7 @@ profile gets no files.
   | What | Held when |
   | --- | --- |
   | commands | `confine` or `sandbox-commands` is on |
-  | MCP servers | `allow-mcp` is `none`, `strict` is `whole`, no settings let one in (`allowedMcpServers`), and no `--mcp-config` or `--chrome` is given |
+  | MCP servers | `allow-mcp` is `none`, no settings let one in (`allowedMcpServers`), and no `--mcp-config` or `--chrome` is given |
   | hooks | `strict` is `whole`: envai hands Claude `disableAllHooks`, which nothing in a project, a plugin or a skill undoes; the status line goes with them |
   | helper programs | no settings name one (`apiKeyHelper` and the like) or turn a plugin on, and no `--settings` or `--plugin-dir` is given |
 

@@ -86,7 +86,9 @@ pub fn prepare(
         .chain(args.iter().cloned())
         .collect();
     let (rest, own_settings) = take_settings(&all)?;
-    let settings = write_settings(nest, &config, paths, cwd, own_settings)?;
+    let taken = servers::take(nest, &config, paths, cwd, &rest)?;
+    let settings = settings(nest, &config, paths, cwd, own_settings, taken.allowed)?;
+    let settings = write_settings(nest, &settings)?;
 
     let mut command = Command::new(nest.binary());
     command.arg("--settings").arg(settings);
@@ -97,7 +99,6 @@ pub fn prepare(
         true => confine::opened(nest, &config, cwd, args),
         false => Vec::new(),
     };
-    let taken = servers::take(nest, &config, paths, cwd)?;
     forget_unused(&nest.settings_dir());
     command.args(taken.args);
     command.args(rest);
@@ -139,13 +140,14 @@ fn sync_base(nest: &Nest, config: &NestConfig, paths: &Paths) -> Result<Vec<Stri
 
 /// The base's settings, then the caller's own `--settings`, then the
 /// isolation, which nothing overrides.
-fn write_settings(
+fn settings(
     nest: &Nest,
     config: &NestConfig,
     paths: &Paths,
     cwd: &Path,
     own: Option<OsString>,
-) -> Result<PathBuf> {
+    allowed: Option<Value>,
+) -> Result<Value> {
     let mut settings = match &config.base {
         Some(base) => base::settings(base)?,
         None => Value::Object(Default::default()),
@@ -163,7 +165,15 @@ fn write_settings(
     if config.gives_earlier() {
         isolation::merge(&mut settings, earlier::hook(&this_envai()?)?);
     }
-    let bytes = serde_json::to_vec_pretty(&settings)?;
+    // In place of what the base and the person's own settings list.
+    if let Some(allowed) = allowed {
+        settings[servers::allowed::KEY] = allowed;
+    }
+    Ok(settings)
+}
+
+fn write_settings(nest: &Nest, settings: &Value) -> Result<PathBuf> {
+    let bytes = serde_json::to_vec_pretty(settings)?;
     private_dir(&nest.settings_dir())?;
     let file = nest
         .settings_dir()

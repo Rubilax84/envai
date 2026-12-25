@@ -137,15 +137,7 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
         merge(&mut walls, json!({ "disableClaudeAiConnectors": true }));
     }
     if config.strict.is_whole() {
-        merge(
-            &mut walls,
-            json!({
-                "disableAllHooks": true,
-                // An agent may name a server in its own file, which
-                // --strict-mcp-config does not hold.
-                "allowedMcpServers": [],
-            }),
-        );
+        merge(&mut walls, json!({ "disableAllHooks": true }));
     }
     walls
 }

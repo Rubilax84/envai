@@ -16,7 +16,7 @@ fn filesystem(world: &World, nest: &Nest) -> Value {
 }
 
 #[test]
-fn hooks_and_an_agents_servers_are_shut_in_a_wholly_strict_start_alone() {
+fn hooks_are_turned_off_in_a_wholly_strict_start_alone() {
     let world = World::new();
     for (strict, off) in [("off", false), ("on", false), ("whole", true)] {
         let config = NestConfig {
@@ -27,8 +27,6 @@ fn hooks_and_an_agents_servers_are_shut_in_a_wholly_strict_start_alone() {
         };
         let walls = walls(&world.nest(), &config, &world.paths);
         assert_eq!(walls["disableAllHooks"] == true, off, "{strict}");
-        let lets_none = walls["allowedMcpServers"] == serde_json::json!([]);
-        assert_eq!(lets_none, off, "{strict}");
         // Nobody could tell the session of its copies.
         assert_eq!(config.gives_earlier(), !off, "{strict}");
     }
