@@ -4,7 +4,6 @@
 //! terminal, never for an agent.
 
 use std::ffi::OsString;
-use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -16,20 +15,19 @@ use super::strict::Asked;
 use super::{autorun, exposure, holding, outside, run, strict, watch};
 use crate::core::agent::AgentKind;
 use crate::core::git;
-use crate::core::identity::SystemLogins;
-use crate::core::scan::choose::{self, Ground};
-use crate::core::scan::judge::Model;
 use crate::core::scan::opinion::{self, Budget};
 use crate::core::scan::readme::Readmes;
 use crate::core::scan::settings::{Choice, Key, Settings};
-use crate::core::scan::told::{self, Noting};
 use crate::core::scan::{self, Bases, Finding, Report, Trusted};
 use crate::core::watch::at_start;
 use crate::ui::checking::Checking;
 use crate::ui::scan as said;
 
+mod judging;
 mod views;
 
+use judging::{Asking, Judged, Starting, judged};
+pub(super) use judging::{ground, settings};
 pub use views::{judge_preview, list_trusted};
 
 /// What the check before a start lets pass, and is only told.
@@ -42,6 +40,8 @@ pub struct Passed {
     pub unjudged: usize,
     /// Those of them that nobody was told of yet.
     pub unjudged_new: usize,
+    /// Why nobody may be sent them, where a profile keeps them back.
+    pub kept_back: Option<String>,
 }
 
 /// Stops before `agent` starts in `cwd` with `profile` and `args` while
@@ -57,9 +57,9 @@ pub fn guard(
     args: &[OsString],
 ) -> Result<()> {
     let passed = passed(app, asked, agent, profile, cwd, args)?;
+    let title = agent.agent().title();
     let cautions = passed.cautions.len();
     if cautions > 0 {
-        let title = agent.agent().title();
         let command = &passed.shown_by;
         let unjudged = passed.unjudged;
         eprintln!("{}", said::cautions(cautions, title, command, unjudged));
@@ -68,6 +68,9 @@ pub fn guard(
         }
     } else if let Some(why) = said::rules_only(passed.unjudged_new) {
         eprintln!("envai: {why}");
+    }
+    if let Some(why) = &passed.kept_back {
+        eprintln!("envai: {}", said::kept_back(title, why));
     }
     Ok(())
 }
@@ -85,14 +88,23 @@ fn passed(
     let title = agent.agent().title();
     let checking = Checking::start(title);
     let settings = settings(app);
-    let report = untrusted(app, agent, profile, cwd, args);
-    let auto = settings.judge == Choice::Auto;
+    let starting = Starting {
+        agent,
+        profile,
+        cwd,
+        args,
+    };
+    let report = untrusted(app, &starting);
     let asking = Asking {
         budget: Budget::LAUNCH,
-        tell: auto,
+        by_default: settings.judge == Choice::Auto,
         shown: Some(&checking),
     };
-    let mut report = judged(app, &settings, agent, profile, report, asking);
+    let Judged {
+        mut report,
+        by_default: auto,
+        kept_back,
+    } = judged(app, &settings, &starting, report, asking);
     checking.stop();
     if !asked.is_strict() {
         report = at_start::eased(report, profile);
@@ -115,6 +127,7 @@ fn passed(
             shown_by: String::new(),
             unjudged: 0,
             unjudged_new,
+            kept_back,
         });
     }
     let unjudged = missed.map_or_else(|| unjudged(app, &report), |(all, _)| all);
@@ -132,6 +145,7 @@ fn passed(
         shown_by: command(app, agent, profile),
         unjudged,
         unjudged_new,
+        kept_back,
     })
 }
 
@@ -182,23 +196,34 @@ pub fn run(
     let agent = agent_of(app, agent, name)?;
     let profile = profile_of(app, agent, name)?;
     let started = Instant::now();
-    let mut report = untrusted(app, agent, &profile, &app.cwd, &[]);
+    let starting = Starting {
+        agent,
+        profile: &profile,
+        cwd: &app.cwd,
+        args: &[],
+    };
+    let mut report = untrusted(app, &starting);
     let config_dir = &app.paths.config_dir;
     let mut judging = None;
     if judge {
         let mut settings = Settings::read(config_dir)?;
-        let tell = settings.judge == Choice::Auto;
-        // Asked for by name, a judge that is off is found as on `auto`.
+        let by_default = settings.judge == Choice::Auto;
+        // Asked for by name, a judge that is off is found as on `auto`; one
+        // a profile turned off here is not.
         if settings.judge == Choice::Off {
             settings.judge = Choice::Auto;
         }
         let asked = Instant::now();
         let asking = Asking {
             budget: Budget::ALL,
-            tell,
+            by_default,
             shown: None,
         };
-        report = judged(app, &settings, agent, &profile, report, asking);
+        let found = judged(app, &settings, &starting, report, asking);
+        report = found.report;
+        let kept_back = found.kept_back.iter();
+        let kept_back = kept_back.map(|why| opinion::unavailable(&profile, why));
+        report.findings.extend(kept_back);
         judging = Some(asked.elapsed());
     }
     let kept = opinion::kept(&report.read, &Trusted::load(config_dir), config_dir);
@@ -273,9 +298,15 @@ fn unjudged(app: &App, report: &Report) -> usize {
 /// The most files below the folder read as the project's instructions.
 const BELOW_MOST: usize = 300;
 
-/// What the agent reads started in `cwd` with `args`, without what a
-/// person trusts; the trust store is read once.
-fn untrusted(app: &App, agent: AgentKind, profile: &Path, cwd: &Path, args: &[OsString]) -> Report {
+/// What the agent reads as it starts, without what a person trusts; the
+/// trust store is read once.
+fn untrusted(app: &App, starting: &Starting) -> Report {
+    let Starting {
+        agent,
+        profile,
+        cwd,
+        args,
+    } = *starting;
     let instructions = agent.instructions();
     let named = instructions.named(args, cwd);
     let mut places = Vec::new();
@@ -300,87 +331,6 @@ fn untrusted(app: &App, agent: AgentKind, profile: &Path, cwd: &Path, args: &[Os
     }
     report.findings.extend(short);
     report.untrusted(&trusted)
-}
-
-/// How a judge is asked: within `budget`; the person told once that it was
-/// (`tell`); and what it does shown on `shown` while it runs.
-struct Asking<'a> {
-    budget: Budget,
-    tell: bool,
-    shown: Option<&'a Checking>,
-}
-
-/// The report with the second opinion's findings added, as the settings
-/// ask for: nothing more where the judge is off. Where it is on by default
-/// (`tell`), a person at a terminal is told once that it asked.
-fn judged(
-    app: &App,
-    settings: &Settings,
-    agent: AgentKind,
-    profile: &Path,
-    report: Report,
-    asking: Asking,
-) -> Report {
-    let Asking {
-        budget,
-        tell,
-        shown: checking,
-    } = asking;
-    let logins = SystemLogins::here(app.home());
-    let ground = Ground {
-        home: app.home(),
-        path: std::env::var_os("PATH"),
-        logins: &logins,
-    };
-    let Some(picked) = choose::judge(settings, agent, profile, &ground) else {
-        return report;
-    };
-    let config_dir = &app.paths.config_dir;
-    let added = match picked {
-        Ok(judge) => {
-            let trusted = Trusted::load(config_dir);
-            let read = &report.read;
-            let stand_in = || choose::stand_in(&ground);
-            let noting = Noting::new(&*judge);
-            if let Some(checking) = checking {
-                checking.judging(&judge.id());
-            }
-            let added = opinion::routed(
-                &noting, &stand_in, read, &trusted, config_dir, profile, budget,
-            );
-            if let Some(checking) = checking {
-                checking.stop();
-            }
-            if tell {
-                tell_once(config_dir, &noting);
-            }
-            added
-        }
-        Err(why) => vec![opinion::unavailable(profile, &why)],
-    };
-    let mut report = report;
-    report.findings.extend(added);
-    report
-}
-
-/// The person at the terminal told, the first time a judge on by default
-/// was asked anything, who it is and how to turn it off.
-fn tell_once(config_dir: &Path, noting: &Noting) {
-    let terminal = std::io::stderr().is_terminal();
-    if terminal && noting.was_asked() && !told::is_told(config_dir) {
-        eprintln!("{}", said::judge_on(&noting.id()));
-        let _ = told::told(config_dir);
-    }
-}
-
-/// The scan's settings for a run that goes on whatever they are: where they
-/// cannot be read no judge is asked, and the person is told.
-pub(super) fn settings(app: &App) -> Settings {
-    let (settings, why) = Settings::or_off(&app.paths.config_dir);
-    if let Some(why) = why {
-        eprintln!("envai: no judge is asked, as its settings are not known: {why:#}");
-    }
-    settings
 }
 
 /// `envai config scan-judge…`: the scan's own settings, the same for every

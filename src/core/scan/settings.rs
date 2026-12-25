@@ -18,7 +18,7 @@ const FILE: &str = "settings.json";
 pub const LOCAL_URL: &str = "http://127.0.0.1:11434/v1";
 
 /// Who gives the second opinion.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Choice {
     /// Nobody, as a person set it.

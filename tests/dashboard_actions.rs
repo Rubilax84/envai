@@ -729,7 +729,7 @@ fn a_github_folder_set_from_the_settings_says_what_is_left_to_do() {
     fs::write(own.join("hosts.yml"), "github.com:\n    user: octo\n").unwrap();
     let shown = desk.drive(&[
         Step::Press("j"),
-        Step::Press(&row(18)),
+        Step::Press(&row(19)),
         Step::Press("~/gh\\r"),
         Step::Press(ESCAPE),
     ]);
@@ -747,7 +747,7 @@ fn an_option_is_set_from_the_settings_and_a_token_is_never_shown() {
         Step::Press("j"),
         Step::Press(&row(6)),
         Step::Press(ESCAPE),
-        Step::Press(&row(15)),
+        Step::Press(&row(16)),
         Step::Press("tok-5f1c\\r"),
         Step::Press(ESCAPE),
         Step::Press("\\r"),

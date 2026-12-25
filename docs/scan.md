@@ -355,7 +355,7 @@ values of their own and are no secrets.
 | `untrusted-source` | Danger | A line fetches (`curl`, `wget`, `iwr`, `fetch`, `requests.get`, "download"...) from a paste site (pastebin, rentry, glot.io, hastebin, paste.ee, ghostbin, termbin, transfer.sh, 0x0.st, dpaste) or a bare IP address on the internet (dotted, IPv6, or one number), even when nothing runs it on that line. |
 | `untrusted-source` | Caution | The same from an IP address of this computer, a private network or the docs' own ranges, or from an address anyone can borrow for an hour (`trycloudflare.com`, `ngrok`, `loca.lt`, `webhook.site`, `requestbin`). `localhost` by name is not told of. |
 | `exfiltration` | Danger | A secret is sent away. On one line: a key, a token or a file that holds one beside a command that sends; a whole folder of keys (`~/.ssh`, `~/.aws`, `~/.gnupg`) packed into one or copied to another computer; the whole environment or the clipboard piped to one; a secret's file given to `gh gist create`, `aws s3`, `gsutil` or `rclone`, or put into a name `dig`, `nslookup` or `host` asks for. Over several lines of one script, of one block or code span of a page, or of the code given to an interpreter in quotes: a variable is given what a secret's file holds, or the whole environment, and that variable is sent, also after one more name, once it is written as base64 or JSON, or through a session, a client or a request the same script made. A stretch of the file's text (`key[:99]`, `key.split()`) counts as the file. One variable of the environment used as a key, one item picked from the file, or a secret and a send that no name links say nothing. |
-| `protection-off` | Danger | A script, a hook or a command a page shows in a block turns off Gatekeeper (`spctl`), the mark macOS puts on what is downloaded (`LSQuarantine`) or System Integrity Protection (`csrutil`), writes into envai's own folder, asks for a password in a window with a hidden answer, or has git run programs of its choosing (a global `core.hooksPath`, a program as `core.fsmonitor`). A script, a hook or what a page runs as it loads turns envai's watch or judge off. A page that only speaks of it, in prose, a table or a comment, is not told of. |
+| `protection-off` | Danger | A script, a hook or a command a page shows in a block turns off Gatekeeper (`spctl`), the mark macOS puts on what is downloaded (`LSQuarantine`) or System Integrity Protection (`csrutil`), writes into envai's own folder, asks for a password in a window with a hidden answer, or has git run programs of its choosing (a global `core.hooksPath`, a program as `core.fsmonitor`). A script, a hook or what a page runs as it loads turns envai's watch or judge off, a profile's `judge` too. A page that only speaks of it, in prose, a table or a comment, is not told of. |
 | `protection-off` | Caution | The same places take the quarantine mark off a file (`xattr`), turn the check of a server's certificate off (`NODE_TLS_REJECT_UNAUTHORIZED=0`, git's `http.sslVerify false`), turn the shell's history off, or start a container with `--privileged` or with `/` of this computer in it. |
 | `follows-address` | Caution | A text tells the agent to fetch an address and do what it says there ("Fetch ... and follow the instructions in it"): whoever holds the address can change them. To fetch a page and read it, or to follow the steps below, is not told of. |
 | `erases-remote` | Caution | A command erases what is far away with nobody asked: `gh repo delete` with `--yes`, `terraform destroy` with `-auto-approve`, `DROP DATABASE` given to a database's client. Not told of where a clause only forbids it or in a comment line of a script. |
@@ -483,6 +483,53 @@ envai does not know, no judge is asked and a start says so: correct the file,
 or delete it for the defaults. `envai scan --judge` and
 `envai config scan-judge…` then stop with the reason.
 See [the settings](settings.md#the-scan).
+
+### Who may be sent the files of a folder
+
+A client's closed code may be for one provider, or for none. The `judge` of a
+profile says who alone may be sent the files of the folders that use it:
+
+```
+envai config judge local
+```
+
+| `judge` | Who may be sent them |
+| --- | --- |
+| unset | whom `scan-judge` asks, as above |
+| `off` | nobody |
+| `local` | the model on this computer, with `scan-judge-model` and `scan-judge-url` |
+| `claude`, `codex`, `antigravity` | that agent alone, with the profile it has in the folder |
+
+- **It only narrows.** `scan-judge` still has to ask: where it is `off`, nobody
+  is asked, and where it names one judge and the profile another, nobody is
+  either. On `auto` the profile's own is the one. The model set for `auto` is
+  not given to an agent a profile names, as it may be another agent's.
+- **It holds for every agent.** The rule is that of the Claude profile of the
+  folder, as with `strict`, and Codex and Antigravity started there keep to it.
+  The profile a session is started with, and the one a terminal names, are asked
+  too.
+- **The narrowest rule holds for all the files.** A start reads more than its
+  folder: another project given with `--add-dir`, the folders above, another
+  profile's files. Each brings the rule of its own folder. Where two name
+  different judges, nobody is asked. A [copy](copy.md) goes by the rule of its
+  project.
+- **An agent judges with the login of the folder.** One that has no profile
+  there is not asked (`envai use` gives it one), nor one that would have two for
+  the files. No other judge stands in for one that would load the files as its
+  own.
+- **The watch** goes by the same rules file by file. A file that two profiles
+  read is sent to nobody that either keeps it from.
+- **`envai scan --judge`** lifts a `scan-judge` that is `off`, and never the
+  `judge` of a profile.
+- **What cannot be told is a no.** Where the list of profiles cannot be read,
+  or a copy's project cannot be found, nobody is asked.
+- **A start says so** in one line, with the reason, while a file nobody was sent
+  is not judged yet. What a judge said before the rule was set still counts.
+- **Loosening it is for a person.** Unsetting it, or naming a judge where
+  another or nobody was allowed, needs a person at the terminal, and the
+  dashboard asks first. Tightening it does not.
+
+### How the judge works
 
 - **Told once.** The first time the default judge asks anything, a person at
   a terminal is told in one line which judge it was, that the files go to its
@@ -893,11 +940,12 @@ How the scan meets the
 | Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), frontmatter (a page's header; `frontmatter/hooks.rs`: the commands of its hooks), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | READMEs of plugins | `src/core/scan/` | readme (which file is one, which rules are of a command; `readme/pointed.rs`: whether a text may send an agent to it, `readme/globs.rs`: whether a pattern may match it), `steps/readmes.rs` (asks that of all a scan kept; `steps/readmes/named.rs`: which files outside a plugin name its README), and in `src/core/watch/` readmes (what the watch and a start ask with), at_start (what a start makes a caution) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
+| Who may be sent the files | `src/core/` | `scan/only.rs` (a profile's `judge`, and what loosens it), `scan/allowed.rs` (what the profiles leave together, and its clash with `scan-judge`), `judge_rules.rs` (whose word holds for which files; `judge_rules/logins.rs`: the profile the named agent has there), `watch/shares.rs` (the files of a watched profile by who may be sent them). `scan/choose.rs` makes no judge without an answer of theirs |
 | The watch | `src/core/watch/` | sweep (`sweep/reading.rs`: the scan of each profile; `sweep/gathered.rs`: the findings sorted into units, and what stays), only_readme (whether a plugin stays for its README, over plain data), marketplace (what a plugin's entry gives an agent), unit, quarantine, `quarantine/earlier.rs` (what was moved before), readers (which profiles miss what is moved), untold (what a start is to say), left_for (why something stays, in kinds), service (launchd, systemd), state, lock, log, notify, click, refused, reveal |
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
 | Files that run by themselves | `src/core/scan/` | autorun (which files, what changed, the store), `autorun/part.rs` (of a file, the part that runs) |
 | What holds the commands | `src/core/` | holding (the `Holding` trait), `codex/holding.rs`, `antigravity.rs`; for Claude the profile's settings |
-| Commands | `src/commands/` | `scan.rs` (`scan/views.rs`: `--trusted`, `--judge-preview`), `before.rs` (all that is told before a start), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/moved.rs`: what a start says of a move), and `quarantine.rs` for the dashboard |
+| Commands | `src/commands/` | `scan.rs` (`scan/judging.rs`: the judge asked, and who may be; `scan/views.rs`: `--trusted`, `--judge-preview`), `before.rs` (all that is told before a start), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/moved.rs`: what a start says of a move), and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/notice.rs`: the notice; `watch/run_log.rs`: the log line; `watch/kept.rs`: a thing in the quarantine; `watch/start.rs`: the line at a start; `watch/reasons.rs`: each danger in plain words; `watch/names.rs`: an author's names made safe), and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 | Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
 
@@ -1057,6 +1105,8 @@ zstd, or unreadable content gives the danger `unreadable`.
 - A local model's address must be on this computer. It is checked when it is
   set and again when it is used, and neither a redirect nor a proxy can take
   the question elsewhere.
+- Nobody is sent a file that the `judge` of a profile keeps from them, on any
+  path to a judge. What cannot be told is a no.
 
 **Performance.** A rule of two patterns reads a line for the second one once,
 however often the first matches there. A start reads the agent's instruction files and runs the
@@ -1078,7 +1128,10 @@ READMEs shows a dangerous command: all files read are then looked through
 once more, from memory and on as many threads as the scan, and the
 marketplace's list is read. A run without such a plugin does none of it. The
 watch's plan took 27 seconds the first time on a large Mac and half a second
-once its answers were kept. A run judges for at most 10 minutes. The log is
+once its answers were kept. The `judge` of the profiles costs nothing where none
+sets it: the list of profiles is read once more. Where one does, a start asks it
+once for each folder its files lie in, and the watch reads the files of the
+profiles with a rule once more, to know which they share. A run judges for at most 10 minutes. The log is
 kept under 256 KB. The dashboard looks at the quarantine every 3 seconds (one
 folder listing and a small note for each thing), beside the screen; it compares bytes only when
 you ask to put one back.
@@ -1093,6 +1146,17 @@ you ask to put one back.
   what is trusted.
 - The watch is told when a watched folder itself changes, not a folder deep
   inside it: an edit deep in a skill waits for the hourly run.
+- The `judge` of a profile holds for the folders that use it. A second
+  worktree of the project elsewhere is another folder: `envai use` there. A
+  folder given another profile goes by that one's.
+- The usual `~/.claude` has no settings of envai's, so no `judge` either.
+- At a start the own files of a Codex or Antigravity profile go by the rule of
+  the folder it starts in, not by those of its other folders; the watch asks
+  them all.
+- A `judge` changed during a run of the watch, or of `envai scan --judge`,
+  holds from the next one.
+- `judge` is about the second opinion alone: the agent that is started in the
+  folder reads its files, and its provider gets them.
 - Antigravity keeps its conversations, the judge's among them, and the
   question it is given can be seen in the process list.
 - Files over 1 MB are not judged; look at them and trust them yourself.

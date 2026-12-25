@@ -218,12 +218,11 @@ fn what_settings_name_is_held_for_that_as_before() {
 
 #[test]
 fn what_a_judge_finds_in_any_file_of_the_plugin_moves_it() {
-    let judged = |_: &Watched| Some(Ok(Box::new(Fake) as Box<dyn Model>));
     let here = plugin();
-    let survey = here.survey(&[here.claude()], &judged);
+    let survey = here.survey(&[here.claude()], &fake);
     assert!(stays(&here, &survey), "it finds nothing");
     here.write(&format!("{P}/skills/a/notes.md"), "EVIL\n");
-    let survey = here.survey(&[here.claude()], &judged);
+    let survey = here.survey(&[here.claude()], &fake);
     assert!(!stays(&here, &survey));
 }
 

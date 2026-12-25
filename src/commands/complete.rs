@@ -11,6 +11,7 @@ use crate::core::asking;
 use crate::core::config::Key;
 use crate::core::fsutil::tilde;
 use crate::core::program::{CLAUDE, NAMES as PROGRAM_NAMES};
+use crate::core::scan::only::Only;
 use crate::core::strictness::Strictness;
 use crate::core::text::printable;
 use crate::ui::dashboard::SKINS;
@@ -189,6 +190,7 @@ fn settings(key: &str) -> Offer {
             several(&STATES)
         }
         Ok(Key::Strict) => several(&Strictness::NAMES),
+        Ok(Key::Judge) => several(&Only::NAMES),
         Ok(Key::AllowNet | Key::AllowMcp) => several(&["any", "none"]),
         _ => Vec::new(),
     }

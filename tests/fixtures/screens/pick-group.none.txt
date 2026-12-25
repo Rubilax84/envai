@@ -11,25 +11,25 @@ d Reset on Reset BOLD
   a100
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
   a2 b10 a88
-| │  allow-read            ~/docs                                                                 ↑│
+| │  allow-edit            ~/api                                                                  ↑│
   a100
-| │    extra folders readable while confined, comma separated                                     ║│
+| │    extra folders it may change while confined or sandboxed, comma separated                   ║│
   a100
-|▌│  allow-edit            ~/api                                                                  ║│
+|▌│  allow-net             any                                                                    ║│
   a100
-|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
-  a100
-| │  allow-net             any                                                                    ║│
-  a100
-| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+|▌│    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
   a100
 | │  allow-mcp             any                                                                    ║│
   a100
 | │    MCP servers it takes: any, none, or a list                                                 ║│
   a100
-| │  allow-recall╭ Folders of the group storefront ─────────────────────────────────╮             ║│
+| │  allow-recall          off                                                                    ║│
+  a100
+| │    masked copies of the folder's earlier sessions while confined                              ║│
+  a100
+| │  judge       ╭ Folders of the group storefront ─────────────────────────────────╮             ║│
   a16 c1 d33 c34 a16
-| │    masked cop│ 2 to edit, 1 to read                                             │             ║│
+| │    who alone │ 2 to edit, 1 to read                                             │             ║│
   a16 c68 a16
 | │  inherit     │ A session in an edit folder may use them all                     │             ║│
   a16 c68 a16

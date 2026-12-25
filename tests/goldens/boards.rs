@@ -99,9 +99,9 @@ pub const ALL: &[Board] = &[
     board("pick-open", ONE, |at| setting(open_to_all(at), 9, &[Enter])),
     board("talks", ONE, talks),
     board("talks-long", ONE, talks_long),
-    board("groups", ONE, |at| setting(browse(at), 19, &[Enter])),
+    board("groups", ONE, |at| setting(browse(at), 20, &[Enter])),
     board("groups-open", ONE, |at| {
-        setting(open_to_all(at), 19, &[Enter])
+        setting(open_to_all(at), 20, &[Enter])
     }),
     board("board", ONE, |at| agents_board(at, Some(Ok(BOARD)))),
     board("board-unread", ONE, |at| agents_board(at, None)),
@@ -177,7 +177,7 @@ pub const ALL: &[Board] = &[
     board("skins", SMALLEST_TOO, |at| setting(browse(at), 0, &[Enter])),
     board("settings", WIDE_TOO, |at| setting(set_up(at), 0, &[])),
     board("settings-last", SMALLEST_TOO, |at| {
-        setting(set_up(at), 19, &[])
+        setting(set_up(at), 20, &[])
     }),
     board("settings-codex", ONE, |at| setting(codex(at), 3, &[])),
     board("settings-loosens", SMALLEST_TOO, |at| {
@@ -186,7 +186,7 @@ pub const ALL: &[Board] = &[
     board("settings-secret", SMALLEST_TOO, |at| {
         let typed = "TOKEN=abc,bcd".chars().map(Char);
         let keys: Vec<_> = [Enter].into_iter().chain(typed).collect();
-        setting(set_up(at), 15, &keys)
+        setting(set_up(at), 16, &keys)
     }),
 ];
 
@@ -559,7 +559,7 @@ fn failure(at: &Place) -> Dashboard {
 fn pick_group(at: &Place) -> Dashboard {
     setting(
         browse(at),
-        19,
+        20,
         &[Enter, Enter, Down, Down, Down, KeyCode::Right, Down],
     )
 }

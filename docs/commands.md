@@ -783,6 +783,7 @@ envai scan --judge                 a second opinion on every file not judged yet
 envai scan --trusted               the trusted files, when, and whether each still matches
 envai scan --judge-preview a.md    what a judge would be sent of a.md, secrets masked; asks none
 envai config scan-judge off        turn the second opinion off (it is on by default)
+envai config judge local           only a model on this computer may be sent this folder's files
 ```
 
 `--trust` asks at the terminal and refuses an agent; `--trusted` and

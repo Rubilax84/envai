@@ -103,11 +103,13 @@ static SYSTEMS: Run = Run::new(Pattern::new(concat!(
     kept!(),
 )));
 
-/// envai's own watch and judge. Its pages show how a person turns them off;
-/// an agent that tries is refused.
+/// envai's own watch and judge, for the computer or for a profile's folders.
+/// Its pages show how a person turns them off; for the computer an agent that
+/// tries is refused.
 static OWN: Run = Run {
     what: Pattern::new(concat!(
-        r"\benvai[^\S\n]+(?:watch[^\S\n]+off|config[^\S\n]+scan-judge[^\S\n]+off)",
+        r"\benvai[^\S\n]+(?:watch[^\S\n]+off|config(?:[^\S\n]+--profile(?:=|[^\S\n]+)\S+)?",
+        r"[^\S\n]+(?:scan-)?judge[^\S\n]+off)",
         r#"[^\S\n]*(?:$|[;&|)`#"'\\>])"#,
     )),
     shown: false,

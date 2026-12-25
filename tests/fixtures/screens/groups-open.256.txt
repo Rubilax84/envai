@@ -19,17 +19,13 @@ l 255 on 234 BOLD
   a100
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 e10 c87 a1
-| │  allow-read            ~/docs                                                                 ↑│
+| │  allow-edit            ~/api                                                                  ↑│
   a1 c1 a95 c2 a1
-| │    extra folders readable while confined, comma separated                                     ║│
-  a1 c1 a4 c54 a37 c2 a1
-|▌│  allow-edit            ~/api                                                                  ║│
-  a1 c1 a95 c2 a1
-|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
+| │    extra folders it may change while confined or sandboxed, comma separated                   ║│
   a1 c1 a4 c72 a19 c2 a1
-| │  allow-net             any                                                                    ║│
+|▌│  allow-net             any                                                                    ║│
   a1 c1 a95 c2 a1
-| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+|▌│    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
   a1 c1 a4 c68 a23 c2 a1
 | │  allow-mcp             any                                                                    ║│
   a1 c1 a95 c2 a1
@@ -37,7 +33,11 @@ l 255 on 234 BOLD
   a1 c1 a4 c42 a49 c2 a1
 | │  allow-recall          off                                                                    ║│
   a1 c1 a95 c2 a1
-| │    masked cop╭ Groups of work ──────────────────────────────────────────────────╮             ║│
+| │    masked copies of the folder's earlier sessions while confined                              ║│
+  a1 c1 a4 c61 a30 c2 a1
+| │  judge                 unset                                                                  ║│
+  a1 c1 a95 c2 a1
+| │    who alone ╭ Groups of work ──────────────────────────────────────────────────╮             ║│
   a1 c1 a4 c10 f1 g16 f51 a13 c2 a1
 | │  inherit     │ confine is off: all is open                                      │             ║│
   a1 c1 a14 f1 h28 i38 f1 a13 c2 a1

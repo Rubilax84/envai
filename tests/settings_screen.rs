@@ -130,7 +130,7 @@ fn screen(board: &Dashboard, width: u16, height: u16) -> String {
 }
 
 const OF_ENVAI: [&str; 2] = ["skin", "quarantine watch"];
-const OPTIONS: [&str; 15] = [
+const OPTIONS: [&str; 16] = [
     "base",
     "channel",
     "confine",
@@ -141,6 +141,7 @@ const OPTIONS: [&str; 15] = [
     "allow-net",
     "allow-mcp",
     "allow-recall",
+    "judge",
     "inherit",
     "env",
     "env-keep",
@@ -603,6 +604,8 @@ fn what_opens_something_is_asked_first() {
             "any",
             "every MCP server",
         ),
+        (Key::Judge, "off", Some("codex"), "codex", "kept from"),
+        (Key::Judge, "local", Some("unset"), "unset", "kept from"),
     ] {
         let name = key.name();
         let mut board = with(having(&[(key, before)]));
@@ -644,6 +647,8 @@ fn what_closes_something_or_changes_a_list_is_not_asked() {
         (Key::AllowNet, "a.org", Some("a.org,b.org"), "a.org,b.org"),
         (Key::AllowMcp, "any", Some("none"), "none"),
         (Key::AllowMcp, "docs", Some("docs,git"), "docs,git"),
+        (Key::Judge, "unset", Some("local"), "local"),
+        (Key::Judge, "codex", Some("off"), "off"),
     ] {
         let mut board = with(having(&[(key, before)]));
         let mut action = change(&mut board, key.name());
@@ -653,6 +658,34 @@ fn what_closes_something_or_changes_a_list_is_not_asked() {
             action = board.press(Enter);
         }
         assert_eq!(action, Some(set(key, now)), "{} {before}", key.name());
+    }
+}
+
+/// Nothing is in the line that opens where nothing is set, and what is asked
+/// names what would be set, or that it goes.
+#[test]
+fn who_may_be_sent_the_files_is_typed_and_asked_about_by_name() {
+    let mut board = plain();
+    change(&mut board, "judge");
+    let empty = Mode::Type(Field::Option(Key::Judge), String::new());
+    assert_eq!(board.mode.front(), &empty);
+    for (typed, asks) in [
+        ("codex", "Set judge of work to codex?"),
+        ("", "Take judge of work away?"),
+        ("none", "Take judge of work away?"),
+        ("unset", "Take judge of work away?"),
+    ] {
+        let mut board = with(having(&[(Key::Judge, "local")]));
+        change(&mut board, "judge");
+        assert_eq!(
+            board.mode.front(),
+            &Mode::Type(Field::Option(Key::Judge), "local".into())
+        );
+        wipe(&mut board);
+        type_in(&mut board, typed);
+        assert_eq!(board.press(Enter), None, "{typed:?}");
+        let dialog = shown(&board);
+        assert!(dialog.contains(asks), "{typed:?}\n{dialog}");
     }
 }
 

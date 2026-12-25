@@ -36,6 +36,7 @@ the base disappears, Claude does not start without its requirements.
 | `allow-mcp` | any | MCP servers it takes: `any`, `none`, or a list |
 | `allow-recall` | `off` | while confined, masked copies of the folder's earlier Claude sessions to read ([how](how-it-works.md)) |
 | `strict` | `off` | `on`: start an agent only where every guarantee holds; `whole`: and only with no hooks, MCP servers or helper programs outside the walls ([how](how-it-works.md)) |
+| `judge` | unset | who alone may be sent the files of its folders for the scan's second opinion: `off`, `local`, `claude`, `codex`, `antigravity` ([how](scan.md#who-may-be-sent-the-files-of-a-folder)) |
 | `inherit` | `off` | read `CLAUDE.md` of the parent folders too |
 | `env` | none | `NAME=value` pairs for Claude |
 | `env-keep` | none | `ANTHROPIC_*` and `CLAUDE_*` variables to let through |
@@ -52,7 +53,8 @@ uses, wherever they are shown, `envai status --json` included; Claude is
 still started with them as set.
 
 An envai before 0.35.0 cannot read its list of profiles while the
-setting is on in one; turn it off before going back to one.
+setting is on in one; turn it off before going back to one. The same holds
+for an envai that does not know `judge` yet: `envai config judge none` first.
 
 `allow-edit` and `allow-read` are for every session of the profile. A group is
 for the sessions in it:
@@ -91,8 +93,8 @@ said above the keys. A value that will not do is refused in the words of `envai
 config`, and what you typed is still there to put right.
 
 **It asks before it opens something.** `confine`, `strict` or
-`sandbox-commands` turned off, `allow-net` or `allow-mcp` set to `any`, and the
-watch turned off or on are asked first, with one sentence on what follows; only
+`sandbox-commands` turned off, `allow-net` or `allow-mcp` set to `any`, `judge`
+unset or given to another judge, and the watch turned off or on are asked first, with one sentence on what follows; only
 `y` does it. A change that only takes away is not asked about.
 
 **Secrets stay off the screen.** The row of `env` tells the names and the row of
@@ -135,5 +137,6 @@ first other one that is; where none is, the rules read alone and nothing is
 said of it. Each question uses that agent's own login and counts toward its
 usage, and the files go to its provider as they do when the agent reads them;
 `local` keeps the files on this computer. `envai config scan-judge off` turns
-it off, and stays off: only a setting left unset follows the default. See
+it off, and stays off: only a setting left unset follows the default. The
+`judge` of a profile narrows this for its folders and never widens it. See
 [The scan and the watch](scan.md#the-judge).

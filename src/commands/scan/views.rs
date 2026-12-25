@@ -8,6 +8,7 @@ use std::time::SystemTime;
 use anyhow::{Context, Result};
 
 use super::super::app::App;
+use super::judging::{Starting, refused};
 use super::{agent_of, profile_of, untrusted};
 use crate::core::agent::AgentKind;
 use crate::core::scan::opinion;
@@ -38,7 +39,13 @@ pub fn judge_preview(
     let real = given
         .canonicalize()
         .with_context(|| format!("cannot find {}", escaped(&given.to_string_lossy())))?;
-    let report = untrusted(app, agent, &profile, &app.cwd, &[]);
+    let starting = Starting {
+        agent,
+        profile: &profile,
+        cwd: &app.cwd,
+        args: &[],
+    };
+    let report = untrusted(app, &starting);
     let title = agent.agent().title();
     // The scan keeps each file by its real path, as `real` is.
     if !report.read.contains(&real) {
@@ -48,5 +55,8 @@ pub fn judge_preview(
     let config_dir = &app.paths.config_dir;
     let shown = opinion::preview(&real, &Trusted::load(config_dir), config_dir);
     println!("{}", said::preview(&real, &shown, app.home()));
+    if let Some(why) = refused(app, &starting, &report) {
+        println!("{}", said::kept_back(title, &why));
+    }
     Ok(())
 }

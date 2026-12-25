@@ -207,6 +207,8 @@ e Reset on Reset BOLD | DIM
   d1 a126 d1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
   d1 a126 d1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
+  d1 a126 d1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
   d1 a126 d1
 | │  env                   API_TOKEN (values hidden)   NAME=value pairs for Claude, comma separated                            │
@@ -221,8 +223,6 @@ e Reset on Reset BOLD | DIM
   d1 a126 d1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   d1 a126 d1
-|
-  d128
 |
   d128
 |

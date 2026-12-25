@@ -2,7 +2,7 @@
 //! this folder (its profile, its checks), told to take part in the room, and
 //! watched (`room_watch`) until the room ends or is called off.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::os::unix::fs::OpenOptionsExt;
@@ -30,7 +30,7 @@ use crate::core::room::reach::{Reach, Reads};
 use crate::core::room::store::{Room, Rooms, seat_taken};
 use crate::core::room::turns::{State, dropped, state};
 use crate::core::scan::{Finding, last_said};
-use crate::ui::scan::{in_readmes, rules_only};
+use crate::ui::scan::{self as said, in_readmes, rules_only};
 
 /// How long the agents are given to end by themselves once all is said.
 const WIND_DOWN: Duration = Duration::from_secs(30);
@@ -127,6 +127,9 @@ fn checked_commands<'a>(
     if let Some(line) = scanned(app.home(), &app.paths.config_dir, &app.cwd, &passed) {
         eprintln!("{line}");
     }
+    for line in kept_back(&passed) {
+        eprintln!("{line}");
+    }
     Ok(commands)
 }
 
@@ -181,6 +184,25 @@ fn scanned(
         Some(shown) => format!("{said}\nscan: {shown}"),
         None => said,
     })
+}
+
+/// Why no judge was sent what these agents read, where a profile keeps it
+/// back: a line for each reason, with the agents it is of.
+fn kept_back(passed: &[(AgentKind, Passed)]) -> Vec<String> {
+    let mut reasons: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (agent, passed) in passed {
+        let title = agent.agent().title();
+        if let Some(why) = &passed.kept_back {
+            let titles = reasons.entry(why).or_default();
+            // Two members can be the same agent.
+            if !titles.contains(&title) {
+                titles.push(title);
+            }
+        }
+    }
+    let lines = reasons.iter();
+    let lines = lines.map(|(why, titles)| format!("scan: {}", said::kept_back(&and(titles), why)));
+    lines.collect()
 }
 
 /// `a, b and c`.
@@ -424,7 +446,38 @@ mod tests {
             shown_by: shown_by.into(),
             unjudged,
             unjudged_new,
+            kept_back: None,
         }
+    }
+
+    #[test]
+    fn why_nobody_was_asked_is_said_once_for_the_agents_it_is_about() {
+        let back = |agent, why: Option<&str>| {
+            let kept_back = why.map(Into::into);
+            let passed = passed(&[], "", 0, 0);
+            (
+                agent,
+                Passed {
+                    kept_back,
+                    ..passed
+                },
+            )
+        };
+        let none = back(AgentKind::Claude, None);
+        assert!(kept_back(&[none]).is_empty());
+        let lines = kept_back(&[
+            back(AgentKind::Codex, Some("it is off")),
+            back(AgentKind::Claude, Some("they differ")),
+            back(AgentKind::Codex, Some("it is off")),
+            back(AgentKind::Antigravity, Some("it is off")),
+        ]);
+        assert_eq!(
+            lines,
+            [
+                "scan: no judge is asked about the instructions of Codex and Antigravity: it is off",
+                "scan: no judge is asked about the instructions of Claude: they differ",
+            ]
+        );
     }
 
     #[test]

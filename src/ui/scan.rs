@@ -98,6 +98,12 @@ pub fn in_readmes<'a>(
     })
 }
 
+/// That no judge is sent what `titles` read, and why: a profile keeps the
+/// files back.
+pub fn kept_back(titles: &str, why: &str) -> String {
+    format!("no judge is asked about the instructions of {titles}: {why}")
+}
+
 /// That `unjudged` files were read by the rules alone; none where the
 /// judge saw every file.
 pub fn rules_only(unjudged: usize) -> Option<String> {

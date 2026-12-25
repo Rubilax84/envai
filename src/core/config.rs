@@ -11,6 +11,7 @@ use super::groups::Groups;
 use super::named::{self, Named};
 use super::recall::mask::mask;
 use super::release::Channel;
+use super::scan::only::Only;
 use super::servers;
 use super::sites;
 use super::strictness::Strictness;
@@ -41,6 +42,10 @@ pub struct NestConfig {
     /// Not written while off, as `strict`.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub allow_recall: bool,
+    /// Who alone may be sent the files here for the scan's second opinion.
+    /// Not written while unset, as `strict`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub judge: Option<Only>,
     #[serde(skip_serializing_if = "Groups::is_empty")]
     pub groups: Groups,
     pub inherit: bool,
@@ -66,6 +71,7 @@ impl Default for NestConfig {
             allow_net: None,
             allow_mcp: None,
             allow_recall: false,
+            judge: None,
             groups: Groups::new(),
             inherit: false,
             env: BTreeMap::new(),
@@ -88,6 +94,7 @@ pub enum Key {
     AllowNet,
     AllowMcp,
     AllowRecall,
+    Judge,
     Inherit,
     Env,
     EnvKeep,
@@ -96,7 +103,7 @@ pub enum Key {
 }
 
 impl Key {
-    pub const ALL: [Key; 15] = [
+    pub const ALL: [Key; 16] = [
         Key::Base,
         Key::Channel,
         Key::Confine,
@@ -107,6 +114,7 @@ impl Key {
         Key::AllowNet,
         Key::AllowMcp,
         Key::AllowRecall,
+        Key::Judge,
         Key::Inherit,
         Key::Env,
         Key::EnvKeep,
@@ -126,6 +134,7 @@ impl Key {
             Key::AllowNet => "allow-net",
             Key::AllowMcp => "allow-mcp",
             Key::AllowRecall => "allow-recall",
+            Key::Judge => "judge",
             Key::Inherit => "inherit",
             Key::Env => "env",
             Key::EnvKeep => "env-keep",
@@ -150,6 +159,7 @@ impl Key {
             Key::AllowNet => "sites it may reach while confined or sandboxed: any, none, or a list",
             Key::AllowMcp => "MCP servers it takes: any, none, or a list",
             Key::AllowRecall => "masked copies of the folder's earlier sessions while confined",
+            Key::Judge => "who alone may judge its files: off, local, claude, codex, antigravity",
             Key::Inherit => "read CLAUDE.md of the parent folders too",
             Key::Env => "NAME=value pairs for Claude, comma separated",
             Key::EnvKeep => "ANTHROPIC_* and CLAUDE_* variables let through",
@@ -199,6 +209,7 @@ impl NestConfig {
             Key::AllowNet => named::show(&self.allow_net),
             Key::AllowMcp => named::show(&self.allow_mcp),
             Key::AllowRecall => on_off(self.allow_recall).into(),
+            Key::Judge => Only::shown(self.judge),
             Key::Inherit => on_off(self.inherit).into(),
             Key::Env => join(
                 self.env
@@ -257,6 +268,7 @@ impl NestConfig {
             Key::AllowNet => self.allow_net = named::parse(raw, sites::checked)?,
             Key::AllowMcp => self.allow_mcp = named::parse(raw, servers::checked)?,
             Key::AllowRecall => self.allow_recall = parse_bool(raw)?,
+            Key::Judge => self.judge = Only::typed(raw.trim())?,
             Key::Inherit => self.inherit = parse_bool(raw)?,
             Key::Env => self.env = split(raw).map(parse_env).collect::<Result<_>>()?,
             Key::EnvKeep => {

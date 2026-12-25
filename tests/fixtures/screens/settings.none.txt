@@ -162,11 +162,9 @@ d Reset on Reset BOLD
   a128
 |                                LIMITS ───────────────────────────────────────────────────────────────────────────────────────
   a32 b6 a90
-|▌ ○ work             65% week
-  a4 b4 a120
 |▌╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d10 c115 a1
-| │ENVAI ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
+|▌│ENVAI ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
   a1 c1 d5 c120 a1
 | │                                                                                                                            │
   a1 c126 a1
@@ -205,6 +203,8 @@ d Reset on Reset BOLD
 | │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
   a1 c126 a1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
+  a1 c126 a1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
   a1 c126 a1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
   a1 c126 a1

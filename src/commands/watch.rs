@@ -2,6 +2,7 @@
 //! itself changes, and moves eligible items flagged by rules. Turning it on and
 //! off, and putting back what it moved, is for a person at the terminal.
 
+use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::Result;
@@ -11,11 +12,13 @@ use super::app::App;
 use super::ask::a_person;
 use super::scan;
 use crate::core::identity::SystemLogins;
-use crate::core::scan::choose::{self, Ground};
+use crate::core::judge_rules::JudgeRules;
+use crate::core::scan::choose;
 use crate::core::scan::settings::{Choice, Settings};
 use crate::core::watch::readers::Readers;
+use crate::core::watch::shares::Shares;
 use crate::core::watch::state::State;
-use crate::core::watch::sweep::{self, Survey, Watched};
+use crate::core::watch::sweep::{self, Share, Survey, Watched};
 use crate::core::watch::{click, lock, log, notify, quarantine, refused, told};
 use crate::ui::watch as said;
 
@@ -63,31 +66,47 @@ pub fn run(app: &App, what: Option<WatchVerb>, run: bool, dry: bool) -> Result<(
 /// the background waits for it, since judging a backlog can take minutes and
 /// a person waits on everything else.
 pub(super) fn surveyed(app: &App, judged: bool) -> Result<Survey> {
-    Ok(survey_of(app, &watched(app)?, judged))
+    survey_of(app, &watched(app)?, judged)
 }
 
-fn survey_of(app: &App, watched: &[Watched], judged: bool) -> Survey {
+fn survey_of(app: &App, watched: &[Watched], judged: bool) -> Result<Survey> {
     let settings = settings_for(judged, || scan::settings(app));
     let logins = SystemLogins::here(app.home());
-    let ground = Ground {
-        home: app.home(),
-        path: std::env::var_os("PATH"),
-        logins: &logins,
-    };
-    let judges = |each: &Watched| {
-        let settings = settings.as_ref()?;
-        choose::judge(settings, each.agent, &each.profile, &ground)
+    let ground = scan::ground(app, &logins);
+    let config_dir = &app.paths.config_dir;
+    let registry = app.store.load()?;
+    // No terminal started the watch, and what one names is for a start there.
+    let nothing_named = |_| None;
+    let rules = settings
+        .as_ref()
+        .and_then(|_| JudgeRules::of(&registry, &app.paths, &nothing_named));
+    let shares = Shares::of(rules, watched, |each| {
+        sweep::read_by(each, app.home(), config_dir)
+    });
+    let judges = |each: &Watched, files: &[PathBuf]| {
+        let Some(settings) = &settings else {
+            return Vec::new();
+        };
+        let split = shares.split(each, files).into_iter();
+        let judged = split.filter_map(|(allowed, files)| {
+            let judge = choose::judge(settings, &allowed, each.agent, &each.profile, &ground)?;
+            Some(Share {
+                files,
+                allowed,
+                judge,
+            })
+        });
+        judged.collect()
     };
     let until = Instant::now() + JUDGING;
-    let config_dir = &app.paths.config_dir;
-    sweep::survey(
+    Ok(sweep::survey(
         config_dir,
         app.home(),
         watched,
         &judges,
-        &|| choose::stand_in(&ground),
+        &|allowed| choose::stand_in(allowed, &ground),
         until,
-    )
+    ))
 }
 
 /// The settings a survey asks a judge by: none where it may not wait for one,
@@ -118,7 +137,7 @@ fn checked(app: &App) -> Result<(String, Result<()>)> {
     };
     let started = Instant::now();
     let watched = watched(app)?;
-    let survey = survey_of(app, &watched, true);
+    let survey = survey_of(app, &watched, true)?;
     // Who reads what is asked before it is gone, and only where it may go.
     let readers = match survey.moves.is_empty() {
         true => Readers::default(),

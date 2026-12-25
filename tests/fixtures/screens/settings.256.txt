@@ -191,11 +191,9 @@ l 246 on 234
   a4 c13 a111
 |                                LIMITS ───────────────────────────────────────────────────────────────────────────────────────
   a32 d6 a1 e87 a2
-|▌ ○ work             65% week
-  a1 c3 d4 a13 c8 a99
 |▌╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
   a1 f1 g10 f115 a1
-| │ENVAI ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
+|▌│ENVAI ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
   a1 f1 h5 i1 j118 f1 a1
 | │                                                                                                                            │
   a1 f1 i124 f1 a1
@@ -235,6 +233,8 @@ l 246 on 234
   a1 f1 i52 l42 i30 f1 a1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
   a1 f1 i52 l61 i11 f1 a1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
+  a1 f1 i52 l69 i3 f1 a1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
   a1 f1 i52 l40 i32 f1 a1
 | │  env                   API_TOKEN (values hidden)   NAME=value pairs for Claude, comma separated                            │

@@ -190,6 +190,7 @@ fn every_setting_reads_back_as_it_was_set() {
         ("allow-read", "~/docs,~/media"),
         ("allow-edit", "~/media,~/docs"),
         ("allow-recall", "on"),
+        ("judge", "local"),
         ("inherit", "on"),
         ("env", "A=1,B=x=y"),
         ("env-keep", "ANTHROPIC_BASE_URL"),
@@ -206,6 +207,7 @@ fn every_setting_reads_back_as_it_was_set() {
         ("confine", "no", "off"),
         ("allow-read", "none", "none"),
         ("allow-edit", "none", "none"),
+        ("judge", " none ", "unset"),
         ("env", "", "none"),
         ("args", " a , , b ", "a,b"),
     ] {

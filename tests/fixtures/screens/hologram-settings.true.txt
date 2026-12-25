@@ -287,6 +287,8 @@ K #D8FBFF on #0E2F66 BOLD
   I1 w1 c52 E42 c30 w1 I1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
   I1 w1 c52 E61 c11 w1 I1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
+  I1 w1 c52 E69 c3 w1 I1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
   I1 w1 c52 E40 c32 w1 I1
 | │  env                   API_TOKEN (values hidden)   NAME=value pairs for Claude, comma separated                            │
@@ -301,8 +303,6 @@ K #D8FBFF on #0E2F66 BOLD
   I1 w1 c52 E58 c14 w1 I1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   I1 w126 I1
-|
-  I128
 |
   I128
 |

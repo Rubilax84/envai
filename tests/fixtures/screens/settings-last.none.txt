@@ -40,17 +40,13 @@ d Reset on Reset BOLD
   a100
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d10 c87 a1
-| │  allow-read            ~/docs                                                                 ↑│
+| │  allow-edit            ~/api                                                                  ↑│
   a1 c98 a1
-| │    extra folders readable while confined, comma separated                                     ║│
+| │    extra folders it may change while confined or sandboxed, comma separated                   ║│
   a1 c98 a1
-|▌│  allow-edit            ~/api                                                                  ║│
+|▌│  allow-net             *.npmjs.org                                                            ║│
   a1 c98 a1
-|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
-  a1 c98 a1
-| │  allow-net             *.npmjs.org                                                            ║│
-  a1 c98 a1
-| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+|▌│    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
   a1 c98 a1
 | │  allow-mcp             any                                                                    ║│
   a1 c98 a1
@@ -59,6 +55,10 @@ d Reset on Reset BOLD
 | │  allow-recall          off                                                                    ║│
   a1 c98 a1
 | │    masked copies of the folder's earlier sessions while confined                              ║│
+  a1 c98 a1
+| │  judge                 unset                                                                  ║│
+  a1 c98 a1
+| │    who alone may judge its files: off, local, claude, codex, antigravity                      ║│
   a1 c98 a1
 | │  inherit               off                                                                    ║│
   a1 c98 a1

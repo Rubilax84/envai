@@ -55,26 +55,26 @@ l #ECEEF0 on #1A1D21 BOLD
   a100
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
   a1 e1 f10 e87 a1
-| │  allow-read            ~/docs                                                                 ↑│
+| │  allow-edit            ~/api                                                                  ↑│
   a1 e1 g95 h1 e1 a1
-| │    extra folders readable while confined, comma separated                                     ║│
-  a1 e1 g4 h54 g37 h1 e1 a1
-|▌│  allow-edit            ~/api                                                                  ║│
+| │    extra folders it may change while confined or sandboxed, comma separated                   ║│
+  a1 e1 g4 h72 g19 h1 e1 a1
+|▌│  allow-net             *.npmjs.org                                                            ║│
   i1 e1 g95 h1 e1 a1
-|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
-  i1 e1 g4 h72 g19 h1 e1 a1
-| │  allow-net             *.npmjs.org                                                            ║│
-  j1 e1 g95 h1 e1 a1
-| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
-  a1 e1 g4 h68 g23 h1 e1 a1
+|▌│    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+  i1 e1 g4 h68 g23 h1 e1 a1
 | │  allow-mcp             any                                                                    ║│
-  a1 e1 g95 h1 e1 a1
+  j1 e1 g95 h1 e1 a1
 | │    MCP servers it takes: any, none, or a list                                                 ║│
   a1 e1 g4 h42 g49 h1 e1 a1
 | │  allow-recall          off                                                                    ║│
   a1 e1 g95 h1 e1 a1
 | │    masked copies of the folder's earlier sessions while confined                              ║│
   a1 e1 g4 h61 g30 h1 e1 a1
+| │  judge                 unset                                                                  ║│
+  a1 e1 g95 h1 e1 a1
+| │    who alone may judge its files: off, local, claude, codex, antigravity                      ║│
+  a1 e1 g4 h69 g22 h1 e1 a1
 | │  inherit               off                                                                    ║│
   a1 e1 g95 h1 e1 a1
 | │    read CLAUDE.md of the parent folders too                                                   █│

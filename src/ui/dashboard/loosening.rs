@@ -3,6 +3,7 @@
 //! not asked about. The watch asks for itself, in the quarantine.
 
 use crate::core::config::NestConfig;
+use crate::core::scan::only;
 
 const CONFINE: &str =
     "Claude may then read and change files outside the folder and reach any site.";
@@ -11,6 +12,7 @@ const WHOLE: &str = "Claude's hooks and MCP servers may then run, outside the wa
 const SANDBOX: &str =
     "Unless confine is on, Claude's commands may then change any file and reach any site.";
 const SITES: &str = "Claude may then reach any site, and send there what it reads.";
+const JUDGE: &str = "The files of its folders may then go to a judge they were kept from.";
 const SERVERS: &str = "Claude then takes every MCP server it finds, and they run outside confine.";
 
 /// What `after` opens that was shut `before`, if anything.
@@ -31,6 +33,7 @@ pub(super) fn opens(before: &NestConfig, after: &NestConfig) -> Option<&'static 
             lost(before.allow_mcp.is_some(), after.allow_mcp.is_some()),
             SERVERS,
         ),
+        (only::opens(before.judge, after.judge), JUDGE),
     ];
     let first = opened.into_iter().find(|(opens, _)| *opens);
     first.map(|(_, means)| means)
@@ -46,6 +49,7 @@ fn strict_lost(after: &NestConfig) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::scan::only::Only;
     use crate::core::strictness::Strictness;
 
     #[test]
@@ -63,7 +67,7 @@ mod tests {
     /// One wall as a test builds it: up or down.
     type Wall = fn(bool) -> NestConfig;
 
-    const WALLS: [(&str, Wall, &str); 5] = [
+    const WALLS: [(&str, Wall, &str); 6] = [
         (
             "confine",
             |up| NestConfig {
@@ -103,6 +107,14 @@ mod tests {
                 ..NestConfig::default()
             },
             SERVERS,
+        ),
+        (
+            "judge",
+            |up| NestConfig {
+                judge: up.then(|| Only::typed("local").unwrap()).flatten(),
+                ..NestConfig::default()
+            },
+            JUDGE,
         ),
     ];
 

@@ -140,7 +140,7 @@ m 248 on 236
   a1 f1 i95 j1 f1 a1
 | │  use everywhere else   no                                                                     █│
   a1 f1 i95 j1 f1 a1
-| │    the profile of every folder that was given no other                                        █│
+| │    the profile of every folder that was given no other                                        ║│
   a1 f1 i4 j51 i40 j1 f1 a1
 | │  codeglance            on                                                                     ║│
   a1 f1 i95 j1 f1 a1
@@ -180,15 +180,14 @@ d 239 on 233
 e 237 on 233
 f 237 on 234
 g 238 on 234
-h 239 on 234 BOLD
-i 111 on 235
-j 111 on 235 BOLD
-k 231 on 235 BOLD
-l 188 on 235
-m 248 on 235
-n 188 on 236
-o 231 on 236 BOLD
-p 248 on 236
+h 111 on 235
+i 111 on 235 BOLD
+j 231 on 235 BOLD
+k 188 on 235
+l 248 on 235
+m 188 on 236
+n 231 on 236 BOLD
+o 248 on 236
 |
   a128
 |  envai   in ~/shop                                                                                          15 January, 10:00
@@ -199,64 +198,64 @@ p 248 on 236
   a2 e28 a4 f28 a4 e28 a34
 |
   a34 g28 a66
-|    main                            work         starts here        codex                           antigravity
-  a4 b4 a26 g2 h4 g9 f11 g2 a6 b5 a27 b11 a17
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-  a1 i1 j10 i115 a1
+  a1 h1 i10 h115 a1
 | │envai                                                                                                                       │
-  a1 i1 k5 l119 i1 a1
+  a1 h1 j5 k119 h1 a1
 | │                                                                                                                            │
-  a1 i1 l124 i1 a1
+  a1 h1 k124 h1 a1
 | │▌ skin                  scoreboard                  how this screen looks                                                   │
-  a1 i2 l1 k20 l30 m21 l51 i1 a1
+  a1 h2 k1 j20 k30 l21 k51 h1 a1
 | │  quarantine watch      off                         moves dangerous instructions away before an agent reads them            │
-  a1 i1 l52 m60 l12 i1 a1
+  a1 h1 k52 l60 k12 h1 a1
 | │                                                                                                                            │
-  a1 i1 l124 i1 a1
+  a1 h1 k124 h1 a1
 | │work                                                                                                                        │
-  a1 i1 k4 l120 i1 a1
+  a1 h1 j4 k120 h1 a1
 | │                                                                                                                            │
-  a1 i1 l124 i1 a1
+  a1 h1 k124 h1 a1
 | │  use everywhere else   no                          the profile of every folder that was given no other                     │
-  a1 i1 l52 m51 l21 i1 a1
+  a1 h1 k52 l51 k21 h1 a1
 | │  codeglance            on                          a map of the code and a board for the profile's agent                   │
-  a1 i1 l52 m53 l19 i1 a1
+  a1 h1 k52 l53 k19 h1 a1
 | │  base                  ~/notes                     folder with shared skills, rules and settings, or none                  │
-  a1 i1 l52 m54 l18 i1 a1
+  a1 h1 k52 l54 k18 h1 a1
 | │  channel               usual                       usual, stable, latest, or a version such as 2.1.330                     │
-  a1 i1 l52 m51 l21 i1 a1
+  a1 h1 k52 l51 k21 h1 a1
 | │  confine               on                          keep Claude's file access inside the folder                             │
-  a1 i1 l52 m43 l29 i1 a1
+  a1 h1 k52 l43 k29 h1 a1
 | │  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  │
-  a1 i1 l52 m70 l2 i1 a1
+  a1 h1 k52 l70 k2 h1 a1
 | │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
-  a1 i1 l52 m68 l4 i1 a1
+  a1 h1 k52 l68 k4 h1 a1
 | │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │
-  a1 i1 l52 m54 l18 i1 a1
+  a1 h1 k52 l54 k18 h1 a1
 | │  allow-edit            ~/api                       extra folders it may change while confined or sandboxed, comma          │
-  a1 i1 l52 m62 l10 i1 a1
+  a1 h1 k52 l62 k10 h1 a1
 | │                                                    separated                                                               │
-  a1 i1 l52 m9 l63 i1 a1
+  a1 h1 k52 l9 k63 h1 a1
 | │  allow-net             *.npmjs.org                 sites it may reach while confined or sandboxed: any, none, or a list    │
-  a1 i1 l52 m68 l4 i1 a1
+  a1 h1 k52 l68 k4 h1 a1
 | │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
-  a1 i1 l52 m42 l30 i1 a1
+  a1 h1 k52 l42 k30 h1 a1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
-  a1 i1 l52 m61 l11 i1 a1
+  a1 h1 k52 l61 k11 h1 a1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
+  a1 h1 k52 l69 k3 h1 a1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
-  a1 i1 l52 m40 l32 i1 a1
+  a1 h1 k52 l40 k32 h1 a1
 | │  env                   API_TOKEN (values hidden)   NAME=value pairs for Claude, comma separated                            │
-  a1 i1 l52 m44 l28 i1 a1
+  a1 h1 k52 l44 k28 h1 a1
 | │  env-keep              none                        ANTHROPIC_* and CLAUDE_* variables let through                          │
-  a1 i1 l52 m46 l26 i1 a1
+  a1 h1 k52 l46 k26 h1 a1
 | │  args                  --api-key=[masked]          arguments for every start, comma separated                              │
-  a1 i1 l52 m42 l30 i1 a1
+  a1 h1 k52 l42 k30 h1 a1
 | │  gh-config             none                        folder of gh's GitHub login in the profile's folders, or none           │
-  a1 i1 l52 m61 l11 i1 a1
+  a1 h1 k52 l61 k11 h1 a1
 | │  folder groups         storefront                  folders given together to a session started in one of them              │
-  a1 i1 l52 m58 l14 i1 a1
+  a1 h1 k52 l58 k14 h1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  a1 i126 a1
+  a1 h126 a1
 |
   a128
 |
@@ -264,8 +263,8 @@ p 248 on 236
 |
   a128
 |
-  n128
+  m128
 | ↑↓ move   enter change   esc close
-  n1 o2 p5 n3 o5 p7 n3 o3 p6 n93
+  m1 n2 o5 m3 n5 o7 m3 n3 o6 m93
 |
-  n128
+  m128

@@ -112,6 +112,7 @@ fn every_place_of_a_line_has_its_own_offer() {
         ("config allow-read ", ":dirs"),
         ("config allow-edit ", ":dirs"),
         ("config allow-recall ", "on off"),
+        ("config judge l", "local"),
         ("config allow-net a", "any"),
         ("config allow-mcp ", "any none"),
         ("config env ", ""),

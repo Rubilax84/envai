@@ -24,25 +24,25 @@ q #ECEEF0 on #1A1D21 BOLD
   a100
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────╮
   a1 e1 f10 e87 a1
-| │  allow-read            ~/docs                                                                 ↑│
+| │  allow-edit            ~/api                                                                  ↑│
   a1 e1 a95 c1 e1 a1
-| │    extra folders readable while confined, comma separated                                     ║│
-  a1 e1 a4 c54 a37 c1 e1 a1
-|▌│  allow-edit            ~/api                                                                  ║│
+| │    extra folders it may change while confined or sandboxed, comma separated                   ║│
+  a1 e1 a4 c72 a19 c1 e1 a1
+|▌│  allow-net             any                                                                    ║│
   g1 e1 a95 c1 e1 a1
-|▌│    extra folders it may change while confined or sandboxed, comma separated                   ║│
-  g1 e1 a4 c72 a19 c1 e1 a1
-| │  allow-net             any                                                                    ║│
-  h1 e1 a95 c1 e1 a1
-| │    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
-  a1 e1 a4 c68 a23 c1 e1 a1
+|▌│    sites it may reach while confined or sandboxed: any, none, or a list                       ║│
+  g1 e1 a4 c68 a23 c1 e1 a1
 | │  allow-mcp             any                                                                    ║│
-  a1 e1 a95 c1 e1 a1
+  h1 e1 a95 c1 e1 a1
 | │    MCP servers it takes: any, none, or a list                                                 ║│
   a1 e1 a4 c42 a49 c1 e1 a1
-| │  allow-recall╭ Folders of the group storefront ─────────────────────────────────╮             ║│
+| │  allow-recall          off                                                                    ║│
+  a1 e1 a95 c1 e1 a1
+| │    masked copies of the folder's earlier sessions while confined                              ║│
+  a1 e1 a4 c61 a30 c1 e1 a1
+| │  judge       ╭ Folders of the group storefront ─────────────────────────────────╮             ║│
   a1 e1 a14 i1 j33 i34 a13 c1 e1 a1
-| │    masked cop│ 2 to edit, 1 to read                                             │             ║│
+| │    who alone │ 2 to edit, 1 to read                                             │             ║│
   a1 e1 a4 c10 i1 k66 i1 a13 c1 e1 a1
 | │  inherit     │ A session in an edit folder may use them all                     │             ║│
   a1 e1 a14 i1 l45 k21 i1 a13 c1 e1 a1

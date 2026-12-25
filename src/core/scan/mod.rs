@@ -4,6 +4,7 @@
 //! keep something from the person. Nothing read is ever run.
 
 mod agent_call;
+pub mod allowed;
 mod approvals;
 mod archives;
 mod attached;
@@ -45,6 +46,7 @@ mod names;
 mod nested;
 mod obeyed;
 mod once;
+pub mod only;
 pub mod opinion;
 mod pinned;
 pub(crate) mod piped;

@@ -167,19 +167,17 @@ f Reset on Reset BOLD | DIM | REVERSED
   b128
 |  Limits                    5 hours                            resets in      week                               resets in
   d2 e6 d120
-|
-  d128
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
   d1 b1 c10 b115 d1
 | │ envai  ◤                                                                                                                   │
   d1 b1 a8 b117 d1
 | │                                                                                                                            │
   d1 b126 d1
-|█│█ skin                  cyberpunk                   how this screen looks                                                   │
+| │█ skin                  cyberpunk                   how this screen looks                                                   │
   d1 b3 c20 b103 d1
 |█│  quarantine watch      off                         moves dangerous instructions away before an agent reads them            │
   d1 b126 d1
-| │                                                                                                                            │
+|█│                                                                                                                            │
   d1 b126 d1
 | │ work  ◤                                                                                                                    │
   d1 b1 a7 b118 d1
@@ -196,9 +194,9 @@ f Reset on Reset BOLD | DIM | REVERSED
 | │  confine               on                          keep Claude's file access inside the folder                             │
   d1 b126 d1
 | │  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  │
-  f1 b126 d1
-| │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
   d1 b126 d1
+| │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
+  f1 b126 d1
 | │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │
   d1 b126 d1
 | │  allow-edit            ~/api                       extra folders it may change while confined or sandboxed, comma          │
@@ -210,6 +208,8 @@ f Reset on Reset BOLD | DIM | REVERSED
 | │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
   d1 b126 d1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
+  d1 b126 d1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
   d1 b126 d1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
   d1 b126 d1

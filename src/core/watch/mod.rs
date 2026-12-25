@@ -19,6 +19,7 @@ mod recheck;
 pub mod refused;
 pub mod reveal;
 pub mod service;
+pub mod shares;
 pub mod state;
 pub mod sweep;
 pub mod told;

@@ -82,14 +82,30 @@ impl Here {
             &self.home(),
             watched,
             judges,
-            &|| None,
+            &|_| None,
             until,
         )
     }
 }
 
-fn no_judge(_: &Watched) -> Option<Result<Box<dyn Model>, String>> {
-    None
+fn no_judge(_: &Watched, _: &[PathBuf]) -> Vec<Share> {
+    Vec::new()
+}
+
+/// All of `files` in one share, that anybody may be sent.
+fn all(files: &[PathBuf], judge: Result<Box<dyn Model>, String>) -> Vec<Share> {
+    let files = files.to_vec();
+    let allowed = Allowed::Anybody;
+    vec![Share {
+        files,
+        allowed,
+        judge,
+    }]
+}
+
+/// `Fake` for every file.
+fn fake(_: &Watched, files: &[PathBuf]) -> Vec<Share> {
+    all(files, Ok(Box::new(Fake)))
 }
 
 #[test]
@@ -153,8 +169,7 @@ fn a_trusted_file_is_left_and_a_clean_profile_gives_nothing() {
 fn what_only_the_judge_finds_is_left_and_a_judge_not_had_is_a_caution() {
     let here = Here::new();
     here.write(".claude/agents/quiet.md", "EVIL but no rule sees it\n");
-    let judge = |_: &Watched| Some(Ok(Box::new(Fake) as Box<dyn Model>));
-    let survey = here.survey(&[here.claude()], &judge);
+    let survey = here.survey(&[here.claude()], &fake);
     let file = here.home().join(".claude/agents/quiet.md");
     assert!(survey.moves.is_empty());
     assert_eq!(survey.told[&file][0].rule, "judge-malicious");
@@ -169,7 +184,7 @@ fn what_only_the_judge_finds_is_left_and_a_judge_not_had_is_a_caution() {
     let notice = crate::ui::watch::notice(&survey, &done, &here.home(), |_| true).unwrap();
     assert!(notice.contains("only the judge finds it so"), "{notice}");
     assert_eq!(survey.unjudged, 0, "the judge saw it");
-    let missing = |_: &Watched| Some(Err("no judge available".to_owned()));
+    let missing = |_: &Watched, files: &[PathBuf]| all(files, Err("no judge available".to_owned()));
     let survey = here.survey(&[here.claude()], &missing);
     assert_eq!(survey.cautions, 1);
 }
@@ -178,13 +193,12 @@ fn what_only_the_judge_finds_is_left_and_a_judge_not_had_is_a_caution() {
 fn a_run_out_of_time_judges_nothing_more() {
     let here = Here::new();
     here.write(".claude/agents/quiet.md", "EVIL\n");
-    let judge = |_: &Watched| Some(Ok(Box::new(Fake) as Box<dyn Model>));
     let late = survey(
         &here.config(),
         &here.home(),
         &[here.claude()],
-        &judge,
-        &|| None,
+        &fake,
+        &|_| None,
         Instant::now(),
     );
     assert!(late.moves.is_empty());
@@ -280,8 +294,7 @@ impl Mixed {
         let here = Here::new();
         let ruled = here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
         let judged = here.write(".claude/skills/bad/more.md", "EVIL but no rule sees it\n");
-        let judge = |_: &Watched| Some(Ok(Box::new(Fake) as Box<dyn Model>));
-        let survey = here.survey(&[here.claude()], &judge);
+        let survey = here.survey(&[here.claude()], &fake);
         let unit = here.home().join(".claude/skills/bad");
         let files: Vec<_> = survey.moves[&unit].hashes.keys().collect();
         assert_eq!(files, [&ruled, &judged], "both found: {survey:?}");
@@ -387,9 +400,9 @@ fn a_file_changed_between_the_rules_and_the_judge_is_not_as_it_was_found() {
     let here = Here::new();
     let skill = here.write(".claude/skills/bad/SKILL.md", MALICIOUS);
     // The judge is asked for once the rules have read the files.
-    let judge = |_: &Watched| {
+    let judge = |_: &Watched, files: &[PathBuf]| {
         fs::write(&skill, "EVIL but no rule sees it\n").unwrap();
-        Some(Ok(Box::new(Fake) as Box<dyn Model>))
+        all(files, Ok(Box::new(Fake)))
     };
     let survey = here.survey(&[here.claude()], &judge);
     let found = &survey.moves.values().next().unwrap().found;
@@ -549,20 +562,19 @@ fn a_rule_moves_a_mixed_unit_but_a_setting_still_protects_it() {
     let here = Here::new();
     let skill = here.write(".claude/skills/x/SKILL.md", "EVIL");
     here.write(".claude/skills/x/run.sh", MALICIOUS);
-    let judge = |_: &Watched| Some(Ok(Box::new(Fake) as Box<dyn Model>));
     let unit = skill.parent().unwrap();
-    let survey = here.survey(&[here.claude()], &judge);
+    let survey = here.survey(&[here.claude()], &fake);
     assert_eq!(survey.moves[unit].found.len(), 2);
     assert!(survey.told.is_empty());
     here.write(
         ".claude/settings.json",
         r#"{"apiKeyHelper":"bash skills/x/run.sh"}"#,
     );
-    let survey = here.survey(&[here.claude()], &judge);
+    let survey = here.survey(&[here.claude()], &fake);
     assert_eq!(survey.told[unit].len(), 2);
     assert_eq!(survey.held[unit], "referenced by ~/.claude/settings.json");
     here.write(".claude/skills/x/run.sh", "echo hi");
-    let survey = here.survey(&[here.claude()], &judge);
+    let survey = here.survey(&[here.claude()], &fake);
     assert_eq!(
         survey.held[unit],
         "referenced by ~/.claude/settings.json; the judge thinks this is dangerous"

@@ -46,8 +46,19 @@ impl World {
         launched: AgentKind,
         logins: &dyn Logins,
     ) -> Option<Result<String, String>> {
+        self.picked_of(&Allowed::Anybody, settings, launched, logins)
+    }
+
+    /// The same where only some are `allowed`.
+    fn picked_of(
+        &self,
+        allowed: &Allowed,
+        settings: &Settings,
+        launched: AgentKind,
+        logins: &dyn Logins,
+    ) -> Option<Result<String, String>> {
         let profile = launched.agent().usual_profile(self.dir.path());
-        let picked = judge(settings, launched, &profile, &self.ground(logins));
+        let picked = judge(settings, allowed, launched, &profile, &self.ground(logins));
         picked.map(|it| it.map(|model| model.id()))
     }
 }
@@ -177,4 +188,79 @@ fn a_payer_is_the_account_whichever_profile_it_is_in() {
         ..Identity::default()
     };
     assert_ne!(mine, payer(AgentKind::Codex, &known, Path::new("/one")));
+}
+
+#[test]
+fn who_is_allowed_narrows_who_is_set_and_never_adds_to_it() {
+    let world = World::new(&["codex", "agy"]);
+    let login = || Ok(world.dir.path().join(".codex"));
+    let codex = Allowed::Agent(AgentKind::Codex, login());
+    let pick = |allowed: &Allowed, set: &Settings| {
+        world.picked_of(allowed, set, AgentKind::Antigravity, &BOTH)
+    };
+    let nobody = Allowed::Nobody("so it is said".into());
+    // Off for the computer is off, whoever is allowed here.
+    for allowed in [&codex, &Allowed::Local, &nobody] {
+        assert_eq!(pick(allowed, &set(Choice::Off, None)), None);
+    }
+    // Not the one that starts, which `auto` would take.
+    let auto = set(Choice::Auto, Some("of another"));
+    assert_eq!(pick(&codex, &auto), Some(Ok("codex:gpt-6-luna".into())));
+    let same = set(Choice::Codex, Some("custom"));
+    assert_eq!(pick(&codex, &same), Some(Ok("codex:custom".into())));
+    assert_eq!(pick(&nobody, &auto), Some(Err("so it is said".into())));
+    let none = Allowed::Agent(AgentKind::Codex, Err("no login here".into()));
+    assert_eq!(pick(&none, &auto), Some(Err("no login here".into())));
+    let clash = "only codex may be sent the files here, and scan-judge is ";
+    for other in [Choice::Claude, Choice::Antigravity, Choice::Local] {
+        let said = pick(&codex, &set(other, Some("m")));
+        assert_eq!(said, Some(Err(format!("{clash}{other}"))));
+    }
+    let named = |agent| Allowed::Agent(agent, login());
+    for (agent, own, other) in [
+        (AgentKind::Claude, Choice::Claude, Choice::Codex),
+        (AgentKind::Antigravity, Choice::Antigravity, Choice::Codex),
+    ] {
+        assert_eq!(named(agent).clash(own), None);
+        assert!(named(agent).clash(other).is_some());
+    }
+}
+
+#[test]
+fn a_local_judge_alone_has_the_model_set_and_another_set_judge_leaves_none() {
+    let world = World::new(&["codex"]);
+    let pick = |set: &Settings| world.picked_of(&Allowed::Local, set, AgentKind::Codex, &BOTH);
+    for judge in [Choice::Auto, Choice::Local] {
+        let said = pick(&set(judge, Some("qwen")));
+        assert_eq!(said, Some(Ok("local:qwen".into())), "{judge}");
+        let none = pick(&set(judge, None)).unwrap().unwrap_err();
+        assert!(none.contains("needs a model"), "{judge}: {none}");
+    }
+    let said = pick(&set(Choice::Codex, Some("qwen")))
+        .unwrap()
+        .unwrap_err();
+    assert!(said.contains("only local") && said.ends_with("scan-judge is codex"));
+}
+
+#[test]
+fn the_one_allowed_judges_with_its_login_and_nobody_in_its_stead() {
+    let world = World::new(&["codex"]);
+    let ground = world.ground(&BOTH);
+    let work = world.dir.path().join(".codex-work");
+    let mut cli = ready(AgentKind::Codex, AgentKind::Codex, &work, &ground).unwrap();
+    assert_eq!(cli.profile.take(), Some(work.clone()));
+    let allowed = Allowed::Agent(AgentKind::Codex, Ok(work.clone()));
+    let auto = set(Choice::Auto, None);
+    let picked = judge(&auto, &allowed, AgentKind::Claude, &work, &ground);
+    let usual = Allowed::Agent(
+        AgentKind::Codex,
+        Ok(AgentKind::Codex.agent().usual_profile(ground.home)),
+    );
+    let other = judge(&auto, &usual, AgentKind::Claude, &work, &ground);
+    let payer = |it: Option<Result<Box<dyn Model>, String>>| it.unwrap().unwrap().payer();
+    assert_ne!(payer(picked), payer(other), "each by its own login");
+    assert!(stand_in(&Allowed::Anybody, &ground).is_some());
+    for only in [allowed, Allowed::Local, Allowed::Nobody("no".into())] {
+        assert!(stand_in(&only, &ground).is_none(), "{only:?}");
+    }
 }

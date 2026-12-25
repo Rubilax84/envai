@@ -181,12 +181,10 @@ k #273239 on #091219
 l #432726 on #091219 BOLD
 m #404649 on #071015 BOLD
 n #404649 on #071015
-o #432726 on #091219
-p #1B2A34 on #091219
-q #6CB6FF on #0F1F2A
-r #6CB6FF on #0F1F2A BOLD
-s #3F3122 on #0B171F
-t #F3F7F9 on #1F3E51 BOLD
+o #6CB6FF on #0F1F2A
+p #6CB6FF on #0F1F2A BOLD
+q #3F3122 on #0B171F
+r #F3F7F9 on #1F3E51 BOLD
 |
   a128
 |  envai       Profiles     Rooms     Limits     Quarantine                                        ~/shop  starts  work   10:00
@@ -199,64 +197,64 @@ t #F3F7F9 on #1F3E51 BOLD
   f36 g92
 |   main                   5 h 92%       Limits                                               █ how much of the time has passed
   f3 j4 f19 k4 l3 f3 g4 m6 g47 n1 i32 g2
-|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
-  f3 o28 p2 f3 g92
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-  f1 q1 r10 q115 g1
+  f1 o1 p10 o115 g1
 | │envai                                                                                                                       │
-  f1 q1 b5 a119 q1 g1
-|▌│                                                                                                                            │
-  s1 q1 a124 q1 g1
-|▌│▌ skin                  panel                       how this screen looks                                                   │
-  s1 q2 a1 b20 a30 c21 a51 q1 g1
-|▌│  quarantine watch      off                         moves dangerous instructions away before an agent reads them            │
-  s1 q1 a52 c60 a12 q1 g1
-|▌│                                                                                                                            │
-  s1 q1 a124 q1 g1
-|▌│work                                                                                                                        │
-  s1 q1 b4 a120 q1 g1
+  f1 o1 b5 a119 o1 g1
 | │                                                                                                                            │
-  f1 q1 a124 q1 g1
+  f1 o1 a124 o1 g1
+|▌│▌ skin                  panel                       how this screen looks                                                   │
+  q1 o2 a1 b20 a30 c21 a51 o1 g1
+|▌│  quarantine watch      off                         moves dangerous instructions away before an agent reads them            │
+  q1 o1 a52 c60 a12 o1 g1
+|▌│                                                                                                                            │
+  q1 o1 a124 o1 g1
+|▌│work                                                                                                                        │
+  q1 o1 b4 a120 o1 g1
+|▌│                                                                                                                            │
+  q1 o1 a124 o1 g1
 | │  use everywhere else   no                          the profile of every folder that was given no other                     │
-  f1 q1 a52 c51 a21 q1 g1
+  f1 o1 a52 c51 a21 o1 g1
 | │  codeglance            on                          a map of the code and a board for the profile's agent                   │
-  f1 q1 a52 c53 a19 q1 g1
+  f1 o1 a52 c53 a19 o1 g1
 | │  base                  ~/notes                     folder with shared skills, rules and settings, or none                  │
-  f1 q1 a52 c54 a18 q1 g1
+  f1 o1 a52 c54 a18 o1 g1
 | │  channel               usual                       usual, stable, latest, or a version such as 2.1.330                     │
-  f1 q1 a52 c51 a21 q1 g1
+  f1 o1 a52 c51 a21 o1 g1
 | │  confine               on                          keep Claude's file access inside the folder                             │
-  f1 q1 a52 c43 a29 q1 g1
+  f1 o1 a52 c43 a29 o1 g1
 | │  strict                off                         on: start only where every guarantee holds; whole: no hooks or servers  │
-  f1 q1 a52 c70 a2 q1 g1
+  f1 o1 a52 c70 a2 o1 g1
 | │  sandbox-commands      off                         commands change only the folder and allow-edit, and run nowhere else    │
-  f1 q1 a52 c68 a4 q1 g1
+  f1 o1 a52 c68 a4 o1 g1
 | │  allow-read            ~/docs                      extra folders readable while confined, comma separated                  │
-  f1 q1 a52 c54 a18 q1 g1
+  f1 o1 a52 c54 a18 o1 g1
 | │  allow-edit            ~/api                       extra folders it may change while confined or sandboxed, comma          │
-  f1 q1 a52 c62 a10 q1 g1
+  f1 o1 a52 c62 a10 o1 g1
 | │                                                    separated                                                               │
-  f1 q1 a52 c9 a63 q1 g1
+  f1 o1 a52 c9 a63 o1 g1
 | │  allow-net             *.npmjs.org                 sites it may reach while confined or sandboxed: any, none, or a list    │
-  f1 q1 a52 c68 a4 q1 g1
+  f1 o1 a52 c68 a4 o1 g1
 | │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
-  f1 q1 a52 c42 a30 q1 g1
+  f1 o1 a52 c42 a30 o1 g1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
-  f1 q1 a52 c61 a11 q1 g1
+  f1 o1 a52 c61 a11 o1 g1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
+  f1 o1 a52 c69 a3 o1 g1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
-  f1 q1 a52 c40 a32 q1 g1
+  f1 o1 a52 c40 a32 o1 g1
 | │  env                   API_TOKEN (values hidden)   NAME=value pairs for Claude, comma separated                            │
-  f1 q1 a52 c44 a28 q1 g1
+  f1 o1 a52 c44 a28 o1 g1
 | │  env-keep              none                        ANTHROPIC_* and CLAUDE_* variables let through                          │
-  f1 q1 a52 c46 a26 q1 g1
+  f1 o1 a52 c46 a26 o1 g1
 | │  args                  --api-key=[masked]          arguments for every start, comma separated                              │
-  f1 q1 a52 c42 a30 q1 g1
+  f1 o1 a52 c42 a30 o1 g1
 | │  gh-config             none                        folder of gh's GitHub login in the profile's folders, or none           │
-  f1 q1 a52 c61 a11 q1 g1
+  f1 o1 a52 c61 a11 o1 g1
 | │  folder groups         storefront                  folders given together to a session started in one of them              │
-  f1 q1 a52 c58 a14 q1 g1
+  f1 o1 a52 c58 a14 o1 g1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  f1 q126 g1
+  f1 o126 g1
 |                                                  nothing to share
   f36 g4 i10 g78
 |   n new profile                        Files     only this folder, the base, 1 to edit, 1 to read and its groups
@@ -266,4 +264,4 @@ t #F3F7F9 on #1F3E51 BOLD
 |
   a128
 |  ↑↓  move    enter  change    esc  close
-  a1 t4 a8 t7 a10 t5 a93
+  a1 r4 a8 r7 a10 r5 a93

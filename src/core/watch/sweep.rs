@@ -14,10 +14,12 @@ use super::quarantine::{self, Earlier, Manifest, Noted};
 use super::recheck::{self, Now};
 use super::unit::movable;
 use crate::core::agent::AgentKind;
+use crate::core::scan::allowed::Allowed;
 use crate::core::scan::judge::Model;
 use crate::core::scan::{self, Finding, Outside, Place, Trusted, opinion};
 use gathered::Gathered;
 use reading::Reading;
+pub use reading::read_by;
 
 /// A profile the watch reads.
 #[derive(Debug, Clone)]
@@ -26,11 +28,21 @@ pub struct Watched {
     pub profile: PathBuf,
 }
 
-/// The judge for a profile: none where it is off, why there is none where
-/// it cannot be had.
-pub type Judges<'a> = &'a dyn Fn(&Watched) -> Option<Result<Box<dyn Model>, String>>;
-/// Who judges what a judge would load as its own, asked for only then.
-pub type StandIn<'a> = &'a dyn Fn() -> Option<Box<dyn Model>>;
+/// Some of the files a profile reads, and who judges them.
+pub struct Share {
+    pub files: Vec<PathBuf>,
+    /// Who may be sent them.
+    pub allowed: Allowed,
+    /// Why there is none where it cannot be had or may not be asked.
+    pub judge: Result<Box<dyn Model>, String>,
+}
+
+/// Who judges the files a profile reads, each in one share: none where the
+/// judge is off.
+pub type Judges<'a> = &'a dyn Fn(&Watched, &[PathBuf]) -> Vec<Share>;
+/// Who judges, of those allowed, what a judge would load as its own; asked
+/// for only then.
+pub type StandIn<'a> = &'a dyn Fn(&Allowed) -> Option<Box<dyn Model>>;
 
 /// What each profile's agent reads by itself, each place once: a folder
 /// or file several profiles name, by one name or through a link, is read

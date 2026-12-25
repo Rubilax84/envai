@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- `envai config judge local` says who alone may be sent the files of a
+  profile's folders for the scan's second opinion: `off`, `local`, `claude`,
+  `codex` or `antigravity`. It holds for every agent started there and in the
+  watch, only narrows `scan-judge`, and a start says in one line when nobody was
+  asked. Loosening it asks a person at the terminal.
+
 ## 0.47.1
 
 ### Fixes

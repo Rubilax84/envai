@@ -163,13 +163,11 @@ e Reset on Reset BOLD | REVERSED
   c128
 |   main                   5 h 92%       Limits                                               █ how much of the time has passed
   c3 d4 c23 d3 c7 d6 c82
-|   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▁▁
-  c128
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
   c1 a1 b10 a115 c1
 | │envai                                                                                                                       │
   c1 a1 b5 a120 c1
-|▌│                                                                                                                            │
+| │                                                                                                                            │
   c1 a126 c1
 |▌│▌ skin                  panel                       how this screen looks                                                   │
   c1 a3 b20 a103 c1
@@ -179,7 +177,7 @@ e Reset on Reset BOLD | REVERSED
   c1 a126 c1
 |▌│work                                                                                                                        │
   c1 a1 b4 a121 c1
-| │                                                                                                                            │
+|▌│                                                                                                                            │
   c1 a126 c1
 | │  use everywhere else   no                          the profile of every folder that was given no other                     │
   c1 a126 c1
@@ -206,6 +204,8 @@ e Reset on Reset BOLD | REVERSED
 | │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
   c1 a126 c1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
+  c1 a126 c1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
   c1 a126 c1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
   c1 a126 c1

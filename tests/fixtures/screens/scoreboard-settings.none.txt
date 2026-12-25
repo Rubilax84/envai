@@ -113,7 +113,7 @@ d Reset on Reset BOLD
   a1 c98 a1
 | │  use everywhere else   no                                                                     █│
   a1 c98 a1
-| │    the profile of every folder that was given no other                                        █│
+| │    the profile of every folder that was given no other                                        ║│
   a1 c98 a1
 | │  codeglance            on                                                                     ║│
   a1 c98 a1
@@ -160,8 +160,6 @@ d Reset on Reset BOLD
   a128
 |
   a128
-|    main                          ▌ work         starts here        codex                           antigravity
-  a4 b4 a28 b4 a28 b5 a27 b11 a17
 | ╭ Settings ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d10 c115 a1
 | │envai                                                                                                                       │
@@ -203,6 +201,8 @@ d Reset on Reset BOLD
 | │  allow-mcp             any                         MCP servers it takes: any, none, or a list                              │
   a1 c126 a1
 | │  allow-recall          off                         masked copies of the folder's earlier sessions while confined           │
+  a1 c126 a1
+| │  judge                 unset                       who alone may judge its files: off, local, claude, codex, antigravity   │
   a1 c126 a1
 | │  inherit               off                         read CLAUDE.md of the parent folders too                                │
   a1 c126 a1

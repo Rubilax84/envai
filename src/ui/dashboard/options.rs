@@ -10,6 +10,7 @@ use super::{Action, Field, Mode, Question, loosening};
 use crate::core::config::{Key, NestConfig};
 use crate::core::folders::Folders;
 use crate::core::profile::Kind;
+use crate::core::scan::only::UNSET;
 use crate::core::strictness::Strictness;
 
 /// What `config` takes for an empty list.
@@ -42,6 +43,7 @@ fn by(key: Key) -> By {
         Key::Channel => By::Typing("usual, stable, latest or 2.1.330"),
         Key::AllowNet => By::Typing("any, none or *.npmjs.org,…"),
         Key::AllowMcp => By::Typing("any, none or their names"),
+        Key::Judge => By::Typing("off, local, claude, codex, antigravity or unset"),
         Key::EnvKeep => By::Typing("their names, empty for none"),
         Key::GhConfig => By::Typing("a folder, empty for none"),
         Key::Env => By::Secret("NAME=value,… in place of the whole list; none clears it"),
@@ -99,7 +101,8 @@ fn typing(key: Key, text: String) -> Next {
 /// from an empty line.
 fn editable(key: Key, shown: String) -> String {
     let is_a_limit = matches!(key, Key::AllowNet | Key::AllowMcp);
-    match shown == NOTHING && !is_a_limit {
+    let is_empty = shown == NOTHING || (key == Key::Judge && shown == UNSET);
+    match is_empty && !is_a_limit {
         true => String::new(),
         false => shown,
     }
@@ -163,6 +166,10 @@ pub(super) fn asked(key: Key, value: &str, name: &str) -> String {
     match by(key) {
         By::Turning(_) => format!(" Turn {key_name} {value} for {name}? "),
         By::Secret(_) => format!(" Clear {key_name} of {name}? "),
+        By::Typing(_) if key == Key::Judge => match value.trim() {
+            "" | NOTHING | UNSET => format!(" Take {key_name} of {name} away? "),
+            value => format!(" Set {key_name} of {name} to {value}? "),
+        },
         By::Typing(_) | By::Folders => format!(" Let {key_name} of {name} be any? "),
     }
 }

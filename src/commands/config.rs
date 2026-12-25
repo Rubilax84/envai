@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::app::App;
+use super::ask::a_person;
 use super::gh_config;
 use crate::core::base;
 use crate::core::config::{Key, NestConfig};
@@ -10,8 +11,12 @@ use crate::core::folders::Folders;
 use crate::core::fsutil::tilde;
 use crate::core::isolation;
 use crate::core::nest::Nest;
+use crate::core::scan::only;
 use crate::core::servers;
 use crate::ui::report;
+
+const LETS_FILES_OUT: &str = "letting somebody be sent the files that judge keeps from them is \
+    for a person at the terminal, an agent cannot do it";
 
 pub fn run(app: &App, nest: Nest, key: Option<String>, value: Option<String>) -> Result<()> {
     let record = app.record(&nest)?;
@@ -26,6 +31,12 @@ pub fn run(app: &App, nest: Nest, key: Option<String>, value: Option<String>) ->
         (Some(key), None) => println!("{}", record.config.get(Key::parse(&key)?, app.home())),
         (Some(key), Some(value)) => {
             let key = Key::parse(&key)?;
+            if key == Key::Judge {
+                let after = changed(app, &nest, key, &value)?;
+                if only::opens(record.config.judge, after.judge) {
+                    a_person(LETS_FILES_OUT)?;
+                }
+            }
             let config = set(app, &nest, key, &value)?;
             println!("{} is {}", key.name(), config.shown(key, app.home()));
             if key == Key::GhConfig {
