@@ -188,21 +188,21 @@ fn fix(
 struct Said {
     what: String,
     name: String,
-    /// What of the folder and of the profile started asks for more.
     strict: Strictness,
 }
 
-/// The profile being started, or else the folder's own Claude profile.
+/// The profile being started or the folder's own Claude profile, whichever
+/// asks for more; the folder's where they ask the same.
 fn strict_by(app: &App, cwd: &Path, started: Option<&Started>) -> Result<Option<Said>> {
     let of_started = started.map_or(Strictness::Off, |started| started.config.strict);
     let place = app.store.load()?.place(AgentKind::Claude, cwd, &app.paths);
     if let Some(nest) = place.and_then(|place| place.nest(&app.paths)) {
-        let of_folder = app.record(&nest)?.config.strict;
-        if of_folder.is_on() {
+        let strict = app.record(&nest)?.config.strict;
+        if strict.is_on() && strict >= of_started {
             return Ok(Some(Said {
                 what: tilde(cwd, app.home()),
                 name: app.name(&nest)?,
-                strict: of_folder.max(of_started),
+                strict,
             }));
         }
     }

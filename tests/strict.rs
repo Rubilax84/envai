@@ -7,8 +7,6 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use envai::core::config::NestConfig;
-use envai::core::confine::outside;
 use envai::core::doctor::{Examined, Finding, Verdict, examine};
 use envai::core::nest::Nest;
 use envai::core::registry::{Record, RegistryStore};
@@ -91,11 +89,6 @@ impl Cli {
         self.set("confine", "on");
         self.set("allow-net", "example.com");
         self.set("strict", "on");
-    }
-
-    fn config(&self) -> NestConfig {
-        let registry = RegistryStore::new(self.world.paths.registry_file());
-        registry.load().unwrap().nests[&self.app()].config.clone()
     }
 
     fn refuses(&self, args: &[&str], why: &str) {
@@ -316,27 +309,57 @@ fn walls_are_asked_of_a_wholly_strict_start_as_well() {
     assert!(!went, "{said}");
 }
 
+/// A profile of no folder's own, set as the folder's is.
+fn second(cli: &Cli) {
+    let home = cli.world.home.join(".claude-second");
+    cli.world.write(".claude-second/.claude.json", "{}");
+    let nest = Nest::on_profile(&cli.app(), &home, &cli.world.paths);
+    nest.create().unwrap();
+    let mut record = cli.world.install(&nest, CLAUDE);
+    let registry = RegistryStore::new(cli.world.paths.registry_file());
+    record.config = registry.load().unwrap().nests[&cli.app()].config.clone();
+    registry
+        .update(|r| Ok(r.profiles.insert(home, record)))
+        .unwrap();
+}
+
 #[test]
-fn a_profile_that_keeps_its_hooks_does_not_start_in_a_wholly_strict_folder() {
+fn of_a_folder_and_a_profile_the_one_that_asks_for_more_is_held_to() {
     let cli = Cli::new();
     cli.walled();
-    cli.set("allow-mcp", "none");
-    let on = NestConfig {
-        strict: Strictness::On,
-        ..cli.config()
-    };
-    // The folder asks for more than the profile that is started.
-    let root = cli.app();
-    let rows = outside::rows(&outside::Start {
-        nest: &cli.nest,
-        config: &on,
-        cwd: &root,
-        args: &[],
-        managed: &[],
-    });
-    let loose: Vec<_> = rows.iter().filter(|row| !row.is_held()).collect();
-    let loose: Vec<_> = loose.iter().map(|row| row.process).collect();
-    assert_eq!(loose, [outside::Process::Servers, outside::Process::Hooks]);
+    second(&cli);
+    let start = ["run", "--profile", "second", "--"];
+    let (went, said) = cli.at(&cli.app(), &start);
+    assert!(went, "both ask the same: {said}");
+    let (_, said) = cli.at(&cli.app(), &[&start[..], &["--add-dir", "/x"]].concat());
+    assert!(said.contains("~/work/app is strict"), "{said}");
+    // The folder asks for more, and the profile keeps its hooks.
+    cli.set("strict", "whole");
+    let (went, said) = cli.at(&cli.app(), &start);
+    assert!(!went, "{said}");
+    assert!(said.contains("~/work/app is strict"), "{said}");
+    assert!(said.contains("hooks: only strict whole"), "{said}");
+    for line in [
+        "second allow-mcp none",
+        "second strict whole",
+        "app strict on",
+    ] {
+        assert!(
+            said.contains(&format!("--profile {line}")),
+            "{line}: {said}"
+        );
+    }
+    // The profile asks for more, so it is the one to ask for less.
+    cli.set("strict", "on");
+    let (went, said) = cli.at(
+        &cli.app(),
+        &["config", "--profile", "second", "strict", "whole"],
+    );
+    assert!(went, "{said}");
+    let (went, said) = cli.at(&cli.app(), &start);
+    assert!(!went, "{said}");
+    assert!(said.contains("the profile second is strict"), "{said}");
+    assert!(said.contains("--profile second strict on"), "{said}");
 }
 
 #[test]
