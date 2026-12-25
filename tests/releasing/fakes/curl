@@ -1,0 +1,15 @@
+#!/bin/sh
+# crates.io, and the release page of GitLab.
+for each in "$@"; do
+  case "$each" in
+  https://crates.io/api/v1/crates/*)
+    each=${each#https://crates.io/api/v1/crates/}
+    [ -f "$WORLD/crates/${each%/*}-${each#*/}" ] && found=200 || found=404
+    printf %s "${CRATES_IO:-$found}" ;;
+  https://gitlab.com/dryaglin.andrei/envai/-/releases/v1.2.3/downloads/*)
+    [ -f "$WORLD/gitlab/release" ] && from="$WORLD/gitlab/package/${each##*/}" ;;
+  esac
+  [ "$last" != -o ] || into=$each
+  last=$each
+done
+[ -z "$from" ] || cp "$from" "$into"

@@ -28,14 +28,12 @@ folder, set `HOME` to another folder too, or use a container.
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-GitLab runs the same on Linux for every merge request, push to `main` and tag;
-on a Mac only where the project has a runner for it. A tag `v<version>` is
-built there for Linux on x86-64 and ARM64 with `scripts/build-release.sh` and
-published as a release; the tag's text is its note. The program for both kinds
-of Mac links Core ML, so it is built on a Mac with the same script, and
-`scripts/publish-macos.sh` uploads it once clippy and the tests pass there.
-`scripts/formula.sh` then prints `Formula/envai.rb` for Homebrew, with the
-checksum published beside the program.
+GitLab runs the same on Linux for every merge request and push to `main`; on a
+Mac only where the project has a runner for it. It builds each commit of `main`
+for Linux on x86-64 and ARM64 with `scripts/build-release.sh`. The program for
+both kinds of Mac links Core ML, so it is built on a Mac with the same script.
+`scripts/release.sh` puts a version out from there in one go, once GitLab and
+the Mac have both passed it: see [RELEASING.md](../RELEASING.md).
 
 Cargo keeps every earlier build of envai and of its hundred test programs in
 `target`, which grows to tens of gigabytes. `cargo clean -p envai` removes them

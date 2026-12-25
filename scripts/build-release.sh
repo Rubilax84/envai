@@ -38,7 +38,7 @@ build() {
 }
 
 # The Mac build links Core ML and Metal from the macOS SDK, so it is made on a
-# Mac only (scripts/publish-macos.sh uploads it); GitLab's Linux runner makes
+# Mac only (scripts/release/mac.sh runs this); GitLab's Linux runner makes
 # the two Linux programs.
 if [ "$(uname -s)" = Darwin ]; then
   for target in aarch64-apple-darwin x86_64-apple-darwin; do

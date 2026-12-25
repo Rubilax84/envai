@@ -1,13 +1,16 @@
-# Check merge requests, the default branch and tags. Release tags build
-# binaries for both Mac architectures and for Linux on x86-64 and ARM64.
-# The tag's own text becomes the release note.
+# Check merge requests and the default branch, and build there the programs for
+# Linux on x86-64 and ARM64. A release is the build of main at its commit, put
+# out by scripts/release.sh from the maintainer's Mac: its tag names what was
+# checked already, so it starts nothing here.
 workflow:
   rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-stages: [check, build, release]
+stages: [check, build]
 
 default:
   tags: [$RUNNER_TAG]
@@ -17,7 +20,6 @@ variables:
   # Which runner takes the jobs: GitLab's own by default. A project setting
   # of the same name sends them to a runner of the project's own instead.
   RUNNER_TAG: saas-linux-small-amd64
-  PACKAGE: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/envai/$CI_COMMIT_TAG
 
 # An image goes by its digest: a tag may be given to another one later.
 .rust:
@@ -28,10 +30,21 @@ variables:
       files: [Cargo.lock]
     paths: [target/cargo/registry]
 
+# Each job waits for the runner again, so the short look for known holes in what
+# envai is built with is no job of its own; .cargo/audit.toml says what is
+# passed over and why.
 check:
   extends: .rust
   stage: check
+  cache:
+    - key:
+        files: [Cargo.lock]
+      paths: [target/cargo/registry]
+    - key: cargo-audit-0.23.0
+      paths: [target/audit]
   script:
+    - test -x target/audit/bin/cargo-audit || cargo install --locked --version 0.23.0 --root target/audit cargo-audit
+    - target/audit/bin/cargo-audit audit
     - apt-get update -qq && apt-get install -qqy jq zsh fish >/dev/null
     - rustup component add rustfmt clippy
     - cargo fmt --all -- --check
@@ -52,18 +65,6 @@ minimum-rust:
   script:
     - cargo check --workspace --locked --all-targets
 
-# Known holes in what envai is built with; .cargo/audit.toml says what is
-# passed over and why.
-audit:
-  extends: .rust
-  stage: check
-  cache:
-    key: cargo-audit-0.23.0
-    paths: [target/audit]
-  script:
-    - test -x target/audit/bin/cargo-audit || cargo install --locked --version 0.23.0 --root target/audit cargo-audit
-    - target/audit/bin/cargo-audit audit
-
 # Set MACOS_RUNNER_TAG on projects with access to a Mac runner.
 macos:
   stage: check
@@ -81,13 +82,17 @@ macos:
     - rustup toolchain install 1.89.0 --profile minimal --no-self-update
     - rustup run 1.89.0 cargo test --workspace --locked
 
-# Also when what it is built with changes, so that a release never fails here.
+# On main always: any commit of it may be released, and what is released is
+# what this job made (scripts/release/ci-built.sh). But for the formula, which
+# scripts/release/homebrew.sh writes after a release and no program holds.
 build:
   extends: .rust
   stage: build
   rules:
-    - if: $CI_COMMIT_TAG
-    - changes: [.gitlab-ci.yml, Cargo.toml, Cargo.lock, "crates/**/*", "ci/**/*", "scripts/**/*"]
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_TITLE =~ /^chore: the Homebrew formula of [0-9.]+$/'
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - changes: [.gitlab-ci.yml, Cargo.toml, Cargo.lock, "src/**/*", "crates/**/*", "ci/**/*", "scripts/**/*"]
   script:
     - apt-get update -qq && apt-get install -qqy python3-venv >/dev/null
     - python3 -m venv /tools && . /tools/bin/activate
@@ -97,83 +102,3 @@ build:
   artifacts:
     paths: [target/dist]
     expire_in: 1 week
-
-.release:
-  stage: release
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-
-upload:
-  extends: [.rust, .release]
-  interruptible: false
-  needs:
-    - check
-    - audit
-    - minimum-rust
-    - job: macos
-      optional: true
-    - build
-  script:
-    - test "$CI_COMMIT_TAG" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-    - cd target/dist && sha256sum -c envai-linux-x64.sha256 envai-linux-arm64.sha256
-    - |
-      for file in envai-linux-x64 envai-linux-arm64; do
-        for each in "$file" "$file.sha256"; do
-          curl -fsS --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$each" "$PACKAGE/$each"
-        done
-      done
-
-publish:
-  extends: .release
-  image: registry.gitlab.com/gitlab-org/cli:v1.124.0@sha256:f6837b5aea075ca297281b554556d2fc4f8fb291ace6b48286790790dce622cd
-  needs: [upload]
-  # envai-macos is built and uploaded from a Mac (scripts/publish-macos.sh),
-  # since it links Core ML; the link below points at that upload. The
-  # signatures (.sha256.asc) are made and uploaded from the same Mac
-  # (scripts/sign-release.sh), where the release key is.
-  # The note goes through a file: GitLab puts what is under `release:` into a
-  # shell line as it stands, and would run whatever the note has in backticks.
-  script:
-    - printf '%s\n' "$CI_COMMIT_TAG_MESSAGE" >release-note.md
-  release:
-    tag_name: $CI_COMMIT_TAG
-    name: $CI_COMMIT_TAG
-    description: release-note.md
-    assets:
-      links:
-        - name: envai-macos
-          url: $PACKAGE/envai-macos
-          filepath: /envai-macos
-          link_type: package
-        - name: envai-macos.sha256
-          url: $PACKAGE/envai-macos.sha256
-          filepath: /envai-macos.sha256
-          link_type: package
-        - name: envai-macos.sha256.asc
-          url: $PACKAGE/envai-macos.sha256.asc
-          filepath: /envai-macos.sha256.asc
-          link_type: package
-        - name: envai-linux-x64
-          url: $PACKAGE/envai-linux-x64
-          filepath: /envai-linux-x64
-          link_type: package
-        - name: envai-linux-x64.sha256
-          url: $PACKAGE/envai-linux-x64.sha256
-          filepath: /envai-linux-x64.sha256
-          link_type: package
-        - name: envai-linux-x64.sha256.asc
-          url: $PACKAGE/envai-linux-x64.sha256.asc
-          filepath: /envai-linux-x64.sha256.asc
-          link_type: package
-        - name: envai-linux-arm64
-          url: $PACKAGE/envai-linux-arm64
-          filepath: /envai-linux-arm64
-          link_type: package
-        - name: envai-linux-arm64.sha256
-          url: $PACKAGE/envai-linux-arm64.sha256
-          filepath: /envai-linux-arm64.sha256
-          link_type: package
-        - name: envai-linux-arm64.sha256.asc
-          url: $PACKAGE/envai-linux-arm64.sha256.asc
-          filepath: /envai-linux-arm64.sha256.asc
-          link_type: package

@@ -1,0 +1,47 @@
+#!/bin/sh
+# GitLab, kept in the folder $WORLD/gitlab.
+shift
+method=GET input=
+while [ $# -gt 0 ]; do
+  case "$1" in
+  -X) method=$2 && shift ;;
+  -H) shift ;;
+  --input)
+    case "$2" in /* | -) input=$2 ;; *) input=$PWD/$2 ;; esac
+    shift ;;
+  *) path=${1#projects/dryaglin.andrei%2Fenvai} ;;
+  esac
+  shift
+done
+cd "$WORLD/gitlab" || exit 1
+file="package/${path##*/}"
+case "$method $path" in
+"PUT /packages/generic/envai/v1.2.3/"*)
+  write "upload ${path##*/}" cp "$input" "$file" || exit
+  [ "${path##*/}" != "${SPOILS:-}" ] || echo spoilt >"$file" ;;
+"POST /releases")
+  body=$(cat)
+  # GitLab makes a missing tag of `ref`, and passes over `filepath`.
+  case "$body" in *'"ref"'* | *'"filepath"'*) exit 1 ;; esac
+  printf %s "$body" >body
+  write "release" cp body release ;;
+"GET ") echo '{"id": 1}' ;;
+"GET /packages?package_type=generic&package_name=envai&package_version=v1.2.3")
+  [ -z "$(ls package)" ] && echo '[]' || echo '[{"id": 9, "name": "envai", "version": "v1.2.3"}]' ;;
+"GET /packages/9/package_files?per_page=100")
+  for each in $(ls package); do
+    echo "{\"file_name\": \"$each\", \"file_sha256\": \"$(shasum -a 256 "package/$each" | cut -d' ' -f1)\"}"
+  done | jq -s . ;;
+"GET /packages/generic/envai/v1.2.3/"*) cat "$file" ;;
+"GET /jobs/7/artifacts/target/dist/"*) cat "built/${path##*/}" ;;
+"GET /releases?per_page=100") [ -f release ] && jq -s . release || echo '[]' ;;
+"GET /releases/v1.2.3") cat release ;;
+"GET /pipelines?ref=main&source=push&sha="*)
+  # Each asking takes a line away, down to the last.
+  head -1 pipelines
+  [ "$(wc -l <pipelines)" -le 1 ] || { sed 1d pipelines >rest && mv rest pipelines; } ;;
+"GET /pipelines/5/jobs?per_page=100") cat jobs ;;
+"GET /protected_branches/main") cat branch ;;
+"GET /protected_tags") cat tags ;;
+*) echo "404: $method $path" >&2 && exit 1 ;;
+esac

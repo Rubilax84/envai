@@ -58,7 +58,7 @@ mod tests {
     use super::*;
 
     /// A checksum file signed by `gpg` with the maintainer's key, as
-    /// `scripts/sign-release.sh` signs one.
+    /// `scripts/release/sign.sh` signs one.
     const CHECKSUMS: &str = include_str!("../../tests/fixtures/own-signing/envai-macos.sha256");
     const SIGNATURE: &str = include_str!("../../tests/fixtures/own-signing/envai-macos.sha256.asc");
 

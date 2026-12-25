@@ -1,0 +1,8 @@
+#!/bin/sh
+# The envai of this Mac: Homebrew brings what the formula names.
+case "$1" in
+upgrade)
+  gh api | sed -n 's|.*/releases/v\([0-9.]*\)/.*|\1|p' >"$WORLD/installed.new"
+  write upgrade mv "$WORLD/installed.new" "$WORLD/installed" ;;
+--version) echo "envai $(cat "$WORLD/installed")" ;;
+esac

@@ -1,0 +1,9 @@
+#!/bin/sh
+# write <name> <command>: does and notes a change of the world outside. The one
+# $FAILS names is not made; the one $LOST names is made, but seems to fail.
+name=$1
+shift
+[ "$name" != "${FAILS:-}" ] || exit 1
+"$@" || exit 1
+echo "$name" >>"$WORLD/writes"
+[ "$name" != "${LOST:-}" ]

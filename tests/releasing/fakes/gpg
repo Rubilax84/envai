@@ -1,0 +1,21 @@
+#!/bin/sh
+# A signature is the sum of what it signs, and the key that made it.
+key= out= verify=
+while [ $# -gt 1 ]; do
+  case "$1" in
+  --local-user) key=${2%!} && shift ;;
+  --output) out=$2 && shift ;;
+  --verify) verify=$2 ;;
+  esac
+  shift
+done
+sum() { shasum -a 256 <"$1" | cut -d' ' -f1; }
+if [ -n "$verify" ]; then
+  read -r of by <"$verify" && [ "$of" = "$(sum "$1")" ] || exit 1
+  echo "[GNUPG:] VALIDSIG $by 2026-12-26"
+elif [ -n "$out" ]; then
+  echo "$(sum "$1") $key" >"$out"
+  echo "sign ${1##*/}" >>"$WORLD/signed"
+else
+  [ -z "${NO_KEY:-}" ]
+fi

@@ -1,0 +1,8 @@
+#!/bin/sh
+echo "$1" >>"$WORLD/cargo"
+case "$1" in
+metadata)
+  echo '{"packages": [{"name": "envai", "version": "1.2.3"}, {"name": "envai-embed", "version": "0.1.1"}]}' ;;
+publish) write "crate $4" touch "$WORLD/crates/$4-$([ "$4" = envai ] && echo 1.2.3 || echo 0.1.1)" ;;
+*) [ "$1" != "${CARGO_FAILS:-}" ] && { [ "$1" != "${CARGO_EDITS:-}" ] || echo >>README.md; } ;;
+esac

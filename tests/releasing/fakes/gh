@@ -1,0 +1,6 @@
+#!/bin/sh
+# GitHub's mirror of the repository.
+case "$1" in
+auth) [ -z "${NO_GH:-}" ] ;;
+api) git -C "$WORLD/origin.git" show main:Formula/envai.rb ;;
+esac

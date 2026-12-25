@@ -1,9 +1,20 @@
 # Releasing envai
 
 A release is an annotated tag `vX.Y.Z` whose text is the release note.
-GitLab CI builds the Linux binaries from the tag and publishes the GitLab
-release; the macOS binary is built on a Mac (it links Core ML) and uploaded by hand; crates.io and the Homebrew formula follow by hand, once CI is
-green.
+`scripts/release.sh` makes it from a Mac, in one command: GitLab CI checks the
+commit on `main` and builds the Linux programs, the Mac checks it too and
+builds its own (it links Core ML), and when both have passed the script tags,
+uploads, signs and publishes. By hand are only the version, the note and the
+live check.
+
+```bash
+git push origin main                  # the commit "chore: X.Y.Z"; CI starts
+scripts/release.sh X.Y.Z note.txt --rehearse       # optional: publishes nothing
+scripts/release.sh X.Y.Z note.txt --live-checked "$(git rev-parse HEAD)"
+```
+
+Do the live check (section 3) while CI runs: the rehearsal beside it builds and
+tests on the Mac, and the release then takes both results as they are.
 
 ## 1. The tree is green
 
@@ -48,7 +59,8 @@ Where the agents envai keeps changed, the one-line description changes in
 `Cargo.toml` (`envai --help` shows it too), `scripts/formula.sh` and the GitLab and GitHub project
 descriptions too.
 
-Commit as `chore: X.Y.Z` and push `main`.
+Commit as `chore: X.Y.Z` and push `main`. Push nothing more until the release
+is out: a later push stops the checks of this one, and the script says so.
 
 ## 3. The live check
 
@@ -89,55 +101,52 @@ tag, never left out.
 
 Write the note in a file: a sentence on what the release is, then a list.
 **No backticks and no dollar signs in it.** GitLab once put a tag's text
-into a shell line as it stood, and the backticks of a note ran. CI now
-passes the note through a file, but the rule stays, since a note is read
-by more than one tool.
+into a shell line as it stood, and the backticks of a note ran. Now no shell
+line sees its words, but the rule stays, since a note is read by more than one
+tool. Keep the file outside the checkout, which has to be clean.
 
-```bash
-git tag -a vX.Y.Z -F note.txt
-git push origin vX.Y.Z
-```
+`scripts/release.sh` then does the rest, each step a script of its own in
+`scripts/release`:
 
-Tags `v*` are protected: only a maintainer can push one. CI then runs
-`check`, `build` (cargo-zigbuild: a static musl binary for Linux on each of x86-64 and ARM64),
-`upload` (refuses a tag that differs from `Cargo.toml`'s version, checks
-the SHA-256) and `publish`, which makes the GitLab release with
-`envai-macos`, `envai-linux-x64` and `envai-linux-arm64`, each with its
-`.sha256`, and a link to each `.sha256.asc` that `scripts/sign-release.sh`
-uploads later. Wait until the pipeline is green.
+| Step | What it does |
+| --- | --- |
+| `ready.sh` | refuses a changed or unpushed tree, a version that is not the same everywhere, a changed `envai-embed` with its old version, a bad note, a `main` or `v*` that others than maintainers may push, a missing login or key |
+| `main-green.sh` | waits for CI of this very commit on `main` |
+| `mac.sh` | at the same time: `cargo audit`, clippy, the tests and the build on this Mac |
+| `ci-built.sh` | takes the Linux programs from the `build` job of that pipeline |
+| `tag.sh` | tags the commit with the note and pushes the tag |
+| `upload.sh` | uploads the programs and checksums and reads each back; the signatures after the next step |
+| `sign.sh` | signs each checksum, if GitLab holds the very files of this Mac |
+| `gitlab-release.sh` | makes the release page with a link to each file |
+| `public.sh` | downloads all nine files as anyone does and compares them |
+| `crates.sh` | publishes to crates.io what is not there yet, `envai-embed` first |
+| `homebrew.sh` | writes the formula, pushes it to `main` and waits for GitHub's mirror, which is the tap |
 
-The macOS binary links Core ML and Metal from the macOS SDK, which GitLab's
-Linux runner does not have, so it is built on a Mac from the tagged commit
-(both kinds of Mac in one file) and uploaded to the same package, where the
-release's envai-macos link points:
+Last, `envai upgrade` brings this Mac to the version. `git pull` afterwards
+brings the formula's commit.
 
-```bash
-scripts/build-release.sh
-scripts/publish-macos.sh vX.Y.Z
-```
+- **It broke off?** Run the same command again. Each step looks at what is there
+  already: what is ours is left, what is missing is made, and anything else
+  under the same name stops it. A step is not made twice.
+- **The order is for safety.** Nothing is tagged before everything is checked
+  and built. People see the release once it is whole and signed. crates.io comes
+  after the page was read back, since a version there can be yanked but never
+  replaced.
+- **What was built is kept** in `~/.local/state/envai-releases/X.Y.Z-<commit>`
+  (`ENVAI_RELEASES` names another folder). Keep it until the release is out: a
+  second build may differ, and would not be taken for the first.
+- **The load of the Mac:** the command in `ENVAI_HEAVY`, such as `nice`, is put
+  before the part that builds and tests.
 
-`publish-macos.sh` runs clippy and the whole suite on the Mac first and uploads
-nothing unless both pass. It wants the tag checked out with nothing changed.
-It refuses a program in `target/dist` of any other version.
-
-Then, at once, the signatures. `envai upgrade` refuses a release it expects
-signed until they are there (see "The signing key" below):
-
-```bash
-ENVAI_SIGNING_KEY=<fingerprint> scripts/sign-release.sh vX.Y.Z
-```
-
-It downloads each published program and its `.sha256` and checks one against
-the other. The Mac one must also be the one in `target/dist`, and the Linux
-ones those that the tag's own `build` job kept in GitLab
-(`scripts/ci-built.sh`): every developer of the project can upload to the
-package registry, none can change what a protected tag built. GitLab keeps
-them for a week, so sign within it. When all three hold, it signs each
-`.sha256` with the release key and uploads the signature beside it as
-`.sha256.asc`, where the release's links already point.
+The tag starts no pipeline: it names a commit that `main` has checked. Only
+maintainers can push `main` and `v*`, so what the job of `main` built is as good
+as what a job of the tag would. The package registry is different: every
+developer of the project can upload to it. So nothing is signed, and nothing
+goes into the formula, on the word of the registry.
 
 What the signature on a Linux program does not say: that GitLab's runner
-itself built it honestly. Nobody rebuilds it elsewhere to compare.
+itself built it honestly. Nobody rebuilds it elsewhere to compare. GitLab keeps
+the build for a week, so release within it.
 
 ## The signing key
 
@@ -173,52 +182,18 @@ into the repository, CI or a project variable):
    where `X.Y.Z` is the release that first ships the key: it and every
    later one are signed. Commit both with that release.
 
-From then on every release runs `scripts/sign-release.sh` (step 4). A lost
+From then on every release is signed by `scripts/release/sign.sh`. A lost
 or exposed key is replaced only by a release, signed by the old key while
 it is still trusted, that pins the new one.
 
-## 5. crates.io
+## 5. Check it from outside
 
-Publish `envai-embed` before `envai` (whenever `envai-embed`'s version changed),
-since `envai` depends on it by version on macOS:
-
-```bash
-cargo publish -p envai-embed --dry-run
-cargo publish -p envai-embed
-cargo publish -p envai --dry-run
-cargo publish -p envai
-```
-
-Only after CI is green: a version on crates.io can be yanked but never
-replaced.
-
-It refuses a tree with changes nobody committed, so publish from the
-tagged commit, before the formula or anything else is written.
-
-## 6. Homebrew
-
-The formula takes the SHA-256 that CI published beside the binary:
-
-```bash
-curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/releases/vX.Y.Z/downloads/envai-macos.sha256
-scripts/formula.sh X.Y.Z <sha256> >Formula/envai.rb
-```
-
-Commit as `chore: the Homebrew formula of X.Y.Z` and push. GitHub's mirror,
-which is the tap, follows within a minute.
-
-## 7. Check it from outside
-
-- The GitLab release page lists both files.
-- `cargo search envai` shows the new version.
-- `envai upgrade` on a Mac with the previous version moves to it, and so
-  does `brew upgrade envai`.
-- Each `envai-*.sha256.asc` is on the release page, and
-  `gpg --verify envai-macos.sha256.asc envai-macos.sha256` holds.
+The script has read back the release page and upgraded this Mac. Left to look
+at: the note on the release page, and `brew upgrade envai` on another Mac.
 
 ## Traps
 
-- CI minutes are a shared monthly pool: push `main` once with everything
+- The runner takes one job at a time: push `main` once with everything
   in it rather than commit by commit.
 - Nothing personal goes into a commit, a tag or a note: no local paths, no
   private addresses. Commits use the GitLab noreply address.
