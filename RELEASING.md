@@ -118,6 +118,7 @@ scripts/publish-macos.sh vX.Y.Z
 
 `publish-macos.sh` runs clippy and the whole suite on the Mac first and uploads
 nothing unless both pass. It wants the tag checked out with nothing changed.
+It refuses a program in `target/dist` of any other version.
 
 Then, at once, the signatures. `envai upgrade` refuses a release it expects
 signed until they are there (see "The signing key" below):

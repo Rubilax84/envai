@@ -11,6 +11,12 @@ tag=${1:?a tag such as v0.15.0}
   echo "$tag is not the version in Cargo.toml" >&2
   exit 1
 }
+# A build left from an earlier release has a checksum that fits it as well.
+built=$(target/dist/envai-macos --version) || built="nothing that runs"
+[ "$built" = "envai ${tag#v}" ] || {
+  echo "target/dist holds $built, not $tag: run scripts/build-release.sh first" >&2
+  exit 1
+}
 # Or the tests would tell of another envai than the one released.
 [ -z "$(git status --porcelain)" ] &&
   [ "$(git rev-parse HEAD)" = "$(git rev-parse --verify --quiet "$tag^{commit}")" ] || {
