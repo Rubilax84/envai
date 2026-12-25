@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.48.0
 
 ### New
 
@@ -9,7 +9,6 @@
   `codex` or `antigravity`. It holds for every agent started there and in the
   watch, only narrows `scan-judge`, and a start says in one line when nobody was
   asked. Loosening it asks a person at the terminal.
-
 - `envai guard` and `envai review` count what an agent does outside this
   computer: pushes, forced ones apart, publishing, changes on GitHub and GitLab,
   what is sent to an address, and MCP tools that write. Only the kind and the
@@ -17,7 +16,6 @@
   nothing. A hook already in place needs `envai guard on <profile>` once to see
   MCP tools; `envai guard` says so. Codex asks to trust the renewed hook in
   `/hooks`.
-
 - `envai copy start --sealed` starts Claude in a copy only where the project's
   own files are out of its reach. Where they are not, it says what is open and
   how to close it, and makes no copy. Every `envai copy open` asks again. It
@@ -31,6 +29,8 @@
   of the profile gives a folder around it.
 - `strict whole` counts the MCP servers an administrator sets on the computer,
   and `envai doctor` names their file.
+- `envai copy start` with a profile that is `strict whole` says before it makes
+  a copy that this needs `--sealed`. It made one that Claude could not start in.
 
 ## 0.47.1
 
