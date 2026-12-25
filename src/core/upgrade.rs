@@ -154,14 +154,7 @@ impl Place {
                 replace_file(file, releases, signing, version)?;
                 Ok(file.clone())
             }
-            Self::Brew { prefix } => {
-                brew_upgrade(&prefix.join("bin/brew"))?;
-                let program = prefix.join("bin/envai");
-                if !is(&program, version)? {
-                    bail!("Homebrew does not have envai {version} yet. Try again in an hour")
-                }
-                Ok(program)
-            }
+            Self::Brew { prefix } => brew_upgrade(prefix, version),
             Self::Cargo => bail!(
                 "this envai was built by cargo. Build {version} the same way: \
                  cargo install --locked envai@{version}"
@@ -170,14 +163,31 @@ impl Place {
     }
 }
 
-/// What it did not need to remove, it must not: somebody else may use it.
-fn brew_upgrade(brew: &Path) -> Result<()> {
-    for args in [&["update", "--quiet"][..], &["upgrade", FORMULA]] {
-        let mut step = Command::new(brew);
-        let step = step.args(args).env("HOMEBREW_NO_AUTOREMOVE", "1");
-        if !step.status().context("cannot run brew")?.success() {
-            bail!("brew {} failed", args.join(" "))
+/// Homebrew fetches a tap only once GitHub says that it changed, and GitHub
+/// gives the answer it had for a minute more. So where the version is not
+/// there, the tap is fetched whatever GitHub says.
+fn brew_upgrade(prefix: &Path, version: &Version) -> Result<PathBuf> {
+    let brew = prefix.join("bin/brew");
+    let program = prefix.join("bin/envai");
+    for update in [
+        &["update", "--quiet"][..],
+        &["update", "--force", "--quiet"],
+    ] {
+        run_brew(&brew, update)?;
+        run_brew(&brew, &["upgrade", FORMULA])?;
+        if is(&program, version)? {
+            return Ok(program);
         }
+    }
+    bail!("Homebrew does not have envai {version} yet. Try again in an hour")
+}
+
+/// What it did not need to remove, it must not: somebody else may use it.
+fn run_brew(brew: &Path, args: &[&str]) -> Result<()> {
+    let mut step = Command::new(brew);
+    let step = step.args(args).env("HOMEBREW_NO_AUTOREMOVE", "1");
+    if !step.status().context("cannot run brew")?.success() {
+        bail!("brew {} failed", args.join(" "))
     }
     Ok(())
 }

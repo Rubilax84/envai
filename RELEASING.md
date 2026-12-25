@@ -191,7 +191,8 @@ curl -fsSL https://gitlab.com/dryaglin.andrei/envai/-/releases/vX.Y.Z/downloads/
 scripts/formula.sh X.Y.Z <sha256> >Formula/envai.rb
 ```
 
-Commit as `chore: the Homebrew formula of X.Y.Z` and push.
+Commit as `chore: the Homebrew formula of X.Y.Z` and push. GitHub's mirror,
+which is the tap, follows within a minute.
 
 ## 7. Check it from outside
 

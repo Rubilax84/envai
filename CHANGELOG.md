@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- `envai upgrade` finds a version that Homebrew got only a moment ago. It said
+  that Homebrew did not have it yet.
+
 ## 0.47.0
 
 ### New

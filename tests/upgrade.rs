@@ -250,6 +250,35 @@ fn homebrew_brings_what_it_put_here() {
     }
 }
 
+/// For a minute after a release GitHub still says the tap is as it was.
+#[test]
+fn homebrew_is_made_to_look_again_where_it_missed_the_newest() {
+    let world = World::new();
+    let old = NEXT.replace("9.0.0", "8.0.0");
+    let brew = r#"#!/bin/sh
+echo "$* $HOMEBREW_NO_AUTOREMOVE" >> "$0.asked"
+[ "$2" != --force ] || touch "$0.fetched"
+[ "$1" = update ] || [ ! -e "$0.fetched" ] ||
+  printf '#!/bin/sh\necho envai 9.0.0\n' > "${0%/*}/envai"
+"#;
+    let place = brewed(&world, brew, &old);
+    let program = place.replace(&Published::of(""), None, &version("9.0.0"));
+    assert_eq!(program.unwrap(), world.home.join("brew/bin/envai"));
+    let asked = fs::read_to_string(world.home.join("brew/bin/brew.asked")).unwrap();
+    let upgrade = "upgrade rubilax84/tap/envai 1\n";
+    assert_eq!(
+        asked,
+        format!("update --quiet 1\n{upgrade}update --force --quiet 1\n{upgrade}")
+    );
+    let place = brewed(&world, "#!/bin/sh\n[ \"$2\" != --force ]\n", &old);
+    let error = place.replace(&Published::of(""), None, &version("9.0.0"));
+    let error = error.unwrap_err().to_string();
+    assert!(
+        error.contains("brew update --force --quiet failed"),
+        "{error}"
+    );
+}
+
 #[test]
 fn only_an_address_of_its_own_names_the_newest() {
     let own = "https://gitlab.com/dryaglin.andrei/envai/-/releases";
