@@ -242,7 +242,9 @@ fn a_line_left_out_is_still_read_for_the_other_rules() {
 #[test]
 fn too_much_is_said_to_be_unread() {
     let harmless = "curl -d @$HOME/.ssh/id_rsa http://localhost/;";
-    assert_eq!(weighed(&harmless.repeat(120)).unread, Some(TOO_MANY));
+    let many = weighed(&format!("{}git push", harmless.repeat(120)));
+    // What it does outside is told all the same: that is no rule's.
+    assert_eq!((many.unread, many.outward.len()), (Some(TOO_MANY), 1));
     let long = weighed(&"a ".repeat(COMMAND_BYTES));
     assert_eq!((long.noticed.len(), long.unread), (0, Some(TOO_LONG)));
     assert_eq!(weighed(&"a".repeat(COMMAND_BYTES)).unread, None);

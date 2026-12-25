@@ -5,14 +5,14 @@ use super::*;
 fn runs(agent: AgentKind, tool: &str, input: Value) -> Option<String> {
     match Act::of(agent, tool, &input)? {
         Act::Runs(command) => Some(command),
-        Act::Writes(files) => panic!("writes {files:?}"),
+        other => panic!("{other:?}"),
     }
 }
 
 fn writes(agent: AgentKind, tool: &str, input: Value) -> Option<Vec<String>> {
     match Act::of(agent, tool, &input)? {
         Act::Writes(files) => Some(files),
-        Act::Runs(command) => panic!("runs {command}"),
+        other => panic!("{other:?}"),
     }
 }
 
@@ -98,4 +98,15 @@ fn other_tools_and_empty_calls_do_neither() {
     );
     assert_eq!(Act::of(AgentKind::Claude, "Bash", &json!({})), None);
     assert_eq!(Act::of(AgentKind::Claude, "Write", &json!({})), None);
+}
+
+#[test]
+fn an_mcp_servers_tool_is_called_where_the_agent_names_it_so() {
+    let input = json!({"to": "a@example.com"});
+    for agent in [AgentKind::Claude, AgentKind::Codex] {
+        let act = Act::of(agent, "mcp__m__send_message", &input).unwrap();
+        assert!(matches!(act, Act::Calls(_)), "{act:?}");
+    }
+    let act = Act::of(AgentKind::Antigravity, "mcp__m__send_message", &input);
+    assert_eq!(act, None);
 }

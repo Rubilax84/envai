@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::act::{Act, said};
+use super::event::folder_given;
 use crate::core::agent::AgentKind;
 use crate::core::recall::{Format, minute};
 
@@ -34,14 +35,13 @@ pub fn read(format: Format, path: &Path, mut each: impl FnMut(Past)) -> std::io:
         let Ok(event) = serde_json::from_slice::<Value>(&line?) else {
             continue;
         };
-        let mut told = |time: &Value, id: &Value, act: Option<Act>, folder: &Value| {
+        let mut told = |time: &Value, id: &Value, act: Option<Act>, folder: Option<String>| {
             let Some(act) = act else { return };
-            let folder = said(folder).map(PathBuf::from);
             each(Past {
                 time: minute(time.as_str().unwrap_or_default()),
                 id: id.as_str().map(str::to_owned),
                 act,
-                folder: folder.or_else(|| started.clone()),
+                folder: folder.map(PathBuf::from).or_else(|| started.clone()),
             });
         };
         match format {
@@ -50,7 +50,7 @@ pub fn read(format: Format, path: &Path, mut each: impl FnMut(Past)) -> std::io:
                 let calls = blocks.into_iter().flatten();
                 for call in calls.filter(|block| block["type"] == "tool_use") {
                     let act = act(AgentKind::Claude, &call["name"], &call["input"]);
-                    told(&event["timestamp"], &call["id"], act, &event["cwd"]);
+                    told(&event["timestamp"], &call["id"], act, said(&event["cwd"]));
                 }
             }
             Format::Codex if event["type"] == "response_item" => {
@@ -59,12 +59,8 @@ pub fn read(format: Format, path: &Path, mut each: impl FnMut(Past)) -> std::io:
                     Some((name, _)) if name == CODEX_PROGRAM => unread += 1,
                     Some((name, input)) => {
                         let act = Act::of(AgentKind::Codex, name, &input);
-                        told(
-                            &event["timestamp"],
-                            &call["call_id"],
-                            act,
-                            &input["workdir"],
-                        );
+                        let folder = act.as_ref().and_then(|act| folder_given(act, &input));
+                        told(&event["timestamp"], &call["call_id"], act, folder);
                     }
                     None => {}
                 }
@@ -74,7 +70,12 @@ pub fn read(format: Format, path: &Path, mut each: impl FnMut(Past)) -> std::io:
                 let calls = event["tool_calls"].as_array().into_iter().flatten();
                 for call in calls {
                     let act = act(AgentKind::Antigravity, &call["name"], &call["args"]);
-                    told(&event["created_at"], &call["id"], act, &call["args"]["Cwd"]);
+                    told(
+                        &event["created_at"],
+                        &call["id"],
+                        act,
+                        said(&call["args"]["Cwd"]),
+                    );
                 }
             }
         }

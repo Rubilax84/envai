@@ -6,9 +6,13 @@ use crate::core::guard::Weight;
 use crate::core::guard::journal::{DAYS_KEPT, Record};
 use crate::core::guard::review::{Flagged, Review};
 use crate::core::guard::summary::Summary;
+use crate::core::guard::tally::Tally;
 use crate::core::text::printable_text;
 
 use super::theme::{accent, bad, dim, good};
+
+/// How many of those who get the most are shown.
+const RECIPIENTS: usize = 8;
 
 /// Whether the guard keeps a journal for a profile.
 pub fn state(profile: &str, agent: &str, is_on: bool) -> String {
@@ -17,6 +21,12 @@ pub fn state(profile: &str, agent: &str, is_on: bool) -> String {
         false => dim("off"),
     };
     format!("  {:<24} {:<12} {state}", printable_text(profile), agent)
+}
+
+/// Said under a profile whose hook an older envai put there.
+pub fn older(profile: &str) -> String {
+    let command = accent(format!("envai guard on {}", printable_text(profile)));
+    format!("    this hook is older and sees no calls of MCP tools; {command} renews it")
 }
 
 /// The journal's own page.
@@ -38,6 +48,14 @@ pub fn journal(summary: &Summary) -> String {
     let _ = write!(page, "\n  {} only noted", calls(summary.noted));
     if summary.unread > 0 {
         let _ = write!(page, "\n  {} not read whole", calls(summary.unread));
+    }
+    page.push_str(&outward(&summary.outward));
+    if !summary.cut.is_empty() {
+        let days = printable_text(&summary.cut.join(", "));
+        let _ = write!(
+            page,
+            "\n  not all of it is known of {days}: too much for one day"
+        );
     }
     if !summary.latest.is_empty() {
         page.push_str("\n\nThe latest worth a question:");
@@ -93,7 +111,54 @@ pub fn review(review: &Review, sessions: usize, all: bool) -> String {
     if review.unread > 0 {
         let _ = write!(page, "\n{} not read whole", calls(review.unread));
     }
+    page.push_str(&outward(&review.outward));
+    if review.unknown > 0 {
+        let _ = write!(
+            page,
+            "\n\n{} of MCP tools whose names do not say whether they change anything",
+            calls(review.unknown),
+        );
+    }
     page
+}
+
+/// What went outside this computer, a part of its own; empty where nothing
+/// did.
+fn outward(tally: &Tally) -> String {
+    let Some((day, most)) = tally.worst() else {
+        return String::new();
+    };
+    let mut text = format!(
+        "\n\nGoing outside this computer: {}, at most {most} in a day ({day})",
+        accent(calls(tally.calls)),
+    );
+    let _ = write!(
+        text,
+        "\n  in {}, {} of the calls also worth a question",
+        counted(tally.sessions(), "session"),
+        tally.asked,
+    );
+    for often in tally.kinds() {
+        let (name, (day, most)) = (often.kind.name(), often.worst);
+        let _ = write!(text, "\n    {name:<18} {:>5}", often.calls);
+        text.push_str(&dim(format!("  at most {most} in a day ({day})")));
+    }
+    let often = tally.recipients(RECIPIENTS);
+    if !often.is_empty() {
+        text.push_str("\n  most often to");
+    }
+    for (kind, to, count) in often {
+        let _ = write!(
+            text,
+            "\n    {:<18} {count:>5}  {}",
+            kind.name(),
+            printable_text(to)
+        );
+    }
+    if tally.unnamed > 0 {
+        let _ = write!(text, "\n  {} not saying to whom", calls(tally.unnamed));
+    }
+    text
 }
 
 fn flagged(each: &Flagged) -> String {

@@ -24,9 +24,13 @@ in this folder.
 
 | Agent | File | What is looked at |
 | --- | --- | --- |
-| Claude Code | `settings.json` of the profile | commands (`Bash`, and `Monitor` with it) and the files it writes |
-| Codex | `hooks.json` of the profile | commands and patches; Codex runs a new hook only once you trust it in `/hooks` |
+| Claude Code | `settings.json` of the profile | commands (`Bash` and `Monitor`), the files it writes and calls of MCP tools |
+| Codex | `hooks.json` of the profile | commands, patches and calls of MCP tools; Codex runs a new or changed hook only once you trust it in `/hooks` |
 | Antigravity | `~/.gemini/config/hooks.json`, one for every folder | commands and the files it writes |
+
+A hook an older envai put there goes on working, but sees no calls of MCP tools.
+`envai guard` says so under the profile's name, and `envai guard on <profile>`
+renews it.
 
 The journal is there to answer one question before the guard ever asks one: how
 often would it have stopped you, and was it right to? `envai guard` counts the
@@ -64,19 +68,64 @@ code is looked at before it is called a download that runs:
 - Code that writes a file, or runs text in any way, is worth a question.
 - A script given to `ssh` or `bash -c` is weighed by its own lines.
 
+### Outside this computer
+
+Apart from the rules, the journal tells what an agent does outside this
+computer, so that you can decide from figures what the guard should ask about.
+`envai guard` and `envai review` show it as a part of its own: how many calls, of
+which kind and on which day the most, who gets the most, and how many were worth
+a question by the rules too.
+
+| Kind | What it is | Who gets it |
+| --- | --- | --- |
+| `push`, `force-push`, `force-with-lease` | `git push`; what writes over the other side is told apart | the remote and the branch |
+| `delete` | a branch, a release, a repository or a package taken away | as for the rest |
+| `publish` | a package, an image, a release, a gist | the registry or the image |
+| `make-public` | a repository or a package made visible to all | the repository |
+| `change` | a pull request, an issue, a workflow, a call of the API that writes (`gh`, `glab`) | the repository |
+| `send` | `curl` and `wget` with something to send, files copied by `scp` or `rsync` | the host alone |
+| `mcp` | a call of an MCP tool whose name says it writes | the server and the tool, and an address, a channel or a repository where the tool names one |
+
+Only these two are kept: the kind, and who gets it. The recipient is read from a
+place known to hold one and kept only where it looks like a name; otherwise the
+call is counted as one that does not say to whom. The text of a letter, a
+title, a header, a query or a password in an address is never part of it.
+
+What to know of the figures:
+
+- These are calls an agent made. Whether one went through, or whether you
+  allowed it yourself, is not known.
+- The recipient is what the command says. `git push` with nothing after it, or
+  `gh pr create` in a folder, leaves it to the settings, which are not read.
+- An MCP tool's name says whether it writes, not whether that leaves the
+  computer. Tools known to work here alone are left out. Those whose name says
+  neither, a browser's clicks among them, are not kept; `envai review` tells
+  how many there were.
+- What only asks is left out: `--dry-run`, `curl -G`, `gh api` that reads, and
+  so is what goes to this computer or its network.
+- Not seen: what a script, `make`, `npm run` or an alias does, requests a
+  program makes by itself, commands run on another computer by `ssh`, and the
+  MCP tools of Antigravity.
+
 ### What is kept
 
-One line for each call something was found in, in `guard/` of envai's own folder
-(`~/.config/envai`), a file for each day: the time, the agent, the session, the
-folder, the rules, and the part of the command they found it in. Secrets are
+One line for each call something was found in, or that goes outside, in
+`guard/` of envai's own folder (`~/.config/envai`), a file for each day: the
+time, the agent, the session, the folder, the rules, and the part of the
+command they found it in; and for what goes outside its kind and recipient. The
+part is there only where a rule found something, and may then hold words of what
+the command sends. Secrets are
 masked the way `envai recall` masks them, before anything is written; the part
 is cut at 500 characters. Only you can read the files. A day goes after 30
-days, and takes no more than 4 MB. Nothing is sent anywhere.
+days, and takes no more than 4 MB; the last of them is kept for what the rules
+find, so a day with very much going outside is cut at 3 MB, and `envai guard`
+names it. Nothing is sent anywhere.
 
 ### What it costs, and what happens when it fails
 
 The hook takes about 15 milliseconds, nearly all of it to start the program; the
-rules themselves take a fraction of one. Whatever goes wrong (envai is being
+rules themselves take a fraction of one. That is once for each command, each
+file written and each call of an MCP tool. Whatever goes wrong (envai is being
 replaced, the journal cannot be written, the event cannot be read) the agent's
 call goes on as if there were no guard.
 
@@ -96,23 +145,25 @@ envai review --all               what is only noted too
 
 It reads the transcripts [`envai recall`](commands.md) may read here, of the
 same account and no other, and weighs every command and every written file as
-the guard does. Each thing is shown once for a session, with how many times it
-was done, its time, and the session's address, which `envai recall --session`
+the guard does; what went outside this computer it counts at the end. Each thing
+is shown once for a session, with how many times it was done, its time, and the session's address, which `envai recall --session`
 takes. Commands are masked; what they printed is never shown.
 
 A transcript lies where the agent itself can write, so a review shows what is
 there and proves nothing about what is not. Codex can also run small programs
-that call its tools; the commands these make are not in its transcript, and the
-review says how many there were.
+that call its tools; the commands and MCP calls these make are not in its
+transcript, and the review says how many there were.
 
 ## How it is built
 
 | Part | Where | What it does |
 | --- | --- | --- |
 | What a command runs | `src/core/scan/ran.rs` | a command line cut into lines the rules can read: pipes, `$(...)`, code in a here document; what is only read or printed is left out |
-| One call | `src/core/guard/act.rs`, `event.rs` | each agent's tools and fields turned into one thing: runs a command, or writes to files |
+| One call | `src/core/guard/act.rs`, `event.rs` | each agent's tools and fields turned into one thing: runs a command, writes to files, or calls an MCP tool |
 | Code that only reads | `src/core/scan/language.rs` | whether Python or Node code given on the line can run what it is fed; the scan and the guard share it |
 | Its weight | `src/core/guard/weigh.rs`, `asks.rs`, `walk.rs`, `walk/values.rs`, `address.rs` | the rules' findings; which of them are worth a question; the files written to, with `cd` and variables followed; whether an address is off this computer |
+| What goes outside | `src/core/guard/outward.rs`, `outward/git.rs`, `forge.rs`, `registry.rs`, `web.rs`, `mcp.rs` | the kind and the recipient of what a command or an MCP tool does outside; `given.rs` tells flags from the rest, `place.rs` the host of an address |
+| Its figures | `src/core/guard/tally.rs` | counted alike for the journal and the review |
 | The hook | `src/core/guard/hook.rs` | its entry in each agent's hook file |
 | The journal | `src/core/guard/journal.rs`, `summary.rs` | the files by day, and what they come to |
 | The review | `src/core/guard/transcripts.rs`, `review.rs` | the calls of each agent's transcript, and what was found in them |
@@ -123,6 +174,14 @@ review says how many there were.
 - A rule tells of five places in one text. Where some of those were harmless the
   rest is read again without them, up to 16 times; past that, and for a
   command longer than 64 KB, the journal says that not all of it was read.
+- A command is read once: what goes outside is told from the same words, with
+  `cd` and variables followed, as the rules weigh.
+- A flag not known to stand alone is taken to have a value, and that value is
+  dropped. A letter's text can so be lost, but not taken for a recipient.
+- Of what an MCP tool is given only the recipient's field is ever read, before
+  anything is weighed. The folder of such a call is the session's own.
+- An older envai reads the journal's new lines and passes over what went
+  outside; a kind this envai does not know is shown as `other`.
 - The answer to an agent never says that a call is allowed: that would skip the
   agent's own question. Claude and Codex are told nothing, Antigravity gets the
   empty answer it needs.

@@ -3,12 +3,7 @@ use crate::core::scan::ran::lines;
 
 fn goes_out(command: &str) -> bool {
     let line = lines(command).remove(0);
-    let words =
-        |words: &Vec<crate::core::scan::Word>| words.iter().map(|word| word.text.clone()).collect();
-    leaves(
-        &line.text,
-        &line.commands.iter().map(words).collect::<Vec<_>>(),
-    )
+    leaves(&line.text, &line.commands)
 }
 
 #[test]

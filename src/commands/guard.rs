@@ -1,5 +1,5 @@
 //! `envai guard`: a journal of what agents are about to run that the scan's
-//! rules would mind. It asks nothing and stops nothing.
+//! rules would mind, or that goes outside this computer. It asks nothing and stops nothing.
 
 use std::time::{Instant, SystemTime};
 
@@ -80,15 +80,18 @@ fn set(app: &App, on: bool, name: Option<&str>) -> Result<()> {
 fn show(app: &App) -> Result<()> {
     for profile in &app.profiles()?.list {
         let file = hook::file(profile.agent, &profile.home, app.home());
-        let is_on = read_or_empty(&file).is_ok_and(|text| hook::is_on(profile.agent, &text));
+        let text = read_or_empty(&file).unwrap_or_default();
+        let is_on = hook::is_on(profile.agent, &text);
         let agent = profile.agent.agent().title();
         println!("{}", ui::guard::state(&profile.name, agent, is_on));
+        if hook::is_older(profile.agent, &text) {
+            println!("{}", ui::guard::older(&profile.name));
+        }
     }
     let journal = Journal::new(&app.paths.config_dir);
     let mut days = Vec::new();
     for day in journal.days()? {
-        let records = journal.of_day(&day)?;
-        days.push((day, records));
+        days.push(journal.of_day(&day)?);
     }
     println!("\n{}", ui::guard::journal(&Summary::of(days)));
     Ok(())

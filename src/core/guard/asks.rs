@@ -26,6 +26,8 @@ const DEPTH: usize = 3;
 /// A line of the call, with where its commands stand when they run.
 pub struct Placed {
     pub line: Line,
+    /// Its commands with their values put in.
+    pub told: Vec<Vec<Word>>,
     /// Whether it reaches past this computer and its network.
     leaves: bool,
     /// What each of its commands writes to.
@@ -38,17 +40,18 @@ impl Placed {
     /// `line` where `walk` stands, which goes past it.
     pub fn of(line: Line, walk: &mut Walk) -> Self {
         let mut targets = Vec::new();
-        let mut words = Vec::new();
+        let mut told = Vec::new();
         let mut read = Vec::new();
         for command in &line.commands {
             targets.push(walk.targets(command));
             read.push(only_reads_input(command, walk));
-            words.push(command.iter().map(|word| walk.told(&word.text)).collect());
+            told.push(walk.words(command));
             walk.pass(command, line.lasts);
         }
-        let leaves = leaves(&walk.told(&line.text), &words);
+        let leaves = leaves(&walk.told(&line.text), &told);
         Self {
             line,
+            told,
             leaves,
             targets,
             read,

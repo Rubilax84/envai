@@ -1,6 +1,7 @@
 //! What the hook noticed, one line of JSON for each call, a file for each
 //! day (universal time) in envai's own folder. Secrets are masked before a
-//! line is written. Only calls something was noticed in are kept.
+//! line is written. Only calls something was noticed in, or that do something
+//! outside this computer, are kept.
 
 use std::fs;
 use std::io::{self, Write};
@@ -11,6 +12,7 @@ use std::time::{Duration, SystemTime};
 use serde::{Deserialize, Serialize};
 
 use super::event::Call;
+use super::outward::Outward;
 use super::weigh::{Weighed, Weight};
 use crate::core::agent::AgentKind;
 use crate::core::fsutil::{PRIVATE_FILE, private_dir};
@@ -23,6 +25,9 @@ pub const DAYS_KEPT: u64 = 30;
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Past this a day takes no more: a journal is no place to fill a disk from.
 const DAY_BYTES: u64 = 4 * 1024 * 1024;
+/// Past this a day takes no more of what only goes outside, so that there is
+/// room for what is worth a question.
+const OUTWARD_BYTES: u64 = 3 * 1024 * 1024;
 /// The most parts kept of one call.
 const PARTS: usize = 20;
 
@@ -36,6 +41,9 @@ pub struct Record {
     pub found: Vec<Found>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unread: Option<String>,
+    /// What it does outside this computer. An older envai passes over it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outward: Vec<Outward>,
     /// How long it took to look at the call.
     pub took_us: u64,
 }
@@ -49,9 +57,11 @@ pub struct Found {
 }
 
 impl Record {
-    /// None where nothing was noticed and all of the call was read.
+    /// None where nothing was noticed, all of the call was read and it does
+    /// nothing outside.
     pub fn of(call: &Call, weighed: &Weighed, now: SystemTime, took: Duration) -> Option<Self> {
-        if weighed.noticed.is_empty() && weighed.unread.is_none() {
+        let is_quiet = weighed.noticed.is_empty() && weighed.unread.is_none();
+        if is_quiet && weighed.outward.is_empty() {
             return None;
         }
         // What is worth a question first, so that it is not what is cut off.
@@ -69,6 +79,7 @@ impl Record {
             folder: call.folder.clone(),
             found: found.collect(),
             unread: weighed.unread.map(str::to_owned),
+            outward: weighed.outward.clone(),
             took_us: took.as_micros().try_into().unwrap_or(u64::MAX),
         })
     }
@@ -76,6 +87,24 @@ impl Record {
     pub fn asks(&self) -> bool {
         self.found.iter().any(|each| each.asks)
     }
+
+    /// How large a day may be and still take it.
+    fn room(&self) -> u64 {
+        match self.found.is_empty() && self.unread.is_none() {
+            true => OUTWARD_BYTES,
+            false => DAY_BYTES,
+        }
+    }
+}
+
+/// What was kept on one day.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Day {
+    /// `2026-12-08`.
+    pub name: String,
+    pub records: Vec<Record>,
+    /// Whether it grew so large that not all that went outside is in it.
+    pub cut: bool,
 }
 
 pub struct Journal {
@@ -105,7 +134,7 @@ impl Journal {
         if size == 0 {
             self.forget_old(now);
         }
-        if size < DAY_BYTES {
+        if size < record.room() {
             file.write_all(&line)?;
         }
         Ok(())
@@ -128,12 +157,15 @@ impl Journal {
     }
 
     /// What was kept on `day`; a line that cannot be read is passed over.
-    pub fn of_day(&self, day: &str) -> io::Result<Vec<Record>> {
+    pub fn of_day(&self, day: &str) -> io::Result<Day> {
         let bytes = fs::read(self.dir.join(format!("{day}{ENDING}")))?;
         let lines = bytes.split(|byte| *byte == b'\n');
-        Ok(lines
-            .filter_map(|line| serde_json::from_slice(line).ok())
-            .collect())
+        let records = lines.filter_map(|line| serde_json::from_slice(line).ok());
+        Ok(Day {
+            name: day.to_owned(),
+            records: records.collect(),
+            cut: bytes.len() as u64 >= OUTWARD_BYTES,
+        })
     }
 
     /// One that cannot be taken away now is tried again tomorrow.

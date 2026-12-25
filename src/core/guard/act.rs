@@ -1,15 +1,18 @@
-//! What an agent does with one call of a tool: runs a command, or writes to
-//! files. Each agent names its tools and their fields in its own way; past
+//! What an agent does with one call of a tool: runs a command, writes to
+//! files, or calls a tool of an MCP server. Each agent names its tools and their fields in its own way; past
 //! this file there is one.
 
 use serde_json::Value;
 
+use super::outward::mcp::Called;
 use crate::core::agent::AgentKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Act {
     Runs(String),
     Writes(Vec<String>),
+    /// Of all it is given only who gets it is kept.
+    Calls(Called),
 }
 
 /// Fields that hold a command, of every agent's shell tools.
@@ -46,7 +49,7 @@ const PATCHED: [&str; 4] = [
 
 impl Act {
     /// What a call of `tool` with `input` does; none for a tool that does
-    /// neither, or one that does not say what.
+    /// none of these, or one that does not say what.
     pub fn of(agent: AgentKind, tool: &str, input: &Value) -> Option<Self> {
         let (shells, editors): (&[&str], &[&str]) = match agent {
             AgentKind::Claude => (&CLAUDE_SHELLS, &CLAUDE_EDITORS),
@@ -67,7 +70,11 @@ impl Act {
             let body = input.as_str().or_else(|| input["command"].as_str());
             return patched(body.or_else(|| input["input"].as_str())?);
         }
-        None
+        match agent {
+            AgentKind::Claude | AgentKind::Codex => Called::of(tool, input).map(Self::Calls),
+            // It does not tell a hook of these in a way that is known.
+            AgentKind::Antigravity => None,
+        }
     }
 }
 

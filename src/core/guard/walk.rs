@@ -105,6 +105,15 @@ impl Walk {
         self.values.told(text)
     }
 
+    /// `words` with each name they hold put in its value, where it is known.
+    pub fn words(&self, words: &[Word]) -> Vec<Word> {
+        let told = |word: &Word| Word {
+            text: self.told(&word.text),
+            ..word.clone()
+        };
+        words.iter().map(told).collect()
+    }
+
     /// `text` with everything the shell puts in it put in; none where some
     /// of it is not known.
     pub fn whole(&self, text: &str) -> Option<String> {

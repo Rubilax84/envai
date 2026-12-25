@@ -6,6 +6,9 @@ use std::collections::HashSet;
 use std::io;
 use std::path::Path;
 
+use super::act::Act;
+use super::outward::mcp::Verb;
+use super::tally::Tally;
 use super::transcripts::{self, Past};
 use super::weigh::{Weight, weigh};
 use crate::core::recall::{Since, TranscriptRef};
@@ -34,6 +37,10 @@ pub struct Review {
     /// Calls not read whole.
     pub unread: usize,
     pub flagged: Vec<Flagged>,
+    /// What went outside this computer.
+    pub outward: Tally,
+    /// Calls of MCP tools whose names do not say whether they change anything.
+    pub unknown: usize,
     ids: HashSet<String>,
 }
 
@@ -61,9 +68,16 @@ impl Review {
         if past.id.is_some_and(|id| !self.ids.insert(id)) {
             return;
         }
-        self.calls += 1;
+        match &past.act {
+            Act::Runs(_) | Act::Writes(_) => self.calls += 1,
+            Act::Calls(called) => self.unknown += usize::from(called.verb == Verb::Unknown),
+        }
         let weighed = weigh(&past.act, home, past.folder.as_deref());
         self.unread += usize::from(weighed.unread.is_some());
+        let asks = weighed.noticed.iter();
+        let asks = asks.map(|each| each.weight).max() == Some(Weight::Ask);
+        let day = past.time.split(' ').next().unwrap_or_default();
+        self.outward.add(day, session, &weighed.outward, asks);
         for noticed in weighed.noticed {
             let part = noticed.masked();
             let same = |each: &&mut Flagged| {

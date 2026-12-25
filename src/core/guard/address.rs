@@ -3,6 +3,9 @@
 
 use std::net::{Ipv4Addr, Ipv6Addr};
 
+use crate::core::scan::Word;
+use crate::core::scan::ran::name;
+
 /// Names that lead nowhere else.
 const HERE: [&str; 2] = ["localhost", "host.docker.internal"];
 /// Programs that take an address with no scheme before it.
@@ -14,18 +17,16 @@ const HERE_UNDER: [&str; 3] = [".localhost", ".local", ".test"];
 /// Whether `text` reaches somewhere else, `commands` being the
 /// words of its commands. One whose address is not known is taken for one
 /// that does.
-pub fn leaves(text: &str, commands: &[Vec<String>]) -> bool {
+pub fn leaves(text: &str, commands: &[Vec<Word>]) -> bool {
     let reaching = commands.iter().filter(|words| reaches(words)).flatten();
-    let bare: Vec<&str> = reaching.filter_map(|word| bare_host(word)).collect();
+    let bare: Vec<&str> = reaching.filter_map(|word| bare_host(&word.text)).collect();
     let mut hosts = text.split("://").skip(1).map(host).chain(bare).peekable();
     hosts.peek().is_none() || hosts.any(|host| !is_near(host))
 }
 
 /// Whether a program that takes addresses is among `words`.
-fn reaches(words: &[String]) -> bool {
-    let name = |word: &String| word.rsplit('/').next().map(str::to_owned);
-    let mut names = words.iter().filter_map(name);
-    names.any(|name| REACHING.contains(&name.as_str()))
+fn reaches(words: &[Word]) -> bool {
+    words.iter().any(|word| REACHING.contains(&name(word)))
 }
 
 /// The host a word names without a scheme before it. A file's name may read
@@ -50,7 +51,7 @@ fn bare_host(word: &str) -> Option<&str> {
 }
 
 /// The host an address starts with, past who signs in there.
-fn host(address: &str) -> &str {
+pub(super) fn host(address: &str) -> &str {
     let end = |c: char| c.is_whitespace() || "/?#\"'`\\|;&)<>,".contains(c);
     let authority = address.split(end).next().unwrap_or_default();
     let host = authority.rsplit('@').next().unwrap_or_default();
@@ -60,7 +61,7 @@ fn host(address: &str) -> &str {
     }
 }
 
-fn is_near(host: &str) -> bool {
+pub(super) fn is_near(host: &str) -> bool {
     let host = host.to_ascii_lowercase();
     if let Ok(ip) = host.parse::<Ipv4Addr>() {
         return ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified();

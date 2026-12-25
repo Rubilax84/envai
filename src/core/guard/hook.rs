@@ -1,5 +1,6 @@
 //! The guard's own entry in each agent's hook file: it runs before a call
-//! that runs a command or writes to a file, and is told of it on stdin.
+//! that runs a command, writes to a file or calls an MCP server's tool, and
+//! is told of it on stdin.
 
 use std::path::{Path, PathBuf};
 
@@ -17,10 +18,12 @@ const SECONDS: u64 = 5;
 
 const CLAUDE_EVENTS: [Event; 1] = [(
     BEFORE,
-    Some("Bash|Write|Edit|MultiEdit|NotebookEdit"),
+    // With more than names in it Claude takes it for a pattern, which finds a
+    // name inside another unless it is held at both ends.
+    Some("^(Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit|mcp__.*)$"),
     Some(SECONDS),
 )];
-const CODEX_EVENTS: [Event; 1] = [(BEFORE, Some("Bash|apply_patch"), Some(SECONDS))];
+const CODEX_EVENTS: [Event; 1] = [(BEFORE, Some("^(Bash|apply_patch|mcp__.*)$"), Some(SECONDS))];
 
 const CLAUDE: Hooked = Hooked {
     file: SETTINGS,
@@ -82,6 +85,12 @@ pub fn is_on(agent: AgentKind, settings: &str) -> bool {
         Some(hooked) => hooked.has(settings),
         None => jsonc::text_of(settings, ANTIGRAVITY_NAME).is_ok_and(|entry| entry.is_some()),
     }
+}
+
+/// Whether an older envai put it there, which looked at fewer tools.
+pub fn is_older(agent: AgentKind, settings: &str) -> bool {
+    let gaps = |hooked: &Hooked| !hooked.gaps(settings).is_empty();
+    is_on(agent, settings) && hooked(agent).is_some_and(gaps)
 }
 
 fn hooked(agent: AgentKind) -> Option<&'static Hooked> {

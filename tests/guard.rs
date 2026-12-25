@@ -80,6 +80,83 @@ fn a_call_is_noted_and_nothing_is_said_to_the_agent() {
 }
 
 #[test]
+fn what_goes_outside_is_kept_by_kind_and_recipient_and_counted_apart() {
+    let world = World::new();
+    let event = ["guard", "--event", "claude"];
+    let mail = json!({"session_id": "s2", "cwd": "/work", "tool_name": "mcp__mail__send_message",
+        "tool_input": {"to": "a@example.com", "body": "zebrafinch"}});
+    let read = json!({"session_id": "s2", "cwd": "/work", "tool_name": "mcp__mail__get_message",
+        "tool_input": {"id": "1"}});
+    for call in [
+        claude_event("git commit -m zebrafinch && git push origin main"),
+        claude_event("gh pr create --title zebrafinch"),
+        mail.to_string(),
+        read.to_string(),
+    ] {
+        assert_eq!(ok(&envai(&world, &world.home, &event, &call)), "");
+    }
+    let lines = kept(&world);
+    assert_eq!(lines.len(), 3, "a read is not kept: {lines:?}");
+    assert!(!lines.concat().contains("zebrafinch"), "{lines:?}");
+    let shown = ok(&envai(&world, &world.home, &["guard"], ""));
+    for part in [
+        "0 calls worth a question",
+        "0 calls only noted",
+        "Going outside this computer: 3 calls, at most 3 in a day",
+        "in 2 sessions, 0 of the calls also worth a question",
+        "origin main",
+        "mail/send_message a@example.com",
+        "1 call not saying to whom",
+    ] {
+        assert!(shown.contains(part), "{part}: {shown}");
+    }
+}
+
+#[test]
+fn a_hook_of_an_older_envai_works_and_is_told_of() {
+    let world = World::new();
+    let program = env!("CARGO_BIN_EXE_envai");
+    let hook = json!({"type": "command", "command": format!("{program} guard --event claude")});
+    let group = json!({"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit", "hooks": [hook]});
+    let settings = json!({"hooks": {"PreToolUse": [group]}});
+    world.write(".claude/settings.json", &settings.to_string());
+    let guard = |args: &[&str]| ok(&envai(&world, &world.home, args, ""));
+    let shown = guard(&["guard"]);
+    assert!(shown.contains(" on"), "{shown}");
+    assert_eq!(shown.matches("this hook is older").count(), 1, "{shown}");
+    let renews = shown.lines().find_map(|line| {
+        let command = line.split_once("; envai ")?.1.strip_suffix(" renews it")?;
+        Some(command.to_owned())
+    });
+    let renews = renews.unwrap_or_else(|| panic!("{shown}"));
+    guard(&renews.split(' ').collect::<Vec<_>>());
+    let shown = guard(&["guard"]);
+    assert!(shown.contains(" on") && !shown.contains("older"), "{shown}");
+}
+
+#[test]
+fn a_day_too_full_for_all_that_goes_outside_is_named() {
+    let world = World::new();
+    let event = ["guard", "--event", "claude"];
+    ok(&envai(
+        &world,
+        &world.home,
+        &event,
+        &claude_event("git push"),
+    ));
+    let shown = || ok(&envai(&world, &world.home, &["guard"], ""));
+    assert!(!shown().contains("not all of it"));
+    let dir = world.paths.config_dir.join("guard");
+    let day = fs::read_dir(dir).unwrap().next().unwrap().unwrap().path();
+    let mut text = fs::read(&day).unwrap();
+    text.extend(vec![b'\n'; 3 * 1024 * 1024]);
+    fs::write(&day, text).unwrap();
+    let name = day.file_stem().unwrap().to_str().unwrap().to_owned();
+    let cut = format!("not all of it is known of {name}");
+    assert!(shown().contains(&cut), "{}", shown());
+}
+
+#[test]
 fn antigravity_is_always_answered() {
     let world = World::new();
     let event = ["guard", "--event", "antigravity"];
@@ -152,6 +229,38 @@ fn transcript(world: &World, folder: &Path, id: &str, commands: &[&str]) {
     let text: String = commands.iter().enumerate().map(line).collect();
     let slug = talks::slug(folder);
     world.write(&format!(".claude/projects/{slug}/{id}.jsonl"), &text);
+}
+
+#[test]
+fn a_review_counts_what_went_outside() {
+    let world = World::new();
+    let folder = world.home.join("app");
+    fs::create_dir_all(&folder).unwrap();
+    let id = "11111111-1111-4111-8111-111111111111";
+    transcript(&world, &folder, id, &["git push origin main", "ls"]);
+    let review = || ok(&envai(&world, &folder, &["review"], ""));
+    let shown = review();
+    assert!(shown.contains("2 calls of 1 transcript"), "{shown}");
+    assert!(shown.contains("outside this computer: 1 call,"), "{shown}");
+    assert!(!shown.contains("MCP tools"), "{shown}");
+    let slug = talks::slug(&folder);
+    let path = world
+        .home
+        .join(format!(".claude/projects/{slug}/{id}.jsonl"));
+    let text = fs::read_to_string(&path).unwrap();
+    let clicked = text
+        .lines()
+        .last()
+        .unwrap()
+        .replace("\"Bash\"", "\"mcp__web__click\"");
+    let clicked = clicked.replace(&format!("{id}1"), "other");
+    fs::write(&path, format!("{text}{clicked}\n")).unwrap();
+    let shown = review();
+    assert!(shown.contains("2 calls of 1 transcript"), "{shown}");
+    assert!(
+        shown.contains("1 call of MCP tools whose names do not say"),
+        "{shown}"
+    );
 }
 
 #[test]

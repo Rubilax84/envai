@@ -70,3 +70,56 @@ fn each_agent_has_a_file() {
         Path::new("/h/.gemini/config/hooks.json")
     );
 }
+
+/// The guard as an envai before MCP tools were looked at put it there.
+fn put_by_an_older(agent: AgentKind, matcher: &str) -> String {
+    let command = "command -v /opt/envai >/dev/null 2>&1 || exit 0; exec /opt/envai guard --event";
+    let hook = json!({"type": "command", "command": format!("{command} {}", hooked(agent).unwrap().word.rsplit(' ').next().unwrap())});
+    json!({"hooks": {BEFORE: [{"matcher": matcher, "hooks": [hook]}]}}).to_string()
+}
+
+#[test]
+fn an_older_hook_goes_on_working_and_is_told_from_this_ones() {
+    for (agent, matcher) in [
+        (AgentKind::Claude, "Bash|Write|Edit|MultiEdit|NotebookEdit"),
+        (AgentKind::Codex, "Bash|apply_patch"),
+    ] {
+        let old = put_by_an_older(agent, matcher);
+        assert!(is_on(agent, &old) && is_older(agent, &old), "{old}");
+        let renewed = with(agent, &old, "/opt/envai").unwrap();
+        assert!(is_on(agent, &renewed) && !is_older(agent, &renewed));
+        assert_eq!(renewed.matches("--event").count(), 1);
+        assert!(!is_on(agent, &without(agent, &old).unwrap()));
+    }
+    let agent = AgentKind::Antigravity;
+    assert!(!is_older(agent, &with(agent, "", "/opt/envai").unwrap()));
+    // Where there is none, none is older.
+    for agent in AgentKind::ALL {
+        assert!(!is_older(agent, THEIRS) && !is_older(agent, ""));
+    }
+}
+
+#[test]
+fn mcp_tools_and_every_shell_are_looked_at() {
+    let matcher = |events: &[Event]| events[0].1.unwrap();
+    let claude = matcher(&CLAUDE_EVENTS);
+    // Held at both ends, for a pattern is looked for anywhere in a name.
+    assert!(claude.starts_with("^(") && claude.ends_with(")$"));
+    for tool in [
+        "Bash",
+        "Monitor",
+        "Write",
+        "Edit",
+        "MultiEdit",
+        "NotebookEdit",
+        "mcp__.*",
+    ] {
+        assert!(
+            claude[2..claude.len() - 2]
+                .split('|')
+                .any(|each| each == tool),
+            "{tool}"
+        );
+    }
+    assert_eq!(matcher(&CODEX_EVENTS), "^(Bash|apply_patch|mcp__.*)$");
+}

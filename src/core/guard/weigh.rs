@@ -1,11 +1,13 @@
 //! What the rules find in one call, each with whether it would be worth
-//! stopping an agent to ask about (`asks`).
+//! stopping an agent to ask about (`asks`), and what it does outside this
+//! computer.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use super::act::Act;
 use super::asks::{self, Placed};
+use super::outward::{self, Outward};
 use super::walk::Walk;
 use crate::core::recall::masked_cut;
 use crate::core::scan::Rule;
@@ -45,6 +47,8 @@ pub struct Weighed {
     pub noticed: Vec<Noticed>,
     /// Why not all of the call was read, where it was not.
     pub unread: Option<&'static str>,
+    /// What it does outside this computer.
+    pub outward: Vec<Outward>,
 }
 
 /// How much of a part is kept or shown.
@@ -60,8 +64,8 @@ const ROUNDS: usize = 16;
 pub fn weigh(act: &Act, home: &Path, folder: Option<&Path>) -> Weighed {
     match act {
         Act::Runs(command) if command.len() > COMMAND_BYTES => Weighed {
-            noticed: Vec::new(),
             unread: Some(TOO_LONG),
+            ..Weighed::default()
         },
         Act::Runs(command) => runs(command, home, folder),
         Act::Writes(files) => {
@@ -77,9 +81,13 @@ pub fn weigh(act: &Act, home: &Path, folder: Option<&Path>) -> Weighed {
             });
             Weighed {
                 noticed: noticed.collect(),
-                unread: None,
+                ..Weighed::default()
             }
         }
+        Act::Calls(called) => Weighed {
+            outward: called.outward(),
+            ..Weighed::default()
+        },
     }
 }
 
@@ -87,6 +95,7 @@ fn runs(command: &str, home: &Path, folder: Option<&Path>) -> Weighed {
     let mut walk = Walk::new(home, folder);
     let placed = |line| Placed::of(line, &mut walk);
     let placed: Vec<Placed> = ran::lines(command).into_iter().map(placed).collect();
+    let outward = outward::of(placed.iter().flat_map(|each| &each.told));
     let mut texts: Vec<&str> = placed.iter().map(|each| each.line.text.as_str()).collect();
     let mut noticed = Vec::new();
     let mut met = HashMap::new();
@@ -109,6 +118,7 @@ fn runs(command: &str, home: &Path, folder: Option<&Path>) -> Weighed {
             return Weighed {
                 noticed,
                 unread: None,
+                outward,
             };
         }
         // A line left out is read once by itself first: a rule that had
@@ -123,6 +133,7 @@ fn runs(command: &str, home: &Path, folder: Option<&Path>) -> Weighed {
     Weighed {
         noticed,
         unread: Some(TOO_MANY),
+        outward,
     }
 }
 

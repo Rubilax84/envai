@@ -10,6 +10,14 @@
   watch, only narrows `scan-judge`, and a start says in one line when nobody was
   asked. Loosening it asks a person at the terminal.
 
+- `envai guard` and `envai review` count what an agent does outside this
+  computer: pushes, forced ones apart, publishing, changes on GitHub and GitLab,
+  what is sent to an address, and MCP tools that write. Only the kind and the
+  recipient are kept, never the text. The guard still asks nothing and stops
+  nothing. A hook already in place needs `envai guard on <profile>` once to see
+  MCP tools; `envai guard` says so. Codex asks to trust the renewed hook in
+  `/hooks`.
+
 ## 0.47.1
 
 ### Fixes

@@ -87,3 +87,23 @@ fn antigravitys_calls_are_told() {
 fn a_transcript_that_is_not_there_is_an_error() {
     assert!(read(Format::Claude, Path::new("/nowhere/s.jsonl"), |_| {}).is_err());
 }
+
+#[test]
+fn a_call_of_an_mcp_tool_is_told_with_the_sessions_folder() {
+    let input = json!({"Cwd": "a letter", "workdir": "a letter", "to": "a@example.com"});
+    let claude = json!({"type": "assistant", "timestamp": "2026-12-08T10:01:02Z", "cwd": "/b",
+    "message": {"content": [
+        {"type": "tool_use", "id": "t1", "name": "mcp__m__send_message", "input": input},
+    ]}});
+    let (calls, _) = told(Format::Claude, "s.jsonl", &[claude]);
+    assert!(matches!(calls[0].act, Act::Calls(_)));
+    assert_eq!(calls[0].folder.as_deref(), Some("/b".as_ref()));
+    let codex = [
+        json!({"type": "session_meta", "payload": {"id": "x", "cwd": "/a"}}),
+        json!({"type": "response_item", "timestamp": "2026-12-08T10:01:02Z", "payload":
+            {"type": "function_call", "name": "mcp__m__send_message", "arguments": input.to_string()}}),
+    ];
+    let (calls, _) = told(Format::Codex, "rollout.jsonl", &codex);
+    assert!(matches!(calls[0].act, Act::Calls(_)));
+    assert_eq!(calls[0].folder.as_deref(), Some("/a".as_ref()));
+}

@@ -16,7 +16,7 @@ pub struct Call {
 }
 
 impl Call {
-    /// None for a call that neither runs a command nor writes to a file.
+    /// None for a call that does nothing `Act` knows.
     pub fn read(agent: AgentKind, event: &Value) -> Option<Self> {
         let (tool, input, session) = match agent {
             AgentKind::Claude | AgentKind::Codex => {
@@ -27,14 +27,26 @@ impl Call {
                 (&call["name"], &call["args"], "conversationId")
             }
         };
-        let folder = [&input["Cwd"], &input["workdir"], &event["cwd"]];
-        let folder = folder.into_iter().find_map(said);
+        let act = Act::of(agent, tool.as_str()?, input)?;
+        let own = folder_given(&act, input);
+        let folder = own.or_else(|| said(&event["cwd"]));
         Some(Self {
             agent,
-            act: Act::of(agent, tool.as_str()?, input)?,
+            act,
             folder: folder.map(PathBuf::from),
             session: event[session].as_str().unwrap_or_default().to_owned(),
         })
+    }
+}
+
+/// The folder a call names for itself. What an MCP server's tool is given
+/// under such a name may be anything, a letter's text too.
+pub(super) fn folder_given(act: &Act, input: &Value) -> Option<String> {
+    match act {
+        Act::Calls(_) => None,
+        Act::Runs(_) | Act::Writes(_) => [&input["Cwd"], &input["workdir"]]
+            .into_iter()
+            .find_map(said),
     }
 }
 
@@ -71,6 +83,18 @@ mod tests {
         });
         let call = Call::read(AgentKind::Antigravity, &event).unwrap();
         assert_eq!((&call.act, call.session.as_str()), (&runs("ls"), "c1"));
+        assert_eq!(call.folder.as_deref(), Some("/other".as_ref()));
+    }
+
+    #[test]
+    fn an_mcp_tool_stands_where_the_session_does() {
+        let input = json!({"Cwd": "a letter", "workdir": "a letter"});
+        let event = |tool: &str, input| json!({"session_id": "s1", "cwd": "/work", "tool_name": tool, "tool_input": input});
+        let call = Call::read(AgentKind::Claude, &event("mcp__m__send_message", input)).unwrap();
+        assert_eq!(call.folder.as_deref(), Some("/work".as_ref()));
+        // A command's own folder is where it runs.
+        let input = json!({"command": "ls", "workdir": "/other"});
+        let call = Call::read(AgentKind::Codex, &event("Bash", input)).unwrap();
         assert_eq!(call.folder.as_deref(), Some("/other".as_ref()));
     }
 

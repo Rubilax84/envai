@@ -1,9 +1,11 @@
 //! What a journal comes to: how often an agent would have been stopped for
-//! a question, on which rules, and what those calls were.
+//! a question, on which rules, and what those calls were; and what went
+//! outside this computer.
 
 use std::collections::BTreeMap;
 
-use super::journal::Record;
+use super::journal::{Day, Record};
+use super::tally::Tally;
 
 /// How many of the latest calls worth a question are told of.
 const LATEST: usize = 10;
@@ -20,16 +22,25 @@ pub struct Summary {
     pub unread: usize,
     /// The latest worth a question, oldest first.
     pub latest: Vec<Record>,
+    /// What went outside, counted apart from all of the above.
+    pub outward: Tally,
+    /// The days not all that went outside is known of.
+    pub cut: Vec<String>,
 }
 
 impl Summary {
-    /// Of `days`, each with its records, oldest first.
-    pub fn of(days: impl IntoIterator<Item = (String, Vec<Record>)>) -> Self {
+    /// Of `days`, oldest first.
+    pub fn of(days: impl IntoIterator<Item = Day>) -> Self {
         let mut summary = Self::default();
         let mut rules: BTreeMap<String, usize> = BTreeMap::new();
-        for (day, records) in days {
-            let asked = summary.days.entry(day).or_default();
-            for record in records {
+        for day in days {
+            summary.cut.extend(day.cut.then(|| day.name.clone()));
+            let asked = summary.days.entry(day.name.clone()).or_default();
+            for record in day.records {
+                let (session, asks) = (&record.session, record.asks());
+                summary
+                    .outward
+                    .add(&day.name, session, &record.outward, asks);
                 summary.unread += usize::from(record.unread.is_some());
                 if !record.asks() {
                     summary.noted += usize::from(!record.found.is_empty());
@@ -72,6 +83,7 @@ mod tests {
     use super::*;
     use crate::core::agent::AgentKind;
     use crate::core::guard::journal::Found;
+    use crate::core::guard::outward::{Kind, Outward};
 
     fn record(rules: &[(&str, bool)], unread: bool) -> Record {
         let found = rules.iter().map(|(rule, asks)| Found {
@@ -86,8 +98,41 @@ mod tests {
             folder: None,
             found: found.collect(),
             unread: unread.then(|| "long".to_owned()),
+            outward: Vec::new(),
             took_us: 1,
         }
+    }
+
+    fn day(name: &str, records: Vec<Record>) -> Day {
+        Day {
+            name: name.to_owned(),
+            records,
+            cut: false,
+        }
+    }
+
+    #[test]
+    fn what_goes_outside_is_counted_apart() {
+        let push = |mut record: Record| {
+            record.outward = vec![Outward {
+                kind: Kind::Push,
+                to: Some("origin main".to_owned()),
+            }];
+            record
+        };
+        let records = vec![
+            push(record(&[], false)),
+            push(record(&[("a", true)], false)),
+            push(record(&[("c", false)], false)),
+            record(&[("a", true)], false),
+        ];
+        let mut full = day("2", vec![]);
+        full.cut = true;
+        let summary = Summary::of([day("1", records), full]);
+        assert_eq!((summary.asked(), summary.noted), (2, 1));
+        assert_eq!((summary.outward.calls, summary.outward.asked), (3, 1));
+        assert_eq!(summary.outward.worst(), Some(("1", 3)));
+        assert_eq!(summary.cut, ["2"]);
     }
 
     #[test]
@@ -101,8 +146,7 @@ mod tests {
             record(&[], true),
         ];
         let second = vec![record(&[("b", true)], false)];
-        let day = |day: &str| day.to_owned();
-        let summary = Summary::of([(day("1"), first), (day("2"), second), (day("3"), vec![])]);
+        let summary = Summary::of([day("1", first), day("2", second), day("3", vec![])]);
         assert_eq!(summary.asked(), 2);
         assert_eq!(summary.days.len(), 3);
         assert_eq!(summary.rules, [("b".to_owned(), 2), ("a".to_owned(), 1)]);
@@ -116,10 +160,7 @@ mod tests {
         let many = |count| std::iter::repeat_n(record(&[("a", true)], false), count).collect();
         let mut last = record(&[("b", true)], false);
         last.session = "last".to_owned();
-        let days = [
-            ("1".to_owned(), many(LATEST + 5)),
-            ("2".to_owned(), vec![last]),
-        ];
+        let days = [day("1", many(LATEST + 5)), day("2", vec![last])];
         let summary = Summary::of(days);
         assert_eq!(summary.latest.len(), LATEST);
         assert_eq!(summary.latest.last().unwrap().session, "last");
@@ -129,6 +170,6 @@ mod tests {
     #[test]
     fn an_empty_journal_has_no_worst_day() {
         assert_eq!(Summary::of([]).worst(), None);
-        assert_eq!(Summary::of([("1".to_owned(), vec![])]).worst(), None);
+        assert_eq!(Summary::of([day("1", vec![])]).worst(), None);
     }
 }
