@@ -98,7 +98,7 @@ pub fn profile_of(app: &App, agent: AgentKind, name: Option<&str>) -> Result<Pat
     };
     match profile.or_else(|| app.named_by(agent)) {
         Some(profile) => Ok(profile),
-        None => app.nothing_here(),
+        None => app.nothing_here(agent),
     }
 }
 

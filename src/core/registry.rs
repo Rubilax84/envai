@@ -245,17 +245,14 @@ impl Registry {
         self.tidy();
     }
 
-    /// The nests under `dir`, the nearest first. One whose folder was deleted
-    /// is of no help to somebody looking for a place to go.
-    pub fn below(&self, dir: &Path) -> Vec<&Path> {
-        let mut roots: Vec<&Path> = self
-            .nests
-            .keys()
-            .chain(
-                AgentKind::ALL
-                    .iter()
-                    .flat_map(|a| self.folders_of(*a).keys()),
-            )
+    /// The folders under `dir` with a profile of `agent`, the nearest first.
+    /// One that was deleted, or that only another agent has a profile in, is of
+    /// no help to somebody looking for a place to go.
+    pub fn below(&self, agent: AgentKind, dir: &Path) -> Vec<&Path> {
+        let nests = self.nests.iter().filter(|(_, r)| r.agent == agent);
+        let mut roots: Vec<&Path> = nests
+            .map(|(root, _)| root)
+            .chain(self.folders_of(agent).keys())
             .map(PathBuf::as_path)
             .filter(|root| *root != dir && root.starts_with(dir) && root.is_dir())
             .collect();

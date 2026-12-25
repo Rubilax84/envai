@@ -282,7 +282,7 @@ fn outside_the_folder_there_is_nothing_to_run() {
     assert!(
         said.contains(
             "no envai override for Claude here: claude starts directly, as it would without envai"
-        ) && !said.contains("no profile is used"),
+        ) && !said.contains("no profile is set"),
         "which says only that envai does not stand in front of claude here: {said}"
     );
 }
@@ -1351,7 +1351,7 @@ fn every_command_means_the_profile_that_current_names() {
     for args in [vec!["logout"], vec!["rm", "--yes"]] {
         let (ok, said) = ask(&args);
         assert!(
-            !ok && said.contains("no profile is used in this folder"),
+            !ok && said.contains("no profile is set for this folder: claude starts hand here"),
             "{args:?} {said}"
         );
     }
@@ -1380,6 +1380,23 @@ fn every_command_means_the_profile_that_current_names() {
     );
     let plain = |args: &[&str]| self::said(&cli.command(&dir, args).output().unwrap());
     assert!(plain(&["current"]).1.contains("main"));
+    for args in [&["run", "hi"][..], &["status"], &["config"], &["logout"]] {
+        let (ok, said) = plain(args);
+        assert!(
+            !ok && said.contains("no profile is set for this folder: claude starts main here"),
+            "the one current names: {args:?} {said}"
+        );
+    }
+    let stranger = |args: &[&str]| {
+        let mut command = cli.command(&dir, args);
+        let profile = cli.world.home.join("elsewhere");
+        self::said(&command.env("CLAUDE_CONFIG_DIR", profile).output().unwrap())
+    };
+    let (ok, said) = stranger(&["run", "hi"]);
+    assert!(
+        !ok && said.contains("claude starts ~/elsewhere here"),
+        "a profile envai does not know goes by its folder: {said}"
+    );
     let (ok, told) = plain(&["doctor"]);
     assert!(
         ok && told.contains("main  your usual Claude"),

@@ -275,16 +275,19 @@ fn page(heading: String, facts: Vec<(&'static str, String)>, account: &Account) 
 
 const SUGGESTED: usize = 3;
 
-/// Why there is nothing to run here, and where there is.
-pub fn no_nest(below: &[&Path], home: &Path) -> String {
-    let intro = match below.len() {
-        0 => {
-            return "no profile is used in this folder. Choose one with envai use".into();
-        }
-        1 => "no profile is used in this folder. There is one below:",
-        _ => "no profile is used in this folder. The nearest are below:",
+/// Why envai starts nothing of `agent` here, what `agent` starts by itself,
+/// and where there is a folder with a profile.
+pub fn no_nest(agent: AgentKind, starts: &str, below: &[&Path], home: &Path) -> String {
+    let command = agent.agent().command();
+    let intro = format!(
+        "no profile is set for this folder: {command} starts {starts} here, as it would without envai."
+    );
+    let nearest = match below.len() {
+        0 => return format!("{intro} Choose one with envai use"),
+        1 => "There is one below:",
+        _ => "The nearest are below:",
     };
-    let mut lines = vec![intro.to_owned()];
+    let mut lines = vec![format!("{intro} {nearest}")];
     let shown = below.iter().take(SUGGESTED);
     lines.extend(shown.map(|root| format!("    cd {}", pasteable(root, home))));
     if below.len() > SUGGESTED {

@@ -904,17 +904,19 @@ fn without_a_nest_the_way_to_the_nearest_is_shown() {
     let roots: Vec<PathBuf> = ["a", "b", "my c", "d", "e"].map(root).into();
     let say = |n: usize| {
         report::no_nest(
+            AgentKind::Claude,
+            "main",
             &roots[..n].iter().map(PathBuf::as_path).collect::<Vec<_>>(),
             home,
         )
     };
     assert_eq!(
         say(0),
-        "no profile is used in this folder. Choose one with envai use"
+        "no profile is set for this folder: claude starts main here, as it would without envai. Choose one with envai use"
     );
     assert_eq!(
         say(1),
-        "no profile is used in this folder. There is one below:\n    cd ~/work/a\n  Or choose one for this folder with envai use"
+        "no profile is set for this folder: claude starts main here, as it would without envai. There is one below:\n    cd ~/work/a\n  Or choose one for this folder with envai use"
     );
     let three = say(3);
     assert!(

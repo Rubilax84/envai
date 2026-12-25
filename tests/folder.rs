@@ -93,11 +93,11 @@ fn the_nests_below_come_nearest_first_and_only_living_ones() {
     }
     fs::remove_dir(dir("w/gone")).unwrap();
     assert_eq!(
-        registry.below(&dir("w")),
+        registry.below(AgentKind::Claude, &dir("w")),
         [dir("w/z"), dir("w/b/one"), dir("w/a/deep/er")]
     );
     assert!(
-        registry.below(&dir("w/z")).is_empty(),
+        registry.below(AgentKind::Claude, &dir("w/z")).is_empty(),
         "a nest is not below itself"
     );
 }
