@@ -11,7 +11,12 @@ green.
 cargo fmt --check
 cargo clippy --all-targets
 cargo test
+cargo audit
 ```
+
+`cargo audit` tells of known holes in the dependencies, and CI runs it too. One
+that does not reach envai goes into `.cargo/audit.toml` with the reason; any
+other is mended before the release.
 
 Linux CI runs the tests and checks all targets with the minimum Rust
 version (1.89.0). To include the macOS suite on that version, set the GitLab

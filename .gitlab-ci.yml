@@ -51,6 +51,18 @@ minimum-rust:
   script:
     - cargo check --workspace --locked --all-targets
 
+# Known holes in what envai is built with; .cargo/audit.toml says what is
+# passed over and why.
+audit:
+  extends: .rust
+  stage: check
+  cache:
+    key: cargo-audit-0.23.0
+    paths: [target/audit]
+  script:
+    - test -x target/audit/bin/cargo-audit || cargo install --locked --version 0.23.0 --root target/audit cargo-audit
+    - target/audit/bin/cargo-audit audit
+
 # Set MACOS_RUNNER_TAG on projects with access to a Mac runner.
 macos:
   stage: check
@@ -95,6 +107,7 @@ upload:
   interruptible: false
   needs:
     - check
+    - audit
     - minimum-rust
     - job: macos
       optional: true
