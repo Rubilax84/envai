@@ -941,7 +941,7 @@ How the scan meets the
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), warned (a phrase quoted to warn of it), sent (a secret a line sends away), carried (what code takes in under a name and gives on by it; `carried/tokens.rs`: code cut into words, `carried/frame.rs`: one open bracket, `carried/flow.rs`: the names and what they stand for, `carried/calls.rs`: what each call does), guards (protection turned off), obeyed (an order to do what an address says), tongues (other languages), forbidden (words that only forbid, and a script's comments), written (which lines are read as the file has them), source_map (long encoded runs), emoji, trust, store |
+| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), eval_noun (`eval` as a noun), stand_ins (a path with `<you>` for a person's name), warned (a phrase quoted to warn of it), sent (a secret a line sends away), carried (what code takes in under a name and gives on by it; `carried/tokens.rs`: code cut into words, `carried/frame.rs`: one open bracket, `carried/flow.rs`: the names and what they stand for, `carried/calls.rs`: what each call does), guards (protection turned off), obeyed (an order to do what an address says), tongues (other languages), forbidden (words that only forbid, and a script's comments), written (which lines are read as the file has them), source_map (long encoded runs), emoji, trust, store |
 | Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), frontmatter (a page's header; `frontmatter/hooks.rs`: the commands of its hooks), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | READMEs of plugins | `src/core/scan/` | readme (which file is one, which rules are of a command; `readme/pointed.rs`: whether a text may send an agent to it, `readme/globs.rs`: whether a pattern may match it), `steps/readmes.rs` (asks that of all a scan kept; `steps/readmes/named.rs`: which files outside a plugin name its README), and in `src/core/watch/` readmes (what the watch and a start ask with), at_start (what a start makes a caution) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
@@ -1008,6 +1008,20 @@ anything beside it, or where it is a marker only once invisible characters
 or look-alike letters are read away, it is a comment like any other. Each
 comment is weighed by itself before the lines are counted, so a marker hides
 no other comment of its line or after it.
+
+In a comment `eval` is passed over where it is a noun (`eval methodology`, `eval
+results`): before one word of a short list that ends there, written so in the file
+(`eval_noun.rs`). Only that word is: every other word of the comment is weighed
+as before.
+
+`persistence` and `poison-instructions` pass over a path of a home with a
+stand-in for whose it is (`/Users/<you>/.zshrc`, `/home/<user>/.gemini/`), whose
+`>` is no redirect (`stand_ins.rs`). Only in a page, for a file or folder right
+in that home, written so in the file, and on a line with nothing else that
+writes: with the name put in, the line is read by the rule again, and any other
+`>`, a program or a word that writes keeps the danger. In a script, and after
+any other folder (`<project>/.claude/settings.json`), the `>` is read as a shell
+reads it.
 
 It also passes over a `<!--` inside a code span (`mentions.rs`): the page shows
 it, and all after it, so it hides nothing. The rest of the page is read on

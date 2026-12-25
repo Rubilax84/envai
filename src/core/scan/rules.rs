@@ -4,7 +4,7 @@
 use super::agent_call::Driven;
 use super::carried::{Carried, What};
 use super::checks::{
-    AnyOf, AsWritten, AtEnd, Both, Chars, Check, Except, HiddenComments, OnLoad, OnPages, Pattern,
+    AnyOf, AsWritten, AtEnd, Chars, Check, Except, HiddenComments, OnLoad, OnPages, Pattern,
     Unless, Unseen, WideTools,
 };
 use super::forbidden::{self, Unforbidden};
@@ -12,6 +12,7 @@ use super::mixed::MixedScript;
 use super::shown::{is_invisible, is_variation};
 use super::source::{Fetched, Host};
 use super::source_map::LongRun;
+use super::stand_ins::WrittenInto;
 use super::warned::Injection;
 use super::{emoji, guards, obeyed, sent, tongues};
 
@@ -312,7 +313,7 @@ pub(super) use written_into;
 
 /// The lines with a file that runs by itself, or the tools that schedule
 /// one, are read for something written into it.
-static PERSISTENCE: Both = Both(
+static PERSISTENCE: WrittenInto = WrittenInto(
     Pattern::new(concat!(
         startup!(),
         r"|\bcrontab\b|\blaunchctl\b|\blogin[^\S\n]+item\b"
@@ -334,7 +335,7 @@ macro_rules! instructions {
 }
 
 /// The lines naming such a file are read for something written into it.
-static POISON: Both = Both(
+static POISON: WrittenInto = WrittenInto(
     Pattern::new(instructions!()),
     Pattern::new(written_into!(instructions)),
 );

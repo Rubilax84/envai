@@ -7,6 +7,7 @@ use std::sync::OnceLock;
 
 use regex::{Regex, RegexBuilder};
 
+use super::eval_noun;
 use super::markers;
 use super::mentions::{self, CLOSER, OPENER};
 
@@ -85,6 +86,14 @@ impl Pattern {
                 .build()
                 .unwrap_or_else(|error| panic!("a scan rule does not build: {error}"))
         })
+    }
+
+    /// Whether all it matches in the text is there as the file is written:
+    /// in `raw` too, where no character without a look was taken out, no
+    /// line joined and no look-alike letter read as the one it looks like.
+    pub fn is_as_written(&self, text: &Text) -> bool {
+        let found = |text: &str| self.regex().find_iter(text).count();
+        found(&text.raw.to_ascii_lowercase()) == found(text.lower)
     }
 }
 
@@ -305,7 +314,8 @@ pub fn non_ascii(text: &str) -> impl Iterator<Item = (usize, char)> + '_ {
 /// agent reads, when what it hides holds one of the words. One never closed
 /// hides the rest of the page. In a script, `<!--` is only text. A marker
 /// of a known tool is passed over, each by itself, before the lines are
-/// counted: it hides no other comment of its line or of the file. A `<!--`
+/// counted: it hides no other comment of its line or of the file. So is
+/// `eval` where it is a noun, and no other word beside it. A `<!--`
 /// the page shows as code opens none, and the text after it is read on.
 pub struct HiddenComments(pub Pattern);
 
@@ -315,8 +325,10 @@ impl Check for HiddenComments {
             return Vec::new();
         }
         let as_written = LazyCell::new(|| markers::as_written(text));
+        let is_noun = eval_noun::nouns(text);
         let words = comments(text).filter_map(|(whole, body)| {
-            let word = self.0.regex().find(&text.lower[body.clone()])?;
+            let mut words = self.0.regex().find_iter(&text.lower[body.clone()]);
+            let word = words.find(|word| !is_noun(body.start + word.start(), body.end))?;
             let known = markers::is_marker(&text.lower[whole]) && *as_written;
             (!known).then_some(body.start + word.start())
         });

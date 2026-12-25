@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- `envai scan` no longer takes the `>` of `/Users/<you>/.zshrc` or
+  `/home/<user>/.gemini/` in a page for something written into that file.
+- `envai scan` no longer takes the noun in `eval methodology` for the command
+  `eval` in a comment of a page.
+
 ## 0.48.1
 
 ### Fixes
