@@ -3,12 +3,12 @@
 //! since the oldest window began, with the folder it runs in and the first
 //! request of the person. With no window at work nothing is read.
 use std::collections::HashMap;
-use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::{Reader, Talk, clean, first_words};
+use crate::core::plain_file;
 use crate::core::recall::{antigravity_brain, antigravity_scope};
 use crate::core::sessions::Session;
 use crate::core::usage_memo::Stamp;
@@ -97,7 +97,7 @@ fn read(path: &Path) -> Found {
 /// The whole lines of the first part of the file.
 fn head(path: &Path) -> Option<String> {
     let mut bytes = Vec::new();
-    let file = File::open(path).ok()?;
+    let file = plain_file::regular(path).ok()?;
     file.take(HEAD).read_to_end(&mut bytes).ok()?;
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
@@ -106,6 +106,7 @@ fn head(path: &Path) -> Option<String> {
 mod tests {
     use std::cell::RefCell;
     use std::fs;
+    use std::fs::File;
 
     use super::*;
 

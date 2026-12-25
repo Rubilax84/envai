@@ -88,6 +88,17 @@ fn codex_and_antigravity_read_their_hooks_and_servers() {
     ] {
         assert!(files(&agy).contains(&PathBuf::from(file)), "{file}");
     }
+    let agy = AgentKind::Antigravity.instructions().instructions(
+        &home.join(".gemini/antigravity-cli"),
+        home,
+        &home.join("w/app"),
+    );
+    for root in ["/u/me/w/app/.agents", "/u/me/w/_agent"] {
+        assert!(files(&agy).contains(&Path::new(root).join("hooks.json")));
+        assert!(trees(&agy).contains(&Path::new(root).join("plugins")));
+    }
+    let own = Path::new("/u/me/.agents/hooks.json");
+    assert!(!files(&agy).contains(&own.into()), "the home is no project");
 }
 
 #[test]

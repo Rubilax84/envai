@@ -23,9 +23,13 @@ will load as instructions:
 - **Codex:** the profile's `AGENTS.md`, `AGENTS.override.md` and
   `config.toml`, its `prompts`, `skills` and `rules`, `~/.agents/skills`, and
   the project's own in the folder and above it.
-- **Antigravity:** its rules and skills for every folder, its
-  `settings.json`, and the project's `GEMINI.md`, `AGENTS.md`, `.agent` and
-  `.agents` folders.
+- **Antigravity:** its `settings.json` and `GEMINI.md`, and in
+  `~/.gemini/config` the hooks, MCP servers, rules, workflows, skills, agents
+  and plugins for every folder; the project's `GEMINI.md`, `AGENTS.md` and the
+  same in its `.agents` (also `_agents`, `.agent` or `_agent`), in the folder
+  and above it. The folders that `skills.json`, `plugins.json`, `rules.json`
+  and `workflows.json` there name are read too; a project's lists only name
+  folders of the project, as Antigravity takes no others.
 
 Beside those, envai reads what they lead to, as the agent would load or run
 it:

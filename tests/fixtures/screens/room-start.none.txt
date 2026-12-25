@@ -14,45 +14,45 @@ e Reset on Reset ITALIC
   c1 d33 c66
 |│ Topic · 12 min a turn                                                                            │
   c2 d21 c77
-|│ How should we rank search results?                                                               │
+|│ > How should we rank search results?                                                             │
   c100
 |│                                                                                                  │
   c100
 |│ #1  Ada  open  ·  59 min ago                                                                     │
   c6 d9 c85
-|│ Start with exact ones.                                                                           │
-  c13 d5 c82
+|│ > Start with exact ones.                                                                         │
+  c15 d5 c80
 |│                                                                                                  │
   c100
 |│ #2  Lin  objects  ·  58 min ago                                                                  │
   c6 d12 c82
-|│ A filename can hide one.                                                                         │
-  c4 e8 c88
+|│ > A filename can hide one.                                                                       │
+  c6 e8 c86
 |│                                                                                                  │
   c100
 |│ #3  Ada  agrees with a change  ·  57 min ago                                                     │
   c6 d25 c69
-|│ Then                                                                                             │
-  c2 d4 c94
-|│ - only to break ties                                                                             │
+|│ > Then                                                                                           │
+  c4 d4 c92
+|│ > - only to break ties                                                                           │
   c100
 |│                                                                                                  │
   c100
 |│ #4  Lin  agrees  ·  56 min ago                                                                   │
   c6 d11 c83
-|│ Good.                                                                                            │
+|│ > Good.                                                                                          │
   c100
 |│                                                                                                  │
   c100
 |│ #5  Sam  message  ·  55 min ago                                                                  │
   c6 d12 c82
-|│ Noted.                                                                                           │
+|│ > Noted.                                                                                         │
   c100
 |│                                                                                                  │
   c100
 |│ #6  Sam  dropped  ·  54 min ago                                                                  │
   c6 d12 c82
-|│ did not speak in time                                                                            │
+|│ > did not speak in time                                                                          │
   c100
 |│                                                                                                  │
   c100

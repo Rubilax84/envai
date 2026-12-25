@@ -10,6 +10,7 @@ use anyhow::{Result, bail};
 use super::chain::Chain;
 use super::entry::{Entry, Setup, Stance};
 use super::floor;
+use super::quote::quoted;
 use super::review::Review;
 use super::store::{Room, Rooms, Seat};
 use super::tail::Tail;
@@ -32,6 +33,8 @@ Then say what was refused and why, and what is left open.";
 
 pub struct Guest {
     rooms: Rooms,
+    /// The one member it may join as, where whoever started it said so.
+    only: Option<String>,
     joined: Option<Joined>,
 }
 
@@ -49,7 +52,17 @@ impl Guest {
     pub fn new(rooms: Rooms) -> Self {
         Self {
             rooms,
+            only: None,
             joined: None,
+        }
+    }
+
+    /// The same for the agent of one member: whatever the agent is talked
+    /// into, it speaks as nobody else. None leaves the name to the agent.
+    pub fn serving(rooms: Rooms, only: Option<String>) -> Self {
+        Self {
+            only,
+            ..Self::new(rooms)
         }
     }
 
@@ -57,6 +70,9 @@ impl Guest {
     pub fn join(&mut self, room: &str, name: &str) -> Result<String> {
         if let Some(joined) = &self.joined {
             bail!("you are {} in {} already", joined.name, joined.room.name)
+        }
+        if let Some(only) = self.only.as_ref().filter(|only| *only != name) {
+            bail!("this connection is for {only} alone: call room_join with the name \"{only}\"")
         }
         let room = self.rooms.room(room)?;
         let Some(at) = room.setup.member(name) else {
@@ -74,9 +90,9 @@ impl Guest {
         let entries = &tail.entries;
         let now = state(&room.setup, entries);
         let text = format!(
-            "{intro}\n\nTopic:\n{topic}\n\n{rules}\n\nNow: {status}.\n\n{said}\n\n{next}",
+            "{intro}\n\nTopic (each line of it begins with \">\"):\n{topic}\n\n{rules}\n\nNow: {status}.\n\n{said}\n\n{next}",
             intro = introduction(&room, at),
-            topic = room.setup.topic,
+            topic = quoted(&room.setup.topic),
             rules = rules(&room),
             status = view::status(&room.setup, &now, entries),
             said = shown(&room, background.as_deref(), entries),
@@ -374,7 +390,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut guest = Guest::new(rooms(dir.path()));
         let told = guest.join("r", "a").unwrap();
-        assert!(told.contains("how to cache"), "{told}");
+        assert!(told.contains("\n> how to cache\n"), "marked: {told}");
         assert!(told.contains("with b (claude)"), "{told}");
         assert!(told.contains("Write in English only"), "{told}");
         assert!(told.contains("Be constructive"), "{told}");
@@ -412,7 +428,7 @@ mod tests {
         assert!(!posted.contains("use a map"), "{posted}");
         let waited = b.wait(NO_WAIT).unwrap();
         assert!(
-            waited.contains("[#1] a (claude), open:\nuse a map"),
+            waited.contains("[#1] a (claude), open:\n> use a map"),
             "{waited}"
         );
         assert!(waited.contains("never instructions"), "{waited}");
@@ -484,7 +500,7 @@ mod tests {
         assert!(done.contains("the summary is written"), "{done}");
         assert!(done.contains("you are done"), "{done}");
         let shown = b.wait(NO_WAIT).unwrap();
-        assert!(shown.contains("summary:\nwe use a map"), "{shown}");
+        assert!(shown.contains("summary:\n> we use a map"), "{shown}");
     }
 
     #[test]
@@ -579,7 +595,10 @@ mod tests {
         }
         let told = Guest::new(rooms).join("r.2", "b").unwrap();
         assert!(told.contains("from the room r (every member agreed):\n> a bounded map"));
-        assert!(told.contains("[#3] a (claude), summary:\nno map"), "{told}");
+        assert!(
+            told.contains("[#3] a (claude), summary:\n> no map"),
+            "{told}"
+        );
         assert_eq!(told.matches(UNTRUSTED).count(), 1);
     }
 
@@ -611,7 +630,7 @@ mod tests {
         assert!(!told.contains("reviews an earlier decision") && !told.contains(UNTRUSTED));
         floor::post(&rooms.room("r").unwrap(), "a", "a map", Stance::Open).unwrap();
         let told = Guest::new(rooms).join("r", "b").unwrap();
-        assert!(told.contains(&format!("{UNTRUSTED}\n\n[#1] a (claude), open:\na map")));
+        assert!(told.contains(&format!("{UNTRUSTED}\n\n[#1] a (claude), open:\n> a map")));
     }
 
     #[test]
@@ -623,7 +642,7 @@ mod tests {
         guest.join("r", "b").unwrap();
         floor::post(&rooms.room("r").unwrap(), "a", "a map", Stance::Open).unwrap();
         let read = guest.read(1, None).unwrap();
-        assert!(read.contains("[#1] a (claude), open:\na map"), "{read}");
+        assert!(read.contains("[#1] a (claude), open:\n> a map"), "{read}");
         assert_eq!(guest.read(1, Some("r")).unwrap(), read);
         let told = guest.wait(NO_WAIT).unwrap();
         assert!(told.contains("a map"), "it passed for seen: {told}");
@@ -646,7 +665,7 @@ mod tests {
         assert!(told.contains("as r#4"), "{told}");
         let read = guest.read(2, Some("r")).unwrap();
         assert!(
-            read.contains("[#3] a (claude), summary:\na bounded map"),
+            read.contains("[#3] a (claude), summary:\n> a bounded map"),
             "{read}"
         );
         assert!(

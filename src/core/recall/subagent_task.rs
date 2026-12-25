@@ -6,13 +6,14 @@
 //! be told apart, and give no task rather than another agent's.
 
 use std::collections::HashMap;
-use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
 use serde_json::Value;
+
+use crate::core::plain_file;
 
 /// How much of the parent transcript's end is read: an Agent call waiting
 /// for its result is among its last lines.
@@ -58,7 +59,7 @@ fn look(parent: &Path, agent_type: &str) -> Lookup {
 
 /// The last `bytes` of the file, from its first whole line on.
 pub(super) fn tail(path: &Path, bytes: u64) -> Option<String> {
-    let mut file = File::open(path).ok()?;
+    let mut file = plain_file::regular(path).ok()?;
     let length = file.metadata().ok()?.len();
     let start = length.saturating_sub(bytes);
     file.seek(SeekFrom::Start(start)).ok()?;

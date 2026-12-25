@@ -24,46 +24,46 @@ o 246 on 234 BOLD
   e1 f33 e66
 |│ Topic · 12 min a turn                                                                            │
   e1 g1 f21 g76 e1
-|│ How should we rank search results?                                                               │
-  e1 g98 e1
+|│ > How should we rank search results?                                                             │
+  e1 g1 h2 g95 e1
 |│                                                                                                  │
   e1 g98 e1
 |│ #1  Ada  open  ·  59 min ago                                                                     │
   e1 g1 h4 i3 f6 h15 g69 e1
-|│ Start with exact ones.                                                                           │
-  e1 g12 j5 g81 e1
+|│ > Start with exact ones.                                                                         │
+  e1 g1 h2 g11 j5 g79 e1
 |│                                                                                                  │
   e1 g98 e1
 |│ #2  Lin  objects  ·  58 min ago                                                                  │
   e1 g1 h4 i3 k9 h15 g66 e1
-|│ A filename can hide one.                                                                         │
-  e1 g3 l8 g87 e1
+|│ > A filename can hide one.                                                                       │
+  e1 g1 h2 g2 l8 g85 e1
 |│                                                                                                  │
   e1 g98 e1
 |│ #3  Ada  agrees with a change  ·  57 min ago                                                     │
   e1 g1 h4 i3 m22 h15 g53 e1
-|│ Then                                                                                             │
-  e1 g1 j4 g93 e1
-|│ - only to break ties                                                                             │
-  e1 g98 e1
+|│ > Then                                                                                           │
+  e1 g1 h2 j4 g91 e1
+|│ > - only to break ties                                                                           │
+  e1 g1 h2 g95 e1
 |│                                                                                                  │
   e1 g98 e1
 |│ #4  Lin  agrees  ·  56 min ago                                                                   │
   e1 g1 h4 i3 n8 h15 g67 e1
-|│ Good.                                                                                            │
-  e1 g98 e1
+|│ > Good.                                                                                          │
+  e1 g1 h2 g95 e1
 |│                                                                                                  │
   e1 g98 e1
 |│ #5  Sam  message  ·  55 min ago                                                                  │
   e1 g1 h4 i3 j9 h15 g66 e1
-|│ Noted.                                                                                           │
-  e1 g98 e1
+|│ > Noted.                                                                                         │
+  e1 g1 h2 g95 e1
 |│                                                                                                  │
   e1 g98 e1
 |│ #6  Sam  dropped  ·  54 min ago                                                                  │
   e1 g1 h4 i3 k9 h15 g66 e1
-|│ did not speak in time                                                                            │
-  e1 g98 e1
+|│ > did not speak in time                                                                          │
+  e1 g1 h2 g95 e1
 |│                                                                                                  │
   e1 g98 e1
 |│ #7  envai  program  ·  53 min ago                                                                │

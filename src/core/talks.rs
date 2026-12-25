@@ -9,6 +9,7 @@ use std::time::SystemTime;
 use serde_json::Value;
 
 use super::agent::AgentKind;
+use super::plain_file;
 use super::recall::entry::{Entry, EntryKind};
 use super::recall::mask::mask;
 use super::recall::transcript;
@@ -177,7 +178,7 @@ pub(crate) fn is_an_id(text: &str) -> bool {
 
 /// What stands whole in the first part of the file and in the last.
 fn ends(path: &Path) -> Option<Vec<Value>> {
-    let mut file = File::open(path).ok()?;
+    let mut file = plain_file::regular(path).ok()?;
     let long = file.metadata().ok()?.len();
     let mut bytes = Vec::new();
     file.by_ref().take(END).read_to_end(&mut bytes).ok()?;
@@ -191,7 +192,7 @@ fn ends(path: &Path) -> Option<Vec<Value>> {
 /// The lines that stand whole in the last `most` bytes of a transcript,
 /// oldest first: a long one is not read from its start.
 pub(crate) fn last_lines(path: &Path, most: u64) -> Option<Vec<Value>> {
-    let mut file = File::open(path).ok()?;
+    let mut file = plain_file::regular(path).ok()?;
     let long = file.metadata().ok()?.len();
     let mut bytes = Vec::new();
     read_last(&mut file, long, most, &mut bytes)?;

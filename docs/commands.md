@@ -287,7 +287,9 @@ sibling such as `app-other` or `app.x` next to `app-x` is not this folder; a
 transcript that records no folder is found only with `--everywhere`; a listed
 worktree counts while its own folder points back to this repository, so the
 sessions of one that is gone are found only with `--everywhere` too), or
-everywhere with `--everywhere`. The calling profile is the one
+everywhere with `--everywhere`. A line of a transcript over 32 MB, near three
+times the longest an agent was seen to write, is passed over, and so it is in
+`envai handoff`, `envai limits` and `envai review`. The calling profile is the one
 `CLAUDE_CONFIG_DIR` names; without it, the profile the folder uses (`envai
 use`, in this folder or one above it), else the default. So an agent that is
 not Claude (Codex, Antigravity) searches a work folder's work account with

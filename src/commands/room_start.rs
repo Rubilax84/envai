@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 
 use super::app::App;
+use super::room_disclosed;
 use super::room_limits::Called;
 use super::room_server;
 use super::room_signals::CalledOff;
@@ -26,7 +27,7 @@ use crate::core::room::entry::{Kind, Member};
 use crate::core::room::floor;
 use crate::core::room::guest::MOST_WAIT;
 use crate::core::room::guests::{self, Server};
-use crate::core::room::reach::{Reach, Reads};
+use crate::core::room::reach::Reach;
 use crate::core::room::store::{Room, Rooms, seat_taken};
 use crate::core::room::turns::{State, dropped, state};
 use crate::core::scan::{Finding, last_said};
@@ -103,7 +104,6 @@ fn checked_commands<'a>(
     envai: &Path,
     members: &[&'a Member],
 ) -> Result<Vec<(&'a Member, Command)>> {
-    let server = Server::for_one_run(server_command(envai, rooms.dir()));
     for member in members {
         room_server::check(app, member.agent, envai)?;
     }
@@ -113,12 +113,13 @@ fn checked_commands<'a>(
     }
     let reach = Reach::of(&app.cwd, app.home());
     for member in members {
-        println!("{}", disclosed(member, &reach));
+        println!("{}", room_disclosed::of(app, member, &reach));
     }
     let mut commands = Vec::new();
     let mut passed = Vec::new();
     for &member in members {
         let prompt = guests::prompt(&room.name, &member.name, room.setup.turn_limit);
+        let server = Server::for_one_run(server_command(envai, rooms.dir(), &member.name));
         let args = guests::of(member.agent).args(&prompt, &server, &reach);
         let (command, scanned) = agent_command(app, envai, member.agent, &args)?;
         commands.push((member, command));
@@ -262,30 +263,17 @@ fn vacated<'a>(
     Ok(())
 }
 
-/// What a member can read and who is given it, told before it starts.
-fn disclosed(member: &Member, reach: &Reach) -> String {
-    let guest = guests::of(member.agent);
-    let tilde = |path: &Path| tilde(path, &reach.home);
-    let reads = match guest.reads(reach) {
-        Reads::Within(dir) => format!("only {}", tilde(&dir)),
-        Reads::WithinAtHome(dir) => format!("only {} of your home", tilde(&dir)),
-        Reads::Anything => "any file you can".into(),
-    };
-    format!(
-        "{} can read {reads}; what it reads goes to {}",
-        member.name,
-        guest.provider()
-    )
-}
-
-/// What starts the room's server for an agent that brings it along.
-fn server_command(envai: &Path, rooms: &Path) -> Vec<String> {
+/// What starts the room's server for the agent of `member`, one that brings
+/// it along.
+fn server_command(envai: &Path, rooms: &Path, member: &str) -> Vec<String> {
     vec![
         envai.to_string_lossy().into_owned(),
         "room".into(),
         "serve".into(),
         "--dir".into(),
         rooms.to_string_lossy().into_owned(),
+        "--as".into(),
+        member.into(),
     ]
 }
 
@@ -395,34 +383,10 @@ mod tests {
     }
 
     #[test]
-    fn what_a_member_reads_is_told_in_one_line() {
-        let reach = Reach {
-            folder: "/h/p/sub".into(),
-            project: "/h/p".into(),
-            home: "/h".into(),
-        };
-        let said = |agent| {
-            let name = "M".into();
-            disclosed(&Member { name, agent }, &reach)
-        };
-        assert_eq!(
-            said(AgentKind::Claude),
-            "M can read only ~/p/sub; what it reads goes to Anthropic"
-        );
-        assert_eq!(
-            said(AgentKind::Codex),
-            "M can read only ~/p of your home; what it reads goes to OpenAI"
-        );
-        assert_eq!(
-            said(AgentKind::Antigravity),
-            "M can read any file you can; what it reads goes to Google"
-        );
-    }
-
-    #[test]
-    fn the_server_is_told_its_folder() {
-        let said = server_command(Path::new("/bin/envai"), Path::new("/r"));
-        assert_eq!(said, ["/bin/envai", "room", "serve", "--dir", "/r"]);
+    fn the_server_is_told_its_folder_and_whose_it_is() {
+        let said = server_command(Path::new("/bin/envai"), Path::new("/r"), "Lin");
+        let expected = ["/bin/envai", "room", "serve", "--dir", "/r", "--as", "Lin"];
+        assert_eq!(said, expected);
     }
 
     #[test]

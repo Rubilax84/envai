@@ -107,3 +107,20 @@ fn a_call_of_an_mcp_tool_is_told_with_the_sessions_folder() {
     assert!(matches!(calls[0].act, Act::Calls(_)));
     assert_eq!(calls[0].folder.as_deref(), Some("/a".as_ref()));
 }
+
+#[test]
+fn a_line_over_the_bound_is_passed_over_and_the_next_is_told() {
+    let call = |id: &str, command: &str| {
+        json!({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": id, "name": "Bash", "input": {"command": command}},
+        ]}})
+    };
+    let long = "x".repeat(33 * 1024 * 1024);
+    let (calls, _) = told(
+        Format::Claude,
+        "s.jsonl",
+        &[call("t1", &long), call("t2", "ls")],
+    );
+    let ids: Vec<_> = calls.iter().map(|call| call.id.as_deref()).collect();
+    assert_eq!(ids, [Some("t2")]);
+}

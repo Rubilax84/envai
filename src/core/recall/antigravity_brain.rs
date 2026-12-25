@@ -12,8 +12,6 @@
 //! here are skipped.
 
 use std::collections::VecDeque;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
@@ -23,6 +21,7 @@ use super::antigravity_db;
 use super::call_view::CallInput;
 use super::entry::{Entry, EntryKind, EntryLog, View, minute};
 use super::noise::{is_recall, replace_tag_blocks, strip_tags};
+use crate::core::lines::each_json;
 
 /// Where a conversation's transcript lies under its `brain/<id>` folder.
 pub const TRANSCRIPT: [&str; 3] = [".system_generated", "logs", "transcript.jsonl"];
@@ -66,11 +65,7 @@ pub fn read_shown(path: &Path) -> std::io::Result<Vec<Entry>> {
 
 fn read_as(path: &Path, view: View) -> std::io::Result<Vec<Entry>> {
     let mut reader = Reader::new(view);
-    for line in BufReader::new(File::open(path)?).split(b'\n') {
-        if let Ok(step) = serde_json::from_slice::<Value>(&line?) {
-            reader.step(&step);
-        }
-    }
+    each_json(path, |_| true, |step| reader.step(step))?;
     Ok(reader.log.finish())
 }
 

@@ -5,6 +5,7 @@ use std::time::SystemTime;
 
 use anyhow::{Result, bail};
 
+use super::room::shown;
 use crate::core::local_time;
 use crate::core::room::chain::{self, Chain};
 use crate::core::room::floor::Voice;
@@ -29,7 +30,7 @@ pub fn reopen(
 }
 
 pub fn decision(rooms: &Rooms, name: &str) -> Result<()> {
-    println!("{}", decided(rooms, name)?);
+    println!("{}", shown(&decided(rooms, name)?));
     Ok(())
 }
 

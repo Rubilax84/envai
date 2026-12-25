@@ -21,6 +21,7 @@ use crate::core::room::floor::{self, Voice};
 use crate::core::room::guest::Guest;
 use crate::core::room::list::{List, RoomSummary};
 use crate::core::room::mcp;
+use crate::core::room::quote::quoted;
 use crate::core::room::store::{Room, Rooms};
 use crate::core::room::tail::Tail;
 use crate::core::room::turns::{State, state};
@@ -28,6 +29,7 @@ use crate::core::room::view;
 use crate::core::text::{printable, printable_text};
 use crate::ui::ago;
 use crate::ui::dashboard::fit_words;
+use crate::ui::wrapped::marked;
 
 /// How often a watched room is looked at.
 const LOOK_EVERY: Duration = Duration::from_millis(500);
@@ -111,6 +113,10 @@ pub enum RoomVerb {
         /// The folder the rooms are in, by default envai's own
         #[arg(long)]
         dir: Option<PathBuf>,
+        /// The one member this server may join as, by default whichever the
+        /// agent names
+        #[arg(long = "as", value_name = "MEMBER")]
+        only: Option<String>,
     },
 }
 
@@ -149,7 +155,7 @@ pub fn run(app: &App, verb: RoomVerb) -> Result<()> {
             room_review::reopen(&rooms, &name, voice(), fact, asked)
         }
         RoomVerb::Decision { name } => room_review::decision(&rooms, &name),
-        RoomVerb::Serve { dir } => serve(dir.map_or(rooms, Rooms::at)),
+        RoomVerb::Serve { dir, only } => serve(dir.map_or(rooms, Rooms::at), only),
     }
 }
 
@@ -160,15 +166,30 @@ fn list(rooms: &Rooms) -> Result<()> {
     }
     rows.sort_by_key(RoomSummary::order);
     let now = SystemTime::now();
-    let width = if io::stdout().is_terminal() {
-        ratatui::crossterm::terminal::size().map_or(80, |(w, _)| usize::from(w))
-    } else {
-        80
-    };
+    let width = terminal_width().unwrap_or(80);
     for row in rows {
         println!("{}", list_line(&row, now, width));
     }
     Ok(())
+}
+
+/// How wide the terminal is; nothing where what is printed goes elsewhere.
+fn terminal_width() -> Option<usize> {
+    if !io::stdout().is_terminal() {
+        return None;
+    }
+    let size = ratatui::crossterm::terminal::size();
+    Some(size.map_or(80, |(width, _)| usize::from(width)))
+}
+
+/// What was said, as it is printed: broken to the terminal by envai, so that
+/// no row of it begins without its mark.
+pub fn shown(said: &str) -> String {
+    let said = printable_text(said);
+    match terminal_width() {
+        Some(width) => marked(&said, width),
+        None => said,
+    }
 }
 
 fn list_line(row: &RoomSummary, now: SystemTime, width: usize) -> String {
@@ -206,8 +227,8 @@ fn voice() -> Voice {
 }
 
 /// Serves one agent on standard input and output; nothing else is printed.
-pub fn serve(rooms: Rooms) -> Result<()> {
-    let mut guest = Guest::new(rooms);
+pub fn serve(rooms: Rooms, only: Option<String>) -> Result<()> {
+    let mut guest = Guest::serving(rooms, only);
     mcp::serve(
         &mut guest,
         BufReader::new(io::stdin().lock()),
@@ -318,10 +339,10 @@ impl Shown {
     pub fn more(&mut self, room: &Room) -> Result<State> {
         if !self.topic {
             println!(
-                "Room {} · {} min a turn: {}\n",
+                "Room {} · {} min a turn:\n{}\n",
                 room.name,
                 room.setup.turn_limit,
-                printable_text(&room.setup.topic)
+                shown(&quoted(&room.setup.topic))
             );
             self.topic = true;
         }
@@ -334,7 +355,7 @@ impl Shown {
             .collect();
         if let Some(last) = new.last() {
             self.seen = last.id;
-            println!("{}\n", printable_text(&view::entries(&room.setup, &new)));
+            println!("{}\n", shown(&view::entries(&room.setup, &new)));
         }
         let now = state(&room.setup, entries);
         let status = view::status(&room.setup, &now, entries);

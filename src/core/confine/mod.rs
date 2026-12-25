@@ -26,9 +26,10 @@ use super::isolation::{escape, merge, on_all_of};
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
 use super::recall::earlier;
-pub use settings_files::{copied, of_project};
+pub use settings_files::{copied, forbidden_by_project, of_project};
 pub(super) use toolchains::{CREDENTIALS, builds};
 use widened::Widened;
+pub use widened::open_to_tools;
 
 /// What others start without the walls: git, editors, the next Claude. It
 /// shuts these to commands itself, but only where the session is.

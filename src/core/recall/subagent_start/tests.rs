@@ -129,27 +129,28 @@ fn without_a_task_nothing_is_searched() {
     assert!(!asked.get(), "the scope is listed only for a task");
 }
 
-#[cfg(unix)]
 #[test]
-fn a_search_past_the_budget_gives_nothing_at_once() {
+fn a_search_past_the_budget_gives_nothing() {
+    let f = fixture(TASK);
+    let scope = |_: &Path| vec![f.past.clone()];
+    let profile = f.parent.parent().unwrap();
+    let found = |budget| recalled_within(budget, &event(), &f.parent, profile, &f.cache, &scope);
+    assert_eq!(found(Duration::ZERO), None);
+    assert!(found(Duration::from_secs(10)).is_some());
+}
+
+/// Nobody writes to the pipe: reading it would never end.
+#[test]
+fn a_pipe_among_the_transcripts_holds_nothing_up() {
     let f = fixture(TASK);
     let fifo = f.parent.with_file_name("5e5e5e5e.jsonl");
-    let made = std::process::Command::new("mkfifo")
-        .arg(&fifo)
-        .status()
-        .unwrap();
-    assert!(made.success());
+    let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+    assert!(made.unwrap().success());
     let scope = |_: &Path| vec![reference(fifo.clone(), "5e5e5e5e"), f.past.clone()];
     let profile = f.parent.parent().unwrap();
-    let started = Instant::now();
-    let budget = Duration::from_millis(300);
+    let budget = Duration::from_secs(10);
     let text = recalled_within(budget, &event(), &f.parent, profile, &f.cache, &scope);
-    assert_eq!(text, None, "a read that never ends must not hold the start");
-    assert!(
-        started.elapsed() < Duration::from_secs(2),
-        "{:?}",
-        started.elapsed()
-    );
+    assert!(text.is_some(), "the other one is still found");
 }
 
 #[test]

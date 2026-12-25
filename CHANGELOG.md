@@ -4,6 +4,18 @@
 
 ### Fixes
 
+- In a room every line that somebody wrote begins with `>`, in the terminal, in
+  the dashboard and for the agents, so no message can pass for another one.
+- `envai room start` leaves the project's own Claude and Codex settings out, and
+  says "can read only" of a member only where your own settings open no more.
+- The room's server of a Claude or Codex that envai starts joins as that member
+  alone. Servers listed by hand work as before.
+- `envai copy start` refuses a project whose `.git` leads to the commits of
+  another repository. Worktrees and submodules are copied as before; a folder
+  made with `git init --separate-git-dir`, or a clone that borrows objects, is
+  not, and is told what to do.
+- One endless line in a transcript, or sent to a room's server, no longer fills
+  the memory.
 - `envai copy start` refuses a project whose list of files in git leads out of
   it, and says which path.
 - `envai recall` and `envai handoff` count a git worktree as this project's only
@@ -14,6 +26,10 @@
   that the MCP servers cannot be told, as they do of helper programs.
 - envai starts git, gh, the agents and the system's own commands only from
   folders that `PATH` names in full.
+- `envai scan` reads all that Antigravity loads from a project: its hooks, MCP
+  servers, rules, workflows, agents and plugins, not its skills alone.
+- `envai recall`, `envai limits` and the dashboard pass over a transcript that is
+  not a plain file.
 
 ## 0.48.0
 

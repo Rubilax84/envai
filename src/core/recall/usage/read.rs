@@ -8,8 +8,9 @@ use serde_json::Value;
 
 use super::super::entry::minute;
 use super::super::since::Since;
-use super::super::transcript::{each_event, shell_command};
+use super::super::transcript::shell_command;
 use super::call::{Call, call_of};
+use crate::core::lines::each_json;
 
 const NAMED: &[u8] = b"envai";
 
@@ -17,7 +18,7 @@ const NAMED: &[u8] = b"envai";
 /// or later; what a person or an agent only wrote is not one.
 pub fn calls_in(path: &Path, since: &Since) -> std::io::Result<Vec<Call>> {
     let mut calls = Vec::new();
-    each_event(path, names_the_program, |event| {
+    each_json(path, names_the_program, |event| {
         if !since.keeps(&minute(time_of(event))) {
             return;
         }

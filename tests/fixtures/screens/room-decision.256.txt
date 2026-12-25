@@ -62,15 +62,15 @@ i 246 on 234
   e1 g98 e1
 |│                                                                                                  │
   e1 g98 e1
-|│ Call it perch, as nest is taken.                                                                 │
+|│ What was decided:                                                                                │
   e1 g98 e1
-|│                                                                                                  │
+|│ > Call it perch, as nest is taken.                                                               │
   e1 g98 e1
-|│ - short, and free on every registry                                                              │
+|│ >                                                                                                │
   e1 g98 e1
-|│ - a bird goes back to it                                                                         │
+|│ > - short, and free on every registry                                                            │
   e1 g98 e1
-|│                                                                                                  │
+|│ > - a bird goes back to it                                                                       │
   e1 g98 e1
 |│                                                                                                  │
   e1 g98 e1

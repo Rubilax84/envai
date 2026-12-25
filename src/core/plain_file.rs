@@ -23,6 +23,20 @@ pub fn open(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
+/// The regular file at `path`, also through a link, to be read in parts;
+/// `InvalidData` where something else is there.
+pub fn regular(path: &Path) -> io::Result<File> {
+    let file = open(path)?;
+    match file.metadata()?.is_file() {
+        true => Ok(file),
+        false => Err(invalid("it is not a file".into())),
+    }
+}
+
+fn invalid(why: String) -> io::Error {
+    io::Error::new(ErrorKind::InvalidData, why)
+}
+
 /// [`bytes_up_to`] the most a person or an agent keeps in one.
 pub fn bytes(path: &Path) -> io::Result<Vec<u8>> {
     bytes_up_to(path, LARGEST)
@@ -37,16 +51,12 @@ pub fn text(path: &Path) -> io::Result<String> {
 /// `most` bytes, and what is no file, is `InvalidData`; one that is not
 /// there stays `NotFound`.
 pub fn bytes_up_to(path: &Path, most: u64) -> io::Result<Vec<u8>> {
-    let not = |why: String| Err(io::Error::new(ErrorKind::InvalidData, why));
-    let file = open(path)?;
-    if !file.metadata()?.is_file() {
-        return not("it is not a file".into());
-    }
+    let file = regular(path)?;
     // Told by what comes, not by the length it says it has.
     let mut bytes = Vec::new();
     file.take(most.saturating_add(1)).read_to_end(&mut bytes)?;
     match bytes.len() as u64 > most {
-        true => not(format!("it is too long: more than {most} bytes")),
+        true => Err(invalid(format!("it is too long: more than {most} bytes"))),
         false => Ok(bytes),
     }
 }
@@ -54,7 +64,7 @@ pub fn bytes_up_to(path: &Path, most: u64) -> io::Result<Vec<u8>> {
 /// The same as text; `InvalidData` where it is none.
 pub fn text_up_to(path: &Path, most: u64) -> io::Result<String> {
     let bytes = bytes_up_to(path, most)?;
-    String::from_utf8(bytes).map_err(|_| io::Error::new(ErrorKind::InvalidData, "it is not text"))
+    String::from_utf8(bytes).map_err(|_| invalid("it is not text".into()))
 }
 
 #[cfg(test)]

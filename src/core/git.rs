@@ -261,6 +261,56 @@ pub fn files(
     Ok(paths)
 }
 
+/// Where git keeps a repository, by what git itself makes of the folder's
+/// `.git`.
+pub struct Kept {
+    /// What is this checkout's alone: the branch it is on, its index.
+    pub own: PathBuf,
+    /// What it shares with the repository's other worktrees: the commits.
+    pub common: PathBuf,
+}
+
+/// Where the repository at `root` is kept, by real paths.
+pub fn kept_at(root: &Path, env: impl IntoIterator<Item = (OsString, OsString)>) -> Result<Kept> {
+    let env: Vec<(OsString, OsString)> = env.into_iter().collect();
+    let asked = |what: &str| -> Result<PathBuf> {
+        let mut git = asking(root, env.iter().cloned());
+        git.args(["rev-parse", what]);
+        let said = whole(
+            &mut git,
+            Stdio::null(),
+            "tell where the project's commits are",
+        )?;
+        // Only the end of the line is git's: a name may end in a blank.
+        let path = said.strip_suffix(b"\n").unwrap_or(&said);
+        Ok(root.join(OsStr::from_bytes(path)).canonicalize()?)
+    };
+    Ok(Kept {
+        own: asked("--absolute-git-dir")?,
+        common: asked("--git-common-dir")?,
+    })
+}
+
+/// The folder the repository kept in `own` says its files are in, if it says
+/// one (`core.worktree`), as a submodule's does.
+pub fn checkout_of(
+    own: &Path,
+    env: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Option<PathBuf> {
+    let env: Vec<(OsString, OsString)> = env.into_iter().collect();
+    // git moves it to the second where a checkout has settings of its own.
+    ["config", "config.worktree"].iter().find_map(|file| {
+        // From where no repository's settings are read besides.
+        let mut git = asking(Path::new("/"), env.iter().cloned());
+        git.args(["config", "--file"]).arg(own.join(file));
+        git.args(["--get", "core.worktree"]);
+        let said = bounded::output(&mut git, NOW_WAIT, ANSWER_BYTES).ok()?;
+        let path = said.stdout.strip_suffix(b"\n")?;
+        let folder = own.join(OsStr::from_bytes(path)).canonicalize();
+        said.status.success().then_some(folder.ok()?)
+    })
+}
+
 /// The git that reads the project for the clone, which has no need of any
 /// other repository itself. Run by a shell, as git runs it.
 const FED_BY: &str = "--upload-pack=GIT_ALLOW_PROTOCOL=none git-upload-pack";

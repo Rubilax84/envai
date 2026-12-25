@@ -7,8 +7,6 @@
 
 mod agent_report;
 
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use serde_json::Value;
@@ -19,6 +17,7 @@ use super::entry::{EntryLog, View, minute};
 use super::noise::{is_recall, replace_tag_blocks, strip_tags};
 use super::shell_view;
 use super::taint::Taint;
+use crate::core::lines::each_json;
 
 const COMPACT_SUMMARY_KEY: &str = "isCompactSummary";
 const INJECTED_TAGS: &[&str] = &[
@@ -71,28 +70,8 @@ fn read_into(path: &Path, view: View) -> std::io::Result<Reader> {
         log: EntryLog::new(view),
         taint: Taint::default(),
     };
-    each_event(path, |_| true, |event| reader.event(event))?;
+    each_json(path, |_| true, |event| reader.event(event))?;
     Ok(reader)
-}
-
-/// Each line of the transcript at `path` that `wanted` lets through, read
-/// as one event; a line that is not JSON (cut short, broken, not UTF-8) is
-/// skipped, so `wanted` spares the parse of lines nobody needs.
-pub(super) fn each_event(
-    path: &Path,
-    wanted: impl Fn(&[u8]) -> bool,
-    mut each: impl FnMut(&Value),
-) -> std::io::Result<()> {
-    for line in BufReader::new(File::open(path)?).split(b'\n') {
-        let line = line?;
-        if !wanted(&line) {
-            continue;
-        }
-        if let Ok(event) = serde_json::from_slice::<Value>(&line) {
-            each(&event);
-        }
-    }
-    Ok(())
 }
 
 /// The shell command a tool call ran, where it ran one.

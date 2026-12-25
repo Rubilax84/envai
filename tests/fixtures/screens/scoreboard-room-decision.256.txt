@@ -65,15 +65,15 @@ k 248 on 236
   f1 h98 f1
 |│                                                                                                  │
   f1 h98 f1
-|│ Call it perch, as nest is taken.                                                                 │
+|│ What was decided:                                                                                │
   f1 h98 f1
-|│                                                                                                  │
+|│ > Call it perch, as nest is taken.                                                               │
   f1 h98 f1
-|│ - short, and free on every registry                                                              │
+|│ >                                                                                                │
   f1 h98 f1
-|│ - a bird goes back to it                                                                         │
+|│ > - short, and free on every registry                                                            │
   f1 h98 f1
-|│                                                                                                  │
+|│ > - a bird goes back to it                                                                       │
   f1 h98 f1
 |│                                                                                                  │
   f1 h98 f1

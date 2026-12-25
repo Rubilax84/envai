@@ -85,6 +85,20 @@ now, your uncommitted changes among them. Not in it:
 - a remote: nothing can be pushed from the copy until somebody adds one.
 
 Only a git repository can be copied, and not one that holds your home folder.
+The commits have to be the project's own. A linked worktree and a submodule
+keep them in another folder, which names the project back, so they are copied.
+Where it does not, `start` names the repository the project's `.git` leads to
+and makes nothing. That is so for:
+
+- a `.git` file, a link or a `commondir` that leads to a repository which
+  knows nothing of this folder. `git init --separate-git-dir` leaves no word
+  of the folder either, so nothing tells it from a planted file and it is
+  refused too, as is a worktree moved by hand until `git worktree repair`;
+- objects borrowed from outside: `objects/info/alternates`, as `git clone
+  --shared` and `--reference` leave it, or a link in `objects`. Bring them in
+  with `git repack -a -d` and take the file away.
+
+A new `git clone` of the folder stands alone and can be copied.
 Where git's list of the project's files names one outside the project, `start`
 says which and makes no copy.
 
@@ -143,6 +157,9 @@ git runs.
   which is read and checked before anything is made (`core/project_path.rs`),
   and none is written over or through what was copied before it
   (`core/copies/carry.rs`).
+- `core/copies/origin.rs`: whether the commits are the project's, asked before
+  anything is made. git itself is asked where they are, so no reading of
+  `.git` can differ from git's own.
 - `core/copies/record.rs`: what envai remembers of a copy, in `about.json`. A
   change of it, a `take` and a `drop` hold one lock for all copies, taken after
   the person's answer, and read the record again under it. A copy has an `id`,

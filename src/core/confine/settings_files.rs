@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use crate::core::isolation::escape;
 use crate::core::nest::Nest;
 use crate::core::plain_file;
 
@@ -32,6 +33,35 @@ fn between(root: &Path, cwd: &Path) -> Vec<PathBuf> {
     inside
         .flat_map(|dir| OF_A_PROJECT.map(|name| dir.join(name)))
         .collect()
+}
+
+/// The rules by which the settings of `project` keep Claude from something, or
+/// have it ask first, for a start in `cwd` that leaves those settings out and
+/// has nobody to ask. A path from the project's root is given from the disk's:
+/// beside other settings it would mean another place.
+pub fn forbidden_by_project(project: &Path, cwd: &Path) -> Vec<String> {
+    let mut rules = Vec::new();
+    for file in between(project, cwd) {
+        // Claude passes over a file it cannot read as well.
+        let (Read::Settings(settings), Some(root)) = (read(&file), file.ancestors().nth(2)) else {
+            continue;
+        };
+        for list in ["/permissions/deny", "/permissions/ask"] {
+            let said = settings.pointer(list).and_then(Value::as_array);
+            let said = said.into_iter().flatten().filter_map(Value::as_str);
+            rules.extend(said.map(|rule| from_the_disk(rule, root)));
+        }
+    }
+    rules
+}
+
+fn from_the_disk(rule: &str, root: &Path) -> String {
+    match rule.split_once("(/") {
+        Some((tool, path)) if !path.starts_with('/') => {
+            format!("{tool}(/{}/{path}", escape(root))
+        }
+        _ => rule.into(),
+    }
 }
 
 pub enum Read {

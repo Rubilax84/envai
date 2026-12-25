@@ -6,21 +6,19 @@
 //! read here. Nothing a message said is kept.
 
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+use std::io::{BufReader, Seek, SeekFrom};
 use std::path::Path;
 
+use crate::core::plain_file;
 use serde::{Deserialize, Serialize};
 
 use super::windows::{Hit, Kind};
+use crate::core::lines::{LONGEST, Lines};
 use crate::core::utc;
 
 /// The messages remembered to count each once: Claude writes a message
 /// over several lines, one for each of its blocks, each with its usage.
 const REMEMBERED: usize = 32;
-/// The longest line read: far past any message's, and a line longer than
-/// it is skipped rather than held whole in memory.
-const LINE_BYTES: usize = 16 * 1024 * 1024;
 /// Where in a line its own `type` is looked for: Claude writes it first.
 const HEAD: usize = 512;
 const TYPE: &[u8] = b"\"type\":\"";
@@ -54,39 +52,25 @@ impl Scanned {
     /// Reads `path` on from where it stopped; a transcript shorter than
     /// that was written anew, and is read from its start.
     pub fn read_on(&mut self, path: &Path) -> std::io::Result<()> {
-        self.read_on_within(path, LINE_BYTES)
+        self.read_on_within(path, LONGEST)
     }
 
-    /// `read_on` with no line read past `most` bytes: the rest of a longer
-    /// one is skipped, and it is passed over once it is whole.
+    /// `read_on` with no line held over `most` bytes: a longer one is passed
+    /// over once it is whole.
     fn read_on_within(&mut self, path: &Path, most: usize) -> std::io::Result<()> {
-        let mut file = File::open(path)?;
+        let mut file = plain_file::regular(path)?;
         if file.metadata()?.len() < self.offset {
             *self = Self::default();
         }
         file.seek(SeekFrom::Start(self.offset))?;
-        let mut reader = BufReader::new(file);
-        let mut line = Vec::new();
-        loop {
-            line.clear();
-            let read = (&mut reader)
-                .take(most as u64)
-                .read_until(b'\n', &mut line)?;
-            if line.last() == Some(&b'\n') {
-                self.offset += read as u64;
-                if may_be_a_message(&line) {
-                    self.take(&line);
-                }
-                continue;
-            }
-            if read < most {
-                return Ok(());
-            }
-            match skip_line(&mut reader)? {
-                Some(rest) => self.offset += read as u64 + rest,
-                None => return Ok(()),
+        let mut lines = Lines::up_to(BufReader::new(file), most);
+        while let Some(line) = lines.read()?.filter(|line| line.is_ended) {
+            self.offset += line.length;
+            if let Some(said) = line.said.filter(|said| may_be_a_message(said)) {
+                self.take(said);
             }
         }
+        Ok(())
     }
 
     /// Forgets what is older than `since`, in seconds of the Unix time.
@@ -145,27 +129,6 @@ impl Scanned {
             resets,
             reached,
         });
-    }
-}
-
-/// Reads past the rest of a line: how many bytes, its `\n` among them, or
-/// None when the file ends before the line does.
-fn skip_line(reader: &mut impl BufRead) -> std::io::Result<Option<u64>> {
-    let mut skipped = 0u64;
-    loop {
-        let buffer = reader.fill_buf()?;
-        if buffer.is_empty() {
-            return Ok(None);
-        }
-        let (length, ends) = match buffer.iter().position(|&b| b == b'\n') {
-            Some(at) => (at + 1, true),
-            None => (buffer.len(), false),
-        };
-        reader.consume(length);
-        skipped += length as u64;
-        if ends {
-            return Ok(Some(skipped));
-        }
     }
 }
 
@@ -243,6 +206,7 @@ impl Usage {
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::fs::File;
     use std::io::Write;
 
     use serde_json::{Value, json};

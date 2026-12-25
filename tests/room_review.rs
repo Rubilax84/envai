@@ -137,7 +137,8 @@ fn the_decision_that_holds_is_all_that_is_printed() {
     let first = String::from_utf8(first.stdout).unwrap();
     let year = |text: &str| text.starts_with("Decision of name, 20");
     assert!(
-        year(&first) && first.ends_with(": every member agreed\n\nCall it nest.\n"),
+        year(&first)
+            && first.ends_with(": every member agreed\n\nWhat was decided:\n> Call it nest.\n"),
         "{first}"
     );
 
@@ -146,7 +147,7 @@ fn the_decision_that_holds_is_all_that_is_printed() {
     assert!(
         year(&pending)
             && pending.ends_with(
-                "\nname.2 is not finished yet: this decision still holds.\n\nCall it nest.\n"
+                "\nname.2 is not finished yet: this decision still holds.\n\nWhat was decided:\n> Call it nest.\n"
             ),
         "{pending}"
     );
@@ -160,7 +161,7 @@ fn the_decision_that_holds_is_all_that_is_printed() {
             ": written by one member, not agreed by the others\n\
              It stands in place of what was decided up to name.\n\
              Reopened by a program, which says the person asked:\n> is it free?\n\
-             The new fact given:\n> the name is taken\n\nCall it egg.\n"
+             The new fact given:\n> the name is taken\n\nWhat was decided:\n> Call it egg.\n"
         ),
         "{anew}"
     );
@@ -184,7 +185,7 @@ fn no_code_in_a_fact_or_a_summary_reaches_the_terminal() {
         told.contains("> taken �") && told.contains("> free �"),
         "{told}"
     );
-    assert!(told.contains("\negg �"), "{told}");
+    assert!(told.contains("\n> egg �"), "{told}");
     assert!(!told.contains(['\x1b', '\x07', '\u{009b}', '\u{202e}']));
 }
 
@@ -288,7 +289,7 @@ fn a_decision_with_a_time_no_calendar_has_is_still_printed() {
         std::fs::write(&log, damaged.collect::<String>()).unwrap();
         let told = ok(&cli, &["room", "decision", "name"]);
         assert!(told.starts_with("Decision of name, 19"), "{told}");
-        assert!(told.ends_with("\n\nCall it nest.\n"), "{told}");
+        assert!(told.ends_with(":\n> Call it nest.\n"), "{told}");
         ok(&cli, &["room", "show", "name"]);
         ok(&cli, &["room", "list"]);
     }

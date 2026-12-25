@@ -19,8 +19,10 @@ use super::skin::Look;
 use super::tones::Role;
 use super::view::clear;
 use crate::core::room::entry::{Entry, Kind, Stance};
+use crate::core::room::quote::{self, MARK};
 use crate::core::text::{printable, printable_text};
 use crate::ui::ago;
+use crate::ui::wrapped::{TAB, rows};
 
 /// A list with fewer lines than this keeps a decided room short.
 const LOW: u16 = 12;
@@ -229,8 +231,10 @@ impl Page<'_> {
             lines.push(heading(entry, self.now, paint));
             &entry.text
         };
-        for line in printable_text(text).replace('\t', "    ").lines() {
-            markdown(&mut lines, line, self.width.into(), paint);
+        let mark = format!("{MARK} ").fg(paint.label());
+        for line in quote::lines(text) {
+            let line = printable_text(&line).replace('\t', TAB);
+            lines.extend(markdown(&line, &mark, self.width.into(), paint));
         }
         if block < self.log.entries.len() {
             lines.push(Line::default());
@@ -296,12 +300,12 @@ fn inline(mut text: &str, paint: &Paint) -> Line<'static> {
     line
 }
 
-fn markdown(lines: &mut Vec<Line<'static>>, text: &str, width: usize, paint: &Paint) {
+/// One line of what somebody wrote, in rows that each begin with `mark`.
+fn markdown(text: &str, mark: &Span<'static>, width: usize, paint: &Paint) -> Vec<Line<'static>> {
     if text.starts_with('#')
         && let Some(title) = text.trim_start_matches('#').strip_prefix(' ')
     {
-        lines.push(inline(title, paint).bold());
-        return;
+        return rows(bold(inline(title, paint)), mark, 0, width);
     }
     let indent = if text.starts_with("- ") || text.starts_with("* ") {
         2
@@ -313,42 +317,15 @@ fn markdown(lines: &mut Vec<Line<'static>>, text: &str, width: usize, paint: &Pa
     } else {
         0
     };
-    let line = inline(text, paint);
-    if indent == 0 || indent >= width || line.width() <= width {
-        lines.push(line);
-        return;
-    }
+    rows(inline(text, paint), mark, indent, width)
+}
 
-    // Wrap list items at spaces, keeping each grapheme's inline style.
-    let glyphs: Vec<_> = line.styled_graphemes(Style::default()).collect();
-    let mut row = Line::default();
-    let mut used = 0;
-    for word in glyphs.split_inclusive(|g| g.symbol == " ") {
-        let length: usize = word
-            .iter()
-            .filter(|g| g.symbol != " ")
-            .map(|g| measure_text_width(g.symbol))
-            .sum();
-        if used > indent && used + length > width {
-            lines.push(row);
-            row = Line::raw(" ".repeat(indent));
-            used = indent;
-        }
-        for g in word {
-            let cells = measure_text_width(g.symbol);
-            if used + cells > width {
-                if g.symbol == " " {
-                    continue;
-                }
-                lines.push(row);
-                row = Line::raw(" ".repeat(indent));
-                used = indent;
-            }
-            row.push_span(Span::styled(g.symbol.to_owned(), g.style));
-            used += cells;
-        }
+/// The words themselves, so that the mark before them is not.
+fn bold(mut line: Line<'static>) -> Line<'static> {
+    for span in &mut line.spans {
+        span.style = span.style.bold();
     }
-    lines.push(row);
+    line
 }
 
 #[cfg(test)]

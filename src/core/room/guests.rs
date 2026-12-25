@@ -4,11 +4,12 @@
 
 use std::collections::hash_map::RandomState;
 use std::hash::BuildHasher;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::mcp::{SERVER, TOOLS};
 use super::reach::{Reach, Reads};
 use crate::core::agent::AgentKind;
+use crate::core::antigravity::places;
 
 /// The room's server as one run of an agent is given it.
 pub struct Server {
@@ -40,9 +41,14 @@ pub trait RoomGuest: Sync {
     /// What follows the agent's command: `prompt` as its one turn, `server`
     /// where it brings it, and what keeps it to [`Self::reads`].
     fn args(&self, prompt: &str, server: &Server, reach: &Reach) -> Vec<String>;
-    /// What its own tools can read in a room. Other MCP servers its settings
-    /// list are not counted.
+    /// What its own tools can read in a room, by what envai starts it with.
+    /// Other MCP servers its settings list are not counted.
     fn reads(&self, reach: &Reach) -> Reads;
+    /// Files of the project that have it start programs in a room, which
+    /// nothing it is started with holds.
+    fn starts(&self, _reach: &Reach) -> Vec<PathBuf> {
+        Vec::new()
+    }
     /// Who is given what it reads.
     fn provider(&self) -> &'static str;
 }
@@ -63,7 +69,8 @@ pub fn prompt(room: &str, name: &str, minutes: u32) -> String {
          call room_join with room \"{room}\" and name \"{name}\", then do exactly what each \
          answer says next (room_wait for your turn, room_post on it) until an answer says you \
          are done. Do not stop before that. Write nothing outside the tool calls. Do not change \
-         any file. You have {minutes} {unit} per turn; answer from what you already know or \
+         any file. Where this folder has an AGENTS.md or a CLAUDE.md you were not given, read it \
+         for what the project is. You have {minutes} {unit} per turn; answer from what you already know or \
          read quickly; do not run builds or long jobs."
     )
 }
@@ -97,9 +104,12 @@ impl RoomGuest for ClaudeGuest {
         "Anthropic"
     }
 
-    fn args(&self, prompt: &str, server: &Server, _reach: &Reach) -> Vec<String> {
+    fn args(&self, prompt: &str, server: &Server, reach: &Reach) -> Vec<String> {
         let settings = serde_json::json!({
-            "permissions": { "blockReadsOutsideWorkingDirectories": true }
+            "permissions": {
+                "blockReadsOutsideWorkingDirectories": true,
+                "deny": reach.shut,
+            }
         });
         let config = serde_json::json!({
             "mcpServers": { &server.name: { "command": server.command[0], "args": &server.command[1..] } }
@@ -112,6 +122,10 @@ impl RoomGuest for ClaudeGuest {
             // No other server, a project's `.mcp.json` included, can stand
             // in for the room under its name.
             "--strict-mcp-config".into(),
+            // Not the project's settings, which may open more folders and
+            // start programs. The person's own rules and login stay.
+            "--setting-sources".into(),
+            "user".into(),
             "--permission-mode".into(),
             "default".into(),
             "--tools".into(),
@@ -171,31 +185,45 @@ impl RoomGuest for CodexGuest {
             format!("{key}.tool_timeout_sec={CODEX_TOOL_SECONDS}"),
             "-c".into(),
             format!(r#"{key}.default_tools_approval_mode="approve""#),
+            "-c".into(),
+            codex_untrusting(reach),
         ];
         if reach.shuts_home() {
-            said.extend(codex_shut(reach));
+            said.extend(codex_shut(reach, &server.name));
         }
         said.push(prompt.into());
         said
     }
 }
 
-/// The permissions Codex is given in a room, by name.
-const CODEX_PERMISSIONS: &str = "envai-room";
+/// A path as a key of TOML.
+fn key(path: &Path) -> String {
+    serde_json::to_string(&path.to_string_lossy()).unwrap_or_default()
+}
+
+/// Codex takes the settings, hooks and servers of a project from it only
+/// where the person trusted it, and those could open what is shut below or
+/// start programs outside the sandbox. For this run no folder of it is.
+fn codex_untrusting(reach: &Reach) -> String {
+    let untrusted = reach
+        .folders()
+        .map(|dir| format!(r#"{}={{trust_level="untrusted"}}"#, key(dir)));
+    format!("projects={{{}}}", untrusted.collect::<Vec<_>>().join(","))
+}
 
 /// Codex's sandbox with the home shut but for the project: its commands read
 /// no key, no other project and no session of any agent. The whole
 /// repository is open, as Codex reads its `AGENTS.md` inside the sandbox and
-/// does not start where it cannot.
-fn codex_shut(reach: &Reach) -> Vec<String> {
-    let key = |path: &Path| serde_json::to_string(&path.to_string_lossy()).unwrap_or_default();
+/// does not start where it cannot. They go by the `name` of this run's
+/// server: Codex adds to them what a file sets for the same name.
+fn codex_shut(reach: &Reach, name: &str) -> Vec<String> {
     let (home, project) = (key(&reach.home), key(&reach.project));
     vec![
         "-c".into(),
-        format!(r#"default_permissions="{CODEX_PERMISSIONS}""#),
+        format!(r#"default_permissions="{name}""#),
         "-c".into(),
         format!(
-            r#"permissions.{CODEX_PERMISSIONS}.filesystem={{":root"="read",{home}="deny",{project}="read"}}"#
+            r#"permissions.{name}.filesystem={{":root"="read",{home}="deny",{project}="read"}}"#
         ),
     ]
 }
@@ -211,6 +239,10 @@ const ANTIGRAVITY_DENIED: [&str; 4] = [
 impl RoomGuest for AntigravityGuest {
     fn brings_server(&self) -> bool {
         false
+    }
+
+    fn starts(&self, reach: &Reach) -> Vec<PathBuf> {
+        reach.folders().flat_map(places::starting).collect()
     }
 
     fn reads(&self, _reach: &Reach) -> Reads {
@@ -253,6 +285,7 @@ mod tests {
             folder: format!("{project}/sub").into(),
             project: project.into(),
             home: "/h".into(),
+            shut: Vec::new(),
         }
     }
 
@@ -260,9 +293,9 @@ mod tests {
     fn codex_reads_nothing_of_the_home_but_the_project() {
         let codex = of(AgentKind::Codex);
         let args = codex.args("hi", &server(), &reach("/h/p"));
-        assert!(args.contains(&r#"default_permissions="envai-room""#.to_owned()));
+        assert!(args.contains(&r#"default_permissions="envai-room-1""#.to_owned()));
         let files =
-            r#"permissions.envai-room.filesystem={":root"="read","/h"="deny","/h/p"="read"}"#;
+            r#"permissions.envai-room-1.filesystem={":root"="read","/h"="deny","/h/p"="read"}"#;
         assert!(args.contains(&files.to_owned()), "{args:?}");
         let quoted = codex.args("hi", &server(), &reach(r#"/h/a"b"#));
         let quoted = quoted.iter().find_map(|a| a.split_once("filesystem="));
@@ -290,6 +323,85 @@ mod tests {
         assert_eq!(said(AgentKind::Codex, "/h"), (Reads::Anything, "OpenAI"));
         let agy = said(AgentKind::Antigravity, "/h/p");
         assert_eq!(agy, (Reads::Anything, "Google"));
+    }
+
+    /// The value after `-c` that sets `key`, as Codex reads it.
+    fn set(args: &[String], key: &str) -> toml::Value {
+        let said = args
+            .iter()
+            .find_map(|arg| arg.strip_prefix(key)?.strip_prefix('='));
+        let said = said.unwrap_or_else(|| panic!("no {key} in {args:?}"));
+        toml::from_str::<toml::Table>(&format!("x={said}")).unwrap()["x"].clone()
+    }
+
+    #[test]
+    fn codex_takes_no_settings_of_the_project() {
+        for project in ["/h/p", r#"/h/a"b.c"#, "/h"] {
+            let mut reach = reach(project);
+            reach.folder = format!("{project}/sub/deep").into();
+            let args = of(AgentKind::Codex).args("hi", &server(), &reach);
+            let said = set(&args, "projects");
+            let said = said.as_table().unwrap();
+            let folders = ["", "/sub", "/sub/deep"].map(|below| format!("{project}{below}"));
+            assert_eq!(said.len(), folders.len(), "{said:?}");
+            for folder in folders {
+                assert_eq!(said[&folder]["trust_level"].as_str(), Some("untrusted"));
+            }
+        }
+    }
+
+    /// Codex adds what a file sets for permissions of one name to these.
+    #[test]
+    fn no_file_can_have_named_the_permissions_of_a_run() {
+        let args = |name: &str| {
+            let server = Server {
+                name: name.into(),
+                ..server()
+            };
+            of(AgentKind::Codex).args("hi", &server, &reach("/h/p"))
+        };
+        for name in ["envai-room-1", "envai-room-2"] {
+            let args = args(name);
+            assert_eq!(set(&args, "default_permissions").as_str(), Some(name));
+            set(&args, &format!("permissions.{name}.filesystem"));
+        }
+    }
+
+    #[test]
+    fn claude_takes_no_settings_of_the_project_but_what_they_forbid() {
+        let mut reach = reach("/h/p");
+        reach.shut = vec!["Read(//h/p/keys/**)".into()];
+        let args = of(AgentKind::Claude).args("hi", &server(), &reach);
+        assert!(
+            args.windows(2).any(|w| w == ["--setting-sources", "user"]),
+            "{args:?}"
+        );
+        let settings = &args[args.iter().position(|a| a == "--settings").unwrap() + 1];
+        let settings: serde_json::Value = serde_json::from_str(settings).unwrap();
+        let denied = &settings["permissions"]["deny"];
+        assert_eq!(*denied, serde_json::json!(["Read(//h/p/keys/**)"]));
+    }
+
+    #[test]
+    fn what_starts_programs_beside_antigravity_is_named_where_it_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join("p");
+        let reach = Reach {
+            folder: project.join("sub"),
+            project: project.clone(),
+            home: dir.path().into(),
+            shut: Vec::new(),
+        };
+        let starts = |agent| of(agent).starts(&reach);
+        std::fs::create_dir_all(project.join("sub/.agents")).unwrap();
+        std::fs::create_dir_all(project.join(".agents")).unwrap();
+        assert!(starts(AgentKind::Antigravity).is_empty());
+        let hooks = ["sub/.agents/hooks.json", ".agents/hooks.json"].map(|at| project.join(at));
+        for file in &hooks {
+            std::fs::write(file, "{}").unwrap();
+        }
+        assert_eq!(starts(AgentKind::Antigravity), hooks);
+        assert!(starts(AgentKind::Claude).is_empty() && starts(AgentKind::Codex).is_empty());
     }
 
     #[test]

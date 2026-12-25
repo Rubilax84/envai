@@ -15,9 +15,11 @@ use crate::core::nest::Nest;
 
 const ADD_DIR: &str = "--add-dir";
 
+/// Opens whole folders to Claude's own tools and to its commands.
+const DIRECTORIES: &str = "/permissions/additionalDirectories";
 /// Keys that open files, or let a command out of the sandbox.
 const OPEN_FILES: [&str; 4] = [
-    "/permissions/additionalDirectories",
+    DIRECTORIES,
     "/sandbox/filesystem/allowRead",
     "/sandbox/filesystem/allowWrite",
     "/sandbox/excludedCommands",
@@ -69,27 +71,77 @@ impl Widened {
             Read::Settings(settings) => settings,
             Read::Unreadable => return self.files.push(unreadable(file)),
         };
-        let says = |key: &&str| settings.pointer(key).is_some_and(is_said);
-        let named = |key: &str| format!("{} sets {}", file.display(), dotted(key));
-        let allowed = |opens: fn(&str) -> bool| {
-            let rules = settings.pointer("/permissions/allow");
-            let rules = rules.and_then(Value::as_array).into_iter().flatten();
-            let mut rules = rules.filter_map(Value::as_str);
-            rules
-                .find(|rule| opens(rule))
-                .map(|rule| format!("{} allows {rule}", file.display()))
-        };
-        let files = OPEN_FILES.into_iter().filter(|key| says(key));
-        self.files.extend(files.map(named));
-        self.files.extend(allowed(opens_elsewhere));
-        let network = OPEN_NETWORK.into_iter().filter(|key| says(key));
-        self.network.extend(network.map(named));
-        let sockets = OPEN_SOCKETS.into_iter().filter(|key| says(key));
-        self.sockets.extend(sockets.map(named));
+        let settings = Said { file, settings };
+        let named = |key: &str| settings.named(key);
+        self.files.extend(OPEN_FILES.into_iter().filter_map(named));
+        self.files.extend(settings.allowed(opens_elsewhere));
+        self.network
+            .extend(OPEN_NETWORK.into_iter().filter_map(named));
+        self.sockets
+            .extend(OPEN_SOCKETS.into_iter().filter_map(named));
         if of_profile {
-            self.network.extend(says(&SITES).then(|| named(SITES)));
-            self.network.extend(allowed(reaches_out));
+            self.network.extend(named(SITES));
+            self.network.extend(settings.allowed(reaches_out));
         }
+    }
+}
+
+/// What opens other folders to Claude's own tools, where it starts with no
+/// command to run and with the settings `files`, each in words: those files,
+/// and what the person set for its profile, if envai started it with one.
+pub fn open_to_tools(files: &[PathBuf], config: Option<&NestConfig>) -> Vec<String> {
+    let mut open = Vec::new();
+    for file in files {
+        match settings_files::read(file) {
+            Read::Nothing => {}
+            Read::Unreadable => open.push(unreadable(file)),
+            Read::Settings(settings) => {
+                let settings = Said { file, settings };
+                open.extend(settings.named(DIRECTORIES));
+                open.extend(settings.allowed(opens_elsewhere));
+            }
+        }
+    }
+    let Some(config) = config else {
+        return open;
+    };
+    let mut args = config.args.iter().map(|arg| arg.as_bytes());
+    if args.any(|arg| is_flag(arg, ADD_DIR)) {
+        open.push(format!(
+            "{ADD_DIR} in the profile's args opens more folders"
+        ));
+    }
+    // Those a confined Claude is given; without walls they are not used.
+    if config.confine {
+        let set = |name: &str, dir: &PathBuf| format!("{name} opens {}", dir.display());
+        open.extend(config.base.iter().map(|dir| set("base", dir)));
+        open.extend(config.allow_read.iter().map(|dir| set("allow-read", dir)));
+        open.extend(config.allow_edit.iter().map(|dir| set("allow-edit", dir)));
+        let recall = config.gives_earlier();
+        open.extend(recall.then(|| "allow-recall opens the earlier sessions".to_owned()));
+    }
+    open
+}
+
+/// A settings file and what it says.
+struct Said<'a> {
+    file: &'a Path,
+    settings: Value,
+}
+
+impl Said<'_> {
+    /// That it sets `key`, if it does.
+    fn named(&self, key: &str) -> Option<String> {
+        let is_set = self.settings.pointer(key).is_some_and(is_said);
+        is_set.then(|| format!("{} sets {}", self.file.display(), dotted(key)))
+    }
+
+    /// The first rule it allows that `opens`.
+    fn allowed(&self, opens: fn(&str) -> bool) -> Option<String> {
+        let rules = self.settings.pointer("/permissions/allow");
+        let mut rules = rules.and_then(Value::as_array).into_iter().flatten();
+        let rule = rules.find_map(|rule| rule.as_str().filter(|rule| opens(rule)))?;
+        Some(format!("{} allows {rule}", self.file.display()))
     }
 }
 
@@ -255,5 +307,62 @@ mod tests {
         let project = of_project(&place.nest, &below);
         let widened = Widened::of(&place.nest, &NestConfig::default(), &project, &[]);
         assert_eq!(widened.files.len(), 1);
+    }
+
+    #[test]
+    fn what_opens_folders_to_tools_is_named_and_what_opens_them_to_commands_is_not() {
+        let place = place();
+        let open = |text: &str| {
+            place.write(place.nest.root().join("s.json"), text);
+            open_to_tools(&[place.nest.root().join("s.json")], None)
+        };
+        let sets = open(r#"{"permissions":{"additionalDirectories":["/x"]}}"#);
+        assert!(sets[0].ends_with("s.json sets permissions.additionalDirectories"));
+        let both =
+            open(r#"{"permissions":{"additionalDirectories":["/x"],"allow":["Read(~/a)"]}}"#);
+        assert!(
+            both.len() == 2 && both[1].ends_with("s.json allows Read(~/a)"),
+            "{both:?}"
+        );
+        assert!(open("{ not json")[0].ends_with("cannot be read as settings"));
+        for text in [
+            "",
+            r#"{"permissions":{"additionalDirectories":[],"allow":["Read(src/**)","Bash(ls)"]}}"#,
+            r#"{"sandbox":{"filesystem":{"allowRead":["/"]},"excludedCommands":["x"]}}"#,
+        ] {
+            assert!(open(text).is_empty(), "{text}");
+        }
+        assert!(open_to_tools(&[place.nest.root().join("none.json")], None).is_empty());
+    }
+
+    #[test]
+    fn what_the_person_gave_a_confined_profile_is_open_to_tools() {
+        let given = NestConfig {
+            confine: true,
+            base: Some("/b".into()),
+            allow_read: vec!["/r".into()],
+            allow_edit: vec!["/e".into()],
+            allow_recall: true,
+            args: vec!["--add-dir=/x".into()],
+            ..NestConfig::default()
+        };
+        let open = open_to_tools(&[], Some(&given)).join("\n");
+        for said in ["--add-dir in", "base opens /b", "allow-read opens /r"] {
+            assert!(open.contains(said), "{open}");
+        }
+        assert!(
+            open.contains("allow-edit opens /e") && open.contains("allow-recall"),
+            "{open}"
+        );
+        let apart = NestConfig {
+            confine: false,
+            ..given
+        };
+        assert_eq!(
+            open_to_tools(&[], Some(&apart)).len(),
+            1,
+            "without walls none is used"
+        );
+        assert!(open_to_tools(&[], Some(&NestConfig::default())).is_empty());
     }
 }

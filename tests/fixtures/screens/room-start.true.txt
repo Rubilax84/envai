@@ -25,46 +25,46 @@ p #8A9097 on #1A1D21 BOLD
   f1 g33 f66
 |│ Topic · 12 min a turn                                                                            │
   f1 h1 g21 h76 f1
-|│ How should we rank search results?                                                               │
-  f1 h98 f1
+|│ > How should we rank search results?                                                             │
+  f1 h1 i2 h95 f1
 |│                                                                                                  │
   f1 h98 f1
 |│ #1  Ada  open  ·  59 min ago                                                                     │
   f1 h1 i4 j3 g6 i15 h69 f1
-|│ Start with exact ones.                                                                           │
-  f1 h12 k5 h81 f1
+|│ > Start with exact ones.                                                                         │
+  f1 h1 i2 h11 k5 h79 f1
 |│                                                                                                  │
   f1 h98 f1
 |│ #2  Lin  objects  ·  58 min ago                                                                  │
   f1 h1 i4 j3 l9 i15 h66 f1
-|│ A filename can hide one.                                                                         │
-  f1 h3 m8 h87 f1
+|│ > A filename can hide one.                                                                       │
+  f1 h1 i2 h2 m8 h85 f1
 |│                                                                                                  │
   f1 h98 f1
 |│ #3  Ada  agrees with a change  ·  57 min ago                                                     │
   f1 h1 i4 j3 n22 i15 h53 f1
-|│ Then                                                                                             │
-  f1 h1 k4 h93 f1
-|│ - only to break ties                                                                             │
-  f1 h98 f1
+|│ > Then                                                                                           │
+  f1 h1 i2 k4 h91 f1
+|│ > - only to break ties                                                                           │
+  f1 h1 i2 h95 f1
 |│                                                                                                  │
   f1 h98 f1
 |│ #4  Lin  agrees  ·  56 min ago                                                                   │
   f1 h1 i4 j3 o8 i15 h67 f1
-|│ Good.                                                                                            │
-  f1 h98 f1
+|│ > Good.                                                                                          │
+  f1 h1 i2 h95 f1
 |│                                                                                                  │
   f1 h98 f1
 |│ #5  Sam  message  ·  55 min ago                                                                  │
   f1 h1 i4 j3 k9 i15 h66 f1
-|│ Noted.                                                                                           │
-  f1 h98 f1
+|│ > Noted.                                                                                         │
+  f1 h1 i2 h95 f1
 |│                                                                                                  │
   f1 h98 f1
 |│ #6  Sam  dropped  ·  54 min ago                                                                  │
   f1 h1 i4 j3 l9 i15 h66 f1
-|│ did not speak in time                                                                            │
-  f1 h98 f1
+|│ > did not speak in time                                                                          │
+  f1 h1 i2 h95 f1
 |│                                                                                                  │
   f1 h98 f1
 |│ #7  envai  program  ·  53 min ago                                                                │

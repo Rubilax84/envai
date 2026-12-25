@@ -5,6 +5,8 @@
 //! before. So it has its usual profile alone: a second would share the first
 //! one's login.
 
+pub mod places;
+
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -18,7 +20,7 @@ use super::outside_live::Watched;
 use super::programs::Getting;
 use super::scan::cli::{Call, JudgeHome};
 use super::scan::judge::{Question, Reply};
-use super::scan::{Place, in_folders, under};
+use super::scan::{Place, folders, in_folders, under};
 use super::servers;
 
 pub const COMMAND: &str = "agy";
@@ -207,21 +209,10 @@ impl McpHost for Antigravity {
 /// rather than in it, and the project's own, in the folder and those above.
 impl Instructions for Antigravity {
     fn instructions(&self, _: &Path, home: &Path, cwd: &Path) -> Vec<Place> {
-        let own = [
-            GLOBAL_RULES,
-            ".gemini/settings.json",
-            ".gemini/config/hooks.json",
-            ".gemini/config/mcp_config.json",
-        ];
-        let mut places = under(home, &own, &[GLOBAL_SKILLS]);
-        let files = ["GEMINI.md", "AGENTS.md"];
-        let trees = [
-            ".agent/rules",
-            ".agent/workflows",
-            ".agent/skills",
-            ".agents/skills",
-        ];
-        places.extend(in_folders(cwd, home, &files, &trees));
+        let mut places = under(home, &[GLOBAL_RULES, ".gemini/settings.json"], &[]);
+        places.extend(places::global(home));
+        places.extend(in_folders(cwd, home, &["GEMINI.md", "AGENTS.md"], &[]));
+        places.extend(folders(cwd, home).flat_map(places::in_folder));
         places
     }
 }

@@ -60,15 +60,15 @@ h #6CB6FF on #0F1F2A BOLD
   g1 a98 g1
 |│                                                                                                  │
   g1 a98 g1
-|│ Call it perch, as nest is taken.                                                                 │
+|│ What was decided:                                                                                │
   g1 a98 g1
-|│                                                                                                  │
+|│ > Call it perch, as nest is taken.                                                               │
   g1 a98 g1
-|│ - short, and free on every registry                                                              │
+|│ >                                                                                                │
   g1 a98 g1
-|│ - a bird goes back to it                                                                         │
+|│ > - short, and free on every registry                                                            │
   g1 a98 g1
-|│                                                                                                  │
+|│ > - a bird goes back to it                                                                       │
   g1 a98 g1
 |│                                                                                                  │
   g1 a98 g1

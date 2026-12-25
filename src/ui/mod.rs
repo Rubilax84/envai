@@ -18,3 +18,4 @@ pub mod theme;
 pub mod walls;
 pub mod watch;
 pub mod wizard;
+pub mod wrapped;

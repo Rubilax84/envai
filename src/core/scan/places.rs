@@ -25,13 +25,19 @@ pub fn under(dir: &Path, files: &[&str], trees: &[&str]) -> Vec<Place> {
 /// which is left out (what lies there is the agent's own profile), or, for
 /// a folder outside the home folder, up to the root, which is left out too.
 pub fn in_folders(cwd: &Path, home: &Path, files: &[&str], trees: &[&str]) -> Vec<Place> {
+    folders(cwd, home)
+        .flat_map(|dir| under(dir, files, trees))
+        .collect()
+}
+
+/// The folder worked in and those above it: to the home, which is not among
+/// them, or to the disk's root, where it is not below the home.
+pub fn folders<'a>(cwd: &'a Path, home: &'a Path) -> impl Iterator<Item = &'a Path> {
     let inside = cwd.starts_with(home);
-    let above = |dir: &&Path| match inside {
+    cwd.ancestors().take_while(move |dir| match inside {
         true => *dir != home,
         false => dir.parent().is_some(),
-    };
-    let folders = cwd.ancestors().take_while(above);
-    folders.flat_map(|dir| under(dir, files, trees)).collect()
+    })
 }
 
 /// `files` in the folders `in_folders` leaves out: the home folder and

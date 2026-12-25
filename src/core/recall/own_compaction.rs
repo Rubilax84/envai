@@ -3,13 +3,13 @@
 //! path, and nothing in the event tells the two apart; only the main
 //! transcript's `compact_boundary` line is the main session's own.
 
-use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::time::SystemTime;
 
 use serde_json::Value;
 
+use crate::core::plain_file;
 use crate::core::utc;
 
 /// How much of the transcript's end is read. A compaction the hooks are
@@ -21,7 +21,7 @@ const MARK: &[u8] = b"\"compact_boundary\"";
 /// The moment of the last `compact_boundary` line in the end of `path`:
 /// `Err` when the file cannot be read, `Ok(None)` when it holds none.
 pub fn last(path: &Path) -> std::io::Result<Option<SystemTime>> {
-    let mut file = File::open(path)?;
+    let mut file = plain_file::regular(path)?;
     let length = file.metadata()?.len();
     let start = length.saturating_sub(TAIL_BYTES);
     file.seek(SeekFrom::Start(start))?;

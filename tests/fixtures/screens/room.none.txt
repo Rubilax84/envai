@@ -11,37 +11,37 @@ d Reset on Reset BOLD
   a80
 |╭ Rooms / search · 9 entries · 100% ───────────────────────────────────────────╮
   c1 d35 c44
-|│ Good.                                                                        │
+|│ > Good.                                                                      │
   c80
 |│                                                                              │
   c80
 |│ #5  Sam  message  ·  55 min ago                                              │
   c6 d12 c62
-|│ Noted.                                                                       │
+|│ > Noted.                                                                     │
   c80
 |│                                                                              │
   c80
 |│ #6  Sam  dropped  ·  54 min ago                                              │
   c6 d12 c62
-|│ did not speak in time                                                        │
+|│ > did not speak in time                                                      │
   c80
 |│                                                                              │
   c80
 |│ #7  envai  program  ·  53 min ago                                            │
   c6 d14 c60
-|│ the room is over                                                             │
+|│ > the room is over                                                           │
   c80
 |│                                                                              │
   c80
 |│ #8  Eve  person  ·  52 min ago                                               │
   c6 d11 c63
-|│ Go on.                                                                       │
+|│ > Go on.                                                                     │
   c80
 |│                                                                              │
   c80
 |│ #9  Ada  summary  ·  51 min ago                                              │
   c6 d12 c62
-|│ Exact ones first.                                                            │
+|│ > Exact ones first.                                                          │
   c80
 |╰──────────────────────────────────────────────────────────────────────────────╯
   c80
@@ -65,51 +65,51 @@ e Reset on Reset ITALIC
   a100
 |╭ Rooms / search · 9 entries · 100% ───────────────────────────────────────────────────────────────╮
   c1 d35 c64
-|│ A filename can hide one.                                                                         │
-  c4 e8 c88
+|│ > A filename can hide one.                                                                       │
+  c6 e8 c86
 |│                                                                                                  │
   c100
 |│ #3  Ada  agrees with a change  ·  57 min ago                                                     │
   c6 d25 c69
-|│ Then                                                                                             │
-  c2 d4 c94
-|│ - only to break ties                                                                             │
+|│ > Then                                                                                           │
+  c4 d4 c92
+|│ > - only to break ties                                                                           │
   c100
 |│                                                                                                  │
   c100
 |│ #4  Lin  agrees  ·  56 min ago                                                                   │
   c6 d11 c83
-|│ Good.                                                                                            │
+|│ > Good.                                                                                          │
   c100
 |│                                                                                                  │
   c100
 |│ #5  Sam  message  ·  55 min ago                                                                  │
   c6 d12 c82
-|│ Noted.                                                                                           │
+|│ > Noted.                                                                                         │
   c100
 |│                                                                                                  │
   c100
 |│ #6  Sam  dropped  ·  54 min ago                                                                  │
   c6 d12 c82
-|│ did not speak in time                                                                            │
+|│ > did not speak in time                                                                          │
   c100
 |│                                                                                                  │
   c100
 |│ #7  envai  program  ·  53 min ago                                                                │
   c6 d14 c80
-|│ the room is over                                                                                 │
+|│ > the room is over                                                                               │
   c100
 |│                                                                                                  │
   c100
 |│ #8  Eve  person  ·  52 min ago                                                                   │
   c6 d11 c83
-|│ Go on.                                                                                           │
+|│ > Go on.                                                                                         │
   c100
 |│                                                                                                  │
   c100
 |│ #9  Ada  summary  ·  51 min ago                                                                  │
   c6 d12 c82
-|│ Exact ones first.                                                                                │
+|│ > Exact ones first.                                                                              │
   c100
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   c100

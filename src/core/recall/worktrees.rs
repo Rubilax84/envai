@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use crate::core::plain_file;
 
 const GIT_DIR: &str = ".git";
-const WORKTREES: &str = "worktrees";
+pub(in crate::core) const WORKTREES: &str = "worktrees";
 const GITDIR_FILE: &str = "gitdir";
 /// What a worktree's `.git` says before the path of its listing.
 const GITDIR: &[u8] = b"gitdir:";
@@ -37,7 +37,9 @@ pub(super) fn of(repository: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-fn listed_at(listing: &Path) -> Option<PathBuf> {
+/// The folder of the worktree the listing at the real path `listing` is of,
+/// where that folder's `.git` names it back.
+pub(in crate::core) fn listed_at(listing: &Path) -> Option<PathBuf> {
     let git = path_in(&listing.join(GITDIR_FILE), b"")?;
     if !git.ends_with(GIT_DIR) {
         return None;

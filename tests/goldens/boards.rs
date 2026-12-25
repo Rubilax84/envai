@@ -819,10 +819,11 @@ Reopened by the person.
 The new fact given:
 > the name nest is taken
 
-Call it perch, as nest is taken.
-
-- short, and free on every registry
-- a bird goes back to it";
+What was decided:
+> Call it perch, as nest is taken.
+>
+> - short, and free on every registry
+> - a bird goes back to it";
 
 /// What the key asked of a room, and the answer to it.
 fn answered(mut dashboard: Dashboard, asked: RoomAsk, outcome: Result<&str, &str>) -> Dashboard {

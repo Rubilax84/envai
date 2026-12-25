@@ -4,7 +4,6 @@
 //! because it keeps just the head of a message or of a tool's output, and
 //! git's own line may come after a long run of hook output.
 
-use std::fs::File;
 use std::io::{self, Read};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -18,6 +17,7 @@ use super::git_line::commit_mark;
 use super::load::workers;
 use super::scope::TranscriptRef;
 use super::show::ShownEntry;
+use crate::core::plain_file;
 
 /// The shortest prefix of a hash that is taken, and the longest: a whole
 /// SHA-256 object name, as `git::commit_of` takes.
@@ -243,7 +243,7 @@ fn scan_one(item: &TranscriptRef, wanted: &Wanted) -> Option<Scanned> {
 
 /// Whether the file holds `probe` (lowercase), in any case, read in blocks.
 fn holds(path: &std::path::Path, probe: &[u8]) -> io::Result<bool> {
-    let mut file = File::open(path)?;
+    let mut file = plain_file::regular(path)?;
     let keep = probe.len() - 1;
     let mut buffer = vec![0u8; PROBE_BUFFER + keep];
     let mut carried = 0;

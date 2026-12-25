@@ -98,7 +98,7 @@ fn spent_agents(app: &App, members: &[&Member]) -> Vec<(AgentKind, String)> {
 
 /// The profile `agent` starts with in this folder; none where envai cannot
 /// tell, which the start itself then tells of.
-fn profile_of(app: &App, agent: AgentKind) -> Option<PathBuf> {
+pub fn profile_of(app: &App, agent: AgentKind) -> Option<PathBuf> {
     let place = app.place_of(agent).ok()?;
     let said = place.map(|place| place.profile);
     let said = said.or_else(|| app.named_by(agent));

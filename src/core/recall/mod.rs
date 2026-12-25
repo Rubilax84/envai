@@ -55,7 +55,7 @@ pub mod usage;
 pub mod vectors;
 mod view;
 pub mod words;
-mod worktrees;
+pub(super) mod worktrees;
 
 pub use address::make_unique;
 pub use antigravity_scope::{antigravity_homes_in_scope, conversations_in_scope};

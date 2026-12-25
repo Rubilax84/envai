@@ -4,9 +4,10 @@
 //! line of any length (a pasted log, a screenshot) keeps the `cwd` it holds,
 //! wherever in the line it stands, and memory stays a buffer and one path.
 
-use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
+
+use crate::core::plain_file;
 
 /// How many lines are looked at: summaries and snapshots may come first.
 const HEAD_LINES: usize = 1024;
@@ -19,7 +20,7 @@ const CWD_KEY: &[u8] = b"cwd";
 /// The folder the transcript at `path` ran in; none when none of its first
 /// `HEAD_LINES` lines within `HEAD_BYTES` records one.
 pub(super) fn recorded_cwd(path: &Path) -> io::Result<Option<PathBuf>> {
-    let file = File::open(path)?;
+    let file = plain_file::regular(path)?;
     first_cwd(BufReader::new(file.take(HEAD_BYTES)))
 }
 

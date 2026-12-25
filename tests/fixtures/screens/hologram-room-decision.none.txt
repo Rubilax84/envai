@@ -55,15 +55,15 @@ c Reset on Reset BOLD
   a100
 |│                                                                                                  │
   a100
-|│ Call it perch, as nest is taken.                                                                 │
+|│ What was decided:                                                                                │
   a100
-|│                                                                                                  │
+|│ > Call it perch, as nest is taken.                                                               │
   a100
-|│ - short, and free on every registry                                                              │
+|│ >                                                                                                │
   a100
-|│ - a bird goes back to it                                                                         │
+|│ > - short, and free on every registry                                                            │
   a100
-|│                                                                                                  │
+|│ > - a bird goes back to it                                                                       │
   a100
 |│                                                                                                  │
   a100

@@ -16,6 +16,7 @@ use super::rooms_view::{inside, page_of_rooms};
 use super::tones::Role;
 use super::{Mode, RoomsView};
 use crate::core::text::printable_text;
+use crate::ui::wrapped::marked;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DecisionPage {
@@ -36,7 +37,7 @@ impl DecisionPage {
     pub(super) fn new(room: &str, text: &str, view: RoomsView) -> Self {
         Self {
             room: room.into(),
-            text: printable_text(text).replace('\t', "    "),
+            text: printable_text(text),
             top: Cell::new(0),
             height: Cell::new(1),
             view,
@@ -62,7 +63,8 @@ impl DecisionPage {
 
     pub(super) fn draw(&self, paint: &Paint, frame: &mut Frame, body: Rect) {
         let area = inside(body);
-        let lines = self.text.lines().map(Line::raw);
+        let shown = marked(&self.text, area.width.into());
+        let lines = shown.lines().map(Line::raw);
         let text = Paragraph::new(Text::from_iter(lines)).wrap(Wrap { trim: false });
         let height = usize::from(area.height);
         // A place in the text is told to the screen in 16 bits.

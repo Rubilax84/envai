@@ -6,8 +6,6 @@
 //! messages, injected context, reasoning (encrypted) and every type not
 //! known here are skipped.
 
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -18,6 +16,7 @@ use super::call_view::CallInput;
 use super::entry::{Entry, EntryKind, EntryLog, View, minute};
 use super::noise::{is_recall, strip_tags};
 use super::shell_view;
+use crate::core::lines::{self, each_json};
 
 const ROLLOUT_PREFIX: &str = "rollout-";
 const UUID_CHARS: usize = 36;
@@ -56,11 +55,7 @@ pub fn read_shown(path: &Path) -> std::io::Result<Vec<Entry>> {
 
 fn read_as(path: &Path, view: View) -> std::io::Result<Vec<Entry>> {
     let mut log = EntryLog::new(view);
-    for line in BufReader::new(File::open(path)?).split(b'\n') {
-        if let Ok(event) = serde_json::from_slice::<Value>(&line?) {
-            item(&mut log, &event);
-        }
-    }
+    each_json(path, |_| true, |event| item(&mut log, event))?;
     Ok(log.finish())
 }
 
@@ -129,9 +124,8 @@ impl MetaPayload {
 
 /// The folder the session ran in, from its first line (`session_meta`).
 pub fn session_cwd(path: &Path) -> std::io::Result<Option<PathBuf>> {
-    let mut first = Vec::new();
-    BufReader::new(File::open(path)?).read_until(b'\n', &mut first)?;
-    Ok(metadata(&first).and_then(|meta| meta.cwd))
+    let first = lines::first(path)?;
+    Ok(first.and_then(|first| metadata(&first)?.cwd))
 }
 
 pub(crate) fn metadata(first: &[u8]) -> Option<MetaPayload> {

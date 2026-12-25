@@ -44,6 +44,7 @@ mod remote;
 mod remove;
 mod review;
 mod room;
+mod room_disclosed;
 mod room_limits;
 mod room_review;
 mod room_server;

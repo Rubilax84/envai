@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use super::entry::Stance;
 use super::guest::{Guest, MOST_WAIT};
+use crate::core::lines::Lines;
 
 /// The name agents list the server under.
 pub const SERVER: &str = "envai-room";
@@ -19,6 +20,7 @@ pub const TOOLS: [&str; 4] = ["room_join", "room_wait", "room_post", "room_read"
 const PROTOCOL: &str = "2025-06-18";
 /// The longest request line answered; a longer one is refused.
 const MOST_LINE: usize = 64 * 1024;
+const TOO_LONG: &str = "the request is too long";
 
 const INSTRUCTIONS: &str = "A room where several agents discuss one topic in turns. Call \
 room_join with the room and the name you were given, then follow what each answer says to \
@@ -27,18 +29,28 @@ room_read shows again what was said, if you need it.";
 
 /// Answers requests from `input` on `output` until the input ends.
 pub fn serve(guest: &mut Guest, input: impl BufRead, mut output: impl Write) -> Result<()> {
-    for line in input.lines() {
-        let line = line.context("cannot read a request")?;
-        if line.trim().is_empty() {
-            continue;
-        }
-        if let Some(answer) = answer(guest, &line) {
+    let mut lines = Lines::of(input);
+    while let Some(line) = lines.read().context("cannot read a request")? {
+        let answer = match line.said {
+            Some(said) => answered(guest, said)?,
+            // Whose it is, is somewhere in what was not kept.
+            None => Some(failure(Value::Null, -32600, TOO_LONG)),
+        };
+        if let Some(answer) = answer {
             serde_json::to_writer(&mut output, &answer)?;
             output.write_all(b"\n")?;
             output.flush()?;
         }
     }
     Ok(())
+}
+
+fn answered(guest: &mut Guest, said: &[u8]) -> Result<Option<Value>> {
+    let line = std::str::from_utf8(said).context("cannot read a request")?;
+    Ok(match line.trim().is_empty() {
+        true => None,
+        false => answer(guest, line),
+    })
 }
 
 /// The answer to one line, or none for a notification.
@@ -52,7 +64,7 @@ pub fn answer(guest: &mut Guest, line: &str) -> Option<Value> {
     let id = request.get("id").cloned()?;
     // Told under its own id, or the one who asked would wait on.
     if line.len() > MOST_LINE {
-        return Some(failure(id, -32600, "the request is too long"));
+        return Some(failure(id, -32600, TOO_LONG));
     }
     let method = request["method"].as_str().unwrap_or_default();
     let params = &request["params"];
@@ -364,5 +376,25 @@ mod tests {
         for room in [json!(7), json!("other"), json!("../r"), json!("")] {
             assert!(read(json!({ "from": 1, "room": room })).1, "{room}");
         }
+    }
+
+    /// One that never ends would otherwise fill the memory.
+    #[test]
+    fn a_request_over_the_bound_is_refused_and_the_next_is_answered() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut guest = guest(dir.path());
+        let long = "x".repeat(33 * 1024 * 1024);
+        let input = format!("{long}\n{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}}\n");
+        let mut output = Vec::new();
+        serve(&mut guest, input.as_bytes(), &mut output).unwrap();
+        let output = String::from_utf8(output).unwrap();
+        let said: Vec<Value> = output
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(said.len(), 2);
+        assert_eq!(said[0]["error"]["message"], "the request is too long");
+        assert_eq!(said[0]["id"], Value::Null);
+        assert_eq!(said[1]["id"], 1);
     }
 }

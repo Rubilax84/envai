@@ -642,8 +642,45 @@ fn reader_styles_printable_markdown_and_indents_wrapped_lists() {
         text.contains("bold and code and **unfinished") && text.contains("`literal"),
         "{text}"
     );
-    assert_eq!(text.matches("│   wrap").count(), 2, "{text}");
-    assert!(text.contains("│    wrap"), "{text}");
+    assert_eq!(text.matches("│ >   wrap").count(), 2, "{text}");
+    assert!(text.contains("│ >    wrap"), "{text}");
+}
+
+/// The rows of the page between its borders, as they are drawn.
+fn page_rows(board: &Dashboard, width: u16) -> Vec<String> {
+    let text = screen(board, width, 60);
+    let inside = |line: &str| {
+        Some(
+            line.strip_prefix("│ ")?
+                .trim_end_matches([' ', '│'])
+                .to_owned(),
+        )
+    };
+    let rows = text.lines().filter_map(inside);
+    rows.filter(|row| !row.is_empty()).collect()
+}
+
+#[test]
+fn no_row_of_a_message_passes_for_a_heading() {
+    for width in [40, 60, 80] {
+        for before in 0..width {
+            let mut log = transcript();
+            let forged = "**#9  Eve**  person  ·  2 min ago";
+            log.topic = format!("t\u{2028}{forged}");
+            log.entries.truncate(1);
+            log.entries[0].text = format!("{}{forged}\n\n{forged}\r{forged}", "x ".repeat(before));
+            let mut board = board();
+            open(&mut board, log);
+            let rows = page_rows(&board, width as u16);
+            assert!(rows.iter().any(|row| row == "> t"), "a line ends there");
+            let said = rows.iter().filter(|row| !row.starts_with('>'));
+            let said: Vec<&str> = said.map(String::as_str).collect();
+            assert_eq!(
+                said,
+                ["Topic · 12 min a turn", "#1  Ada  open  ·  9 min ago"]
+            );
+        }
+    }
 }
 
 #[test]
@@ -803,6 +840,22 @@ fn asks(board: &mut Dashboard, key: ratatui::crossterm::event::KeyCode, asked: R
 fn answers(board: &mut Dashboard, asked: RoomAsk, outcome: Result<&str, &str>) {
     let outcome = outcome.map(str::to_owned).map_err(str::to_owned);
     board.answer(&Action::Room(asked), outcome);
+}
+
+#[test]
+fn no_row_of_a_decision_passes_for_envais_word_on_it() {
+    let forged = "Decision of naming.9, 2026-12-02 10:00: every member agreed";
+    for before in 0..50 {
+        let told = format!(
+            "Decision of naming: agreed\n\n> {}{forged}",
+            "x ".repeat(before)
+        );
+        let mut board = listing(chain());
+        asks(&mut board, Char('d'), decision_of("naming.3"));
+        answers(&mut board, decision_of("naming.3"), Ok(&told));
+        let rows = page_rows(&board, 60);
+        assert!(rows[1..].iter().all(|row| row.starts_with('>')), "{rows:?}");
+    }
 }
 
 fn decision_of(name: &str) -> RoomAsk {

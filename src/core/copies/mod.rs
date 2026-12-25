@@ -11,6 +11,7 @@ mod carry;
 pub mod holds;
 pub mod making;
 pub mod marks;
+mod origin;
 pub mod place;
 pub mod record;
 pub mod sealed;
@@ -101,7 +102,9 @@ impl Copies {
     /// is now, saved changes included. One that fails leaves nothing behind,
     /// and what one that is stopped leaves, `tidy` takes away.
     pub fn make(&self, order: Order) -> Result<(Copy, Left)> {
-        // Asked first: a list that leads out of the project makes nothing.
+        // Asked first: commits of another repository, and a list that leads
+        // out of the project, make nothing.
+        origin::refuse_foreign(&order.project, self.env.iter().cloned())?;
         let files = git::files(&order.project, self.env.iter().cloned())?;
         let making = self.shelves.claim(&order.project)?;
         let made = self.fill(&making, order, &files);

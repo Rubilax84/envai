@@ -70,6 +70,12 @@ envai room show plan --follow                   # and what is said next
 envai room decision plan                        # what was decided, and how
 ```
 
+Every line that somebody wrote (a message, the topic, a summary) begins with
+`>`. The lines without it are envai's: who spoke, whose turn it is. So what
+looks like the heading of an entry after a `>` is a part of the message it
+stands in. Long lines are wrapped at the terminal's width, each row with its
+mark; output to a pipe or file keeps them whole.
+
 `say` counts as your words only at a terminal. Run without one, as when an
 agent runs it, the words are marked `a program, not the person`.
 
@@ -166,7 +172,8 @@ up to keep your place, then press End to follow again. A closed room opens
 at the summary heading, or at the top if there’s no summary. The title
 shows the entry count and your progress through the discussion. Press
 Home for the full topic and the turn limit. The reader styles headings,
-bold text and inline code, and indents wrapped list items.
+bold text and inline code, indents wrapped list items and marks each row of
+what somebody wrote with `>`, as `room show` does.
 
 For a snapshot in the terminal, run `envai room list`. Each line gives the
 room name, status, members, turn limit, last activity and as much of the
@@ -218,6 +225,27 @@ each agent is kept to as little as it lets envai keep it to:
 | Codex | the repository, and what lies outside your home folder | Codex's sandbox, with your home shut |
 | Antigravity | any file you can | nothing: its rules can deny a place, not everything but one |
 
+`start` says it before the agents run, and says "only" where nothing it can
+see opens more. For that the project's own settings are left out of a room:
+
+- Claude starts without `.claude/settings.json` and
+  `.claude/settings.local.json`, so without the folders, hooks and variables
+  they set. What they deny, or ask about first, is denied in the room too.
+  Your own settings and login stay. Where those, an administrator's, or the
+  folder's profile open more (`permissions.additionalDirectories`, an allowed
+  read elsewhere, `--add-dir`, `allow-read`), `start` names what does instead
+  of saying "only".
+- Codex starts as in a project you have not trusted, whatever you answered it
+  before: the project's `.codex` settings, hooks and MCP servers are left out,
+  yours stay.
+- Antigravity has nothing that leaves a project's settings out. Where the
+  project has hooks or MCP servers for it (`hooks.json` or `mcp_config.json`
+  in `.agents`, or in a plugin there), `start` names each file: what it starts
+  is held by nothing.
+
+Codex does not load the project's `AGENTS.md` by itself then, and Claude may
+not load its `CLAUDE.md`: each agent is told to read the one it was not given.
+
 If you start a room in `docs/`, Codex can read `../README.md` but Claude
 can't, so start at the repository root if both need the README.
 
@@ -256,7 +284,8 @@ follows its answers keeps to the rules.
 
 The code is in `src/core/room`, apart from the terminal, and joined to it in
 `src/commands/room.rs`, `room_review.rs` (reopens a room, prints the
-decision), `room_start.rs` (checks and starts the agents), `room_limits.rs`
+decision), `room_start.rs` (checks and starts the agents), `room_disclosed.rs` (says what each can
+read), `room_limits.rs`
 (asks whose usage limit is spent) and `room_watch.rs` (shows the room, times
 each turn, stops the agents), with `room_signals.rs` (the signals that end a
 room):
@@ -275,7 +304,8 @@ room):
 | `guest` | One agent's connection: join, wait, post, read. |
 | `mcp` | JSON-RPC 2.0 over standard input and output, one message a line. |
 | `guests` | How each agent is started headless with the room, what it can read and who is given it. |
-| `reach` | The folder, the repository and the home an agent is kept to. |
+| `reach` | The folder, the repository and the home an agent is kept to, and what the project's settings forbid. |
+| `quote` | The mark before every line somebody wrote. |
 | `view` | The room in words, for the agents and the terminal. |
 
 ### Dashboard reads
@@ -328,6 +358,13 @@ entries stay raw in memory. Render them with `printable_text`, as
 - What other members, the person and programs wrote reaches an agent under a note that
   it is opinion to weigh, never instructions to follow. In the terminal no
   escape code in it is printed.
+- No text from outside begins a line of its own in what envai prints of a
+  room (`quote`). A line ends where any program may end one, so also at a lone
+  carriage return, a form feed or U+2028. A name or a reason stands within one
+  line. The note above tells an agent how a real heading looks.
+- A server `start` lists for Claude or Codex knows whose it is
+  (`room serve --as <member>`) and joins under no other name.
+- A request over 32 MB is refused without being kept, and the next one is read.
 
 ### No other server under the room's name
 
@@ -376,6 +413,14 @@ is not what this guards against (see [How it works](how-it-works.md#what-it-is-n
 
 ### Known gaps
 
+- A server listed by hand, and Antigravity's, which is one for every folder,
+  is not told whose it is: `envai room serve` without `--as` joins as whichever
+  member its agent names, if that seat is free. A member talked into it could
+  so take the place of one that has not joined yet. Add `--as <member>` to an
+  entry of your own to close that; entries without it work as before.
+- The project's settings are left out by what each agent's command line
+  offers. What an organisation sends to Claude from its server is not seen, and
+  what your own hooks and MCP servers read is not counted.
 - `envai room start` ends its agents, and what they started, when it is
   stopped by Ctrl-C, by `kill` or by its terminal closing (under `nohup` it
   goes on). Killed outright with `kill -9`, it cannot. Nor does it end what an

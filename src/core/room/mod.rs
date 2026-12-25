@@ -10,6 +10,7 @@ pub mod guest;
 pub mod guests;
 pub mod list;
 pub mod mcp;
+pub mod quote;
 pub mod reach;
 pub mod review;
 pub mod spent;

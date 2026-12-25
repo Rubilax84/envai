@@ -66,15 +66,15 @@ i #19E3FF on #0B0A24 BOLD
   h1 c98 h1
 |│                                                                                                  │
   h1 c98 h1
-|│ Call it perch, as nest is taken.                                                                 │
+|│ What was decided:                                                                                │
   h1 c98 h1
-|│                                                                                                  │
+|│ > Call it perch, as nest is taken.                                                               │
   h1 c98 h1
-|│ - short, and free on every registry                                                              │
+|│ >                                                                                                │
   h1 c98 h1
-|│ - a bird goes back to it                                                                         │
+|│ > - short, and free on every registry                                                            │
   h1 c98 h1
-|│                                                                                                  │
+|│ > - a bird goes back to it                                                                       │
   h1 c98 h1
 |│                                                                                                  │
   h1 c98 h1
