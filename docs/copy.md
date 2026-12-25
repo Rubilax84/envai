@@ -85,6 +85,8 @@ now, your uncommitted changes among them. Not in it:
 - a remote: nothing can be pushed from the copy until somebody adds one.
 
 Only a git repository can be copied, and not one that holds your home folder.
+Where git's list of the project's files names one outside the project, `start`
+says which and makes no copy.
 
 ### Taking the changes
 
@@ -137,7 +139,10 @@ git runs.
 
 - `core/copies/mod.rs`: making, finding and dropping copies. The copy is a
   clone through git's own transport, never a worktree, whose `.git` would be
-  the project's. Files are copied from the working tree by git's list.
+  the project's. Files are copied from the working tree by git's list,
+  which is read and checked before anything is made (`core/project_path.rs`),
+  and none is written over or through what was copied before it
+  (`core/copies/carry.rs`).
 - `core/copies/record.rs`: what envai remembers of a copy, in `about.json`. A
   change of it, a `take` and a `drop` hold one lock for all copies, taken after
   the person's answer, and read the record again under it. A copy has an `id`,

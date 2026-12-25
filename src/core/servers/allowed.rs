@@ -10,6 +10,7 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 
 use super::SERVERS;
+use crate::core::plain_file;
 
 pub const KEY: &str = "allowedMcpServers";
 const FLAG: &str = "--mcp-config";
@@ -61,9 +62,10 @@ fn read(value: &str, cwd: &Path) -> Option<Map<String, Value>> {
     let bytes = match value.trim_start().starts_with('{') {
         true => value.as_bytes().to_vec(),
         false => {
+            // Asked before it is opened: that alone lets who writes go on.
             let file = cwd.join(value);
             fs::metadata(&file).ok().filter(fs::Metadata::is_file)?;
-            fs::read(file).ok()?
+            plain_file::bytes(&file).ok()?
         }
     };
     let config: Value = serde_json::from_slice(&bytes).ok()?;
@@ -137,7 +139,11 @@ mod tests {
         let made = std::process::Command::new("mkfifo").arg(&pipe).status();
         assert!(made.unwrap().success());
         // Waits for a reader, who is not to come.
-        std::thread::spawn(move || fs::write(pipe, r#"{"mcpServers": {}}"#));
+        let writer = std::thread::spawn(move || fs::write(pipe, r#"{"mcpServers": {}}"#));
+        let a_moment = || std::thread::sleep(std::time::Duration::from_millis(100));
+        a_moment();
         assert_eq!(listed(json!({}), &[FLAG, "pipe"], dir.path()), None);
+        a_moment();
+        assert!(!writer.is_finished(), "nobody opened it");
     }
 }

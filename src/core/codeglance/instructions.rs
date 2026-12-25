@@ -11,6 +11,7 @@ use crate::core::agent::AgentKind;
 use crate::core::antigravity::GLOBAL_RULES;
 use crate::core::fsutil::{is_dangling, rewrite};
 use crate::core::marked::{Markers, Unpaired};
+use crate::core::plain_file;
 
 pub const MARKERS: Markers = Markers {
     begin: "<!-- envai:begin agent-instructions -->",
@@ -76,7 +77,7 @@ pub enum State {
 
 /// Where the block stands in the file; one not there lacks it.
 pub fn state(file: &Path) -> State {
-    match fs::read_to_string(file) {
+    match plain_file::text(file) {
         Err(error) if error.kind() == ErrorKind::NotFound => State::Missing,
         Err(_) => State::Unreadable,
         Ok(text) => match MARKERS.has(&text) {
@@ -132,7 +133,7 @@ pub fn remove(file: &Path) -> Done {
         emptied = after != text && after.trim().is_empty();
         Ok(after)
     });
-    let still_blank = || fs::read_to_string(file).is_ok_and(|text| text.trim().is_empty());
+    let still_blank = || plain_file::text(file).is_ok_and(|text| text.trim().is_empty());
     if done == Done::Done
         && emptied
         && !file.is_symlink()

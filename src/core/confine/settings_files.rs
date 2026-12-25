@@ -1,12 +1,12 @@
 //! The settings files Claude reads beside those envai hands it.
 
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
 use crate::core::nest::Nest;
+use crate::core::plain_file;
 
 const OF_A_PROJECT: [&str; 2] = [".claude/settings.json", ".claude/settings.local.json"];
 
@@ -42,7 +42,7 @@ pub enum Read {
 }
 
 pub fn read(file: &Path) -> Read {
-    let text = match fs::read_to_string(file) {
+    let text = match plain_file::text(file) {
         Ok(text) => text,
         Err(error) if error.kind() == ErrorKind::NotFound => return Read::Nothing,
         Err(_) => return Read::Unreadable,

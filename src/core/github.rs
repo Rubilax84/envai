@@ -7,6 +7,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use super::nest::Nest;
+use super::plain_file;
 use super::text::printable;
 
 pub const CONFIG_DIR_VAR: &str = "GH_CONFIG_DIR";
@@ -69,7 +70,7 @@ impl Login {
 
     /// The GitHub user it is, as gh wrote it down.
     pub fn user(&self) -> Option<String> {
-        let text = fs::read_to_string(self.dir.join("hosts.yml")).ok()?;
+        let text = plain_file::text(&self.dir.join("hosts.yml")).ok()?;
         text.lines()
             .find_map(|line| line.trim().strip_prefix("user:"))
             .map(|name| printable(name.trim()))

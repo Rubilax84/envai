@@ -12,6 +12,7 @@ use anyhow::{Result, bail};
 use super::launchd::Launchd;
 use super::systemd::Systemd;
 use crate::core::bounded;
+use crate::core::programs;
 
 /// What the system knows the watch by.
 pub const LABEL: &str = "dev.envai.watch";
@@ -51,10 +52,10 @@ pub trait Service {
 /// where it is not found as usual.
 pub fn here(home: &Path, tool: Option<OsString>) -> Box<dyn Service> {
     if cfg!(target_os = "macos") {
-        let tool = tool.unwrap_or_else(|| "launchctl".into());
+        let tool = tool.unwrap_or_else(|| programs::here("launchctl").into());
         Box::new(Launchd::new(home, tool))
     } else {
-        let tool = tool.unwrap_or_else(|| "systemctl".into());
+        let tool = tool.unwrap_or_else(|| programs::here("systemctl").into());
         Box::new(Systemd::new(home, tool))
     }
 }
@@ -76,9 +77,10 @@ pub fn ran(tool: &OsString, args: &[&str]) -> Result<()> {
     if !printed.status.success() {
         let said = String::from_utf8_lossy(&printed.stderr);
         let last = said.lines().rev().find(|line| !line.trim().is_empty());
-        let name = Path::new(tool).display();
+        let name = Path::new(tool).file_name().unwrap_or(tool);
         bail!(
-            "{name} {} failed: {}",
+            "{} {} failed: {}",
+            name.display(),
             args.join(" "),
             last.unwrap_or("no reason given")
         )

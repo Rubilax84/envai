@@ -11,6 +11,10 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 
 use super::bounded;
+use super::plain_file;
+use super::programs;
+use super::project_path::is_inside;
+use super::text::printable;
 
 const GIT_DIR: &str = ".git";
 
@@ -100,6 +104,8 @@ pub enum Short {
     Late(Duration),
     /// git could not be asked, or failed.
     Failed(String),
+    /// A path that is not inside the folder is in it, and was left out.
+    Outside(PathBuf),
 }
 
 impl std::fmt::Display for Short {
@@ -108,6 +114,11 @@ impl std::fmt::Display for Short {
             Self::Most(most) => write!(f, "more than {most} files"),
             Self::Late(wait) => write!(f, "git did not list them within {} s", wait.as_secs()),
             Self::Failed(why) => write!(f, "git could not list them: {why}"),
+            Self::Outside(path) => write!(
+                f,
+                "git's list names {}, which is not inside it and was not read",
+                printable(&path.to_string_lossy())
+            ),
         }
     }
 }
@@ -181,14 +192,21 @@ fn listing(
         .stdout
         .split(|&b| b == 0)
         .filter(|path| !path.is_empty())
-        .map(|path| folder.join(OsStr::from_bytes(path)));
+        .map(|path| Path::new(OsStr::from_bytes(path)));
     let mut listed = Listed::default();
+    let mut outside = None;
     for path in paths.by_ref() {
+        // Left out rather than refused: whoever put it there would else
+        // keep all the others from being read.
+        if !is_inside(path) {
+            outside.get_or_insert(path);
+            continue;
+        }
         if listed.paths.len() == most {
             listed.short = Some(Short::Most(most));
             break;
         }
-        if let Some(path) = taken_as(path)
+        if let Some(path) = taken_as(folder.join(path))
             && !listed.paths.contains(&path)
         {
             listed.paths.push(path);
@@ -196,6 +214,9 @@ fn listing(
     }
     if cut && listed.short.is_none() {
         listed.short = Some(Short::Most(listed.paths.len()));
+    }
+    if let Some(path) = outside {
+        listed.short = Some(Short::Outside(path.into()));
     }
     listed
 }
@@ -207,7 +228,9 @@ const WHOLE_BYTES: usize = 256 * 1024 * 1024;
 
 /// Every file of the repository at `root`, committed or not but never
 /// ignored, by its path there. One that was deleted but is still committed
-/// is among them; a repository inside is named as its folder.
+/// is among them; a repository inside is named as its folder. git prints a
+/// path as its index holds it, whoever wrote that: one that is not inside
+/// the project is an error, before anything is done with any of them.
 pub fn files(
     root: &Path,
     env: impl IntoIterator<Item = (OsString, OsString)>,
@@ -226,10 +249,21 @@ pub fn files(
         .filter(|path| !path.is_empty())
         .map(|path| PathBuf::from(OsStr::from_bytes(path)))
         .collect();
+    if let Some(path) = paths.iter().find(|path| !is_inside(path)) {
+        bail!(
+            "git's list of the project's files names {}, which is not inside the project: \
+             its .git/index is broken, or was made to lead elsewhere",
+            printable(&path.to_string_lossy())
+        )
+    }
     paths.sort();
     paths.dedup();
     Ok(paths)
 }
+
+/// The git that reads the project for the clone, which has no need of any
+/// other repository itself. Run by a shell, as git runs it.
+const FED_BY: &str = "--upload-pack=GIT_ALLOW_PROTOCOL=none git-upload-pack";
 
 /// The repository at `root` cloned into the new folder `to`: the commits of
 /// the branch it is on and no files. Nothing is shared with it: no object,
@@ -254,9 +288,10 @@ pub fn clone_apart(
         "--single-branch",
         "--no-tags",
         "--template=",
+        FED_BY,
         "--",
     ]);
-    clone.arg(root).arg(to);
+    clone.arg(root).arg(to).env(PROTOCOLS, "file");
     whole(&mut clone, held()?, "clone the project")?;
     for args in [&["remote", "remove", "origin"][..], &["reset", "--quiet"]] {
         let mut git = asking(to, env.iter().cloned());
@@ -290,7 +325,7 @@ pub fn ignored_by_person(
     let of_repository = said(&["rev-parse", "--git-path", "info/exclude"]);
     let lists = own.into_iter().chain(of_repository);
     lists
-        .filter_map(|list| std::fs::read_to_string(list).ok())
+        .filter_map(|list| plain_file::text(&list).ok())
         .map(|list| list + "\n")
         .collect()
 }
@@ -416,8 +451,6 @@ pub fn root_of(folder: &Path) -> Option<&Path> {
     folder.ancestors().find(is_root)
 }
 
-/// git in `folder` with the repository's own settings kept from running
-/// programs and the caller's `GIT_*` variables from turning it elsewhere.
 /// Whether the commits of the repository at `root` are kept outside it, as
 /// those of a linked worktree and of a submodule are.
 pub fn is_kept_elsewhere(root: &Path) -> bool {
@@ -425,8 +458,21 @@ pub fn is_kept_elsewhere(root: &Path) -> bool {
     git.is_ok_and(|git| !git.is_dir())
 }
 
+/// The ways to another repository git may go. A repository's settings may
+/// say where an object it lacks is to be had, and by which program: nothing
+/// asked here needs one, and a git may not know of `GIT_NO_LAZY_FETCH`.
+const PROTOCOLS: &str = "GIT_ALLOW_PROTOCOL";
+
+/// git in `folder` with the repository's own settings kept from running
+/// programs and the caller's `GIT_*` variables from turning it elsewhere.
 fn asking(folder: &Path, env: impl IntoIterator<Item = (OsString, OsString)>) -> Command {
-    let mut git = Command::new("git");
+    let env: Vec<_> = env.into_iter().filter(|(name, _)| !is_gits(name)).collect();
+    let path = env.iter().find(|(name, _)| name == "PATH");
+    let mut git = Command::new(programs::to_start(
+        "git",
+        path.map(|(_, path)| path.clone()),
+        &[],
+    ));
     git.args([
         "--no-pager",
         "-c",
@@ -441,9 +487,10 @@ fn asking(folder: &Path, env: impl IntoIterator<Item = (OsString, OsString)>) ->
     .arg("-C")
     .arg(folder)
     .env_clear()
-    .envs(env.into_iter().filter(|(name, _)| !is_gits(name)))
+    .envs(env)
     .env("LC_ALL", "C")
     .env("GIT_NO_LAZY_FETCH", "1")
+    .env(PROTOCOLS, "none")
     .env("GIT_OPTIONAL_LOCKS", "0")
     .stdin(Stdio::null());
     git
@@ -558,6 +605,34 @@ mod tests {
             Short::Late(Duration::from_secs(3)).to_string(),
             "git did not list them within 3 s"
         );
+    }
+
+    #[test]
+    fn a_path_that_is_not_inside_is_dropped_and_told_and_the_rest_is_listed() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("bin");
+        let repo = dir.path().join("repo");
+        fs::create_dir_all(repo.join(".git")).unwrap();
+        fs::create_dir_all(&bin).unwrap();
+        fs::write(repo.join("CLAUDE.md"), "x").unwrap();
+        fs::write(dir.path().join("CLAUDE.md"), "the person's").unwrap();
+        let git = bin.join("git");
+        let env = vec![(OsString::from("PATH"), bin.clone().into_os_string())];
+        let said = r"#!/bin/sh
+printf '../CLAUDE.md\0.git/CLAUDE.md\0CLAUDE.md\0'
+";
+        fs::write(&git, said).unwrap();
+        fs::set_permissions(&git, fs::Permissions::from_mode(0o755)).unwrap();
+        let found = listed(&repo, &["CLAUDE.md"], 300, env.clone());
+        let own = repo.canonicalize().unwrap().join("CLAUDE.md");
+        assert_eq!(found.paths, [own]);
+        let short = found.short.expect("told").to_string();
+        assert!(short.contains("../CLAUDE.md"), "the first of them: {short}");
+        let one = listed(&repo, &["CLAUDE.md"], 0, env.clone()).short;
+        assert!(matches!(one, Some(Short::Outside(_))), "{one:?}");
+        let error = files(&repo, env).unwrap_err().to_string();
+        assert!(error.contains("../CLAUDE.md"), "{error}");
     }
 
     fn repository() -> (tempfile::TempDir, Vec<(OsString, OsString)>) {

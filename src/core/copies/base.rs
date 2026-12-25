@@ -19,6 +19,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::core::bounded;
 use crate::core::fsutil::{PRIVATE_DIR, temp_sibling};
+use crate::core::programs;
 
 const WAIT: Duration = Duration::from_secs(600);
 const MOST: usize = 1024 * 1024 * 1024;
@@ -114,15 +115,17 @@ impl Blobs {
 pub struct Base {
     store: PathBuf,
     env: Vec<(OsString, OsString)>,
+    /// The program, looked for once.
+    git: PathBuf,
 }
 
 impl Base {
     pub fn at(store: PathBuf, env: impl IntoIterator<Item = (OsString, OsString)>) -> Self {
         let gits = |name: &OsString| name.as_bytes().starts_with(b"GIT_");
-        Self {
-            store,
-            env: env.into_iter().filter(|(name, _)| !gits(name)).collect(),
-        }
+        let env: Vec<_> = env.into_iter().filter(|(name, _)| !gits(name)).collect();
+        let path = env.iter().find(|(name, _)| name == "PATH");
+        let git = programs::to_start("git", path.map(|(_, path)| path.clone()), &[]);
+        Self { store, env, git }
     }
 
     /// A new store, which leaves out what `ignored` (in `.gitignore`'s
@@ -311,7 +314,7 @@ impl Base {
 
     /// git on envai's store, by no settings but these.
     fn git(&self) -> Command {
-        let mut git = Command::new("git");
+        let mut git = Command::new(&self.git);
         git.args(["--no-pager", "-c", "core.hooksPath=/dev/null"])
             .args(["-c", "core.fsmonitor=false", "-c", "core.autocrlf=false"])
             .args(["-c", "core.protectHFS=true", "-c", "core.protectNTFS=true"])

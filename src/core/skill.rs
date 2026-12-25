@@ -15,6 +15,7 @@ use sha2::{Digest, Sha256};
 use crate::core::agent::AgentKind;
 use crate::core::antigravity::GLOBAL_SKILLS;
 use crate::core::fsutil::write_readable;
+use crate::core::plain_file;
 
 /// The skill's file in its folder.
 const FILE: &str = "SKILL.md";
@@ -137,7 +138,7 @@ pub fn remove(root: &Path, name: &str) -> Done {
 /// else by now.
 fn take_out(root: &Path, name: &str, judged: &[u8]) -> Done {
     let (file, record) = (file_of(root, name), record_of(root, name));
-    if fs::read(&file).ok().as_deref() != Some(judged) {
+    if plain_file::bytes(&file).ok().as_deref() != Some(judged) {
         return changed();
     }
     let gone = fs::remove_file(&file).and_then(|()| match fs::remove_file(&record) {
@@ -221,7 +222,7 @@ fn look(root: &Path, name: &str) -> Result<Seen, Done> {
             return Err(Done::Kept(Why::Linked(path.to_owned())));
         }
     }
-    let bytes = match fs::read(&file) {
+    let bytes = match plain_file::bytes(&file) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Seen::Nothing),
         Err(error) => {
@@ -231,7 +232,7 @@ fn look(root: &Path, name: &str) -> Result<Seen, Done> {
             )));
         }
     };
-    match fs::read_to_string(&record) {
+    match plain_file::text(&record) {
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(Seen::Unrecorded(bytes)),
         Err(error) => Err(Done::Failed(format!(
             "cannot read {}: {error}",
@@ -254,7 +255,7 @@ fn put(root: &Path, name: &str, text: &str, before: Option<&[u8]>) -> Done {
             root.join(name).display()
         ));
     }
-    match (fs::read(&file), before) {
+    match (plain_file::bytes(&file), before) {
         (Ok(now), Some(before)) if now == before => {}
         (Err(error), None) if error.kind() == ErrorKind::NotFound => {}
         _ => return changed(),

@@ -1,4 +1,4 @@
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
@@ -17,13 +17,15 @@ use crate::core::ide;
 use crate::core::launch::{self, Launch};
 use crate::core::nest::Nest;
 use crate::core::profile::NAME_VAR;
+use crate::core::programs;
 use crate::core::recall::earlier::VAR;
 use crate::core::scan::escaped;
 
 /// What a Claude is started with.
 pub struct Start<'a> {
-    /// The one that starts where the usual Claude is wanted.
-    usual: &'a OsStr,
+    /// The one that starts where the usual Claude is wanted; none for the
+    /// one the terminal finds.
+    usual: Option<&'a Path>,
     args: &'a [OsString],
     /// Variables of the outer Claude that are for this one.
     told: &'a [&'a str],
@@ -31,7 +33,7 @@ pub struct Start<'a> {
 
 pub fn typed(args: &[OsString]) -> Start<'_> {
     Start {
-        usual: OsStr::new(Claude.command()),
+        usual: None,
         args,
         told: &[],
     }
@@ -41,7 +43,7 @@ pub fn typed(args: &[OsString]) -> Start<'_> {
 pub fn for_ide(args: &[OsString]) -> Start<'_> {
     let (own, args) = ide::named_first(args);
     Start {
-        usual: own.map_or(OsStr::new(Claude.command()), Path::as_os_str),
+        usual: own,
         args,
         told: &ide::TOLD,
     }
@@ -52,7 +54,10 @@ pub fn for_ide(args: &[OsString]) -> Start<'_> {
 pub fn exec(app: &App, profile: Option<&str>, start: Start) -> Result<()> {
     if app.wants_usual(profile)? {
         before_usual(app, &app.cwd, start.args)?;
-        let mut claude = unmoved(start.usual, &app.cwd);
+        let mut claude = match start.usual {
+            Some(own) => unmoved(own, &app.cwd),
+            None => usual(&app.cwd),
+        };
         let name = app.profiles()?.name_at(&usual_profile(app.home()));
         claude.env(NAME_VAR, name);
         return Err(claude.args(start.args).exec()).context("cannot start Claude");
@@ -115,10 +120,10 @@ fn keep_codeglance_current(app: &App, profile: &Path) {
 
 /// Claude as it is without envai, whatever the terminal was told.
 pub fn usual(cwd: &Path) -> Command {
-    unmoved(OsStr::new(Claude.command()), cwd)
+    unmoved(&programs::here(Claude.command()), cwd)
 }
 
-fn unmoved(program: &OsStr, cwd: &Path) -> Command {
+fn unmoved(program: &Path, cwd: &Path) -> Command {
     let mut claude = Command::new(program);
     claude.current_dir(cwd);
     claude.env_remove(CONFIG_DIR_VAR).env_remove(VAR);

@@ -4,7 +4,6 @@
 mod plugins;
 
 use std::ffi::OsString;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -15,6 +14,7 @@ use anyhow::Context;
 use super::agent::{Account, Beside, Home, Installable, Instructions, Judging, McpHost};
 use super::identity::{Identity, Login, Logins};
 use super::os::Os;
+use super::plain_file;
 use super::programs::{self, Getting};
 use super::scan::cli::{Call, JudgeHome};
 use super::scan::exposure;
@@ -65,7 +65,7 @@ struct OauthAccount {
 }
 
 fn read_account(profile: &Path, home: &Path) -> std::io::Result<Option<OauthAccount>> {
-    let bytes = fs::read(account_file(profile, home))?;
+    let bytes = plain_file::bytes(&account_file(profile, home))?;
     Ok(serde_json::from_slice::<AccountFile>(&bytes)
         .ok()
         .and_then(|file| file.oauth_account))

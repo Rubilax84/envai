@@ -201,6 +201,63 @@ fn copies_have_names_of_their_own_and_a_failed_one_leaves_nothing() {
     assert_eq!(left(here.world.paths.copies_kept_dir()), 3, "and one lock");
 }
 
+/// A name as long as `path`, committed to the index and then put as `path`
+/// there: git itself would not take one that is not inside.
+fn name_in_index(root: &Path, path: &str) {
+    let stand_in = "!".repeat(path.len());
+    put(root, &stand_in, "of the project\n");
+    git(root, &["add", "--", &stand_in]);
+    fs::remove_file(root.join(&stand_in)).unwrap();
+    let index = root.join(".git/index");
+    let mut bytes = fs::read(&index).unwrap();
+    let mut found = bytes.windows(path.len());
+    let at = found.position(|part| part == stand_in.as_bytes()).unwrap();
+    bytes[at..at + path.len()].copy_from_slice(path.as_bytes());
+    fs::write(index, bytes).unwrap();
+}
+
+#[test]
+fn a_list_of_gits_that_leads_out_of_the_project_makes_no_copy() {
+    for path in [
+        "../kept.txt",
+        "a/../../kept.txt",
+        ".git/config",
+        ".GIT/hooks/x",
+        "/",
+    ] {
+        let here = Here::new();
+        let kept = here.root.parent().unwrap().join("kept.txt");
+        fs::write(&kept, "the person's\n").unwrap();
+        let path = match path {
+            "/" => kept.to_str().unwrap(),
+            path => path,
+        };
+        name_in_index(&here.root, path);
+        let error = here.copies().make(here.order()).map(|_| ()).unwrap_err();
+        let error = format!("{error:#}");
+        assert!(error.contains(path) && error.contains("inside"), "{error}");
+        assert_eq!(fs::read_to_string(&kept).unwrap(), "the person's\n");
+        for dir in [
+            &here.world.paths.copies_dir,
+            &here.world.paths.copies_kept_dir(),
+        ] {
+            assert!(!dir.exists(), "{path}: no name, folder or clone was made");
+        }
+    }
+}
+
+#[test]
+fn a_name_that_would_act_on_the_terminal_is_told_escaped() {
+    let here = Here::new();
+    name_in_index(&here.root, "../\u{1b}[2Jx");
+    let error = here.copies().make(here.order()).map(|_| ()).unwrap_err();
+    let error = format!("{error:#}");
+    assert!(
+        error.contains("[2Jx") && !error.contains('\u{1b}'),
+        "{error}"
+    );
+}
+
 #[test]
 fn where_a_copy_would_be_is_told_before_it_is_made() {
     let here = Here::new();

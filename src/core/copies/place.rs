@@ -11,29 +11,18 @@ use std::path::{Component, Path};
 use anyhow::{Context, Result, bail};
 
 use super::base::Kind;
+use crate::core::project_path::is_inside;
 use crate::core::staged::Staged;
 
 const FILE: u32 = 0o644;
 const PROGRAM: u32 = 0o755;
 const RUNS: u32 = 0o111;
-const GIT: &str = ".git";
 
 /// What a path holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Content {
     pub kind: Kind,
     pub bytes: Vec<u8>,
-}
-
-/// Whether `path` is one of the project's own: inside it, and no part of a
-/// repository's `.git`, whose settings and hooks run by themselves.
-pub fn is_inside(path: &Path) -> bool {
-    let mut parts = path.components();
-    parts.clone().next().is_some()
-        && parts.all(|part| match part {
-            Component::Normal(name) => !name.eq_ignore_ascii_case(GIT),
-            _ => false,
-        })
 }
 
 /// Whether a folder on the way to `path` in `root` is something else: a link

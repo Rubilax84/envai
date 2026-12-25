@@ -1,6 +1,6 @@
 //! "This folder" for a recall without `--everywhere`: the folder, any folder
-//! under it, and the git worktrees its repository lists
-//! (`<folder>/.git/worktrees/*/gitdir`), compared by path components, so a
+//! under it, and the git worktrees its repository lists that say so too
+//! (`worktrees`), compared by path components, so a
 //! sibling `<folder>-other` is never in it. A Claude project folder's slug
 //! loses the difference between `/`, `-` and `.`, so a slug only says which
 //! transcripts may be in the folder; the folder each one ran in decides, and
@@ -10,11 +10,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::worktrees;
 use crate::core::talks;
-
-const GIT_DIR: &str = ".git";
-const WORKTREES: &str = "worktrees";
-const GITDIR_FILE: &str = "gitdir";
 
 pub struct ThisFolder {
     roots: Vec<PathBuf>,
@@ -28,7 +25,7 @@ impl ThisFolder {
         if let Ok(real) = fs::canonicalize(cwd) {
             roots.push(real);
         }
-        roots.extend(worktrees(cwd));
+        roots.extend(worktrees::of(cwd));
         Self::of(roots)
     }
 
@@ -64,30 +61,6 @@ impl ThisFolder {
     }
 }
 
-/// The folders of the worktrees `<cwd>/.git/worktrees/*/gitdir` names; a
-/// relative one (`worktree.useRelativePaths`) is resolved from its listing.
-fn worktrees(cwd: &Path) -> Vec<PathBuf> {
-    let Ok(listed) = fs::read_dir(cwd.join(GIT_DIR).join(WORKTREES)) else {
-        return Vec::new();
-    };
-    listed
-        .flatten()
-        .filter_map(|entry| {
-            let gitdir = fs::read_to_string(entry.path().join(GITDIR_FILE)).ok()?;
-            let git = PathBuf::from(gitdir.trim());
-            if !git.ends_with(GIT_DIR) {
-                return None;
-            }
-            let git = if git.is_absolute() {
-                git
-            } else {
-                fs::canonicalize(entry.path().join(git)).ok()?
-            };
-            git.parent().map(Path::to_path_buf)
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,27 +91,198 @@ mod tests {
         assert!(!here.holds(work));
     }
 
+    /// A worktree `app` lists as `name`, at `at`, whose `.git` says `back`.
+    fn worktree(app: &Path, name: &str, at: &Path, back: &str) {
+        listed_worktree(app, name, &format!("{}\n", at.join(".git").display()));
+        fs::create_dir_all(at).unwrap();
+        fs::write(at.join(".git"), back).unwrap();
+    }
+
+    fn points_to(app: &Path, name: &str) -> String {
+        let meta = app.join(".git/worktrees").join(name);
+        format!("gitdir: {}\n", meta.display())
+    }
+
     #[test]
-    fn a_listed_worktree_is_in_and_a_broken_listing_is_ignored() {
+    fn a_worktree_that_points_back_is_in_and_a_broken_listing_is_ignored() {
         let (_dir, app) = world();
         let work = app.parent().unwrap().to_path_buf();
         let wt = work.join("app-wt1");
-        listed_worktree(&app, "wt1", &format!("{}\n", wt.join(".git").display()));
+        worktree(&app, "wt1", &wt, &points_to(&app, "wt1"));
+        let relative = "gitdir: ../app/.git/worktrees/relative\n";
+        worktree(&app, "relative", &work.join("app-rel"), relative);
         listed_worktree(&app, "relative", "../../../../app-rel/.git\n");
-        fs::create_dir_all(work.join("app-rel/.git")).unwrap();
         listed_worktree(&app, "gone", "../../../../app-gone/.git\n");
-        listed_worktree(
+        let gone = work.join("app-gone-too/.git");
+        listed_worktree(&app, "gone-too", &gone.display().to_string());
+        worktree(
             &app,
             "no-git",
-            &format!("{}\n", work.join("app-x").display()),
+            &work.join("app-x"),
+            &points_to(&app, "no-git"),
         );
+        listed_worktree(&app, "no-git", &work.join("app-x").display().to_string());
+        // The word of another file than a `.git`.
+        let note = work.join("app-note/note");
+        listed_worktree(&app, "note", &note.display().to_string());
+        fs::create_dir_all(note.parent().unwrap()).unwrap();
+        fs::write(&note, points_to(&app, "note")).unwrap();
         fs::create_dir_all(app.join(".git/worktrees/empty")).unwrap();
         let here = ThisFolder::new(&app);
         assert!(here.holds(&wt.join("src")));
         assert!(here.holds(&work.join("app-rel")), "a relative listing");
-        for outside in ["app-gone", "app-x", "app-other"] {
+        for outside in ["app-gone", "app-gone-too", "app-x", "app-note", "app-other"] {
             assert!(!here.holds(&work.join(outside)), "{outside}");
         }
+    }
+
+    #[test]
+    fn a_folder_that_does_not_point_back_is_not_in_whatever_is_listed() {
+        let (_dir, app) = world();
+        let work = app.parent().unwrap().to_path_buf();
+        let theirs = work.join("theirs");
+        // A project of its own, and one's `.git` that says nothing usable.
+        listed_worktree(&app, "own", &format!("{}\n", theirs.join(".git").display()));
+        fs::create_dir_all(theirs.join(".git")).unwrap();
+        for (n, back) in [
+            "",
+            "gitdir:",
+            points_to(&app, "x2").trim_start_matches("gitdir: "),
+            "gitdir: /nowhere",
+            &points_to(&theirs, "tree"),
+            &points_to(&app, "another"),
+            &format!("{}/..\n", points_to(&app, "x7").trim_end()),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            worktree(&app, &format!("x{n}"), &work.join(format!("tree{n}")), back);
+        }
+        fs::create_dir_all(app.join(".git/worktrees/another")).unwrap();
+        // One of theirs, which points back to them.
+        fs::create_dir_all(theirs.join(".git/worktrees/tree")).unwrap();
+        worktree(
+            &app,
+            "tree",
+            &work.join("tree"),
+            &points_to(&theirs, "tree"),
+        );
+        let here = ThisFolder::new(&app);
+        for outside in [
+            "theirs", "tree", "tree0", "tree1", "tree2", "tree3", "tree4", "tree5", "tree6",
+        ] {
+            assert!(!here.holds(&work.join(outside)), "{outside}");
+        }
+    }
+
+    /// The listing itself may be a link into another repository's, where
+    /// everything points back.
+    #[test]
+    fn a_listing_reached_through_a_link_brings_nothing() {
+        use std::os::unix::fs::symlink;
+        for linked in ["", "worktrees", "worktrees/tree"] {
+            let (_dir, app) = world();
+            let work = app.parent().unwrap().to_path_buf();
+            let theirs = work.join("theirs");
+            worktree(
+                &theirs,
+                "tree",
+                &work.join("tree"),
+                &points_to(&theirs, "tree"),
+            );
+            assert!(ThisFolder::new(&theirs).holds(&work.join("tree")));
+            let link = app.join(".git").join(linked);
+            let link = link.components().as_path();
+            fs::create_dir_all(link.parent().unwrap()).unwrap();
+            symlink(theirs.join(".git").join(linked), link).unwrap();
+            assert!(!ThisFolder::new(&app).holds(&work.join("tree")), "{linked}");
+        }
+    }
+
+    /// The reverse road: a `.git` that is a file, or a `commondir`, that
+    /// names another project's.
+    #[test]
+    fn a_folder_that_names_another_repository_as_its_own_takes_none_of_it() {
+        let (_dir, app) = world();
+        let work = app.parent().unwrap().to_path_buf();
+        let theirs = work.join("theirs");
+        worktree(
+            &theirs,
+            "tree",
+            &work.join("tree"),
+            &points_to(&theirs, "tree"),
+        );
+        let not_in = |app: &Path| {
+            let here = ThisFolder::new(app);
+            assert!(here.holds(app));
+            for outside in ["theirs", "tree"] {
+                assert!(!here.holds(&work.join(outside)), "{outside}");
+            }
+        };
+        fs::write(app.join(".git"), points_to(&theirs, "tree")).unwrap();
+        not_in(&app);
+        fs::write(app.join(".git"), "gitdir: ../theirs/.git\n").unwrap();
+        not_in(&app);
+        fs::remove_file(app.join(".git")).unwrap();
+        fs::create_dir(app.join(".git")).unwrap();
+        fs::write(app.join(".git/commondir"), "../../theirs/.git\n").unwrap();
+        not_in(&app);
+    }
+
+    #[test]
+    fn a_listing_or_a_git_that_is_a_pipe_or_endless_is_passed_over() {
+        let (_dir, app) = world();
+        let work = app.parent().unwrap().to_path_buf();
+        let (pipe, endless) = (work.join("pipe"), Path::new("/dev/zero"));
+        let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+        assert!(made.unwrap().success());
+        for (n, other) in [pipe.as_path(), endless].into_iter().enumerate() {
+            let meta = app.join(format!(".git/worktrees/listing{n}"));
+            fs::create_dir_all(&meta).unwrap();
+            std::os::unix::fs::symlink(other, meta.join("gitdir")).unwrap();
+            let (name, at) = (format!("git{n}"), work.join(format!("git{n}")));
+            worktree(&app, &name, &at, "");
+            fs::remove_file(at.join(".git")).unwrap();
+            std::os::unix::fs::symlink(other, at.join(".git")).unwrap();
+        }
+        worktree(&app, "good", &work.join("good"), &points_to(&app, "good"));
+        let (told, asked) = std::sync::mpsc::channel();
+        let (at, good) = (app.clone(), work.join("good"));
+        std::thread::spawn(move || told.send(ThisFolder::new(&at).holds(&good)));
+        let answer = asked.recv_timeout(std::time::Duration::from_secs(10));
+        assert_eq!(answer, Ok(true), "it waited, or lost the good one");
+    }
+
+    /// As git makes them itself, whichever way it writes the two paths.
+    #[test]
+    fn gits_own_worktrees_are_in_also_moved_and_locked() {
+        let (_dir, app) = world();
+        let work = app.parent().unwrap().to_path_buf();
+        let git = |args: &[&str]| {
+            let git = std::process::Command::new("git")
+                .arg("-C")
+                .arg(&app)
+                .args(["-c", "user.name=a", "-c", "user.email=a@example.com"])
+                .args(args)
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .output()
+                .unwrap();
+            assert!(git.status.success(), "{args:?}: {git:?}");
+        };
+        git(&["init", "-q"]);
+        git(&["commit", "-q", "--allow-empty", "-m", "first"]);
+        git(&["worktree", "add", "-q", "../plain"]);
+        git(&["worktree", "add", "-q", "../before"]);
+        git(&["worktree", "move", "../before", "../moved"]);
+        git(&["worktree", "add", "-q", "../locked"]);
+        git(&["worktree", "lock", "../locked"]);
+        git(&["config", "worktree.useRelativePaths", "true"]);
+        git(&["worktree", "add", "-q", "../relative"]);
+        let here = ThisFolder::new(&app);
+        for name in ["plain", "moved", "locked", "relative"] {
+            assert!(here.holds(&work.join(name)), "{name}");
+        }
+        assert!(!here.holds(&work.join("before")));
     }
 
     #[test]

@@ -264,9 +264,8 @@ pub trait Outside: Home + Installable {
     fn at_work(&self, profile: &Path, home: &Path, cwd: &Path) -> Command {
         let moved = profile != self.usual_profile(home);
         let also = self.getting().also(home);
-        let program = programs::find(self.command(), std::env::var_os("PATH"), &also);
-        let program = program.map_or_else(|| self.command().into(), PathBuf::into_os_string);
-        self.started(&program, moved.then_some(profile), cwd)
+        let program = programs::to_start(self.command(), std::env::var_os("PATH"), &also);
+        self.started(program.as_os_str(), moved.then_some(profile), cwd)
     }
 }
 

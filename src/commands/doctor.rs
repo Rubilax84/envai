@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use anyhow::{Result, bail};
@@ -15,6 +14,7 @@ use crate::core::doctor::{Examined, Finding, Verdict, examine};
 use crate::core::gh_account::{WAIT, ask, default_dir, finding};
 use crate::core::gh_wrapper::Wrapper;
 use crate::core::nest::Nest;
+use crate::core::plain_file;
 use crate::core::profile::Profile;
 use crate::ui::report;
 
@@ -100,7 +100,7 @@ fn gh_account(app: &App, named: Option<&Path>) -> Finding {
 
 /// codeglance, where the profile's Claude has it.
 fn code_map(app: &App, profile: &Path, name: &str) -> Vec<Finding> {
-    let settings = fs::read_to_string(profile.join(SETTINGS)).unwrap_or_default();
+    let settings = plain_file::text(&profile.join(SETTINGS)).unwrap_or_default();
     let program = codeglance::program(app);
     let copies = copies(std::env::var_os("PATH"), app.home());
     let claude = AgentKind::Claude.agent();

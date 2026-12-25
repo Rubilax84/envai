@@ -3,16 +3,14 @@
 //! is not known here. A name some other envai wrote stays until the person
 //! chooses again.
 
-use std::fs::{File, OpenOptions};
-use std::io::{ErrorKind, Read};
-use std::os::unix::fs::OpenOptionsExt;
+use std::io::ErrorKind;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
-use rustix::fs::OFlags;
+use anyhow::{Context, Result};
 
 use super::fsutil::{private_dir, write_atomic};
 use super::paths::Paths;
+use super::plain_file;
 
 /// Longer than any name.
 const MOST_BYTES: u64 = 64;
@@ -25,32 +23,11 @@ pub fn file(paths: &Paths) -> PathBuf {
 /// there is no file.
 pub fn kept(paths: &Paths) -> Result<Option<String>> {
     let path = file(paths);
-    // Opened without waiting: a pipe nobody writes to would hold envai.
-    let opened = OpenOptions::new()
-        .read(true)
-        .custom_flags(OFlags::NONBLOCK.bits() as i32)
-        .open(&path);
-    let name = match opened {
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(error) => Err(error.into()),
-        Ok(file) => name_in(file),
-    };
-    name.map(Some)
-        .with_context(|| format!("cannot read {}", path.display()))
-}
-
-/// Only a regular file is read, and no more of it than a name takes.
-fn name_in(file: File) -> Result<String> {
-    if !file.metadata()?.is_file() {
-        bail!("it is not a file")
+    match plain_file::text_up_to(&path, MOST_BYTES) {
+        Ok(text) => Ok(Some(text.strip_suffix('\n').unwrap_or(&text).to_owned())),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error).with_context(|| format!("cannot read {}", path.display())),
     }
-    let mut bytes = Vec::new();
-    file.take(MOST_BYTES + 1).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > MOST_BYTES {
-        bail!("it is too long for a name")
-    }
-    let text = String::from_utf8(bytes).ok().context("it is not text")?;
-    Ok(text.strip_suffix('\n').unwrap_or(&text).to_owned())
 }
 
 pub fn keep(paths: &Paths, name: &str) -> Result<()> {

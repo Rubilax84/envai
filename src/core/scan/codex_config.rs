@@ -8,8 +8,8 @@ use std::path::Path;
 
 use toml::{Table, Value};
 
-use super::read::limited;
 use super::servers::quote;
+use crate::core::plain_file;
 
 /// A config larger than this is nobody's.
 const MAX: u64 = 4 << 20;
@@ -31,7 +31,7 @@ pub fn read(text: &str) -> Option<Table> {
 /// The config at `path`; none where there is no such file, an error where
 /// it is no TOML, no plain file or too large.
 pub fn load(path: &Path) -> io::Result<Option<Table>> {
-    let bytes = match limited(path, MAX) {
+    let bytes = match plain_file::bytes_up_to(path, MAX) {
         Err(why) if why.kind() == io::ErrorKind::NotFound => return Ok(None),
         bytes => bytes?,
     };

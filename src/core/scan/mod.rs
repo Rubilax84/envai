@@ -95,7 +95,6 @@ pub use named::Bases;
 pub use places::{
     BELOW, Managed, Named, Place, below, beyond, given, in_folders, managed, managed_files, under,
 };
-pub(crate) use read::limited;
 pub use read::{sha256, sha256_of_file};
 pub use rules::{
     BROKEN_SERVERS, LOADER_ENV, NOT_A_FILE, NOT_ALL_LISTED, OPAQUE, README_COMMAND, RUNS_UNREAD,
@@ -106,9 +105,9 @@ pub use shown::{escaped, shown};
 pub use ties::{Outside, Said, Ties};
 pub use trust::{AsTrusted, Listed, Trusted, path_key, path_of};
 
+use super::git::Short;
 use checks::{Hit, Text};
 use read::{Content, Raw};
-
 use walk::{LIMITS, Taken};
 
 /// How many times one rule is told of in one file: the file is trusted or
@@ -204,8 +203,11 @@ pub fn scan_said(places: &[Place], said: &Said, bases: &Bases, config_dir: &Path
 }
 
 /// That the folders below `project` were not all listed, and why.
-pub fn not_all_listed(project: &Path, why: &dyn std::fmt::Display) -> Finding {
-    let why = format!("{why}; the rest were not read");
+pub fn not_all_listed(project: &Path, why: &Short) -> Finding {
+    let why = match why {
+        Short::Outside(_) => why.to_string(),
+        _ => format!("{why}; the rest were not read"),
+    };
     whole(project.to_path_buf(), &NOT_ALL_LISTED, &why, None)
 }
 

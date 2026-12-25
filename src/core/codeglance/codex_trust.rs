@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 
 use super::hooks::{self, CODEX};
+use crate::core::plain_file;
 
 /// Codex's settings in its home.
 const CONFIG: &str = "config.toml";
@@ -23,11 +24,11 @@ pub const ASK: &str = "Codex waits for your OK: type /hooks in Codex";
 /// Whether codeglance's entries in the Codex home `home` wait for /hooks.
 pub fn waiting(home: &Path) -> bool {
     let file = home.join(CODEX.name);
-    let ours = hooks::positions(&fs::read_to_string(&file).unwrap_or_default());
+    let ours = hooks::positions(&plain_file::text(&file).unwrap_or_default());
     if ours.is_empty() {
         return false;
     }
-    let config = fs::read_to_string(home.join(CONFIG)).unwrap_or_default();
+    let config = plain_file::text(&home.join(CONFIG)).unwrap_or_default();
     let state = config.parse::<Table>().ok().and_then(state_of);
     let names = names_of(&file);
     ours.iter().any(|(event, group, entry)| {

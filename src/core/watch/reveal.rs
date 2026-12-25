@@ -9,6 +9,7 @@ use std::time::Duration;
 use anyhow::{Result, bail};
 
 use crate::core::bounded;
+use crate::core::programs;
 
 const LIMIT: Duration = Duration::from_secs(10);
 
@@ -25,15 +26,16 @@ pub fn argv(macos: bool, item: &Path) -> (&'static str, Vec<OsString>) {
 
 pub fn show(item: &Path) -> Result<()> {
     let (program, args) = argv(cfg!(target_os = "macos"), item);
-    run(program, args)
+    run(program, &programs::here(program), args)
 }
 
-fn run(program: &str, args: Vec<OsString>) -> Result<()> {
-    let mut command = Command::new(program);
+/// `file`, the program known as `name`.
+fn run(name: &str, file: &Path, args: Vec<OsString>) -> Result<()> {
+    let mut command = Command::new(file);
     command.args(args);
     match bounded::output(&mut command, LIMIT, 4096) {
         Ok(done) if done.status.success() => Ok(()),
-        _ => bail!("{program} could not show it"),
+        _ => bail!("{name} could not show it"),
     }
 }
 
@@ -58,9 +60,10 @@ mod tests {
 
     #[test]
     fn a_file_manager_that_fails_is_said() {
-        assert!(run("/usr/bin/true", Vec::new()).is_ok());
-        let error = run("/usr/bin/false", Vec::new()).unwrap_err();
-        assert_eq!(error.to_string(), "/usr/bin/false could not show it");
-        assert!(run("/no/such/open", Vec::new()).is_err());
+        let run = |file: &str| run("open", Path::new(file), Vec::new());
+        assert!(run("/usr/bin/true").is_ok());
+        let error = run("/usr/bin/false").unwrap_err();
+        assert_eq!(error.to_string(), "open could not show it");
+        assert!(run("/no/such/open").is_err());
     }
 }

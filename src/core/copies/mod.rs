@@ -7,6 +7,7 @@
 //! from, what it held) lies elsewhere, where a confined agent does not reach.
 
 pub mod base;
+mod carry;
 pub mod holds;
 pub mod making;
 pub mod marks;
@@ -30,6 +31,8 @@ use super::paths::Paths;
 use super::trash::Trash;
 use super::utc;
 use base::{Base, Change};
+pub use carry::Left;
+use carry::carried;
 use making::{Making, Shelves, Tidied};
 use record::{About, Held, Record};
 
@@ -75,13 +78,6 @@ pub struct Listed {
     pub strays: Vec<PathBuf>,
 }
 
-/// What could not go into a copy.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct Left {
-    /// Repositories of their own inside the project.
-    pub repositories: Vec<PathBuf>,
-}
-
 type Env = Vec<(OsString, OsString)>;
 
 /// All the copies.
@@ -105,8 +101,10 @@ impl Copies {
     /// is now, saved changes included. One that fails leaves nothing behind,
     /// and what one that is stopped leaves, `tidy` takes away.
     pub fn make(&self, order: Order) -> Result<(Copy, Left)> {
+        // Asked first: a list that leads out of the project makes nothing.
+        let files = git::files(&order.project, self.env.iter().cloned())?;
         let making = self.shelves.claim(&order.project)?;
-        let made = self.fill(&making, order);
+        let made = self.fill(&making, order, &files);
         if made.is_ok() || self.shelves.clear(&making.name).is_ok() {
             making.done();
         }
@@ -124,14 +122,14 @@ impl Copies {
         self.shelves.tidy()
     }
 
-    fn fill(&self, making: &Making, order: Order) -> Result<(Copy, Left)> {
+    fn fill(&self, making: &Making, order: Order, files: &[PathBuf]) -> Result<(Copy, Left)> {
         let name = making.name.clone();
         let Shelves { work, kept } = &self.shelves;
         let (work, kept) = (&work.join(&name), kept.join(&name));
         let project = &order.project;
         let env = || self.env.iter().cloned();
         git::clone_apart(project, work, env(), || making.held())?;
-        let (files, left) = carried(project, work, &git::files(project, env())?)?;
+        let (files, left) = carried(project, work, files)?;
         let base = Base::at(kept.join(STORE), env());
         private_dir(&kept.join(STORE))?;
         base.make(&git::ignored_by_person(project, env()))?;
@@ -336,41 +334,4 @@ impl Copy {
         }
         Ok(held)
     }
-}
-
-/// Copies `files` of `project` into `work`: which went, and what was left.
-/// One deleted since its commit, or no longer there in any other way, is not
-/// copied: the copy is the project as it is now.
-fn carried(project: &Path, work: &Path, files: &[PathBuf]) -> Result<(Vec<PathBuf>, Left)> {
-    let mut went = Vec::new();
-    let mut left = Left::default();
-    for file in files {
-        if place::is_led_out(project, file) {
-            continue;
-        }
-        let from = project.join(file);
-        let Ok(found) = from.symlink_metadata() else {
-            continue;
-        };
-        if found.is_dir() {
-            left.repositories.push(file.clone());
-            continue;
-        }
-        let to = work.join(file);
-        let cannot = || format!("cannot copy {}", from.display());
-        if let Some(dir) = to.parent() {
-            fs::create_dir_all(dir).with_context(cannot)?;
-        }
-        if found.is_symlink() {
-            let leads = fs::read_link(&from).with_context(cannot)?;
-            std::os::unix::fs::symlink(leads, &to).with_context(cannot)?;
-        } else if found.is_file() {
-            // On a Mac's disk the bytes are shared until one side is written.
-            fs::copy(&from, &to).with_context(cannot)?;
-        } else {
-            continue;
-        }
-        went.push(file.clone());
-    }
-    Ok((went, left))
 }

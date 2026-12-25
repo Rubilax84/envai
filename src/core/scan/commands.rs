@@ -4,6 +4,7 @@ use super::{
     checks::{Check, Hit, Pattern, Text},
     rules::Checked,
 };
+use crate::core::plain_file;
 use std::collections::HashMap;
 
 static SET: Pattern = Pattern::new(r#"^\s*(?:export\s+)?([A-Za-z_]\w*)=(.*)$"#);
@@ -226,7 +227,7 @@ impl Sources<'_> {
             if !path.starts_with(project) || super::secrets::sensitive(path, &at.bases.home) {
                 return;
             }
-            let Ok(bytes) = super::read::limited(path, self.bytes) else {
+            let Ok(bytes) = plain_file::bytes_up_to(path, self.bytes) else {
                 return;
             };
             let Ok(data) = std::str::from_utf8(&bytes) else {

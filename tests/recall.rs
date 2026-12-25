@@ -139,6 +139,12 @@ fn scope_enforces_account_boundary_config_dir_worktrees_and_everywhere() {
         format!("{}\n", wt_dir.join(".git").display()),
     )
     .unwrap();
+    fs::create_dir_all(&wt_dir).unwrap();
+    fs::write(
+        wt_dir.join(".git"),
+        format!("gitdir: {}\n", wt_meta.display()),
+    )
+    .unwrap();
     let sibling_dir = world.home.join("work/app-other");
 
     write_transcript(

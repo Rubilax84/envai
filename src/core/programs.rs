@@ -119,6 +119,25 @@ pub fn find(name: &str, path: Option<OsString>, also: &[PathBuf]) -> Option<Path
     candidates(name, path, also).next()
 }
 
+/// Where a system looks for a program when nobody says where.
+const UNSAID: &str = "/usr/bin:/bin";
+/// A folder there is on no system.
+const NOWHERE: &str = "/nonexistent";
+
+/// What [`find`] finds, to start: the system, given the bare name, would
+/// look in the entries passed over there too. Where it finds nothing, a path
+/// at which nothing is, so that it cannot be started and the caller says so
+/// in its own words.
+pub fn to_start(name: &str, path: Option<OsString>, also: &[PathBuf]) -> PathBuf {
+    let path = path.unwrap_or_else(|| UNSAID.into());
+    find(name, Some(path), also).unwrap_or_else(|| Path::new(NOWHERE).join(name))
+}
+
+/// The same on the terminal's own `PATH` alone.
+pub fn here(name: &str) -> PathBuf {
+    to_start(name, std::env::var_os("PATH"), &[])
+}
+
 /// Every copy of `name` there, in the order [`find`] looks: a link and the
 /// file it leads to, or one folder named twice, count once.
 pub fn find_all(name: &str, path: Option<OsString>, also: &[PathBuf]) -> Vec<PathBuf> {

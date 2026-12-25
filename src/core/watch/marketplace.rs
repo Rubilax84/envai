@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::core::scan::{limited, readme};
+use crate::core::plain_file;
+use crate::core::scan::readme;
 
 /// Where a profile keeps which marketplaces it knows, in its plugins.
 const KNOWN: &str = "known_marketplaces.json";
@@ -59,7 +60,7 @@ fn entry(plugins: &Path, market: &str, plugin: &str) -> Option<Value> {
 }
 
 fn read(path: &Path) -> Option<Value> {
-    serde_json::from_slice(&limited(path, LARGEST).ok()?).ok()
+    serde_json::from_slice(&plain_file::bytes_up_to(path, LARGEST).ok()?).ok()
 }
 
 #[cfg(test)]

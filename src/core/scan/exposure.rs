@@ -6,14 +6,13 @@
 //! account's connectors) are not in any file, and that is said too.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::File;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use serde_json::Value;
 
 use super::{Place, codex_config, read, servers, sha256, store};
+use crate::core::plain_file;
 
 /// What a server lets a turned agent do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -132,18 +131,10 @@ pub fn exposed(files: &[PathBuf], cwd: &Path, only: Option<&[String]>) -> Expose
 
 /// The servers of one file; none where it is not there.
 fn listed(path: &Path, cwd: &Path) -> Result<Vec<(String, Value)>, ()> {
-    // Asked before it is opened: opening a pipe waits for who writes to it.
-    match path.metadata() {
-        Ok(found) if found.is_file() => {}
+    let bytes = match plain_file::bytes_up_to(path, servers::LARGEST) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        _ => return Err(()),
-    }
-    let file = File::open(path).map_err(drop)?;
-    let mut bytes = Vec::new();
-    let read_whole = file.take(servers::LARGEST + 1).read_to_end(&mut bytes);
-    if read_whole.is_err() || bytes.len() as u64 > servers::LARGEST {
-        return Err(());
-    }
+        read => read.map_err(drop)?,
+    };
     if codex_config::is_config(path) {
         let config = codex_config::read(&read::decoded(&bytes)).ok_or(())?;
         return Ok(codex_config::listed(&config));

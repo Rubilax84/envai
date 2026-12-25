@@ -3,7 +3,6 @@
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;
-use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
@@ -15,6 +14,7 @@ use super::fsutil::{private_dir, write_atomic};
 use super::launch::short_hash;
 use super::nest::Nest;
 use super::paths::Paths;
+use super::plain_file;
 
 pub mod allowed;
 
@@ -79,7 +79,7 @@ pub fn take(
 /// The command of the server `name` the JSON settings `file` has for every
 /// folder, empty where it names none.
 pub fn command_in(file: &Path, name: &str) -> Option<String> {
-    let settings: Value = serde_json::from_slice(&fs::read(file).ok()?).ok()?;
+    let settings: Value = serde_json::from_slice(&plain_file::bytes(file).ok()?).ok()?;
     let server = settings[SERVERS].get(name)?;
     Some(server["command"].as_str().unwrap_or_default().to_owned())
 }
@@ -119,7 +119,7 @@ fn keep(nest: &Nest, servers: Map<String, Value>) -> Result<String> {
 }
 
 fn read(profile: &Path, paths: &Paths) -> Value {
-    let file = fs::read(account_file(profile, &paths.home));
+    let file = plain_file::bytes(&account_file(profile, &paths.home));
     let account = file
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok());

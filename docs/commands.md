@@ -55,7 +55,9 @@ installer (`curl -fsSL https://antigravity.google/cli/install.sh | bash`,
 shown whole before it runs; the script is fetched to the end, and given to
 bash only if it all came). The commands say the same where they would start
 it, and an agent installed into `~/.local/bin` starts before a new terminal
-has it on `PATH`. envai brings the Claude of its own profiles itself; only
+has it on `PATH`. Any program envai starts by its name is looked for only in
+the entries of `PATH` that are whole paths, never in `.` or another folder of
+the project. envai brings the Claude of its own profiles itself; only
 the usual one is the `claude` you install.
 
 | Command | What it does |
@@ -282,7 +284,9 @@ email; a profile whose email or organization is unknown is searched only as
 the calling profile), in this folder, the folders under it and the git worktrees
 its repository lists (by the folder each session recorded it ran in, so a
 sibling such as `app-other` or `app.x` next to `app-x` is not this folder; a
-transcript that records no folder is found only with `--everywhere`), or
+transcript that records no folder is found only with `--everywhere`; a listed
+worktree counts while its own folder points back to this repository, so the
+sessions of one that is gone are found only with `--everywhere` too), or
 everywhere with `--everywhere`. The calling profile is the one
 `CLAUDE_CONFIG_DIR` names; without it, the profile the folder uses (`envai
 use`, in this folder or one above it), else the default. So an agent that is

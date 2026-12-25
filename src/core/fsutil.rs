@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
+use super::plain_file;
 use super::staged::Staged;
 use super::text::{printable, single_quoted};
 
@@ -186,7 +187,7 @@ pub fn is_dangling(path: &Path) -> bool {
 /// A file not there yet says nothing; one that cannot be read is an error,
 /// not an empty file to write over.
 pub fn read_or_empty(path: &Path) -> Result<String> {
-    match fs::read_to_string(path) {
+    match plain_file::text(path) {
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(String::new()),
         read => read.with_context(|| format!("cannot read {}", path.display())),
     }

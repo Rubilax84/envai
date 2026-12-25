@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use super::NAME;
 use crate::core::bounded;
 use crate::core::fsutil::{rewrite, write_atomic};
+use crate::core::plain_file;
 use crate::core::profile::Profile;
 
 /// `codeglance agy-allow` lists the tools as rules for an agent that names them.
@@ -144,7 +145,7 @@ pub fn set(profile: &Profile, program: Option<&Path>, cache: &Path, on: bool) ->
 /// unjudged, which counts as approved.
 pub fn is_current<'a>(profile: &Profile, tools: impl FnOnce() -> Option<&'a [String]>) -> bool {
     let agent = profile.agent.agent();
-    let text = fs::read_to_string(profile.home.join(agent.approval_file())).unwrap_or_default();
+    let text = plain_file::text(&profile.home.join(agent.approval_file())).unwrap_or_default();
     match agent.needs_tool_names() {
         true => tools().is_none_or(|tools| agent.is_approved(&text, NAME, tools)),
         false => agent.is_approved(&text, NAME, &[]),

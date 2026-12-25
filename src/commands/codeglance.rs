@@ -20,6 +20,7 @@ use crate::core::codeglance::{self, NAME, codex_trust};
 use crate::core::config::Key;
 use crate::core::fsutil::{read_or_empty, refuse_dangling, rewrite, tilde};
 use crate::core::named;
+use crate::core::plain_file;
 use crate::core::profile::Profile;
 
 /// Codex runs a hook only once the person trusted it.
@@ -100,7 +101,7 @@ fn is_stale(profile: &Profile) -> bool {
     if profile.agent != AgentKind::Claude {
         return false;
     }
-    let settings = fs::read_to_string(profile.home.join(SETTINGS)).unwrap_or_default();
+    let settings = plain_file::text(&profile.home.join(SETTINGS)).unwrap_or_default();
     hooks::has(&settings) && !hooks::is_whole(&settings)
 }
 

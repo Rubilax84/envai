@@ -8,6 +8,7 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use super::plain_file;
 use super::process_tools;
 use super::release::Version;
 use super::text::{printable, text_or_nothing};
@@ -172,7 +173,7 @@ fn said(entry: &fs::DirEntry) -> Option<Said> {
     if !named || !small.is_file() || small.len() > MOST_BYTES {
         return None;
     }
-    serde_json::from_slice(&fs::read(path).ok()?).ok()
+    serde_json::from_slice(&plain_file::bytes_up_to(&path, MOST_BYTES).ok()?).ok()
 }
 
 impl From<Said> for Session {

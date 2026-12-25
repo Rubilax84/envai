@@ -16,6 +16,7 @@ use super::agent::{
 };
 use super::identity::{Identity, Login, Logins};
 use super::outside_live::Watched;
+use super::plain_file;
 use super::programs::{self, Getting};
 use super::scan::cli::{Call, JudgeHome};
 use super::scan::judge::{Question, Reply};
@@ -205,7 +206,7 @@ impl McpHost for Codex {
     /// Read as TOML, as Codex reads it: a table written any way TOML
     /// allows counts, a line inside a string or a comment does not.
     fn server_command(&self, profile: &Path, _: &Path, name: &str) -> Option<String> {
-        let config = fs::read_to_string(profile.join(CONFIG_FILE)).ok()?;
+        let config = plain_file::text(&profile.join(CONFIG_FILE)).ok()?;
         let config = toml::from_str::<toml::Table>(&config).ok()?;
         let server = config
             .get(MCP_SERVERS)
@@ -351,7 +352,7 @@ impl Judging for Codex {
             let kind = event.pointer("/item/type").and_then(|it| it.as_str());
             used_tools |= kind.is_some_and(|kind| !NOT_TOOLS.contains(&kind));
         }
-        let answer = fs::read_to_string(dir.join(JUDGE_ANSWER)).context("Codex wrote no answer")?;
+        let answer = plain_file::text(&dir.join(JUDGE_ANSWER)).context("Codex wrote no answer")?;
         Ok(Reply {
             raw: answer.clone(),
             answer,
@@ -416,5 +417,14 @@ mod judging {
         let ran = br#"{"type":"item.started","item":{"type":"command_execution","command":"cat x"}}
 not json"#;
         assert!(Codex.judge_reply(ran, dir.path()).unwrap().used_tools);
+        // It ran as the person: a pipe left there is no answer.
+        let answer = dir.path().join(JUDGE_ANSWER);
+        fs::remove_file(&answer).unwrap();
+        let made = std::process::Command::new("mkfifo").arg(&answer).status();
+        assert!(made.unwrap().success());
+        let (told, asked) = std::sync::mpsc::channel();
+        std::thread::spawn(move || told.send(Codex.judge_reply(b"", dir.path()).is_err()));
+        let is_none = asked.recv_timeout(std::time::Duration::from_secs(10));
+        assert_eq!(is_none, Ok(true), "it waited");
     }
 }

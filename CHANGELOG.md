@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- `envai copy start` refuses a project whose list of files in git leads out of
+  it, and says which path.
+- `envai recall` and `envai handoff` count a git worktree as this project's only
+  while it points back to it.
+- git, when envai asks it about a project, fetches nothing from elsewhere.
+- A settings file, a list or a login that is not a plain file no longer stops
+  envai: it counts as unreadable. `strict whole` and `envai doctor` then say
+  that the MCP servers cannot be told, as they do of helper programs.
+- envai starts git, gh, the agents and the system's own commands only from
+  folders that `PATH` names in full.
+
 ## 0.48.0
 
 ### New

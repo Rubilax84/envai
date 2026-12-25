@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 
 use super::claude::CONFIG_DIR_VAR;
+use super::plain_file;
 
 const ALLOWED: &str = ".local/share/direnv/allow";
 
@@ -19,8 +20,8 @@ pub fn folders(home: &Path) -> BTreeMap<PathBuf, PathBuf> {
     allowed
         .flatten()
         .filter_map(|entry| {
-            let file = PathBuf::from(fs::read_to_string(entry.path()).ok()?.trim());
-            let envrc = fs::read(&file).ok()?;
+            let file = PathBuf::from(plain_file::text(&entry.path()).ok()?.trim());
+            let envrc = plain_file::bytes(&file).ok()?;
             if entry.file_name().to_str() != Some(&allowance(&file, &envrc)) {
                 return None;
             }

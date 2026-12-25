@@ -3,9 +3,8 @@
 //! only its name: in a folder of skills a script can be named anything.
 
 use std::borrow::Cow;
-use std::fs::{File, Metadata, OpenOptions};
+use std::fs::{File, Metadata};
 use std::io::{self, Read};
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -14,6 +13,7 @@ use sha2::{Digest, Sha256};
 use super::hashes::{self, Hashes};
 use super::walk::{Kind, Taken};
 use super::{archives, members, servers};
+use crate::core::plain_file::open;
 
 /// The largest file read whole.
 pub const LARGEST: u64 = 1024 * 1024;
@@ -60,12 +60,6 @@ const FILM: &[u8] = b"ftyp";
 const SCRIPT: &[u8] = b"#!";
 /// How much of a file is looked at to tell what it is.
 const HEAD: u64 = 16;
-/// Opened so that a pipe put in a file's place since it was found does
-/// not wait for a writer.
-#[cfg(target_os = "macos")]
-const NONBLOCK: i32 = 0x0004;
-#[cfg(not(target_os = "macos"))]
-const NONBLOCK: i32 = 0o4000;
 
 /// What was read of a file, before its names say what that is: a name met
 /// later needs no more of it read.
@@ -356,14 +350,6 @@ fn opened_for_judge(path: &Path) -> Option<ForJudge> {
     Some(ForJudge::Servers(servers.sha256, shown))
 }
 
-/// Opened to read, never waiting on a pipe.
-pub(super) fn open(path: &Path) -> io::Result<File> {
-    OpenOptions::new()
-        .read(true)
-        .custom_flags(NONBLOCK)
-        .open(path)
-}
-
 /// How the regular file at `path` starts; nothing where it is none, or
 /// cannot be read.
 pub(super) fn start(path: &Path) -> Vec<u8> {
@@ -431,21 +417,6 @@ pub fn sha256_of_file(path: &Path) -> io::Result<String> {
         return Err(io::ErrorKind::InvalidData.into());
     }
     hashes::of_reader(&mut file)
-}
-
-/// The regular file at `path`, read whole; none over `max` bytes.
-pub(crate) fn limited(path: &Path, max: u64) -> io::Result<Vec<u8>> {
-    let f = open(path)?;
-    let meta = f.metadata()?;
-    if !meta.is_file() || meta.len() > max {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    let mut bytes = Vec::new();
-    f.take(max + 1).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > max {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    Ok(bytes)
 }
 
 #[cfg(test)]

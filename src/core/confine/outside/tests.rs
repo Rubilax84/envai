@@ -170,7 +170,9 @@ fn programs_the_settings_name_are_told_without_what_they_say() {
         }
         for broken in ["{", "[]"] {
             place.write(&file(&place), broken);
-            place.is(Process::Helpers, Status::Unknown, "cannot be read");
+            // What it lets of the servers is not known either.
+            let both = [Process::Servers, Process::Helpers];
+            place.are(&both, Status::Unknown, "cannot be read");
         }
     }
 }

@@ -226,8 +226,9 @@ it:
   `rules` of each `.claude` folder below it (read whole, as the profile's
   are), as git lists them (committed or not, never ignored), at most 300
   files; none outside a repository. Where git listed only part (more than
-  300 files, no answer in 3 seconds, or git failing), the caution
-  `not-all-listed` says so at the project folder.
+  300 files, no answer in 3 seconds, git failing, or a path that is not
+  inside the project), the caution `not-all-listed` says so at the project
+  folder.
 - **The command line.** Folders and files the agent's arguments name: `-C`
   and `--cd`, `--add-dir`, `--settings`, `--plugin-dir`.
 

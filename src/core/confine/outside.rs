@@ -138,9 +138,10 @@ fn servers(start: &Start, files: &[(PathBuf, Read)]) -> Row {
     match &start.config.allow_mcp {
         None => loose("allow-mcp is any".into()),
         Some(names) if !names.is_empty() => loose(format!("allow-mcp names {}", names.join(", "))),
-        Some(_) => match start.given(&BRING_SERVERS) {
-            Some(flag) => loose(format!("{flag} may bring one")),
-            None => match keys(files, lets_servers).as_slice() {
+        Some(_) => match (start.given(&BRING_SERVERS), unread(files)) {
+            (Some(flag), _) => loose(format!("{flag} may bring one")),
+            (None, Some(why)) => row(Process::Servers, Status::Unknown, why),
+            (None, None) => match keys(files, lets_servers).as_slice() {
                 [] => servers_of_managed(start),
                 named => loose(named.join("; ")),
             },
@@ -190,15 +191,21 @@ fn helpers(start: &Start, files: &[(PathBuf, Read)]) -> Row {
     if let Some(flag) = start.given(&BRING_HELPERS) {
         return unknown(format!("{flag} may name some"));
     }
-    let is_unread = |(_, read): &&(PathBuf, Read)| matches!(read, Read::Unreadable);
-    if let Some((file, _)) = files.iter().find(is_unread) {
-        return unknown(format!("{} cannot be read as settings", file.display()));
+    if let Some(why) = unread(files) {
+        return unknown(why);
     }
     let named = keys(files, named_in);
     match named.is_empty() {
         true => row(Process::Helpers, Status::Off, "no settings name one"),
         false => row(Process::Helpers, Status::Loose, named.join("; ")),
     }
+}
+
+/// The first file that may say anything: it cannot be read.
+fn unread(files: &[(PathBuf, Read)]) -> Option<String> {
+    let is_unread = |(_, read): &&(PathBuf, Read)| matches!(read, Read::Unreadable);
+    let (file, _) = files.iter().find(is_unread)?;
+    Some(format!("{} cannot be read as settings", file.display()))
 }
 
 fn with_what_it_says(file: PathBuf) -> (PathBuf, Read) {

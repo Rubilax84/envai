@@ -272,5 +272,9 @@ mod tests {
             error.to_string().ends_with("Bootstrap failed: 5"),
             "{error}"
         );
+        assert!(
+            error.to_string().starts_with("failing bootstrap "),
+            "{error}"
+        );
     }
 }

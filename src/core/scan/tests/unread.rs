@@ -312,3 +312,16 @@ fn a_file_a_page_tells_the_agent_to_run_is_read_and_must_be_text() {
         "an image only named, and an example that is not there, stay quiet"
     );
 }
+
+#[test]
+fn a_listing_that_stopped_says_the_rest_was_not_read_and_a_path_left_out_which() {
+    use crate::core::git::Short;
+    let said = |why: Short| not_all_listed(Path::new("/w"), &why).excerpt;
+    assert!(said(Short::Most(3)).ends_with("more than 3 files; the rest were not read"));
+    let outside = said(Short::Outside("../\u{1b}x".into()));
+    assert!(
+        outside.contains("names ../") && outside.ends_with("was not read"),
+        "{outside}"
+    );
+    assert!(!outside.contains('\u{1b}'));
+}

@@ -9,6 +9,7 @@ use super::app::App;
 use crate::core::fsutil::{private_dir, tilde};
 use crate::core::github::{self, CONFIG_DIR_VAR, Login};
 use crate::core::nest::Nest;
+use crate::core::programs;
 use crate::ui::theme;
 
 pub fn run(app: &App, nest: &Nest, sign_out: bool) -> Result<()> {
@@ -26,7 +27,7 @@ pub fn run(app: &App, nest: &Nest, sign_out: bool) -> Result<()> {
     let dir = github::dir(nest);
     private_dir(&dir)?;
     for step in login_steps() {
-        let mut gh = Command::new("gh");
+        let mut gh = Command::new(programs::here("gh"));
         for other in github::OTHER_LOGINS {
             gh.env_remove(other);
         }

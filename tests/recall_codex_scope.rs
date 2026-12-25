@@ -74,6 +74,10 @@ fn folder_scope_follows_the_session_cwd_and_everywhere_takes_all() {
         "work/app/.git/worktrees/wt1/gitdir",
         &format!("{}\n", wt_dir.join(".git").display()),
     );
+    world.write(
+        "work/app-wt1/.git",
+        &format!("gitdir: {}\n", app.join(".git/worktrees/wt1").display()),
+    );
     let worktree = write_rollout(&world, ".codex", "aaaa0003", &wt_dir, "x");
     let sibling = write_rollout(
         &world,

@@ -22,6 +22,7 @@ use super::rules::{NOT_A_FILE, RUNS_UNREAD, SKIPPED, STOPPED, UNOPENED};
 use super::ties::Said;
 use super::walk::{self, Limits, Taken, Walked};
 use super::{Finding, Report, command_findings, read, servers, sha256_of_file, whole};
+use crate::core::plain_file;
 use kept::{Changed, Kept};
 use readmes::Looked;
 
@@ -268,7 +269,7 @@ impl Steps {
         report.read.retain(|path| !led.blocked.contains(path));
         let started = report.read.iter();
         for path in started.filter(|path| led.server_scripts.contains(*path)) {
-            if let Ok(bytes) = read::limited(path, read::LARGEST) {
+            if let Ok(bytes) = plain_file::bytes_up_to(path, read::LARGEST) {
                 let text = read::decoded(&bytes);
                 let found = command_findings(path, text.lines(), &read::sha256(&bytes));
                 report.findings.extend(found);

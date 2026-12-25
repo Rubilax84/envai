@@ -17,6 +17,7 @@ use ureq::Agent;
 
 use super::keychain;
 use super::windows::{Limits, Window};
+use crate::core::plain_file;
 use crate::core::{net, utc};
 
 const ADDRESS: &str = "https://api.anthropic.com/api/oauth/usage";
@@ -49,10 +50,11 @@ struct Token(String);
 
 /// What Claude Code keeps of the profile's login, as it keeps it.
 fn stored(profile: &Path) -> Option<Vec<u8>> {
-    if let Ok(bytes) = std::fs::read(profile.join(CREDENTIALS)) {
-        return Some(bytes);
-    }
-    keychain::login(profile)
+    in_a_file(profile).or_else(|| keychain::login(profile))
+}
+
+fn in_a_file(profile: &Path) -> Option<Vec<u8>> {
+    plain_file::bytes(&profile.join(CREDENTIALS)).ok()
 }
 
 #[derive(Deserialize)]
@@ -158,6 +160,21 @@ mod tests {
         let expires = (NOW + expires_in) * 1000;
         format!(r#"{{"claudeAiOauth":{{"accessToken":"{token}","refreshToken":"r","expiresAt":{expires}}}}}"#)
             .into_bytes()
+    }
+
+    #[test]
+    fn a_login_kept_in_a_file_is_read_from_a_file_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(in_a_file(dir.path()), None);
+        let file = dir.path().join(CREDENTIALS);
+        std::fs::write(&file, "{}").unwrap();
+        assert_eq!(in_a_file(dir.path()), Some(b"{}".to_vec()));
+        std::fs::remove_file(&file).unwrap();
+        let made = std::process::Command::new("mkfifo").arg(&file).status();
+        assert!(made.unwrap().success());
+        let (told, asked) = std::sync::mpsc::channel();
+        std::thread::spawn(move || told.send(in_a_file(dir.path())));
+        assert_eq!(asked.recv_timeout(Duration::from_secs(10)), Ok(None));
     }
 
     #[test]

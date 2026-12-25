@@ -67,8 +67,8 @@ profile gets no files.
   a profile, `claude` goes past envai, unless the profile is confined. `init`
   refuses to adopt it too. A binary that was replaced, or a `.envai` that
   was committed, in capitals or not, stops the launch. git is asked only in a
-  repository, and runs none of its programs; a git that cannot answer there
-  stops the launch too, rather than being taken for a no.
+  repository, runs none of its programs and fetches nothing; a git that cannot
+  answer there stops the launch too, rather than being taken for a no.
 - **`confine`** adds Claude's own file limits and its sandbox for shell
   commands: macOS's own, or on Linux bubblewrap with socat for the network
   (`apt install bubblewrap socat`). Without them a confined folder starts
@@ -207,6 +207,11 @@ whom you trust, and `strict whole` starts Claude with neither. Commands can read
 your home, such as `/etc` and `/Applications`. Unless `allow-net` names the sites,
 which ones Claude reaches is up to its own questions, and in `bypassPermissions`
 it asks none.
+
+Settings and lists that a project or an agent can change are read only from
+plain files of at most 64 MB. Anything else there counts as unreadable: envai
+changes nothing in it, and `strict` says that it cannot be read rather than
+taking it for one with nothing in it.
 
 Skills of a parent folder cannot be shut out when the project is not a git
 repository. `envai doctor` says when that is the case.

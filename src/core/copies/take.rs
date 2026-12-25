@@ -11,6 +11,7 @@ use anyhow::{Context, Result, bail};
 
 use super::base::{Base, Blobs, Change, Held, Kind};
 use super::place::{self, Content};
+use crate::core::project_path::is_inside;
 
 /// What is to be done with one change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,7 +90,7 @@ impl<'a> Ground<'a> {
 
     fn verdict(&self, change: &Change) -> Result<Verdict> {
         let (project, blobs) = (self.project, &self.blobs);
-        if !place::is_inside(&change.path) {
+        if !is_inside(&change.path) {
             return Ok(Verdict::Refused(Why::Outside));
         }
         let of_repository = |held: &Option<Held>| {

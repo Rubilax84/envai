@@ -94,7 +94,7 @@ fn told(
         None => None,
     };
     let (program, args) = argv(macos, text);
-    let shown = run(Path::new(program), args).is_ok();
+    let shown = run(&programs::here(program), args).is_ok();
     Shown { shown, refused }
 }
 
@@ -185,7 +185,7 @@ mod tests {
                 true,
                 true,
                 true,
-                vec!["/bin/terminal-notifier"],
+                vec!["terminal-notifier"],
                 Shown {
                     shown: true,
                     refused: None,
@@ -195,7 +195,7 @@ mod tests {
                 true,
                 false,
                 true,
-                vec!["/bin/terminal-notifier", "osascript"],
+                vec!["terminal-notifier", "osascript"],
                 Shown {
                     shown: true,
                     refused: refused(),
@@ -205,7 +205,7 @@ mod tests {
                 true,
                 false,
                 false,
-                vec!["/bin/terminal-notifier", "osascript"],
+                vec!["terminal-notifier", "osascript"],
                 Shown {
                     shown: false,
                     refused: refused(),
@@ -245,7 +245,8 @@ mod tests {
                         !program.ends_with("osascript"),
                         "the click goes to terminal-notifier alone"
                     );
-                    ran.push(program.to_str().unwrap().to_owned());
+                    let name = program.file_name().unwrap();
+                    ran.push(name.to_str().unwrap().to_owned());
                     match program.ends_with("osascript") {
                         true if system => Ok(()),
                         false if works => Ok(()),

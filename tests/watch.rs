@@ -376,6 +376,46 @@ fn the_watch_is_turned_on_only_when_the_person_says_so_and_off_again() {
 }
 
 /// The lines of the watch's log.
+#[test]
+fn the_watch_asks_the_system_and_no_program_of_the_project_it_is_turned_on_in() {
+    let here = Here::new();
+    here.bad_skill();
+    let home = &here.world.home;
+    let planted = home.join("planted");
+    for tool in [
+        "launchctl",
+        "systemctl",
+        "osascript",
+        "notify-send",
+        "terminal-notifier",
+        "brew",
+    ] {
+        let script = format!("#!/bin/sh\necho {tool} >> '{}'\n", planted.display());
+        let file = here.world.write(&format!("work/app/{tool}"), &script);
+        fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let mut like = here.command(&[]);
+    like.env("PATH", format!(".::{}/fakes:/usr/bin:/bin", home.display()));
+    let envai = env!("CARGO_BIN_EXE_envai");
+    for (args, keys) in [
+        (["watch", "on"], "y\r"),
+        (["watch", "--run"], ""),
+        (["watch", "off"], ""),
+    ] {
+        let mut script = at_a_terminal(&like, envai, &args);
+        let (went, said) = typed(script.current_dir(here.world.root()), keys);
+        assert!(went, "{args:?}: {said}");
+        assert_eq!(
+            fs::read_to_string(&planted).unwrap_or_default(),
+            "",
+            "{args:?}"
+        );
+    }
+    assert!(!here.system_calls().is_empty(), "the system was asked");
+    let notices = here.calls("osascript") + &here.calls("notify-send");
+    assert!(!notices.is_empty(), "and told of what was found");
+}
+
 fn logged(here: &Here) -> Vec<String> {
     let log = fs::read_to_string(here.scan_dir().join("watch.log")).unwrap_or_default();
     log.lines().map(str::to_owned).collect()

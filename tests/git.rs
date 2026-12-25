@@ -8,8 +8,8 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use envai::core::git::{commit_of, now, tracks};
-use support::write_script;
+use envai::core::git::{clone_apart, commit_of, files, now, tracks};
+use support::{git, write_script};
 
 /// A `git` that leaves a mark when it runs, says `said` and ends with `code`.
 fn fake_git(bin: &Path, said: &str, code: i32) {
@@ -186,4 +186,110 @@ fn the_folder_now_outside_a_repository_or_without_git_is_none() {
     assert!(!bin.join("ran").exists(), "git is not asked");
     let (folder, _) = scripted_git(dir.path(), "echo x");
     assert_eq!(now(&folder, path_to(&dir.path().join("none"))), None);
+}
+
+/// A repository that says an object is to be had elsewhere, by a program of
+/// its own that leaves a mark, and a git that knows no other bar to that.
+struct Lazy {
+    dir: tempfile::TempDir,
+    folder: std::path::PathBuf,
+    missing: String,
+}
+
+impl Lazy {
+    fn new(url: &str) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("work/app");
+        fs::create_dir_all(&folder).unwrap();
+        let run = |args: &[&str]| git(&folder, args);
+        run(&["init", "-q"]);
+        fs::write(folder.join("a"), "one\n").unwrap();
+        run(&["add", "a"]);
+        let who = ["-c", "user.name=a", "-c", "user.email=a@example.com"];
+        run(&[&who[..], &["commit", "-qm", "first"]].concat());
+        let blob = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&folder)
+            .args(["rev-parse", "HEAD:a"])
+            .output()
+            .unwrap();
+        let missing = String::from_utf8(blob.stdout).unwrap().trim().to_owned();
+        let (start, rest) = missing.split_at(2);
+        fs::remove_file(folder.join(".git/objects").join(start).join(rest)).unwrap();
+        let program = dir.path().join("fetches");
+        let mark = dir.path().join("fetched");
+        write_script(
+            &program,
+            &format!("#!/bin/sh\n/usr/bin/touch '{}'\nexit 1\n", mark.display()),
+        );
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        let program = program.to_str().unwrap();
+        for (name, value) in [
+            ("core.repositoryFormatVersion", "1"),
+            ("extensions.partialClone", "origin"),
+            ("remote.origin.promisor", "true"),
+            ("remote.origin.url", &url.replace("PROGRAM", program)),
+            ("remote.origin.uploadpack", program),
+            ("protocol.ext.allow", "always"),
+        ] {
+            run(&["config", name, value]);
+        }
+        let bin = dir.path().join("bin");
+        fs::create_dir_all(&bin).unwrap();
+        let old = "#!/bin/sh\nunset GIT_NO_LAZY_FETCH\nPATH=/usr/bin:/bin:/usr/local/bin\nexec git \"$@\"\n";
+        write_script(&bin.join("git"), old);
+        fs::set_permissions(bin.join("git"), fs::Permissions::from_mode(0o755)).unwrap();
+        Self {
+            folder,
+            missing,
+            dir,
+        }
+    }
+
+    fn env(&self) -> Vec<(OsString, OsString)> {
+        path_to(&self.dir.path().join("bin"))
+    }
+
+    fn was_fetched(&self) -> bool {
+        self.dir.path().join("fetched").exists()
+    }
+}
+
+#[test]
+fn an_object_that_is_not_here_is_never_fetched_from_elsewhere() {
+    for url in ["ext::PROGRAM", "file:///nowhere", "/nowhere"] {
+        let lazy = Lazy::new(url);
+        assert_eq!(commit_of(&lazy.folder, &lazy.missing, lazy.env()), None);
+        assert!(!lazy.was_fetched(), "{url}: for a commit");
+        fs::write(lazy.folder.join("a"), "two\n").unwrap();
+        assert!(now(&lazy.folder, lazy.env()).is_some(), "still answered");
+        assert!(!lazy.was_fetched(), "{url}: for the folder now");
+        assert_eq!(files(&lazy.folder, lazy.env()).unwrap(), [Path::new("a")]);
+        let to = lazy.dir.path().join("copy");
+        let held = || Ok(std::process::Stdio::null());
+        clone_apart(&lazy.folder, &to, lazy.env(), held).unwrap_err();
+        assert!(!lazy.was_fetched(), "{url}: for a clone");
+    }
+}
+
+#[test]
+fn a_clone_may_go_to_the_project_alone_and_nothing_else_anywhere() {
+    let dir = tempfile::tempdir().unwrap();
+    let told = dir.path().join("told");
+    let body = format!("echo \"$GIT_ALLOW_PROTOCOL $*\" >> '{}'", told.display());
+    let (folder, mut env) = scripted_git(dir.path(), &body);
+    env.push(("GIT_ALLOW_PROTOCOL".into(), "ext".into()));
+    let held = || Ok(std::process::Stdio::null());
+    clone_apart(&folder, &dir.path().join("copy"), env.clone(), held).unwrap();
+    files(&folder, env).unwrap();
+    let told = fs::read_to_string(told).unwrap();
+    let (clone, rest) = told.split_once('\n').unwrap();
+    assert!(
+        clone.starts_with("file ") && clone.contains(" clone "),
+        "{clone}"
+    );
+    let fed = "--upload-pack=GIT_ALLOW_PROTOCOL=none git-upload-pack ";
+    assert!(clone.contains(fed), "{clone}");
+    assert_eq!(rest.lines().count(), 3, "{rest}");
+    assert!(rest.lines().all(|line| line.starts_with("none ")), "{rest}");
 }

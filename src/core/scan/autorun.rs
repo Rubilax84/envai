@@ -17,6 +17,7 @@ use anyhow::Result;
 use super::trust::{path_key, path_of};
 use super::{read, store};
 use crate::core::git::{Listed, Short};
+use crate::core::plain_file;
 
 mod part;
 
@@ -163,7 +164,7 @@ pub fn now(project: &Path, listed: impl FnOnce(&[&str]) -> Listed) -> Now {
 }
 
 fn digest(file: &Path, role: Role) -> String {
-    match read::limited(file, LARGEST) {
+    match plain_file::bytes_up_to(file, LARGEST) {
         Ok(bytes) => read::sha256(&part::that_runs(file, role, &bytes)),
         Err(_) => UNREAD.into(),
     }

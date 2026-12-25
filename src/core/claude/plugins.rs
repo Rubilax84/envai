@@ -2,10 +2,11 @@
 //! servers they bring: which are on, and where each keeps its servers.
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
+
+use crate::core::plain_file;
 
 /// Settings that turn plugins on and off; a later one wins.
 const PROJECT_SETTINGS: [&str; 2] = [".claude/settings.json", ".claude/settings.local.json"];
@@ -38,16 +39,17 @@ fn enabled(profile: &Path, cwd: &Path) -> BTreeMap<String, bool> {
     all
 }
 
-/// Nothing where the file is not there or is no JSON. A pipe in a project
-/// would be read without end, so only a file is.
+/// Nothing where the file is not there or is no JSON.
 fn json(file: &Path) -> Value {
-    let text = file.is_file().then(|| fs::read(file).ok()).flatten();
+    let text = plain_file::bytes(file).ok();
     text.and_then(|text| serde_json::from_slice(&text).ok())
         .unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use serde_json::json;
 
     use super::*;
