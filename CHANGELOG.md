@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- `install.sh` installs the version asked for, or the newest by its number, and
+  nothing where the download says it is another one.
+
 ## 0.49.0
 
 ### New

@@ -11,6 +11,15 @@ use sha2::{Digest, Sha256};
 use support::*;
 
 const PROGRAM: &str = "#!/bin/sh\necho envai 9.9.9\n";
+const NEWEST: &str = "v9.9.9";
+/// The releases page leads to the version named in `newest`; the rest is
+/// served from the folder.
+const CURL: &str = r#"#!/bin/sh
+case "$*" in
+*redirect_url*) read -r newest <"$HOME/newest"; printf %s "$ENVAI_RELEASES/$newest" ;;
+*) exec /usr/bin/curl "$@" ;;
+esac
+"#;
 
 struct Mac {
     world: World,
@@ -25,9 +34,16 @@ impl Mac {
             world,
             vars: Vec::new(),
         };
-        mac.publish("permalink/latest", PROGRAM);
+        mac.publish(NEWEST, PROGRAM);
+        mac.newest(NEWEST);
+        mac.stub("curl", CURL);
+        mac.stub("page-curl", CURL);
         mac.computer("Darwin", "arm64");
         mac
+    }
+
+    fn newest(&self, release: &str) {
+        self.world.write("newest", &format!("{release}\n"));
     }
 
     fn publish(&self, release: &str, program: &str) {
@@ -71,7 +87,7 @@ impl Mac {
     fn asset(&self, name: &str) -> PathBuf {
         self.world
             .home
-            .join("releases/permalink/latest/downloads")
+            .join(format!("releases/{NEWEST}/downloads"))
             .join(name)
     }
 
@@ -284,7 +300,7 @@ fn on_a_mac_terminal_notifier_comes_with_homebrew() {
     );
     let linux = Mac::new();
     linux.computer("Linux", "x86_64");
-    linux.publish_as("permalink/latest", "envai-linux-x64", PROGRAM);
+    linux.publish_as(NEWEST, "envai-linux-x64", PROGRAM);
     linux.stub("brew", &brew(0));
     let said = linux.ok();
     assert!(
@@ -323,7 +339,8 @@ fn replaces_an_older_one_and_a_link_without_following_it() {
     mac.ok();
     assert_eq!(fs::read_to_string(target).unwrap(), "mine");
     assert!(!mac.dir().join("envai").is_symlink());
-    mac.publish("permalink/latest", "#!/bin/sh\necho envai 10.0.0\n");
+    mac.publish("v10.0.0", "#!/bin/sh\necho envai 10.0.0\n");
+    mac.newest("v10.0.0");
     assert!(mac.ok().contains("10.0.0"));
 }
 
@@ -355,6 +372,48 @@ fn a_version_can_be_named_and_cannot_leave_the_releases() {
         .refuses("cannot download");
 }
 
+/// Signed and whole, but of another version than its place says.
+#[test]
+fn another_version_than_the_one_asked_for_is_refused() {
+    for program in [
+        "#!/bin/sh\necho envai 9.9.8\n",
+        "#!/bin/sh\necho envai 9.9.90\n",
+        "#!/bin/sh\necho other 9.9.9\n",
+        "#!/bin/sh\n",
+    ] {
+        for asked in ["9.9.9", "latest", ""] {
+            let mac = Mac::new().set("ENVAI_VERSION", asked);
+            mac.with_gpg();
+            mac.ok();
+            mac.publish(NEWEST, program);
+            mac.refuses("the download is not envai 9.9.9; nothing was installed");
+        }
+    }
+}
+
+/// The number is asked for first, and everything is fetched under it.
+#[test]
+fn the_newest_has_to_be_told_by_its_number() {
+    for (leads, why) in [
+        ("", "cannot tell which version is the newest"),
+        ("v", "is not a version"),
+        ("vnext", "is not a version"),
+        ("v1/../../x", "is not a version"),
+        ("main", "cannot tell which version is the newest"),
+    ] {
+        let mac = Mac::new();
+        mac.newest(leads);
+        mac.refuses(why);
+    }
+    let mac = Mac::new();
+    mac.stub("curl", "#!/bin/sh\nexit 22\n");
+    mac.refuses("cannot tell which version is the newest");
+    // A number that is named is not asked for.
+    let mac = Mac::new().set("ENVAI_VERSION", "9.9.9");
+    mac.newest("main");
+    mac.ok();
+}
+
 #[test]
 fn a_damaged_download_is_refused_over_a_working_one() {
     let mac = Mac::new();
@@ -375,9 +434,9 @@ fn an_empty_or_missing_checksum_is_not_a_match() {
 /// The curl of macOS 27 with `--retry` ends well after a failed download.
 #[test]
 fn a_curl_that_says_a_failed_download_went_well_is_not_believed() {
-    let program = "releases/permalink/latest/downloads/envai-macos";
+    let program = format!("releases/{NEWEST}/downloads/envai-macos");
     for (missing, why) in [
-        (program.to_owned(), "cannot download"),
+        (program.clone(), "cannot download"),
         (format!("{program}.sha256"), "cannot download"),
         (format!("{program}.sha256.asc"), "has no signature"),
     ] {
@@ -386,7 +445,7 @@ fn a_curl_that_says_a_failed_download_went_well_is_not_believed() {
         mac.stub(
             "curl",
             &format!(
-                "#!/bin/sh\ncase \"$*\" in *{missing}) exit 0;; esac\nexec /usr/bin/curl \"$@\"\n"
+                "#!/bin/sh\ncase \"$*\" in *{missing}) exit 0;; esac\nexec page-curl \"$@\"\n"
             ),
         );
         mac.refuses(why);
@@ -401,7 +460,7 @@ fn a_download_cut_short_is_refused() {
         let mac = Mac::new();
         let half = format!(
             r#"#!/bin/sh
-case "$*" in *envai-macos) ;; *) exec /usr/bin/curl "$@" ;; esac
+case "$*" in *envai-macos) ;; *) exec page-curl "$@" ;; esac
 while [ "$1" != -o ]; do shift; done
 printf '#!/bin/sh' >"$2"
 exit {code}
@@ -478,7 +537,7 @@ fn without_a_temporary_folder_nothing_is_fetched() {
 #[test]
 fn a_program_this_mac_cannot_run_is_not_installed() {
     let mac = Mac::new();
-    mac.publish("permalink/latest", "#!/bin/sh\nexit 126\n");
+    mac.publish(NEWEST, "#!/bin/sh\nexit 126\n");
     mac.refuses("this Mac cannot run");
 }
 
@@ -508,14 +567,15 @@ fn each_computer_installs_the_file_built_for_it() {
     ] {
         let mac = Mac::new();
         for each in ["envai-macos", "envai-linux-x64", "envai-linux-arm64"] {
-            let program = format!("#!/bin/sh\necho {each} 9.9.9\n");
-            mac.publish_as("permalink/latest", each, &program);
+            let program = format!("#!/bin/sh\n# {each}\necho envai 9.9.9\n");
+            mac.publish_as(NEWEST, each, &program);
         }
         mac.computer(system, machine);
-        let said = mac.ok();
+        mac.ok();
+        let installed = mac.installed().unwrap();
         assert!(
-            said.contains(&format!("{file} 9.9.9 is in")),
-            "{system} {machine}: {said}"
+            installed.contains(&format!("# {file}\n")),
+            "{system} {machine}: {installed}"
         );
     }
 }
@@ -523,11 +583,7 @@ fn each_computer_installs_the_file_built_for_it() {
 #[test]
 fn a_program_a_linux_computer_cannot_run_is_named_so() {
     let mac = Mac::new();
-    mac.publish_as(
-        "permalink/latest",
-        "envai-linux-x64",
-        "#!/bin/sh\nexit 126\n",
-    );
+    mac.publish_as(NEWEST, "envai-linux-x64", "#!/bin/sh\nexit 126\n");
     mac.computer("Linux", "x86_64");
     mac.refuses("this computer cannot run");
 }
@@ -681,7 +737,7 @@ fn a_release_changed_after_signing_is_refused() {
     let mac = Mac::new();
     mac.with_gpg();
     let signed = fs::read(mac.asset("envai-macos.sha256.asc")).unwrap();
-    mac.publish("permalink/latest", "#!/bin/sh\necho evil 9.9.9\n");
+    mac.publish(NEWEST, "#!/bin/sh\necho evil 9.9.9\n");
     fs::write(mac.asset("envai-macos.sha256.asc"), signed).unwrap();
     mac.refuses("not signed by its maintainer");
 }
@@ -751,7 +807,10 @@ fn without_gpg_or_before_signing_only_the_checksum_counts() {
     ] {
         let mac = Mac::new().set("ENVAI_VERSION", version);
         mac.with_gpg();
-        mac.publish(&format!("v{version}"), PROGRAM);
+        mac.publish(
+            &format!("v{version}"),
+            &format!("#!/bin/sh\necho envai {version}\n"),
+        );
         fs::remove_file(mac.world.home.join(format!(
             "releases/v{version}/downloads/envai-macos.sha256.asc"
         )))

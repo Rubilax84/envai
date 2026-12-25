@@ -38,12 +38,20 @@ protocol() {
   esac
 }
 
-release_address() {
-  case "$1" in
-    latest) echo "$RELEASES/permalink/latest/downloads" ;;
-    *[!0-9.]* | '') fail "'$1' is not a version" ;;
-    *) echo "$RELEASES/v$1/downloads" ;;
+# The version asked for, by its number. The newest is the one the releases
+# page leads to, so that it is known before anything is downloaded.
+wanted() {
+  wanted=$1
+  if [ "$1" = latest ]; then
+    leads=$(curl -fsS --proto "$allowed" --retry 2 -o /dev/null -w '%{redirect_url}' \
+      "$RELEASES/permalink/latest") || leads=
+    wanted=${leads#"$RELEASES/v"}
+    [ "$wanted" != "$leads" ] || fail "cannot tell which version is the newest"
+  fi
+  case "$wanted" in
+    *[!0-9.]* | '') fail "'$wanted' is not a version" ;;
   esac
+  echo "$wanted"
 }
 
 # The file of a release built for this computer: one for both kinds of Mac.
@@ -95,11 +103,8 @@ kOHw/YBFXte4DrJMDA==
 KEY
 }
 
-# Releases from 0.17.0 on are signed, and so is the newest.
+# Releases from 0.17.0 on are signed.
 expects_signature() {
-  case "$1" in
-    latest) return 0 ;;
-  esac
   major=${1%%.*}
   rest=${1#*.}
   minor=${rest%%.*}
@@ -127,9 +132,9 @@ check_signature() {
 }
 
 # The checksum in $2/sum vouched for by the maintainer's signature fetched
-# from $1.sha256.asc, where a release is signed and gpg is here to check it.
+# from $1.sha256.asc, where release $3 is signed and gpg is here to check it.
 vouch() {
-  if expects_signature "${ENVAI_VERSION:-latest}"; then
+  if expects_signature "$3"; then
     if has_gpg; then
       fetch "$1.sha256.asc" "$2/sum.asc" \
         "the download has no signature; nothing was installed"
@@ -198,18 +203,20 @@ main() {
     *) fail "ENVAI_INSTALL_DIR must be a full path, not '$dir'" ;;
   esac
   allowed=$(protocol "$RELEASES")
-  address=$(release_address "${ENVAI_VERSION:-latest}")
   work=$(mktemp -d "${TMPDIR:-/tmp}/envai.XXXXXX") || fail "cannot make a temporary folder"
   trap 'rm -rf "$work"' EXIT
   trap 'exit 1' HUP INT TERM
+  version=$(wanted "${ENVAI_VERSION:-latest}")
+  address="$RELEASES/v$version/downloads"
   fetch "$address/$file" "$work/$NAME"
   fetch "$address/$file.sha256" "$work/sum"
   check_sum "$work/$NAME" "$work/sum"
-  vouch "$address/$file" "$work"
+  vouch "$address/$file" "$work" "$version"
   chmod 755 "$work/$NAME"
-  version=$("$work/$NAME" --version) || fail "$(computer) cannot run the download; nothing was installed"
+  said=$("$work/$NAME" --version) || fail "$(computer) cannot run the download; nothing was installed"
+  [ "$said" = "$NAME $version" ] || fail "the download is not $NAME $version; nothing was installed"
   place "$work/$NAME" "$dir"
-  printf '✓ %s is in %s\n' "$version" "$dir"
+  printf '✓ %s is in %s\n' "$said" "$dir"
   notifier
   advise "$dir"
 }
