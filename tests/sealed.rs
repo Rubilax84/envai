@@ -520,3 +520,20 @@ fn a_copy_that_was_not_made_sealed_is_opened_as_before() {
     assert_eq!(here.calls().len(), 1);
     assert!(!here.ok(&["copy", "list"]).contains("sealed"));
 }
+
+#[test]
+fn a_wholly_strict_claude_is_told_of_the_flag_before_there_is_a_copy() {
+    let here = Here::new();
+    let unsealed = ["copy", "start", "--profile", "work"];
+    let why = [
+        "work is strict whole",
+        "envai copy start --sealed --profile work",
+    ];
+    here.refuses_in(&here.root, &unsealed, &why);
+
+    // One that became so after its copy was made is told the same.
+    here.config(|config| config.strict = Strictness::On);
+    here.ok(&unsealed);
+    here.config(|config| config.strict = Strictness::Whole);
+    here.stays_shut(&why);
+}

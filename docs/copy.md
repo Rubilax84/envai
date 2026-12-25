@@ -60,7 +60,7 @@ with the sites it needs or `none`, `allow-mcp none`. Besides:
   not seen.
 
 Without `--sealed` a copy starts as before. A profile with `strict whole`
-starts in a copy only with it.
+starts in a copy only with it, and is told so before a copy is made.
 
 It is about the project's files, opened by their path. It does not promise
 that the agent learns nothing of the project:

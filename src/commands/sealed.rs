@@ -44,6 +44,26 @@ pub fn refuse_agent(agent: AgentKind) -> Result<()> {
     }
 }
 
+/// A wholly strict Claude has only what envai itself hands it, and the bounds
+/// of a copy that is not sealed are an argument like any other. Said before
+/// there is a copy it could not start in.
+pub fn refuse_whole_unsealed(app: &App, agent: AgentKind, profile: &str) -> Result<()> {
+    if holds::of(agent).unsealable().is_some() {
+        return Ok(());
+    }
+    let profiles = app.profiles()?;
+    let Some(nest) = profiles.named(profile)?.nest(&app.cwd, &app.paths) else {
+        return Ok(());
+    };
+    if !app.record(&nest)?.config.strict.is_whole() {
+        return Ok(());
+    }
+    bail!(
+        "{profile} is strict whole, and its Claude starts only in a sealed copy. Make one with:\n\n  \
+         envai copy start --sealed --profile {profile}"
+    )
+}
+
 /// Before the copy `order` asks for is made: of its settings, those the
 /// project has now and git would copy.
 pub fn refuse_to_make(app: &App, copies: &Copies, order: &Order, args: &[OsString]) -> Result<()> {

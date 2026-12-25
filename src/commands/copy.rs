@@ -137,8 +137,9 @@ fn start(
         profile: profile_for(app, agent, profile)?,
         sealed,
     };
-    if sealed {
-        sealed::refuse_to_make(app, copies, &order, args)?;
+    match sealed {
+        true => sealed::refuse_to_make(app, copies, &order, args)?,
+        false => sealed::refuse_whole_unsealed(app, agent, &order.profile)?,
     }
     if let Some(told) = said::tidied(&copies.tidy()?, app.home()) {
         eprintln!("{told}");
@@ -218,6 +219,7 @@ fn work_in(app: &App, copy: &Copy, args: &[OsString]) -> Result<()> {
 /// it, so the start is checked as any other.
 fn kept(app: &App, copy: &Copy, start: &Path, args: &[OsString]) -> Result<ExitStatus> {
     let agent = copy.about.agent;
+    sealed::refuse_whole_unsealed(app, agent, &copy.about.profile)?;
     let keeper = holds::of(agent);
     let bounds = Bounds {
         copy: &copy.work,
