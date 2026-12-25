@@ -239,6 +239,15 @@ fn end_of(text: &str, most: usize) -> &str {
     &text[whole.unwrap_or(text.len())..]
 }
 
+/// By its real name. What is not there yet lies in a folder that is.
+pub fn real(path: &Path) -> PathBuf {
+    match (path.canonicalize(), path.parent(), path.file_name()) {
+        (Ok(real), ..) => real,
+        (Err(_), Some(dir), Some(name)) => real(dir).join(name),
+        _ => path.into(),
+    }
+}
+
 /// `~/x` and `~` as a shell would read them; anything else as it is.
 pub fn expand_home(raw: &str, home: &Path) -> PathBuf {
     match raw.strip_prefix('~') {
@@ -305,6 +314,17 @@ pub fn url_path(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_is_not_there_is_named_after_the_real_folder_it_would_be_in() {
+        let dir = tempfile::tempdir().unwrap();
+        let there = dir.path().canonicalize().unwrap().join("there");
+        fs::create_dir(&there).unwrap();
+        let alias = dir.path().join("alias");
+        std::os::unix::fs::symlink(&there, &alias).unwrap();
+        assert_eq!(real(&alias), there);
+        assert_eq!(real(&alias.join("a/b")), there.join("a/b"));
+    }
 
     #[test]
     fn a_lock_given_up_is_free_though_a_program_being_started_has_its_file() {

@@ -66,6 +66,7 @@ impl Here {
             inside: "src".into(),
             agent: AgentKind::Codex,
             profile: "codex".into(),
+            sealed: false,
         }
     }
 
@@ -198,6 +199,17 @@ fn copies_have_names_of_their_own_and_a_failed_one_leaves_nothing() {
     let left = |dir: PathBuf| fs::read_dir(dir).unwrap().count();
     assert_eq!(left(here.world.paths.copies_dir.clone()), 2);
     assert_eq!(left(here.world.paths.copies_kept_dir()), 3, "and one lock");
+}
+
+#[test]
+fn where_a_copy_would_be_is_told_before_it_is_made() {
+    let here = Here::new();
+    let copies = here.copies();
+    for name in ["app", "app-2"] {
+        let place = copies.place_for(&here.root);
+        assert!(place.ends_with(name) && !place.exists(), "{place:?}");
+        assert_eq!(here.copy().work, place);
+    }
 }
 
 #[test]

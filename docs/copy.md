@@ -34,6 +34,46 @@ a part of it behind. The next `start`, of any project, removes it and says so.
 A folder among the copies that envai did not mark as its own is never removed:
 `start` and `list` name it.
 
+### Out of reach for sure
+
+```sh
+envai copy start --sealed --profile work
+```
+
+A sealed copy is made only if the agent in it cannot open the project's own
+files. If it could, envai says what is open and which commands close it, and
+makes no copy. The same is asked before every `envai copy open`: a copy made
+sealed stays sealed, and `envai copy list` marks it.
+
+Only Claude can be sealed, on a profile of envai's with
+[`strict whole`](settings.md) and all that it asks: `confine on`, `allow-net`
+with the sites it needs or `none`, `allow-mcp none`. Besides:
+
+- no folder of `base`, `allow-read` or `allow-edit` holds the project or lies
+  in it, and nothing that builds read in your home folder leads into it;
+- no settings of the profile or the project open a socket or a system service
+  to commands. The project's are read as git would copy them, committed or not;
+- the project is not a linked worktree or a submodule, whose commits are kept
+  in another folder;
+- no administrator's settings or MCP servers are on the computer: what they
+  turn on, envai cannot turn off. What an organisation sends from its server is
+  not seen.
+
+Without `--sealed` a copy starts as before. A profile with `strict whole`
+starts in a copy only with it.
+
+It is about the project's files, opened by their path. It does not promise
+that the agent learns nothing of the project:
+
+- a server on your computer that serves it, or another program that reads it,
+  can be asked where `allow-net` lets commands reach it;
+- a second clone or another worktree elsewhere is not looked for. In your home
+  folder it is shut unless a setting opens it; outside it, it can be read;
+- the copy itself holds the project's files and commits.
+
+An envai from before `--sealed` does not know a copy is sealed: it opens it as
+any other, and `copy diff` or `copy take` of that envai drops the mark.
+
 ### What is in the copy
 
 The repository's commits on the branch you are on, and its files as they are
@@ -77,9 +117,12 @@ Nothing is committed. Look at it with `git diff`, as at any other change.
 `start` says the same in a line. Not held for any of them: MCP servers and
 hooks, which run outside the sandboxes, and the network. Settings of the
 project or the profile that open more to Claude are named before it starts.
-Arguments that would loosen the above, such as `--add-dir`, are refused, and
-so are those that have Codex work elsewhere: `--remote`, `--cloud` and
-`--worktree`.
+Where `base`, `allow-read` or `allow-edit` gives Claude a folder that holds the
+project, the project in it stays shut; `--sealed` does not start there at all.
+Where the copy itself lies in the project, as for a repository that is your
+`~/.local`, this cannot be promised, and `start` says so. Arguments that would
+loosen the above, such as `--add-dir`, are refused, and so are those that have
+Codex work elsewhere: `--remote`, `--cloud` and `--worktree`.
 
 A login kept in the project's own `.envai` does not start in a copy: name
 another with `--profile`. In a [strict](settings.md) folder only its own
@@ -117,6 +160,15 @@ git runs.
 - `core/copies/holds.rs`: one `Keeper` per agent, with its arguments, those it
   refuses and what a person is told.
 - `core/copies/marks.rs`: which files get a mark.
+- `core/copies/sealed.rs` and `commands/sealed.rs`: what leaves the project in
+  reach of a sealed start. The guarantees and what runs outside the walls are
+  asked by the same code as for a strict folder, and the open folders are the
+  list the walls are made of. It is asked twice: before there is a copy, for
+  the place it would have and the settings files git would copy, and of the
+  copy right before each start. A sealed Claude is started by `envai copy`
+  itself, without `envai run` in between, and that it is in a copy, and of
+  what, goes along in memory (`Nest::copy_of`). No argument or variable says
+  so, so nothing an agent, a project or a profile sets can.
 
 The copies are in `~/.local/share/envai/copies`, what envai knows of each in
 `~/.config/envai/copies`, where a confined agent does not reach. With

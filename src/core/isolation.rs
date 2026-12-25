@@ -101,9 +101,7 @@ fn shut_dirs(nest: &Nest, inherit: bool, home: &Path) -> Vec<PathBuf> {
 fn shut_files(nest: &Nest) -> Vec<String> {
     let secrets = [".credentials.json", ".claude.json"]
         .map(|name| format!("Read(/{})", escape(&nest.profile().join(name))));
-    let guarded = nest
-        .guarded()
-        .map(|dir| format!("Edit(/{}/**)", escape(&dir)));
+    let guarded = nest.guarded().map(|dir| on_all_of("Edit", &dir));
     secrets.into_iter().chain(guarded).collect()
 }
 
@@ -131,6 +129,11 @@ fn merge_objects(under: &mut Map<String, Value>, over: Map<String, Value>) {
             }
         }
     }
+}
+
+/// The rule on all that `tool` may do in `dir`, named by its full path.
+pub(super) fn on_all_of(tool: &str, dir: &Path) -> String {
+    format!("{tool}(/{}/**)", escape(dir))
 }
 
 /// A folder called `[draft] (2)` is a name here, not a pattern.

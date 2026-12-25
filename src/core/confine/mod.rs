@@ -2,6 +2,7 @@
 //! what is open, and what may not move them.
 
 use std::ffi::OsString;
+use std::fmt;
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
@@ -21,10 +22,11 @@ use super::claude::shared_temp;
 use super::config::NestConfig;
 use super::folders::folders_in;
 use super::github::Login;
-use super::isolation::{escape, merge};
+use super::isolation::{escape, merge, on_all_of};
 use super::nest::{NEST_DIR, Nest};
 use super::paths::Paths;
 use super::recall::earlier;
+pub use settings_files::{copied, of_project};
 pub(super) use toolchains::{CREDENTIALS, builds};
 use widened::Widened;
 
@@ -83,6 +85,19 @@ pub(super) const GIT: &str = ".git";
 /// remembers, which its own tools write.
 const PROFILES: [&str; 3] = [".envai/bin", ".envai/home", ".envai/settings"];
 
+/// What does not hold around a start, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Loose {
+    pub what: &'static str,
+    pub why: String,
+}
+
+impl fmt::Display for Loose {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}: {}", self.what, self.why)
+    }
+}
+
 pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let in_home = |names: &[&str]| -> Vec<PathBuf> {
         names.iter().map(|name| paths.home.join(name)).collect()
@@ -91,19 +106,8 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let own = own(nest, config);
     let open = config.allow_read.iter();
     shared.extend(open.flat_map(|dir| besides(dir, &own)));
-    let earlier = config
-        .gives_earlier()
-        .then(|| earlier::place(paths, nest.root(), &nest.profile()));
-    shared.extend(earlier.clone());
-    let mut readable: Vec<PathBuf> = own.iter().map(|dir| dir.to_path_buf()).collect();
-    readable.extend(config.base.iter().cloned());
-    readable.extend(config.allow_read.iter().cloned());
-    readable.extend(earlier);
-    readable.extend(builds(paths));
+    shared.extend(earlier_of(nest, config, paths));
     let os = paths.places.os;
-    readable.push(passing(nest));
-    let github = Login::of(nest).map(|login| login.dir().to_path_buf());
-    readable.extend(github.clone());
     let common = fs::metadata(&paths.home).map_or(Vec::new(), |home| shared_temp(os, home.uid()));
     let mut unreadable = vec![paths.home.clone()];
     unreadable.extend(in_home(&CREDENTIALS));
@@ -112,7 +116,7 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     let mut unwritable = shared.clone();
     unwritable.extend(nest.guarded());
     unwritable.push(nest.profile());
-    unwritable.extend(github);
+    unwritable.extend(github_of(nest));
     unwritable.extend(own.iter().flat_map(|dir| started_in(dir)));
     let mut kept = own.clone();
     kept.push(&paths.home);
@@ -127,7 +131,7 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
         "sandbox": {
             "filesystem": {
                 "denyRead": unreadable,
-                "allowRead": readable,
+                "allowRead": readable(nest, config, paths),
                 "denyWrite": unwritable,
             },
         },
@@ -139,7 +143,60 @@ pub fn walls(nest: &Nest, config: &NestConfig, paths: &Paths) -> Value {
     if config.strict.is_whole() {
         merge(&mut walls, json!({ "disableAllHooks": true }));
     }
+    if let Some(project) = nest.original() {
+        merge(&mut walls, around_a_copy(nest.root(), project));
+    }
     walls
+}
+
+/// What the walls open for reading of all they shut.
+pub fn readable(nest: &Nest, config: &NestConfig, paths: &Paths) -> Vec<PathBuf> {
+    let own = own(nest, config).into_iter().map(Path::to_path_buf);
+    let mut readable: Vec<PathBuf> = own.collect();
+    readable.extend(config.base.iter().cloned());
+    readable.extend(config.allow_read.iter().cloned());
+    readable.extend(earlier_of(nest, config, paths));
+    readable.extend(builds(paths));
+    readable.push(passing(nest));
+    readable.extend(github_of(nest));
+    readable
+}
+
+fn earlier_of(nest: &Nest, config: &NestConfig, paths: &Paths) -> Option<PathBuf> {
+    let gives = config.gives_earlier();
+    gives.then(|| earlier::place(paths, nest.root(), &nest.profile()))
+}
+
+fn github_of(nest: &Nest) -> Option<PathBuf> {
+    Login::of(nest).map(|login| login.dir().to_path_buf())
+}
+
+/// Around a Claude in a copy of `project`: all of the copy is its to change,
+/// whichever folder of it it starts in, and nothing of the project. The rules
+/// keep its own tools from a project that lies in a folder they were given.
+/// They would keep them from a copy that does not lie apart as well, so that
+/// one goes without.
+pub fn around_a_copy(copy: &Path, project: &Path) -> Value {
+    let rules = match lies_apart(copy, project) {
+        true => vec![on_all_of("Read", project), on_all_of("Edit", project)],
+        false => Vec::new(),
+    };
+    json!({
+        "permissions": { "additionalDirectories": [copy], "deny": rules },
+        "sandbox": {
+            "filesystem": {
+                "allowWrite": [copy],
+                "denyWrite": [project],
+                "denyRead": [project],
+            },
+        },
+    })
+}
+
+/// Whether the copy lies outside its project. That of a repository around the
+/// folder of the copies does not.
+pub fn lies_apart(copy: &Path, project: &Path) -> bool {
+    !copy.starts_with(project)
 }
 
 /// The wall around commands alone: Claude runs them in its sandbox or not at
@@ -161,12 +218,13 @@ pub fn commands_held(config: &NestConfig) -> Value {
 }
 
 /// What opens the wall around commands besides: settings envai does not
-/// write, whose lists gather with it. Each in words.
+/// write, whose lists gather with it. Each in words. Where any site may be
+/// reached, no way out to one opens more; a socket does.
 pub fn opened(nest: &Nest, config: &NestConfig, cwd: &Path, args: &[OsString]) -> Vec<String> {
-    let widened = Widened::of(nest, config, cwd, args);
+    let widened = Widened::of(nest, config, &of_project(nest, cwd), args);
     let of_network = config.allow_net.is_some().then_some(widened.network);
-    let files = widened.files.into_iter();
-    files.chain(of_network.into_iter().flatten()).collect()
+    let always = widened.files.into_iter().chain(widened.sockets);
+    always.chain(of_network.into_iter().flatten()).collect()
 }
 
 /// Of the sites, commands reach these. Claude's own tools go past the sandbox,
@@ -240,7 +298,7 @@ pub fn passing(nest: &Nest) -> PathBuf {
 /// of the settings, and where nothing is asked nothing else stops a tool.
 fn unchangeable(nest: &Nest, config: &NestConfig, shared: &[PathBuf]) -> Vec<String> {
     let profile = holds_profile(nest, config).then(|| nest.profile());
-    let whole = shared.iter().chain(&profile).map(|dir| escape(dir));
+    let whole = shared.iter().chain(&profile);
     let inside = own(nest, config).into_iter().flat_map(|dir| {
         let of_git = STARTED.iter().filter(|name| name.starts_with(".git/"));
         let started = of_git.chain(&OF_SETTINGS).map(|name| name.to_string());
@@ -254,9 +312,8 @@ fn unchangeable(nest: &Nest, config: &NestConfig, shared: &[PathBuf]) -> Vec<Str
             .chain(files)
     });
     whole
-        .map(|dir| format!("{dir}/**"))
-        .chain(inside)
-        .map(|path| format!("Edit(/{path})"))
+        .map(|dir| on_all_of("Edit", dir))
+        .chain(inside.map(|path| format!("Edit(/{path})")))
         .collect()
 }
 

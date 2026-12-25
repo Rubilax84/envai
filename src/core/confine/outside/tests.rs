@@ -1,6 +1,8 @@
 use std::fs;
+use std::path::Path;
 
 use super::*;
+use crate::core::confine::of_project;
 use crate::core::strictness::Strictness;
 
 struct Place {
@@ -34,25 +36,41 @@ impl Place {
         fs::write(file, text).unwrap();
     }
 
+    /// Nothing of an administrator's is there until it is written.
+    fn managed(&self) -> Managed {
+        let at = |name| self.dir.path().join(name);
+        Managed {
+            settings: vec![at("managed-settings.json"), at("managed-settings.d")],
+            servers: at("managed-mcp.json"),
+        }
+    }
+
     fn rows(&self) -> [Row; 4] {
-        let managed = [self.dir.path().join("managed-settings.json")];
+        let nest = Nest::at(&self.root());
         rows(&Start {
-            nest: &Nest::at(&self.root()),
+            nest: &nest,
             config: &self.config,
-            cwd: &self.root().join("inner"),
+            project: &of_project(&nest, &self.root().join("inner")),
             args: &self.args,
-            managed: &managed,
+            managed: &self.managed(),
         })
     }
 
+    /// That one row is so, and every other is held.
     #[track_caller]
     fn is(&self, process: Process, status: Status, why: &str) {
-        let rows = self.rows();
-        let row = rows.iter().find(|row| row.process == process).unwrap();
-        assert_eq!(row.status, status, "{row:?}");
-        assert!(row.why.contains(why), "{row:?}");
-        for other in rows.iter().filter(|row| row.process != process) {
-            assert!(other.is_held(), "{other:?}");
+        self.are(&[process], status, why);
+    }
+
+    #[track_caller]
+    fn are(&self, processes: &[Process], status: Status, why: &str) {
+        for row in self.rows() {
+            if !processes.contains(&row.process) {
+                assert!(row.is_held(), "{row:?}");
+                continue;
+            }
+            assert_eq!(row.status, status, "{row:?}");
+            assert!(row.why.contains(why), "{row:?}");
         }
     }
 }
@@ -108,9 +126,25 @@ fn hooks_are_off_only_in_a_wholly_strict_start() {
         place.is(Process::Hooks, Status::Loose, "strict whole");
     }
     place.config.strict = Strictness::Whole;
-    // An administrator's stay on, so what they are is asked.
-    place.write(&place.dir.path().join("managed-settings.json"), "{}");
-    place.is(Process::Hooks, Status::Unknown, "managed-settings.json");
+}
+
+#[test]
+fn what_an_administrator_sets_is_not_known_to_be_off() {
+    // Settings may hold hooks and name servers, whatever a profile says.
+    let both = [Process::Servers, Process::Hooks];
+    let place = whole();
+    let file = &place.managed().settings[0];
+    place.write(file, "{}");
+    place.are(&both, Status::Unknown, "managed-settings.json may");
+    let place = whole();
+    fs::create_dir(&place.managed().settings[1]).unwrap();
+    place.are(&both, Status::Unknown, "managed-settings.d may");
+    // The servers' own file holds no hooks.
+    let mut place = whole();
+    place.write(&place.managed().servers, "{}");
+    place.is(Process::Servers, Status::Unknown, "managed-mcp.json may");
+    place.config.allow_mcp = None;
+    place.is(Process::Servers, Status::Loose, "allow-mcp is any");
 }
 
 #[test]

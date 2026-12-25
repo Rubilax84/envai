@@ -53,6 +53,7 @@ mod room_watch;
 mod rooms_watch;
 mod run;
 mod scan;
+mod sealed;
 mod servers;
 mod show;
 mod skills;

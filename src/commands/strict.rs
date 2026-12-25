@@ -12,11 +12,11 @@ use super::app::App;
 use crate::core::agent::AgentKind;
 use crate::core::config::NestConfig;
 use crate::core::confine::guarantees::{self, Walls};
-use crate::core::confine::outside;
+use crate::core::confine::{Loose, of_project, outside};
 use crate::core::fsutil::tilde;
 use crate::core::nest::Nest;
 use crate::core::scan::exposure::already_told;
-use crate::core::scan::managed_settings;
+use crate::core::scan::managed_files;
 use crate::core::strictness::Strictness;
 use crate::ui::walls;
 
@@ -50,15 +50,20 @@ pub struct Started<'a> {
 }
 
 impl Started<'_> {
-    /// What it starts beside itself.
-    fn beside(&self, cwd: &Path) -> [outside::Row; 4] {
-        outside::rows(&outside::Start {
+    /// What `of` says of what it starts beside itself in `cwd`.
+    fn beside<T>(&self, cwd: &Path, of: impl Fn(&outside::Start) -> T) -> T {
+        of(&outside::Start {
             nest: self.nest,
             config: self.config,
-            cwd,
+            project: &of_project(self.nest, cwd),
             args: self.args,
-            managed: &managed_settings(),
+            managed: &managed_files(),
         })
+    }
+
+    fn walls(&self, cwd: &Path) -> Option<Walls<'_>> {
+        let project = of_project(self.nest, cwd);
+        Walls::around(self.nest, self.config, &project, self.args)
     }
 }
 
@@ -69,7 +74,7 @@ pub fn tell_outside(app: &App, cwd: &Path, started: &Started) {
     if !std::io::stderr().is_terminal() || !started.config.holds_commands() {
         return;
     }
-    let line = walls::at_start(&started.beside(cwd));
+    let line = walls::at_start(&started.beside(cwd, outside::rows));
     let config_dir = &app.paths.config_dir;
     if !already_told(config_dir, WALLS, &started.nest.profile(), cwd, &line) {
         eprintln!("{line}");
@@ -87,25 +92,17 @@ pub fn refuse_unheld(
     let Some(said) = strict_by(app, cwd, started.as_ref())? else {
         return Ok(Asked { strict: false });
     };
-    let walls = started
-        .as_ref()
-        .and_then(|s| Walls::around(s.nest, s.config, cwd, s.args));
-    let rows = guarantees::rows(walls.as_ref(), &app.doors()?);
-    let unheld = guarantees::unheld(&rows);
-    let mut lines: Vec<String> = unheld
-        .iter()
-        .map(|row| format!("  {}: {}", row.guarantee.name(), row.why))
-        .collect();
+    let walls = started.as_ref().and_then(|started| started.walls(cwd));
+    let mut loose = guarantees::loose(walls.as_ref(), &app.doors()?);
     // With every guarantee held, one step down is enough.
-    let less = match lines.is_empty() {
+    let less = match loose.is_empty() {
         true => Strictness::On,
         false => Strictness::Off,
     };
     if let Some(started) = started.as_ref().filter(|_| said.strict.is_whole()) {
-        let loose = started.beside(cwd).into_iter().filter(|row| !row.is_held());
-        lines.extend(loose.map(|row| format!("  {}: {}", row.process.name(), row.why)));
+        loose.extend(started.beside(cwd, outside::loose));
     }
-    if lines.is_empty() {
+    if loose.is_empty() {
         return Ok(Asked { strict: true });
     }
     bail!(
@@ -114,7 +111,7 @@ pub fn refuse_unheld(
          To ask for less:\n\n  envai config --profile {name} strict {less}",
         what = said.what,
         title = agent.agent().title(),
-        lines = lines.join("\n"),
+        lines = listed(&loose),
         fix = fix(app, agent, started.as_ref(), said.strict)?,
         name = said.name,
     )
@@ -162,26 +159,44 @@ fn fix(
         );
     };
     let name = app.name(started.nest)?;
+    Ok(run_or_take_out(&steps(&name, started.config, asked)))
+}
+
+/// Each on a line of its own, as a refusal lists them.
+pub fn listed(loose: &[Loose]) -> String {
+    let lines: Vec<String> = loose.iter().map(|one| format!("  {one}")).collect();
+    lines.join("\n")
+}
+
+/// The commands that make the profile `name` hold what `asked` asks for, as
+/// far as its settings decide it.
+pub fn steps(name: &str, config: &NestConfig, asked: Strictness) -> Vec<String> {
     let mut steps = Vec::new();
-    if !started.config.confine {
-        steps.push(format!("envai config --profile {name} confine on"));
+    let mut set = |what: &str| steps.push(format!("envai config --profile {name} {what}"));
+    if !config.confine {
+        set("confine on");
     }
-    if started.config.allow_net.is_none() {
-        steps.push(format!("envai config --profile {name} allow-net <sites>"));
+    if config.allow_net.is_none() {
+        set("allow-net <sites>");
     }
     if asked.is_whole() {
-        let takes_servers = started.config.allow_mcp.as_ref();
+        let takes_servers = config.allow_mcp.as_ref();
         if takes_servers.is_none_or(|names| !names.is_empty()) {
-            steps.push(format!("envai config --profile {name} allow-mcp none"));
+            set("allow-mcp none");
         }
-        if !started.config.strict.is_whole() {
-            steps.push(format!("envai config --profile {name} strict whole"));
+        if !config.strict.is_whole() {
+            set("strict whole");
         }
     }
-    Ok(match steps.is_empty() {
+    steps
+}
+
+/// With no command that would do, a person has to look themselves.
+pub fn run_or_take_out(steps: &[String]) -> String {
+    match steps.is_empty() {
         true => "Take out what is named above.".into(),
         false => format!("Run:\n\n  {}", steps.join("\n  ")),
-    })
+    }
 }
 
 /// What is strict, as a person is told it, and the profile that says so.

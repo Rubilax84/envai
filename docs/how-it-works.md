@@ -172,16 +172,16 @@ profile gets no files.
   | What | Held when |
   | --- | --- |
   | commands | `confine` or `sandbox-commands` is on |
-  | MCP servers | `allow-mcp` is `none`, no settings let one in (`allowedMcpServers`), and no `--mcp-config` or `--chrome` is given |
+  | MCP servers | `allow-mcp` is `none`, no settings let one in (`allowedMcpServers`), no `--mcp-config` or `--chrome` is given, and no settings or servers of an administrator are there |
   | hooks | `strict` is `whole`: envai hands Claude `disableAllHooks`, which nothing in a project, a plugin or a skill undoes; the status line goes with them |
   | helper programs | no settings name one (`apiKeyHelper` and the like) or turn a plugin on, and no `--settings` or `--plugin-dir` is given |
 
   Where one is not held, or it cannot be told, nothing starts and the start
   says what to change. envai's own hooks are off as well: codeglance's, the
   guard's, and the one `allow-recall` tells a session by. An administrator's
-  hooks stay on whatever envai says, so a `managed-settings` file on the
-  computer stops the start; settings an organisation sends from its server
-  are not seen here. It is what holds as Claude starts, not a watch over the
+  hooks and MCP servers stay on whatever envai says, so a `managed-settings` or
+  `managed-mcp.json` file on the computer stops the start; settings an
+  organisation sends from its server are not seen here. It is what holds as Claude starts, not a watch over the
   session. Checked with Claude Code 2.1.355. An envai before this one cannot
   read its list of profiles while a profile has it. In every other start
   inside walls one line names what they do not hold, again only when that

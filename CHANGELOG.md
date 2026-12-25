@@ -18,6 +18,20 @@
   MCP tools; `envai guard` says so. Codex asks to trust the renewed hook in
   `/hooks`.
 
+- `envai copy start --sealed` starts Claude in a copy only where the project's
+  own files are out of its reach. Where they are not, it says what is open and
+  how to close it, and makes no copy. Every `envai copy open` asks again. It
+  needs a profile with `strict whole`; without the flag nothing changes.
+
+### Fixes
+
+- A sandbox that settings open to a socket or a system service is told of
+  before a start also where `allow-net` is not set.
+- In a copy, Claude's file tools are kept from the project also where a setting
+  of the profile gives a folder around it.
+- `strict whole` counts the MCP servers an administrator sets on the computer,
+  and `envai doctor` names their file.
+
 ## 0.47.1
 
 ### Fixes

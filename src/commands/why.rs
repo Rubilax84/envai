@@ -1,10 +1,8 @@
-use std::path::{Path, PathBuf};
-
 use anyhow::Result;
 
 use super::app::App;
 use super::show;
-use crate::core::fsutil::expand_home;
+use crate::core::fsutil::{expand_home, real};
 use crate::core::why::explain;
 use crate::ui::report;
 
@@ -40,14 +38,5 @@ fn usual_asked(app: &App, profile: Option<&str>) -> Result<bool> {
     match profile {
         Some(_) => app.wants_usual(profile),
         None => Ok(show::usual_here(app, &app.profiles()?)?.is_some()),
-    }
-}
-
-/// What is not there yet lies in a folder that is.
-fn real(path: &Path) -> PathBuf {
-    match (path.canonicalize(), path.parent(), path.file_name()) {
-        (Ok(real), ..) => real,
-        (Err(_), Some(dir), Some(name)) => real(dir).join(name),
-        _ => path.into(),
     }
 }

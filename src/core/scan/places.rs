@@ -48,27 +48,46 @@ pub fn beyond(cwd: &Path, home: &Path, files: &[&str]) -> Vec<Place> {
         .collect()
 }
 
-/// The settings among what an administrator sets, which may hold hooks.
-pub fn managed_settings() -> Vec<PathBuf> {
-    let paths = managed().into_iter().map(|place| match place {
-        Place::File(path) | Place::Tree(path) => path,
-    });
-    let is_settings = |path: &PathBuf| {
-        let name = path.file_name().and_then(|name| name.to_str());
-        name.is_some_and(|name| name.starts_with("managed-settings"))
-    };
-    paths.filter(is_settings).collect()
+const MANAGED_SETTINGS: &str = "managed-settings.json";
+const MANAGED_SETTINGS_DROPPED: &str = "managed-settings.d";
+const MANAGED_SERVERS: &str = "managed-mcp.json";
+
+/// Of what an administrator sets, what makes Claude start programs whatever a
+/// profile says. None of it need be there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Managed {
+    /// They may hold hooks, and name servers too.
+    pub settings: Vec<PathBuf>,
+    /// Nothing but servers.
+    pub servers: PathBuf,
+}
+
+impl Managed {
+    fn under(dir: &Path) -> Self {
+        let settings = [MANAGED_SETTINGS, MANAGED_SETTINGS_DROPPED];
+        Self {
+            settings: settings.map(|name| dir.join(name)).into(),
+            servers: dir.join(MANAGED_SERVERS),
+        }
+    }
+}
+
+pub fn managed_files() -> Managed {
+    Managed::under(managed_dir())
 }
 
 /// What an administrator sets for every Claude on the computer: its
 /// CLAUDE.md, settings (with what is dropped beside them) and servers.
 pub fn managed() -> Vec<Place> {
-    let dir = Path::new(match cfg!(target_os = "macos") {
+    let files = ["CLAUDE.md", MANAGED_SETTINGS, MANAGED_SERVERS];
+    under(managed_dir(), &files, &[MANAGED_SETTINGS_DROPPED])
+}
+
+fn managed_dir() -> &'static Path {
+    Path::new(match cfg!(target_os = "macos") {
         true => "/Library/Application Support/ClaudeCode",
         false => "/etc/claude-code",
-    });
-    let files = ["CLAUDE.md", "managed-settings.json", "managed-mcp.json"];
-    under(dir, &files, &["managed-settings.d"])
+    })
 }
 
 /// The instructions an agent reads from the project's folders below `cwd`
@@ -211,6 +230,12 @@ mod tests {
             ]
         );
         assert!(matches!(&places[3], Place::Tree(_)));
+        // What starts programs is among it, by what it holds.
+        let Managed { settings, servers } = managed_files();
+        assert_eq!(places[1], Place::File(settings[0].clone()));
+        assert_eq!(places[2], Place::File(servers));
+        assert_eq!(places[3], Place::Tree(settings[1].clone()));
+        assert_eq!(settings.len(), 2);
     }
 
     fn words(line: &str) -> Vec<OsString> {

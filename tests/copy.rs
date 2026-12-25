@@ -159,6 +159,7 @@ fn a_profile_of_envais_own_starts_in_the_copy_kept_as_well() {
         "#!/bin/sh\necho \"$*\" >> \"$CLAUDE_CONFIG_DIR/../calls\"\n",
     );
     let nest = home.parent().unwrap().to_path_buf();
+    let profile = home;
     here.ok(&["copy", "start", "--profile", "work", "--", "-p", "hi"]);
     let calls = here.cli.calls(&nest);
     let call = calls.last().expect("the profile's Claude ran");
@@ -176,6 +177,16 @@ fn a_profile_of_envais_own_starts_in_the_copy_kept_as_well() {
         let list = sandbox["filesystem"][list].as_array().unwrap();
         list.iter().any(|one| one == path.to_str().unwrap())
     };
+    // Beside the rules that every profile has, not in their place.
+    let rules = permissions["deny"].as_array().unwrap();
+    let root = here.root.to_str().unwrap();
+    for rule in [
+        format!("Read(/{root}/**)"),
+        format!("Edit(/{root}/**)"),
+        format!("Read(/{}/.claude.json)", profile.to_str().unwrap()),
+    ] {
+        assert!(rules.contains(&rule.clone().into()), "{rule}: {settings}");
+    }
     assert!(has("denyRead", &here.root), "{settings}");
     assert!(has("denyWrite", &here.root), "{settings}");
     assert!(has("allowWrite", &here.copy("app")), "{settings}");
@@ -187,6 +198,20 @@ fn a_profile_of_envais_own_starts_in_the_copy_kept_as_well() {
 }
 
 #[test]
+fn a_copy_that_lies_in_its_project_is_told_to_be_less_apart() {
+    let here = Here::new();
+    let local = here.cli.world.home.join(".local");
+    fs::create_dir_all(&local).unwrap();
+    git(&local, &["init", "-q", "-b", "main"]);
+    let (good, text) = here.run(&local, &["copy", "start"]);
+    assert!(
+        good && text.contains("the copy lies in your project"),
+        "{text}"
+    );
+    assert!(!text.contains("cannot read your project"), "{text}");
+}
+
+#[test]
 fn settings_of_the_project_that_open_more_are_told() {
     let here = Here::new();
     let text = r#"{"permissions": {"additionalDirectories": ["/opt/x"]}}"#;
@@ -194,6 +219,10 @@ fn settings_of_the_project_that_open_more_are_told() {
     fs::write(here.root.join(".claude/settings.json"), text).unwrap();
     let text = here.ok(&["copy", "start"]);
     assert!(text.contains("settings open more"), "{text}");
+    let text = r#"{"sandbox": {"network": {"allowUnixSockets": ["/run/x"]}}}"#;
+    fs::write(here.root.join(".claude/settings.json"), text).unwrap();
+    let text = here.ok(&["copy", "start"]);
+    assert!(text.contains("allowUnixSockets"), "{text}");
 }
 
 #[test]

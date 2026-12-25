@@ -77,6 +77,12 @@ pub fn opened(what: &str) -> String {
     )
 }
 
+/// Before the agent of a sealed copy starts.
+pub fn sealed() -> &'static str {
+    "envai: the copy is sealed: Claude and its commands change files only in the copy and cannot \
+     open those of your project; its MCP servers and hooks are off."
+}
+
 /// Once its agent ended.
 pub fn after(copy: &Copy, changes: &Changes) -> String {
     let name = &copy.name;
@@ -114,8 +120,12 @@ pub fn list(listed: &Listed, home: &Path, now: SystemTime) -> String {
             true => "",
             false => ", its folder is gone",
         };
+        let sealed = match about.sealed {
+            true => ", sealed",
+            false => "",
+        };
         format!(
-            "{}  of {}  {} as {}{made}{gone}",
+            "{}  of {}  {} as {}{sealed}{made}{gone}",
             copy.name,
             shown(Path::new(&tilde(&about.project, home))),
             about.agent.agent().title(),

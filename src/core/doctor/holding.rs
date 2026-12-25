@@ -4,17 +4,19 @@
 
 use super::{Examined, Finding, Verdict};
 use crate::core::confine::guarantees::{self, Walls};
+use crate::core::confine::of_project;
 use crate::core::confine::outside::{self, Status};
 use crate::core::doors::Doors;
 use crate::core::registry::RegistryStore;
-use crate::core::scan::managed_settings;
+use crate::core::scan::managed_files;
 
 /// What envai makes hold for Claude here; for the agents it only starts,
 /// nothing but the scan yet.
 pub fn guarantees_hold(e: &Examined) -> Finding {
     const TITLE: &str = "What envai makes hold here";
     let config = e.record.config.in_folder(e.nest.root());
-    let walls = Walls::around(e.nest, &config, e.nest.root(), &[]);
+    let project = of_project(e.nest, e.nest.root());
+    let walls = Walls::around(e.nest, &config, &project, &[]);
     let registry = RegistryStore::new(e.paths.registry_file()).load();
     let Ok(registry) = registry else {
         return Finding::new(Verdict::Broken, TITLE, "envai's list cannot be read");
@@ -53,9 +55,9 @@ pub fn outside_the_walls(e: &Examined) -> Finding {
     let rows = outside::rows(&outside::Start {
         nest: e.nest,
         config: &config,
-        cwd: e.nest.root(),
+        project: &of_project(e.nest, e.nest.root()),
         args: &[],
-        managed: &managed_settings(),
+        managed: &managed_files(),
     });
     let told = grouped(rows.iter().map(|row| Told {
         mark: match row.status {

@@ -73,31 +73,32 @@ impl Shelves {
         private_dir(&self.work)?;
         private_dir(&self.kept)?;
         let _all = record::lock_all(&self.kept)?;
-        let called = called(project);
-        for n in 1.. {
-            let name = match n {
-                1 => called.clone(),
-                n => format!("{called}-{n}"),
-            };
-            let mark = self.mark(&name);
-            // A mark may still be held where the folders are gone already.
-            let places = [&self.work.join(&name), &self.kept.join(&name), &mark];
-            if places.into_iter().any(|at| is_taken(at)) {
-                continue;
-            }
-            let held = lock_file(&mark)
-                .and_then(|file| file.lock().map(|()| file))
-                .with_context(|| format!("cannot hold {}", mark.display()))?;
-            let made = fs::create_dir(self.kept.join(&name)).context("cannot keep a copy");
-            let making = Making { name, mark, held };
-            if let Err(error) = made {
-                // The name may be another's by now, who is to lose nothing.
-                making.done();
-                return Err(error);
-            }
-            return Ok(making);
+        let name = self.free_name(project);
+        let mark = self.mark(&name);
+        let held = lock_file(&mark)
+            .and_then(|file| file.lock().map(|()| file))
+            .with_context(|| format!("cannot hold {}", mark.display()))?;
+        let made = fs::create_dir(self.kept.join(&name)).context("cannot keep a copy");
+        let making = Making { name, mark, held };
+        if let Err(error) = made {
+            // The name may be another's by now, who is to lose nothing.
+            making.done();
+            return Err(error);
         }
-        unreachable!("there is always a next number")
+        Ok(making)
+    }
+
+    /// The first name for a copy of `project` that no other has now.
+    pub fn free_name(&self, project: &Path) -> String {
+        let called = called(project);
+        let numbered = (2..).map(|n| format!("{called}-{n}"));
+        let mut names = [called.clone()].into_iter().chain(numbered);
+        let is_free = |name: &String| {
+            // A mark may still be held where the folders are gone already.
+            let places = [self.work.join(name), self.kept.join(name), self.mark(name)];
+            !places.iter().any(|at| is_taken(at))
+        };
+        names.find(is_free).expect("there is always a next number")
     }
 
     /// Takes away what is there of the copy `name`, its record last: as long

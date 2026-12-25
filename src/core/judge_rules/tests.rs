@@ -321,6 +321,7 @@ fn a_copy_goes_by_the_word_of_its_project() {
         inside: PathBuf::new(),
         agent: CODEX,
         profile: "codex".into(),
+        sealed: false,
     };
     let (copy, _) = Copies::of(&here.paths, env).make(order).unwrap();
     let codex = here.at(".codex");

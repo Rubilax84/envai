@@ -29,6 +29,10 @@ pub struct About {
     pub agent: AgentKind,
     /// The profile its agent runs on, by name.
     pub profile: String,
+    /// Its agent starts only where the project is out of its reach. Written
+    /// only then: an envai that knows none of it leaves it out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sealed: bool,
     /// When it was made, in UTC.
     pub made: String,
     /// What it was made from, and what was taken since: git's name of it.
@@ -145,6 +149,7 @@ mod tests {
             inside: "".into(),
             agent: AgentKind::Codex,
             profile: "codex".into(),
+            sealed: false,
             made: made.into(),
             base: "b".into(),
             seen: None,

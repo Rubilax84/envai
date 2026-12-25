@@ -3,12 +3,12 @@
 //! gather with it.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
 use super::outside::is_flag;
-use super::settings_files::{self, Read, with_the_project};
+use super::settings_files::{self, Read};
 use super::{opens_elsewhere, reaches_out};
 use crate::core::config::NestConfig;
 use crate::core::nest::Nest;
@@ -22,11 +22,15 @@ const OPEN_FILES: [&str; 4] = [
     "/sandbox/filesystem/allowWrite",
     "/sandbox/excludedCommands",
 ];
-/// Keys that open a way out beside the sites, wherever they are set.
-const OPEN_NETWORK: [&str; 5] = [
+/// Keys that open a way to other programs of the computer, wherever they are
+/// set: what listens there may do what the walls keep from commands.
+const OPEN_SOCKETS: [&str; 3] = [
     "/sandbox/network/allowUnixSockets",
     "/sandbox/network/allowAllUnixSockets",
     "/sandbox/network/allowMachLookup",
+];
+/// Keys that open a way out beside the sites, wherever they are set.
+const OPEN_NETWORK: [&str; 2] = [
     "/sandbox/network/httpProxyPort",
     "/sandbox/network/socksProxyPort",
 ];
@@ -38,11 +42,13 @@ const SITES: &str = "/sandbox/network/allowedDomains";
 pub struct Widened {
     pub files: Vec<String>,
     pub network: Vec<String>,
+    pub sockets: Vec<String>,
 }
 
 impl Widened {
-    /// For a start in `cwd` with `args` after those of the settings.
-    pub fn of(nest: &Nest, config: &NestConfig, cwd: &Path, args: &[OsString]) -> Self {
+    /// For a start with `args` after those of the settings, which reads the
+    /// settings files `project` of its project.
+    pub fn of(nest: &Nest, config: &NestConfig, project: &[PathBuf], args: &[OsString]) -> Self {
         let mut widened = Self::default();
         let set = config.args.iter().map(|arg| arg.as_bytes());
         let typed = args.iter().map(|arg| arg.as_encoded_bytes());
@@ -50,8 +56,8 @@ impl Widened {
             let why = format!("{ADD_DIR} opens more folders; allow-read and allow-edit give them");
             widened.files.push(why);
         }
-        for file in with_the_project(nest, cwd) {
-            widened.read(&file, false);
+        for file in project {
+            widened.read(file, false);
         }
         widened.read(&nest.profile().join("settings.json"), true);
         widened
@@ -78,6 +84,8 @@ impl Widened {
         self.files.extend(allowed(opens_elsewhere));
         let network = OPEN_NETWORK.into_iter().filter(|key| says(key));
         self.network.extend(network.map(named));
+        let sockets = OPEN_SOCKETS.into_iter().filter(|key| says(key));
+        self.sockets.extend(sockets.map(named));
         if of_profile {
             self.network.extend(says(&SITES).then(|| named(SITES)));
             self.network.extend(allowed(reaches_out));
@@ -105,9 +113,9 @@ fn unreadable(file: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::PathBuf;
 
     use super::*;
+    use crate::core::confine::of_project;
 
     struct Place {
         _dir: tempfile::TempDir,
@@ -139,7 +147,8 @@ mod tests {
         fn widened(&self, args: &[&str]) -> Widened {
             let args: Vec<OsString> = args.iter().map(OsString::from).collect();
             let config = NestConfig::default();
-            Widened::of(&self.nest, &config, self.nest.root(), &args)
+            let project = of_project(&self.nest, self.nest.root());
+            Widened::of(&self.nest, &config, &project, &args)
         }
     }
 
@@ -160,7 +169,7 @@ mod tests {
             args: vec!["--add-dir".into(), "/x".into()],
             ..NestConfig::default()
         };
-        let widened = Widened::of(&place.nest, &config, place.nest.root(), &[]);
+        let widened = Widened::of(&place.nest, &config, &[], &[]);
         assert_eq!(widened.files.len(), 1);
     }
 
@@ -187,6 +196,19 @@ mod tests {
             let widened = place().project(&settings.to_string());
             assert_eq!(widened.network.len(), 1, "{key}");
             assert!(widened.files.is_empty(), "{key}");
+            assert!(widened.sockets.is_empty(), "{key}");
+        }
+    }
+
+    #[test]
+    fn each_key_that_opens_a_socket_is_named_apart_from_the_network() {
+        for key in OPEN_SOCKETS {
+            let name = key.rsplit('/').next().unwrap();
+            let settings = serde_json::json!({ "sandbox": { "network": { name: ["x"] } } });
+            let widened = place().project(&settings.to_string());
+            assert_eq!(widened.sockets.len(), 1, "{key}");
+            assert!(widened.sockets[0].ends_with(&dotted(key)), "{widened:?}");
+            assert!(widened.files.is_empty() && widened.network.is_empty());
         }
     }
 
@@ -230,7 +252,8 @@ mod tests {
         let text = r#"{"sandbox":{"excludedCommands":["x"]}}"#;
         place.write(place.nest.root().join(".claude/settings.local.json"), text);
         let below = place.nest.root().join("a/b");
-        let widened = Widened::of(&place.nest, &NestConfig::default(), &below, &[]);
+        let project = of_project(&place.nest, &below);
+        let widened = Widened::of(&place.nest, &NestConfig::default(), &project, &[]);
         assert_eq!(widened.files.len(), 1);
     }
 }

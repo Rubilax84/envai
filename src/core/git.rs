@@ -418,6 +418,13 @@ pub fn root_of(folder: &Path) -> Option<&Path> {
 
 /// git in `folder` with the repository's own settings kept from running
 /// programs and the caller's `GIT_*` variables from turning it elsewhere.
+/// Whether the commits of the repository at `root` are kept outside it, as
+/// those of a linked worktree and of a submodule are.
+pub fn is_kept_elsewhere(root: &Path) -> bool {
+    let git = root.join(GIT_DIR).symlink_metadata();
+    git.is_ok_and(|git| !git.is_dir())
+}
+
 fn asking(folder: &Path, env: impl IntoIterator<Item = (OsString, OsString)>) -> Command {
     let mut git = Command::new("git");
     git.args([

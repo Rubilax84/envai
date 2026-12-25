@@ -3,14 +3,14 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, ExitStatus};
 use std::time::SystemTime;
 
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 
 use super::app::App;
-use super::{ask, outside, run, strict};
+use super::{ask, outside, run, sealed, strict};
 use crate::core::agent::AgentKind;
 use crate::core::claude::usual_profile;
 use crate::core::config::NestConfig;
@@ -38,6 +38,11 @@ pub enum CopyVerb {
         /// The profile, by default the one that starts in this folder
         #[arg(long)]
         profile: Option<String>,
+        /// Start only where the project is out of the agent's reach, now and
+        /// whenever the copy is opened again; Claude alone, on a profile that
+        /// is strict whole
+        #[arg(long)]
+        sealed: bool,
         #[arg(last = true)]
         args: Vec<OsString>,
     },
@@ -82,8 +87,9 @@ pub fn run(app: &App, verb: CopyVerb) -> Result<()> {
         CopyVerb::Start {
             agent,
             profile,
+            sealed,
             args,
-        } => start(app, &copies, agent, profile.as_deref(), &args),
+        } => start(app, &copies, agent, profile.as_deref(), sealed, &args),
         CopyVerb::Open { name, args } => work_in(app, &one(name)?, &args),
         CopyVerb::List => {
             println!(
@@ -108,8 +114,12 @@ fn start(
     copies: &Copies,
     agent: AgentKind,
     profile: Option<&str>,
+    sealed: bool,
     args: &[OsString],
 ) -> Result<()> {
+    if sealed {
+        sealed::refuse_agent(agent)?;
+    }
     let Some(project) = git::root_of(&app.cwd) else {
         bail!("only a git repository can be copied, and this folder is in none")
     };
@@ -125,7 +135,11 @@ fn start(
         inside: app.cwd.strip_prefix(project)?.into(),
         agent,
         profile: profile_for(app, agent, profile)?,
+        sealed,
     };
+    if sealed {
+        sealed::refuse_to_make(app, copies, &order, args)?;
+    }
     if let Some(told) = said::tidied(&copies.tidy()?, app.home()) {
         eprintln!("{told}");
     }
@@ -180,35 +194,48 @@ fn refuse_loosening(agent: AgentKind, args: &[OsString]) -> Result<()> {
     Ok(())
 }
 
-/// The agent in the copy, until it ends; then what it changed. envai starts
-/// itself for it, so the start is checked as any other.
+/// The agent in the copy, until it ends; then what it changed. A sealed copy
+/// is never opened in another way.
 fn work_in(app: &App, copy: &Copy, args: &[OsString]) -> Result<()> {
-    let agent = copy.about.agent;
-    refuse_loosening(agent, args)?;
+    refuse_loosening(copy.about.agent, args)?;
     let start = copy.start()?;
-    let keeper = holds::of(agent);
-    eprintln!("envai: {}", keeper.holds());
-    for opened in opened(app, copy, &start)? {
-        eprintln!("{}", said::opened(&opened));
+    let ended = match copy.about.sealed {
+        true => {
+            let claude = sealed::ready(app, copy, start, args)?;
+            eprintln!("{}", said::sealed());
+            claude.session(app, args)
+        }
+        false => Ok(kept(app, copy, &start, args)?),
+    };
+    eprintln!("{}", said::after(copy, &copy.changes()?));
+    match ended?.code() {
+        Some(0) => Ok(()),
+        code => std::process::exit(code.unwrap_or(1)),
     }
+}
+
+/// The agent, kept in the copy as far as it can be. envai starts itself for
+/// it, so the start is checked as any other.
+fn kept(app: &App, copy: &Copy, start: &Path, args: &[OsString]) -> Result<ExitStatus> {
+    let agent = copy.about.agent;
+    let keeper = holds::of(agent);
     let bounds = Bounds {
         copy: &copy.work,
         project: &copy.about.project,
     };
+    eprintln!("envai: {}", keeper.holds(&bounds));
+    for opened in opened(app, copy, start)? {
+        eprintln!("{}", said::opened(&opened));
+    }
     let envai = std::env::current_exe().context("cannot tell where envai itself is")?;
-    let status = Command::new(envai)
+    Command::new(envai)
         .args(["run", "--agent", agent.agent().command()])
         .args(["--profile", &copy.about.profile, "--"])
         .args(keeper.args(&bounds))
         .args(args)
-        .current_dir(&start)
+        .current_dir(start)
         .status()
-        .with_context(|| format!("cannot start {}", agent.agent().title()))?;
-    eprintln!("{}", said::after(copy, &copy.changes()?));
-    match status.code() {
-        Some(0) => Ok(()),
-        code => std::process::exit(code.unwrap_or(1)),
-    }
+        .with_context(|| format!("cannot start {}", agent.agent().title()))
 }
 
 /// What the copy's own settings, which Claude adds to envai's, open besides.

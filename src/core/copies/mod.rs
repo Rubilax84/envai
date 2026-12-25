@@ -12,6 +12,7 @@ pub mod making;
 pub mod marks;
 pub mod place;
 pub mod record;
+pub mod sealed;
 pub mod take;
 
 use std::ffi::OsString;
@@ -23,7 +24,7 @@ use std::time::SystemTime;
 use anyhow::{Context, Error, Result, bail};
 
 use super::agent::AgentKind;
-use super::fsutil::private_dir;
+use super::fsutil::{private_dir, real};
 use super::git;
 use super::paths::Paths;
 use super::trash::Trash;
@@ -40,6 +41,8 @@ pub struct Order {
     pub inside: PathBuf,
     pub agent: AgentKind,
     pub profile: String,
+    /// Its agent starts only where the project is out of its reach.
+    pub sealed: bool,
 }
 
 pub struct Copy {
@@ -110,6 +113,11 @@ impl Copies {
         made
     }
 
+    /// Where a copy of `project` made now would be, by its real path.
+    pub fn place_for(&self, project: &Path) -> PathBuf {
+        real(&self.shelves.work).join(self.shelves.free_name(project))
+    }
+
     /// Takes away the copies whose making was stopped, and tells of folders
     /// among the copies that are none.
     pub fn tidy(&self) -> Result<Tidied> {
@@ -137,6 +145,7 @@ impl Copies {
             inside: order.inside,
             agent: order.agent,
             profile: order.profile,
+            sealed: order.sealed,
             made: format!("{}Z", utc::written(now)),
             seen: None,
         };
@@ -226,15 +235,17 @@ fn unique(now: SystemTime) -> String {
 }
 
 impl Copy {
-    /// Where the agent starts. An agent may have put a link in the way, and
-    /// the next one would then be started, and kept, elsewhere.
+    /// Where the agent starts, in the copy whatever its record says. An agent
+    /// may have put a link in the way, and the next one would then be started,
+    /// and kept, elsewhere.
     pub fn start(&self) -> Result<PathBuf> {
         let start = self
             .work
             .components()
             .chain(self.about.inside.components())
             .collect::<PathBuf>();
-        let is_real = start.canonicalize().is_ok_and(|real| real == start);
+        let is_inside = |real: PathBuf| real == start && real.starts_with(&self.work);
+        let is_real = start.canonicalize().is_ok_and(is_inside);
         if !self.is_there() || !is_real || !start.is_dir() {
             bail!("the folder of the copy is gone: {}", start.display())
         }

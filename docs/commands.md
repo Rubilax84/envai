@@ -647,6 +647,7 @@ looked at and took gets into the project itself.
 
 ```sh
 envai copy start --agent codex   # copies the project, starts the agent there
+envai copy start --sealed        # only if it cannot open the project's own files
 envai copy diff                  # what it changed
 envai copy take                  # into the project; asks at the terminal
 envai copy drop                  # the copy goes to the Trash

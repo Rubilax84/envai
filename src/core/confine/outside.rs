@@ -5,14 +5,16 @@
 //! organisation sets from its server is not seen here.
 
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use serde_json::Value;
 
-use super::settings_files::{Read, read, with_the_project};
+use super::Loose;
+use super::settings_files::{Read, read};
 use crate::core::base::SETTINGS;
 use crate::core::config::NestConfig;
 use crate::core::nest::Nest;
+use crate::core::scan::Managed;
 use crate::core::servers::allowed;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,11 +67,12 @@ pub struct Start<'a> {
     pub nest: &'a Nest,
     /// The folder's settings as the start reads them.
     pub config: &'a NestConfig,
-    pub cwd: &'a Path,
+    /// The settings files of the project it reads, `of_project`.
+    pub project: &'a [PathBuf],
     /// After those of the settings.
     pub args: &'a [OsString],
-    /// The settings an administrator put on this computer.
-    pub managed: &'a [PathBuf],
+    /// What an administrator put on this computer.
+    pub managed: &'a Managed,
 }
 
 /// Settings that name a program Claude runs by itself. Not the status line
@@ -101,6 +104,16 @@ pub fn rows(start: &Start) -> [Row; 4] {
     ]
 }
 
+/// What nothing holds, in words, for a start that is to have none of it.
+pub fn loose(start: &Start) -> Vec<Loose> {
+    let loose = rows(start).into_iter().filter(|row| !row.is_held());
+    let loose = loose.map(|row| Loose {
+        what: row.process.name(),
+        why: row.why,
+    });
+    loose.collect()
+}
+
 fn row(process: Process, status: Status, why: impl Into<String>) -> Row {
     Row {
         process,
@@ -128,11 +141,29 @@ fn servers(start: &Start, files: &[(PathBuf, Read)]) -> Row {
         Some(_) => match start.given(&BRING_SERVERS) {
             Some(flag) => loose(format!("{flag} may bring one")),
             None => match keys(files, lets_servers).as_slice() {
-                [] => row(Process::Servers, Status::Off, "allow-mcp is none"),
+                [] => servers_of_managed(start),
                 named => loose(named.join("; ")),
             },
         },
     }
+}
+
+/// With none allowed, those of an administrator are left: allow-mcp has no
+/// say in them.
+fn servers_of_managed(start: &Start) -> Row {
+    let Managed { settings, servers } = start.managed;
+    match there([servers].into_iter().chain(settings)) {
+        Some(file) => row(
+            Process::Servers,
+            Status::Unknown,
+            format!("{} may name some that start all the same", file.display()),
+        ),
+        None => row(Process::Servers, Status::Off, "allow-mcp is none"),
+    }
+}
+
+fn there<'a>(mut files: impl Iterator<Item = &'a PathBuf>) -> Option<&'a PathBuf> {
+    files.find(|file| file.exists())
 }
 
 fn hooks(start: &Start) -> Row {
@@ -144,7 +175,7 @@ fn hooks(start: &Start) -> Row {
         );
     }
     // What an administrator sets, nothing envai says turns off.
-    match start.managed.iter().find(|file| file.exists()) {
+    match there(start.managed.settings.iter()) {
         Some(file) => row(
             Process::Hooks,
             Status::Unknown,
@@ -217,7 +248,7 @@ fn named_in(settings: &Value) -> Vec<&'static str> {
 impl Start<'_> {
     /// The settings files Claude reads by itself.
     fn settings(&self) -> Vec<(PathBuf, Read)> {
-        let mut files = with_the_project(self.nest, self.cwd);
+        let mut files = self.project.to_vec();
         files.push(self.nest.profile().join(SETTINGS));
         files.into_iter().map(with_what_it_says).collect()
     }

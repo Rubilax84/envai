@@ -4,10 +4,10 @@
 //! checks, is no guarantee of envai's.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::PathBuf;
 
-use super::own;
 use super::widened::Widened;
+use super::{Loose, own};
 use crate::core::config::NestConfig;
 use crate::core::doors::Doors;
 use crate::core::nest::Nest;
@@ -59,17 +59,18 @@ pub struct Walls<'a> {
 }
 
 impl<'a> Walls<'a> {
-    /// Around a start in `cwd` with `args`, where the settings ask for walls.
+    /// Around a start with `args` that reads the settings files `project` of
+    /// its project, where the settings ask for walls.
     pub fn around(
         nest: &'a Nest,
         config: &'a NestConfig,
-        cwd: &Path,
+        project: &[PathBuf],
         args: &[OsString],
     ) -> Option<Self> {
         config.confine.then(|| Self {
             nest,
             config,
-            widened: Widened::of(nest, config, cwd, args),
+            widened: Widened::of(nest, config, project, args),
         })
     }
 }
@@ -95,6 +96,16 @@ pub fn unheld(rows: &[Row]) -> Vec<&Row> {
     rows.iter().filter(|row| !row.held).collect()
 }
 
+/// The same in words, for a start all of them are asked of.
+pub fn loose(walls: Option<&Walls>, doors: &Doors) -> Vec<Loose> {
+    let rows = rows(walls, doors);
+    let unheld = unheld(&rows).into_iter().map(|row| Loose {
+        what: row.guarantee.name(),
+        why: row.why.clone(),
+    });
+    unheld.collect()
+}
+
 const NO_WALLS: &str = "envai puts no walls around this start";
 const ANY_SITE: &str = "allow-net is any";
 
@@ -116,7 +127,8 @@ fn holds(guarantee: Guarantee, walls: Option<&Walls>, doors: &Doors) -> (bool, S
         (Guarantee::NetworkClosed, Some(walls)) => {
             let any = walls.config.allow_net.is_none();
             let mut open: Vec<String> = any.then(|| ANY_SITE.to_owned()).into_iter().collect();
-            open.extend(walls.widened.network.iter().cloned());
+            let widened = &walls.widened;
+            open.extend(widened.sockets.iter().chain(&widened.network).cloned());
             unless(
                 open,
                 "only the sites allow-net names; fetch and search are off",
@@ -279,7 +291,7 @@ mod tests {
             allow_net: Some(Vec::new()),
             ..NestConfig::default()
         };
-        let of = |files: &[&str], network: &[&str]| {
+        let of = |files: &[&str], network: &[&str], sockets: &[&str]| {
             let list = |of: &[&str]| of.iter().map(|s| s.to_string()).collect();
             let walls = Walls {
                 nest: &nest,
@@ -287,15 +299,16 @@ mod tests {
                 widened: Widened {
                     files: list(files),
                     network: list(network),
+                    sockets: list(sockets),
                 },
             };
             rows(Some(&walls), &doors())
         };
-        let files = of(&["a", "b"], &[]);
+        let files = of(&["a", "b"], &[], &[]);
         assert_eq!(held(&files, Guarantee::FilesWalled), (false, "a; b"));
         assert_eq!(unheld(&files).len(), 1);
-        let network = of(&[], &["c"]);
-        assert_eq!(held(&network, Guarantee::NetworkClosed), (false, "c"));
+        let network = of(&[], &["c"], &["d"]);
+        assert_eq!(held(&network, Guarantee::NetworkClosed), (false, "d; c"));
         assert_eq!(unheld(&network).len(), 1);
     }
 
@@ -303,8 +316,8 @@ mod tests {
     fn only_a_confined_start_has_walls() {
         let nest = nest("/home/me/work/app");
         let mut config = NestConfig::default();
-        assert!(Walls::around(&nest, &config, nest.root(), &[]).is_none());
+        assert!(Walls::around(&nest, &config, &[], &[]).is_none());
         config.confine = true;
-        assert!(Walls::around(&nest, &config, nest.root(), &[]).is_some());
+        assert!(Walls::around(&nest, &config, &[], &[]).is_some());
     }
 }

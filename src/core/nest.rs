@@ -23,6 +23,8 @@ enum Keep {
 pub struct Nest {
     root: PathBuf,
     keep: Keep,
+    /// The project the folder is a copy of, which the walls keep shut.
+    original: Option<PathBuf>,
 }
 
 impl Nest {
@@ -30,6 +32,7 @@ impl Nest {
         Self {
             root: root.to_path_buf(),
             keep: Keep::Folder,
+            original: None,
         }
     }
 
@@ -41,7 +44,21 @@ impl Nest {
                 home: home.to_path_buf(),
                 dir: paths.profile_dir(home),
             },
+            original: None,
         }
+    }
+
+    /// The same, where the folder is a copy of `project`. Only envai says so,
+    /// in its own memory: no argument or setting does, so none can unsay it.
+    pub fn copy_of(self, project: &Path) -> Self {
+        Self {
+            original: Some(project.to_path_buf()),
+            ..self
+        }
+    }
+
+    pub fn original(&self) -> Option<&Path> {
+        self.original.as_deref()
     }
 
     pub fn is_shared(&self) -> bool {

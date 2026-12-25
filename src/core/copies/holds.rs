@@ -7,6 +7,8 @@ use std::path::Path;
 use serde_json::json;
 
 use crate::core::agent::AgentKind;
+use crate::core::confine::{around_a_copy, lies_apart};
+use crate::core::isolation::merge;
 
 /// Where an agent works, and what it is kept from.
 pub struct Bounds<'a> {
@@ -23,7 +25,10 @@ pub trait Keeper: Sync {
     /// Arguments that would put the above aside.
     fn loosening(&self) -> &'static [&'static str];
     /// What holds, for the person to know.
-    fn holds(&self) -> &'static str;
+    fn holds(&self, bounds: &Bounds) -> &'static str;
+    /// Why the project cannot be put out of its reach, for one of which that
+    /// is so whatever is set.
+    fn unsealable(&self) -> Option<&'static str>;
 }
 
 pub fn of(kind: AgentKind) -> &'static dyn Keeper {
@@ -57,23 +62,18 @@ struct AntigravityKeeper;
 
 impl Keeper for ClaudeKeeper {
     fn args(&self, bounds: &Bounds) -> Vec<String> {
-        let settings = json!({
+        let mut settings = json!({
             "permissions": {
                 "blockReadsOutsideWorkingDirectories": true,
                 "blockWritesOutsideWorkingDirectories": true,
-                "additionalDirectories": [bounds.copy],
             },
             "sandbox": {
                 "enabled": true,
                 "failIfUnavailable": true,
                 "allowUnsandboxedCommands": false,
-                "filesystem": {
-                    "allowWrite": [bounds.copy],
-                    "denyWrite": [bounds.project],
-                    "denyRead": [bounds.project],
-                },
             },
         });
+        merge(&mut settings, around_a_copy(bounds.copy, bounds.project));
         vec!["--settings".into(), settings.to_string()]
     }
 
@@ -81,9 +81,22 @@ impl Keeper for ClaudeKeeper {
         &["--settings", "--add-dir"]
     }
 
-    fn holds(&self) -> &'static str {
-        "Claude changes files only in the copy and cannot read your project; its MCP servers \
-         and hooks are not held."
+    fn holds(&self, bounds: &Bounds) -> &'static str {
+        match lies_apart(bounds.copy, bounds.project) {
+            true => {
+                "Claude changes files only in the copy and cannot read your project; its MCP \
+                 servers and hooks are not held."
+            }
+            false => {
+                "the copy lies in your project, so envai cannot promise to keep Claude out of \
+                 it: a folder that base, allow-read or allow-edit gives may open it. Its \
+                 commands may not work in the copy; its MCP servers and hooks are not held."
+            }
+        }
+    }
+
+    fn unsealable(&self) -> Option<&'static str> {
+        None
     }
 }
 
@@ -130,9 +143,16 @@ impl Keeper for CodexKeeper {
         ]
     }
 
-    fn holds(&self) -> &'static str {
+    fn holds(&self, _bounds: &Bounds) -> &'static str {
         "Codex changes files only in the copy and cannot read your project; what you approve \
          outside its sandbox, its MCP servers and hooks are not held."
+    }
+
+    fn unsealable(&self) -> Option<&'static str> {
+        Some(
+            "envai cannot wall Codex yet: what you approve outside its sandbox, its MCP servers \
+             and hooks can reach your project",
+        )
     }
 }
 
@@ -145,9 +165,13 @@ impl Keeper for AntigravityKeeper {
         &["--add-dir", "--dangerously-skip-permissions", "--sandbox"]
     }
 
-    fn holds(&self) -> &'static str {
+    fn holds(&self, _bounds: &Bounds) -> &'static str {
         "Antigravity starts in the copy, but envai cannot keep it there: it can still reach \
          your project by its path."
+    }
+
+    fn unsealable(&self) -> Option<&'static str> {
+        Some("envai cannot wall Antigravity yet: its file tools can reach your project by its path")
     }
 }
 
@@ -155,11 +179,15 @@ impl Keeper for AntigravityKeeper {
 mod tests {
     use super::*;
 
-    fn args(kind: AgentKind) -> Vec<String> {
-        of(kind).args(&Bounds {
+    fn apart() -> Bounds<'static> {
+        Bounds {
             copy: Path::new("/c/app"),
             project: Path::new("/h/my \"app\""),
-        })
+        }
+    }
+
+    fn args(kind: AgentKind) -> Vec<String> {
+        of(kind).args(&apart())
     }
 
     fn loose(kind: AgentKind, args: &[&str]) -> Option<String> {
@@ -172,26 +200,50 @@ mod tests {
         let args = args(AgentKind::Claude);
         assert_eq!(args[0], "--settings");
         let said: serde_json::Value = serde_json::from_str(&args[1]).unwrap();
+        let all = json!({
+            "permissions": {
+                "blockReadsOutsideWorkingDirectories": true,
+                "blockWritesOutsideWorkingDirectories": true,
+                "additionalDirectories": ["/c/app"],
+                "deny": ["Read(//h/my \"app\"/**)", "Edit(//h/my \"app\"/**)"],
+            },
+            "sandbox": {
+                "enabled": true,
+                "failIfUnavailable": true,
+                "allowUnsandboxedCommands": false,
+                "filesystem": {
+                    "allowWrite": ["/c/app"],
+                    "denyWrite": ["/h/my \"app\""],
+                    "denyRead": ["/h/my \"app\""],
+                },
+            },
+        });
+        assert_eq!(said, all);
+    }
+
+    #[test]
+    fn a_copy_in_its_own_project_is_not_shut_by_a_rule_nor_promised_to_be_apart() {
+        let nested = Bounds {
+            copy: Path::new("/h/.local/copies/app"),
+            project: Path::new("/h/.local"),
+        };
+        let claude = of(AgentKind::Claude);
+        let said: serde_json::Value = serde_json::from_str(&claude.args(&nested)[1]).unwrap();
+        assert_eq!(said["permissions"]["deny"], json!([]));
         assert_eq!(
-            said["permissions"]["blockWritesOutsideWorkingDirectories"],
-            true
+            said["sandbox"]["filesystem"]["denyRead"],
+            json!(["/h/.local"])
         );
-        assert_eq!(
-            said["permissions"]["blockReadsOutsideWorkingDirectories"],
-            true
-        );
-        assert_eq!(
-            said["permissions"]["additionalDirectories"],
-            json!(["/c/app"])
-        );
-        let sandbox = &said["sandbox"];
-        assert_eq!(sandbox["enabled"], true);
-        assert_eq!(sandbox["failIfUnavailable"], true);
-        assert_eq!(sandbox["allowUnsandboxedCommands"], false);
-        assert_eq!(sandbox["filesystem"]["allowWrite"], json!(["/c/app"]));
-        for shut in ["denyRead", "denyWrite"] {
-            assert_eq!(sandbox["filesystem"][shut], json!(["/h/my \"app\""]));
-        }
+        let told = claude.holds(&nested);
+        assert!(told.contains("cannot promise"), "{told}");
+        assert!(!told.contains("cannot read your project"), "{told}");
+        assert!(claude.holds(&apart()).contains("cannot read your project"));
+        // A project beside it whose name begins the same is another.
+        let beside = Bounds {
+            copy: Path::new("/h/app-copy"),
+            project: Path::new("/h/app"),
+        };
+        assert!(claude.holds(&beside).contains("cannot read your project"));
     }
 
     #[test]
@@ -214,9 +266,18 @@ mod tests {
         assert_eq!(args(AgentKind::Antigravity), ["--sandbox"]);
         assert!(
             of(AgentKind::Antigravity)
-                .holds()
+                .holds(&apart())
                 .contains("cannot keep it")
         );
+    }
+
+    #[test]
+    fn only_claude_can_be_put_out_of_the_projects_reach() {
+        assert_eq!(of(AgentKind::Claude).unsealable(), None);
+        for other in [AgentKind::Codex, AgentKind::Antigravity] {
+            let why = of(other).unsealable().unwrap();
+            assert!(why.contains(other.agent().title()), "{why}");
+        }
     }
 
     #[test]
