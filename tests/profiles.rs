@@ -618,7 +618,10 @@ fn the_folders_below_count_however_they_were_told() {
         registry.folders.insert(dir(name), dir(".claude-a"));
     }
     registry.nests.insert(dir("w/b"), Record::default());
-    assert_eq!(registry.below(&dir("w")), [dir("w/a"), dir("w/b")]);
+    assert_eq!(
+        registry.below(AgentKind::Claude, &dir("w")),
+        [dir("w/a"), dir("w/b")]
+    );
 }
 
 /// A list written by an older version is read, and a shared profile's own

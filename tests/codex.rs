@@ -213,10 +213,21 @@ fn a_folder_starts_each_agent_on_what_it_was_told_for_that_agent() {
         .insert(dir("u"), dir(".codex"));
     let usual = registry.place(CODEX, &dir("u"), &world.paths).unwrap();
     assert!(usual.is_usual(&world.paths) && usual.is_said());
-    let below = registry.below(&world.home);
+    let below = registry.below(CODEX, &world.home);
     assert!(below.is_empty(), "none of them is there");
     fs::create_dir_all(dir("w")).unwrap();
-    assert_eq!(registry.below(&world.home), [dir("w").as_path()]);
+    assert_eq!(registry.below(CODEX, &world.home), [dir("w").as_path()]);
+    assert!(
+        registry.below(CLAUDE, &world.home).is_empty(),
+        "Claude has no profile in Codex's folder"
+    );
+    fs::create_dir_all(dir("own")).unwrap();
+    assert_eq!(registry.below(CLAUDE, &world.home), [dir("own").as_path()]);
+    assert_eq!(
+        registry.below(CODEX, &world.home),
+        [dir("w").as_path()],
+        "nor Codex in a folder with a Claude of its own"
+    );
 }
 
 #[test]
@@ -515,14 +526,24 @@ fn a_folder_told_to_use_a_codex_profile_starts_codex_there() {
     assert!(
         elsewhere.contains("no envai override for Codex here: codex starts directly")
             && !elsewhere.contains("cd ")
-            && !elsewhere.contains("no profile is used"),
+            && !elsewhere.contains("no profile is set"),
         "no folder of another agent is suggested: {elsewhere}"
     );
     cli.ok(&app, &["run", "--agent", "codex", "--", "a", "--b"]);
     let expected = format!("{}|{}|none|none|a --b", app.display(), work.display());
     assert_eq!(cli.calls(), [expected], "no key from outside");
     let said = cli.fails(&cli.other(), &["run", "--agent", "codex"]);
-    assert!(said.contains("no profile is used in this folder"), "{said}");
+    assert!(
+        said.contains("no profile is set for this folder: codex starts codex here"),
+        "{said}"
+    );
+    let above = cli.fails(&cli.world.home, &["run", "--agent", "codex"]);
+    assert!(above.contains("    cd ~/work/app\n"), "{above}");
+    let above = cli.fails(&cli.world.home, &["run"]);
+    assert!(
+        above.contains("claude starts main here") && !above.contains("cd "),
+        "Claude is not sent to a folder of Codex: {above}"
+    );
     assert!(cli.calls().is_empty());
 }
 

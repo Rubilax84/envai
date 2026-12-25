@@ -5,6 +5,7 @@ use anyhow::{Context, Result, bail};
 use crate::core::agent::AgentKind;
 use crate::core::claude::usual_profile;
 use crate::core::doors::Doors;
+use crate::core::fsutil::tilde;
 use crate::core::identity::SystemLogins;
 use crate::core::install::{Installer, binary_signature};
 use crate::core::nest::Nest;
@@ -113,7 +114,7 @@ impl App {
         let named = self.named_by_terminal();
         match named.and_then(|home| profiles.at(&home)) {
             Some(profile) => self.nest_of(profile).context(USUAL),
-            None => self.nothing_here(),
+            None => self.nothing_here(AgentKind::Claude),
         }
     }
 
@@ -128,9 +129,18 @@ impl App {
         profile.nest(root, &self.paths)
     }
 
-    pub fn nothing_here<T>(&self) -> Result<T> {
+    /// Refuses, and says what `agent` starts here by itself.
+    pub fn nothing_here<T>(&self, agent: AgentKind) -> Result<T> {
         let registry = self.store.load()?;
-        bail!(report::no_nest(&registry.below(&self.cwd), self.home()))
+        let usual = || agent.agent().usual_profile(self.home());
+        let starts = self.named_by(agent).unwrap_or_else(usual);
+        let profiles = self.profiles()?;
+        let name = match profiles.at(&starts) {
+            Some(profile) => profile.name.clone(),
+            None => tilde(&starts, self.home()),
+        };
+        let below = registry.below(agent, &self.cwd);
+        bail!(report::no_nest(agent, &name, &below, self.home()))
     }
 
     /// The named profile's Claude, or the folder's when none is named.
@@ -150,7 +160,7 @@ impl App {
     /// what is started in it, and the Claude that runs there is started in it.
     pub fn told(&self, name: Option<&str>) -> Result<Nest> {
         if name.is_none() && self.place()?.is_none() {
-            return self.nothing_here();
+            return self.nothing_here(AgentKind::Claude);
         }
         self.target(name)
     }

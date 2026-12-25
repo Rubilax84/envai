@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Where no profile is set for a folder, `envai run`, `status`, `config` and the
+  like say which one the agent starts there by itself, as `envai current` does.
+- The folders they point to are those with a profile of that agent only:
+  `envai run --agent codex` no longer sends you to a folder of Claude's.
+
 ## 0.48.2
 
 ### Fixes
