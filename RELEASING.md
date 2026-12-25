@@ -126,10 +126,17 @@ signed until they are there (see "The signing key" below):
 ENVAI_SIGNING_KEY=<fingerprint> scripts/sign-release.sh vX.Y.Z
 ```
 
-It downloads each published program and its `.sha256`, checks one against
-the other (and the Mac one against `target/dist`), signs each `.sha256`
-with the release key and uploads the signature beside it as `.sha256.asc`,
-where the release's links already point.
+It downloads each published program and its `.sha256` and checks one against
+the other. The Mac one must also be the one in `target/dist`, and the Linux
+ones those that the tag's own `build` job kept in GitLab
+(`scripts/ci-built.sh`): every developer of the project can upload to the
+package registry, none can change what a protected tag built. GitLab keeps
+them for a week, so sign within it. When all three hold, it signs each
+`.sha256` with the release key and uploads the signature beside it as
+`.sha256.asc`, where the release's links already point.
+
+What the signature on a Linux program does not say: that GitLab's runner
+itself built it honestly. Nobody rebuilds it elsewhere to compare.
 
 ## The signing key
 

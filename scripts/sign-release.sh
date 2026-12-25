@@ -2,7 +2,7 @@
 # Signs the checksum file of each build of a release tag with envai's release
 # key and uploads each signature beside it, as <file>.sha256.asc, where
 # envai upgrade looks for it. Run on the maintainer's Mac once CI published
-# the Linux builds and scripts/publish-macos.sh the Mac one. Needs glab
+# the Linux builds and scripts/publish-macos.sh the Mac one. Needs jq, glab
 # signed in as a maintainer, and gpg holding the key whose fingerprint is
 # ENVAI_SIGNING_KEY (RELEASING.md, "The signing key").
 set -eu
@@ -16,16 +16,20 @@ key=${ENVAI_SIGNING_KEY:?the fingerprint of the release key}
 package="projects/dryaglin.andrei%2Fenvai/packages/generic/envai/$tag"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+mkdir "$work/built"
+scripts/ci-built.sh "$tag" "$work/built"
+cp target/dist/envai-macos.sha256 "$work/built/"
 
 for file in envai-macos envai-linux-x64 envai-linux-arm64; do
-  # What is signed is what was published, checked against its program first;
-  # the Mac one is also the one built here.
+  # What is signed is what was published, checked against its program first,
+  # and what was built: the Mac one here, the Linux ones by the tag's job.
   glab api "$package/$file" >"$work/$file"
   glab api "$package/$file.sha256" >"$work/$file.sha256"
   (cd "$work" && shasum -a 256 -c "$file.sha256")
-  if [ "$file" = envai-macos ]; then
-    cmp target/dist/envai-macos.sha256 "$work/$file.sha256"
-  fi
+  cmp "$work/built/$file.sha256" "$work/$file.sha256"
+done
+
+for file in envai-macos envai-linux-x64 envai-linux-arm64; do
   gpg --batch --yes --local-user "$key" --armor --detach-sign \
     --output "$work/$file.sha256.asc" "$work/$file.sha256"
   gpg --verify "$work/$file.sha256.asc" "$work/$file.sha256"
