@@ -14,6 +14,7 @@
 
 - `envai doctor` tells what holds in short lines, each reason once, and what
   Claude starts outside the walls.
+- A refused strict start sets the reasons and the commands that mend it apart.
 
 ### Fixes
 

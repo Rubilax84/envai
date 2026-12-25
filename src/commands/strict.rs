@@ -109,10 +109,9 @@ pub fn refuse_unheld(
         return Ok(Asked { strict: true });
     }
     bail!(
-        "{what} is strict, and for {title} here these do not hold:\n{lines}\n\
-         Nothing was started.\n\
-         {fix}\n\
-         To ask for less: envai config --profile {name} strict {less}",
+        "{what} is strict, and for {title} here these do not hold:\n\n{lines}\n\n\
+         Nothing was started. {fix}\n\n\
+         To ask for less:\n\n  envai config --profile {name} strict {less}",
         what = said.what,
         title = agent.agent().title(),
         lines = lines.join("\n"),
@@ -181,7 +180,7 @@ fn fix(
     }
     Ok(match steps.is_empty() {
         true => "Take out what is named above.".into(),
-        false => format!("Run:\n  {}", steps.join("\n  ")),
+        false => format!("Run:\n\n  {}", steps.join("\n  ")),
     })
 }
 

@@ -347,18 +347,32 @@ pub fn settings(config: &NestConfig, home: &Path) -> String {
     lines.join("\n")
 }
 
+/// Those that say more than a line stand apart from the rest.
 pub fn findings(findings: &[Finding]) -> String {
-    let lines = findings.iter().map(|finding| {
-        let mark = match finding.verdict {
-            Verdict::Good => good("✓"),
-            Verdict::Attention => accent("!"),
-            Verdict::Broken => bad("✗"),
-        };
-        let detail = finding.detail.lines();
-        let detail = detail.map(|line| format!("\n  {}", dim(line)));
-        format!("{mark} {}{}", finding.title, detail.collect::<String>())
-    });
-    lines.collect::<Vec<_>>().join("\n")
+    let mut told = String::new();
+    let mut was_long = false;
+    for (n, finding) in findings.iter().enumerate() {
+        let is_long = finding.detail.lines().count() > 1;
+        told.push_str(match (n, is_long || was_long) {
+            (0, _) => "",
+            (_, true) => "\n\n",
+            (_, false) => "\n",
+        });
+        told.push_str(&told_of(finding));
+        was_long = is_long;
+    }
+    told
+}
+
+fn told_of(finding: &Finding) -> String {
+    let mark = match finding.verdict {
+        Verdict::Good => good("✓"),
+        Verdict::Attention => accent("!"),
+        Verdict::Broken => bad("✗"),
+    };
+    let detail = finding.detail.lines();
+    let detail = detail.map(|line| format!("\n  {}", dim(line)));
+    format!("{mark} {}{}", finding.title, detail.collect::<String>())
 }
 
 pub fn ide(name: &str, said: &str) -> String {
