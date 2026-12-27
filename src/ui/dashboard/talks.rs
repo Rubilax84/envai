@@ -424,6 +424,18 @@ mod tests {
     }
 
     #[test]
+    fn the_selected_one_stays_so_while_what_is_typed_is_in_it() {
+        let mut board = opened("talks");
+        board.press(Down);
+        typed(&mut board, "/t");
+        assert!(listed(&board).1.contains("2 of 3"), "all have a t");
+        typed(&mut board, "une");
+        assert!(listed(&board).1.contains("1 of 1"));
+        board.press(Esc);
+        assert!(listed(&board).1.contains("2 of 3"), "still the second");
+    }
+
+    #[test]
     fn letters_that_are_keys_elsewhere_are_typed_and_the_arrows_still_move() {
         let mut board = opened("talks");
         typed(&mut board, "/qjk/R,L!");
@@ -458,6 +470,7 @@ mod tests {
         for key in [Enter, Up, Down, PageUp, PageDown, Home, End] {
             assert_eq!(board.press(key), None, "{key:?}");
             assert!(matches!(board.mode, Mode::Talk(_)), "{key:?}");
+            assert_eq!(board.message, None, "{key:?} says nothing of one unseen");
         }
         board.press(Esc);
         assert!(

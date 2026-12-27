@@ -840,6 +840,8 @@ fn the_last_run_is_said_by_its_age_and_by_what_came_of_it() {
     }
     let named = format!("{}; not moved ~/x: busy", counts(0, 0, 1, 0));
     assert_eq!(said(Some(&named))[1], "not moved ~/x: busy");
+    let unseen = format!("{}; not moved ~/\u{202e}x: busy", counts(0, 0, 1, 0));
+    assert_eq!(said(Some(&unseen))[1], "not moved ~/\\u{202E}x: busy");
     assert_eq!(said(None), ["Last run: none yet", next]);
     let failed = format!("{at} failed, nothing was moved: no list");
     assert_eq!(said(Some(&failed)), [&format!("Last run: {failed}"), next]);
@@ -872,6 +874,10 @@ fn what_was_found_is_read_to_its_end_on_a_low_screen_and_in_the_question() {
     opened(&mut board).show_changed(FIRST, Vec::new());
     to_the_end(&mut board);
     assert!(asking(&board).is_some(), "a page key is no answer");
+    assert!(
+        shown(&board).contains("The watch"),
+        "the page behind it stays"
+    );
     board.press(PageUp);
     assert!(!shown(&board).contains("pgup back"));
     board.press(Char('n'));

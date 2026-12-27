@@ -243,8 +243,18 @@ mod tests {
             assert!(hurried.contains(whole), "{}\n{hurried}", skin.name);
             let narrow = of(90, 80);
             assert!(narrow.contains("min · faster "), "{}\n{narrow}", skin.name);
-            assert!(!of(90, 60).contains("faster"), "the reset goes before it");
+            assert!(!of(90, 60).contains("min ·"), "the reset goes before it");
             assert!(!of(20, 110).contains("clock"), "{}", skin.name);
+
+            let mut board = board("details", skin, Depth::None);
+            let selected = board.rows.current().unwrap().home.clone();
+            let limits = board.seen.limits.get_mut(&selected).unwrap();
+            limits.five_hours.reported = Some(90);
+            limits.five_hours.resets =
+                Some(crate::core::utc::unix_seconds(board.seen.now) + 150 * 60);
+            let details = rows(&draw(&board, (110, 40))).join("\n");
+            assert!(details.contains("90%"), "{}\n{details}", skin.name);
+            assert!(!details.contains("faster"), "only on the page of limits");
         }
     }
 }
