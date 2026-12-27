@@ -86,6 +86,7 @@ mod tests {
         Limits {
             five_hours: window(five_hours),
             week: window(week),
+            observed: None,
         }
     }
 

@@ -90,6 +90,10 @@ impl Window {
 pub struct Limits {
     pub five_hours: Window,
     pub week: Window,
+    /// When Anthropic's count was told, in seconds of the Unix time. None for
+    /// an estimate, which is of now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed: Option<i64>,
 }
 
 impl Limits {
@@ -117,6 +121,7 @@ pub fn limits(minutes: &BTreeMap<i64, u64>, hits: &[Hit], now: i64) -> Limits {
     Limits {
         five_hours: capped(five_hours(minutes, hits, now), Kind::FiveHours),
         week: capped(week(minutes, hits, now), Kind::Week),
+        observed: None,
     }
 }
 
@@ -460,6 +465,7 @@ mod tests {
         let both = Limits {
             five_hours: said(1, false),
             week: said(2, false),
+            observed: None,
         };
         assert!(both.is_reported());
         let one = Limits {

@@ -14,7 +14,7 @@ use super::programs;
 use super::secret_service::{SECRET_TOOL, SecretService};
 
 const KEYCHAINS: &str = "Library/Keychains";
-pub(crate) const SECURITY: &str = "/usr/bin/security";
+const SECURITY: &str = "/usr/bin/security";
 /// The longest the system's store of logins is waited for: a store that is
 /// locked may ask the person first, and nobody may be there to answer.
 pub(crate) const STORE_WAIT: Duration = Duration::from_secs(5);

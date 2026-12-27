@@ -131,9 +131,9 @@ enum Verb {
         #[arg(long)]
         agent: Option<AgentKind>,
     },
-    /// Compare usage and limits for all profiles: Claude's asked of
-    /// Anthropic with each profile's login, Antigravity's of agy itself,
-    /// Codex's read from local files
+    /// Compare usage and limits for all profiles: Claude's asked of each
+    /// profile's own Claude Code, Antigravity's of agy itself, Codex's read
+    /// from local files
     Limits {
         #[arg(long)]
         json: bool,

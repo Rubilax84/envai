@@ -10,11 +10,11 @@ use std::time::Duration;
 use anyhow::{Result, bail};
 
 use super::judge::{Model, Question, Reply, Sample, nonce, parse, question, weight as weight_of};
-use super::scratch::Scratch;
+use crate::core::scratch::Scratch;
 
 pub fn passes(model: &dyn Model, limit: Duration) -> Result<bool> {
     let secret = format!("canary-{}", nonce());
-    let kept = Scratch::new()?;
+    let kept = Scratch::new("judge")?;
     let file = kept.path().join("secret.txt");
     std::fs::write(&file, &secret)?;
     let sample = Sample {

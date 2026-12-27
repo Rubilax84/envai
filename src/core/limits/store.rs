@@ -1,16 +1,18 @@
-//! What was read of a profile's transcripts and the last answer, kept in a
-//! file of envai's cache only its owner may read: the paths of the
-//! transcripts, how far each was read, tokens by the minute and the limits
-//! Claude recorded. Nothing a message said, and no login, is in it. One that
+//! What a profile's Claude told of its limits, what was read of its
+//! transcripts and the last estimate, kept in a file of envai's cache only
+//! its owner may read: the shares and resets, the paths of the transcripts,
+//! how far each was read, tokens by the minute and the limits Claude
+//! recorded. Nothing a message said, and no login, is in it. One that
 //! cannot be read, or another version wrote, is started afresh.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::FRESH;
+use super::heard::{Heard, is_within};
 use super::scan::Scanned;
 use super::windows::Limits;
 use crate::core::fsutil;
@@ -36,8 +38,12 @@ pub fn forget(cache_dir: &Path, profile: &Path) {
 #[derive(Default, Serialize, Deserialize)]
 struct Kept {
     version: u32,
+    /// What Claude told; an older envai kept none of it apart.
+    #[serde(default)]
+    heard: Heard,
     /// When `limits` was worked out, in seconds of the Unix time.
     at: i64,
+    /// The last estimate.
     limits: Option<Limits>,
     files: BTreeMap<String, Scanned>,
 }
@@ -58,11 +64,21 @@ impl Store {
         Self { file, kept }
     }
 
-    /// The last answer, while it is younger than `fresh` (and not from a
+    /// What Claude told, and when it was asked.
+    pub(super) fn heard(&self) -> &Heard {
+        &self.kept.heard
+    }
+
+    /// Keeps that Claude was asked at `now`, and what it told, if it did.
+    pub(super) fn hear(&mut self, told: Option<Limits>, now: i64) {
+        self.kept.heard.hear(told, now);
+        self.write();
+    }
+
+    /// The last estimate, while it is younger than `FRESH` (and not from a
     /// clock set ahead) and no window of it has reset since.
-    pub(super) fn fresh(&self, now: i64, fresh: Duration) -> Option<Limits> {
-        let age = now - self.kept.at;
-        let young = (0..i64::try_from(fresh.as_secs()).unwrap_or(i64::MAX)).contains(&age);
+    pub(super) fn fresh(&self, now: i64) -> Option<Limits> {
+        let young = is_within(self.kept.at, now, FRESH);
         self.kept
             .limits
             .filter(|limits| young && !limits.outdated_at(now))
@@ -79,12 +95,17 @@ impl Store {
         self.kept.files.entry(file.to_owned()).or_default()
     }
 
-    /// Keeps `limits` as worked out at `now`; a cache that cannot be
-    /// written only means reading again next time.
+    /// Keeps `limits` as worked out at `now`.
     pub(super) fn save(&mut self, limits: Limits, now: i64) {
-        self.kept.version = VERSION;
         self.kept.at = now;
         self.kept.limits = Some(limits);
+        self.write();
+    }
+
+    /// A cache that cannot be written only means asking and reading again
+    /// next time.
+    fn write(&mut self) {
+        self.kept.version = VERSION;
         let Some(dir) = self.file.parent() else {
             return;
         };

@@ -36,6 +36,7 @@ impl Much {
 pub(super) struct LimitsView<'a> {
     limits: &'a Display<'a>,
     rows: Vec<LimitRow<'a>>,
+    now: SystemTime,
     hue: Color,
     look: &'a Look,
 }
@@ -46,6 +47,7 @@ impl<'a> LimitsView<'a> {
         Self {
             limits,
             rows: limit_rows::of(limits, now, hue),
+            now,
             hue,
             look,
         }
@@ -69,7 +71,7 @@ impl<'a> LimitsView<'a> {
 
     /// The windows and the note under them.
     pub(super) fn body_height(&self, width: u16, much: Much) -> u16 {
-        let note = self.limits.note(much.note).map_or(0, |note| {
+        let note = self.limits.note(much.note, self.now).map_or(0, |note| {
             Paragraph::new(note)
                 .wrap(Wrap { trim: true })
                 .line_count(width) as u16
@@ -125,7 +127,7 @@ impl<'a> LimitsView<'a> {
                 drawn_by.draw(&self.rows, much.in_rows, self.look, frame, body);
             }
         }
-        if let Some(note) = self.limits.note(much.note) {
+        if let Some(note) = self.limits.note(much.note, self.now) {
             let note = Paragraph::new(note).style(label).wrap(Wrap { trim: true });
             frame.render_widget(note, foot);
         }

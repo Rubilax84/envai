@@ -7,6 +7,7 @@ use std::time::SystemTime;
 use anyhow::{Result, bail};
 
 use super::app::App;
+use super::limits::subject_at;
 use super::usage::side_by_side;
 use crate::core::agent::AgentKind;
 use crate::core::local_time;
@@ -79,14 +80,13 @@ fn fewest(room: &Room, stands: &State) -> usize {
 /// wait on its provider. One that cannot be asked is not among them.
 fn spent_agents(app: &App, members: &[&Member]) -> Vec<(AgentKind, String)> {
     let now = SystemTime::now();
-    let cache_dir = &app.paths.cache_dir;
     let here: Vec<_> = AgentKind::ALL
         .into_iter()
         .filter(|agent| members.iter().any(|member| member.agent == *agent))
-        .filter_map(|agent| Some((agent, profile_of(app, agent)?)))
+        .filter_map(|agent| Some((agent, subject_at(app, &profile_of(app, agent)?))))
         .collect();
-    let asked = side_by_side(&here, |(agent, profile)| {
-        (*agent, (agent.adapter().usage)(profile, cache_dir, now))
+    let asked = side_by_side(&here, |(agent, subject)| {
+        (*agent, (agent.adapter().usage)(subject, now))
     });
     let until = |(agent, usage): (AgentKind, Usage)| {
         let resets = spent_until(&usage, utc::unix_seconds(now))?;

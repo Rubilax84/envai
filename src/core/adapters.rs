@@ -6,7 +6,7 @@ use super::claude::Claude;
 use super::codex::Codex;
 use super::holding::Holding;
 use super::recall::Format;
-use super::usage::{self, Reader};
+use super::usage::{self, Reader, Recaller};
 use super::usage_memo::{Stamper, unstamped};
 
 pub struct Adapter {
@@ -23,6 +23,9 @@ pub struct Adapter {
     pub judging: &'static dyn Judging,
     pub format: Format,
     pub usage: Reader,
+    /// What `usage` told last, where it takes seconds and the last answer is
+    /// worth showing meanwhile.
+    pub usage_told: Option<Recaller>,
     /// What tells that `usage` would read the same as last time.
     pub usage_stamp: Stamper,
     /// The variable in which it gives the programs it starts its session's
@@ -43,6 +46,7 @@ impl AgentKind {
                 judging: &Claude,
                 format: Format::Claude,
                 usage: usage::claude,
+                usage_told: Some(usage::claude_told),
                 usage_stamp: unstamped,
                 session_var: Some("CLAUDE_CODE_SESSION_ID"),
             },
@@ -56,6 +60,7 @@ impl AgentKind {
                 judging: &Codex,
                 format: Format::Codex,
                 usage: usage::codex,
+                usage_told: None,
                 usage_stamp: usage::codex_stamp,
                 session_var: Some("CODEX_THREAD_ID"),
             },
@@ -69,6 +74,7 @@ impl AgentKind {
                 judging: &Antigravity,
                 format: Format::Antigravity,
                 usage: usage::antigravity,
+                usage_told: None,
                 usage_stamp: unstamped,
                 session_var: None,
             },

@@ -49,15 +49,15 @@ envai limits --agent codex --json
 
 Each row describes a local profile. Profiles can share an account, so adding
 the rows together can double-count usage. Claude's own
-usage is asked of Anthropic with each Claude profile's login (see
+usage is asked of each profile's own Claude Code (see
 [Claude limits](commands.md#claude-limits)), and Antigravity's of `agy` (see
 [Antigravity limits](commands.md#antigravity-limits)); everything else is read
 locally.
 
 | Source in JSON | Meaning |
 | --- | --- |
-| `server` | Claude's shares as Anthropic counts them (`reported`, whole percent) and resets in Unix seconds, the numbers `/usage` shows. |
-| `estimated` | Claude tokens counted locally over five hours and a week, where the server could not tell. The agent can also report a refusal or reset. |
+| `server` | Claude's shares as Anthropic counts them (`reported`, whole percent), resets in Unix seconds, the numbers `/usage` shows, and when they were told (`observed`, in Unix seconds). |
+| `estimated` | Claude tokens counted locally over five hours and a week, where Claude Code could not tell. The agent can also report a refusal or reset. |
 | `reported` | Percentages the agent itself told, with their UTC observation time: Codex's from a local token-count event, Antigravity's from `agy usage`, where `group` names the models a window holds for. Reset timestamps in JSON are Unix seconds. |
 | `activity` | Recent session files for Antigravity or Codex when quota data is missing. A file count does not measure remaining allowance. |
 | `unavailable` | No local data source found. |

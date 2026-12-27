@@ -77,6 +77,11 @@ const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
+/// The number of the month called `name` in three letters, `Dec`.
+pub fn month_named(name: &str) -> Option<usize> {
+    Some(MONTHS.iter().position(|month| *month == name)? + 1)
+}
+
 /// When `ps -o lstart=` says a process started, run with `TZ=UTC` and
 /// `LC_ALL=C`: `Tue Dec  1 13:15:00 2026`.
 pub fn parse_ps(text: &str) -> Option<SystemTime> {
@@ -91,7 +96,7 @@ pub fn parse_ps(text: &str) -> Option<SystemTime> {
     if words.next().is_some() {
         return None;
     }
-    let month = MONTHS.iter().position(|name| *name == month)? + 1;
+    let month = month_named(month)?;
     let day = number(day)?;
     parse(&format!("{year}-{month:02}-{day:02}T{time}Z"))
 }

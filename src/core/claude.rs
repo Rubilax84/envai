@@ -71,6 +71,22 @@ fn read_account(profile: &Path, home: &Path) -> std::io::Result<Option<OauthAcco
         .and_then(|file| file.oauth_account))
 }
 
+/// Whether the profile's account file names an account, as it does while
+/// somebody is signed in to one; the login itself is not looked for.
+pub fn has_account(profile: &Path, home: &Path) -> bool {
+    read_account(profile, home).is_ok_and(|account| account.is_some())
+}
+
+/// When Claude Code last fetched what its `/usage` prints, in seconds of the
+/// Unix time: it prints a recent answer again rather than fetch another. None
+/// where it does not say.
+pub fn usage_fetched(profile: &Path, home: &Path) -> Option<i64> {
+    let bytes = plain_file::bytes(&account_file(profile, home)).ok()?;
+    let file: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    let at = file.pointer("/cachedUsageUtilization/fetchedAtMs")?;
+    Some(at.as_i64()? / 1000)
+}
+
 /// Which account a profile is signed in to: its email and its organization
 /// together. One email signs in to a personal organization and to a
 /// company's, and those are two accounts.
@@ -141,7 +157,7 @@ pub fn account_file(profile: &Path, home: &Path) -> PathBuf {
     }
 }
 
-pub(crate) fn keychain_service(profile: &Path, home: &Path) -> String {
+fn keychain_service(profile: &Path, home: &Path) -> String {
     if profile == usual_profile(home) {
         return KEYCHAIN_SERVICE.into();
     }

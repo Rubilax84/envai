@@ -112,7 +112,11 @@ mod tests {
 
     #[test]
     fn claude_is_spent_where_its_account_said_so() {
-        let limits = |five_hours, week| Limits { five_hours, week };
+        let limits = |five_hours, week| Limits {
+            five_hours,
+            week,
+            observed: None,
+        };
         let reached = claude(true, Some(2_000));
         let week = claude(true, Some(3_000));
         let free = claude(false, Some(4_000));

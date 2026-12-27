@@ -335,6 +335,7 @@ mod tests {
         let told = Limits {
             five_hours: window(40, None, Some(100), false),
             week: window(5, None, Some(100), false),
+            observed: None,
         };
         let limits = Display::Claude(&told);
         let mut rows = of(&limits, now(), Color::Red);
@@ -439,6 +440,7 @@ mod tests {
         let mut told = Limits {
             five_hours: resets_in(1),
             week: resets_in(3 * 24),
+            observed: None,
         };
         let rows = paces(&Display::Claude(&told));
         assert_eq!(rows, [("5 h ".into(), Some(80)), ("week".into(), Some(57))]);

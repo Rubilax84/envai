@@ -1,20 +1,22 @@
 //! Each profile's usage: Claude's five hours and week as Anthropic counts
-//! them, asked with the profile's login, or estimated from its transcripts
-//! (`core::limits`); Antigravity's asked of `agy`; Codex's read from its
-//! local files. Side by side
-//! for a list, and away from the screen for the dashboard, which asks again
-//! once an answer is stale or a reset it shows has passed.
+//! them, asked of the profile's own Claude Code, or estimated from its
+//! transcripts (`core::limits`); Antigravity's asked of `agy`; Codex's read
+//! from its local files. Side by side for a list, and away from the screen
+//! for the dashboard, which asks again once an answer is stale or a reset it
+//! shows has passed.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
 use super::app::App;
+use super::usage::side_by_side;
 use crate::core::agent::AgentKind;
 use crate::core::aside::Aside;
-use crate::core::limits::{self, FRESH, Limits};
+use crate::core::limits::{ASKED_AGAIN, AT_A_GLANCE, FRESH, Limits};
+use crate::core::own_program::OwnProgram;
 use crate::core::profile::Profile;
-use crate::core::usage::Usage;
+use crate::core::usage::{Subject, Usage, claude_windows};
 use crate::core::usage_memo::Memo;
 use crate::core::utc;
 
@@ -28,43 +30,89 @@ fn measured(profiles: &[Profile]) -> impl Iterator<Item = &Profile> {
         .filter(|profile| profile.agent == AgentKind::Claude)
 }
 
-/// One profile's windows now.
-pub fn of(app: &App, profile: &Path) -> Option<Limits> {
-    limits::of(profile, &app.paths.cache_dir, SystemTime::now())
+/// What is asked to tell the usage of `profile`.
+pub fn subject(app: &App, profile: &Profile) -> Subject {
+    asked_of(app, &profile.home, OwnProgram::of(profile, &app.paths))
 }
 
-/// Every Claude profile's windows, read side by side: each reads its own
-/// transcripts and keeps its own file.
+/// The same for the profile at `home`; one envai does not know runs the
+/// agent's own command.
+pub fn subject_at(app: &App, home: &Path) -> Subject {
+    let profiles = app.profiles().ok();
+    let known = profiles.as_ref().and_then(|profiles| profiles.at(home));
+    match known {
+        Some(profile) => subject(app, profile),
+        None => asked_of(app, home, OwnProgram::OnPath),
+    }
+}
+
+fn asked_of(app: &App, profile: &Path, program: OwnProgram) -> Subject {
+    Subject {
+        profile: profile.to_path_buf(),
+        home: app.home().to_path_buf(),
+        cache_dir: app.paths.cache_dir.clone(),
+        program,
+    }
+}
+
+/// One profile's windows now.
+pub fn of(app: &App, profile: &Path) -> Option<Limits> {
+    claude_windows(&subject_at(app, profile), SystemTime::now(), ASKED_AGAIN)
+}
+
+/// Every Claude profile's windows, for a list that is worth no wait: each is
+/// asked only where what it told last is old for a glance.
 pub fn every(app: &App, profiles: &[Profile]) -> BTreeMap<PathBuf, Limits> {
-    std::thread::scope(|scope| {
-        let asked: Vec<_> = measured(profiles)
-            .map(|profile| scope.spawn(|| (profile.home.clone(), of(app, &profile.home))))
-            .collect();
-        asked
-            .into_iter()
-            .filter_map(|asked| asked.join().ok())
-            .filter_map(|(home, limits)| Some((home, limits?)))
-            .collect()
-    })
+    let now = SystemTime::now();
+    let subjects: Vec<_> = measured(profiles).map(|it| subject(app, it)).collect();
+    let windows = side_by_side(&subjects, |subject| {
+        claude_windows(subject, now, AT_A_GLANCE)
+    });
+    let homes = subjects.into_iter().map(|subject| subject.profile);
+    homes
+        .zip(windows)
+        .filter_map(|(home, limits)| Some((home, limits?)))
+        .collect()
+}
+
+/// A look at one profile's usage, for the worker beside the screen.
+struct Job {
+    agent: AgentKind,
+    subject: Subject,
+    look: Look,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Look {
+    /// What it told last, shown until it answers.
+    Told,
+    Now,
 }
 
 /// One profile's usage for the dashboard, read again only when its newest
-/// transcript changed since `memo` last saw it.
-fn measure(
-    memo: &Memo,
-    (agent, home, cache_dir): (AgentKind, PathBuf, PathBuf),
-    now: SystemTime,
-) -> Measured {
+/// transcript changed since `memo` last saw it; none where only what it told
+/// last was looked for and there is nothing.
+fn measure(memo: &Memo, job: Job, now: SystemTime) -> Option<Measured> {
+    let Job {
+        agent,
+        subject,
+        look,
+    } = job;
     let adapter = agent.adapter();
-    let stamp = (adapter.usage_stamp)(&home);
-    let usage = memo.answer(&home, now, stamp, || {
-        (adapter.usage)(&home, &cache_dir, now)
-    });
-    (home, usage)
+    let usage = match look {
+        Look::Told => adapter.usage_told?(&subject, now)?,
+        Look::Now => {
+            let stamp = (adapter.usage_stamp)(&subject.profile);
+            memo.answer(&subject.profile, now, stamp, || {
+                (adapter.usage)(&subject, now)
+            })
+        }
+    };
+    Some((subject.profile, usage))
 }
 
 pub struct Watch {
-    aside: Aside<(AgentKind, PathBuf, PathBuf), Measured>,
+    aside: Aside<Job, Option<Measured>>,
     asked: Option<Asked>,
 }
 
@@ -88,13 +136,12 @@ impl Watch {
     }
 
     pub fn ask(&mut self, app: &App, profiles: &[Profile]) {
-        for profile in profiles {
-            let job = (
-                profile.agent,
-                profile.home.clone(),
-                app.paths.cache_dir.clone(),
-            );
-            self.aside.give(job);
+        for (look, profile) in looks(profiles, self.asked.is_none()) {
+            self.aside.give(Job {
+                agent: profile.agent,
+                subject: subject(app, profile),
+                look,
+            });
         }
         self.asked = Some(Asked {
             at: Instant::now(),
@@ -121,13 +168,26 @@ impl Watch {
     }
 
     pub fn done(&self) -> Vec<Measured> {
-        self.aside.done()
+        self.aside.done().into_iter().flatten().collect()
     }
+}
+
+/// What to look at, in this order: at `first` what the slowest agents told
+/// last, then the other agents, then the slowest. They are asked one after
+/// another, so none waits for a slower one.
+fn looks(profiles: &[Profile], first: bool) -> impl Iterator<Item = (Look, &Profile)> {
+    let is_slow = |profile: &&Profile| profile.agent.adapter().usage_told.is_some();
+    let (slow, quick): (Vec<_>, Vec<_>) = profiles.iter().partition(is_slow);
+    let told = slow.clone().into_iter().filter(move |_| first);
+    let told = told.map(|profile| (Look::Told, profile));
+    told.chain(quick.into_iter().chain(slow).map(|it| (Look::Now, it)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::limits::{Window, kept_at};
+    use crate::core::profile::Kind;
     use std::fs::{self, File};
     use std::time::Duration;
 
@@ -150,6 +210,103 @@ mod tests {
         }
     }
 
+    /// A look at the profile at `home`, envai's cache beside it.
+    fn job(agent: AgentKind, home: &Path, look: Look) -> Job {
+        Job {
+            agent,
+            subject: Subject {
+                profile: home.to_path_buf(),
+                home: home.to_path_buf(),
+                cache_dir: home.with_file_name("cache"),
+                program: OwnProgram::OnPath,
+            },
+            look,
+        }
+    }
+
+    #[test]
+    fn what_claude_told_last_is_shown_first_where_there_is_any() {
+        let dir = tempfile::tempdir().unwrap();
+        let (home, memo) = (dir.path().join("claude"), Memo::default());
+        let now = SystemTime::now();
+        let told = |agent| measure(&memo, job(agent, &home, Look::Told), now);
+        assert!(told(AgentKind::Claude).is_none(), "it never told any");
+        assert!(told(AgentKind::Codex).is_none(), "it answers at once");
+        let share = |reported| Window {
+            reported: Some(reported),
+            ..Window::default()
+        };
+        let windows = Limits {
+            five_hours: share(12),
+            week: share(34),
+            observed: Some(utc::unix_seconds(now) - 600),
+        };
+        let kept = serde_json::json!({
+            "version": 1, "at": 0, "files": {},
+            "heard": {"asked": 0, "silent": false, "told": windows},
+        });
+        let file = kept_at(&dir.path().join("cache"), &home);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, kept.to_string()).unwrap();
+        let (of, usage) = told(AgentKind::Claude).unwrap();
+        assert_eq!((of, usage.claude_windows()), (home.clone(), Some(windows)));
+        assert!(matches!(usage, Usage::Server { .. }));
+    }
+
+    fn profile(agent: AgentKind, name: &str) -> Profile {
+        Profile {
+            agent,
+            name: name.into(),
+            kind: Kind::Found,
+            home: name.into(),
+            identity: Default::default(),
+            record: None,
+            folders: BTreeMap::new(),
+            is_default: false,
+        }
+    }
+
+    #[test]
+    fn claude_is_looked_at_last_and_what_it_told_first_only_at_the_start() {
+        use AgentKind::{Antigravity, Claude, Codex};
+        let profiles = [
+            profile(Claude, "a"),
+            profile(Codex, "b"),
+            profile(Claude, "c"),
+            profile(Antigravity, "d"),
+        ];
+        let order = |first| -> Vec<_> {
+            looks(&profiles, first)
+                .map(|(look, profile)| (look, profile.name.as_str()))
+                .collect()
+        };
+        let now = [
+            (Look::Now, "b"),
+            (Look::Now, "d"),
+            (Look::Now, "a"),
+            (Look::Now, "c"),
+        ];
+        assert_eq!(order(false), now);
+        let told = [(Look::Told, "a"), (Look::Told, "c")];
+        assert_eq!(order(true), [&told[..], &now[..]].concat());
+    }
+
+    #[test]
+    fn a_look_that_found_nothing_is_an_answer_and_no_usage() {
+        let mut watch = Watch::start();
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("claude");
+        watch.aside.give(job(AgentKind::Claude, &home, Look::Told));
+        asked(&mut watch, FRESH, 1_000);
+        assert!(!watch.is_due([], 1_000), "it is to come");
+        let until = Instant::now() + Duration::from_secs(10);
+        while !watch.is_due([], 1_000) && Instant::now() < until {
+            assert!(watch.done().is_empty());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(watch.is_due([], 1_000));
+    }
+
     fn written(path: &Path, at: SystemTime) {
         File::options()
             .write(true)
@@ -168,46 +325,36 @@ mod tests {
         let file = day.join("rollout-2026-12-05T10-00-00-a.jsonl");
         let (now, memo) = (SystemTime::now(), Memo::default());
         let at = now - Duration::from_secs(120);
-        let job = || (AgentKind::Codex, home.clone(), dir.path().join("cache"));
+        let read = |now| measure(&memo, job(AgentKind::Codex, &home, Look::Now), now);
+        let read = |now| percent(&read(now).unwrap().1);
 
         fs::write(&file, rollout(10, at)).unwrap();
         written(&file, at);
-        assert_eq!(percent(&measure(&memo, job(), now).1), 10.0);
+        assert_eq!(read(now), 10.0);
 
         fs::write(&file, rollout(20, at)).unwrap();
         written(&file, at);
-        assert_eq!(
-            percent(&measure(&memo, job(), now).1),
-            10.0,
-            "same stamp: kept"
-        );
+        assert_eq!(read(now), 10.0, "same stamp: kept");
 
         written(&file, at + Duration::from_secs(5));
-        assert_eq!(
-            percent(&measure(&memo, job(), now).1),
-            20.0,
-            "written: read again"
-        );
+        assert_eq!(read(now), 20.0, "written: read again");
 
         fs::write(&file, rollout(30, at)).unwrap();
         written(&file, at + Duration::from_secs(5));
         let late = now + crate::core::usage_memo::KEPT_FOR;
-        assert_eq!(
-            percent(&measure(&memo, job(), late).1),
-            30.0,
-            "old: read again"
-        );
+        assert_eq!(read(late), 30.0, "old: read again");
     }
 
     fn reset_at(resets: i64) -> Usage {
-        let window = limits::Window {
+        let window = Window {
             resets: Some(resets),
-            ..limits::Window::default()
+            ..Window::default()
         };
         Usage::Server {
             windows: Limits {
                 five_hours: window,
-                week: limits::Window::default(),
+                week: Window::default(),
+                observed: None,
             },
         }
     }
@@ -242,14 +389,15 @@ mod tests {
     fn while_an_answer_is_to_come_no_batch_is_due_however_late_it_is() {
         let (go, gone) = std::sync::mpsc::channel::<()>();
         let mut watch = Watch {
-            aside: Aside::start(move |(_, home, _)| {
+            aside: Aside::start(move |job: Job| {
                 let _ = gone.recv();
-                (home, Usage::Unavailable)
+                Some((job.subject.profile, Usage::Unavailable))
             }),
             asked: None,
         };
-        let job = (AgentKind::Codex, PathBuf::from("/c"), PathBuf::new());
-        watch.aside.give(job);
+        watch
+            .aside
+            .give(job(AgentKind::Codex, Path::new("/c"), Look::Now));
         asked(&mut watch, FRESH * 3, 1_000);
         let shown = [reset_at(1_005)];
         assert!(

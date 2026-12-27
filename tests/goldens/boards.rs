@@ -276,6 +276,7 @@ fn limits(five_hours: u8, week: u8) -> Limits {
     Limits {
         five_hours: window(five_hours, Some(2 * HOUR + 10 * MINUTE)),
         week: window(week, None),
+        observed: None,
     }
 }
 

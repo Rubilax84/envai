@@ -718,21 +718,57 @@ used and when each resets:
 5 h 35%, resets in 2 h 25 min · week 50%, resets in 5 d 18 h (as Anthropic counts it)
 ```
 
-The shares are the account's own, the ones Claude Code's `/usage` and its
-status line show. envai asks the same endpoint, `api.anthropic.com/api/oauth/usage`,
-with the profile's login: the token is read where Claude Code keeps it
-(`.credentials.json` in the profile, else the macOS Keychain), held in memory
-for that one request, sent nowhere else, over https with no redirect, and
-never written, printed or renewed. A token that expires within a minute is
-not used, so envai never races Claude Code to renew a login. The answer is
-reused for a minute and waited for at most five seconds; the dashboard asks
-again as soon as a reset it shows has passed, once for that reset, and never
-while an answer is still to come. The Keychain too is waited for at most five
-seconds, as a locked one may ask you first; one that did not answer is left
-alone for ten minutes while the dashboard is open.
+The shares are the account's own, the ones Claude Code's `/usage` shows, and
+Claude Code itself is asked for them: envai starts
+`claude -p /usage --output-format json` in the profile and reads what it
+prints. Claude Code asks its server with its own login; envai never reads that
+login, neither from the Keychain nor from `.credentials.json`, and sends
+nothing itself. No model is called, so it costs the account nothing.
 
-Where the server cannot tell (no login, an expired token, no network, a
-refusal or an answer of another shape), the windows are estimated from the
+That Claude is the profile's own: the one envai installed for it, while it is
+still the one that was installed, else the `claude` on your `PATH`. It is
+started
+
+- with `--safe-mode`, so none of your hooks (envai's included), MCP servers,
+  plugins and skills run, and with no tool. A Claude too old to know the flag
+  refuses to start, and the limits are estimated;
+- with `--no-session-persistence`, so it leaves no conversation behind;
+- in an empty folder made for it in the system's temporary one, so no project's
+  settings are read and it is not counted among the sessions at work;
+- with little of the terminal's environment: `HOME`, the system's `PATH`, the
+  language, proxies and certificates, and what you switched off for Claude Code
+  (`DISABLE_TELEMETRY` and the like). No key or token of the shell is passed on.
+
+It takes two to ten seconds, most of them spent on what it also says of your
+habits, which envai passes over. It is stopped after thirty, with all it
+started. At most three profiles are asked at once.
+
+An answer is kept, and asked for again
+
+| Where | once it is |
+| --- | --- |
+| `envai limits`, `envai status`, a room's start, the dashboard | 5 minutes old |
+| `envai ls`, where the limits are one line among many | 30 minutes old |
+
+or as soon as a reset it told has passed, once for that reset. One older than
+a minute is shown with its age, `(as Anthropic counts it, 12 min ago)`. The
+dashboard asks away from the screen, shows what was told last until the answer
+comes, and never asks while an answer is still to come. Where Claude Code did
+not answer, the last answer stands until a window of it resets, for five hours
+at most, and it is not asked again for ten minutes: a locked Keychain may ask
+you first, each time.
+
+With no network, or with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set in the
+terminal or in the profile's settings, Claude Code does not reach its server. It
+tells what it knew before, which envai shows with its age, or nothing.
+
+`/usage` prints text for people, so envai takes only what is written exactly as
+it knows it. A line it does not know leaves the limits to the estimate, and a
+reset it cannot read is not shown. The week of a single model, which `/usage`
+prints too for some plans, is not shown.
+
+Where Claude Code cannot tell (nobody is signed in, a login by an API key, no
+`claude` or one too old), the windows are estimated from the
 profile's transcripts, and said to be:
 
 ```text
@@ -751,12 +787,12 @@ is given only where the account was refused before: it is the tokens of now
 against those it held then, and Anthropic does not weigh every token alike,
 so it can be far from the account's own.
 
-What was read is kept owner-only in envai's cache (`limits/`): the paths of
-transcripts, how far each was read, tokens per minute and the limits
-recorded, but no text of any message. Only transcripts written in the last
+What was told and read is kept owner-only in envai's cache (`limits/`): the
+shares and resets, the paths of transcripts, how far each was read, tokens per
+minute and the limits recorded, but no login and no text of any message. Only transcripts written in the last
 eight days are read, each from where the last read stopped. The first look
 reads the week once (about two seconds for 1.4 GB of transcripts), after that it takes
-a tenth of a second, and an answer is reused for a minute. The dashboard
+a tenth of a second, and an estimate is reused for a minute. The dashboard
 works it out away from the screen. envai never switches accounts for you.
 
 ### Antigravity limits

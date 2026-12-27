@@ -2318,6 +2318,7 @@ fn measured() -> envai::core::limits::Limits {
             reached: false,
             ..Default::default()
         },
+        observed: None,
     }
 }
 

@@ -70,6 +70,7 @@ fn limits(five: u8, week: u8) -> Limits {
     Limits {
         five_hours: window(u64::from(five) * 10_000, 1_000_000, Some(2 * HOUR + 600)),
         week: window(u64::from(week) * 100_000, 10_000_000, None),
+        observed: None,
     }
 }
 
@@ -903,7 +904,13 @@ fn codex_missing_reports_do_not_replace_neighbours() {
     board.rows.selected = 2;
     assert!(screen(&board, 130, 40).contains("reading Codex usage"));
     let tmp = tempfile::tempdir().unwrap();
-    let read = || envai::core::usage::codex(tmp.path(), tmp.path(), now());
+    let subject = envai::core::usage::Subject {
+        profile: tmp.path().into(),
+        home: tmp.path().into(),
+        cache_dir: tmp.path().into(),
+        program: envai::core::own_program::OwnProgram::OnPath,
+    };
+    let read = || envai::core::usage::codex(&subject, now());
     let new = read();
     std::fs::write(tmp.path().join("sessions"), "invalid").unwrap();
     for (usage, text) in [

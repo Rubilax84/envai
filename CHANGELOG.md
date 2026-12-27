@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- envai no longer reads Claude's login. The limits of a Claude account are asked
+  of the profile's own Claude Code, which prints what its `/usage` shows.
+- An answer takes a few seconds, so it is kept: for five minutes in `envai limits`,
+  `envai status` and the dashboard, for half an hour in `envai ls`. One older than
+  a minute is shown with its age. `envai limits --json` says when it was told,
+  as `observed`.
+- The dashboard shows the limits Claude told last at once, until it answers.
+- A Claude too old for `--safe-mode` tells no limits: they are estimated from the
+  transcripts. `claude update` or `envai update` brings a newer one.
+
 ## 0.50.0
 
 ### New

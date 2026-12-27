@@ -3,7 +3,6 @@
 //! login, given the question on stdin, and killed when its time is up.
 //! What it is started with is the agent's own (`Judging`).
 
-use std::ffi::OsString;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -12,17 +11,16 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 
 use super::judge::{Model, Question, Reply};
-use super::scratch::Scratch;
 use super::shown;
 use crate::core::agent::AgentKind;
-use crate::core::bounded;
+use crate::core::scratch::Scratch;
+use crate::core::{bounded, spare};
 
 /// The most of what it prints that is read.
 const PRINTED: usize = 4 * 1024 * 1024;
 const VERSION: Duration = Duration::from_secs(10);
-/// Where the system's own programs are, which the agent's may run (macOS
-/// keeps logins behind `security`).
-const SYSTEM_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
+/// What its folders are named for.
+const FOR: &str = "judge";
 
 /// How an agent's command is started once as a judge.
 #[derive(Debug, Default)]
@@ -75,29 +73,12 @@ pub struct Cli {
 
 impl Cli {
     fn command(&self, dir: &Path) -> Command {
-        let mut command = Command::new(&self.program);
-        command.current_dir(dir).env_clear();
-        command.env("HOME", &self.home).env("PATH", self.path());
-        for kept in ["USER", "LOGNAME", "LANG", "TMPDIR"] {
-            if let Some(value) = std::env::var_os(kept) {
-                command.env(kept, value);
-            }
-        }
+        let mut command = spare::command(&self.program, &self.home, dir);
         let var = self.agent.agent().home_var();
         if let (Some(var), Some(profile)) = (var, &self.profile) {
             command.env(var, profile);
         }
         command
-    }
-
-    /// The system's programs and the folder of the agent's own.
-    fn path(&self) -> OsString {
-        let mut path = OsString::from(SYSTEM_PATH);
-        if let Some(dir) = self.program.parent() {
-            path.push(":");
-            path.push(dir);
-        }
-        path
     }
 }
 
@@ -115,7 +96,7 @@ impl Model for Cli {
     }
 
     fn version(&self) -> String {
-        let Ok(dir) = Scratch::new() else {
+        let Ok(dir) = Scratch::new(FOR) else {
             return String::new();
         };
         let mut command = self.command(dir.path());
@@ -126,14 +107,14 @@ impl Model for Cli {
     }
 
     fn ask(&self, question: &Question, limit: Duration) -> Result<Reply> {
-        let dir = Scratch::new()?;
+        let dir = Scratch::new(FOR)?;
         let judging = self.agent.judging();
         let call = judging.judge_call(&self.model, question, dir.path())?;
         // Its stdin is kept apart from the folder it works in.
-        let kept = Scratch::new()?;
+        let kept = Scratch::new(FOR)?;
         let input = kept.path().join("question");
         std::fs::write(&input, &call.input)?;
-        let own = Scratch::new()?;
+        let own = Scratch::new(FOR)?;
         let usual = || self.agent.agent().usual_profile(&self.home);
         let profile = self.profile.clone().unwrap_or_else(usual);
         let home = judging.judge_home(&profile, own.path(), dir.path())?;
@@ -265,7 +246,7 @@ echo '{{"type":"item.completed","item":{{"type":"agent_message"}}}}'"#,
         assert!(!Path::new(home).exists(), "gone after");
         assert!(seen.contains(&format!("HOME={}", dir.path().join("home").display())));
         assert!(seen.contains(&format!(
-            "PATH={SYSTEM_PATH}:{}",
+            "PATH=/usr/bin:/bin:/usr/sbin:/sbin:{}",
             dir.path().join("bin").display()
         )));
         assert!(

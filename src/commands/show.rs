@@ -89,8 +89,8 @@ fn is_forbidden(error: &Error) -> bool {
         .any(|kind| kind == ErrorKind::PermissionDenied)
 }
 
-/// The windows go under the facts: they are read from the transcripts,
-/// not asked of Claude.
+/// The windows go under the facts, which are said by then: Claude may take
+/// seconds to tell them.
 fn print_limits(app: &App, profile: &Path) {
     if let Some(found) = limits::of(app, profile) {
         println!(

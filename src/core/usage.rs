@@ -1,20 +1,34 @@
 //! Aggregate counters only. No message strings; Claude's windows are asked
-//! of its account's server with the profile's login (`limits::server`), and
-//! Antigravity's of `agy` itself (`antigravity_quota`).
+//! of the profile's own Claude Code (`limits::ClaudeCode`), and Antigravity's
+//! of `agy` itself (`antigravity_quota`).
 use std::borrow::Cow;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use super::antigravity_quota;
-use super::limits::{self, Limits};
+use super::limits::{self, ASKED_AGAIN, ClaudeCode, Limits};
+use super::own_program::OwnProgram;
 use super::recall::antigravity_scope;
 use super::recall::codex_scope::{open_in, rollouts};
 use super::usage_memo::Stamp;
 use super::utc;
 use serde::{Deserialize, Serialize};
 
-pub type Reader = fn(&Path, &Path, SystemTime) -> Usage;
+/// A profile whose usage is read, and what a reader may need for it.
+#[derive(Debug, Clone)]
+pub struct Subject {
+    pub profile: PathBuf,
+    /// The person's home folder.
+    pub home: PathBuf,
+    pub cache_dir: PathBuf,
+    /// What its agent is asked with.
+    pub program: OwnProgram,
+}
+
+pub type Reader = fn(&Subject, SystemTime) -> Usage;
+/// What was told last, at once, for an agent that takes seconds to answer.
+pub type Recaller = fn(&Subject, SystemTime) -> Option<Usage>;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "source", rename_all = "snake_case")]
@@ -95,12 +109,23 @@ impl Usage {
     }
 }
 
-pub fn claude(home: &Path, cache: &Path, now: SystemTime) -> Usage {
-    match limits::of(home, cache, now) {
+/// Claude's windows now, asked again where what it told is `again` old.
+pub fn claude_windows(subject: &Subject, now: SystemTime, again: Duration) -> Option<Limits> {
+    let claude = ClaudeCode::new(&subject.home, &subject.program);
+    limits::of(&claude, &subject.profile, &subject.cache_dir, now, again)
+}
+
+pub fn claude(subject: &Subject, now: SystemTime) -> Usage {
+    match claude_windows(subject, now, ASKED_AGAIN) {
         Some(windows) if windows.is_reported() => Usage::Server { windows },
         Some(windows) => Usage::Estimated { windows },
         None => Usage::Unavailable,
     }
+}
+
+pub fn claude_told(subject: &Subject, now: SystemTime) -> Option<Usage> {
+    let windows = limits::told(&subject.profile, &subject.cache_dir, now)?;
+    Some(Usage::Server { windows })
 }
 
 fn real_dir(path: &Path) -> bool {
@@ -119,8 +144,9 @@ fn activity(files: &[PathBuf], now: SystemTime) -> Usage {
     Usage::Activity { recent_files }
 }
 
-pub fn antigravity(home: &Path, cache: &Path, now: SystemTime) -> Usage {
-    if let Some(told) = antigravity_quota::of(home, cache, now) {
+pub fn antigravity(subject: &Subject, now: SystemTime) -> Usage {
+    let home = &subject.profile;
+    if let Some(told) = antigravity_quota::of(home, &subject.cache_dir, now) {
         return told;
     }
     if !real_dir(&home.join("brain")) {
@@ -135,7 +161,8 @@ pub fn codex_stamp(home: &Path) -> Option<Stamp> {
     Stamp::of(rollouts(home)?.first()?)
 }
 
-pub fn codex(home: &Path, _: &Path, now: SystemTime) -> Usage {
+pub fn codex(subject: &Subject, now: SystemTime) -> Usage {
+    let home = &subject.profile;
     let Some(files) = rollouts(home) else {
         return Usage::Unavailable;
     };

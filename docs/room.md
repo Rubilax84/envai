@@ -406,7 +406,7 @@ is not what this guards against (see [How it works](how-it-works.md#what-it-is-n
   What a member reads again with `room_read` is added to that.
 - `start` reads the usage of each agent in the room once, all at the same
   time, the way [`envai limits`](commands.md#claude-limits) does. Claude and
-  Antigravity may be asked over the network. Codex is read from its own
+  Antigravity are asked through their own commands, which may take seconds. Codex is read from its own
   session files.
 - Rooms are kept in `~/.config/envai/rooms` (under `ENVAI_DIR` when set), in
   folders only you can enter. Nothing deletes them: remove a room's folder

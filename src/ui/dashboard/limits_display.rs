@@ -1,4 +1,5 @@
 //! Which windows the dashboard can show and where their shares came from.
+use std::borrow::Cow;
 use std::time::{Duration, SystemTime};
 
 use super::{Seen, level};
@@ -8,7 +9,7 @@ use crate::core::profile::Profile;
 use crate::core::text::printable;
 use crate::core::usage::{Reported, Usage};
 use crate::core::utc;
-use crate::ui::ago;
+use crate::ui::{ago, limits as in_words};
 
 /// What a share of a window is a share of; said where one is.
 const ABOUT_SHARE: &str = "an estimate from the last time the account was refused";
@@ -22,7 +23,16 @@ pub(super) const WEEK: u64 = 10_080;
 const DAY: u64 = 1_440;
 const NO_DATA: &str = "no limit data for this agent";
 
-/// The sentence under the gauges, where one is needed.
+/// The sentence under the gauges, where one is needed, and how old what was
+/// told is.
+fn dated(limits: &Limits, now: SystemTime) -> Option<Cow<'static, str>> {
+    let about = about(limits)?;
+    Some(match in_words::age(limits, now) {
+        Some(age) => format!("{about} · {age}").into(),
+        None => about.into(),
+    })
+}
+
 fn about(limits: &Limits) -> Option<&'static str> {
     if limits.is_reported() {
         return Some(ABOUT_TOLD);
@@ -249,10 +259,10 @@ impl Display<'_> {
         }
     }
 
-    pub(super) fn note(&self, with_note: bool) -> Option<&str> {
+    pub(super) fn note(&self, with_note: bool, now: SystemTime) -> Option<Cow<'_, str>> {
         match self {
-            Self::Claude(l) if with_note => about(l),
-            Self::Reported(_, note) => Some(note),
+            Self::Claude(l) if with_note => dated(l, now),
+            Self::Reported(_, note) => Some(note.into()),
             _ => None,
         }
     }
@@ -322,7 +332,13 @@ mod tests {
             resets,
             ..Window::default()
         };
-        let of = |five_hours, week| said(&Display::Claude(&Limits { five_hours, week }));
+        let of = |five_hours, week| {
+            said(&Display::Claude(&Limits {
+                five_hours,
+                week,
+                observed: None,
+            }))
+        };
         let later = Some(NOW + 1);
         assert_eq!(
             of(window(Some(92), later), window(Some(40), None)),
@@ -364,6 +380,7 @@ mod tests {
                 ..Window::default()
             },
             week: Window::default(),
+            observed: None,
         };
         assert_eq!(about(&capped), Some(ABOUT_SHARE));
         let refused = Limits {
@@ -373,6 +390,7 @@ mod tests {
                 ..Window::default()
             },
             week: Window::default(),
+            observed: None,
         };
         assert_eq!(about(&refused), None, "a refusal needs no explaining");
 
@@ -383,6 +401,7 @@ mod tests {
         let both = Limits {
             five_hours: told,
             week: told,
+            observed: None,
         };
         assert_eq!(about(&both), Some(ABOUT_TOLD));
         let half = Limits {
@@ -394,6 +413,29 @@ mod tests {
             ..both
         };
         assert_eq!(about(&half), Some(ABOUT_SHARE), "half told is an estimate");
+    }
+
+    #[test]
+    fn what_was_told_a_while_ago_is_noted_with_its_age() {
+        let window = Window {
+            reported: Some(35),
+            ..Window::default()
+        };
+        let mut limits = Limits {
+            five_hours: window,
+            week: window,
+            observed: Some(NOW - 240),
+        };
+        let note = |limits: &Limits, with_note| {
+            let limits = Display::Claude(limits);
+            limits.note(with_note, now()).map(Cow::into_owned)
+        };
+        let aged = format!("{ABOUT_TOLD} · 4\u{a0}min ago");
+        assert_eq!(note(&limits, true), Some(aged));
+        assert_eq!(note(&limits, false), None, "no room for it");
+        limits.observed = Some(NOW);
+        assert_eq!(note(&limits, true).as_deref(), Some(ABOUT_TOLD));
+        assert_eq!(note(&Limits::default(), true).as_deref(), Some(ABOUT_DASH));
     }
 
     /// What it says of its reset, the blanks that hold together made plain.
@@ -450,6 +492,7 @@ mod tests {
         let limits = Limits {
             five_hours: window(92, 0),
             week: window(40, 60),
+            observed: None,
         };
         let [short, long] = Display::Claude(&limits).columns(now());
         assert_eq!(short, Column::default());
@@ -466,7 +509,11 @@ mod tests {
             ..Window::default()
         };
         let of = |five_hours, week| {
-            let limits = Limits { five_hours, week };
+            let limits = Limits {
+                five_hours,
+                week,
+                observed: None,
+            };
             Display::Claude(&limits).tightest_first(now())
         };
         let some = |percent, resets| window(Some(percent), resets);

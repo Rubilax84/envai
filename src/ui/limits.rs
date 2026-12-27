@@ -13,6 +13,8 @@ pub const LABEL: &str = "Limits";
 /// Said once after both windows.
 const COUNTED: &str = "tokens counted from its transcripts";
 const TOLD: &str = "as Anthropic counts it";
+/// What was told within this needs no age.
+const JUST_NOW: Duration = Duration::from_secs(60);
 
 /// `5 h 1.2M tokens, resets in 2 h · week 8.4M, reset not known`, with what
 /// the counts are.
@@ -60,7 +62,19 @@ fn shares(limits: &Limits, now: SystemTime) -> String {
     };
     let five = share("5 h", &limits.five_hours);
     let week = share("week", &limits.week);
-    format!("{five} · {week} ({TOLD})")
+    match age(limits, now) {
+        Some(age) => format!("{five} · {week} ({TOLD}, {age})"),
+        None => format!("{five} · {week} ({TOLD})"),
+    }
+}
+
+/// `4 min ago`: how old Anthropic's count is; none for one just told and
+/// for an estimate, which is of now.
+pub fn age(limits: &Limits, now: SystemTime) -> Option<String> {
+    let at = u64::try_from(limits.observed?).ok()?;
+    let at = SystemTime::UNIX_EPOCH + Duration::from_secs(at);
+    let is_old = now.duration_since(at).is_ok_and(|age| age >= JUST_NOW);
+    is_old.then(|| format!("{} ago", ago::since(at, now)))
 }
 
 /// `resets in 2 h`, where the window says when.
@@ -150,6 +164,7 @@ mod tests {
                 reached: false,
                 ..Default::default()
             },
+            observed: None,
         };
         assert_eq!(
             said(&limits, now()),
@@ -167,6 +182,7 @@ mod tests {
                 reached: true,
                 ..Default::default()
             },
+            observed: None,
         };
         assert_eq!(
             said(&limits, now()),
@@ -196,6 +212,7 @@ mod tests {
         let limits = Limits {
             five_hours: told(35, at(2 * 3600 + 600)),
             week: told(100, None),
+            observed: None,
         };
         assert_eq!(
             said(&limits, now()),
@@ -215,6 +232,36 @@ mod tests {
             "half a told answer is not one"
         );
         assert!(describe(&Usage::Estimated { windows: half }, now()).starts_with("estimate · "));
+    }
+
+    #[test]
+    fn the_age_of_what_was_told_is_said_once_it_is_a_minute() {
+        let age = |secs: Option<i64>| {
+            let observed = secs.and_then(|secs| at(-secs));
+            let limits = Limits {
+                observed,
+                ..Limits::default()
+            };
+            super::age(&limits, now())
+        };
+        assert_eq!(age(None), None, "an estimate is of now");
+        assert_eq!(age(Some(59)), None);
+        assert_eq!(age(Some(60)).as_deref(), Some("1\u{a0}min ago"));
+        assert_eq!(age(Some(-60)), None, "a clock set back");
+        assert_eq!(age(Some(NOW as i64 + 1)), None, "before 1970");
+        let share = |reported| Window {
+            reported: Some(reported),
+            ..Window::default()
+        };
+        let limits = Limits {
+            five_hours: share(35),
+            week: share(50),
+            observed: at(-240),
+        };
+        assert_eq!(
+            said(&limits, now()),
+            "5 h 35% · week 50% (as Anthropic counts it, 4\u{a0}min ago)"
+        );
     }
 
     #[test]
