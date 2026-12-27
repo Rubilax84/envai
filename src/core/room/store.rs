@@ -72,8 +72,9 @@ impl Rooms {
         })
     }
 
-    /// What in the folder has a name a room may have, not looked into; none
-    /// where the folder is not there yet.
+    /// What in the folder has a name a room may have, not looked into, by
+    /// name: a disk gives them in an order of its own. None where the folder
+    /// is not there yet.
     pub fn names(&self) -> Result<Vec<String>> {
         let unreadable = || format!("cannot read {}", self.dir.display());
         let items = match fs::read_dir(&self.dir) {
@@ -87,6 +88,7 @@ impl Rooms {
             names.extend(name.into_string().ok());
         }
         names.retain(|name| checked_name(name).is_ok());
+        names.sort();
         Ok(names)
     }
 
@@ -409,9 +411,7 @@ mod tests {
         rooms.open_new("plan", setup()).unwrap();
         fs::write(rooms.dir().join("plan.2"), "").unwrap();
         fs::write(rooms.dir().join(".hidden"), "").unwrap();
-        let mut names = rooms.names().unwrap();
-        names.sort();
-        assert_eq!(names, ["plan", "plan.2"]);
+        assert_eq!(rooms.names().unwrap(), ["plan", "plan.2"]);
     }
 
     #[test]

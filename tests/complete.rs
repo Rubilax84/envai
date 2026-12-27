@@ -202,6 +202,23 @@ fn every_place_of_a_line_has_its_own_offer() {
     assert!(none.status.success() && none.stdout.is_empty());
 }
 
+/// A disk gives the names of a folder in an order of its own, so there are
+/// enough of them that it is not theirs by chance.
+#[test]
+fn rooms_and_versions_come_in_their_order() {
+    let world = world();
+    for number in (10..40).rev() {
+        world.write(&world.cache(&format!("3.0.{number}")), "claude");
+        fs::create_dir_all(world.paths.rooms_dir().join(format!("r{number}"))).unwrap();
+    }
+    let all = |name: &str| {
+        let names = (10..40).map(|number| format!("{name}{number}"));
+        names.collect::<Vec<_>>().join(" ")
+    };
+    assert_eq!(offered(&world, "room show r"), all("r"));
+    assert_eq!(offered(&world, "uninstall claude@3"), all("claude@3.0."));
+}
+
 #[test]
 fn a_name_comes_with_what_it_is() {
     let world = world();
