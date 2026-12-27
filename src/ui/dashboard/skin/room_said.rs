@@ -45,7 +45,7 @@ impl<'a> RoomSaid<'a> {
                     }
                     None => vec![(Kind::Quiet, status)],
                 };
-                (ago::last_message(details.last_at, now), lines)
+                (ago::last_message(details.moved_at(), now), lines)
             }
         };
         Self {

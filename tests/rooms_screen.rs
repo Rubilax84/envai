@@ -63,6 +63,7 @@ fn row(name: &str, topic: &str, state: State, age: u64) -> RoomSummary {
             members: vec!["Ada".into(), "Lin".into(), "Sam".into()],
             dropped: vec![],
             last_at: Some(NOW - age),
+            left: None,
             from: Some("Ada".into()),
             has_summary: state.awaited().is_none(),
             decision: None,

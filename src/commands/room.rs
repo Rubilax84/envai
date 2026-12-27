@@ -198,7 +198,7 @@ fn list_line(row: &RoomSummary, now: SystemTime, width: usize) -> String {
         Err(error) => return fit_words(&format!("{}  unreadable · {error}", row.name), width),
     };
     let state = format!("{}  {}", row.name, details.status());
-    let last = ago::last_message(details.last_at, now);
+    let last = ago::last_message(details.moved_at(), now);
     let time = format!("{} min a turn  {last}", details.turn_limit);
     let names = details.members_with_status().collect::<Vec<_>>().join(", ");
     let topic = details.topic.trim();

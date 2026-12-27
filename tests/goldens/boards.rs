@@ -741,6 +741,7 @@ fn summary(name: &str, topic: &str, state: State, secs_ago: u64) -> RoomSummary 
             members: vec!["Ada".into(), "Lin".into(), "Sam".into()],
             dropped: vec!["Sam".into()],
             last_at: Some(NOW - secs_ago),
+            left: None,
             from: Some("Ada".into()),
             has_summary: state.awaited().is_none(),
             decision: None,

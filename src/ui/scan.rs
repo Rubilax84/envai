@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use crate::core::fsutil::{pasteable, tilde};
 use crate::core::scan::{
-    Finding, README_COMMAND, Report, Severity, Update, Uses, escaped, plugin_of,
+    Finding, README_COMMAND, Report, Severity, Update, Uses, escaped, plugin_of, shown,
 };
 
 use super::ago;
@@ -97,8 +97,8 @@ pub fn in_readmes<'a>(
     home: &Path,
 ) -> Option<String> {
     let findings = findings.into_iter();
-    let shown = findings.filter(|it| it.rule.id == README_COMMAND.id);
-    let places: BTreeSet<_> = shown
+    let told = findings.filter(|it| it.rule.id == README_COMMAND.id);
+    let places: BTreeSet<_> = told
         .map(|it| (&it.file, it.line, place(it, home)))
         .collect();
     let places: Vec<_> = places.into_iter().map(|(.., place)| place).collect();
@@ -209,7 +209,7 @@ pub fn of_file(found: &[&Finding], home: &Path) -> Vec<String> {
         };
         lines.push(format!("  {mark} {at}{}", rule(finding)));
         // What was found may be the rule's own words: they are said once.
-        if finding.excerpt != finding.rule.why {
+        if finding.excerpt != shown(finding.rule.why) {
             lines.push(format!("      {}", dim(&finding.excerpt)));
         }
     }
@@ -450,6 +450,16 @@ mod tests {
         assert_eq!(said.len(), 4, "{said:?}");
         assert!(said[2].contains("odd"), "{said:?}");
         assert_eq!(said.join("\n").matches(why).count(), 2, "{said:?}");
+
+        // What is said of a whole file is cut like any other excerpt.
+        let rule = &crate::core::scan::SKIPPED;
+        let long = Finding {
+            rule,
+            excerpt: shown(rule.why),
+            ..caution()
+        };
+        assert_ne!(long.excerpt, rule.why, "a rule in more words than a line");
+        assert_eq!(of_file(&[&long], Path::new("/h")).len(), 2);
     }
 
     #[test]

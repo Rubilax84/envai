@@ -28,14 +28,13 @@ use crate::core::room::floor;
 use crate::core::room::guest::MOST_WAIT;
 use crate::core::room::guests::{self, Server};
 use crate::core::room::reach::Reach;
-use crate::core::room::store::{Room, Rooms, seat_taken};
+use crate::core::room::store::{AGENTS, Room, Rooms, seat_taken};
 use crate::core::room::turns::{State, dropped, state};
 use crate::core::scan::{Finding, last_said};
 use crate::ui::scan::{self as said, in_readmes, rules_only};
 
 /// How long the agents are given to end by themselves once all is said.
 const WIND_DOWN: Duration = Duration::from_secs(30);
-const LOGS: &str = "agents";
 /// How long the agents of a run that was stopped may still hold their seats:
 /// the server of each ends its wait before it sees that its agent is gone.
 const SEATS_FREE: Duration = Duration::from_secs(MOST_WAIT.as_secs() + 10);
@@ -62,7 +61,7 @@ pub fn run(app: &App, rooms: &Rooms, room: &Room) -> Result<()> {
     // Every check is made before any agent starts or is dropped.
     let commands = checked_commands(app, rooms, room, &envai, &called.members)?;
     vacated(room, called.members, SEATS_FREE)?;
-    let logs = room.dir.join(LOGS);
+    let logs = room.dir.join(AGENTS);
     private_dir(&logs)?;
     let mut ready = Vec::new();
     for (member, mut command) in commands {

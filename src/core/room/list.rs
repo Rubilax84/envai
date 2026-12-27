@@ -3,11 +3,13 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use anyhow::Result;
 
 use super::entry::{Entry, Kind, Setup};
 use super::gist::gist;
+use super::left;
 use super::store::{LOG, Rooms, log_mark, read_log};
 use super::tail::Tail;
 use super::turns::{self, Ending, State};
@@ -27,6 +29,9 @@ pub struct Details {
     pub dropped: Vec<String>,
     pub state: State,
     pub last_at: Option<u64>,
+    /// Since when nothing moved in a room that is not over and that nobody is
+    /// at any more.
+    pub left: Option<u64>,
     pub from: Option<String>,
     pub has_summary: bool,
     /// What a room that is over decided, in one short line.
@@ -48,7 +53,7 @@ pub struct Link {
 
 /// The same order for the command and the dashboard. Within a group
 /// the newest activity comes first, with ties left in name order.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Phase {
     Open,
     Awaiting,
@@ -58,6 +63,9 @@ pub enum Phase {
 
 impl RoomSummary {
     pub fn phase(&self) -> Phase {
+        if self.details.as_ref().is_ok_and(|d| d.left.is_some()) {
+            return Phase::Closed;
+        }
         match self.details.as_ref().map(|d| &d.state) {
             Ok(State::Turn { .. }) => Phase::Open,
             Ok(State::Closed {
@@ -71,7 +79,7 @@ impl RoomSummary {
     pub fn order(&self) -> (Phase, Reverse<Option<u64>>) {
         (
             self.phase(),
-            Reverse(self.details.as_ref().ok().and_then(|d| d.last_at)),
+            Reverse(self.details.as_ref().ok().and_then(Details::moved_at)),
         )
     }
 }
@@ -86,7 +94,15 @@ impl Details {
         }
     }
 
+    /// When it was last alive, as far as is known.
+    pub fn moved_at(&self) -> Option<u64> {
+        self.left.or(self.last_at)
+    }
+
     fn stands(&self) -> String {
+        if self.left.is_some() {
+            return "left unfinished".into();
+        }
         match self.state {
             State::Turn { speaker, round } => {
                 format!("waiting on {} · round {round}", self.members[speaker])
@@ -134,6 +150,7 @@ fn summarize(name: &str, setup: &Setup, entries: &[Entry]) -> Details {
             .collect(),
         state,
         last_at: entries.last().map(|e| e.at),
+        left: None,
         from: entries.last().map(|e| printable(&e.from)),
         has_summary: entries.iter().any(|e| e.kind == Kind::Summary),
         decision: last.and_then(|summary| gist(&summary.text)),
@@ -264,6 +281,16 @@ impl List {
                 })
                 .map_err(|e| printable(&e.to_string()));
             snapshot.rows.push(RoomSummary { name, details });
+        }
+        // Told anew each time: it comes with time, not with a change.
+        let now = SystemTime::now();
+        for row in &mut snapshot.rows {
+            if let Ok(details) = &mut row.details
+                && details.state.awaited().is_some()
+            {
+                let dir = rooms.dir().join(&row.name);
+                details.left = left::since(&dir, details.last_at, now);
+            }
         }
         snapshot.rows.sort_by(|a, b| a.name.cmp(&b.name));
         link(&mut snapshot.rows);

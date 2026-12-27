@@ -19,10 +19,12 @@ use crate::core::fsutil::{
 };
 use crate::core::recall::mask::mask_discussion;
 
-const SETUP: &str = "room.json";
+pub(super) const SETUP: &str = "room.json";
 pub(super) const LOG: &str = "log.jsonl";
 const LOCK: &str = "lock";
-const SEATS: &str = "seats";
+pub(super) const SEATS: &str = "seats";
+/// What the agents envai starts write to their terminal, a file for each.
+pub const AGENTS: &str = "agents";
 /// What a room's log may grow to. Far more than twenty rounds of six
 /// members at the longest message each.
 pub const MOST_LOG: u64 = 4 * 1024 * 1024;

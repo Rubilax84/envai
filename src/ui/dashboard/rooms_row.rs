@@ -97,7 +97,7 @@ impl Row<'_> {
 
     /// `start`, as much of `said` as fits, and the last activity at the right.
     fn with_age(&self, start: Line<'static>, said: &str, details: &Details) -> Line<'static> {
-        let last = ago::last_message(details.last_at, self.now);
+        let last = ago::last_message(details.moved_at(), self.now);
         let mut line = start;
         let taken = line.width() + measure_text_width(&last);
         let room = self.width.saturating_sub(taken);

@@ -5,7 +5,7 @@ use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::time::SystemTime;
 
-use crate::core::room::list::{Phase, RoomSummary};
+use crate::core::room::list::{Details, Phase, RoomSummary};
 use crate::core::utc::unix_seconds;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -30,7 +30,7 @@ impl Group {
                     .details
                     .as_ref()
                     .ok()
-                    .and_then(|d| d.last_at)
+                    .and_then(Details::moved_at)
                     .unwrap_or_default();
                 let age = (unix_seconds(now) as u64).saturating_sub(at);
                 if age < DAY {
@@ -134,7 +134,7 @@ mod tests {
     use std::time::{Duration, UNIX_EPOCH};
 
     use super::*;
-    use crate::core::room::list::{Details, Link};
+    use crate::core::room::list::Link;
     use crate::core::room::turns::{Ending, State};
 
     const NOW: u64 = 1_800_000_000;
@@ -158,6 +158,7 @@ mod tests {
                 dropped: vec![],
                 state,
                 last_at: Some(NOW - age),
+                left: None,
                 from: None,
                 has_summary: true,
                 decision: None,
