@@ -19,6 +19,8 @@ pub enum Sort {
     Codex,
     /// Claude's list of plugins, each with the parts of one.
     Marketplace,
+    /// What such a list says of one plugin, taken out of it.
+    Entry,
 }
 
 /// The folder each manifest is in, and its name.
@@ -28,7 +30,9 @@ const MANIFESTS: [(&str, &str, Sort); 3] = [
     (".codex-plugin", "plugin.json", Sort::Codex),
 ];
 /// The most plugins one manifest is read for: links may give it to many.
-pub const SHARED: usize = 8;
+const SHARED: usize = 8;
+/// The most versions of a plugin its entry is read for: more than are kept.
+const VERSIONS: usize = 64;
 
 /// A plugin by the real path of its folder, and what its manifest is.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,11 +91,16 @@ impl Manifests {
                 sort,
             };
             let plugins = self.plugins.entry(real).or_default();
-            // One more than is read says that there are more.
-            if plugins.len() <= SHARED && !plugins.contains(&plugin) {
-                plugins.push(plugin);
-            }
+            add(plugins, plugin);
         }
+    }
+
+    /// Notes that `entry` is what a marketplace says of the plugin whose
+    /// version is in `root`.
+    pub fn note_entry(&mut self, entry: &Path, root: PathBuf) {
+        let plugins = self.plugins.entry(entry.to_path_buf()).or_default();
+        let sort = Sort::Entry;
+        add(plugins, Plugin { root, sort });
     }
 
     /// How many times a file is a plugin's manifest.
@@ -105,7 +114,22 @@ impl Manifests {
     }
 }
 
+fn add(plugins: &mut Vec<Plugin>, plugin: Plugin) {
+    // One more than is read says that there are more.
+    if plugins.len() <= plugin.sort.most() && !plugins.contains(&plugin) {
+        plugins.push(plugin);
+    }
+}
+
 impl Sort {
+    /// The most plugins a manifest of this sort is read for.
+    pub fn most(self) -> usize {
+        match self {
+            Self::Entry => VERSIONS,
+            Self::Claude | Self::Codex | Self::Marketplace => SHARED,
+        }
+    }
+
     /// What of the manifest says the parts of the plugin whose manifest it
     /// is: all of it, or, in a marketplace, the entries whose plugin is the
     /// marketplace's own folder.

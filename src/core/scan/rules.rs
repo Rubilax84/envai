@@ -118,6 +118,14 @@ pub static RUNS_UNREAD: Rule = Rule {
     why: "runs a file envai could not read as text before it runs (not there, named by a variable or a pattern envai cannot know, or not text)",
 };
 
+/// An agent's own state where something runs it or reads it in as text: it
+/// grows by itself, so of all it holds only the servers are read.
+pub static STATE_AS_TEXT: Rule = Rule {
+    id: "state-as-text",
+    severity: Severity::Danger,
+    why: "is an agent's own state, which something runs or an agent may read all of; envai reads only the servers in it, so the rest was not checked",
+};
+
 /// A file of servers (MCP servers, a plugin's language servers) that is not
 /// JSON envai can read: which programs it starts was not checked.
 pub static BROKEN_SERVERS: Rule = Rule {

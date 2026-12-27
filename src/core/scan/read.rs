@@ -2,8 +2,9 @@
 //! it holds is never run, only read. A file is told by what it holds, not
 //! only its name: in a folder of skills a script can be named anything.
 
+mod judged;
+
 use std::borrow::Cow;
-use std::fs::{File, Metadata};
 use std::io::{self, Read};
 use std::path::Path;
 use std::sync::Arc;
@@ -14,6 +15,7 @@ use super::hashes::{self, Hashes};
 use super::walk::{Kind, Taken};
 use super::{archives, members, servers};
 use crate::core::plain_file::open;
+pub use judged::{for_judge, judge_sha256};
 
 /// The largest file read whole.
 pub const LARGEST: u64 = 1024 * 1024;
@@ -67,6 +69,8 @@ const HEAD: u64 = 16;
 pub enum Raw {
     /// All of it.
     Whole(Arc<Vec<u8>>),
+    /// What a marketplace says of a plugin: text, whatever it is named.
+    Entry(Arc<Vec<u8>>),
     /// The first bytes of one larger than its names have read.
     Start(Vec<u8>),
     NotAFile,
@@ -79,12 +83,13 @@ pub enum Content {
     Text(Arc<Vec<u8>>),
     Archive(Arc<Vec<u8>>),
     UnreadableArchive,
-    /// A file of MCP servers: read by the rules in place of the agent's
-    /// own state; a judge is given only its servers, as they are shown.
-    Servers(servers::Servers),
-    /// A file of MCP servers that cannot be read as one, its bytes and why:
-    /// which programs it starts is not known.
-    BrokenServers(Arc<Vec<u8>>, String),
+    /// An agent's own state: the rules read its MCP servers in place of all
+    /// of it, and a judge is given only these, as they are shown; the
+    /// SHA-256 it is trusted by.
+    State(servers::Servers, String),
+    /// The same that cannot be read as such, its bytes: which programs it
+    /// starts is not known.
+    BrokenState(Arc<Vec<u8>>),
     /// Text too large to read through, and the SHA-256 of all of it.
     TooLarge(String),
     /// A program, which nobody can read, and its SHA-256.
@@ -101,10 +106,16 @@ pub enum Content {
 }
 
 impl Content {
-    /// Text, read or too large to be: what a judge may read.
-    pub fn is_text(&self) -> bool {
-        matches!(self, Self::Text(_) | Self::TooLarge(_))
-            || matches!(self, Self::Servers(servers) if !servers.shown.is_empty())
+    /// Whether a judge may read it, as what the file at the real path `path`
+    /// holds: text, read or too large to be; of a file of servers only one
+    /// that holds something and can be read as such.
+    pub fn is_for_judge(&self, path: &Path) -> bool {
+        match self {
+            Self::Text(bytes) if servers::is_config(path) => servers::is_for_judge(path, bytes),
+            Self::Text(_) | Self::TooLarge(_) => true,
+            Self::State(servers, _) => !servers.shown.is_empty(),
+            _ => false,
+        }
     }
 
     /// Whether an interpreter given the file would run what no rule read
@@ -159,7 +170,7 @@ impl Raw {
     /// How many bytes it holds.
     pub fn len(&self) -> usize {
         match self {
-            Self::Whole(bytes) => bytes.len(),
+            Self::Whole(bytes) | Self::Entry(bytes) => bytes.len(),
             Self::Start(bytes) => bytes.len(),
             Self::NotAFile | Self::Unopened(_) => 0,
         }
@@ -168,13 +179,20 @@ impl Raw {
 
 /// How much of the file is read, by all its names.
 fn largest(taken: &Taken) -> u64 {
-    if taken.names().all(servers::is_config) {
+    if is_state(taken) {
         servers::LARGEST
     } else if is_packed(taken) {
         members::TOTAL as u64
     } else {
         LARGEST
     }
+}
+
+/// Whether it is an agent's own state, whatever other names it has: it grows
+/// by itself, so only its servers are read, and it is told of where an agent
+/// comes to read all of it.
+pub fn is_state(taken: &Taken) -> bool {
+    servers::kind(&taken.path) == Some(servers::Kind::State)
 }
 
 /// Whether a name of the file says that it is an archive to look into.
@@ -210,6 +228,7 @@ pub fn content(taken: &Taken, raw: &Raw, hashes: &Hashes) -> Content {
 fn told(taken: &Taken, raw: &Raw, hashes: &Hashes) -> io::Result<Content> {
     let only_packed = is_packed(taken) && !is_packed_too(taken);
     let (start, whole) = match raw {
+        Raw::Entry(bytes) => return Ok(Content::Text(bytes.clone())),
         Raw::Whole(bytes) if only_packed => return Ok(Content::Archive(bytes.clone())),
         _ if only_packed => return Ok(Content::UnreadableArchive),
         Raw::Whole(bytes) => (bytes.as_slice(), Some(bytes)),
@@ -219,15 +238,15 @@ fn told(taken: &Taken, raw: &Raw, hashes: &Hashes) -> io::Result<Content> {
     };
     let hash = || match whole {
         Some(bytes) => Ok(sha256(bytes)),
-        None => hashed(&taken.path, hashes),
+        None => hashes.of_path(&taken.path),
     };
-    if taken.names().all(servers::is_config) {
+    if is_state(taken) {
         let Some(bytes) = whole else {
             return Ok(Content::TooLarge(hash()?));
         };
         return Ok(match servers::read(taken.names(), bytes) {
-            Ok(servers) => Content::Servers(servers),
-            Err(why) => Content::BrokenServers(bytes.clone(), why),
+            Ok(servers) => Content::State(servers, trusted_as(&taken.path, bytes)),
+            Err(_) => Content::BrokenState(bytes.clone()),
         });
     }
     let other = taken.kind() == Kind::Other;
@@ -246,108 +265,6 @@ fn told(taken: &Taken, raw: &Raw, hashes: &Hashes) -> io::Result<Content> {
         true => Content::Opaque(hash()?),
         false => Content::Text(bytes.clone()),
     })
-}
-
-/// The SHA-256 of a file too large to be read whole.
-fn hashed(path: &Path, hashes: &Hashes) -> io::Result<String> {
-    let mut file = open(path)?;
-    let found = file.metadata()?;
-    if !found.is_file() {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    hashes.of(path, &found, &mut file)
-}
-
-/// A file as a judge is given it: its SHA-256, and its text where it is
-/// no larger than `LARGEST` (else its size); none where it is no regular
-/// file or cannot be read. Its size is known before any of it is read;
-/// the SHA-256 is of the very bytes whose text is given.
-pub fn for_judge(path: &Path, hashes: &Hashes) -> Option<(String, Result<String, u64>)> {
-    match opened_for_judge(path)? {
-        ForJudge::Servers(sha256, shown) => Some((sha256, shown)),
-        ForJudge::Plain(file, found) => plain_for_judge(path, file, &found, hashes),
-    }
-}
-
-/// A file of no servers as a judge is given it, open at `path` as `found`
-/// says.
-fn plain_for_judge(
-    path: &Path,
-    mut file: File,
-    found: &Metadata,
-    hashes: &Hashes,
-) -> Option<(String, Result<String, u64>)> {
-    if found.len() > LARGEST {
-        let sha256 = hashes.of(path, found, &mut file).ok()?;
-        return Some((sha256, Err(found.len())));
-    }
-    let mut bytes = Vec::new();
-    (&mut file).take(LARGEST + 1).read_to_end(&mut bytes).ok()?;
-    if bytes.len() as u64 > LARGEST {
-        // Grown over `LARGEST` since it was found: as though found so.
-        let grown = file.metadata().ok()?;
-        let sha256 = hashes.of(path, &grown, &mut file).ok()?;
-        return Some((sha256, Err(grown.len())));
-    }
-    Some((sha256(&bytes), Ok(decoded(&bytes).into_owned())))
-}
-
-/// The SHA-256 `for_judge` gives of `path`, and its size where a judge is
-/// not given its text; its text never read, and a file whose hash is kept
-/// for all that the system says of it not read at all.
-pub fn judge_sha256(path: &Path, hashes: &Hashes) -> Option<(String, Result<(), u64>)> {
-    match opened_for_judge(path)? {
-        ForJudge::Servers(sha256, shown) => Some((sha256, shown.map(drop))),
-        ForJudge::Plain(mut file, found) => {
-            let sha256 = hashes.of(path, &found, &mut file).ok()?;
-            let size = match found.len() > LARGEST {
-                true => Err(found.len()),
-                false => Ok(()),
-            };
-            Some((sha256, size))
-        }
-    }
-}
-
-/// A regular file opened for a judge, before its text is read.
-enum ForJudge {
-    /// A file of MCP servers: under what a person trusts of it, their
-    /// lines as shown to a judge, or their size where over `LARGEST`.
-    Servers(String, Result<String, u64>),
-    /// Any other file, and what the system said of it when opened.
-    Plain(File, Metadata),
-}
-
-/// `path` opened for a judge: none where it is no regular file, cannot be
-/// read, or is a file of servers that cannot be read as one (the rules
-/// already told of it).
-fn opened_for_judge(path: &Path) -> Option<ForJudge> {
-    let file = open(path).ok()?;
-    let found = file.metadata().ok()?;
-    if !found.is_file() {
-        return None;
-    }
-    if !servers::is_config(path) {
-        return Some(ForJudge::Plain(file, found));
-    }
-    // Its servers as they are shown, the values of their env and headers
-    // masked.
-    if found.len() > servers::LARGEST {
-        return None;
-    }
-    let mut bytes = Vec::new();
-    file.take(servers::LARGEST + 1)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    let servers = servers::read([path], &bytes).ok()?;
-    let shown: String = servers
-        .shown
-        .iter()
-        .map(|line| format!("{line}\n"))
-        .collect();
-    let size = shown.len() as u64;
-    let shown = if size > LARGEST { Err(size) } else { Ok(shown) };
-    Some(ForJudge::Servers(servers.sha256, shown))
 }
 
 /// How the regular file at `path` starts; nothing where it is none, or
@@ -409,6 +326,14 @@ pub fn sha256(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
+/// The SHA-256 the file at the real path `path` is trusted by where it holds
+/// `bytes`: of all of them, or of its servers alone where they are all that
+/// may be read there. Told by these two and nothing else, so it is the same
+/// for a scan, whatever led it there, a judge, and whoever asks later.
+pub fn trusted_as(path: &Path, bytes: &[u8]) -> String {
+    servers::sha256_of(path, bytes).unwrap_or_else(|| sha256(bytes))
+}
+
 /// The same, of a file read in pieces; of a regular file only, so it never
 /// waits on a pipe that took its place.
 pub fn sha256_of_file(path: &Path) -> io::Result<String> {
@@ -423,6 +348,7 @@ pub fn sha256_of_file(path: &Path) -> io::Result<String> {
 mod tests {
     use std::fs;
 
+    use super::judged::plain_for_judge;
     use super::*;
 
     /// The file at `path`, under another name beside it where its own does
@@ -451,6 +377,7 @@ mod tests {
 
     fn written(dir: &Path, name: &str, bytes: &[u8]) -> PathBuf {
         let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, bytes).unwrap();
         path
     }
@@ -677,6 +604,7 @@ mod tests {
             ("big.md", &vec![b'a'; LARGEST as usize + 1]),
             (".mcp.json", config),
             ("mcp_config.json", long.as_bytes()),
+            ("state/.claude.json", long.as_bytes()),
             (".claude.json", b"{\"mcpServers\": "),
         ] {
             let path = written(dir.path(), name, bytes);
@@ -685,11 +613,15 @@ mod tests {
         }
         let (given, _) = both(&dir.path().join("big.md"));
         assert_eq!(given.unwrap().1, Err(LARGEST + 1), "too large, by its size");
-        let (given, _) = both(&dir.path().join("mcp_config.json"));
-        assert!(given.unwrap().1.is_err(), "servers over what a judge reads");
-        let huge = File::create(dir.path().join("managed-mcp.json")).unwrap();
-        huge.set_len(servers::LARGEST + 1).unwrap();
-        for gone in ["managed-mcp.json", "gone.md", ".claude.json", ""] {
+        for name in ["mcp_config.json", "state/.claude.json"] {
+            let (given, _) = both(&dir.path().join(name));
+            assert!(given.unwrap().1.is_err(), "over what a judge reads: {name}");
+        }
+        fs::create_dir(dir.path().join("huge")).unwrap();
+        let mut huge = config.to_vec();
+        huge.resize(servers::LARGEST as usize + 1, b' ');
+        fs::write(dir.path().join("huge/.claude.json"), huge).unwrap();
+        for gone in ["huge/.claude.json", "gone.md", ".claude.json", ""] {
             assert_eq!(both(&dir.path().join(gone)), (None, None), "{gone}");
         }
     }
@@ -712,55 +644,55 @@ mod tests {
     fn a_judge_is_given_servers_as_shown_never_the_values_of_their_env_or_headers() {
         let dir = tempfile::tempdir().unwrap();
         let hashes = Hashes::default();
-        let config = br#"{"secretKey": "state", "mcpServers": {
+        let config = br#"{"note": "kept", "mcpServers": {
             "a": {"command": "node", "args": ["s.js"], "env": {"TOKEN": "hunter2"}},
             "b": {"url": "https://me:pw@x/m?key=hunter4", "headers": {"Authorization": "Bearer hunter3"}}
         }}"#;
+        let lines = "TOKEN=*** node s.js\nhttps://***@x/m?key=*** Authorization: ***\n";
+        let is_judged = |file: &Path| {
+            let taken = Taken::alone(file.to_path_buf(), false);
+            super::tests::read(&taken, &hashes).is_for_judge(file)
+        };
+        let state = written(dir.path(), ".claude.json", config);
+        let (sha, text) = for_judge(&state, &hashes).unwrap();
+        assert_eq!(sha, trusted_as(&state, config), "as trusted");
+        assert_eq!(text.unwrap(), lines, "a state's servers and no more");
+        assert!(is_judged(&state));
         let file = written(dir.path(), ".mcp.json", config);
         let (sha, text) = for_judge(&file, &hashes).unwrap();
-        assert_eq!(
-            sha,
-            servers::read([Path::new(".claude.json")], config)
-                .unwrap()
-                .sha256,
-            "as trusted"
-        );
+        assert_eq!(sha, trusted_as(&file, config), "as trusted");
         let text = text.unwrap();
-        assert_eq!(
-            text,
-            "TOKEN=*** node s.js\nhttps://***@x/m?key=*** Authorization: ***\n"
-        );
-        assert!(matches!(
-            read_as(&file, Kind::Code, false),
-            Content::Servers(_)
-        ));
-        assert!(read_as(&file, Kind::Code, false).is_text(), "judged");
-        let none = written(dir.path(), "mcp_config.json", b"{}");
+        assert!(text.starts_with(lines), "{text}");
+        assert!(text.contains(r#""note": "kept""#), "{text}");
         assert!(
-            !read_as(&none, Kind::Code, false).is_text(),
-            "nothing to judge"
+            !text.contains("hunter") && !text.contains("me:pw"),
+            "{text}"
         );
-        let broken = written(dir.path(), ".claude.json", b"{\"mcpServers\": ");
-        assert_eq!(for_judge(&broken, &hashes), None, "the rules told of it");
-        assert!(!read_as(&broken, Kind::Code, false).is_text());
+        assert!(is_judged(&file));
+        for (name, none) in [
+            ("mcp_config.json", "{}"),
+            (".mcp.json", "{}"),
+            (".mcp.json", r#"{"mcpServers": {}}"#),
+            (".claude.json", r#"{"tips": 1}"#),
+        ] {
+            let none = written(dir.path(), name, none.as_bytes());
+            assert!(!is_judged(&none), "nothing to judge: {name}");
+        }
+        for name in [".claude.json", ".mcp.json"] {
+            let broken = written(dir.path(), name, b"{\"mcpServers\": ");
+            assert_eq!(for_judge(&broken, &hashes), None, "the rules told of it");
+            assert!(!is_judged(&broken));
+        }
         let long = format!(
             r#"{{"mcpServers": {{"a": {{"command": "{}"}}}}}}"#,
             "x".repeat(LARGEST as usize)
         );
-        fs::write(&file, &long).unwrap();
-        let (_, text) = for_judge(&file, &hashes).unwrap();
+        fs::write(&state, &long).unwrap();
+        let (_, text) = for_judge(&state, &hashes).unwrap();
         assert_eq!(
             text,
             Err(LARGEST + 1),
             "its servers over what a judge reads"
-        );
-        let huge = File::create(dir.path().join("managed-mcp.json")).unwrap();
-        huge.set_len(servers::LARGEST + 1).unwrap();
-        let huge = dir.path().join("managed-mcp.json");
-        assert_eq!(
-            for_judge(&huge, &hashes),
-            None,
-            "too large to read as servers"
         );
     }
 
@@ -774,8 +706,10 @@ mod tests {
         };
         let text = |bytes: &[u8]| Content::Text(bytes.to_vec().into());
         let servers = b"{\"mcpServers\": {}}";
-        let (both, _) = read(".mcp.json", &["mcp_config.json"], servers);
-        assert!(matches!(both, Content::Servers(_)));
+        for others in [&["mcp_config.json"][..], &["notes.md"]] {
+            let (state, _) = read(".claude.json", others, servers);
+            assert!(matches!(state, Content::State(..)), "{others:?}");
+        }
         assert_eq!(read(".mcp.json", &["notes.md"], servers).0, text(servers));
         let (zip, taken) = read("a.zip", &["b.zip"], b"x");
         assert!(matches!(zip, Content::Archive(_)) && !is_packed_too(&taken));
@@ -791,8 +725,8 @@ mod tests {
         let program = super::tests::read(&taken, &Hashes::default());
         assert!(matches!(program, Content::Program(_)));
         let large = vec![b' '; LARGEST as usize + 1];
-        let (_, both) = read(".mcp.json", &["mcp_config.json"], &large);
-        assert!(matches!(Raw::of(&both), Raw::Whole(_)));
+        let (_, state) = read(".claude.json", &["notes.md"], &large);
+        assert!(matches!(Raw::of(&state), Raw::Whole(_)));
         let (content, mixed) = read(".mcp.json", &["notes.md"], &large);
         assert!(matches!(content, Content::TooLarge(_)));
         assert!(matches!(Raw::of(&mixed), Raw::Start(_)), "no more is read");

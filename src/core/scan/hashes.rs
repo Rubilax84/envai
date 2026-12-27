@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::store;
+use crate::core::plain_file;
 
 const FILE: &str = "hashes.json";
 
@@ -84,6 +85,13 @@ impl Hashes {
         let mut fresh = self.fresh.lock().unwrap_or_else(|it| it.into_inner());
         fresh.insert(key.into_owned(), kept);
         Ok(sha256)
+    }
+
+    /// The same of the regular file at `path`.
+    pub fn of_path(&self, path: &Path) -> io::Result<String> {
+        let mut file = plain_file::regular(path)?;
+        let found = file.metadata()?;
+        self.of(path, &found, &mut file)
     }
 
     /// What was kept and what was hashed, without the files that are gone;

@@ -35,6 +35,7 @@ pub mod judge;
 mod known;
 pub(crate) mod language;
 pub mod last_said;
+mod listed;
 mod local;
 mod manifest;
 mod markers;
@@ -102,14 +103,14 @@ pub use places::{
 pub use read::{sha256, sha256_of_file};
 pub use rules::{
     BROKEN_SERVERS, LOADER_ENV, NOT_A_FILE, NOT_ALL_LISTED, OPAQUE, README_COMMAND, RUNS_UNREAD,
-    Rule, SKIPPED, STOPPED, Severity, TEXT, UNOPENED, UNREADABLE,
+    Rule, SKIPPED, STATE_AS_TEXT, STOPPED, Severity, TEXT, UNOPENED, UNREADABLE,
 };
 pub use shell::{Redirect, Word};
 pub use shown::{escaped, shown};
 pub use ties::{Outside, Said, Ties, Uses};
 pub use trust::{
-    AsTrusted, Held, Listed, Trusted, Update, hash_now, is_of_what_it_leads_to, on_disk, path_key,
-    path_of, plugin_of,
+    AsTrusted, Gave, Held, Listed, Trusted, Update, entry_named, hash_now, is_of_what_it_leads_to,
+    on_disk, path_key, path_of, plugin_of,
 };
 
 use super::git::Short;
@@ -173,9 +174,12 @@ impl Report {
     }
 
     /// Adds those of `found`, a judge's as the rules', that a person does not
-    /// trust.
+    /// trust, or that a marketplace has used as it was not when one did.
     pub fn add_untrusted(&mut self, mut found: Vec<Finding>, trusted: &Trusted) {
-        found.retain(|it| !trusted.trusts(&it.file, it.sha256.as_deref()));
+        found.retain(|it| {
+            !trusted.trusts(&it.file, it.sha256.as_deref())
+                || trusted.is_used_anew(&it.file, &self.ties)
+        });
         self.findings.extend(found);
         for (root, update) in trusted.updates(&self.findings, &self.ties) {
             self.updates.entry(root).or_default().append(update);
@@ -292,14 +296,10 @@ pub fn scan_one(path: &Path) -> (Vec<Finding>, Option<String>) {
 }
 
 /// Each name and hash a start asks for the file at `path` with, where it
-/// holds `bytes`: of a file of servers the hash of what it starts, and of an
-/// archive also what was found in it, by names of their own.
+/// holds `bytes`: of an archive also what was found in it, by names of their
+/// own.
 pub fn asked_as(path: &Path, bytes: &[u8]) -> Vec<(PathBuf, String)> {
-    let sha256 = read::sha256(bytes);
-    if servers::is_config(path) {
-        let hash = servers::read([path], bytes).map_or(sha256, |servers| servers.sha256);
-        return vec![(path.to_path_buf(), hash)];
-    }
+    let sha256 = read::trusted_as(path, bytes);
     let packed = archives::named(path).then(|| members::scan(path, bytes, &sha256));
     let packed = packed.flatten().unwrap_or_default().into_iter();
     let packed = packed.filter_map(|it| Some((it.file, it.sha256?)));
@@ -325,8 +325,11 @@ fn found_in(
     };
     match content {
         Content::Text(bytes) => {
-            let sha256 = read::sha256(&bytes);
-            let mut found = checked(taken, &bytes, &sha256, bases);
+            let sha256 = read::trusted_as(&taken.path, &bytes);
+            let mut found = match taken.names().any(servers::is_config) {
+                true => listed::found(taken, &bytes, &sha256, bases),
+                false => checked(taken, &bytes, &sha256, bases),
+            };
             if taken.names().any(codex_config::is_config) {
                 let commands = codex_commands.unwrap_or_else(|| mcp(&bytes));
                 found.extend(command_findings(
@@ -340,34 +343,12 @@ fn found_in(
             }
             (found, Some(sha256))
         }
-        Content::Servers(servers) => {
-            let sha256 = servers.sha256;
-            let mut found = checked(taken, servers.lines.as_bytes(), &sha256, None);
-            for found in &mut found {
-                // Shown without the values of its env and headers.
-                if let Some(line) = found
-                    .line
-                    .checked_sub(1)
-                    .and_then(|at| servers.shown.get(at))
-                {
-                    found.excerpt = shown(line);
-                }
-                // Its lines are of what it starts, not of the file.
-                found.line = 0;
-            }
-            let loaders = servers.loaders.iter().take(HITS);
-            found.extend(loaders.map(|set| whole(at(), &LOADER_ENV, set, Some(sha256.clone()))));
-            found.extend(command_findings(
-                &taken.path,
-                servers.commands.iter().map(String::as_str),
-                &sha256,
-            ));
-            (found, Some(sha256))
+        Content::State(servers, sha256) => {
+            (listed::started(taken, &servers, &sha256), Some(sha256))
         }
-        Content::BrokenServers(bytes, why) => {
-            let sha256 = read::sha256(&bytes);
-            let mut found = vec![whole(at(), &BROKEN_SERVERS, &why, Some(sha256.clone()))];
-            found.extend(checked(taken, &bytes, &sha256, bases));
+        Content::BrokenState(bytes) => {
+            let sha256 = read::trusted_as(&taken.path, &bytes);
+            let found = listed::found(taken, &bytes, &sha256, bases);
             (found, Some(sha256))
         }
         Content::TooLarge(sha256) => alone(&UNREADABLE, TOO_LARGE, sha256),

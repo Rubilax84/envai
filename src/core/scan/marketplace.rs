@@ -1,21 +1,16 @@
 //! What a marketplace says of a plugin it gives. Claude takes the parts of
-//! a plugin (its commands, its hooks) from its entry there too, and the
-//! scan does not read that entry: asked only of a plugin that may stay in
-//! place for its README.
+//! a plugin (its commands, its hooks) from its entry there too: a scan reads
+//! that of each installed version as another manifest of it, and a plugin
+//! may stay in place for its README only where its entry has none.
+
+mod file;
+mod lists;
 
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
-
-use crate::core::plain_file;
 use crate::core::scan::readme;
-
-/// Where a profile keeps which marketplaces it knows, in its plugins.
-const KNOWN: &str = "known_marketplaces.json";
-/// The list of a marketplace's plugins, in its folder.
-const LIST: &str = ".claude-plugin/marketplace.json";
-/// The most of either that is read.
-const LARGEST: u64 = 4 * 1024 * 1024;
+pub use file::{Untold, Why};
+pub use lists::{Entry, Lists, entry_in, hash_now};
 
 /// Whether each of `profiles` that reads the plugin at the real path `root`
 /// (`<marketplace>/<plugin>/<version>` in the folder of plugins) knows its
@@ -35,32 +30,13 @@ pub fn gives_nothing(profiles: &[PathBuf], root: &Path) -> bool {
         let real = plugins.join("cache").canonicalize();
         real.is_ok_and(|real| real == cache)
     };
+    let mut lists = Lists::default();
     let mut plugins = plugins.filter(reads).peekable();
     plugins.peek().is_some()
         && plugins.all(|plugins| {
-            let entry = entry(&plugins, &market, &plugin);
-            entry.is_some_and(|entry| readme::gives_nothing(&entry))
+            let entry = lists.entry(&plugins, &market, &plugin);
+            entry.is_ok_and(|entry| entry.is_some_and(|it| readme::gives_nothing(&it.value)))
         })
-}
-
-/// The one entry of `plugin` in `market`, as `plugins` knows it; none where
-/// there is no such one, or it cannot be told.
-fn entry(plugins: &Path, market: &str, plugin: &str) -> Option<Value> {
-    let known = read(&plugins.join(KNOWN))?;
-    let at = PathBuf::from(known.get(market)?.get("installLocation")?.as_str()?);
-    let mut list = read(&match at.is_dir() {
-        true => at.join(LIST),
-        false => at,
-    })?;
-    let entries = std::mem::take(list.get_mut("plugins")?.as_array_mut()?);
-    let named = |entry: &Value| entry.get("name").and_then(Value::as_str) == Some(plugin);
-    let mut entries = entries.into_iter().filter(named);
-    let entry = entries.next()?;
-    entries.next().is_none().then_some(entry)
-}
-
-fn read(path: &Path) -> Option<Value> {
-    serde_json::from_slice(&plain_file::bytes_up_to(path, LARGEST).ok()?).ok()
 }
 
 #[cfg(test)]

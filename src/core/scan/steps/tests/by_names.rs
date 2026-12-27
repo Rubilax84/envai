@@ -29,7 +29,7 @@ impl World {
         found
     }
 
-    fn tree(&self, name: &str) -> Place {
+    pub(super) fn tree(&self, name: &str) -> Place {
         Place::Tree(self.root.join(name))
     }
 }

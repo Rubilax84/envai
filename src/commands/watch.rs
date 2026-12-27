@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use clap::Subcommand;
 
 use super::app::App;
@@ -232,6 +232,10 @@ fn restore(app: &App, id: &str) -> Result<()> {
     let home = app.home();
     let manifest = quarantine::load(config_dir, id)?;
     println!("{}", said::manifest(&manifest, home));
+    // Before a yes is asked for that could do nothing.
+    if quarantine::is_taken(&manifest.original) {
+        bail!(said::taken(&manifest.original, home))
+    }
     let question = said::restore_question(&manifest.original, home);
     let mut yes = cliclack::confirm(question)
         .initial_value(false)

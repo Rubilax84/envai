@@ -10,7 +10,7 @@ mod pointed;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::rules::{Rule, Severity};
 
@@ -212,8 +212,19 @@ pub fn gives_root(manifest: &Value) -> bool {
 
 /// Whether `entry` says of a plugin nothing that an agent reads or runs.
 pub fn gives_nothing(entry: &Value) -> bool {
-    let entry = entry.as_object();
-    entry.is_some_and(|entry| entry.keys().all(|key| is_about(key)))
+    given(entry).is_some_and(|given| given.is_empty())
+}
+
+/// What `entry` says of a plugin that an agent may read or run; none where
+/// it is no entry.
+pub fn given(entry: &Value) -> Option<Map<String, Value>> {
+    let entry = entry.as_object()?.iter();
+    let given = entry.filter(|(key, _)| !is_about(key));
+    Some(
+        given
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+    )
 }
 
 fn is_about(key: &str) -> bool {

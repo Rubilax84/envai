@@ -35,7 +35,7 @@ impl Reading<'_> {
         if !read::is_opaque_too(taken, bytes) {
             return;
         }
-        let sha256 = Some(read::sha256(bytes));
+        let sha256 = Some(read::trusted_as(&taken.path, bytes));
         let opaque = whole(taken.path.clone(), &OPAQUE, OPAQUE.why, sha256);
         told.findings.push(opaque);
         if self.starts(taken) {
@@ -48,7 +48,7 @@ impl Reading<'_> {
 fn packed(path: &Path, raw: &Raw) -> Vec<Finding> {
     let mut sha256 = None;
     if let Raw::Whole(bytes) = raw {
-        let hash = read::sha256(bytes);
+        let hash = read::trusted_as(path, bytes);
         if let Some(found) = members::scan(path, bytes, &hash) {
             return found;
         }

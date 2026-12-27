@@ -139,6 +139,16 @@ impl Plugins {
         store::save(config_dir, FILE, &plugins.0)
     }
 
+    /// Whether `by` used `file` when a person who was shown it trusted it.
+    pub fn is_known_use(&self, file: &Path, by: &Path) -> bool {
+        let used = InPlugin::of(file).and_then(|at| {
+            let kept = self.0.get(&key(at.root))?;
+            let kept = (kept.version == at.version).then_some(kept)?;
+            kept.trusted.get(path_key(at.file).as_ref())
+        });
+        used.is_some_and(|used| used.by.contains(path_key(by).as_ref()))
+    }
+
     /// What each plugin did, of which something is `found`, since another
     /// version of it was trusted.
     pub fn updates(&self, found: &[Finding], ties: &Ties) -> BTreeMap<PathBuf, Update> {

@@ -210,6 +210,15 @@ fn a_run_moves_a_dangerous_skill_tells_of_it_once_and_it_can_be_put_back() {
     assert!(went, "nothing dangerous is left: {said}");
     let (went, said) = here.at_terminal(&["watch", "restore", &id], "\r");
     assert!(went && said.contains("stays in the quarantine"), "{said}");
+    // Told before anything is asked, whatever stands there.
+    std::os::unix::fs::symlink("/nowhere", &skill).unwrap();
+    let (went, said) = here.at_terminal(&["watch", "restore", &id], "y");
+    assert!(
+        !went && said.contains("~/.claude/skills/bad is there again"),
+        "{said}"
+    );
+    assert!(!said.contains("trust it as it is?"), "{said}");
+    fs::remove_file(&skill).unwrap();
     // `y` answers yes at once; a return after it takes the second's no.
     let item = here
         .scan_dir()

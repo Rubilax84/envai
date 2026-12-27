@@ -304,3 +304,27 @@ fn what_cannot_be_told_is_asked_of() {
     here.within("1.1.0", "node_modules/x/a.js", "1\n");
     assert_eq!(here.stops(), 1);
 }
+
+#[test]
+fn a_use_is_known_of_the_version_it_was_shown_in_and_no_other() {
+    let dir = tempfile::tempdir().unwrap();
+    let plugin = dir.path().join("plugins/cache/m/p");
+    let file = |version: &str| plugin.join(version).join("run.sh");
+    for version in ["1.0.0", "2.0.0"] {
+        fs::create_dir_all(plugin.join(version)).unwrap();
+        fs::write(file(version), "echo\n").unwrap();
+    }
+    let (shown, entry) = (file("1.0.0"), PathBuf::from("/m/list.json!p"));
+    let uses = Uses {
+        by: BTreeSet::from([entry.clone()]),
+        ..Uses::default()
+    };
+    let held = Held::of(std::iter::once(shown.as_path()));
+    let trusted = [(shown.clone(), "aa".to_owned())];
+    let uses = BTreeMap::from([(shown.clone(), uses)]);
+    Plugins::keep(dir.path(), &trusted, &uses, &held).unwrap();
+    let kept = Plugins::load(dir.path());
+    assert!(kept.is_known_use(&shown, &entry));
+    assert!(!kept.is_known_use(&shown, Path::new("/m/list.json!q")));
+    assert!(!kept.is_known_use(&file("2.0.0"), &entry), "never shown");
+}

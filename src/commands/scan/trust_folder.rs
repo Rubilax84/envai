@@ -106,7 +106,7 @@ pub fn trust_folder(app: &App, folder: &Path) -> Result<()> {
 /// Every agent that may read a folder: each with the profile it takes here,
 /// and with every other one. The profile a folder lies in may leave it alone
 /// where another links to it, or runs what is in it.
-fn reading(app: &App) -> Result<Vec<(AgentKind, Profiled)>> {
+pub fn reading(app: &App) -> Result<Vec<(AgentKind, Profiled)>> {
     let mut reading = Vec::new();
     for agent in AgentKind::ALL {
         let home = profile_of(app, agent, None)?;
@@ -125,9 +125,15 @@ fn reading(app: &App) -> Result<Vec<(AgentKind, Profiled)>> {
     Ok(reading)
 }
 
-struct Profiled {
+pub struct Profiled {
     name: Option<String>,
-    home: PathBuf,
+    pub home: PathBuf,
+}
+
+/// Whether two agents that read a file found the same in it.
+pub fn is_same(one: &Finding, other: &Finding) -> bool {
+    let of = |it: &Finding| (it.line, it.rule.id, it.excerpt.clone());
+    one.file == other.file && one.sha256 == other.sha256 && of(one) == of(other)
 }
 
 /// What of a folder keeps the agents from starting.
@@ -197,6 +203,7 @@ impl InTheWay {
             let uses = self.uses.entry(file.clone()).or_default();
             uses.by.extend(more.by);
             uses.ways.extend(more.ways);
+            uses.given.extend(more.given);
         }
         let updates = std::mem::take(&mut report.updates).into_iter();
         for (root, update) in updates.filter(|(_, update)| !update.is_quiet()) {
@@ -220,11 +227,7 @@ impl InTheWay {
                 None => &mut self.unread,
             };
             // Several agents may read it, and find the same.
-            let is_same = |it: &Finding| {
-                let of = |it: &Finding| (it.line, it.rule.id, it.excerpt.clone());
-                it.file == found.file && it.sha256 == found.sha256 && of(it) == of(&found)
-            };
-            if !known.iter().any(is_same) {
+            if !known.iter().any(|it| is_same(it, &found)) {
                 known.push(found);
             }
         }

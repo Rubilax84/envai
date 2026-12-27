@@ -24,7 +24,7 @@ pub use several::folders;
 
 /// The most threads the files are read on.
 const THREADS: usize = 8;
-/// Why a file of servers a plugin names is told of where it seems empty.
+/// Why a state a plugin names is told of where it seems empty.
 const NO_SERVERS: &str = "is named as a plugin's MCP servers, and holds none envai could find";
 
 /// Why a file of many names is told of.
@@ -42,15 +42,33 @@ pub struct Inspected {
     pub leads: Vec<Lead>,
     /// The links it leads to them by.
     pub links: Vec<Link>,
-    /// The file, where no rule read it as text, with its SHA-256 where it
-    /// was taken.
-    pub not_text: Option<(PathBuf, Option<String>)>,
+    /// The file, where no rule read it as text.
+    pub not_text: Option<(PathBuf, NotText)>,
     /// What it would import, where nothing was found to import it yet.
     pub mentions: Mentions,
     /// The parts a plugin's manifest names.
     pub parts: Parts,
     /// What was read of it.
     pub raw: Raw,
+}
+
+/// A file of which not all was read as text.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct NotText {
+    /// Where it was taken.
+    pub sha256: Option<String>,
+    pub what: Unread,
+}
+
+/// What such a file is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Unread {
+    /// None of it is text envai could read.
+    Binary,
+    /// An agent's own state, of which only the servers were read.
+    State,
+    /// The same, and by another name a file an agent may read all of.
+    LinkedState,
 }
 
 /// What a file is read by: the folders its paths start from, and what the
@@ -97,11 +115,20 @@ impl Reading<'_> {
     fn one(&self, taken: &Taken, raw: Raw) -> Inspected {
         let path = &taken.path;
         let content = read::content(taken, &raw, self.hashes);
-        let text = content.is_text().then(|| path.clone());
-        let not_text = content.runs_unread();
+        // An entry of a marketplace is no file a judge could open.
+        let is_entry = matches!(raw, Raw::Entry(_));
+        let is_judged = !is_entry && content.is_for_judge(path);
+        let text = is_judged.then(|| path.clone());
+        let not_all = match &content {
+            Content::State(..) if taken.names().any(servers::is_read_as_text) => {
+                Some(Unread::LinkedState)
+            }
+            Content::State(..) => Some(Unread::State),
+            _ => content.runs_unread().then_some(Unread::Binary),
+        };
         let mut told = match &content {
             Content::Text(bytes) => self.text(taken, bytes),
-            Content::Servers(servers) => self.servers(taken, servers),
+            Content::State(servers, sha256) => self.state(taken, servers, sha256),
             Content::Opaque(_) if self.starts(taken) => Told::packed(),
             _ => Told::default(),
         };
@@ -120,13 +147,20 @@ impl Reading<'_> {
         findings.extend(more_named(path, &told.followed, &sha256));
         findings.extend(unread(path, told.followed.unread, &sha256));
         findings.extend(blocked(path, &told.followed.leads, &sha256));
+        if is_entry {
+            // Its lines are not those of the list it is in.
+            findings.iter_mut().for_each(|found| found.line = 0);
+        }
         Inspected {
             server_scripts: told.followed.server_scripts,
             findings,
             text,
             leads: told.followed.leads,
             links: told.followed.links,
-            not_text: not_text.then(|| (path.clone(), sha256.clone())),
+            not_text: not_all.map(|what| {
+                let sha256 = sha256.clone();
+                (path.clone(), NotText { sha256, what })
+            }),
             mentions: Mentions {
                 names: told.mentions,
                 sha256,
@@ -164,9 +198,11 @@ impl Reading<'_> {
         }
         if named.servers {
             self.servers_named(taken, bytes, servers::of_plugin(bytes), &mut told);
-        } else if taken.names().any(servers::is_config) {
-            // By a name it is a file of servers, by another any text.
-            self.servers_named(taken, bytes, servers::read(taken.names(), bytes), &mut told);
+        } else if taken.names().any(servers::is_config)
+            && let Ok(servers) = servers::read(taken.names(), bytes)
+        {
+            // What they are told of by is found with the text.
+            self.started(taken, &servers, &mut told);
         }
         if named.languages {
             self.servers_named(taken, bytes, servers::of_languages(bytes), &mut told);
@@ -174,27 +210,27 @@ impl Reading<'_> {
         told
     }
 
-    /// A file of MCP servers by its name. One a plugin names, with no
+    /// An agent's own state, by its `servers`. One a plugin names, with no
     /// server where that name has them, may hold them as only a plugin's
     /// file does: which it starts is not known.
-    fn servers(&self, taken: &Taken, servers: &Servers) -> Told {
-        let folders = folders(taken, servers.lines.len());
-        let mut told = Told {
-            followed: follow::servers(&folders, &servers.commands, self.bases),
-            many: folders.more,
-            ..Told::default()
-        };
+    fn state(&self, taken: &Taken, servers: &Servers, sha256: &str) -> Told {
+        let mut told = Told::default();
+        self.started(taken, servers, &mut told);
         let none = servers.shown.is_empty() && !taken.names().any(servers::may_be_bare);
         if none && self.known.parts.of(taken.names()).servers {
-            let sha256 = Some(servers.sha256.clone());
-            told.findings.push(whole(
-                taken.path.clone(),
-                &BROKEN_SERVERS,
-                NO_SERVERS,
-                sha256,
-            ));
+            let sha256 = Some(sha256.to_owned());
+            let seems_empty = whole(taken.path.clone(), &BROKEN_SERVERS, NO_SERVERS, sha256);
+            told.findings.push(seems_empty);
         }
         told
+    }
+
+    /// What `servers`, which the file holds, lead to as they start.
+    fn started(&self, taken: &Taken, servers: &Servers, told: &mut Told) {
+        let folders = folders(taken, servers.lines.len());
+        told.many |= folders.more;
+        let followed = follow::servers(&folders, &servers.commands, self.bases);
+        told.followed.also(followed);
     }
 }
 

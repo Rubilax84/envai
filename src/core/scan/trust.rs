@@ -5,6 +5,7 @@
 //! person's list.
 
 mod contents;
+mod entries;
 mod plugins;
 mod times;
 mod versions;
@@ -17,8 +18,10 @@ use anyhow::{Context, Result};
 
 use super::rules::{RUNS_UNREAD, Rule, SECRET_FILE, SECRET_IMPORT, SECRET_NEAR};
 use super::ties::{Ties, Uses};
-use super::{Finding, scan_one, sha256_of_file, store};
+use super::{Finding, marketplace, scan_one, sha256_of_file, store};
 use crate::core::fsutil::Locked;
+use entries::Entries;
+pub use entries::Gave;
 use plugins::Plugins;
 pub use plugins::{Held, Update};
 use times::{Times, seconds};
@@ -59,10 +62,26 @@ pub fn on_disk(file: &Path) -> PathBuf {
     file.to_path_buf()
 }
 
+/// The entry of a marketplace a person names as `file`, `<list>!<plugin>`:
+/// the name it is told of by and what it is trusted by now, or the file that
+/// has no such single one. None where `file` is there itself, or no part of
+/// its name is a file.
+pub fn entry_named(file: &Path) -> Option<Result<(PathBuf, String), PathBuf>> {
+    let list = on_disk(file);
+    let plugin = file.to_str()?.strip_prefix(list.to_str()?)?;
+    let plugin = plugin.strip_prefix('!')?;
+    Some(marketplace::entry_in(&list, plugin).ok_or(list))
+}
+
 /// What `file` is trusted by now: hashed as a start hashes it, of a file of
-/// servers what it starts; none where it is not there or cannot be read.
+/// servers what it starts, of a marketplace's entry it alone; none where it
+/// is not there or cannot be read.
 pub fn hash_now(file: &Path) -> Option<String> {
-    let file = on_disk(file);
+    let on_disk = on_disk(file);
+    if let Some(entry) = marketplace::hash_now(&on_disk, file) {
+        return entry;
+    }
+    let file = on_disk;
     let hashed = scan_one(&file).1;
     // An archive too large to look into has none there.
     hashed.or_else(|| sha256_of_file(&file).ok())
@@ -106,6 +125,7 @@ type Files = BTreeMap<String, String>;
 pub struct Trusted {
     files: Files,
     plugins: Plugins,
+    entries: Entries,
 }
 
 // Preserve ordinary JSON keys. Legacy keys containing U+FFFD could be
@@ -143,6 +163,7 @@ impl Trusted {
         Self {
             files: store::load(config_dir, FILE),
             plugins: Plugins::load(config_dir),
+            entries: Entries::load(config_dir),
         }
     }
 
@@ -151,6 +172,16 @@ impl Trusted {
     pub fn trusts(&self, file: &Path, sha256: Option<&str>) -> bool {
         let kept = self.files.get(path_key(file).as_ref());
         sha256.is_some_and(|now| kept.is_some_and(|kept| kept == now))
+    }
+
+    /// Whether the marketplace has the trusted `file` used as it did not when
+    /// a person trusted it.
+    pub fn is_used_anew(&self, file: &Path, ties: &Ties) -> bool {
+        let Some(then) = self.entries.then(file) else {
+            return false;
+        };
+        let mut using = ties.entries_using(file).into_iter();
+        using.any(|(entry, now)| !then.contains(now) && !self.plugins.is_known_use(file, entry))
     }
 
     /// What each plugin did, of which something is `found`, since another
@@ -167,27 +198,35 @@ impl Trusted {
         uses: &BTreeMap<PathBuf, Uses>,
         held: &Held,
     ) -> Result<()> {
-        Self::trust_for(config_dir, files, || {
-            // Only a note: without it an update is asked of in whole.
-            let _ = Plugins::keep(config_dir, files, uses, held);
-            Ok(())
-        })
+        let gave = Gave::shown(files, uses);
+        Self::trust_for(
+            config_dir,
+            files,
+            || gave,
+            || {
+                // Only a note: without it an update is asked of in whole.
+                let _ = Plugins::keep(config_dir, files, uses, held);
+                Ok(())
+            },
+        )
     }
 
     /// Trusts `file` as it hashed to `sha256`, beside what was trusted.
     pub fn trust(config_dir: &Path, file: &Path, sha256: &str) -> Result<()> {
         let files = [(file.to_path_buf(), sha256.to_owned())];
-        Self::trust_for(config_dir, &files, || Ok(()))
+        Self::trust_for(config_dir, &files, || Gave::now([file]), || Ok(()))
     }
 
     /// Each file trusted as it hashed, from before `act` on; where `act`
     /// fails, what was trusted is as it was. The store is held through it
     /// all, so `act` is short, and nobody else's decision is taken back with
     /// this one. A store that cannot be read is left for a person to look
-    /// at, not written over.
+    /// at, not written over. What marketplaces `gave` as a person was asked is
+    /// kept beside it, asked for once `act` is done.
     pub fn trust_for<T>(
         config_dir: &Path,
         files: &[(PathBuf, String)],
+        gave: impl FnOnce() -> Gave,
         act: impl FnOnce() -> Result<T>,
     ) -> Result<T> {
         let _held = held(config_dir)?;
@@ -203,12 +242,15 @@ impl Trusted {
         store::save(config_dir, FILE, &trusted)?;
         // Only a note: a file trusted without it is listed with no date.
         let _ = times.save(config_dir);
-        act().or_else(|error| {
+        let done = act().or_else(|error| {
             store::save(config_dir, FILE, &before)
                 .with_context(|| format!("{error:#}; and the trust given for it stays"))?;
             let _ = times_before.save(config_dir);
             Err(error)
-        })
+        })?;
+        // Only a note too: without it no new use of the file is told of.
+        let _ = Entries::keep(config_dir, gave());
+        Ok(done)
     }
 
     /// Every trusted file, by its path, with when it was trusted where
@@ -337,7 +379,7 @@ mod tests {
             (changed.clone(), sha("two")),
             (odd.clone(), sha("three")),
         ];
-        Trusted::trust_for(&config, &files, || Ok(())).unwrap();
+        Trusted::trust_for(&config, &files, Gave::default, || Ok(())).unwrap();
         fs::write(&changed, "two, edited").unwrap();
         let listed = Trusted::listed(&config);
         let shown: Vec<_> = listed
@@ -372,7 +414,7 @@ mod tests {
             (file.clone(), "dd".into()),
             (never.clone(), "cc".into()),
         ];
-        let failed = Trusted::trust_for(dir.path(), &files, || -> Result<()> {
+        let failed = Trusted::trust_for(dir.path(), &files, Gave::default, || -> Result<()> {
             let meanwhile = Trusted::load(dir.path());
             assert!(meanwhile.trusts(&file, Some("dd")) && meanwhile.trusts(&never, Some("cc")));
             anyhow::bail!("not moved")
@@ -395,7 +437,7 @@ mod tests {
     fn a_trust_that_cannot_be_taken_back_is_told_with_what_failed() {
         let dir = tempfile::tempdir().unwrap();
         let files = [(PathBuf::from("/p/a.md"), "aa".to_owned())];
-        let failed = Trusted::trust_for(dir.path(), &files, || -> Result<()> {
+        let failed = Trusted::trust_for(dir.path(), &files, Gave::default, || -> Result<()> {
             let store = Trusted::file(dir.path());
             fs::remove_file(&store).unwrap();
             fs::create_dir_all(store.join("in-the-way")).unwrap();
@@ -436,7 +478,7 @@ mod tests {
         let files = [(file.clone(), "aa".to_owned())];
         std::thread::scope(|scope| {
             let mut other = None;
-            let failed = Trusted::trust_for(dir.path(), &files, || -> Result<()> {
+            let failed = Trusted::trust_for(dir.path(), &files, Gave::default, || -> Result<()> {
                 // The same file as the same bytes, by a person elsewhere.
                 other = Some(scope.spawn(|| Trusted::trust(dir.path(), &file, "aa")));
                 std::thread::sleep(Duration::from_millis(200));

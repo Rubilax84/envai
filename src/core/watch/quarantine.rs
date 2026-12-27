@@ -16,7 +16,7 @@ use super::{lock, untold};
 use crate::core::fsutil::{private_dir, write_atomic};
 use crate::core::plain_file;
 use crate::core::scan::{
-    self, Finding, Trusted, hash_now, path_key, path_of, sha256_of_file, store,
+    self, Finding, Gave, Trusted, hash_now, path_key, path_of, sha256_of_file, store,
 };
 use crate::core::staged::move_exclusive;
 use crate::core::{local_time, utc};
@@ -244,6 +244,12 @@ pub struct Back {
     pub untrusted: Vec<PathBuf>,
 }
 
+/// Whether something is where `original` was, a link that leads nowhere too:
+/// nothing is put back over it.
+pub fn is_taken(original: &Path) -> bool {
+    fs::symlink_metadata(original).is_ok()
+}
+
 /// Put back where it was, refused where something is there now; each of
 /// its files trusted as it was when moved, which is what the person was
 /// shown and said yes to: a file changed since is not trusted, and nothing
@@ -255,7 +261,7 @@ pub fn restore(config_dir: &Path, id: &str) -> Result<Back> {
     let _held = lock::wait(config_dir, LOCK_WAIT)?;
     let manifest = load(config_dir, id)?;
     let original = &manifest.original;
-    if fs::symlink_metadata(original).is_ok() {
+    if is_taken(original) {
         bail!(
             "{} is there again: nothing was moved back",
             original.display()
@@ -268,7 +274,10 @@ pub fn restore(config_dir: &Path, id: &str) -> Result<Back> {
     let item = root(config_dir).join(id).join(ITEM);
     let back = parent.canonicalize()?.join(name);
     let files = approved(&item, &back, &manifest.files);
-    Trusted::trust_for(config_dir, &files, || {
+    // Asked of once they are back, by the names their plugin is known by
+    // there: what its marketplace gives as a person puts it back is known.
+    let gave = || Gave::now(files.iter().map(|(file, _)| file.as_path()));
+    Trusted::trust_for(config_dir, &files, gave, || {
         move_exclusive(&item, original)
             .with_context(|| format!("cannot move back to {}", original.display()))
     })?;

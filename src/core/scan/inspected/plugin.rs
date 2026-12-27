@@ -3,14 +3,14 @@
 
 use super::super::checks::Hit;
 use super::super::follow;
-use super::super::manifest::{self, Inline, MOST, Plugin, SHARED};
+use super::super::manifest::{self, Inline, MOST, Plugin};
 use super::super::names::Folders;
-use super::super::read::{self, Content};
+use super::super::read;
 use super::super::rules::{BROKEN_SERVERS, REMOTE_SERVER, STOPPED};
 use super::super::servers::Servers;
 use super::super::walk::Taken;
-use super::super::{Finding, HITS, contextual, found_at, found_in, shown, whole};
-use super::{Reading, Told, folders};
+use super::super::{Finding, HITS, contextual, found_at, listed, shown, whole};
+use super::{Reading, Told};
 
 /// What a file that says what a plugin starts is told of by where it is no
 /// text, as a server packed in one file is.
@@ -48,13 +48,15 @@ impl Reading<'_> {
     ) {
         let text = read::decoded(bytes);
         let read = manifest::read(plugins, &text);
-        let sha256 = read::sha256(bytes);
+        let sha256 = read::trusted_as(&taken.path, bytes);
         let mut tell = |rule, why: &str| {
             let found = whole(taken.path.clone(), rule, why, Some(sha256.clone()));
             told.findings.push(found);
         };
         if read.parts.too_many {
-            let why = format!("names more than {MOST} parts, or is of more than {SHARED} plugins");
+            let why = format!(
+                "names more than {MOST} parts, or is of more plugins than envai reads it for"
+            );
             tell(&STOPPED, &why);
         }
         if let Some(why) = &read.twice {
@@ -82,8 +84,8 @@ impl Reading<'_> {
     }
 
     /// A file of any name a manifest names as one of `servers`: what they
-    /// start is followed and told of too, under the SHA-256 of the whole
-    /// file, as a person trusts it.
+    /// start is followed and told of too, under the SHA-256 a person trusts
+    /// the file by.
     pub(super) fn servers_named(
         &self,
         taken: &Taken,
@@ -92,31 +94,25 @@ impl Reading<'_> {
         told: &mut Told,
     ) {
         let path = &taken.path;
-        let sha256 = read::sha256(bytes);
-        let servers = match servers {
-            Ok(servers) => Servers { sha256, ..servers },
+        let sha256 = read::trusted_as(path, bytes);
+        match servers {
+            Ok(servers) => {
+                self.started(taken, &servers, told);
+                told.findings
+                    .extend(listed::started(taken, &servers, &sha256));
+            }
             Err(why) => {
                 let broken = whole(path.clone(), &BROKEN_SERVERS, &why, Some(sha256));
-                return told.findings.push(broken);
+                told.findings.push(broken);
             }
-        };
-        let folders = folders(taken, servers.lines.len());
-        told.many |= folders.more;
-        let followed = follow::servers(&folders, &servers.commands, self.bases);
-        told.followed.also(followed);
-        let (found, _) = found_in(taken, Content::Servers(servers), None, None);
-        told.findings.extend(found);
+        }
     }
 }
 
 /// What the rules find in the servers and the pages a manifest holds
 /// itself; at no line, as theirs are not the file's.
 fn held(taken: &Taken, inline: &Inline, sha256: &str) -> Vec<Finding> {
-    let servers = Servers {
-        sha256: sha256.to_owned(),
-        ..inline.servers.clone()
-    };
-    let (mut found, _) = found_in(taken, Content::Servers(servers), None, None);
+    let mut found = listed::started(taken, &inline.servers, sha256);
     let mut pages = found_at(taken, contextual(&inline.pages, true, None), sha256);
     pages.iter_mut().for_each(|found| found.line = 0);
     found.append(&mut pages);

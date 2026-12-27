@@ -240,6 +240,14 @@ pub fn restore_question(original: &Path, home: &Path) -> String {
     format!("Put {} back, and trust it as it is?", shown(original, home))
 }
 
+/// Where something is in the place of what would be put back.
+pub fn taken(original: &Path, home: &Path) -> String {
+    format!(
+        "{} is there again: move it away first, then put this one back",
+        shown(original, home)
+    )
+}
+
 pub fn changed(names: &[String]) -> String {
     let names: Vec<String> = names.iter().map(|name| escaped(name)).collect();
     format!("Its files are not as they were moved: {}", names.join(", "))

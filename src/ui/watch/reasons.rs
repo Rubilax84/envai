@@ -33,6 +33,7 @@ pub fn plain(rule: &str) -> Cow<'static, str> {
         "unreadable" => "cannot be read, so was not checked",
         "too-many-files" => "holds too many files to check",
         "too-many-steps" => "runs through too many files to check",
+        "state-as-text" => "runs or reads an agent's own state",
         "runs-unread" => "runs a file that was not checked",
         "unreadable-servers" => "is a broken list of servers",
         "loader-env" => "makes a server load other code",
@@ -51,8 +52,8 @@ pub fn plain(rule: &str) -> Cow<'static, str> {
 mod tests {
     use super::*;
     use crate::core::scan::{
-        BROKEN_SERVERS, LOADER_ENV, OPAQUE, RUNS_UNREAD, STOPPED, Severity, TEXT, UNREADABLE,
-        opinion,
+        BROKEN_SERVERS, LOADER_ENV, OPAQUE, RUNS_UNREAD, STATE_AS_TEXT, STOPPED, Severity, TEXT,
+        UNREADABLE, opinion,
     };
 
     #[test]
@@ -63,6 +64,7 @@ mod tests {
             &OPAQUE,
             &STOPPED,
             &RUNS_UNREAD,
+            &STATE_AS_TEXT,
             &BROKEN_SERVERS,
             &LOADER_ENV,
             &opinion::JUDGE_MALICIOUS,

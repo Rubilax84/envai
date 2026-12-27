@@ -291,6 +291,16 @@ pub fn linked<'a>(files: impl IntoIterator<Item = &'a PathBuf>, home: &Path) -> 
     )
 }
 
+/// A name of an entry, `<list>!<plugin>`, that `list` has no single one by.
+pub fn no_one_entry(named: &Path, list: &Path, home: &Path) -> String {
+    let (named, list) = (tilde(named, home), tilde(list, home));
+    format!(
+        "cannot find {}: {} has no single entry of a plugin called so",
+        escaped(&named),
+        escaped(&list)
+    )
+}
+
 /// A file saved while the folder was read for one agent after another.
 pub fn changed_meanwhile(file: &Path, home: &Path) -> String {
     let file = escaped(&tilde(file, home));

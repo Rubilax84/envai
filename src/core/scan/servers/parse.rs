@@ -16,6 +16,18 @@ use serde_json::{Map, Value};
 pub struct Found {
     pub own: Option<Value>,
     pub projects: BTreeMap<String, Value>,
+    /// Its own stand with nothing around them.
+    pub is_bare: bool,
+    /// It holds more than its own servers.
+    pub beside: bool,
+}
+
+impl Found {
+    /// Whether it holds nothing at all, no server either.
+    pub fn is_empty(&self) -> bool {
+        let none = |servers: &Value| servers.as_object().is_some_and(Map::is_empty);
+        !self.beside && self.projects.is_empty() && self.own.as_ref().is_none_or(none)
+    }
 }
 
 /// The servers `bytes` hold; an error where they are not JSON whose top is
@@ -41,9 +53,16 @@ pub fn servers_or_bare(bytes: &[u8]) -> serde_json::Result<Found> {
         let mut keys = ["command"].iter().chain(&super::URLS);
         keys.any(|key| value.get(*key).is_some())
     };
+    let count = all.len();
     let bare: Map<String, Value> = all.into_iter().filter(|(_, it)| is_server(it)).collect();
+    let beside = bare.len() < count;
     let own = (!bare.is_empty()).then_some(Value::Object(bare));
-    Ok(Found { own, ..found })
+    Ok(Found {
+        is_bare: own.is_some(),
+        own,
+        beside,
+        ..found
+    })
 }
 
 /// The object `bytes` hold, each key in it once however deep; an error
@@ -77,6 +96,7 @@ struct Top;
 
 impl Keys for Found {
     fn take<'de, A: MapAccess<'de>>(&mut self, key: &str, map: &mut A) -> Result<(), A::Error> {
+        self.beside |= key != "mcpServers";
         match key {
             "mcpServers" => self.own = Some(map.next_value::<Strict>()?.0),
             "projects" => self.projects = map.next_value::<Projects>()?.0,

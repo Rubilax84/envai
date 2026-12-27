@@ -33,6 +33,12 @@
 - The question about a plugin's update names what an agent takes up (skills,
   commands, hooks, manifests) before anything else, and every file a yes trusts.
 - The base's `settings.json` is read only where it is a file.
+- `envai scan` reads all of `.mcp.json`, `managed-mcp.json` and `mcp_config.json`,
+  not their servers alone, and tells where a `.claude.json` is run or imported.
+- `envai scan` reads what a marketplace says of an installed plugin (its hooks,
+  servers and commands), and tells of it apart from the plugin's own files. A
+  marketplace's list it cannot read is told of too.
+- `envai watch restore` says that something is in the way before it asks.
 
 ## 0.49.0
 

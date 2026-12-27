@@ -7,24 +7,24 @@
 //! headers); its command, and the command its headers' helper runs, are
 //! followed to the scripts they run; env that makes every program it starts
 //! load other code is told of. What a person trusts is all the servers as
-//! they are: any change to one asks again, and the rest of the file
-//! changing does not.
+//! they are: any change to one asks again, and of an agent's own state the
+//! rest changing does not. The other files hold servers and nothing else:
+//! what does stand there beside them is read as any text is, and trusted
+//! with it.
 
+mod kind;
 mod parse;
+mod whole;
+mod written;
 
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
-use super::read::sha256;
+pub use kind::{Kind, is_config, is_read_as_text, kind, may_be_bare};
+pub use whole::{for_judge, is_for_judge, sha256_of, untold};
+pub use written::masked;
 
-/// The files read this way, by name.
-const NAMES: [&str; 4] = [
-    ".claude.json",
-    ".mcp.json",
-    "managed-mcp.json",
-    "mcp_config.json",
-];
 /// Far more than such a file holds: `.claude.json` keeps a person's
 /// projects and grows, past what the rules read whole.
 pub const LARGEST: u64 = 64 * 1024 * 1024;
@@ -47,21 +47,8 @@ const MASK: &str = "***";
 /// one named by a variable other than the home folder's).
 const SEARCHED: [&str; 3] = ["PATH", "PYTHONPATH", "NODE_PATH"];
 
-/// A project's servers and a plugin's, which may hold them with nothing
-/// around them.
-const BARE: &str = ".mcp.json";
 /// Where a server is reached, by the names agents give it.
 pub(super) const URLS: [&str; 3] = ["url", "serverUrl", "httpUrl"];
-
-/// Whether the servers of `path` are found with nothing around them too.
-pub fn may_be_bare(path: &Path) -> bool {
-    path.ends_with(BARE)
-}
-
-pub fn is_config(path: &Path) -> bool {
-    let name = path.file_name().and_then(|name| name.to_str());
-    name.is_some_and(|name| NAMES.contains(&name))
-}
 
 /// What a file of MCP servers holds.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -76,8 +63,6 @@ pub struct Servers {
     /// Env that makes the programs a server starts load other code, as
     /// `NAME=value`.
     pub loaders: Vec<String>,
-    /// The SHA-256 of all its servers: what a person trusts.
-    pub sha256: String,
 }
 
 /// All the servers the bytes of `path` hold.
@@ -99,15 +84,21 @@ pub fn listed(path: &Path, bytes: &[u8], cwd: &Path) -> Result<Vec<(String, Valu
     let found = found(path, bytes)?;
     let projects = found.projects.into_iter();
     let here = projects.filter(|(dir, _)| cwd.starts_with(dir));
-    let all = found
-        .own
-        .into_iter()
-        .chain(here.map(|(_, servers)| servers));
+    let all = found.own.into_iter();
+    Ok(by_name(all.chain(here.map(|(_, servers)| servers))))
+}
+
+/// The same, of a file of any name that a plugin says holds its servers.
+pub fn listed_in_plugin(bytes: &[u8]) -> Result<Vec<(String, Value)>, String> {
+    Ok(by_name(taken_out(true, bytes)?.own.into_iter()))
+}
+
+fn by_name(all: impl Iterator<Item = Value>) -> Vec<(String, Value)> {
     let servers = all.filter_map(|servers| match servers {
         Value::Object(servers) => Some(servers),
         _ => None,
     });
-    Ok(servers.flatten().collect())
+    servers.flatten().collect()
 }
 
 /// The servers the bytes of a file of these names hold; why not where they
@@ -147,10 +138,7 @@ pub fn twice(text: &str) -> Option<String> {
 }
 
 fn every(found: &parse::Found) -> Servers {
-    let mut servers = Servers {
-        sha256: sha256(&identity(found)),
-        ..Servers::default()
-    };
+    let mut servers = Servers::default();
     let all = found.own.iter().chain(found.projects.values());
     for each in all {
         if let Value::Object(each) = each {

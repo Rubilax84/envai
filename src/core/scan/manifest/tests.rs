@@ -209,10 +209,11 @@ fn a_manifest_of_several_plugins_is_read_for_each_up_to_the_most() {
     assert!(as_named(&read_both.parts, &other.join("parts/run")).commands);
     assert_eq!(read_both.inline.len(), 2);
     assert_eq!(read_both.inline[1].0, other);
-    for (count, too_many) in [(SHARED, false), (SHARED + 1, true)] {
+    let most = Sort::Claude.most();
+    for (count, too_many) in [(most, false), (most + 1, true)] {
         let read = read(&vec![both[0].clone(); count], manifest);
         assert_eq!(read.parts.too_many, too_many);
-        assert_eq!(read.inline.len(), SHARED);
+        assert_eq!(read.inline.len(), most);
     }
 }
 

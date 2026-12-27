@@ -13,7 +13,7 @@ use super::super::manifest::Manifests;
 use super::super::read::{self, Raw};
 use super::super::readme::{self, Doubt, Readmes};
 use super::super::rules::{self, SKIPPED, STOPPED, Severity, TOO_DEEP, UNREADABLE};
-use super::super::rules::{BROKEN_SERVERS, RUNS_UNREAD};
+use super::super::rules::{BROKEN_SERVERS, RUNS_UNREAD, STATE_AS_TEXT};
 use super::super::ties::Ties;
 use super::super::walk::{Kind, Taken};
 use super::super::{Finding, fold, in_order, inspected, servers};
@@ -168,7 +168,7 @@ fn of_content(taken: &Taken, raw: Option<&Raw>) -> Option<Doubt> {
 /// Whether the manifest read as `raw` gives an agent the plugin's folder;
 /// one that is no JSON may.
 fn gives_root(raw: Option<&Raw>) -> bool {
-    let Some(Raw::Whole(bytes)) = raw else {
+    let Some(Raw::Whole(bytes) | Raw::Entry(bytes)) = raw else {
         return true;
     };
     serde_json::from_slice(bytes).map_or(true, |it| readme::gives_root(&it))
@@ -191,7 +191,13 @@ fn is_cut(found: &Finding) -> bool {
 
 /// Whether something was not read, or not through.
 fn is_unread(found: &Finding) -> bool {
-    let unread = [&UNREADABLE, &SKIPPED, &RUNS_UNREAD, &BROKEN_SERVERS];
+    let unread = [
+        &UNREADABLE,
+        &SKIPPED,
+        &RUNS_UNREAD,
+        &BROKEN_SERVERS,
+        &STATE_AS_TEXT,
+    ];
     rules::is_unread(found.rule) || unread.iter().any(|rule| rule.id == found.rule.id)
 }
 

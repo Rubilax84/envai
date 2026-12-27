@@ -117,15 +117,10 @@ fn what_is_trusted_is_every_server_whole_and_nothing_else() {
             "mcpServers": {{"x": {{"command": "s", "env": {{{env}}}}}}}}}}}}}"#
         )
     };
-    let first = read_account(base(1, "").as_bytes()).unwrap().sha256;
-    assert_eq!(
-        read_account(base(2, "").as_bytes()).unwrap().sha256,
-        first,
-        "the rest changed"
-    );
-    let added = read_account(base(1, r#""A": "1""#).as_bytes())
-        .unwrap()
-        .sha256;
+    let trusted = |text: String| sha256_of(Path::new(".claude.json"), text.as_bytes()).unwrap();
+    let first = trusted(base(1, ""));
+    assert_eq!(trusted(base(2, "")), first, "the rest changed");
+    let added = trusted(base(1, r#""A": "1""#));
     assert_ne!(added, first, "env added to a server");
 }
 
@@ -136,20 +131,6 @@ fn a_file_without_servers_gives_nothing_and_one_not_json_an_error() {
     assert!(read_account(b"{\"mcpServers\": ").is_err());
     assert!(read_account(b"[1]").is_err());
     assert!(read_account(br#"{"mcpServers": {}, "mcpServers": {"a": {"command": "x"}}}"#).is_err());
-}
-
-#[test]
-fn only_the_files_of_servers_are_read_this_way() {
-    for name in [
-        ".claude.json",
-        "/p/.mcp.json",
-        "/h/.gemini/config/mcp_config.json",
-    ] {
-        assert!(is_config(Path::new(name)), "{name}");
-    }
-    for name in ["settings.json", "/p/claude.json", "/p/mcp.json"] {
-        assert!(!is_config(Path::new(name)), "{name}");
-    }
 }
 
 #[test]

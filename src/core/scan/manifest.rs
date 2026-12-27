@@ -11,13 +11,13 @@ mod known;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::servers;
 use super::walk::{self, Together};
 pub use inline::Inline;
 use known::Sort;
-pub use known::{Manifests, Plugin, SHARED, above, holds};
+pub use known::{Manifests, Plugin, above, holds};
 
 /// The keys Claude reads the parts of a plugin from, and what it does with
 /// what is there.
@@ -100,8 +100,9 @@ pub fn read(plugins: &[Plugin], text: &str) -> Manifest {
     let Ok(manifest) = serde_json::from_str::<Value>(text) else {
         return read;
     };
-    read.parts.too_many = plugins.len() > SHARED;
-    for plugin in plugins.iter().take(SHARED) {
+    let most = plugins.first().map_or(0, |plugin| plugin.sort.most());
+    read.parts.too_many = plugins.len() > most;
+    for plugin in plugins.iter().take(most) {
         let mut inline = Inline::default();
         read.parts.usual(plugin);
         read.parts.named_in(plugin, &manifest, &mut inline);
@@ -114,6 +115,33 @@ pub fn read(plugins: &[Plugin], text: &str) -> Manifest {
         read.twice = servers::twice(text);
     }
     read
+}
+
+/// The real paths of the parts `entry` names for the plugin in `root`.
+pub fn named(root: &Path, entry: &Value) -> impl Iterator<Item = PathBuf> {
+    let keys = CLAUDE.iter();
+    let named = keys.filter_map(|(key, part)| Some(paths(*part, entry.pointer(key)?)));
+    named.flatten().filter_map(|named| within(root, named))
+}
+
+/// The MCP servers `manifest` gives of the plugin in `root`: those it holds
+/// itself, and the files it names for more.
+pub fn servers_of<'a>(
+    root: &Path,
+    manifest: &'a Value,
+) -> (Vec<&'a Map<String, Value>>, Vec<PathBuf>) {
+    let keys = CLAUDE.iter().filter(|(_, part)| *part == Part::Servers);
+    let given: Vec<&Value> = keys.filter_map(|(key, _)| manifest.pointer(key)).collect();
+    let each = given.iter().flat_map(|given| match given {
+        Value::Array(all) => all.iter().collect(),
+        one => vec![*one],
+    });
+    let held = each.filter_map(Value::as_object).collect();
+    let named = given.iter().flat_map(|given| paths(Part::Servers, given));
+    (
+        held,
+        named.filter_map(|named| within(root, named)).collect(),
+    )
 }
 
 /// The paths a key names: one, each of a list, or the `source` of each
@@ -158,7 +186,7 @@ impl Parts {
     fn named_in(&mut self, plugin: &Plugin, manifest: &Value, inline: &mut Inline) {
         let keys: &[(&str, Part)] = match plugin.sort {
             Sort::Codex => &CODEX,
-            Sort::Claude | Sort::Marketplace => &CLAUDE,
+            Sort::Claude | Sort::Marketplace | Sort::Entry => &CLAUDE,
         };
         let mut left = MOST;
         for entry in plugin.sort.entries(manifest) {

@@ -31,7 +31,7 @@ fn a_file_past_the_last_step_is_told_of_and_not_read() {
         world.told(&far),
         told(&[("project/aside/5.md", "too-many-steps")])
     );
-    let sha256 = sha256_of_file(&world.root.join("project/aside/5.md")).unwrap();
+    let sha256 = crate::core::scan::sha256_of_file(&world.root.join("project/aside/5.md")).unwrap();
     assert_eq!(far.findings[0].sha256, Some(sha256), "it can be trusted");
     assert_eq!(far.read.len(), HOPS + 1);
 }

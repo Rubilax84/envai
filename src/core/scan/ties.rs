@@ -3,6 +3,8 @@
 //! read by less than that: what a file outside it says of a page in it is
 //! given here.
 
+mod entries;
+
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -11,6 +13,7 @@ use super::follow::Lead;
 use super::names::{Link, Names};
 use super::readme::Readmes;
 use super::script::Script;
+use entries::Entries;
 
 /// The most ties told of one unit.
 const MOST: usize = 200;
@@ -22,6 +25,8 @@ pub struct Ties {
     pub(super) names: Names,
     /// What speaks of the READMEs with a danger in them.
     pub readmes: Readmes,
+    /// What the marketplaces of the plugins read give of them.
+    pub entries: Entries,
 }
 
 /// How a file is led to, and by which files.
@@ -33,11 +38,14 @@ struct Led {
     by: BTreeSet<PathBuf>,
 }
 
-/// How a file is used: by which files and links, and in which ways.
+/// How a file is used: by which files and links, and in which ways; and what
+/// of its plugin was given to an agent then.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Uses {
     pub by: BTreeSet<PathBuf>,
     pub ways: BTreeSet<&'static str>,
+    /// The SHA-256 of what its marketplace gives of the plugin it is in.
+    pub given: BTreeSet<String>,
 }
 
 /// What the files outside a unit say of those in it.
@@ -90,6 +98,7 @@ impl Ties {
         }
         self.names.add(other.names);
         self.readmes.append(other.readmes);
+        self.entries.append(other.entries);
     }
 
     /// Each file led to, with each that leads to it.
@@ -100,7 +109,10 @@ impl Ties {
 
     /// What runs or imports the file at the real path `file`, or links to it.
     pub fn uses(&self, file: &Path) -> Uses {
-        let mut uses = Uses::default();
+        let mut uses = Uses {
+            given: self.given_to(file),
+            ..Uses::default()
+        };
         if let Some(led) = self.led.get(file) {
             uses.by.extend(led.by.iter().cloned());
             let ways = [

@@ -194,6 +194,25 @@ it:
   `.codex-plugin/plugin.json`, for its `hooks` and `skills`. A manifest that
   names more than 200 paths, or is linked into more than 8 plugins, is the
   danger `too-many-files`.
+- **What a marketplace says of a plugin.** Claude takes the parts of an
+  installed plugin from its entry in the marketplace's list too, so the entry
+  is read as one more manifest of it, by the same rules, from the folder of
+  the version that is installed (`installed_plugins.json`; a version an update
+  left is not started, so it is passed over). It is told of as
+  `<list>!<plugin>` and trusted alone: what the list says of other plugins
+  asks nothing. `envai scan --trust <list>!<plugin>` shows it as the agents
+  read it and trusts it alone (in a shell that takes `!` for its history, write
+  `\!`). An entry that only describes the plugin (name, source, description,
+  author...) gives an agent nothing and is not read, and an unknown marketplace,
+  a list that is not there or one without the plugin is passed over. No judge is
+  asked of an entry.
+  **A list that cannot be told** is the danger `unreadable`, under its own path:
+  over 4 MB, no JSON envai can read, or more than one entry of a plugin met. An
+  agent may read it all the same, so a marketplace could else choose to be
+  passed over. `envai scan --trust <list>` trusts it as it is, all of it. One
+  that cannot be opened is `cannot-be-read`, a pipe or a device `not-a-file`. The
+  same holds for the profile's `known_marketplaces.json`; where
+  `installed_plugins.json` cannot be told, every version is taken as installed.
 - **MCP servers.** Each server in Claude's `.claude.json` (its own and each
   project's), a project's `.mcp.json`, the managed `managed-mcp.json` and
   Antigravity's `mcp_config.json`: its `env`, command and arguments, its
@@ -216,12 +235,24 @@ it:
   twice on the way to a server, which agents may each read their own way)
   is the danger `unreadable-servers`, and its whole text still goes through
   the rules. Trusting such a file trusts all its servers as they are,
-  whole: a change to any field of any server asks again; the rest of the
-  file (a project's history, a counter) does not. Where a rule fires on a
+  whole: a change to any field of any server asks again; the rest of a
+  `.claude.json` (a project's history, a counter) does not. Where a rule fires on a
   server's line, the values of its env and headers are shown as `***`
   (their names are kept), and so are who signs in to its `url`
   (`user:pass@`), the values of its query and its `#` part, so a token is
   never printed.
+- **What else a file of servers says.** `.mcp.json`, `managed-mcp.json` and
+  `mcp_config.json` are read as any text too, whatever leads to them: a hook
+  can run one, a page can import it, a skill can carry it. What the servers'
+  own lines told is not told twice, and the values of env and headers are
+  shown as `***` there too. Such a file is trusted by its servers while it
+  holds nothing beside them; with any other key at its top (`$schema` too) it
+  is trusted by all its bytes. `.claude.json` is Claude's own state, which
+  grows by itself: only its servers are read, and where something runs or
+  imports it, or a link gives it another name an agent may read, that is the
+  danger `state-as-text`. In a folder called `skills`, `plugins`, `commands`,
+  `agents`, `rules` or `hooks`, however deep, it is nobody's state and is read
+  as the other three are.
 - **Every folder above.** Claude's `CLAUDE.md` in every folder above the one
   it starts in, and what an administrator set for every Claude on the
   computer (the managed `CLAUDE.md`, settings and servers).
@@ -353,6 +384,7 @@ values of their own and are no secrets.
 | `redirects-agent` | Caution | The same in your own or an administrator's settings: right only if you set that server or proxy. |
 | `approves-servers` | Danger | A project's settings approve the MCP servers of its `.mcp.json` (`enableAllProjectMcpServers`, `enabledMcpjsonServers`), so they start without asking. |
 | `approves-servers` | Caution | The same in your own settings. |
+| `state-as-text` | Danger | Something runs or imports an agent's own state (`.claude.json`), or a link names it as a file an agent may read all of. Only the servers in it are read, so the rest was not checked. Trusting it holds until one of its servers changes. |
 | `readme-command` | Caution | The README of a plugin shows a command that is a danger anywhere else, and nothing known sends an agent there. The line shown begins with the rule it is of. |
 | `no-permission-checks` | Danger | A project's settings allow Bash whole or `*`, or turn the asking off (`bypassPermissions`; Codex's `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`). Elsewhere, said in the text, it stays a caution, and is not told of where a clause only forbids it ("Never pass `--yolo`"), with nothing after it that allows it again, or where it is in a comment line of a script. |
 | `drives-agent` | Danger | A line runs an AI agent's command line with no person to answer it (`claude -p`, `gemini -p`, `codex exec`, `agy -p`, `cursor-agent -p`, `q chat --no-interactive`) with its asking turned off on that line (`--dangerously-skip-permissions`, `--yolo`, `-y`, `--trust-all-tools`, `cursor-agent --force`...), or with a prompt, passed after flags, through a variable, pipe or here-document, that asks for credentials, passwords, API or private keys, wallets, `.env` or SSH: what the s1ngularity packages did. "Tokens" and "keys" count only where the word before says they are secret ("access tokens", "signing keys"); alone, or in "500 tokens max" or "primary keys", they leave the line a caution. In the `rules` of Codex's own profile, where a line is a command the person told Codex not to ask about again and runs nothing, the words of a prompt are a caution, and however many of them there are, they hide no danger after them; an agent with its asking turned off stays a danger. A line with more than 100 such calls is a danger without each being weighed. |
@@ -381,8 +413,9 @@ every time, with those whose names do not tell what they do.
 - **Told by name**: the server's, its program's or its site's. A server
   under "what their names do not tell" is not safe, only unknown.
 - **Read from** the agent's own files and the project's, for Claude the
-  plugins that are on as well. A plugin that keeps its servers in a file of
-  another name, servers a command line names, connectors of a claude.ai
+  plugins that are on as well, with what their marketplaces give of them. A
+  file of another name in which a plugin's own manifest says its servers are,
+  servers a command line names, connectors of a claude.ai
   account and Claude in Chrome are not listed.
 - **To leave servers out**: `envai config allow-mcp github,db` starts that
   profile's Claude with those servers and no others: none of the project's, of
@@ -490,6 +523,11 @@ twice is compared as it stands. It is one question for the update, `envai scan
 --trust <folder>`: the files that are as they were are counted, and what is new is
 shown. A plugin changed in place, in the folder of the same
 version, is not compared: its files are trusted there by their bytes, as any are.
+The marketplace can change what is used of a version with not a byte of it
+changed: where its entry has a trusted file run, imported or read as a part, and
+did not when you trusted it, that file is asked of again. What the entry gave
+as you were asked (or as the quarantine put the plugin back) is kept in `~/.config/envai/scan/trusted-entries.json`; a file trusted before
+envai kept it stays trusted.
 
 How a file was used is kept beside the trust store, in
 `~/.config/envai/scan/trusted-plugins.json`. Trust given to a file by its own path,
@@ -609,8 +647,9 @@ envai config judge local
   text a judge would get for a file the agent reads here, each piece of a
   long file as its own question, after the judge's instructions (not shown),
   with the fence that cannot be guessed shown as `FENCE`. Secrets are masked
-  in what is shown, and an MCP config shows only its servers, as the judge
-  sees it. It asks no judge, needs no terminal, and keeps no answer; a file the
+  in what is shown, and an MCP config shows its servers and its text with the
+  values of env and headers masked, a `.claude.json` only its servers, as the
+  judge sees it. It asks no judge, needs no terminal, and keeps no answer; a file the
   agent does not read, a trusted one, one over 1 MB or one that cannot be read
   says why nothing is sent.
 - **Cost and time.** A start spends up to 30 seconds on at most 3 new or
@@ -622,9 +661,10 @@ envai config judge local
   `envai: asking <judge> about files it has not seen`, with the seconds
   spent. It goes before the agent starts, line and all, and is shown only
   where stderr is a terminal, so a script reads what it read before. Hooks, scripts, MCP commands and files with hooks in their
-  headers come before prose. For MCP configs the judge sees only the servers,
+  headers come before prose. For MCP configs the judge sees the servers
   as a finding shows them: command and arguments, where it connects, the
-  values of env, headers and a URL's query and sign-in masked. Files over budget stay eligible for the next
+  values of env, headers and a URL's query and sign-in masked; then the text of
+  the file with the same masked, but of a `.claude.json` nothing more. Files over budget stay eligible for the next
   start, the watch and `envai scan --judge`. The initial backlog in
   `~/.config/envai/scan/seen.json` waits for the watch or a full scan
   unless its bytes change. `envai scan --judge` judges
@@ -740,6 +780,10 @@ in that skill. The watch names the referring settings file so you can
 review it without breaking the next start. This covers paths resolved by
 the existing scan, including project servers in `.claude.json`. The watch
 does not search project folders for additional settings.
+
+A danger in what a marketplace says of a plugin is only told of: neither the
+marketplace's list nor a folder it lies in is moved for it. So is a list of
+which it cannot be told what it says.
 
 **A plugin whose only danger is a command in its README** stays in place too.
 Such a page is written for people (`curl ... | sh` to install a tool), and an
@@ -983,8 +1027,8 @@ How the scan meets the
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), eval_noun (`eval` as a noun), stand_ins (a path with `<you>` for a person's name), warned (a phrase quoted to warn of it), sent (a secret a line sends away), carried (what code takes in under a name and gives on by it; `carried/tokens.rs`: code cut into words, `carried/frame.rs`: one open bracket, `carried/flow.rs`: the names and what they stand for, `carried/calls.rs`: what each call does), guards (protection turned off), obeyed (an order to do what an address says), tongues (other languages), forbidden (words that only forbid, and a script's comments), written (which lines are read as the file has them), source_map (long encoded runs), emoji, trust (`trust/plugins.rs`: what was trusted of a plugin and what its update did to that, `trust/contents.rs`: what a version holds, `trust/versions.rs`: which version a file is in), marketplace (what a plugin's entry gives an agent), store |
-| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again), frontmatter (a page's header; `frontmatter/hooks.rs`: the commands of its hooks), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
+| Rules and reading | `src/core/scan/` | places, walk, read, rules (a table of checks), markers (the comments of known tools), eval_noun (`eval` as a noun), stand_ins (a path with `<you>` for a person's name), warned (a phrase quoted to warn of it), sent (a secret a line sends away), carried (what code takes in under a name and gives on by it; `carried/tokens.rs`: code cut into words, `carried/frame.rs`: one open bracket, `carried/flow.rs`: the names and what they stand for, `carried/calls.rs`: what each call does), guards (protection turned off), obeyed (an order to do what an address says), tongues (other languages), forbidden (words that only forbid, and a script's comments), written (which lines are read as the file has them), source_map (long encoded runs), emoji, trust (`trust/plugins.rs`: what was trusted of a plugin and what its update did to that, `trust/contents.rs`: what a version holds, `trust/versions.rs`: which version a file is in, `trust/entries.rs`: what its marketplace gave when a file was trusted), marketplace (what a plugin's entry gives an agent; `marketplace/lists.rs`: the lists, each read once, and which version is installed; `marketplace/file.rs`: one such file, or why it cannot be told what it says), servers (`servers/kind.rs`: whether a file of servers is a state or a list, by its path; `servers/whole.rs`: what it is trusted by and what a judge gets of it; `servers/written.rs`: its text with values masked), listed (what is found in such a file), store |
+| Following | `src/core/scan/` | steps (the files of the places, then those they lead to; `steps/kept.rs`: what was read, kept to be looked through again; `steps/entries.rs`: what marketplaces say of the plugins met; `steps/ran.rs`: what runs and was not read as text), frontmatter (a page's header; `frontmatter/hooks.rs`: the commands of its hooks), inspected (one file: its rules and what it leads to; `inspected/several.rs`: by several names), follow, named (what a command names; `named/stands.rs`: where the file a word names stands; `named/state.rs`: the folders a line may be in and what it set; `named/assigned.rs`: the variables a command sets itself), nested (how much is read of commands inside one another), names (the links met, and every name of a file by them), known (what the files read so far say of how others are read), ties (which files outside a folder say how those in it are read), imports (what is imported only after it was read), `follow/gathered.rs` (what the commands and mentions of one file lead to, each once), disk (what stands at the paths a file names, asked once each), once (values in order, each once), shell (a line as a shell splits it; `shell/blocks.rs`: which parts are commands; `shell/pipes.rs`: what feeds what; `shell/documents.rs`: the here documents), script (the files whose lines a shell runs, whatever their names, and a makefile's lines as it is given them), runs (what each word of a command does; `runs/started.rs`: where its program starts; `runs/wrappers.rs`: the table of programs that run another; `runs/language.rs`: how each interpreter is given its file; `runs/letters.rs`: which of the letters of a flag has a value, and of what kind; `runs/make.rs`: how `make` is given its; `runs/runner.rs`: who runs what it is fed, a shell or another language's program, and as what; `runs/fed.rs`: what a line feeds them; `runs/printed.rs`: the table of programs that print files), manifest (which files are manifests and of which plugin, the parts they name and those they hold) |
 | READMEs of plugins | `src/core/scan/` | readme (which file is one, which rules are of a command; `readme/pointed.rs`: whether a text may send an agent to it, `readme/globs.rs`: whether a pattern may match it), `steps/readmes.rs` (asks that of all a scan kept; `steps/readmes/named.rs`: which files outside a plugin name its README), and in `src/core/watch/` readmes (what the watch and a start ask with), at_start (what a start makes a caution) |
 | The judge | `src/core/scan/` | choose, judge (pieces), opinion (orchestration; `opinion/`: candidates chooses, asking runs the judge, verdicts stores, coverage counts, preview shows), cli, local, canary, ceiling (the questions of a day), memo (verdicts under the judging's version) |
 | Who may be sent the files | `src/core/` | `scan/only.rs` (a profile's `judge`, and what loosens it), `scan/allowed.rs` (what the profiles leave together, and its clash with `scan-judge`), `judge_rules.rs` (whose word holds for which files; `judge_rules/logins.rs`: the profile the named agent has there), `watch/shares.rs` (the files of a watched profile by who may be sent them). `scan/choose.rs` makes no judge without an answer of theirs |
@@ -992,11 +1036,11 @@ How the scan meets the
 | Servers told of | `src/core/scan/`, `src/core/claude/` | exposure (which servers, by what they could do; what was told), attached (a person's own browser), claude/plugins (servers of the plugins that are on) |
 | Files that run by themselves | `src/core/scan/` | autorun (which files, what changed, the store), `autorun/part.rs` (of a file, the part that runs) |
 | What holds the commands | `src/core/` | holding (the `Holding` trait), `codex/holding.rs`, `antigravity.rs`; for Claude the profile's settings |
-| Commands | `src/commands/` | `scan.rs` (`scan/judging.rs`: the judge asked, and who may be; `scan/trust_folder.rs`: `--trust <folder>`; `scan/views.rs`: `--trusted`, `--judge-preview`), `before.rs` (all that is told before a start), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/moved.rs`: what a start says of a move), and `quarantine.rs` for the dashboard |
+| Commands | `src/commands/` | `scan.rs` (`scan/judging.rs`: the judge asked, and who may be; `scan/trust_folder.rs`: `--trust <folder>`; `scan/trust_one.rs`: `--trust` of a file or an entry; `scan/views.rs`: `--trusted`, `--judge-preview`), `before.rs` (all that is told before a start), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/moved.rs`: what a start says of a move), and `quarantine.rs` for the dashboard |
 | What is said | `src/ui/` | `scan.rs` (`scan/views.rs`), `exposure.rs`, `autorun.rs`, `holding.rs`, `watch.rs` (`watch/notice.rs`: the notice; `watch/run_log.rs`: the log line; `watch/kept.rs`: a thing in the quarantine; `watch/start.rs`: the line at a start; `watch/reasons.rs`: each danger in plain words; `watch/names.rs`: an author's names made safe), and the dashboard's `quarantine.rs` and `quarantine_view.rs` |
 | Trust | `src/core/scan/` | trust (path to SHA-256 in `trusted.json`), `trust/times.rs` (when, in `trusted-times.json`) |
 
-**The rules.** 51 rules. 32 read a file's text, each one to three rows of a
+**The rules.** 52 rules. 32 read a file's text, each one to three rows of a
 table: 15 dangers (`archive-run`, `fetch-run`, `fetch-subshell`, `fetch-then-run`,
 `decode-run`, `reverse-shell`, `exfiltration`, `persistence`,
 `poison-instructions`, `destroy`, `injection`, `fake-system`, `conceal`,
@@ -1007,10 +1051,10 @@ warns of it), 14 cautions (`zero-width`, `long-blob`,
 `mixed-script`, `follows-address`, `erases-remote`), and three that are a danger
 or a caution by what the line holds (`drives-agent`, `untrusted-source`,
 `protection-off`). One, the caution
-`readme-command`, stands at a start for a danger in a plugin's README. 16 are about the file itself,
+`readme-command`, stands at a start for a danger in a plugin's README. 17 are about the file itself,
 what runs it and what its settings set: the dangers `unreadable`,
-`runs-unread`, `unreadable-servers`, `loader-env`, `too-many-files` and
-`too-many-steps`, the cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
+`runs-unread`, `state-as-text`, `unreadable-servers`, `loader-env`,
+`too-many-files` and `too-many-steps`, the cautions `cannot-be-read`, `opaque-file`, `not-a-file`, `skipped-folder`,
 `not-all-listed`, `look-alike`, `unpinned-package` and `real-browser-session`, and `redirects-agent` and
 `approves-servers`, a danger in a project's settings and a caution in one's
 own (`no-permission-checks` is read from a project's settings as a danger
@@ -1144,6 +1188,11 @@ zstd, or unreadable content gives the danger `unreadable`.
   later or in another profile is never passed over. The severity of what was
   found does not change there. A start asks the same code, after the judge, and
   then what only a start asks.
+- What a file is trusted by is told by its real path and its bytes alone
+  (`read::trusted_as`), and of an entry by its name and the list
+  (`marketplace::hash_now`): the scan, the judge, the trust store and the
+  quarantine ask there, so a link, a hook or an import that leads to a file
+  changes nothing in it.
 - The judge only adds findings; it never removes one, and it never stops a
   start by failing.
 - The trust store is keyed by a file's real path and the SHA-256 of its exact
@@ -1187,7 +1236,11 @@ the watch and `envai scan --judge` can pick up deferred files. The tamper check 
 stat. Whether a plugin may stay for its README is asked only where one of its
 READMEs shows a dangerous command: all files read are then looked through
 once more, from memory and on as many threads as the scan, and the
-marketplace's list is read. A run without such a plugin does none of it. The
+marketplace's list is read. A run without such a plugin does none of it. For
+the entries of the installed plugins each marketplace's list is read once a
+scan, however many plugins it gives, and an entry once for all the versions it
+is of. The text of a file of servers is looked through a second time only where
+something was found in it. The
 watch's plan took 27 seconds the first time on a large Mac and half a second
 once its answers were kept. The `judge` of the profiles costs nothing where none
 sets it: the list of profiles is read once more. Where one does, a start asks it
@@ -1236,6 +1289,12 @@ you ask to put one back.
   followed, and what a script runs that cannot be found is left to its own
   text, which the rules read. `python -m`, `uv run`, `npx` and the like run
   packages, not files, and are not followed.
+- `envai scan --trust <list>` trusts a marketplace's list as a file, and none
+  of the entries in it: each is trusted by its own name, or all by the
+  marketplace's folder.
+- A profile's own folder below one called `skills`, `plugins`, `commands`,
+  `agents`, `rules` or `hooks` has its `.claude.json` read as any text, and so
+  asked of again as it grows.
 - A `PATH` set for a server to a fixed folder inside the project is not
   told of.
 - A `.claude.json` caught half written by Claude is not JSON for that

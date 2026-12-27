@@ -7,7 +7,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 
 use super::app::App;
 use super::ask::a_person;
@@ -25,11 +25,12 @@ use crate::ui::scan as said;
 
 mod judging;
 mod trust_folder;
+mod trust_one;
 mod views;
 
 use judging::{Asking, Judged, Starting, judged};
 pub(super) use judging::{ground, settings};
-use trust_folder::trust_folder;
+use trust_one::trust_files;
 pub use views::{judge_preview, list_trusted};
 
 /// What the check before a start lets pass, and is only told.
@@ -303,6 +304,12 @@ const BELOW_MOST: usize = 300;
 /// What the agent reads as it starts, without what a person trusts; the
 /// trust store is read once.
 fn untrusted(app: &App, starting: &Starting) -> Report {
+    let trusted = Trusted::load(&app.paths.config_dir);
+    all_read(app, starting).untrusted(&trusted)
+}
+
+/// What the agent reads as it starts, trusted or not.
+fn all_read(app: &App, starting: &Starting) -> Report {
     let Starting {
         agent,
         profile,
@@ -321,7 +328,6 @@ fn untrusted(app: &App, starting: &Starting) -> Report {
         short.extend(why.map(|why| scan::not_all_listed(project, &why)));
     }
     places.extend(named.places);
-    let trusted = Trusted::load(&app.paths.config_dir);
     let bases = Bases {
         home: app.home().to_path_buf(),
         project: Some(cwd.to_path_buf()),
@@ -332,7 +338,7 @@ fn untrusted(app: &App, starting: &Starting) -> Report {
         report.ties.readmes.append(Readmes::new(true));
     }
     report.findings.extend(short);
-    report.untrusted(&trusted)
+    report
 }
 
 /// `envai config scan-judge…`: the scan's own settings, the same for every
@@ -368,58 +374,4 @@ fn command(app: &App, agent: AgentKind, profile: &Path) -> String {
         Ok(name) if !name.is_empty() => format!("{command} --profile {}", scan::escaped(&name)),
         _ => command,
     }
-}
-
-/// Each file as it is now, asked of a person at the terminal: an agent
-/// that runs envai has no terminal to answer from.
-fn trust_files(app: &App, files: &[PathBuf]) -> Result<()> {
-    a_person(said::NOT_A_PERSON)?;
-    for file in files {
-        let file = app.cwd.join(file);
-        match file.is_dir() {
-            true => trust_folder(app, &file)?,
-            false => trust_file(app, &file)?,
-        }
-    }
-    Ok(())
-}
-
-fn trust_file(app: &App, file: &Path) -> Result<()> {
-    let home = app.home();
-    let real = file
-        .canonicalize()
-        .with_context(|| format!("cannot find {}", scan::escaped(&file.to_string_lossy())))?;
-    if !real.is_file() {
-        bail!("{} is not a file", scan::escaped(&real.to_string_lossy()))
-    }
-    let (mut found, sha256) = scan::scan_one(&real);
-    let Some(sha256) = sha256 else {
-        let why = found
-            .first()
-            .map_or("cannot be read", |found| found.excerpt.as_str());
-        bail!("{} {why}", scan::escaped(&real.to_string_lossy()))
-    };
-    found.extend(opinion::cached(&real, &sha256, &app.paths.config_dir));
-    match found.is_empty() {
-        true => println!("{}", said::nothing_in(&real, home)),
-        false => {
-            let found: Vec<&Finding> = found.iter().collect();
-            println!("{}", said::of_file(&found, home).join("\n"));
-        }
-    }
-    let trusted = cliclack::confirm(said::question(&real, home))
-        .initial_value(false)
-        .interact()?;
-    match trusted {
-        true => {
-            // What is packed in an archive is told of by a name of its own.
-            let packed = found.into_iter().filter(|it| it.file != real);
-            let packed = packed.filter_map(|it| Some((it.file, it.sha256?)));
-            let files: Vec<_> = packed.chain([(real.clone(), sha256)]).collect();
-            Trusted::trust_for(&app.paths.config_dir, &files, || Ok(()))?;
-            println!("{}", said::trusted(&real, home));
-        }
-        false => println!("{}", said::untouched(&real, home)),
-    }
-    Ok(())
 }

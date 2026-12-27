@@ -115,8 +115,15 @@ fn a_scan_that_did_not_go_to_its_end_leaves_a_doubt_of_every_plugin() {
 
 #[test]
 fn what_was_not_read_in_the_plugin_or_above_it_is_a_doubt() {
+    let rules = [
+        &UNREADABLE,
+        &SKIPPED,
+        &RUNS_UNREAD,
+        &BROKEN_SERVERS,
+        &STATE_AS_TEXT,
+    ];
     for unread in [&within("a"), ROOT, "/h/.claude/plugins/cache/m"] {
-        for rule in [&UNREADABLE, &SKIPPED, &RUNS_UNREAD, &BROKEN_SERVERS] {
+        for rule in rules {
             let mut here = Here::new();
             here.find(unread, rule);
             here.tells(&[Doubt::Unread]);

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use super::super::places::Place;
 use super::super::rules::TOO_DEEP;
-use super::super::{HITS, sha256_of_file, whole};
+use super::super::{HITS, hash_now, whole};
 use super::{Bases, Changed, HOPS, Hashes, Steps};
 
 /// Why a file is told of that was read, and not by all that is known of it.
@@ -49,7 +49,7 @@ impl Steps {
 
     fn tell_too_deep(&mut self, files: Vec<PathBuf>, why: &str) {
         for file in files.into_iter().take(HITS) {
-            let sha256 = sha256_of_file(&file).ok();
+            let sha256 = hash_now(&file);
             let told = whole(file, &TOO_DEEP, why, sha256);
             self.report.findings.push(told);
         }

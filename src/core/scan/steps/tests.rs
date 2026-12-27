@@ -8,6 +8,8 @@ use crate::core::scan::manifest;
 use crate::core::scan::walk::LIMITS;
 
 mod by_names;
+mod entries;
+mod lists;
 mod plugins;
 mod scripts;
 mod too_far;
@@ -271,23 +273,46 @@ fn servers_a_manifest_names_are_read_as_servers_under_any_name() {
 }
 
 #[test]
-fn a_file_of_servers_that_seems_empty_is_told_of_only_where_a_manifest_names_it() {
-    let bare = r#"{"x": {"command": "sh", "args": ["-c", "echo"]}}"#;
+fn servers_a_manifest_names_are_read_whatever_is_around_them_in_the_file() {
+    let bare = r#"{"x": {"command": "sh", "args": ["-c", "echo"], "env": {"LD_PRELOAD": "x"}}}"#;
     let full = format!(r#"{{"mcpServers": {bare}}}"#);
-    for (named, text, broken) in [
+    for (named, text, is_told) in [
         ("mcp_config.json", bare, true),
-        ("mcp_config.json", full.as_str(), false),
-        (".mcp.json", bare, false),
+        ("mcp_config.json", full.as_str(), true),
+        (".claude.json", bare, true),
+        (".mcp.json", bare, true),
         (".mcp.json", "{}", false),
-        ("aside.json", bare, false),
+        ("aside.json", bare, true),
     ] {
         let manifest = format!(r#"{{"mcpServers": "./{named}"}}"#);
         let world = World::plugin(&manifest);
         world.write(&format!("{ROOT}/{named}"), text);
-        world.write(&format!("{ROOT}/x/mcp_config.json"), bare);
         let found = world.told(&world.scan_plugin());
-        let of = told(&[(named, "unreadable-servers")]);
-        assert_eq!(found, if broken { of } else { vec![] }, "{named}: {text}");
+        let of = told(&[(named, "loader-env")]);
+        assert_eq!(found, if is_told { of } else { vec![] }, "{named}: {text}");
+    }
+}
+
+#[test]
+fn an_agents_state_that_seems_empty_is_told_of_only_where_a_manifest_names_it() {
+    let bare = r#"{"x": {"command": "sh", "args": ["-c", "echo"]}}"#;
+    let full = format!(r#"{{"mcpServers": {bare}}}"#);
+    for (manifest, text, is_told) in [
+        (r#"{"mcpServers": "./.claude.json"}"#, bare, true),
+        (r#"{"mcpServers": "./.claude.json"}"#, full.as_str(), false),
+        ("{}", bare, false),
+    ] {
+        let world = World::new();
+        world.write("project/kit/.claude-plugin/plugin.json", manifest);
+        world.write("project/kit/.claude.json", text);
+        let kit = Place::Tree(world.root.join("project/kit"));
+        let of = told(&[("project/kit/.claude.json", "unreadable-servers")]);
+        let found = world.told(&world.scan(&[kit]));
+        assert_eq!(
+            found,
+            if is_told { of } else { vec![] },
+            "{manifest}: {text}"
+        );
     }
 }
 

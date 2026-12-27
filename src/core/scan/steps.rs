@@ -3,8 +3,10 @@
 //! file after it was read (that something runs it, or imports it) is told
 //! of all the same, and no file is read again for it.
 
+mod entries;
 mod kept;
 mod left;
+mod ran;
 mod readmes;
 
 use std::collections::{HashMap, HashSet};
@@ -13,24 +15,24 @@ use std::time::Instant;
 
 use super::follow::{self, Followed, Lead};
 use super::hashes::Hashes;
-use super::inspected::{self, Inspected, Reading};
+use super::inspected::{self, Inspected, NotText, Reading, Unread};
 use super::known::{Known, Reads};
 use super::named::Bases;
 use super::names::Folders;
 use super::places::Place;
-use super::rules::{NOT_A_FILE, RUNS_UNREAD, SKIPPED, STOPPED, UNOPENED};
+use super::rules::{NOT_A_FILE, SKIPPED, STOPPED, UNOPENED};
 use super::ties::Said;
 use super::walk::{self, Limits, Taken, Walked};
-use super::{Finding, Report, command_findings, read, servers, sha256_of_file, whole};
+use super::{Finding, Report, command_findings, manifest, read, servers, whole};
 use crate::core::plain_file;
+use entries::{Entries, Given};
 use kept::{Changed, Kept};
+use ran::Ran;
 use readmes::Looked;
 
 /// How many steps from the places are followed: an import of an import of
 /// an import… (Claude follows four).
 const HOPS: usize = 5;
-/// Why a file that runs is told of.
-const NOT_TEXT: &str = "is run, and is not text envai could read";
 /// Why a file is told of that was read, and not by all that is known of it.
 const NOT_KEPT: &str = "is found by another name, named by a plugin or given to a shell, after there was no room to keep it";
 
@@ -61,6 +63,7 @@ pub fn scan_said(
         }
     }
     steps.left(places, bases, hashes);
+    steps.untold(hashes);
     steps.report()
 }
 
@@ -74,6 +77,7 @@ struct Steps {
     led: Led,
     known: Known,
     kept: Kept,
+    entries: Entries,
 }
 
 impl Steps {
@@ -129,7 +133,11 @@ impl Steps {
             }));
         for file in not_files {
             if self.taken.insert(file.clone()) {
-                self.ran.not_text.insert(file.clone(), None);
+                let not_text = NotText {
+                    sha256: None,
+                    what: Unread::Binary,
+                };
+                self.ran.not_text.insert(file.clone(), not_text);
                 findings.push(whole(file, &NOT_A_FILE, NOT_A_FILE.why, None));
             }
         }
@@ -147,7 +155,45 @@ impl Steps {
             file.named = self.known.names.of(&file.path, 0);
             new.push(file);
         }
+        new.extend(self.entries_of(&new));
         new
+    }
+
+    /// What marketplaces say of the plugins `files` are in, of those not met
+    /// before: read as files of their own, and as manifests of the plugins.
+    fn entries_of(&mut self, files: &[Taken]) -> Vec<Taken> {
+        let mut new = Vec::new();
+        for given in self.entries.of(files) {
+            let Given {
+                entry,
+                root,
+                is_own,
+            } = given;
+            let named = manifest::named(&root, &entry.value);
+            let sha256 = entry.given_sha256().unwrap_or_default();
+            let entries = &mut self.report.ties.entries;
+            entries.note(&entry.file, &sha256, named, is_own.then(|| root.clone()));
+            self.known.manifests.note_entry(&entry.file, root);
+            if self.taken.insert(entry.file.clone()) {
+                new.push(Taken::alone(entry.file, false));
+            }
+        }
+        new
+    }
+
+    /// The lists of marketplaces that keep an entry of a plugin met from being
+    /// told, told of themselves; one that was read, as in a folder of skills,
+    /// may have been told of for that already.
+    fn untold(&mut self, hashes: &Hashes) {
+        let report = &mut self.report;
+        for untold in self.entries.untold() {
+            let told = untold.told(hashes);
+            report.ties.entries.note_untold(&told);
+            let is_same = |it: &Finding| it.file == told.file && it.rule == told.rule;
+            if !report.findings.iter().any(is_same) {
+                report.findings.push(told);
+            }
+        }
     }
 
     /// Whether what was learned last says more of files already read.
@@ -187,7 +233,10 @@ impl Steps {
                 hashes,
                 known: &self.known,
             };
-            let each = reading.all(&files, |path| self.kept.raw(path));
+            let each = reading.all(&files, |path| {
+                let kept = self.kept.raw(path);
+                kept.or_else(|| self.entries.raw(path))
+            });
             let reads: Vec<Reads> = files.iter().map(|file| self.known.of(file)).collect();
             for ((file, reads), mut each) in files.into_iter().zip(reads).zip(each) {
                 self.known.parts.add(std::mem::take(&mut each.parts));
@@ -217,9 +266,7 @@ impl Steps {
         self.led.server_scripts.extend(found.server_scripts);
         self.report.findings.extend(found.findings);
         self.report.read.extend(found.text);
-        if let Some((file, sha256)) = found.not_text {
-            self.ran.not_text.insert(file, sha256);
-        }
+        self.ran.not_text.extend(found.not_text);
         for (link, real) in found.links {
             self.known.names.note(link, &real);
         }
@@ -265,13 +312,13 @@ impl Steps {
             kept,
             ..
         } = self;
-        report.findings.extend(ran.unread());
+        report.findings.extend(ran.unread(&known.imports));
         report.read.retain(|path| !led.blocked.contains(path));
         let started = report.read.iter();
         for path in started.filter(|path| led.server_scripts.contains(*path)) {
             if let Ok(bytes) = plain_file::bytes_up_to(path, read::LARGEST) {
                 let text = read::decoded(&bytes);
-                let found = command_findings(path, text.lines(), &read::sha256(&bytes));
+                let found = command_findings(path, text.lines(), &read::trusted_as(path, &bytes));
                 report.findings.extend(found);
             }
         }
@@ -324,36 +371,6 @@ impl Led {
             kept.push(lead);
         }
         kept
-    }
-}
-
-/// What runs, and what is not text, across the whole scan: a file may be
-/// found in a folder before something is found to run it.
-#[derive(Default)]
-struct Ran {
-    /// The files something runs.
-    running: HashSet<PathBuf>,
-    /// The files no rule read as text, with their SHA-256 where known.
-    not_text: HashMap<PathBuf, Option<String>>,
-}
-
-impl Ran {
-    /// What runs and is not text, each once, in the order of its path.
-    fn unread(self) -> Vec<Finding> {
-        let mut unread: Vec<(PathBuf, Option<String>)> = self
-            .not_text
-            .into_iter()
-            .filter(|(file, _)| self.running.contains(file))
-            .collect();
-        unread.sort();
-        let found = unread.into_iter().map(|(file, sha256)| {
-            // What only shows was not hashed as it was read; a pipe is
-            // never opened.
-            let hashed = || file.is_file().then(|| sha256_of_file(&file).ok()).flatten();
-            let sha256 = sha256.or_else(hashed);
-            whole(file, &RUNS_UNREAD, NOT_TEXT, sha256)
-        });
-        found.collect()
     }
 }
 

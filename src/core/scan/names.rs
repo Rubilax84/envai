@@ -7,6 +7,8 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
+use super::trust::plugin_of;
+
 /// The folder of the manifest of a plugin of Codex's.
 pub const CODEX_MARK: &str = ".codex-plugin";
 /// What marks a plugin's own folder.
@@ -67,10 +69,14 @@ pub fn link_by<P: AsRef<Path>>(
 }
 
 /// The folder of the plugin or extension `file` is in: the nearest above
-/// it that holds its manifest.
+/// it that holds its manifest, or that of its version, which may have none
+/// where its marketplace says all of it.
 pub fn plugin_root(file: &Path) -> Option<PathBuf> {
+    let version = plugin_of(file);
     let above = file.ancestors().skip(1);
-    let mut found = above.filter(|dir| PLUGIN_MARKS.iter().any(|mark| dir.join(mark).exists()));
+    let mut found = above.filter(|dir| {
+        version.as_deref() == Some(*dir) || PLUGIN_MARKS.iter().any(|mark| dir.join(mark).exists())
+    });
     found.next().map(Path::to_path_buf)
 }
 

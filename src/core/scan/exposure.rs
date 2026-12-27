@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use serde_json::Value;
 
-use super::{Place, codex_config, read, servers, sha256, store};
+use super::marketplace::Lists;
+use super::{Place, codex_config, manifest, plugin_of, read, servers, sha256, store};
 use crate::core::plain_file;
 
 /// What a server lets a turned agent do.
@@ -126,7 +127,49 @@ pub fn exposed(files: &[PathBuf], cwd: &Path, only: Option<&[String]>) -> Expose
             }
         }
     }
+    // An agent given only those named takes none of a plugin.
+    if only.is_none() {
+        of_entries(files, &mut exposed);
+    }
     exposed
+}
+
+/// The MCP servers marketplaces give of the plugins `files` are of, beside
+/// what is in those.
+fn of_entries(files: &[PathBuf], exposed: &mut Exposed) {
+    let plugins: BTreeSet<PathBuf> = files.iter().filter_map(|file| plugin_of(file)).collect();
+    let mut lists = Lists::default();
+    for root in &plugins {
+        // <profile>/plugins/cache/<marketplace>/<plugin>/<version>
+        let Some(profile) = root.ancestors().nth(4) else {
+            continue;
+        };
+        for entry in lists.entries_of(profile, root) {
+            match entry {
+                Ok(entry) => given(root, &entry.value, exposed),
+                Err(untold) => drop(exposed.unread.insert(untold.file)),
+            }
+        }
+    }
+}
+
+/// The servers `entry` gives of the plugin in `root`, by itself and in the
+/// files it names.
+fn given(root: &Path, entry: &Value, exposed: &mut Exposed) {
+    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    let (held, named) = manifest::servers_of(&root, entry);
+    for (name, server) in held.into_iter().flatten() {
+        exposed.add(name.clone(), server);
+    }
+    for file in named {
+        let bytes = plain_file::bytes_up_to(&file, servers::LARGEST).ok();
+        match bytes.and_then(|bytes| servers::listed_in_plugin(&bytes).ok()) {
+            Some(listed) => listed
+                .iter()
+                .for_each(|(name, it)| exposed.add(name.clone(), it)),
+            None => drop(exposed.unread.insert(file)),
+        }
+    }
 }
 
 /// The servers of one file; none where it is not there.
@@ -315,6 +358,44 @@ mod tests {
         let made = std::process::Command::new("mkfifo").arg(&file).status();
         assert!(made.unwrap().success());
         assert_eq!(of().unread, [file.clone()].into(), "and nothing waits");
+    }
+
+    #[test]
+    fn the_servers_a_marketplace_gives_of_a_plugin_are_told_with_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().canonicalize().unwrap();
+        let plugins = home.join("plugins");
+        let root = plugins.join("cache/m/p/1");
+        std::fs::create_dir_all(&root).unwrap();
+        let write = |path: &Path, value: Value| std::fs::write(path, value.to_string()).unwrap();
+        let list = home.join("m.json");
+        write(
+            &plugins.join("known_marketplaces.json"),
+            json!({"m": {"installLocation": list}}),
+        );
+        let gives = |servers: Value| {
+            let entry = json!({"name": "p", "mcpServers": servers});
+            write(&list, json!({"plugins": [entry]}));
+        };
+        let files = [root.join(".mcp.json"), root.join("plugin.json")];
+        let of = |only: Option<&[String]>| exposed(&files, Path::new("/w"), only);
+        write(&files[0], json!({"own": {"command": "x"}}));
+        write(&root.join("more.json"), json!({"named": {"command": "x"}}));
+        let names = |names: &[&str]| names.iter().map(|it| (*it).to_owned()).collect();
+        gives(json!({"held": {"command": "x"}, "web": {"command": "playwright"}}));
+        assert_eq!(of(None).unknown, names(&["held", "own"]));
+        assert_eq!(of(None).by_kind[&Kind::Browser], names(&["web"]));
+        gives(json!("./more.json"));
+        assert_eq!(of(None).unknown, names(&["named", "own"]));
+        gives(json!(["./more.json", "../../m.json", {"held": {"command": "x"}}]));
+        assert_eq!(of(None).unknown, names(&["held", "named", "own"]));
+        assert!(of(Some(&[])).is_empty(), "it is given none of a plugin");
+        std::fs::write(root.join("more.json"), "{").unwrap();
+        assert_eq!(of(None).unread, [root.join("more.json")].into());
+        std::fs::write(&list, "{").unwrap();
+        let found = of(None);
+        assert_eq!(found.unknown, names(&["own"]));
+        assert_eq!(found.unread, [list.clone()].into());
     }
 
     #[test]
