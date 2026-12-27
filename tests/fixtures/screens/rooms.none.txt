@@ -29,8 +29,12 @@ d Reset on Reset BOLD
   c4 d6 c70
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   c80
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   c4 d15 c61
+|│   index  Indexing Markdown                                           3 d ago │
+  c4 d5 c71
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  c80
 |│ unreadable                                                                   │
   c2 d76 c2
 |│   broken  Could not read the room setup                                      │
@@ -41,16 +45,12 @@ d Reset on Reset BOLD
   c80
 |│                                                                              │
   c80
-|│                                                                              │
-  c80
-|│                                                                              │
-  c80
 |╰──────────────────────────────────────────────────────────────────────────────╯
   c80
 |
   a80
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c29
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d7 c9 d3 c13
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -82,8 +82,12 @@ d Reset on Reset BOLD
   c4 d6 c90
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   c100
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   c4 d15 c81
+|│   index  Indexing Markdown                                                               3 d ago │
+  c4 d5 c91
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  c100
 |│ unreadable                                                                                       │
   c2 d96 c2
 |│   broken  Could not read the room setup                                                          │
@@ -106,13 +110,9 @@ d Reset on Reset BOLD
   c100
 |│                                                                                                  │
   c100
-|│                                                                                                  │
-  c100
-|│                                                                                                  │
-  c100
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   c100
 |
   a100
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c49
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d7 c9 d3 c33

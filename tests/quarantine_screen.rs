@@ -18,7 +18,7 @@ use envai::ui::dashboard::{
 };
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
-use ratatui::crossterm::event::KeyCode::{Char, Down, Enter, Esc, Up};
+use ratatui::crossterm::event::KeyCode::{Char, Down, Enter, Esc, PageDown, PageUp, Up};
 use ratatui::style::Modifier;
 
 const HOME: &str = "/Users/x";
@@ -203,8 +203,11 @@ fn bang_opens_it_esc_closes_it_and_the_arrows_stop_at_the_ends() {
     assert_eq!(selected(&board), 0);
     assert_eq!(board.press(Char('z')), None);
     assert_eq!(asking(&board), None, "a key it does not know does nothing");
-    assert_eq!(board.press(Esc), None);
-    assert_eq!(board.mode, Mode::Browse);
+    for key in [Esc, Char('q')] {
+        let mut board = open(Watching::On, two());
+        assert_eq!(board.press(key), None);
+        assert_eq!(board.mode, Mode::Browse, "{key:?}");
+    }
 }
 
 #[test]
@@ -355,7 +358,7 @@ fn the_quarantine_has_no_switch_and_says_where_it_is() {
             assert_eq!(asking(&board), None, "{watch:?}");
             let page = screen(&board, 120, 30);
             assert!(
-                page.contains("turn it on or off in the settings: esc, then ,"),
+                page.contains("turn it on or off in the settings: ,"),
                 "{page}"
             );
             assert!(!page.contains("w watch"), "{page}");
@@ -797,4 +800,90 @@ fn a_long_quarantine_keeps_the_selected_one_and_what_was_found_in_sight() {
     }
     let few = screen(&open(Watching::On, two()), 120, 30);
     assert!(!few.contains("more above"), "{few}");
+}
+
+#[test]
+fn the_last_run_is_said_by_its_age_and_by_what_came_of_it() {
+    use std::time::{Duration, SystemTime};
+    // 2026-12-17 13:02:04 +02:00.
+    let now = SystemTime::UNIX_EPOCH + Duration::from_secs(1_797_505_324);
+    let at = "2026-12-17 13:00:04 +02:00";
+    let said = |line: Option<&str>| {
+        let mut board = open(Watching::On, Vec::new());
+        board.seen.now = now;
+        board.seen.quarantine.last = line.map(str::to_owned);
+        let shown = screen(&board, 120, 30);
+        let rows: Vec<_> = shown.lines().collect();
+        let at = rows
+            .iter()
+            .position(|row| row.contains("Last run: "))
+            .unwrap();
+        let inner = |row: &str| {
+            let row = row.split_once("│ ").unwrap().1;
+            row.split_once('│').unwrap().0.trim().replace('\u{a0}', " ")
+        };
+        [inner(rows[at]), inner(rows[at + 1])]
+    };
+    let counts = |moved, told, failed, cautions| {
+        format!(
+            "{at} moved {moved}, told of {told}, could not move {failed}, cautions {cautions}, took 2.5 s"
+        )
+    };
+    let next = "The quarantine: empty";
+    for (line, wanted) in [
+        (counts(0, 0, 0, 0), "2 min ago · no changes"),
+        (counts(0, 0, 0, 1), "2 min ago · no changes · 1 caution"),
+        (counts(0, 3, 0, 241), "2 min ago · told of 3 · 241 cautions"),
+        (counts(2, 0, 1, 0), "2 min ago · could not move 1 · moved 2"),
+    ] {
+        assert_eq!(said(Some(&line)), [&format!("Last run: {wanted}"), next]);
+    }
+    let named = format!("{}; not moved ~/x: busy", counts(0, 0, 1, 0));
+    assert_eq!(said(Some(&named))[1], "not moved ~/x: busy");
+    assert_eq!(said(None), ["Last run: none yet", next]);
+    let failed = format!("{at} failed, nothing was moved: no list");
+    assert_eq!(said(Some(&failed)), [&format!("Last run: {failed}"), next]);
+    let ahead = counts(1, 0, 0, 0).replace("13:00", "13:03");
+    assert_eq!(said(Some(&ahead)), [&format!("Last run: {ahead}"), next]);
+}
+
+/// What `r` trusts can be read to its end before it is said yes to.
+#[test]
+fn what_was_found_is_read_to_its_end_on_a_low_screen_and_in_the_question() {
+    let mut items = two();
+    let finding = |n| noted("SKILL.md", n, "fetch-run", &format!("excerpt {n}."));
+    items[0].manifest.findings = (1..=30).map(finding).collect();
+    let mut board = open(Watching::On, items);
+    let shown = |board: &Dashboard| screen(board, 100, 24);
+    let to_the_end = |board: &mut Dashboard| {
+        let before = shown(board);
+        assert!(before.contains("more lines") && !before.contains("excerpt 30."));
+        for _ in 0..20 {
+            assert_eq!(board.press(PageDown), None);
+        }
+        let end = shown(board);
+        assert!(
+            end.contains("excerpt 30.") && end.contains("pgup back"),
+            "{end}"
+        );
+    };
+    to_the_end(&mut board);
+    board.press(Char('r'));
+    opened(&mut board).show_changed(FIRST, Vec::new());
+    to_the_end(&mut board);
+    assert!(asking(&board).is_some(), "a page key is no answer");
+    board.press(PageUp);
+    assert!(!shown(&board).contains("pgup back"));
+    board.press(Char('n'));
+    assert_eq!(asking(&board), None);
+    assert!(
+        shown(&board).contains("The watch is on"),
+        "from its beginning"
+    );
+    board.press(PageDown);
+    board.press(Down);
+    assert!(
+        shown(&board).contains("The watch is on"),
+        "another is selected"
+    );
 }

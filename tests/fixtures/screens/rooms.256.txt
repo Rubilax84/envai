@@ -40,8 +40,12 @@ o 255 on 234 BOLD | DIM
   e1 g3 l6 g61 m7 g1 e1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   e1 g18 m16 g2 m4 g1 m4 g1 m13 g19 e1
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   e1 g3 f15 g60 e1
+|│   index  Indexing Markdown                                           3 d ago │
+  e1 g3 l5 g62 m7 g1 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  e1 g18 m16 g2 m4 g1 m4 g1 m13 g19 e1
 |│ unreadable                                                                   │
   e1 g1 f76 g1 e1
 |│   broken  Could not read the room setup                                      │
@@ -52,16 +56,12 @@ o 255 on 234 BOLD | DIM
   e1 g78 e1
 |│                                                                              │
   e1 g78 e1
-|│                                                                              │
-  e1 g78 e1
-|│                                                                              │
-  e1 g78 e1
 |╰──────────────────────────────────────────────────────────────────────────────╯
   e80
 |
   a80
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  g1 l2 m5 g3 l5 m5 g3 l1 m9 g3 l1 m7 g3 l3 m6 g23
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  g1 l2 m5 g3 l5 m5 g3 l1 m9 g3 l1 m7 g3 l7 m6 g3 l3 m6 g7
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -104,8 +104,12 @@ o 255 on 234 BOLD | DIM
   e1 g3 l6 g81 m7 g1 e1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   e1 g18 m16 g2 m4 g1 m4 g1 m13 g39 e1
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   e1 g3 f15 g80 e1
+|│   index  Indexing Markdown                                                               3 d ago │
+  e1 g3 l5 g82 m7 g1 e1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  e1 g18 m16 g2 m4 g1 m4 g1 m13 g39 e1
 |│ unreadable                                                                                       │
   e1 g1 f96 g1 e1
 |│   broken  Could not read the room setup                                                          │
@@ -128,13 +132,9 @@ o 255 on 234 BOLD | DIM
   e1 g98 e1
 |│                                                                                                  │
   e1 g98 e1
-|│                                                                                                  │
-  e1 g98 e1
-|│                                                                                                  │
-  e1 g98 e1
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   e100
 |
   a100
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  g1 l2 m5 g3 l5 m5 g3 l1 m9 g3 l1 m7 g3 l3 m6 g43
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  g1 l2 m5 g3 l5 m5 g3 l1 m9 g3 l1 m7 g3 l7 m6 g3 l3 m6 g27

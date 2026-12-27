@@ -49,8 +49,8 @@ x #ECEEF0 on #1A1D21 BOLD
   a32 g8 a1 h57 a2
 | ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 q1 r12 q85 a1
-| │ The watch is off   turn it on or off in the settings: esc, then ,                              │
-  a1 q1 s14 t3 u49 s30 q1 a1
+| │ The watch is off   turn it on or off in the settings: ,                                        │
+  a1 q1 s14 t3 u39 s40 q1 a1
 | │ Last run: none yet                                                                             │
   a1 q1 s1 u10 s85 q1 a1
 | │ The quarantine: empty                                                                          │
@@ -81,5 +81,5 @@ x #ECEEF0 on #1A1D21 BOLD
   a78 c20 a2
 |
   a100
-| esc close
-  s1 x3 u6 s90
+| R L ! , pages   esc close
+  s1 x7 u6 s3 x3 u6 s74

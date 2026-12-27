@@ -33,8 +33,8 @@ t #ECEEF0 on #1A1D21 BOLD
   a32 g6 a1 h59 a2
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   i1 j1 k12 j85 a1
-|▌│ The watch is on   turn it on or off in the settings: esc, then ,                               │
-  i1 j1 l14 m2 n49 l31 j1 a1
+|▌│ The watch is on   turn it on or off in the settings: ,                                         │
+  i1 j1 l14 m2 n39 l41 j1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   o1 j1 l1 n10 l85 j1 a1
 | │ The quarantine: 2 in it                                                                        │

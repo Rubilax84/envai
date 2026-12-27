@@ -678,9 +678,12 @@ fn usage_panel_scrolls_profiles_and_closes_without_changing_selection() {
     assert!(last.contains(antigravity), "it stops at the last\n{last}");
     press(&mut dashboard, KeyCode::Up);
     assert!(screen(&dashboard, 120, 38).contains("codex   Codex"));
-    press(&mut dashboard, KeyCode::Esc);
-    assert!(!screen(&dashboard, 120, 38).contains("Usage and limits"));
-    assert_eq!(dashboard.rows.selected, selected);
+    for key in [KeyCode::Esc, KeyCode::Char('q')] {
+        press(&mut dashboard, KeyCode::Char('L'));
+        press(&mut dashboard, key);
+        assert!(!screen(&dashboard, 120, 38).contains("Usage and limits"));
+        assert_eq!(dashboard.rows.selected, selected);
+    }
 }
 
 /// One gauge for every agent: no stamp of UTC, and the age of what was told.

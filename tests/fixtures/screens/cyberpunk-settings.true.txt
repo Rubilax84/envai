@@ -31,8 +31,8 @@ j #403D08 on #04040F
   c40
 |  ↑↓ ◤ move    enter ◤ change
   c1 a4 b1 c8 a7 b1 c18
-|  esc ◤ close
-  c1 a5 b1 c33
+|  R L ! , ◤ pages    esc ◤ close
+  c1 a9 b1 c9 a5 b1 c14
 == 80x24
 a #0B0A24 on #FCEE0A BOLD
 b #FCEE0A on #0B0A24
@@ -90,8 +90,8 @@ j #FFFFFF on #0B0A24 BOLD
   c80
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b80
-|  ↑↓ ◤ move    enter ◤ change    esc ◤ close
-  c1 a4 b1 c8 a7 b1 c10 a5 b1 c42
+|  ↑↓ ◤ move    enter ◤ change    R L ! , ◤ pages    esc ◤ close
+  c1 a4 b1 c8 a7 b1 c10 a9 b1 c9 a5 b1 c23
 == 100x30
 a #0B0A24 on #FCEE0A BOLD
 b #FCEE0A on #0B0A24
@@ -168,8 +168,8 @@ q #04040F on #403D08 BOLD
   c100
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b100
-|  ↑↓ ◤ move    enter ◤ change    esc ◤ close
-  c1 a4 b1 c8 a7 b1 c10 a5 b1 c62
+|  ↑↓ ◤ move    enter ◤ change    R L ! , ◤ pages    esc ◤ close
+  c1 a4 b1 c8 a7 b1 c10 a9 b1 c9 a5 b1 c43
 == 128x40
 a #0B0A24 on #FCEE0A BOLD
 b #FCEE0A on #0B0A24
@@ -268,5 +268,5 @@ s #04040F on #403D08 BOLD
   c128
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b128
-|  ↑↓ ◤ move    enter ◤ change    esc ◤ close
-  c1 a4 b1 c8 a7 b1 c10 a5 b1 c90
+|  ↑↓ ◤ move    enter ◤ change    R L ! , ◤ pages    esc ◤ close
+  c1 a4 b1 c8 a7 b1 c10 a9 b1 c9 a5 b1 c71

@@ -17,6 +17,7 @@ use crate::core::agent::AgentKind;
 use crate::core::profile::Profile;
 use crate::ui::dashboard::absent::state_of;
 use crate::ui::dashboard::colours::Depth;
+use crate::ui::dashboard::fit::head;
 use crate::ui::dashboard::glimpse::out_of_sight;
 use crate::ui::dashboard::level::{self, Level};
 use crate::ui::dashboard::limit_rows;
@@ -27,7 +28,6 @@ use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::skin::digits::large;
 use crate::ui::dashboard::skin::in_sight::in_the_middle;
 use crate::ui::dashboard::skin::shapes::spot;
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
 /// Three large digits have room in it. Where all the cards leave some of the

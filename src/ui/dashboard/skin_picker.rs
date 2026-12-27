@@ -55,6 +55,7 @@ impl SkinPicker {
             paint,
             width: WIDTH,
             head: Vec::new(),
+            keeps: 0,
             rows: skins.len(),
             selected: at,
         };

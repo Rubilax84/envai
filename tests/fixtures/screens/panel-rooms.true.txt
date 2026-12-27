@@ -36,8 +36,12 @@ m #F3F7F9 on #0F1F2A BOLD | DIM
   g1 a3 b6 a61 e7 a1 g1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   g1 a18 e16 a2 e4 a1 e4 a1 e13 a19 g1
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   g1 a3 h15 a60 g1
+|│   index  Indexing Markdown                                           3 d ago │
+  g1 a3 b5 a62 e7 a1 g1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  g1 a18 e16 a2 e4 a1 e4 a1 e13 a19 g1
 |│ unreadable                                                                   │
   g1 a1 h76 a1 g1
 |│   broken  Could not read the room setup                                      │
@@ -48,18 +52,14 @@ m #F3F7F9 on #0F1F2A BOLD | DIM
   g1 a78 g1
 |│                                                                              │
   g1 a78 g1
-|│                                                                              │
-  g1 a78 g1
-|│                                                                              │
-  g1 a78 g1
-|│                                                                              │
-  g1 a78 g1
 |╰──────────────────────────────────────────────────────────────────────────────╯
   g80
 |
   a80
-|  ↑↓  move    enter  read    d  decision    o  reopen    esc  close
-  a1 c4 a8 c7 a8 c3 a12 c3 a10 c5 a19
+|  ↑↓  move    enter  read    d  decision    o  reopen    R L ! ,  pages
+  a1 c4 a8 c7 a8 c3 a12 c3 a10 c9 a15
+|  esc  close
+  a1 c5 a74
 == 100x30
 a #C3D0D8 on #0F1F2A
 b #F3F7F9 on #0F1F2A BOLD
@@ -76,7 +76,7 @@ l #8DA8B7 on #0F1F2A DIM
 m #F3F7F9 on #0F1F2A BOLD | DIM
 |
   a100
-|  envai       Profiles     Rooms 2     Limits     Quarantine          ~/shop  starts  work   10:00
+|  envai       Profiles     Rooms 2   L Limits   ! Quarantine          ~/shop  starts  work   10:00
   a2 b5 a5 c2 a11 d11 a1 c2 a9 c12 a10 e6 c8 a2 f4 c8 a2
 |
   a100
@@ -100,8 +100,12 @@ m #F3F7F9 on #0F1F2A BOLD | DIM
   g1 a3 b6 a81 c7 a1 g1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   g1 a18 c16 a2 c4 a1 c4 a1 c13 a39 g1
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   g1 a3 h15 a80 g1
+|│   index  Indexing Markdown                                                               3 d ago │
+  g1 a3 b5 a82 c7 a1 g1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  g1 a18 c16 a2 c4 a1 c4 a1 c13 a39 g1
 |│ unreadable                                                                                       │
   g1 a1 h96 a1 g1
 |│   broken  Could not read the room setup                                                          │
@@ -124,13 +128,9 @@ m #F3F7F9 on #0F1F2A BOLD | DIM
   g1 a98 g1
 |│                                                                                                  │
   g1 a98 g1
-|│                                                                                                  │
-  g1 a98 g1
-|│                                                                                                  │
-  g1 a98 g1
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   g100
 |
   a100
-|  ↑↓  move    enter  read    d  decision    o  reopen    esc  close
-  a1 d4 a8 d7 a8 d3 a12 d3 a10 d5 a39
+|  ↑↓  move    enter  read    d  decision    o  reopen    R L ! ,  pages    esc  close
+  a1 d4 a8 d7 a8 d3 a12 d3 a10 d9 a9 d5 a21

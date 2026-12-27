@@ -11,7 +11,7 @@ use ratatui::widgets::Paragraph;
 
 use super::level::{self, Level};
 use super::limits_display::{Display, FIVE_HOURS, WEEK, length};
-use super::pace::Pace;
+use super::pace::{Pace, Speed};
 use super::paint::Paint;
 use super::skin::Look;
 use super::tones::Role;
@@ -29,6 +29,8 @@ const NO_MESSAGE: &str = "no message in it";
 const RESET_UNKNOWN: &str = "reset unknown";
 const UNTOUCHED: &str = "not used yet";
 const REACHED: &str = "reached";
+const FASTER: &str = " · faster than the clock";
+const FASTER_IN_SHORT: &str = " · faster";
 
 /// How a skin draws the rows, and what more than a line it says in each.
 pub(super) trait LimitRows: Sync {
@@ -59,6 +61,8 @@ pub(super) struct LimitRow<'a> {
     pub minutes: Option<u64>,
     pub share: Option<u8>,
     pub pace: Option<Pace>,
+    /// Whether a line of it says that it is used faster than the clock.
+    pub warns: bool,
     /// Its profile's own colour.
     pub hue: Color,
     window: Source<'a>,
@@ -77,6 +81,19 @@ impl LimitRow<'_> {
             Source::Claude(window, unknown) => rest(window, self.now, unknown, room),
             Source::Reported(window) => reset(window, self.now, room),
         }
+    }
+
+    /// Said after `taken` cells of `room`, whole or not at all: how it stands
+    /// beside the clock, where that is worth a word.
+    fn hurry(&self, taken: usize, room: usize) -> Option<&'static str> {
+        let speed = self.pace.filter(|_| self.warns)?.speed;
+        let long = match speed {
+            Speed::Faster => FASTER,
+            Speed::InStep | Speed::Slower => return None,
+        };
+        let left = room.saturating_sub(taken);
+        let forms = [long, FASTER_IN_SHORT].into_iter();
+        forms.into_iter().find(|said| said.chars().count() <= left)
     }
 
     /// The models it is a limit of, where the agent has a limit to each group.
@@ -109,6 +126,7 @@ pub(super) fn of<'a>(limits: &'a Display, now: SystemTime, hue: Color) -> Vec<Li
                 minutes: Some(minutes),
                 share,
                 pace: Pace::of(share, Some(minutes), resets, now),
+                warns: false,
                 hue,
                 window: Source::Claude(window, unknown),
                 now,
@@ -122,6 +140,7 @@ pub(super) fn of<'a>(limits: &'a Display, now: SystemTime, hue: Color) -> Vec<Li
                 minutes: window.minutes,
                 share: Some(window.share()),
                 pace: Pace::of(Some(window.share()), window.minutes, window.resets, now),
+                warns: false,
                 hue,
                 window: Source::Reported(window),
                 now,
@@ -178,6 +197,9 @@ pub(super) fn draw_in_a_line(
     let share = Span::raw(level::said(row.share)).fg(of_number).bold();
     frame.render_widget(Paragraph::new(share).right_aligned(), share_area);
     let said = row.rest(rest_area.width.into());
+    let hurry = row.hurry(said.chars().count(), rest_area.width.into());
+    let mut said = Line::from(said);
+    said.extend(hurry.map(|hurry| hurry.fg(Speed::Faster.colour(paint))));
     frame.render_widget(Paragraph::new(said).style(label), rest_area);
 }
 

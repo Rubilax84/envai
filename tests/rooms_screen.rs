@@ -231,7 +231,7 @@ fn rooms_group_order_and_folds() {
     let mut board = board();
     board.seen.rooms.rows = Some(rooms());
     board.press(Char('R'));
-    let shown = screen(&board, 80, 24);
+    let shown = screen(&board, 80, 28);
     let mut rest = shown.as_str();
     for label in [
         "› search",
@@ -245,7 +245,7 @@ fn rooms_group_order_and_folds() {
         "today",
         "layout",
         "everyone agreed",
-        "▸ this week (1)",
+        "▾ this week (1)",
         "▸ older (1)",
         "broken",
         "Could not read",
@@ -260,14 +260,16 @@ fn rooms_group_order_and_folds() {
         .position(|line| line.contains("broken"))
         .unwrap() as u16;
     assert!(
-        buffer(&board, 80, 24)[(5, y)]
+        buffer(&board, 80, 28)[(5, y)]
             .modifier
             .contains(ratatui::style::Modifier::DIM)
     );
-    assert!(!shown.contains("Indexing Markdown") && !shown.contains("Data migration"));
+    assert!(shown.contains("Indexing Markdown") && !shown.contains("Data migration"));
     for _ in 0..4 {
         board.press(Down);
     }
+    board.press(Enter);
+    assert!(!screen(&board, 160, 45).contains("Indexing Markdown"));
     board.press(Enter);
     let week = screen(&board, 160, 45);
     assert!(
@@ -803,8 +805,7 @@ fn an_earlier_room_can_be_read_and_keeps_its_folded_group_open() {
     let mut rows = chain();
     rows.pop();
     let mut board = listing(rows);
-    assert!(screen(&board, 100, 24).contains("› ▸ this week (2)"));
-    board.press(Enter);
+    assert!(screen(&board, 100, 24).contains("› ▾ this week (2)"));
     board.press(End);
     assert!(screen(&board, 100, 24).contains("› └ naming "));
     board.press(Enter);
@@ -952,7 +953,6 @@ fn o_types_the_new_fact_and_selects_the_review_it_opened() {
     let mut rows = chain();
     rows.pop();
     let mut board = listing(rows.clone());
-    board.press(Enter);
     board.press(Down);
     asks(&mut board, Char('o'), can_reopen("naming.2"));
     answers(&mut board, can_reopen("naming.2"), Ok(""));
@@ -1046,7 +1046,7 @@ fn the_keys_of_a_room_do_nothing_where_there_is_none_and_the_footer_says_so() {
     let on_a_room = footer(&board);
     assert_eq!(
         on_a_room,
-        "↑↓ move   enter read   d decision   o reopen   esc close"
+        "↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close"
     );
     for _ in 0..4 {
         board.press(Down);
@@ -1059,26 +1059,64 @@ fn the_keys_of_a_room_do_nothing_where_there_is_none_and_the_footer_says_so() {
             assert_eq!(board.mode, before);
         }
     };
-    none(&mut board, "↑↓ move   enter expand   esc close");
+    let after = "R L ! , pages   esc close";
+    none(&mut board, &format!("↑↓ move   enter collapse   {after}"));
     board.press(Enter);
-    none(&mut board, "↑↓ move   enter collapse   esc close");
+    none(&mut board, &format!("↑↓ move   enter expand   {after}"));
+    board.press(Enter);
     board.press(Down);
     assert_eq!(
         footer(&board),
-        "↑↓ move   enter read   ← collapse   d decision   o reopen   esc close"
+        "↑↓ move   enter read   ← collapse   d decision   o reopen   R L ! , pages   esc close"
     );
     board.press(End);
-    none(&mut board, "↑↓ move   esc close");
-    none(&mut listing(vec![]), "esc close");
+    none(&mut board, &format!("↑↓ move   {after}"));
+    none(&mut listing(vec![]), "R L ! , pages   esc close");
 
     let mut board = self::board();
     open(&mut board, transcript());
     let reading = "↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   ";
     assert_eq!(
         footer(&board),
-        format!("{reading}d decision   o reopen   esc list")
+        format!("{reading}d decision   o reopen   R L ! , pages   esc list")
     );
     // The room that was read is gone; the list has another one selected.
     board.seen.rooms.rows = Some(chain());
-    none(&mut board, &format!("{reading}esc list"));
+    none(&mut board, &format!("{reading}R L ! , pages   esc list"));
+}
+
+/// The topic is read from its beginning until somebody speaks; then the room
+/// is followed, unless one went to a place in it.
+#[test]
+fn an_open_room_nobody_spoke_in_opens_at_the_start_of_its_topic() {
+    let silent = |lines: usize| {
+        let mut log = transcript();
+        log.entries.clear();
+        log.topic = (0..lines).map(|n| format!("topic {n:02}.\n")).collect();
+        log
+    };
+    let draw = |board: &Dashboard| screen(board, 80, 24);
+    let spoken = |board: &mut Dashboard| {
+        append(board, entry(1, "Ada", Kind::Say, None, "The first word."));
+        draw(board)
+    };
+    for first in [None, Some(Home), Some(Down)] {
+        let mut board = board();
+        open(&mut board, silent(60));
+        let shown = draw(&board);
+        assert!(
+            shown.contains("topic 00.") && shown.contains("· 0% "),
+            "{shown}"
+        );
+        if let Some(key) = first {
+            board.press(key);
+            draw(&board);
+        }
+        let follows = spoken(&mut board).contains("The first word.");
+        assert_eq!(follows, first.is_none(), "{first:?}");
+    }
+    let mut board = board();
+    open(&mut board, silent(60));
+    board.press(End);
+    assert!(draw(&board).contains("topic 59."), "End is still its end");
 }

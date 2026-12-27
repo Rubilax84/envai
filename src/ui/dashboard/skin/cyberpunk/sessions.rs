@@ -9,13 +9,13 @@ use ratatui::widgets::Block;
 
 use super::ornament::BAR;
 use crate::ui::dashboard::details;
+use crate::ui::dashboard::fit::head;
+use crate::ui::dashboard::fit::tail;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::session_rows::SessionRow;
 use crate::ui::dashboard::skin::sessions_said::{HISTORY, SessionsSaid, age};
 use crate::ui::dashboard::skin::{Heading, noted};
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
-use crate::ui::dashboard::view::tail;
 
 /// A wider line only pulls the folder away from its title.
 const WIDEST: u16 = 110;

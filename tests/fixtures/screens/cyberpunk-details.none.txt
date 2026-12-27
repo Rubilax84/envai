@@ -16,14 +16,14 @@ c Reset on Reset BOLD
   b40
 |  5 h    ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%
   b33 c3 b4
-|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯    65%
-  b33 c3 b4
-|                     pgdn 52 more lines
+|                     pgdn 53 more lines
   b40
 |
   b40
 |  ↑↓ ◤ scroll    PgUp/PgDn ◤ page
   b1 a4 b11 a11 b13
+|  Home/End ◤ jump    R L ! , ◤ pages
+  b1 a10 b9 a9 b11
 |  esc ◤ back
   b1 a5 b34
 == 80x24
@@ -68,16 +68,16 @@ c Reset on Reset BOLD
   b80
 |  ╰ ~/shop  (this folder)
   b80
-|
-  b80
-|                                                             pgdn 26 more lines
+|                                                             pgdn 27 more lines
   b80
 |
   b80
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b80
-|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
-  b1 a4 b11 a11 b9 a5 b39
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    Home/End ◤ jump    R L ! , ◤ pages
+  b1 a4 b11 a11 b9 a10 b9 a9 b16
+|  esc ◤ back
+  b1 a5 b74
 == 100x30
 a Reset on Reset BOLD | REVERSED
 b Reset on Reset
@@ -140,8 +140,8 @@ c Reset on Reset BOLD
   b100
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b100
-|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
-  b1 a4 b11 a11 b9 a5 b59
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    Home/End ◤ jump    R L ! , ◤ pages    esc ◤ back
+  b1 a4 b11 a11 b9 a10 b9 a9 b10 a5 b21
 == 128x40
 a Reset on Reset BOLD | REVERSED
 b Reset on Reset
@@ -224,5 +224,5 @@ c Reset on Reset BOLD
   b128
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b128
-|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
-  b1 a4 b11 a11 b9 a5 b87
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    Home/End ◤ jump    R L ! , ◤ pages    esc ◤ back
+  b1 a4 b11 a11 b9 a10 b9 a9 b10 a5 b49

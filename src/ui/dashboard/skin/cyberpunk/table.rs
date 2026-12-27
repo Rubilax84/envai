@@ -13,6 +13,7 @@ use crate::core::agent::AgentKind;
 use crate::core::profile::Profile;
 use crate::ui::dashboard::absent::state_of;
 use crate::ui::dashboard::colours::Depth;
+use crate::ui::dashboard::fit::head;
 use crate::ui::dashboard::glimpse::out_of_sight;
 use crate::ui::dashboard::level::{self, Level};
 use crate::ui::dashboard::limits_display::{Column, Display, display};
@@ -22,7 +23,6 @@ use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::scrollbar;
 use crate::ui::dashboard::skin::in_sight::InSight;
 use crate::ui::dashboard::skin::shapes::after;
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
 /// The headings and the air under them.

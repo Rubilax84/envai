@@ -4,9 +4,9 @@
 use crate::core::profile::Profile;
 use crate::core::talks::has_history;
 use crate::ui::dashboard::Seen;
+use crate::ui::dashboard::fit::head;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::session_rows::{self, SessionRow};
-use crate::ui::dashboard::talks::head;
 
 /// The key of the page that has all of them, and what it is called.
 pub(super) const HISTORY: (&str, &str) = ("h", "all history");

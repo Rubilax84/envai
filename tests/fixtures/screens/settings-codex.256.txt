@@ -71,5 +71,5 @@ n 255 on 234 BOLD
   a79 c19 a2
 |
   a100
-| ↑↓ move   enter change   esc close
-  j1 n2 l5 j3 n5 l7 j3 n3 l6 j65
+| ↑↓ move   enter change   R L ! , pages   esc close
+  j1 n2 l5 j3 n5 l7 j3 n7 l6 j3 n3 l6 j49

@@ -30,7 +30,7 @@ B #F3F7F9 on #1F3E51 BOLD
 C #8DA8B7 on #0F1F2A
 |
   a100
-|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+|  envai       Profiles     Rooms     Limits     Quarantine            ~/shop  starts  work   10:00
   a2 b5 a5 c12 a1 d2 a8 d2 a9 d12 a12 e6 d8 a2 f4 d8 a2
 |
   a100

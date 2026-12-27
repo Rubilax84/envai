@@ -70,5 +70,5 @@ m 246 on 234
   a78 c20 a2
 |
   a100
-| esc close
-  i1 l3 m6 i90
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc close
+  i1 l2 m7 i3 l9 m5 i3 l8 m5 i3 l7 m6 i3 l3 m6 i29

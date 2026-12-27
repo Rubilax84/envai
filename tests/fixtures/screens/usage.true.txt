@@ -35,8 +35,8 @@ n #ECEEF0 on #1A1D21 BOLD
   c1 e38 m1
 |
   a40
-| ↑↓ profiles   esc close
-  f1 n2 h9 f3 n3 h6 f16
+| ↑↓ profiles   R L ! , pages   esc close
+  f1 n2 h9 f3 n7 h6 f3 n3 h6
 == 100x30
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD
@@ -67,8 +67,8 @@ q #ECEEF0 on #1A1D21 BOLD
   a1 g98 a1
 | │ main   Claude                                                                                  │
   a1 g1 h1 i94 h1 g1 a1
-|▌│ 5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min                       │
-  j1 g1 h1 k5 h3 l19 m2 h4 n3 h2 k56 h1 g1 a1
+|▌│ 5 h     ━━━━━━━━━━━━━━━━━━━──    92%  920k tokens · resets in 2 h 10 min · faster              │
+  j1 g1 h1 k5 h3 l19 m2 h4 n3 h2 k34 g9 k13 h1 g1 a1
 |▌│ week    ━━━━━━━━─────────────    40%  400k tokens · reset unknown                              │
   j1 g1 h1 k5 h11 m13 h4 o3 h2 k56 h1 g1 a1
 | │ an estimate from the last time the account was refused                                         │
@@ -99,8 +99,8 @@ q #ECEEF0 on #1A1D21 BOLD
   a1 g1 h1 i94 h1 g1 a1
 | │ Gemini 5 h            ━━───────────────────    12%  resets in 2 h                              │
   a1 g1 h1 k19 h5 m19 h4 o3 h2 k42 h1 g1 a1
-| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d                              │
-  a1 g1 h1 k19 h3 l18 m3 h4 n3 h2 k42 h1 g1 a1
+| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d · faster than the clock      │
+  a1 g1 h1 k19 h3 l18 m3 h4 n3 h2 k13 g24 k5 h1 g1 a1
 | │ Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown                              │
   a1 g1 h1 k19 h10 m14 h4 o3 h2 k42 h1 g1 a1
 | │ Claude and GPT week   ─────────────────────     0%  not used yet                               │
@@ -113,5 +113,5 @@ q #ECEEF0 on #1A1D21 BOLD
   a78 c20 a2
 |
   a100
-| ↑↓ profiles   esc close
-  h1 q2 k9 h3 q3 k6 h76
+| ↑↓ profiles   R L ! , pages   esc close
+  h1 q2 k9 h3 q7 k6 h3 q3 k6 h60

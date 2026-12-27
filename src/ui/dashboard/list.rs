@@ -95,7 +95,7 @@ fn profile_lines(
     let named = profile.name.chars().count() <= room_beside(&headline.said(true));
     let share = headline.said(named);
     let room = room_beside(&share);
-    let name = super::talks::head(&profile.name, room);
+    let name = super::fit::head(&profile.name, room);
     let name = match selected {
         true => name.fg(colour).bold(),
         false => name.fg(colour),

@@ -6,8 +6,7 @@ d 109 on 234
 e 215 on 234 BOLD
 f 215 on 234
 g 67 on 234
-h 114 on 234
-i 255 on 237 BOLD
+h 255 on 237 BOLD
 |  envai           ~/shop  starts  work
   a2 b5 a11 c6 d8 a2 e4 a2
 |  work  Claude Team  work@example.com
@@ -22,16 +21,16 @@ i 255 on 237 BOLD
   a40
 |  5 h       ▄▄▄█▄▄   30%   2 h 10 min
   a12 f2 g1 c1 g2 a3 b3 a16
-|            slower than the clock
-  a12 h21 a7
-|                     pgdn 56 more lines
+|                     pgdn 57 more lines
   a20 d20
 |
   a40
 |  ↑↓  scroll    PgUp/PgDn  page
-  a1 i4 a10 i11 a14
+  a1 h4 a10 h11 a14
+|  Home/End  jump    R L ! ,  pages
+  a1 h10 a8 h9 a12
 |  esc  back
-  a1 i5 a34
+  a1 h5 a34
 == 80x24
 a 252 on 234
 b 255 on 234 BOLD
@@ -90,8 +89,8 @@ k 179 on 234 BOLD
   a60 d20
 |
   a80
-|  ↑↓  scroll    PgUp/PgDn  page    esc  back
-  a1 c4 a10 c11 a8 c5 a41
+|  ↑↓  scroll    PgUp/PgDn  page    Home/End  jump    R L ! ,  pages    esc  back
+  a1 c4 a10 c11 a8 c10 a8 c9 a9 c5 a5
 == 100x30
 a 252 on 234
 b 255 on 234 BOLD
@@ -162,8 +161,8 @@ k 179 on 234 BOLD
   a80 d20
 |
   a100
-|  ↑↓  scroll    PgUp/PgDn  page    esc  back
-  a1 c4 a10 c11 a8 c5 a61
+|  ↑↓  scroll    PgUp/PgDn  page    Home/End  jump    R L ! ,  pages    esc  back
+  a1 c4 a10 c11 a8 c10 a8 c9 a9 c5 a25
 == 128x40
 a 252 on 234
 b 255 on 234 BOLD
@@ -254,5 +253,5 @@ k 179 on 234 BOLD
   a108 d20
 |
   a128
-|  ↑↓  scroll    PgUp/PgDn  page    esc  back
-  a1 c4 a10 c11 a8 c5 a89
+|  ↑↓  scroll    PgUp/PgDn  page    Home/End  jump    R L ! ,  pages    esc  back
+  a1 c4 a10 c11 a8 c10 a8 c9 a9 c5 a53

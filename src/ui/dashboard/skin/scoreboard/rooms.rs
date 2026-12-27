@@ -7,12 +7,12 @@ use ratatui::style::Stylize;
 use ratatui::text::Line;
 
 use crate::core::room::list::RoomSummary;
+use crate::ui::dashboard::fit::head;
 use crate::ui::dashboard::rooms::waits;
 use crate::ui::dashboard::rooms_row::fitted;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::skin::room_said::{Kind, RoomSaid, TITLE, whole_ones};
 use crate::ui::dashboard::skin::{Heading, noted_at_right};
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
 /// Between a room's name and when it was last written in.

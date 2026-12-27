@@ -54,12 +54,23 @@ impl Item<'_> {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RoomsView {
     // The first snapshot can arrive after R.
     choice: OnceCell<Choice>,
     expanded: BTreeSet<Group>,
     pub(super) reader: Option<Reader>,
+}
+
+/// The last days are open to look through, what is older is folded.
+impl Default for RoomsView {
+    fn default() -> Self {
+        Self {
+            choice: OnceCell::new(),
+            expanded: BTreeSet::from([Group::Week]),
+            reader: None,
+        }
+    }
 }
 
 impl RoomsView {
@@ -168,7 +179,7 @@ impl RoomsView {
                     let Ok(details) = &room.details else { return };
                     self.reader = Some(Reader {
                         top: match room.phase() {
-                            Phase::Open => Top::Bottom,
+                            Phase::Open => Top::Newest,
                             _ if details.has_summary => Top::SummaryOrStart,
                             _ => Top::Fixed(Anchor {
                                 entry: None,
@@ -203,6 +214,9 @@ struct Anchor {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Top {
+    /// Where an open room is entered: its newest entry, followed, or its topic
+    /// from the first line while nobody has spoken.
+    Newest,
     Bottom,
     SummaryOrStart,
     Fixed(Anchor),
@@ -287,7 +301,8 @@ impl Page<'_> {
 
     pub(super) fn first(&self, reader: &Reader) -> Position {
         let anchor = match reader.top {
-            Top::Bottom => return self.bottom(),
+            Top::Newest if self.log.entries.is_empty() => return Position::default(),
+            Top::Newest | Top::Bottom => return self.bottom(),
             Top::SummaryOrStart => return self.summary().unwrap_or_default(),
             Top::Fixed(anchor) => anchor,
         };

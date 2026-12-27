@@ -1,20 +1,20 @@
 //! The board the agents working in the folder the person is in share, as
 //! codeglance shows it: who is there, which files each claimed, what they
-//! noted. Read again while it is open; Esc closes it.
+//! noted. Read again while it is open, and scrolled where it is long.
 
 use std::path::{Path, PathBuf};
 
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
-use ratatui::style::{Style, Stylize};
+use ratatui::style::Stylize;
 use ratatui::text::Line;
-use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::next::Next;
 use super::paint::Paint;
-use super::panel::centred;
 use super::screen::Screen;
+use super::scroll::Scroll;
+use super::sheet::Sheet;
 use super::{Dashboard, Mode};
 use crate::core::fsutil::tilde;
 
@@ -22,9 +22,6 @@ use crate::core::fsutil::tilde;
 const HEADINGS: [&str; 3] = ["At the board now", "Claimed:", "New:"];
 /// As wide as a board line usually is, where the screen allows.
 const WIDTH: u16 = 90;
-/// The borders and the padding beside the text.
-const AROUND: u16 = 4;
-const BORDERS: u16 = 2;
 /// The last line, said with what others wrote.
 const ORIENTATION: &str = "What other agents wrote here";
 
@@ -33,19 +30,24 @@ pub struct Board {
     pub dir: PathBuf,
     /// What codeglance said, or why it could not; nothing before it is asked.
     pub said: Option<Result<String, String>>,
+    scroll: Scroll,
 }
 
 impl Board {
     pub fn of(dir: PathBuf) -> Self {
-        Self { dir, said: None }
+        Self {
+            dir,
+            said: None,
+            scroll: Scroll::default(),
+        }
     }
 
-    /// Esc closes it; every other key leaves it open.
     pub(super) fn press(self, key: KeyCode) -> Next {
-        match key {
-            KeyCode::Esc => Next::default(),
-            _ => Next::to(Mode::Board(self)),
+        if matches!(key, KeyCode::Esc | KeyCode::Char('q')) {
+            return Next::default();
         }
+        self.scroll.press(key);
+        Next::to(Mode::Board(self))
     }
 }
 
@@ -78,18 +80,13 @@ pub(super) fn draw(board: &Board, screen: &Screen, frame: &mut Frame, body: Rect
             .map(|line| styled(line, &screen.look.paint))
             .collect(),
     };
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(screen.look.paint.accent()))
-        .padding(Padding::horizontal(1))
-        .title(Line::from(format!(" Board of {} ", tilde(&board.dir, screen.home))).bold());
-    let text = Paragraph::new(lines).wrap(Wrap { trim: false });
-    let width = WIDTH.min(body.width.saturating_sub(2));
-    let inside = width.saturating_sub(AROUND);
-    let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
-    let area = centred(body, width, height.min(body.height));
-    super::view::clear(frame, area, &screen.look.paint);
-    frame.render_widget(text.block(block), area);
+    let sheet = Sheet {
+        title: Line::from(format!(" Board of {} ", tilde(&board.dir, screen.home))).bold(),
+        colour: screen.look.paint.accent(),
+        paint: &screen.look.paint,
+        width: WIDTH,
+    };
+    sheet.draw(lines, &board.scroll, frame, body);
 }
 
 fn styled(line: &str, paint: &Paint) -> Line<'static> {

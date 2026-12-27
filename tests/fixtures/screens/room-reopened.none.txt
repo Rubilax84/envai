@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   c100
 | Start its agents here: envai room start naming.3
   c100
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  c1 d2 c8 d5 c8 d1 c12 d1 c10 d3 c49
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  c1 d2 c8 d5 c8 d1 c12 d1 c10 d7 c9 d3 c33

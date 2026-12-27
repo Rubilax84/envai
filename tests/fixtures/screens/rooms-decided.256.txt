@@ -34,8 +34,8 @@ m 255 on 234 BOLD
   a40
 | ↑↓ move   enter read   d decision
   g1 m2 l5 g3 m5 l5 g3 m1 l9 g6
-| o reopen   esc close
-  g1 m1 l7 g3 m3 l6 g19
+| o reopen   R L ! , pages   esc close
+  g1 m1 l7 g3 m7 l6 g3 m3 l6 g3
 == 80x24
 a 237 on 233
 b 238 on 233 BOLD
@@ -96,8 +96,8 @@ m 255 on 234 BOLD
   e80
 |
   a80
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m3 l6 g23
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m7 l6 g3 m3 l6 g7
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -170,8 +170,8 @@ m 255 on 234 BOLD
   e100
 |
   a100
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m3 l6 g43
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m7 l6 g3 m3 l6 g27
 == 128x40
 a 237 on 233
 b 238 on 233 BOLD
@@ -264,5 +264,5 @@ m 255 on 234 BOLD
   e128
 |
   a128
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m3 l6 g71
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  g1 m2 l5 g3 m5 l5 g3 m1 l9 g3 m1 l7 g3 m7 l6 g3 m3 l6 g55

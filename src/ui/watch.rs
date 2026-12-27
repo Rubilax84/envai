@@ -26,7 +26,7 @@ mod start;
 
 pub use kept::{again, listed_place, manifest, provenance, restore_with, rules, why};
 pub use notice::notice;
-pub use run_log::{BUSY, failed, how_shown, logged, not_kept};
+pub use run_log::{BUSY, failed, how_shown, logged, not_kept, read};
 pub use start::at_start;
 
 /// Why an agent asking to change the watch is refused.

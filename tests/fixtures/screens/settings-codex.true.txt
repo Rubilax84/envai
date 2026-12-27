@@ -79,5 +79,5 @@ v #ECEEF0 on #1A1D21 BOLD
   a79 c19 a2
 |
   a100
-| ↑↓ move   enter change   esc close
-  q1 v2 t5 q3 v5 t7 q3 v3 t6 q65
+| ↑↓ move   enter change   R L ! , pages   esc close
+  q1 v2 t5 q3 v5 t7 q3 v7 t6 q3 v3 t6 q49

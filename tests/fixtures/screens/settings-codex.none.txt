@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   a100
 |
   a100
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c71
+| ↑↓ move   enter change   R L ! , pages   esc close
+  c1 d2 c8 d5 c10 d7 c9 d3 c55

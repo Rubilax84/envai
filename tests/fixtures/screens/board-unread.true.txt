@@ -82,5 +82,5 @@ y #ECEEF0 on #1A1D21 BOLD
   a78 c20 a2
 |
   a100
-| esc close
-  t1 y3 u6 t90
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc close
+  t1 y2 u7 t3 y9 u5 t3 y8 u5 t3 y7 u6 t3 y3 u6 t29

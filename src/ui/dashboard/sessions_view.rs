@@ -8,11 +8,11 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Row, Table};
 
 use super::Seen;
+use super::fit::head;
+use super::fit::tail;
 use super::paint::Paint;
 use super::session_rows::SessionRow;
-use super::talks::head;
 use super::tones::Role;
-use super::view::tail;
 use crate::core::profile::Profile;
 
 /// `● 4 min`, `○ 11 h`: a dot and the longest age.

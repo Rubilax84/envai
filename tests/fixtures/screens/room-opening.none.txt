@@ -55,11 +55,11 @@ d Reset on Reset BOLD
   c100
 |│                                                                                                  │
   c100
-|│                                                                                                  │
-  c100
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   c100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
-  c1 d2 c10 d9 c8 d8 c8 d1 c11 d1 c12 d1 c10 d3 c15
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   R L ! , pages
+  c1 d2 c10 d9 c8 d8 c8 d1 c11 d1 c12 d1 c10 d7 c11
+| esc list
+  c1 d3 c96

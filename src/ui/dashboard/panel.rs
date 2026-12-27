@@ -23,6 +23,9 @@ pub(super) struct Panel<'a> {
     /// What stands above the rows and does not move with them.
     pub head: Vec<Line<'a>>,
     pub rows: usize,
+    /// Lines kept for the rows also where they take fewer, so that a list that
+    /// is being narrowed stays where it is.
+    pub keeps: u16,
     pub selected: usize,
 }
 
@@ -40,7 +43,7 @@ impl<'a> Panel<'a> {
         let rows: Vec<_> = (0..self.rows).map(|n| row(n, width.into())).collect();
         let lines: usize = rows.iter().map(Vec::len).sum();
         let lines = u16::try_from(lines).unwrap_or(u16::MAX);
-        let wanted = lines.saturating_add(head + BORDERS);
+        let wanted = lines.max(self.keeps).saturating_add(head + BORDERS);
         let area = centred(body, self.width, wanted);
         let block = Block::bordered()
             .border_type(BorderType::Rounded)

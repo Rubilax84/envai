@@ -68,5 +68,5 @@ k #8A9097 on #1A1D21
   f100
 |
   a100
-| esc close
-  h1 j3 k6 h90
+| R L ! , pages   esc close
+  h1 j7 k6 h3 j3 k6 h74

@@ -31,8 +31,8 @@ j 255 on 237 BOLD
   a40
 |  ↑↓  move    enter  change
   a1 j4 a8 j7 a20
-|  esc  close
-  a1 j5 a34
+|  R L ! ,  pages    esc  close
+  a1 j9 a9 j5 a16
 == 80x24
 a 252 on 234
 b 255 on 234 BOLD
@@ -90,8 +90,8 @@ j 255 on 237 BOLD
   f1 g78 f1
 |
   a80
-|  ↑↓  move    enter  change    esc  close
-  a1 j4 a8 j7 a10 j5 a45
+|  ↑↓  move    enter  change    R L ! ,  pages    esc  close
+  a1 j4 a8 j7 a10 j9 a9 j5 a27
 == 100x30
 a 252 on 234
 b 255 on 234 BOLD
@@ -105,7 +105,7 @@ i 236 on 233
 j 255 on 237 BOLD
 |
   a100
-|  envai       Profiles     Rooms     Limits     Quarantine            ~/shop  starts  work   10:00
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
   a2 b5 a5 c2 a11 c2 a8 c2 a9 c12 a12 d6 c8 a2 e4 c8 a2
 |
   a100
@@ -161,8 +161,8 @@ j 255 on 237 BOLD
   f1 g98 f1
 |
   a100
-|  ↑↓  move    enter  change    esc  close
-  a1 j4 a8 j7 a10 j5 a65
+|  ↑↓  move    enter  change    R L ! ,  pages    esc  close
+  a1 j4 a8 j7 a10 j9 a9 j5 a47
 == 128x40
 a 252 on 234
 b 255 on 234 BOLD
@@ -179,7 +179,7 @@ l 75 on 234 BOLD
 m 255 on 237 BOLD
 |
   a128
-|  envai       Profiles     Rooms     Limits     Quarantine                                        ~/shop  starts  work   10:00
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                        ~/shop  starts  work   10:00
   a2 b5 a5 c2 a11 c2 a8 c2 a9 c12 a40 d6 c8 a2 e4 c8 a2
 |
   a128
@@ -255,5 +255,5 @@ m 255 on 237 BOLD
   f107 h19 f2
 |
   a128
-|  ↑↓  move    enter  change    esc  close
-  a1 m4 a8 m7 a10 m5 a93
+|  ↑↓  move    enter  change    R L ! ,  pages    esc  close
+  a1 m4 a8 m7 a10 m9 a9 m5 a75

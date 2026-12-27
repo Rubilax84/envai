@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   a100
 |
   a100
-| esc close
-  c1 d3 c96
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc close
+  c1 d2 c10 d9 c8 d8 c8 d7 c9 d3 c35

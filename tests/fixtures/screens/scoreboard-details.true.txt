@@ -9,11 +9,9 @@ g #A69ABB on #241D33
 h #FBF8FF on #241D33 BOLD
 i #FFB26B on #241D33
 j #837C95 on #241D33
-k #F2C14E on #241D33
-l #F2C14E on #241D33 BOLD
-m #D3CBE0 on #2F2742
-n #FBF8FF on #2F2742 BOLD
-o #A69ABB on #2F2742
+k #D3CBE0 on #2F2742
+l #FBF8FF on #2F2742 BOLD
+m #A69ABB on #2F2742
 | envai 0.0.0    ~/shop uses work  10:00
   a1 b5 c6 a4 c12 d4 a1 c7
 |  work  Claude Team  work@example.com
@@ -28,16 +26,16 @@ o #A69ABB on #2F2742
   e40
 |  5 h    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    30%
   e2 g5 e2 i6 j14 e4 h3 e4
-|  week   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    65%
-  e2 g5 e2 k13 j7 e4 l3 e4
-|  an estimate from the last time the
-  e2 g36 e2
-|                     pgdn 51 more lines
+|                     pgdn 53 more lines
   e20 g20
 |
   a40
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  m1 n2 o7 m3 n9 o5 m3 n3 o5 m2
+| ↑↓ scroll   PgUp/PgDn page
+  k1 l2 m7 k3 l9 m5 k13
+| Home/End jump   R L ! , pages
+  k1 l8 m5 k3 l7 m6 k10
+| esc back
+  k1 l3 m5 k31
 == 80x24
 a #3E3A47 on #120E1B
 b #48454E on #120E1B BOLD
@@ -101,8 +99,8 @@ p #A69ABB on #2F2742
   e60 g20
 |
   a80
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  n1 o2 p7 n3 o9 p5 n3 o3 p5 n42
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  n1 o2 p7 n3 o9 p5 n3 o8 p5 n3 o7 p6 n3 o3 p5 n10
 == 100x30
 a #3E3A47 on #120E1B
 b #48454E on #120E1B BOLD
@@ -178,8 +176,8 @@ r #A69ABB on #2F2742
   a100
 |
   p100
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  p1 q2 r7 p3 q9 r5 p3 q3 r5 p62
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  p1 q2 r7 p3 q9 r5 p3 q8 r5 p3 q7 r6 p3 q3 r5 p30
 |
   p100
 == 128x40
@@ -276,7 +274,7 @@ q #A69ABB on #2F2742
   a128
 |
   o128
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  o1 p2 q7 o3 p9 q5 o3 p3 q5 o90
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  o1 p2 q7 o3 p9 q5 o3 p8 q5 o3 p7 q6 o3 p3 q5 o58
 |
   o128

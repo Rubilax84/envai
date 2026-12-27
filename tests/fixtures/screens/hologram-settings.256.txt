@@ -31,8 +31,8 @@ j 195 on 17 BOLD
   c40
 | ┃ ↑↓  move   ┃ enter  change
   c1 a1 j4 c8 a1 j7 c18
-| ┃ esc  close
-  c1 a1 j5 c33
+| ┃ R L ! ,  pages   ┃ esc  close
+  c1 a1 j9 c9 a1 j5 c14
 == 80x24
 a 81 on 234
 b 195 on 234 BOLD
@@ -90,8 +90,8 @@ j 195 on 17 BOLD
   f1 a78 f1
 |
   c80
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  c1 a1 j4 c8 a1 j7 c10 a1 j5 c42
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  c1 a1 j4 c8 a1 j7 c10 a1 j9 c9 a1 j5 c23
 == 100x30
 a 81 on 236
 b 31 on 236
@@ -169,8 +169,8 @@ r 195 on 17 BOLD
   o1 k98 o1
 |
   c100
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  c1 k1 r4 c8 k1 r7 c10 k1 r5 c62
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  c1 k1 r4 c8 k1 r7 c10 k1 r9 c9 k1 r5 c43
 == 128x40
 a 81 on 236
 b 31 on 236
@@ -269,5 +269,5 @@ s 195 on 17 BOLD
   o128
 |
   c128
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  c1 k1 s4 c8 k1 s7 c10 k1 s5 c90
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  c1 k1 s4 c8 k1 s7 c10 k1 s9 c9 k1 s5 c71

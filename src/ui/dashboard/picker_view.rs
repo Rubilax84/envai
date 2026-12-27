@@ -7,11 +7,11 @@ use ratatui::layout::Rect;
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
+use super::fit::tail;
 use super::paint::Paint;
 use super::panel::{Panel, bar};
 use super::picker::Picker;
 use super::skin::Look;
-use super::view::tail;
 use crate::core::folders::Right;
 use crate::core::fsutil::tilde;
 use crate::core::text::printable;
@@ -35,6 +35,7 @@ pub(super) fn draw(picker: &Picker, around: &Around, frame: &mut Frame, body: Re
         paint: &around.look.paint,
         width: super::panel::WIDTH,
         head: heading(picker, around.confined, &around.look.paint),
+        keeps: 0,
         rows: picker.rows.len(),
         selected: picker.selected,
     };

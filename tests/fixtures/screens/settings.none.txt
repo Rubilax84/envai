@@ -17,16 +17,16 @@ d Reset on Reset BOLD
   a1 c38 a1
 | │▌ skin                  classic    ║│
   a1 c3 d20 c15 a1
-| │▌   how this screen looks          ║│
-  a1 c38 a1
-| │                                   ↓│
+| │▌   how this screen looks          ↓│
   a1 c38 a1
 | ╰────────────────────────────────────╯
   a1 c38 a1
 |
   a40
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c11
+| ↑↓ move   enter change   R L ! , pages
+  c1 d2 c8 d5 c10 d7 c7
+| esc close
+  c1 d3 c36
 == 80x24
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -78,8 +78,8 @@ d Reset on Reset BOLD
   a1 c78 a1
 |
   a80
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c51
+| ↑↓ move   enter change   R L ! , pages   esc close
+  c1 d2 c8 d5 c10 d7 c9 d3 c35
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -143,8 +143,8 @@ d Reset on Reset BOLD
   a1 c98 a1
 |
   a100
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c71
+| ↑↓ move   enter change   R L ! , pages   esc close
+  c1 d2 c8 d5 c10 d7 c9 d3 c55
 == 128x40
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -228,5 +228,5 @@ d Reset on Reset BOLD
   a128
 |
   a128
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c99
+| ↑↓ move   enter change   R L ! , pages   esc close
+  c1 d2 c8 d5 c10 d7 c9 d3 c83

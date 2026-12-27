@@ -8,9 +8,9 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::Seen;
+use super::fit::tail;
 use super::screen::Screen;
 use super::tones::Role;
-use super::view::tail;
 use crate::core::fsutil::tilde;
 use crate::core::release::Version;
 use crate::core::utc::{moment, unix_seconds, written};

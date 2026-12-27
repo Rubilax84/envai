@@ -48,8 +48,8 @@ o 255 on 234 BOLD
   a1 g1 h1 i94 h1 g1 a1
 | │ Gemini 5 h            ━━───────────────────    12%  resets in 2 h                              │
   a1 g1 h1 j19 h5 k19 h4 l3 h2 j42 h1 g1 a1
-| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d                              │
-  a1 g1 h1 j19 h3 m18 k3 h4 n3 h2 j42 h1 g1 a1
+| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d · faster than the clock      │
+  a1 g1 h1 j19 h3 m18 k3 h4 n3 h2 j13 g24 j5 h1 g1 a1
 | │ Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown                              │
   a1 g1 h1 j19 h10 k14 h4 l3 h2 j42 h1 g1 a1
 | │ Claude and GPT week   ─────────────────────     0%  not used yet                               │
@@ -72,5 +72,5 @@ o 255 on 234 BOLD
   a78 c20 a2
 |
   a100
-| ↑↓ profiles   esc close
-  h1 o2 j9 h3 o3 j6 h76
+| ↑↓ profiles   R L ! , pages   esc close
+  h1 o2 j9 h3 o7 j6 h3 o3 j6 h60

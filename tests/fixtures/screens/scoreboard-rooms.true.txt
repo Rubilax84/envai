@@ -40,8 +40,12 @@ s #A69ABB on #2F2742
   f1 h3 m6 h61 n7 h1 f1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   f1 h18 n16 h2 n4 h1 n4 h1 n13 h19 f1
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   f1 h3 g15 h60 f1
+|│   index  Indexing Markdown                                           3 d ago │
+  f1 h3 m5 h62 n7 h1 f1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  f1 h18 n16 h2 n4 h1 n4 h1 n13 h19 f1
 |│ unreadable                                                                   │
   f1 h1 g76 h1 f1
 |│   broken  Could not read the room setup                                      │
@@ -56,16 +60,12 @@ s #A69ABB on #2F2742
   f1 h78 f1
 |│                                                                              │
   f1 h78 f1
-|│                                                                              │
-  f1 h78 f1
-|│                                                                              │
-  f1 h78 f1
 |╰──────────────────────────────────────────────────────────────────────────────╯
   f80
 |
   a80
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  q1 r2 s5 q3 r5 s5 q3 r1 s9 q3 r1 s7 q3 r3 s6 q23
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  q1 r2 s5 q3 r5 s5 q3 r1 s9 q3 r1 s7 q3 r7 s6 q3 r3 s6 q7
 == 100x30
 a #3E3A47 on #120E1B
 b #48454E on #120E1B BOLD
@@ -113,16 +113,16 @@ t #A69ABB on #2F2742
   g1 i3 n6 i81 o7 i1 g1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   g1 i18 o16 i2 o4 i1 o4 i1 o13 i39 g1
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   g1 i3 h15 i80 g1
+|│   index  Indexing Markdown                                                               3 d ago │
+  g1 i3 n5 i82 o7 i1 g1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  g1 i18 o16 i2 o4 i1 o4 i1 o13 i39 g1
 |│ unreadable                                                                                       │
   g1 i1 h96 i1 g1
 |│   broken  Could not read the room setup                                                          │
   g1 i1 p2 q6 p88 i1 g1
-|│                                                                                                  │
-  g1 i98 g1
-|│                                                                                                  │
-  g1 i98 g1
 |│                                                                                                  │
   g1 i98 g1
 |│                                                                                                  │
@@ -143,7 +143,7 @@ t #A69ABB on #2F2742
   a100
 |
   r100
-| ↑↓ move   enter read   d decision   o reopen   esc close
-  r1 s2 t5 r3 s5 t5 r3 s1 t9 r3 s1 t7 r3 s3 t6 r43
+| ↑↓ move   enter read   d decision   o reopen   R L ! , pages   esc close
+  r1 s2 t5 r3 s5 t5 r3 s1 t9 r3 s1 t7 r3 s7 t6 r3 s3 t6 r27
 |
   r100

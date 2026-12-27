@@ -218,7 +218,7 @@ impl Tab {
         if !with_key {
             return word.collect();
         }
-        let works = screen.page() == Some(Page::Profiles);
+        let works = screen.switches();
         let key = self.key.filter(|_| works).unwrap_or_default();
         let before = format!("{key:<width$}", width = PAD.len()).fg(paint.label());
         [before]

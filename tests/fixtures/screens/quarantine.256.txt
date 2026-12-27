@@ -21,8 +21,8 @@ n 255 on 234 BOLD
   a80
 | ╭ Quarantine ────────────────────────────────────────────────────────────────╮
   a1 e1 f12 e65 a1
-|▌│ The watch is on   turn it on or off in the settings: esc, then ,           │
-  a1 e1 g14 h2 i49 g11 e1 a1
+|▌│ The watch is on   turn it on or off in the settings: ,                     │
+  a1 e1 g14 h2 i39 g21 e1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
   a1 e1 g1 i10 g65 e1 a1
 | │ The quarantine: 2 in it                                                    │
@@ -53,14 +53,14 @@ n 255 on 234 BOLD
   a1 e1 g1 l12 g63 e1 a1
 | │   deploy.md:3  rule-three                                                  │
   a1 e1 g16 j10 g50 e1 a1
-| │     the text of line three                                                 │
-  a1 e1 g1 i26 g49 e1 a1
-| ╰────────────────────────────────────────────────────────────────────────────╯
-  a1 e78 a1
+| ╰────────────────────────────────────────────────────────── pgdn 1 more line ╯
+  a1 e59 i18 e1 a1
 |
   a80
-| ↑↓ move   r put back   x delete   o show in folder   esc close
-  g1 n2 i5 g3 n1 i9 g3 n1 i7 g3 n1 i15 g3 n3 i6 g17
+| ↑↓ move   PgUp/PgDn scroll   r put back   x delete   o show in folder
+  g1 n2 i5 g3 n9 i7 g3 n1 i9 g3 n1 i7 g3 n1 i15 g10
+| R L ! , pages   esc close
+  g1 n7 i6 g3 n3 i6 g54
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -93,8 +93,8 @@ o 255 on 234 BOLD
   a1 c3 d4 a13 c8 a71
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 f1 g12 f85 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
-  a1 f1 h14 i2 j49 h31 f1 a1
+| │ The watch is on   turn it on or off in the settings: ,                                         │
+  a1 f1 h14 i2 j39 h41 f1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 f1 h1 j10 h85 f1 a1
 | │ The quarantine: 2 in it                                                                        │
@@ -135,5 +135,5 @@ o 255 on 234 BOLD
   a78 c20 a2
 |
   a100
-| ↑↓ move   r put back   x delete   o show in folder   esc close
-  h1 o2 j5 h3 o1 j9 h3 o1 j7 h3 o1 j15 h3 o3 j6 h37
+| ↑↓ move   PgUp/PgDn scroll   r put back   x delete   o show in folder   R L ! , pages   esc close
+  h1 o2 j5 h3 o9 j7 h3 o1 j9 h3 o1 j7 h3 o1 j15 h3 o7 j6 h3 o3 j6 h2

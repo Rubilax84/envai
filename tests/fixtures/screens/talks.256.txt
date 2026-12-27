@@ -41,16 +41,16 @@ n 255 on 234 BOLD
   a1 g1 i9 j5 i9 k29 j44 g1 a1
 | │                                                                                                │
   a1 g1 j96 g1 a1
-| │   5 min  Sort the orders by day                                                     shop       │
-  a1 g1 j1 i9 j75 i4 j7 g1 a1
+| │   5 min  Sort the orders by day                                                    shop        │
+  a1 g1 j1 i9 j74 i4 j8 g1 a1
 | │                                                                                                │
   a1 g1 j96 g1 a1
-| │▌    1 h  Tune the cache of the API                                                  api   open │
-  a1 g2 i9 l73 j2 i4 k6 j1 g1 a1
+| │▌    1 h  Tune the cache of the API                                                 api   open  │
+  a1 g2 i9 l72 j2 i4 k6 j2 g1 a1
 | │                                                                                                │
   a1 g1 j96 g1 a1
-| │     9 d  Try the new layout                                                         gone  gone │
-  a1 g1 j1 i9 j75 i4 m6 j1 g1 a1
+| │     9 d  Try the new layout                                                        gone  gone  │
+  a1 g1 j1 i9 j74 i4 m6 j2 g1 a1
 | │                                                                                                │
   a1 g1 j96 g1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -71,5 +71,5 @@ n 255 on 234 BOLD
   a79 c19 a2
 |
   a100
-| enter resume   esc close
-  j1 n5 i7 j3 n3 i6 j75
+| ↑↓ move   PgUp/PgDn page   / find   enter resume   esc close
+  j1 n2 i5 j3 n9 i5 j3 n1 i5 j3 n5 i7 j3 n3 i6 j39

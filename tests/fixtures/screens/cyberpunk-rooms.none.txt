@@ -28,18 +28,16 @@ e Reset on Reset BOLD | DIM
   b4 c6 b70
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   b80
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   b4 c15 b61
+|│   index  Indexing Markdown                                           3 d ago │
+  b4 c5 b71
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  b80
 |│ unreadable                                                                   │
   b2 c76 b2
 |│   broken  Could not read the room setup                                      │
   b2 d2 e6 d68 b2
-|│                                                                              │
-  b80
-|│                                                                              │
-  b80
-|│                                                                              │
-  b80
 |│                                                                              │
   b80
 |│                                                                              │
@@ -50,8 +48,10 @@ e Reset on Reset BOLD | DIM
   b80
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b80
-|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    esc ◤ close
-  b1 a4 b9 a7 b9 a3 b13 a3 b11 a5 b15
+|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    R L ! , ◤ pages
+  b1 a4 b9 a7 b9 a3 b13 a3 b11 a9 b11
+|  esc ◤ close
+  b1 a5 b74
 == 100x30
 a Reset on Reset BOLD | REVERSED
 b Reset on Reset
@@ -90,16 +90,16 @@ e Reset on Reset BOLD | DIM
   b4 c6 b90
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   b100
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   b4 c15 b81
+|│   index  Indexing Markdown                                                               3 d ago │
+  b4 c5 b91
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  b100
 |│ unreadable                                                                                       │
   b2 c96 b2
 |│   broken  Could not read the room setup                                                          │
   b2 d2 e6 d88 b2
-|│                                                                                                  │
-  b100
-|│                                                                                                  │
-  b100
 |│                                                                                                  │
   b100
 |│                                                                                                  │
@@ -116,5 +116,5 @@ e Reset on Reset BOLD | DIM
   b100
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b100
-|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    esc ◤ close
-  b1 a4 b9 a7 b9 a3 b13 a3 b11 a5 b35
+|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    R L ! , ◤ pages    esc ◤ close
+  b1 a4 b9 a7 b9 a3 b13 a3 b11 a9 b10 a5 b16

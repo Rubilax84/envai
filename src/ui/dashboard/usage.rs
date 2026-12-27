@@ -38,7 +38,7 @@ pub(super) fn draw(first: usize, screen: &Screen, frame: &mut Frame, body: Rect)
         .collect();
     let views = limits.iter().enumerate().map(|(n, limits)| {
         let hue = screen.look.paint.hue(n);
-        LimitsView::of(limits, screen.seen.now, hue, screen.look)
+        LimitsView::of(limits, screen.seen.now, hue, screen.look).warning()
     });
     let all: Vec<Entry> = profiles.iter().zip(views).collect();
     let room = WIDTH
@@ -221,5 +221,30 @@ mod tests {
         }
         board.rows.profiles.clear();
         assert!(page(&board, (100, 24)).contains(NO_PROFILES));
+    }
+
+    #[test]
+    fn a_limit_used_faster_than_the_clock_is_marked_in_each_skin_with_no_words_under_its_gauges() {
+        for skin in every_skin().filter(|skin| skin.name != "panel") {
+            let of = |percent: u8, width| {
+                let mut board = opened(skin);
+                board.rows.profiles.truncate(1);
+                let home = board.rows.profiles[0].home.clone();
+                let limits = board.seen.limits.get_mut(&home).unwrap();
+                let now = crate::core::utc::unix_seconds(board.seen.now);
+                for window in [&mut limits.five_hours, &mut limits.week] {
+                    window.reported = Some(percent);
+                    window.resets = Some(now + 150 * 60);
+                }
+                page(&board, (width, 40))
+            };
+            let hurried = of(90, 110);
+            let whole = "resets in 2\u{a0}h 30\u{a0}min · faster than the clock";
+            assert!(hurried.contains(whole), "{}\n{hurried}", skin.name);
+            let narrow = of(90, 80);
+            assert!(narrow.contains("min · faster "), "{}\n{narrow}", skin.name);
+            assert!(!of(90, 60).contains("faster"), "the reset goes before it");
+            assert!(!of(20, 110).contains("clock"), "{}", skin.name);
+        }
     }
 }

@@ -24,8 +24,8 @@ c Reset on Reset DIM
   a40
 | ┃ ↑↓  move   ┃ enter  change
   a2 b4 a9 b7 a18
-| ┃ esc  close
-  a2 b5 a33
+| ┃ R L ! ,  pages   ┃ esc  close
+  a2 b9 a10 b5 a14
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
@@ -76,8 +76,8 @@ c Reset on Reset DIM
   c1 a78 c1
 |
   a80
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  a2 b4 a9 b7 a11 b5 a42
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  a2 b4 a9 b7 a11 b9 a10 b5 a23
 == 100x30
 a Reset on Reset
 b Reset on Reset REVERSED
@@ -141,8 +141,8 @@ d Reset on Reset DIM
   d1 a98 d1
 |
   a100
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  a2 c4 a9 c7 a11 c5 a62
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  a2 c4 a9 c7 a11 c9 a10 c5 a43
 == 128x40
 a Reset on Reset
 b Reset on Reset REVERSED
@@ -227,5 +227,5 @@ e Reset on Reset BOLD | DIM
   d128
 |
   a128
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  a2 c4 a9 c7 a11 c5 a90
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  a2 c4 a9 c7 a11 c9 a10 c5 a71

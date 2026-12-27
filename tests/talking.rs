@@ -244,7 +244,7 @@ fn a_conversation_is_gone_on_with_where_it_was() {
         .find(|line| line.contains("▌    1\u{a0}h  first"))
         .unwrap();
     assert!(
-        first.ends_with(" app │ "),
+        first.ends_with(" app  │ "),
         "its folder's name on its line: {first}"
     );
     let lines: Vec<_> = shown.lines().collect();
@@ -318,10 +318,10 @@ fn one_that_is_open_or_has_no_folder_is_not_gone_on_with() {
             .to_owned()
     };
     let (first, second, third) = (row(" first "), row(" second "), row(" third "));
-    assert!(first.contains(" app   open │"), "{shown}");
-    assert!(second.contains(" gone  gone │"), "{shown}");
+    assert!(first.contains(" app   open  │"), "{shown}");
+    assert!(second.contains(" gone  gone  │"), "{shown}");
     assert!(
-        third.contains(" ~          │"),
+        third.contains(" ~           │"),
         "a closed one keeps the column: {shown}"
     );
     let column = |line: &str, of: &str| line[..line.find(of).unwrap()].chars().count();

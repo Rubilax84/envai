@@ -53,16 +53,16 @@ z #ECEEF0 on #1A1D21 BOLD
   a1 r1 t9 u5 t9 v29 u44 r1 a1
 | │                                                                                                │
   a1 r1 u96 r1 a1
-| │   5 min  Sort the orders by day                                                     shop       │
-  a1 r1 u1 t9 u75 t4 u7 r1 a1
+| │   5 min  Sort the orders by day                                                    shop        │
+  a1 r1 u1 t9 u74 t4 u8 r1 a1
 | │                                                                                                │
   a1 r1 u96 r1 a1
-| │▌    1 h  Tune the cache of the API                                                  api   open │
-  a1 r2 t9 w73 u2 t4 v6 u1 r1 a1
+| │▌    1 h  Tune the cache of the API                                                 api   open  │
+  a1 r2 t9 w72 u2 t4 v6 u2 r1 a1
 | │                                                                                                │
   a1 r1 u96 r1 a1
-| │     9 d  Try the new layout                                                         gone  gone │
-  a1 r1 u1 t9 u75 t4 x6 u1 r1 a1
+| │     9 d  Try the new layout                                                        gone  gone  │
+  a1 r1 u1 t9 u74 t4 x6 u2 r1 a1
 | │                                                                                                │
   a1 r1 u96 r1 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -83,5 +83,5 @@ z #ECEEF0 on #1A1D21 BOLD
   a79 c19 a2
 |
   a100
-| enter resume   esc close
-  u1 z5 t7 u3 z3 t6 u75
+| ↑↓ move   PgUp/PgDn page   / find   enter resume   esc close
+  u1 z2 t5 u3 z9 t5 u3 z1 t5 u3 z5 t7 u3 z3 t6 u39

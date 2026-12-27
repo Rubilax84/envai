@@ -36,8 +36,12 @@ m 195 on 234 BOLD | DIM
   a1 d3 b6 d61 e7 d1 a1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   a1 d18 e16 d2 e4 d1 e4 d1 e13 d19 a1
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   a1 d3 g15 d60 a1
+|│   index  Indexing Markdown                                           3 d ago │
+  a1 d3 b5 d62 e7 d1 a1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  a1 d18 e16 d2 e4 d1 e4 d1 e13 d19 a1
 |│ unreadable                                                                   │
   a1 d1 g76 d1 a1
 |│   broken  Could not read the room setup                                      │
@@ -48,18 +52,14 @@ m 195 on 234 BOLD | DIM
   a1 d78 a1
 |│                                                                              │
   a1 d78 a1
-|│                                                                              │
-  a1 d78 a1
-|│                                                                              │
-  a1 d78 a1
-|│                                                                              │
-  a1 d78 a1
 |╰──────────────────────────────────────────────────────────────────────────────╯
   a80
 |
   d80
-| ┃ ↑↓  move   ┃ enter  read   ┃ d  decision   ┃ o  reopen   ┃ esc  close
-  d1 a1 i4 d8 a1 i7 d8 a1 i3 d12 a1 i3 d10 a1 i5 d14
+| ┃ ↑↓  move   ┃ enter  read   ┃ d  decision   ┃ o  reopen   ┃ R L ! ,  pages
+  d1 a1 i4 d8 a1 i7 d8 a1 i3 d12 a1 i3 d10 a1 i9 d10
+| ┃ esc  close
+  d1 a1 i5 d73
 == 100x30
 a 81 on 236
 b 31 on 236
@@ -115,8 +115,12 @@ v 195 on 234 BOLD | DIM
   k1 c3 m6 c81 o7 c1 k1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   k1 c18 o16 c2 o4 c1 o4 c1 o13 c39 k1
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   k1 c3 p15 c80 k1
+|│   index  Indexing Markdown                                                               3 d ago │
+  k1 c3 m5 c82 o7 c1 k1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  k1 c18 o16 c2 o4 c1 o4 c1 o13 c39 k1
 |│ unreadable                                                                                       │
   k1 c1 p96 c1 k1
 |│   broken  Could not read the room setup                                                          │
@@ -133,13 +137,9 @@ v 195 on 234 BOLD | DIM
   k1 c98 k1
 |│                                                                                                  │
   k1 c98 k1
-|│                                                                                                  │
-  k1 c98 k1
-|│                                                                                                  │
-  k1 c98 k1
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   k100
 |
   c100
-| ┃ ↑↓  move   ┃ enter  read   ┃ d  decision   ┃ o  reopen   ┃ esc  close
-  c1 k1 r4 c8 k1 r7 c8 k1 r3 c12 k1 r3 c10 k1 r5 c34
+| ┃ ↑↓  move   ┃ enter  read   ┃ d  decision   ┃ o  reopen   ┃ R L ! ,  pages   ┃ esc  close
+  c1 k1 r4 c8 k1 r7 c8 k1 r3 c12 k1 r3 c10 k1 r9 c9 k1 r5 c15

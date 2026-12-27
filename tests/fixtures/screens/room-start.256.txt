@@ -13,7 +13,6 @@ k 203 on 234 BOLD
 l 116 on 234 ITALIC
 m 179 on 234 BOLD
 n 114 on 234 BOLD
-o 246 on 234 BOLD
 |
   a100
 | envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
@@ -66,11 +65,11 @@ o 246 on 234 BOLD
   e1 g1 h2 g95 e1
 |│                                                                                                  │
   e1 g98 e1
-|│ #7  envai  program  ·  53 min ago                                                                │
-  e1 g1 h4 i5 o9 h15 g64 e1
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   e100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
-  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i1 h9 g3 i1 h7 g3 i3 h5 g10
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   R L ! , pages
+  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i1 h9 g3 i1 h7 g3 i7 h6 g5
+| esc list
+  g1 i3 h5 g91

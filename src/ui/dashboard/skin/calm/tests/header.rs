@@ -55,14 +55,21 @@ fn a_word_keeps_its_place_whichever_page_is_open_and_its_key_is_only_where_it_wo
         let drawn = draw(&on(name), WIDE);
         ["Profiles", "Rooms"].map(|word| find(&drawn, word).unwrap())
     };
-    for name in ["rooms", "usage", "settings", "keys", "quarantine"] {
-        assert_eq!(places(name), places("browse"), "{name}");
+    let told = |name| {
         let shown = line(&on(name), WIDE.0);
-        assert!(!shown.contains("L Limits"), "{name}: {shown}");
-    }
-    let shown = line(&on("browse"), WIDE.0);
-    for tab in [" R Rooms", " L Limits", " ! Quarantine"] {
-        assert!(shown.contains(tab), "{shown}");
+        [" R Rooms", " L Limits", " ! Quarantine"].map(|tab| shown.contains(tab))
+    };
+    for (name, keys) in [
+        ("browse", [true, true, true]),
+        ("rooms", [false, true, true]),
+        ("usage", [true, false, true]),
+        ("quarantine", [true, true, false]),
+        ("settings", [true, true, true]),
+        ("keys", [false; 3]),
+        ("room-decision", [false; 3]),
+    ] {
+        assert_eq!(places(name), places("browse"), "{name}");
+        assert_eq!(told(name), keys, "{name}");
     }
 }
 

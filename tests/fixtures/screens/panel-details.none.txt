@@ -16,14 +16,14 @@ c Reset on Reset BOLD | REVERSED
   a40
 |  5 h       ▄▄▁█▁▁   30%   2 h 10 min
   a21 b3 a16
-|            slower than the clock
-  a40
-|                     pgdn 56 more lines
+|                     pgdn 57 more lines
   a40
 |
   a40
 |  ↑↓  scroll    PgUp/PgDn  page
   a1 c4 a10 c11 a14
+|  Home/End  jump    R L ! ,  pages
+  a1 c10 a8 c9 a12
 |  esc  back
   a1 c5 a34
 == 80x24
@@ -76,8 +76,8 @@ c Reset on Reset BOLD | REVERSED
   a80
 |
   a80
-|  ↑↓  scroll    PgUp/PgDn  page    esc  back
-  a1 c4 a10 c11 a8 c5 a41
+|  ↑↓  scroll    PgUp/PgDn  page    Home/End  jump    R L ! ,  pages    esc  back
+  a1 c4 a10 c11 a8 c10 a8 c9 a9 c5 a5
 == 100x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -140,8 +140,8 @@ c Reset on Reset BOLD | REVERSED
   a100
 |
   a100
-|  ↑↓  scroll    PgUp/PgDn  page    esc  back
-  a1 c4 a10 c11 a8 c5 a61
+|  ↑↓  scroll    PgUp/PgDn  page    Home/End  jump    R L ! ,  pages    esc  back
+  a1 c4 a10 c11 a8 c10 a8 c9 a9 c5 a25
 == 128x40
 a Reset on Reset
 b Reset on Reset BOLD
@@ -224,5 +224,5 @@ c Reset on Reset BOLD | REVERSED
   a128
 |
   a128
-|  ↑↓  scroll    PgUp/PgDn  page    esc  back
-  a1 c4 a10 c11 a8 c5 a89
+|  ↑↓  scroll    PgUp/PgDn  page    Home/End  jump    R L ! ,  pages    esc  back
+  a1 c4 a10 c11 a8 c10 a8 c9 a9 c5 a53

@@ -11,7 +11,7 @@ d Reset on Reset BOLD
   a80
 | ╭ Quarantine ────────────────────────────────────────────────────────────────╮
   a1 c1 d12 c65 a1
-|▌│ The watch is on   turn it on or off in the settings: esc, then ,           │
+|▌│ The watch is on   turn it on or off in the settings: ,                     │
   a1 c15 d2 c61 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
   a1 c78 a1
@@ -43,14 +43,14 @@ d Reset on Reset BOLD
   a1 c2 d12 c64 a1
 | │   deploy.md:3  rule-three                                                  │
   a1 c78 a1
-| │     the text of line three                                                 │
-  a1 c78 a1
-| ╰────────────────────────────────────────────────────────────────────────────╯
+| ╰────────────────────────────────────────────────────────── pgdn 1 more line ╯
   a1 c78 a1
 |
   a80
-| ↑↓ move   r put back   x delete   o show in folder   esc close
-  c1 d2 c8 d1 c12 d1 c10 d1 c18 d3 c23
+| ↑↓ move   PgUp/PgDn scroll   r put back   x delete   o show in folder
+  c1 d2 c8 d9 c10 d1 c12 d1 c10 d1 c25
+| R L ! , pages   esc close
+  c1 d7 c9 d3 c60
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -72,7 +72,7 @@ d Reset on Reset BOLD
   a4 b4 a92
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d12 c85 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
+| │ The watch is on   turn it on or off in the settings: ,                                         │
   a1 c15 d2 c81 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 c98 a1
@@ -114,5 +114,5 @@ d Reset on Reset BOLD
   a100
 |
   a100
-| ↑↓ move   r put back   x delete   o show in folder   esc close
-  c1 d2 c8 d1 c12 d1 c10 d1 c18 d3 c43
+| ↑↓ move   PgUp/PgDn scroll   r put back   x delete   o show in folder   R L ! , pages   esc close
+  c1 d2 c8 d9 c10 d1 c12 d1 c10 d1 c18 d7 c9 d3 c8

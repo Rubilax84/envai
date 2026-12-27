@@ -25,14 +25,14 @@ j 255 on 234 BOLD
   e2 h6 e1 i29 e2
 |
   e40
-|  5 h     ━━━━━──────────────    30%
-  e2 g5 e8 i14 e4 h3 e4
-|                     pgdn 53 more lines
+|                     pgdn 54 more lines
   e20 g20
 |
   a40
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  e1 j2 g7 e3 j9 g5 e3 j3 g5 e2
+| ↑↓ scroll   PgUp/PgDn page
+  e1 j2 g7 e3 j9 g5 e13
+| esc back
+  e1 j3 g5 e31
 == 80x24
 a 237 on 233
 b 238 on 233 BOLD
@@ -94,8 +94,8 @@ n 255 on 234 BOLD
   e60 g20
 |
   a80
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  e1 n2 g7 e3 n9 g5 e3 n3 g5 e42
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  e1 n2 g7 e3 n9 g5 e3 n8 g5 e3 n7 g6 e3 n3 g5 e10
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -170,8 +170,8 @@ o 255 on 234 BOLD
   e80 g20
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  e1 o2 g7 e3 o9 g5 e3 o3 g5 e62
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  e1 o2 g7 e3 o9 g5 e3 o8 g5 e3 o7 g6 e3 o3 g5 e30
 == 128x40
 a 237 on 233
 b 238 on 233 BOLD
@@ -266,5 +266,5 @@ o 255 on 234 BOLD
   e108 g20
 |
   a128
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  e1 o2 g7 e3 o9 g5 e3 o3 g5 e90
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  e1 o2 g7 e3 o9 g5 e3 o8 g5 e3 o7 g6 e3 o3 g5 e58

@@ -19,14 +19,14 @@ d Reset on Reset BOLD
   c40
 |            to read ~/docs
   c40
-|            A session in a folder of
-  c40
-|                     pgdn 11 more lines
+|                     pgdn 12 more lines
   c40
 |
   a40
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  c1 d2 c10 d9 c8 d3 c7
+| ↑↓ scroll   PgUp/PgDn page
+  c1 d2 c10 d9 c18
+| esc back
+  c1 d3 c36
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -90,5 +90,5 @@ d Reset on Reset BOLD
   c100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  c1 d2 c10 d9 c8 d3 c67
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  c1 d2 c10 d9 c8 d8 c8 d7 c9 d3 c35

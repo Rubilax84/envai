@@ -19,14 +19,14 @@ d Reset on Reset BOLD
   c2 d6 c32
 |
   c40
-|  5 h     ━━━━━──────────────    30%
-  c33 d3 c4
-|                     pgdn 53 more lines
+|                     pgdn 54 more lines
   c40
 |
   a40
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  c1 d2 c10 d9 c8 d3 c7
+| ↑↓ scroll   PgUp/PgDn page
+  c1 d2 c10 d9 c18
+| esc back
+  c1 d3 c36
 == 80x24
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -78,8 +78,8 @@ d Reset on Reset BOLD
   c80
 |
   a80
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  c1 d2 c10 d9 c8 d3 c47
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  c1 d2 c10 d9 c8 d8 c8 d7 c9 d3 c15
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -143,8 +143,8 @@ d Reset on Reset BOLD
   c100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  c1 d2 c10 d9 c8 d3 c67
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  c1 d2 c10 d9 c8 d8 c8 d7 c9 d3 c35
 == 128x40
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -228,5 +228,5 @@ d Reset on Reset BOLD
   c128
 |
   a128
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  c1 d2 c10 d9 c8 d3 c95
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  c1 d2 c10 d9 c8 d8 c8 d7 c9 d3 c63

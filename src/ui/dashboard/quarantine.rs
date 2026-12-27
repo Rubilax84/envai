@@ -7,6 +7,7 @@
 use ratatui::crossterm::event::KeyCode;
 
 use super::next::{Facts, Next};
+use super::scroll::Scroll;
 use super::{Action, Mode};
 use crate::core::watch::quarantine::Manifest;
 
@@ -90,6 +91,8 @@ pub enum Due {
 pub struct Quarantine {
     pub selected: usize,
     pub asking: Option<Ask>,
+    /// How far what stands in front is scrolled: the page, or the question.
+    pub(super) scroll: Scroll,
 }
 
 impl Quarantine {
@@ -125,6 +128,10 @@ impl Quarantine {
     }
 
     pub(super) fn press(self, facts: &Facts, key: KeyCode) -> Next {
+        if matches!(key, KeyCode::PageUp | KeyCode::PageDown) {
+            self.scroll.press(key);
+            return Next::to(Mode::Quarantine(self));
+        }
         let shelf = &facts.seen.quarantine;
         match self.asking.clone() {
             Some(ask) => self.answer(ask, key),
@@ -133,10 +140,12 @@ impl Quarantine {
     }
 
     fn browse(mut self, shelf: &Shelf, key: KeyCode) -> Next {
+        // What comes to stand in front is read from its beginning.
+        self.scroll = Scroll::default();
         let id = self.current(shelf).map(|item| item.id.clone());
         let last = shelf.items.len().saturating_sub(1);
         match (key, id) {
-            (KeyCode::Esc, _) => return Next::default().or_cleared(),
+            (KeyCode::Esc | KeyCode::Char('q'), _) => return Next::default().or_cleared(),
             (KeyCode::Up | KeyCode::Char('k'), _) => {
                 self.selected = self.selected.min(last).saturating_sub(1);
             }
@@ -154,6 +163,7 @@ impl Quarantine {
     /// Only `y` says yes; any other key, Esc too, takes the question back.
     fn answer(mut self, ask: Ask, key: KeyCode) -> Next {
         self.asking = None;
+        self.scroll = Scroll::default();
         if key != KeyCode::Char('y') {
             return Next::to(Mode::Quarantine(self));
         }

@@ -36,8 +36,12 @@ m #D8FBFF on #06203A BOLD | DIM
   a1 d3 b6 d61 e7 d1 a1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   a1 d18 e16 d2 e4 d1 e4 d1 e13 d19 a1
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   a1 d3 g15 d60 a1
+|│   index  Indexing Markdown                                           3 d ago │
+  a1 d3 b5 d62 e7 d1 a1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  a1 d18 e16 d2 e4 d1 e4 d1 e13 d19 a1
 |│ unreadable                                                                   │
   a1 d1 g76 d1 a1
 |│   broken  Could not read the room setup                                      │
@@ -48,18 +52,14 @@ m #D8FBFF on #06203A BOLD | DIM
   a1 d78 a1
 |│                                                                              │
   a1 d78 a1
-|│                                                                              │
-  a1 d78 a1
-|│                                                                              │
-  a1 d78 a1
-|│                                                                              │
-  a1 d78 a1
 |╰──────────────────────────────────────────────────────────────────────────────╯
   a80
 |
   d80
-| ┃ ↑↓  move   ┃ enter  read   ┃ d  decision   ┃ o  reopen   ┃ esc  close
-  d1 a1 i4 d8 a1 i7 d8 a1 i3 d12 a1 i3 d10 a1 i5 d14
+| ┃ ↑↓  move   ┃ enter  read   ┃ d  decision   ┃ o  reopen   ┃ R L ! ,  pages
+  d1 a1 i4 d8 a1 i7 d8 a1 i3 d12 a1 i3 d10 a1 i9 d10
+| ┃ esc  close
+  d1 a1 i5 d73
 == 100x30
 a #4FE3F7 on #0A2C4C
 b #2A82AF on #0A2C4C
@@ -132,8 +132,12 @@ M #D8FBFF on #06203A BOLD | DIM
   w1 c3 y6 c81 F7 c1 w1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   w1 c18 F16 c2 F4 c1 F4 c1 F13 c39 w1
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   w1 c3 G15 c80 w1
+|│   index  Indexing Markdown                                                               3 d ago │
+  w1 c3 y5 c82 F7 c1 w1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  w1 c18 F16 c2 F4 c1 F4 c1 F13 c39 w1
 |│ unreadable                                                                                       │
   w1 c1 G96 c1 w1
 |│   broken  Could not read the room setup                                                          │
@@ -150,13 +154,9 @@ M #D8FBFF on #06203A BOLD | DIM
   w1 c98 w1
 |│                                                                                                  │
   w1 c98 w1
-|│                                                                                                  │
-  w1 c98 w1
-|│                                                                                                  │
-  w1 c98 w1
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   w100
 |
   c100
-| ┃ ↑↓  move   ┃ enter  read   ┃ d  decision   ┃ o  reopen   ┃ esc  close
-  c1 w1 I4 c8 w1 I7 c8 w1 I3 c12 w1 I3 c10 w1 I5 c34
+| ┃ ↑↓  move   ┃ enter  read   ┃ d  decision   ┃ o  reopen   ┃ R L ! ,  pages   ┃ esc  close
+  c1 w1 I4 c8 w1 I7 c8 w1 I3 c12 w1 I3 c10 w1 I9 c9 w1 I5 c15

@@ -60,11 +60,11 @@ i 255 on 234 BOLD
   e1 g1 h96 g1 e1
 |│                                                                                                  │
   e1 g1 h96 g1 e1
-|│                                                                                                  │
-  e1 g1 h96 g1 e1
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   e100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
-  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i1 h9 g3 i1 h7 g3 i3 h5 g10
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   R L ! , pages
+  g1 i2 h7 g3 i9 h5 g3 i8 h5 g3 i1 h8 g3 i1 h9 g3 i1 h7 g3 i7 h6 g5
+| esc list
+  g1 i3 h5 g91

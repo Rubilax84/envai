@@ -59,6 +59,7 @@ pub(super) fn draw(open: &AllKeys, screen: &Screen, frame: &mut Frame, body: Rec
         paint: &screen.look.paint,
         width: u16::try_from(widest).unwrap_or(u16::MAX) + BORDERS,
         head: Vec::new(),
+        keeps: 0,
         rows: lines.len(),
         selected: last_shown,
     };
@@ -174,7 +175,7 @@ mod tests {
             assert_eq!(board.mode, Mode::Browse, "{key:?}");
         }
         let others = (' '..='~').filter(|c| !['q', KEY].contains(c)).map(Char);
-        for key in others.chain([Enter, Tab, Backspace, Left, Right, Home, End]) {
+        for key in others.chain([Enter, Tab, Backspace, Left, Right, Home]) {
             let mut board = opened("news");
             let selected = board.rows.selected;
             assert_eq!(board.press(key), None, "{key:?}");

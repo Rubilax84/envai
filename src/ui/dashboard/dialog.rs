@@ -8,10 +8,10 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
+use super::fit::tail;
 use super::footer::{self, Pair};
 use super::panel::centred;
 use super::screen::Screen;
-use super::view::tail;
 use super::{
     Field, Mode, Question, all_keys, board, groups, offer, options, picker_view, quarantine_view,
     settings_view, talks, usage,
@@ -132,6 +132,7 @@ fn around_quarantine<'a>(screen: &Screen<'a>) -> quarantine_view::Around<'a> {
         profiles: &screen.rows.profiles,
         home: screen.home,
         look: screen.look,
+        now: screen.seen.now,
     }
 }
 

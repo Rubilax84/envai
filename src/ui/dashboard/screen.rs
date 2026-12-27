@@ -7,7 +7,7 @@ use ratatui::Frame;
 
 use super::page::Page;
 use super::skin::Look;
-use super::{Dashboard, Mode, Rows, Seen};
+use super::{Dashboard, Mode, Rows, Seen, switch};
 
 pub(super) struct Screen<'a> {
     pub rows: &'a Rows,
@@ -37,6 +37,11 @@ impl<'a> Screen<'a> {
 
     pub(super) fn page(&self) -> Option<Page> {
         Page::of(self.mode)
+    }
+
+    /// Whether the keys of the other pages work where one is.
+    pub(super) fn switches(&self) -> bool {
+        switch::works_in(self.mode)
     }
 }
 

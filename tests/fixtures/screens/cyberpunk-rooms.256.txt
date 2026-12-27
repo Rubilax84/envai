@@ -37,18 +37,16 @@ n 231 on 233 BOLD | DIM
   f1 c3 l6 c61 d7 c1 f1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   f1 c18 d16 c2 d4 c1 d4 c1 d13 c19 f1
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   f1 c3 g15 c60 f1
+|│   index  Indexing Markdown                                           3 d ago │
+  f1 c3 l5 c62 d7 c1 f1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  f1 c18 d16 c2 d4 c1 d4 c1 d13 c19 f1
 |│ unreadable                                                                   │
   f1 c1 g76 c1 f1
 |│   broken  Could not read the room setup                                      │
   f1 c1 m2 n6 m68 c1 f1
-|│                                                                              │
-  f1 c78 f1
-|│                                                                              │
-  f1 c78 f1
-|│                                                                              │
-  f1 c78 f1
 |│                                                                              │
   f1 c78 f1
 |│                                                                              │
@@ -59,8 +57,10 @@ n 231 on 233 BOLD | DIM
   c80
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b80
-|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    esc ◤ close
-  c1 a4 b1 c8 a7 b1 c8 a3 b1 c12 a3 b1 c10 a5 b1 c14
+|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    R L ! , ◤ pages
+  c1 a4 b1 c8 a7 b1 c8 a3 b1 c12 a3 b1 c10 a9 b1 c10
+|  esc ◤ close
+  c1 a5 b1 c73
 == 100x30
 a 233 on 226 BOLD
 b 226 on 233
@@ -109,16 +109,16 @@ o 231 on 233 BOLD | DIM
   h1 c3 e6 c81 f7 c1 h1
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   h1 c18 f16 c2 f4 c1 f4 c1 f13 c39 h1
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   h1 c3 i15 c80 h1
+|│   index  Indexing Markdown                                                               3 d ago │
+  h1 c3 e5 c82 f7 c1 h1
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  h1 c18 f16 c2 f4 c1 f4 c1 f13 c39 h1
 |│ unreadable                                                                                       │
   h1 c1 i96 c1 h1
 |│   broken  Could not read the room setup                                                          │
   h1 c1 n2 o6 n88 c1 h1
-|│                                                                                                  │
-  h1 c98 h1
-|│                                                                                                  │
-  h1 c98 h1
 |│                                                                                                  │
   h1 c98 h1
 |│                                                                                                  │
@@ -135,5 +135,5 @@ o 231 on 233 BOLD | DIM
   c100
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b100
-|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    esc ◤ close
-  c1 a4 b1 c8 a7 b1 c8 a3 b1 c12 a3 b1 c10 a5 b1 c34
+|  ↑↓ ◤ move    enter ◤ read    d ◤ decision    o ◤ reopen    R L ! , ◤ pages    esc ◤ close
+  c1 a4 b1 c8 a7 b1 c8 a3 b1 c12 a3 b1 c10 a9 b1 c9 a5 b1 c15

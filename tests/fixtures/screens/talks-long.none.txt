@@ -15,51 +15,51 @@ d Reset on Reset BOLD
   a1 c98 a1
 | │                                                                                                │
   a1 c98 a1
-| │     1 h  Try the new layout                                                         gone  gone↑│
+| │     1 h  Try the new layout                                                        gone  gone ↑│
   a1 c98 a1
-| │                                                                                               █│
+| │▌    2 h  Try the new layout                                                        gone  gone █│
+  a1 c11 d72 c15 a1
+| │     3 h  Try the new layout                                                        gone  gone █│
   a1 c98 a1
-| │▌    2 h  Try the new layout                                                         gone  gone█│
-  a1 c11 d73 c14 a1
-|▌│                                                                                               █│
+|▌│     4 h  Try the new layout                                                        gone  gone █│
   a1 c98 a1
-|▌│     3 h  Try the new layout                                                         gone  gone█│
+|▌│     5 h  Try the new layout                                                        gone  gone █│
   a1 c98 a1
-| │                                                                                               █│
+| │     6 h  Try the new layout                                                        gone  gone █│
   a1 c98 a1
-| │     4 h  Try the new layout                                                         gone  gone█│
+| │     7 h  Try the new layout                                                        gone  gone █│
   a1 c98 a1
-| │                                                                                               █│
+| │     8 h  Try the new layout                                                        gone  gone █│
   a1 c98 a1
-| │     5 h  Try the new layout                                                         gone  gone█│
+| │     9 h  Try the new layout                                                        gone  gone █│
   a1 c98 a1
-| │                                                                                               ║│
+| │    10 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │     6 h  Try the new layout                                                         gone  gone║│
+| │    11 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │                                                                                               ║│
+| │    12 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │     7 h  Try the new layout                                                         gone  gone║│
+| │    13 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │                                                                                               ║│
+| │    14 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │     8 h  Try the new layout                                                         gone  gone║│
+| │    15 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │                                                                                               ║│
+| │    16 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │     9 h  Try the new layout                                                         gone  gone║│
+| │    17 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │                                                                                               ║│
+| │    18 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │    10 h  Try the new layout                                                         gone  gone║│
+| │    19 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │                                                                                               ║│
+| │    20 h  Try the new layout                                                        gone  gone ║│
   a1 c98 a1
-| │                                                                                               ↓│
+| │    21 h  Try the new layout                                                        gone  gone ↓│
   a1 c98 a1
 | ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
   a1 c98 a1
 |
   a100
-| enter resume   esc close
-  c1 d5 c10 d3 c81
+| ↑↓ move   PgUp/PgDn page   / find   enter resume   esc close
+  c1 d2 c8 d9 c8 d1 c8 d5 c10 d3 c45

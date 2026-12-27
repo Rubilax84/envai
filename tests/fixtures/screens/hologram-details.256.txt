@@ -6,9 +6,7 @@ d 74 on 234
 e 215 on 234 BOLD
 f 31 on 234
 g 81 on 234 BOLD
-h 221 on 234
-i 221 on 234 BOLD
-j 195 on 17 BOLD
+h 195 on 17 BOLD
 | ◉ envai        ~/shop uses work  10:00
   a3 b5 c8 d12 e4 c1 d7
 |  work  Claude Team  work@example.com
@@ -23,16 +21,16 @@ j 195 on 17 BOLD
   c40
 |  5 h    ━━━━━━●─────────────    30%
   c2 d5 c2 a7 f13 c4 g3 c4
-|  week   ━━━━━━━━━━━━●───────    65%
-  c2 d5 c2 h13 f7 c4 i3 c4
-|                     pgdn 52 more lines
+|                     pgdn 53 more lines
   c20 d20
 |
   c40
 | ┃ ↑↓  scroll   ┃ PgUp/PgDn  page
-  c1 a1 j4 c10 a1 j11 c12
+  c1 a1 h4 c10 a1 h11 c12
+| ┃ Home/End  jump   ┃ R L ! ,  pages
+  c1 a1 h10 c8 a1 h9 c10
 | ┃ esc  back
-  c1 a1 j5 c33
+  c1 a1 h5 c33
 == 80x24
 a 81 on 234
 b 195 on 234 BOLD
@@ -86,14 +84,14 @@ l 195 on 17 BOLD
   c2 j2 c6 k15 c55
 |
   c80
-|  ━━ codeglance ───
-  c2 a3 b10 f4 c61
-|                                                             pgdn 25 more lines
+|                                                             pgdn 26 more lines
   c60 d20
 |
   c80
-| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
-  c1 a1 l4 c10 a1 l11 c8 a1 l5 c38
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ Home/End  jump   ┃ R L ! ,  pages
+  c1 a1 l4 c10 a1 l11 c8 a1 l10 c8 a1 l9 c15
+| ┃ esc  back
+  c1 a1 l5 c73
 == 100x30
 a 81 on 236
 b 31 on 236
@@ -175,8 +173,8 @@ v 195 on 17 BOLD
   c80 n20
 |
   c100
-| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
-  c1 k1 v4 c10 k1 v11 c8 k1 v5 c58
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ Home/End  jump   ┃ R L ! ,  pages   ┃ esc  back
+  c1 k1 v4 c10 k1 v11 c8 k1 v10 c8 k1 v9 c9 k1 v5 c20
 == 128x40
 a 81 on 236
 b 31 on 236
@@ -278,5 +276,5 @@ v 195 on 17 BOLD
   c108 n20
 |
   c128
-| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
-  c1 k1 v4 c10 k1 v11 c8 k1 v5 c86
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ Home/End  jump   ┃ R L ! ,  pages   ┃ esc  back
+  c1 k1 v4 c10 k1 v11 c8 k1 v10 c8 k1 v9 c9 k1 v5 c48

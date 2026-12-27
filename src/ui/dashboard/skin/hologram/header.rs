@@ -10,11 +10,11 @@ use ratatui::text::Line;
 use super::logo;
 use super::ornament::{OFF, ON};
 use crate::core::release::Version;
+use crate::ui::dashboard::fit::head;
 use crate::ui::dashboard::header;
 use crate::ui::dashboard::paint::Paint;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::skin::shapes::spot;
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
 /// The line of the folder; three things to look at under it need one more.

@@ -22,14 +22,14 @@ g 255 on 234 BOLD
   e2 f10 e28
 |            to read ~/docs
   e2 f10 e28
-|            A session in a folder of
-  e2 f34 e4
-|                     pgdn 11 more lines
+|                     pgdn 12 more lines
   e20 f20
 |
   a40
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  e1 g2 f7 e3 g9 f5 e3 g3 f5 e2
+| ↑↓ scroll   PgUp/PgDn page
+  e1 g2 f7 e3 g9 f5 e13
+| esc back
+  e1 g3 f5 e31
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -99,5 +99,5 @@ j 255 on 234 BOLD
   e89 g11
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   esc back
-  e1 j2 g7 e3 j9 g5 e3 j3 g5 e62
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc back
+  e1 j2 g7 e3 j9 g5 e3 j8 g5 e3 j7 g6 e3 j3 g5 e30

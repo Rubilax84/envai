@@ -67,5 +67,5 @@ j 246 on 234
   e100
 |
   a100
-| esc close
-  g1 i3 j6 g90
+| R L ! , pages   esc close
+  g1 i7 j6 g3 i3 j6 g74

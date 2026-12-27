@@ -67,5 +67,5 @@ j #ECEEF0 on #1A1D21 BOLD
   f100
 |
   a100
-| esc close
-  h1 j3 i6 h90
+| R L ! , pages   esc close
+  h1 j7 i6 h3 j3 i6 h74

@@ -5,38 +5,37 @@ c 236 on 233
 d 237 on 233 BOLD
 e 111 on 235
 f 111 on 235 BOLD
-g 237 on 234
-h 231 on 235 BOLD
-i 188 on 235
-j 248 on 235
-k 238 on 234
-l 188 on 236
-m 231 on 236 BOLD
-n 248 on 236
+g 231 on 235 BOLD
+h 188 on 235
+i 248 on 235
+j 237 on 233
+k 188 on 236
+l 231 on 236 BOLD
+m 248 on 236
 | envai 0.0.0    ~/shop uses work  10:00
   a1 b5 c6 a4 c12 d4 a1 c7
 | ╭ Settings ──────────────────────────╮
   a1 e1 f10 e27 a1
-|▌│envai                              ↑│
-  g1 e1 h5 i30 j1 e1 k1
+| │envai                              ↑│
+  a1 e1 g5 h30 i1 e1 a1
 | │                                   █│
-  a1 e1 i35 j1 e1 a1
+  a1 e1 h35 i1 e1 a1
 | │▌ skin                  scoreboard ║│
-  a1 e2 i1 h20 i13 j1 e1 a1
+  a1 e2 h1 g20 h13 i1 e1 a1
 | │▌   how this screen looks          ║│
-  a1 e2 i3 j21 i10 j1 e1 a1
-| │  quarantine watch      off        ║│
-  a1 e1 i35 j1 e1 a1
-| │    moves dangerous instructions   ║│
-  a1 e1 i4 j28 i3 j1 e1 a1
-| │    away before an agent reads them↓│
-  a1 e1 i4 j32 e1 a1
+  a1 e2 h3 i21 h10 i1 e1 a1
+| │                                   ║│
+  a1 e1 h35 i1 e1 a1
+| │                                   ↓│
+  a1 e1 h35 i1 e1 a1
 | ╰────────────────────────────────────╯
-  a1 e38 a1
+  c1 e38 j1
 |
   a40
-| ↑↓ move   enter change   esc close
-  l1 m2 n5 l3 m5 n7 l3 m3 n6 l5
+| ↑↓ move   enter change   R L ! , pages
+  k1 l2 m5 k3 l5 m7 k3 l7 m6 k1
+| esc close
+  k1 l3 m6 k30
 == 80x24
 a 238 on 233
 b 239 on 233 BOLD
@@ -96,8 +95,8 @@ l 248 on 236
   a1 e78 a1
 |
   a80
-| ↑↓ move   enter change   esc close
-  j1 k2 l5 j3 k5 l7 j3 k3 l6 j45
+| ↑↓ move   enter change   R L ! , pages   esc close
+  j1 k2 l5 j3 k5 l7 j3 k7 l6 j3 k3 l6 j29
 == 100x30
 a 238 on 233
 b 239 on 233 BOLD
@@ -168,8 +167,8 @@ m 248 on 236
   a100
 |
   k100
-| ↑↓ move   enter change   esc close
-  k1 l2 m5 k3 l5 m7 k3 l3 m6 k65
+| ↑↓ move   enter change   R L ! , pages   esc close
+  k1 l2 m5 k3 l5 m7 k3 l7 m6 k3 l3 m6 k49
 |
   k100
 == 128x40
@@ -264,7 +263,7 @@ o 248 on 236
   a128
 |
   m128
-| ↑↓ move   enter change   esc close
-  m1 n2 o5 m3 n5 o7 m3 n3 o6 m93
+| ↑↓ move   enter change   R L ! , pages   esc close
+  m1 n2 o5 m3 n5 o7 m3 n7 o6 m3 n3 o6 m77
 |
   m128

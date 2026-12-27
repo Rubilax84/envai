@@ -7,7 +7,6 @@ e 208 on 233 BOLD
 f 45 on 233
 g 61 on 233
 h 45 on 233 BOLD
-i 226 on 233 BOLD
 | envai ◤        ~/shop uses work  10:00
   a7 b1 c8 d12 e4 c1 d7
 |  work  Claude Team  work@example.com
@@ -22,14 +21,14 @@ i 226 on 233 BOLD
   c40
 |  5 h    ▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯    30%
   c2 d5 c2 f6 g14 c4 h3 c4
-|  week   ▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯    65%
-  c2 d5 c2 b13 g7 c4 i3 c4
-|                     pgdn 52 more lines
+|                     pgdn 53 more lines
   c20 d20
 |
   c40
 |  ↑↓ ◤ scroll    PgUp/PgDn ◤ page
   c1 a4 b1 c10 a11 b1 c12
+|  Home/End ◤ jump    R L ! , ◤ pages
+  c1 a10 b1 c8 a9 b1 c10
 |  esc ◤ back
   c1 a5 b1 c33
 == 80x24
@@ -82,16 +81,16 @@ k 231 on 233
   c2 j2 c5 d11 c60
 |  ╰ ~/shop  (this folder)
   c2 j2 c6 k15 c55
-|
-  c80
-|                                                             pgdn 26 more lines
+|                                                             pgdn 27 more lines
   c60 d20
 |
   c80
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b80
-|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
-  c1 a4 b1 c10 a11 b1 c8 a5 b1 c38
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    Home/End ◤ jump    R L ! , ◤ pages
+  c1 a4 b1 c10 a11 b1 c8 a10 b1 c8 a9 b1 c15
+|  esc ◤ back
+  c1 a5 b1 c73
 == 100x30
 a 233 on 226 BOLD
 b 226 on 233
@@ -164,8 +163,8 @@ m 231 on 233
   c100
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b100
-|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
-  c1 a4 b1 c10 a11 b1 c8 a5 b1 c58
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    Home/End ◤ jump    R L ! , ◤ pages    esc ◤ back
+  c1 a4 b1 c10 a11 b1 c8 a10 b1 c8 a9 b1 c9 a5 b1 c20
 == 128x40
 a 233 on 226 BOLD
 b 226 on 233
@@ -259,5 +258,5 @@ n 49 on 233
   c128
 |▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
   b128
-|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    esc ◤ back
-  c1 a4 b1 c10 a11 b1 c8 a5 b1 c86
+|  ↑↓ ◤ scroll    PgUp/PgDn ◤ page    Home/End ◤ jump    R L ! , ◤ pages    esc ◤ back
+  c1 a4 b1 c10 a11 b1 c8 a10 b1 c8 a9 b1 c9 a5 b1 c48

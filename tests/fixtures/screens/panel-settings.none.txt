@@ -25,8 +25,8 @@ d Reset on Reset BOLD | REVERSED
   a40
 |  ↑↓  move    enter  change
   a1 d4 a8 d7 a20
-|  esc  close
-  a1 d5 a34
+|  R L ! ,  pages    esc  close
+  a1 d9 a9 d5 a16
 == 80x24
 a Reset on Reset
 b Reset on Reset BOLD
@@ -78,8 +78,8 @@ d Reset on Reset BOLD | REVERSED
   c1 a78 c1
 |
   a80
-|  ↑↓  move    enter  change    esc  close
-  a1 d4 a8 d7 a10 d5 a45
+|  ↑↓  move    enter  change    R L ! ,  pages    esc  close
+  a1 d4 a8 d7 a10 d9 a9 d5 a27
 == 100x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -87,7 +87,7 @@ c Reset on Reset DIM
 d Reset on Reset BOLD | REVERSED
 |
   a100
-|  envai       Profiles     Rooms     Limits     Quarantine            ~/shop  starts  work   10:00
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
   a2 b5 a79 b4 a10
 |
   a100
@@ -143,8 +143,8 @@ d Reset on Reset BOLD | REVERSED
   c1 a98 c1
 |
   a100
-|  ↑↓  move    enter  change    esc  close
-  a1 d4 a8 d7 a10 d5 a65
+|  ↑↓  move    enter  change    R L ! ,  pages    esc  close
+  a1 d4 a8 d7 a10 d9 a9 d5 a47
 == 128x40
 a Reset on Reset
 b Reset on Reset BOLD
@@ -153,7 +153,7 @@ d Reset on Reset BOLD | DIM
 e Reset on Reset BOLD | REVERSED
 |
   a128
-|  envai       Profiles     Rooms     Limits     Quarantine                                        ~/shop  starts  work   10:00
+|  envai       Profiles   R Rooms   L Limits   ! Quarantine                                        ~/shop  starts  work   10:00
   a2 b5 a107 b4 a10
 |
   a128
@@ -229,5 +229,5 @@ e Reset on Reset BOLD | REVERSED
   c128
 |
   a128
-|  ↑↓  move    enter  change    esc  close
-  a1 e4 a8 e7 a10 e5 a93
+|  ↑↓  move    enter  change    R L ! ,  pages    esc  close
+  a1 e4 a8 e7 a10 e9 a9 e5 a75

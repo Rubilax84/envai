@@ -12,6 +12,7 @@ use super::ornament::BAR;
 use crate::core::agent::AgentKind;
 use crate::core::profile::Profile;
 use crate::ui::dashboard::absent::state_of;
+use crate::ui::dashboard::fit::head;
 use crate::ui::dashboard::glimpse::out_of_sight;
 use crate::ui::dashboard::key_table;
 use crate::ui::dashboard::level::{self, Level};
@@ -23,7 +24,6 @@ use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::scrollbar;
 use crate::ui::dashboard::skin::in_sight::InSight;
 use crate::ui::dashboard::skin::shapes::spot;
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
 pub(super) const WIDTH: u16 = 36;

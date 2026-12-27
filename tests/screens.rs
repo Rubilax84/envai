@@ -21,7 +21,7 @@ use envai::ui::report;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::KeyCode::{
-    self, Backspace, Char, Down, Enter, Esc, PageDown, PageUp, Up,
+    self, Backspace, Char, Down, End, Enter, Esc, PageDown, PageUp, Up,
 };
 
 const HOME: &str = "/Users/x";
@@ -1854,12 +1854,37 @@ fn once_installed_t_opens_the_board() {
         Err("No board here: not in a repository".into()),
     );
     assert!(screen(&board, 100, 24).contains("No board here: not in a repository"));
-    for key in [Char('q'), Enter, Char('a'), Down] {
+    for key in [Enter, Char('a'), Down] {
         assert_eq!(board.press(key), None, "{key:?}");
         assert!(matches!(board.mode, Mode::Board(_)), "{key:?}");
     }
-    assert_eq!(board.press(Esc), None);
-    assert_eq!(board.mode, Mode::Browse);
+    let long: String = (0..40).map(|n| format!("- note {n}.\n")).collect();
+    board.show_board(&root("shop"), Ok(long.clone()));
+    let top = screen(&board, 100, 24);
+    assert!(
+        top.contains("more lines") && !top.contains("note 39."),
+        "{top}"
+    );
+    board.press(End);
+    let end = screen(&board, 100, 24);
+    assert!(
+        end.contains("note 39.") && !end.contains("note 1."),
+        "{end}"
+    );
+    board.show_board(&root("shop"), Ok(long));
+    assert_eq!(screen(&board, 100, 24), end, "it is read again, not left");
+    board.show_board(&root("shop"), Ok("- the only note".into()));
+    let short = screen(&board, 100, 24);
+    assert!(
+        short.contains("the only note") && !short.contains("pgup"),
+        "{short}"
+    );
+    for key in [Char('q'), Esc] {
+        board.mode = installed("work", &[]).mode;
+        board.press(Char('t'));
+        assert_eq!(board.press(key), None);
+        assert_eq!(board.mode, Mode::Browse, "{key:?}");
+    }
     let mut browsing = installed("work", &[]);
     browsing.show_board(&root("shop"), Ok("lost".into()));
     assert_eq!(browsing.mode, Mode::Browse, "a late answer opens nothing");

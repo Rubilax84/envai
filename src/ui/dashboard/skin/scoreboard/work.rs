@@ -9,6 +9,8 @@ use ratatui::widgets::Block;
 
 use super::ornament::BAR;
 use crate::ui::dashboard::colours::Depth;
+use crate::ui::dashboard::fit::head;
+use crate::ui::dashboard::fit::tail;
 use crate::ui::dashboard::key_table;
 use crate::ui::dashboard::next::Facts;
 use crate::ui::dashboard::screen::Screen;
@@ -16,9 +18,7 @@ use crate::ui::dashboard::session_rows::{self, SessionRow};
 use crate::ui::dashboard::skin::sessions_said::age;
 use crate::ui::dashboard::skin::shapes::spot;
 use crate::ui::dashboard::skin::{Heading, noted};
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::{HUES, Role};
-use crate::ui::dashboard::view::tail;
 
 const TITLE: &str = "work";
 const NOTE: &str = " all accounts, newest first";

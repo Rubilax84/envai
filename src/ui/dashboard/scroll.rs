@@ -22,6 +22,8 @@ impl Scroll {
             KeyCode::Down => top.saturating_add(1),
             KeyCode::PageUp => top.saturating_sub(PAGE),
             KeyCode::PageDown => top.saturating_add(PAGE),
+            KeyCode::Home => 0,
+            KeyCode::End => usize::MAX,
             _ => top,
         });
     }
@@ -55,5 +57,16 @@ mod tests {
         assert_eq!(scroll.held_to(9, 4), 0);
         scroll.press(KeyCode::Down);
         assert_eq!(scroll.held_to(3, 4), 0, "all of it is in sight");
+    }
+
+    #[test]
+    fn home_and_end_go_to_its_ends_and_no_key_after_them_overflows() {
+        let scroll = Scroll::default();
+        for past in [KeyCode::End, KeyCode::Down, KeyCode::PageDown] {
+            scroll.press(past);
+        }
+        assert_eq!(scroll.held_to(90, 4), 86);
+        scroll.press(KeyCode::Home);
+        assert_eq!(scroll.held_to(90, 4), 0);
     }
 }

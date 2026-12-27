@@ -10,14 +10,14 @@ use ratatui::widgets::Block;
 use crate::core::profile::Profile;
 use crate::core::talks::has_history;
 use crate::ui::dashboard::Seen;
+use crate::ui::dashboard::fit::head;
+use crate::ui::dashboard::fit::tail;
 use crate::ui::dashboard::paint::Paint;
 use crate::ui::dashboard::session_rows::SessionRow;
 use crate::ui::dashboard::sessions_view::SessionRows;
 use crate::ui::dashboard::skin::sessions_said::{HISTORY, age, working};
 use crate::ui::dashboard::skin::shapes::after;
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
-use crate::ui::dashboard::view::tail;
 
 const AT_WORK: &str = "●";
 const STOPPED: &str = "○";

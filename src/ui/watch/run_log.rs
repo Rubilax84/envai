@@ -44,6 +44,37 @@ pub fn logged(survey: &Survey, done: &Done, home: &Path, took: Duration) -> Stri
     parts.join("; ")
 }
 
+/// What a line of `logged` says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Run<'a> {
+    pub moved: usize,
+    pub told: usize,
+    pub failed: usize,
+    pub cautions: usize,
+    /// What it names after its counts, where it names anything.
+    pub named: Option<&'a str>,
+}
+
+/// The other way round from `logged`. None for the line of a run that failed
+/// or left, and for one another envai wrote in other words.
+pub fn read(line: &str) -> Option<Run<'_>> {
+    let (counts, named) = match line.split_once("; ") {
+        Some((counts, named)) => (counts, Some(named)),
+        None => (line, None),
+    };
+    let mut parts = counts.split(", ");
+    let mut count = |word: &str| parts.next()?.strip_prefix(word)?.parse().ok();
+    let run = Run {
+        moved: count("moved ")?,
+        told: count("told of ")?,
+        failed: count("could not move ")?,
+        cautions: count("cautions ")?,
+        named,
+    };
+    parts.next()?.strip_prefix("took ")?;
+    parts.next().is_none().then_some(run)
+}
+
 /// What was moved, by its id; of the `first`, what the notice was about, also
 /// where the danger is. The rest is what `envai watch` lists.
 fn moved(id: &str, manifest: &Manifest, first: bool, home: &Path) -> String {

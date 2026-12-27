@@ -56,6 +56,27 @@ fn universal(at: SystemTime) -> String {
     format!("{} +00:00", utc::written(at).replacen('T', " ", 1))
 }
 
+/// The moment `text` begins with, as `shown` writes one, and what follows it
+/// after a space.
+pub fn led_by(text: &str) -> Option<(SystemTime, &str)> {
+    let (at, rest) = text.split_at_checked(SHAPE.len())?;
+    if !fits(at, SHAPE) {
+        return None;
+    }
+    let (moment, offset) = at.split_at("dddd-dd-dd dd:dd:dd".len());
+    let on_its_clock = utc::parse(&format!("{}Z", moment.replacen(' ', "T", 1)))?;
+    let number = |from: usize| offset[from..from + 2].parse::<u64>().ok();
+    let ahead = Duration::from_secs((number(2)? * 60 + number(5)?) * 60);
+    let at = match offset.as_bytes()[1] {
+        b'-' => on_its_clock.checked_add(ahead)?,
+        _ => on_its_clock.checked_sub(ahead)?,
+    };
+    Some((at, rest.strip_prefix(' ')?))
+}
+
+/// Of a moment with its offset.
+const SHAPE: &str = "dddd-dd-dd dd:dd:dd sdd:dd";
+
 /// Whether `text` has the shape `shape`: `d` a digit, `s` a sign, any other
 /// character itself.
 pub fn fits(text: &str, shape: &str) -> bool {
@@ -95,6 +116,26 @@ mod tests {
         let summer = at - Duration::from_secs(180 * 86_400);
         assert!(shown_by(date, summer, Some("Europe/Kyiv")).ends_with(" +03:00"));
         assert_eq!(shown(at).len(), "2026-12-17 10:53:18 +00:00".len());
+    }
+
+    #[test]
+    fn a_moment_written_on_any_clock_is_read_back_with_what_follows_it() {
+        let at = SystemTime::UNIX_EPOCH + AT;
+        for zone in ["UTC", "Asia/Kolkata", "America/New_York"] {
+            let line = format!("{} moved 1", shown_by(Path::new(DATE), at, Some(zone)));
+            assert_eq!(led_by(&line), Some((at, "moved 1")), "{zone}");
+        }
+        for not_one in [
+            "",
+            "moved 1",
+            "2026-12-17 10:53:18 +00:00",
+            "2026-12-17 10:53:18 +00:00.",
+            "2026-13-17 10:53:18 +00:00 moved 1",
+            "2026-12-17T10:53:18 +00:00 moved 1",
+            "2026-12-17 10:53:18 +00:0é moved 1",
+        ] {
+            assert_eq!(led_by(not_one), None, "{not_one}");
+        }
     }
 
     #[test]

@@ -1,5 +1,6 @@
 //! The conversations a profile had, to go on with one.
 
+use std::cell::Cell;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -9,20 +10,26 @@ use ratatui::layout::Rect;
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
+use super::finding::{self, Finding};
+use super::fit::{cells, head, padded, tail};
 use super::next::{Facts, Next};
 use super::panel::{Panel, bar};
 use super::skin::Look;
-use super::view::tail;
 use super::{Action, Mode};
 use crate::core::fsutil::tilde;
 use crate::core::sessions::Session;
 use crate::core::talks::{HISTORY, Talk, recent};
+use crate::core::text::printable;
 use crate::ui::ago::{short, since};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Talks {
     list: Vec<Known>,
+    /// Its place among all of them, found or not.
     selected: usize,
+    finding: Option<Finding>,
+    /// As many as there was room for when it was last drawn.
+    page: Cell<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,59 +69,145 @@ impl Talks {
             talk,
         };
         let list: Vec<_> = talks.into_iter().map(known).collect();
-        (!list.is_empty()).then_some(Self { list, selected: 0 })
+        (!list.is_empty()).then_some(Self {
+            list,
+            selected: 0,
+            finding: None,
+            page: Cell::new(1),
+        })
     }
 
-    fn press(mut self, key: KeyCode) -> Told {
+    /// While something is typed: whether any has it.
+    pub(super) fn finds(&self, home: &Path) -> Option<bool> {
+        self.finding.as_ref()?;
+        Some(!self.found(home).is_empty())
+    }
+
+    /// The places of those that have what is typed; all where nothing is.
+    fn found(&self, home: &Path) -> Vec<usize> {
+        let has_it = |known: &Known| {
+            let place = tilde(&known.talk.folder, home);
+            let finding = self.finding.as_ref();
+            finding.is_none_or(|finding| finding.is_in(&[&known.talk.title, &place]))
+        };
+        let all = self.list.iter().enumerate();
+        all.filter(|(_, known)| has_it(known))
+            .map(|(n, _)| n)
+            .collect()
+    }
+
+    fn press(mut self, key: KeyCode, home: &Path) -> Told {
+        if key == KeyCode::Enter {
+            return self.choose(home);
+        }
+        if let Some(finding) = &mut self.finding {
+            match key {
+                KeyCode::Esc => self.finding = None,
+                KeyCode::Char(_) | KeyCode::Backspace => {
+                    finding.type_in(key);
+                    let found = self.found(home);
+                    if !found.contains(&self.selected) {
+                        self.selected = found.first().copied().unwrap_or(self.selected);
+                    }
+                }
+                _ => self.go(key, home),
+            }
+            return Told::Going(self);
+        }
         match key {
             KeyCode::Esc | KeyCode::Char('q') => return Told::Dropped,
-            KeyCode::Enter => {
-                let known = &self.list[self.selected];
-                return match known.state {
-                    State::Closed => Told::Chosen(known.talk.clone()),
-                    State::Open => Told::Not(self, "It is open already, in another window"),
-                    State::Stranded => Told::Not(self, "The folder it was in is gone"),
-                };
-            }
-            KeyCode::Up | KeyCode::Char('k') => self.selected = self.selected.saturating_sub(1),
-            KeyCode::Down | KeyCode::Char('j') => {
-                self.selected = (self.selected + 1).min(self.list.len() - 1);
-            }
-            _ => {}
+            KeyCode::Char(finding::KEY) => self.finding = Some(Finding::default()),
+            KeyCode::Char('k') => self.go(KeyCode::Up, home),
+            KeyCode::Char('j') => self.go(KeyCode::Down, home),
+            _ => self.go(key, home),
         }
         Told::Going(self)
     }
 
+    fn choose(self, home: &Path) -> Told {
+        if !self.found(home).contains(&self.selected) {
+            return Told::Going(self);
+        }
+        let known = &self.list[self.selected];
+        match known.state {
+            State::Closed => Told::Chosen(known.talk.clone()),
+            State::Open => Told::Not(self, "It is open already, in another window"),
+            State::Stranded => Told::Not(self, "The folder it was in is gone"),
+        }
+    }
+
+    /// Along those in sight; any other key moves nothing.
+    fn go(&mut self, key: KeyCode, home: &Path) {
+        let found = self.found(home);
+        let at = found.iter().position(|n| *n == self.selected).unwrap_or(0);
+        let to = match key {
+            KeyCode::Up => at.saturating_sub(1),
+            KeyCode::Down => at + 1,
+            KeyCode::PageUp => at.saturating_sub(self.page.get()),
+            KeyCode::PageDown => at + self.page.get(),
+            KeyCode::Home => 0,
+            KeyCode::End => usize::MAX,
+            _ => return,
+        };
+        let to = to.min(found.len().saturating_sub(1));
+        self.selected = found.get(to).copied().unwrap_or(self.selected);
+    }
+
     pub(super) fn draw(&self, around: &Around, frame: &mut Frame, body: Rect) {
+        let found = self.found(around.home);
+        let at = found.iter().position(|n| *n == self.selected);
+        let head = self.heading(around, at, found.len());
+        // By all of them, so that nothing moves while one types.
+        let room = usize::from(body.height).saturating_sub(BORDERS + head.len());
+        let each = if self.list.len() * APART <= room {
+            APART
+        } else {
+            1
+        };
+        self.page.set((room / each).max(1));
         let panel = Panel {
             title: format!(" Conversations of {} ", around.name),
             colour: around.colour,
             paint: &around.look.paint,
             width: WIDTH,
-            head: self.heading(around),
-            rows: self.list.len(),
-            selected: self.selected,
+            head,
+            rows: found.len(),
+            keeps: (self.list.len() * each) as u16,
+            selected: at.unwrap_or(0),
         };
         let tagged = self.list.iter().any(|known| known.state != State::Closed);
         let names = self
             .list
             .iter()
             .map(|known| name(&known.talk.folder, around.home));
-        let widest = names.map(|name| name.chars().count()).max().unwrap_or(0);
+        let widest = names.map(|name| cells(&name)).max().unwrap_or(0);
         panel.draw(frame, body, |n, width| {
             let place = widest.min(PLACE).min(width / 3);
-            // A blank line after each, so the rows do not run together.
-            vec![
-                self.row(n, around, width, Columns { place, tagged }),
-                Line::default(),
-            ]
+            let row = self.row(found[n], around, width, Columns { place, tagged });
+            // With air between them where all have room for it.
+            let mut lines = vec![row];
+            lines.resize(each, Line::default());
+            lines
         });
     }
 
     /// Where the selected one was, when, and whether it can be gone on with:
-    /// said once, above the list, and not on every row.
-    fn heading(&self, around: &Around) -> Vec<Line<'static>> {
+    /// said once, above the list, and not on every row. Under that, what is
+    /// typed to find one.
+    fn heading(&self, around: &Around, at: Option<usize>, found: usize) -> Vec<Line<'static>> {
         let paint = &around.look.paint;
+        let typed = self.finding.as_ref().map_or_else(Line::default, |finding| {
+            let room = usize::from(WIDTH).saturating_sub(BORDERS + FIND.len() + 1);
+            Line::from(vec![
+                FIND.fg(paint.label()),
+                tail(&printable(finding.text()), room).bold(),
+                "▏".fg(around.colour),
+            ])
+        });
+        let Some(at) = at else {
+            let none = format!(" None of the newest {} has all of that", self.list.len());
+            return vec![Line::from(none.fg(paint.straw())), typed];
+        };
         let Known { talk, state } = &self.list[self.selected];
         let place = tilde(&talk.folder, around.home);
         let state = match state {
@@ -122,7 +215,7 @@ impl Talks {
             State::Open => "  open now, in another window".fg(paint.moss()),
             State::Stranded => "  the folder is gone".fg(paint.straw()),
         };
-        let at = format!(" {} of {}  ", self.selected + 1, self.list.len());
+        let at = format!(" {} of {found}  ", at + 1);
         let when = format!("  {} ago", since(talk.when, around.now));
         let room = usize::from(WIDTH).saturating_sub(at.chars().count() + when.chars().count());
         let place = tail(&place, room.saturating_sub(BORDERS + state.width()));
@@ -133,7 +226,7 @@ impl Talks {
                 when.fg(paint.label()),
                 state,
             ]),
-            Line::default(),
+            typed,
         ]
     }
 
@@ -150,11 +243,11 @@ impl Talks {
             (true, State::Stranded) => format!("{:>TAG$}", "gone").fg(paint.straw()),
         };
         let place = tail(&name(&talk.folder, around.home), columns.place);
-        let place = format!("{place:<0$}", columns.place);
+        let place = padded(&place, columns.place);
         let bar = bar(selected, around.colour, around.look);
         let taken = bar.width() + age.chars().count() + GAP + columns.place + tag.width();
         let room = width.saturating_sub(taken + SCROLLBAR);
-        let title = format!("{:<room$}", head(&talk.title, room));
+        let title = padded(&head(&talk.title, room), room);
         let title = match selected {
             true => title.bold(),
             false => title.into(),
@@ -182,8 +275,11 @@ const PLACE: usize = 24;
 /// `  open`, `  gone`.
 const TAG: usize = 6;
 const GAP: usize = 2;
-/// The last column, where a scrollbar may stand.
-const SCROLLBAR: usize = 1;
+/// The last column, where a scrollbar may stand, and the air before it.
+const SCROLLBAR: usize = 2;
+/// From one row to the next where there is room for air between them.
+const APART: usize = 2;
+const FIND: &str = " find: ";
 
 /// What every row is drawn to, so the columns stand one under another.
 #[derive(Clone, Copy)]
@@ -221,7 +317,7 @@ pub(super) fn looking_back(facts: &Facts, home: &Path) -> Next {
 }
 
 pub(super) fn talk(facts: &Facts, talks: Talks, key: KeyCode) -> Next {
-    let next = match talks.press(key) {
+    let next = match talks.press(key, facts.home) {
         Told::Going(talks) => Next::to(Mode::Talk(talks)),
         Told::Not(talks, why) => Next::to(Mode::Talk(talks)).shown(Err(why.into())),
         Told::Chosen(talk) => match facts.rows.current() {
@@ -241,22 +337,14 @@ pub(super) struct Around<'a> {
     pub now: SystemTime,
 }
 
-/// The beginning of a title says more than its end.
-pub(super) fn head(text: &str, width: usize) -> String {
-    match text.chars().count() > width {
-        true => text
-            .chars()
-            .take(width.saturating_sub(1))
-            .chain(['…'])
-            .collect(),
-        false => text.into(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::name;
+    use ratatui::crossterm::event::KeyCode::{self, *};
     use std::path::Path;
+
+    use super::name;
+    use crate::ui::dashboard::skin::drawn::{board, draw, rows};
+    use crate::ui::dashboard::{Action, Dashboard, Depth, Mode, SKINS};
 
     #[test]
     fn a_folder_is_named_by_its_last_part() {
@@ -265,5 +353,162 @@ mod tests {
         assert_eq!(name(Path::new("/srv/data"), home), "data");
         assert_eq!(name(home, home), "~", "the home stays itself");
         assert_eq!(name(Path::new("/"), home), "/", "and so does the root");
+    }
+
+    /// One closed in `shop`, one open in `api`, one whose folder is gone.
+    fn opened(name: &str) -> Dashboard {
+        let mut board = board(name, SKINS[0], Depth::None);
+        board.press(Home);
+        board
+    }
+
+    fn typed(board: &mut Dashboard, text: &str) {
+        for key in text.chars().map(Char) {
+            assert_eq!(board.press(key), None, "{key:?}");
+        }
+    }
+
+    fn shown(board: &Dashboard, size: (u16, u16)) -> Vec<String> {
+        rows(&draw(board, size))
+    }
+
+    const SIZE: (u16, u16) = (110, 30);
+
+    /// The titles in the panel, and the line over them.
+    fn listed(board: &Dashboard) -> (Vec<&'static str>, String) {
+        let shown = shown(board, SIZE);
+        let top = shown
+            .iter()
+            .position(|row| row.contains("Conversations of"));
+        let page = &shown[top.unwrap()..];
+        let titles = ["Sort the orders", "Tune the cache", "Try the new layout"];
+        let list = page[3..].join("\n");
+        let there = titles.into_iter().filter(|title| list.contains(title));
+        (there.collect(), page[1].clone())
+    }
+
+    fn resumed(board: &mut Dashboard) -> Option<String> {
+        match board.press(Enter) {
+            Some(Action::Resume(_, talk)) => Some(talk.id),
+            None => None,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn typing_leaves_those_that_have_it_in_the_title_or_the_folder() {
+        let mut board = opened("talks");
+        assert_eq!(listed(&board).0.len(), 3);
+        typed(&mut board, "/THE CACHE");
+        let (titles, head) = listed(&board);
+        assert_eq!(titles, ["Tune the cache"]);
+        assert!(
+            head.contains("1 of 1") && head.contains("open now"),
+            "{head}"
+        );
+        assert!(shown(&board, SIZE).join("\n").contains("find: THE CACHE▏"));
+        assert_eq!(resumed(&mut board), None, "an open one is not gone on with");
+        assert!(board.message.as_ref().is_some_and(Result::is_err));
+
+        let mut board = opened("talks");
+        typed(&mut board, "/shop");
+        assert_eq!(listed(&board).0, ["Sort the orders"]);
+        assert_eq!(resumed(&mut board).as_deref(), Some("c1"));
+    }
+
+    #[test]
+    fn letters_that_are_keys_elsewhere_are_typed_and_the_arrows_still_move() {
+        let mut board = opened("talks");
+        typed(&mut board, "/qjk/R,L!");
+        assert!(shown(&board, SIZE).join("\n").contains("find: qjk/R,L!▏"));
+        for _ in 0..8 {
+            board.press(Backspace);
+        }
+        board.press(Backspace);
+        typed(&mut board, "t");
+        assert_eq!(listed(&board).0.len(), 3);
+        let places = [(Down, 2), (End, 3), (Down, 3), (Up, 2), (Home, 1), (Up, 1)];
+        for (key, at) in places {
+            board.press(key);
+            let head = listed(&board).1;
+            assert!(head.contains(&format!("{at} of 3")), "{key:?} {head}");
+        }
+    }
+
+    #[test]
+    fn where_nothing_has_it_enter_does_nothing_and_esc_brings_all_back() {
+        let mut board = opened("talks");
+        board.press(Down);
+        typed(&mut board, "/no such");
+        let (titles, head) = listed(&board);
+        assert!(titles.is_empty());
+        assert!(
+            head.contains("None of the newest 3 has all of that"),
+            "{head}"
+        );
+        let footer = shown(&board, SIZE).pop().unwrap();
+        assert!(footer.contains("esc show all") && !footer.contains("resume"));
+        for key in [Enter, Up, Down, PageUp, PageDown, Home, End] {
+            assert_eq!(board.press(key), None, "{key:?}");
+            assert!(matches!(board.mode, Mode::Talk(_)), "{key:?}");
+        }
+        board.press(Esc);
+        assert!(
+            listed(&board).1.contains("2 of 3"),
+            "the same one is selected"
+        );
+        board.press(Esc);
+        assert_eq!(board.mode, Mode::Browse);
+    }
+
+    #[test]
+    fn the_panel_and_the_air_in_it_stay_while_one_types() {
+        for (name, size) in [("talks", SIZE), ("talks-long", (100, 24))] {
+            let mut board = opened(name);
+            let frame = |board: &Dashboard| {
+                let shown = shown(board, size);
+                let of = |c| shown.iter().position(|row: &String| row.contains(c));
+                (of('╭'), of('╰'))
+            };
+            let before = frame(&board);
+            typed(&mut board, "/no such");
+            assert_eq!(frame(&board), before, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_list_that_fits_has_air_between_its_rows_and_a_long_one_has_more_rows() {
+        let row_of = |name: &str, size, ages: [&str; 2]| {
+            let shown = shown(&opened(name), size);
+            ages.map(|age| shown.iter().position(|row| row.contains(age)).unwrap())
+        };
+        let [first, second] = row_of("talks", SIZE, ["Sort the", "Tune the"]);
+        assert_eq!(second - first, 2);
+        let ages = ["2\u{a0}h  Try", "3\u{a0}h  Try"];
+        let [first, second] = row_of("talks-long", (100, 24), ages);
+        assert_eq!(second - first, 1);
+    }
+
+    #[test]
+    fn a_page_key_goes_on_by_as_many_as_are_in_sight() {
+        let mut board = opened("talks-long");
+        let at = |board: &Dashboard| -> usize {
+            let shown = shown(board, (100, 24)).join("\n");
+            let (before, _) = shown.split_once(" of 30 ").unwrap();
+            before.rsplit(' ').next().unwrap().parse().unwrap()
+        };
+        assert_eq!(at(&board), 1);
+        board.press(PageDown);
+        let page = at(&board) - 1;
+        assert!((10..24).contains(&page), "{page}");
+        board.press(PageUp);
+        assert_eq!(at(&board), 1);
+        let press = |board: &mut Dashboard, key: KeyCode| {
+            board.press(key);
+            at(board)
+        };
+        assert_eq!(press(&mut board, End), 30);
+        assert_eq!(press(&mut board, PageDown), 30);
+        assert_eq!(press(&mut board, Home), 1);
     }
 }

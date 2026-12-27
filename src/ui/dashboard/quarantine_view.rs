@@ -5,35 +5,36 @@
 
 use std::ops::Range;
 use std::path::Path;
+use std::time::SystemTime;
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Color, Style, Stylize};
+use ratatui::style::Stylize;
 use ratatui::text::Line;
-use ratatui::widgets::{Block, BorderType, Padding, Paragraph, Wrap};
 
 use super::footer::{Pair, hints};
 use super::paint::Paint;
-use super::panel::{centred, pointer};
+use super::panel::pointer;
 use super::quarantine::{Ask, Item, Quarantine, Shelf, Watching};
+use super::scroll::Scroll;
+use super::sheet::Sheet;
 use super::skin::Look;
 use crate::core::fsutil::tilde;
+use crate::core::local_time;
 use crate::core::profile::Profile;
 use crate::core::scan::{escaped, shown};
 use crate::core::watch::quarantine::Manifest;
+use crate::ui::ago::since;
 use crate::ui::watch as said;
 
 /// As wide as a row with its path usually is, where the screen allows.
 const WIDTH: u16 = 110;
 /// The question over the list.
 const QUESTION_WIDTH: u16 = 72;
-/// The borders and the padding beside the text.
-const AROUND: u16 = 4;
-const BORDERS: u16 = 2;
 /// Of the screen's height, one part in so many is for the rows.
 const ROWS: usize = 4;
 /// Where the watch is turned on and off.
-const SWITCH: &str = "   turn it on or off in the settings: esc, then ,";
+const SWITCH: &str = "   turn it on or off in the settings: ,";
 const EMPTY: &str = "Nothing in quarantine";
 const ANSWERS: [Pair; 2] = [("y", "yes"), ("any other key", "no")];
 const BETWEEN_ANSWERS: &str = " · ";
@@ -45,12 +46,13 @@ pub(super) struct Around<'a> {
     pub profiles: &'a [Profile],
     pub home: &'a Path,
     pub look: &'a Look,
+    pub now: SystemTime,
 }
 
 impl Around<'_> {
     pub(super) fn draw(&self, open: &Quarantine, frame: &mut Frame, body: Rect) {
         let shelf = self.shelf;
-        let mut lines = header(shelf, &self.look.paint);
+        let mut lines = header(shelf, self.now, &self.look.paint);
         lines.push(Line::raw(""));
         lines.extend(
             said::left_lines(&shelf.left, self.home)
@@ -78,22 +80,26 @@ impl Around<'_> {
             }
         }
         let title = Line::from(" Quarantine ").bold();
-        let area = boxed(
-            frame,
-            body,
-            WIDTH,
+        // Under a question the keys scroll the question.
+        let behind = Scroll::default();
+        let scroll = match open.asking {
+            Some(_) => &behind,
+            None => &open.scroll,
+        };
+        let sheet = Sheet {
             title,
-            lines,
-            self.look.paint.accent(),
-            &self.look.paint,
-        );
+            colour: self.look.paint.accent(),
+            paint: &self.look.paint,
+            width: WIDTH,
+        };
+        let area = sheet.draw(lines, scroll, frame, body);
         self.draw_alone(open, frame, area);
     }
 
     /// The open question by itself.
     pub(super) fn draw_alone(&self, open: &Quarantine, frame: &mut Frame, over: Rect) {
         if let Some(ask) = &open.asking {
-            self.draw_question(ask, frame, over);
+            self.draw_question(ask, &open.scroll, frame, over);
         }
     }
 
@@ -157,7 +163,7 @@ impl Around<'_> {
         ))
     }
 
-    fn draw_question(&self, ask: &Ask, frame: &mut Frame, over: Rect) {
+    fn draw_question(&self, ask: &Ask, scroll: &Scroll, frame: &mut Frame, over: Rect) {
         let shelf = self.shelf;
         let (title, lines, colour) = match ask {
             Ask::Restore(id, changed) => {
@@ -204,15 +210,13 @@ impl Around<'_> {
         let mut lines = lines;
         lines.push(Line::raw(""));
         lines.push(hints(&ANSWERS, BETWEEN_ANSWERS, self.look));
-        boxed(
-            frame,
-            over,
-            QUESTION_WIDTH,
-            Line::from(title).bold(),
-            lines,
+        let sheet = Sheet {
+            title: Line::from(title).bold(),
             colour,
-            &self.look.paint,
-        );
+            paint: &self.look.paint,
+            width: QUESTION_WIDTH,
+        };
+        sheet.draw(lines, scroll, frame, over);
     }
 
     fn restore_lines(&self, item: &Item) -> Vec<Line<'static>> {
@@ -234,26 +238,66 @@ fn in_sight(at: usize, count: usize, most: usize) -> Range<usize> {
 }
 
 /// The watch, its last run, and how many there are.
-fn header(shelf: &Shelf, paint: &Paint) -> Vec<Line<'static>> {
+fn header(shelf: &Shelf, now: SystemTime, paint: &Paint) -> Vec<Line<'static>> {
     let watch = match shelf.watch {
         Watching::On => "on".fg(paint.moss()),
         Watching::Off => "off".fg(paint.label()),
         Watching::Outside => "turned off outside envai".fg(paint.clay()),
     };
-    let last = shelf.last.as_deref().map_or("none yet".to_owned(), escaped);
     let count = match shelf.items.len() {
         0 => "empty".to_owned(),
         n => format!("{n} in it"),
     };
-    vec![
-        Line::from(vec![
-            "The watch is ".into(),
-            watch.bold(),
-            SWITCH.fg(paint.label()),
-        ]),
-        Line::from(vec!["Last run: ".fg(paint.label()), last.into()]),
-        Line::from(vec!["The quarantine: ".fg(paint.label()), count.into()]),
-    ]
+    let mut lines = vec![Line::from(vec![
+        "The watch is ".into(),
+        watch.bold(),
+        SWITCH.fg(paint.label()),
+    ])];
+    lines.extend(last_run(shelf.last.as_deref(), now, paint));
+    lines.push(Line::from(vec![
+        "The quarantine: ".fg(paint.label()),
+        count.into(),
+    ]));
+    lines
+}
+
+/// How long ago the last run was and what came of it, what went wrong first;
+/// under that, what its line in the log names. A line that is not of such a
+/// run, as that of one that failed, is said as it stands.
+fn last_run(line: Option<&str>, now: SystemTime, paint: &Paint) -> Vec<Line<'static>> {
+    let mut said = Line::from("Last run: ".fg(paint.label()));
+    let Some(line) = line else {
+        said.push_span("none yet");
+        return vec![said];
+    };
+    let run = local_time::led_by(line).filter(|(at, _)| *at <= now);
+    let run = run.and_then(|(at, rest)| Some((at, said::read(rest)?)));
+    let Some((at, run)) = run else {
+        said.push_span(escaped(line));
+        return vec![said];
+    };
+    said.push_span(format!("{} ago", since(at, now)));
+    if run.failed > 0 {
+        said.push_span(format!(" · could not move {}", run.failed).fg(paint.clay()));
+    }
+    if run.moved > 0 {
+        said.push_span(format!(" · moved {}", run.moved));
+    }
+    if run.told > 0 {
+        said.push_span(format!(" · told of {}", run.told));
+    }
+    if run.failed + run.moved + run.told == 0 {
+        said.push_span(" · no changes");
+    }
+    match run.cautions {
+        0 => {}
+        1 => said.push_span(" · 1 caution".fg(paint.label())),
+        many => said.push_span(format!(" · {many} cautions").fg(paint.label())),
+    }
+    let named = run
+        .named
+        .map(|named| Line::raw(escaped(named)).fg(paint.label()));
+    std::iter::once(said).chain(named).collect()
 }
 
 fn empty(watch: Watching, paint: &Paint) -> Vec<Line<'static>> {
@@ -314,31 +358,6 @@ fn turning_on(
 
 fn path(path: &Path, home: &Path) -> String {
     escaped(&tilde(path, home))
-}
-
-/// `lines` in a box over `body`, as tall as they need; the box's place.
-fn boxed(
-    frame: &mut Frame,
-    body: Rect,
-    width: u16,
-    title: Line<'static>,
-    lines: Vec<Line<'static>>,
-    colour: Color,
-    paint: &Paint,
-) -> Rect {
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(colour))
-        .padding(Padding::horizontal(1))
-        .title(title);
-    let text = Paragraph::new(lines).wrap(Wrap { trim: false });
-    let width = width.min(body.width.saturating_sub(2));
-    let inside = width.saturating_sub(AROUND);
-    let height = (text.line_count(inside) as u16).saturating_add(BORDERS);
-    let area = centred(body, width, height.min(body.height));
-    super::view::clear(frame, area, paint);
-    frame.render_widget(text.block(block), area);
-    area
 }
 
 #[cfg(test)]

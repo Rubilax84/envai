@@ -25,16 +25,16 @@ l #43371F on #101215
   a1 e1 h35 j1 e1 a1
 | │▌ skin                  classic    ║│
   a1 e2 h1 k20 h13 j1 e1 a1
-| │▌   how this screen looks          ║│
+| │▌   how this screen looks          ↓│
   a1 e2 h3 j21 h10 j1 e1 a1
-| │                                   ↓│
-  a1 e1 h35 j1 e1 a1
 | ╰────────────────────────────────────╯
   c1 e38 l1
 |
   a40
-| ↑↓ move   enter change   esc close
-  h1 k2 j5 h3 k5 j7 h3 k3 j6 h5
+| ↑↓ move   enter change   R L ! , pages
+  h1 k2 j5 h3 k5 j7 h3 k7 j6 h1
+| esc close
+  h1 k3 j6 h30
 == 80x24
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD
@@ -95,8 +95,8 @@ m #ECEEF0 on #1A1D21 BOLD
   a1 e78 a1
 |
   a80
-| ↑↓ move   enter change   esc close
-  i1 m2 k5 i3 m5 k7 i3 m3 k6 i45
+| ↑↓ move   enter change   R L ! , pages   esc close
+  i1 m2 k5 i3 m5 k7 i3 m7 k6 i3 m3 k6 i29
 == 100x30
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD
@@ -169,8 +169,8 @@ m #3B3D3F on #121517
   a1 e98 a1
 |
   a100
-| ↑↓ move   enter change   esc close
-  h1 l2 j5 h3 l5 j7 h3 l3 j6 h65
+| ↑↓ move   enter change   R L ! , pages   esc close
+  h1 l2 j5 h3 l5 j7 h3 l7 j6 h3 l3 j6 h49
 == 128x40
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD
@@ -267,5 +267,5 @@ q #8A9097 on #1A1D21
   a107 c19 a2
 |
   a128
-| ↑↓ move   enter change   esc close
-  m1 p2 q5 m3 p5 q7 m3 p3 q6 m93
+| ↑↓ move   enter change   R L ! , pages   esc close
+  m1 p2 q5 m3 p5 q7 m3 p7 q6 m3 p3 q6 m77

@@ -7,7 +7,7 @@ e Reset on Reset BOLD
 f Reset on Reset BOLD | REVERSED
 |
   a100
-|  envai       Profiles   R Rooms   L Limits   ! Quarantine            ~/shop  starts  work   10:00
+|  envai       Profiles     Rooms     Limits     Quarantine            ~/shop  starts  work   10:00
   a2 b5 a5 c12 a62 b4 a10
 |
   a100

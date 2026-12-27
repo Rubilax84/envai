@@ -8,10 +8,9 @@ use super::next::{Facts, Next, Said};
 use super::offer::Offer;
 use super::picker::{Picked, Picker};
 use super::rooms_asked::answered;
-use super::settings::{self, Settings};
 use super::{
-    Action, AllKeys, Dashboard, Field, Mode, Quarantine, Question, RoomsView, absent, all_keys,
-    groups, options, profile_keys, quarantine, talks,
+    Action, AllKeys, Dashboard, Field, Mode, Question, RoomsView, absent, all_keys, groups,
+    options, profile_keys, switch, talks,
 };
 
 /// Lines a page key moves the details by.
@@ -60,6 +59,9 @@ impl Dashboard {
     }
 
     pub fn press(&mut self, key: KeyCode) -> Option<Action> {
+        if let Some(page) = switch::from(&self.mode, key, &self.seen) {
+            return self.apply(Next::to(page).or_cleared());
+        }
         let next = match std::mem::take(&mut self.mode) {
             Mode::Browse => return self.browse(key),
             mode => step(&Facts::of(self), mode, key),
@@ -85,10 +87,6 @@ impl Dashboard {
         let rows = &mut self.rows;
         match key {
             KeyCode::Char('q') => return Some(Action::Quit),
-            KeyCode::Char('R') => self.mode = Mode::Rooms(RoomsView::new(&self.seen)),
-            KeyCode::Char('L') => self.mode = Mode::Usage(0),
-            KeyCode::Char(quarantine::KEY) => self.mode = Mode::Quarantine(Quarantine::default()),
-            KeyCode::Char(settings::KEY) => self.mode = Mode::Settings(Settings::default()),
             KeyCode::Char(all_keys::KEY) => self.mode = Mode::Keys(AllKeys::default()),
             KeyCode::Char('n') => self.mode = Mode::Type(Field::NewProfile, String::new()),
             KeyCode::Char('o') => return Some(Action::Own),
@@ -136,7 +134,7 @@ pub(super) fn step(facts: &Facts, mode: Mode, key: KeyCode) -> Next {
         Mode::Groups(listed) => listed.press(facts, key),
         Mode::Board(board) => board.press(key),
         Mode::Usage(first) => match key {
-            KeyCode::Esc => Next::default(),
+            KeyCode::Esc | KeyCode::Char('q') => Next::default(),
             KeyCode::Up | KeyCode::Char('k') => Next::to(Mode::Usage(first.saturating_sub(1))),
             KeyCode::Down | KeyCode::Char('j') => Next::to(Mode::Usage(
                 (first + 1).min(facts.rows.profiles.len().saturating_sub(1)),

@@ -73,6 +73,7 @@ fn draw_page(open: &Settings, screen: &Screen, frame: &mut Frame, body: Rect) ->
         paint: &screen.look.paint,
         width: WIDTH,
         head: Vec::new(),
+        keeps: 0,
         rows: rows.len(),
         selected,
     };

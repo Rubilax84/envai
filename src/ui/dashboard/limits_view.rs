@@ -51,6 +51,13 @@ impl<'a> LimitsView<'a> {
         }
     }
 
+    /// With a word on each limit that is used faster than the clock, for a
+    /// page that is opened to see how they stand.
+    pub(super) fn warning(mut self) -> Self {
+        self.rows.iter_mut().for_each(|row| row.warns = true);
+        self
+    }
+
     fn drawn_by(&self) -> &'static dyn LimitRows {
         self.look.skin.ornament.limits()
     }

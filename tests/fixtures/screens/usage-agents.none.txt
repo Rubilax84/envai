@@ -37,7 +37,7 @@ d Reset on Reset BOLD
   a1 c2 d94 c2 a1
 | │ Gemini 5 h            ━━───────────────────    12%  resets in 2 h                              │
   a1 c49 d3 c46 a1
-| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d                              │
+| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d · faster than the clock      │
   a1 c49 d3 c46 a1
 | │ Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown                              │
   a1 c49 d3 c46 a1
@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   a100
 |
   a100
-| ↑↓ profiles   esc close
-  c1 d2 c12 d3 c82
+| ↑↓ profiles   R L ! , pages   esc close
+  c1 d2 c12 d7 c9 d3 c66

@@ -7,11 +7,11 @@ use ratatui::style::Stylize;
 use ratatui::text::{Line, Span};
 
 use crate::core::room::list::RoomSummary;
+use crate::ui::dashboard::fit::head;
 use crate::ui::dashboard::rooms_row::fitted;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::skin::room_said::{Kind, RoomSaid, TITLE, whole_ones};
 use crate::ui::dashboard::skin::{Heading, noted};
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
 const BAR: &str = "▌ ";

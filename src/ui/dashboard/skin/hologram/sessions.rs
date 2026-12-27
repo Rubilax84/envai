@@ -8,13 +8,13 @@ use ratatui::text::Line;
 
 use super::ornament::{OFF, ON};
 use super::panel;
+use crate::ui::dashboard::fit::head;
+use crate::ui::dashboard::fit::tail;
 use crate::ui::dashboard::paint::Paint;
 use crate::ui::dashboard::session_rows::SessionRow;
 use crate::ui::dashboard::skin::sessions_said::{HISTORY, SessionsSaid, age};
 use crate::ui::dashboard::skin::shapes::spot;
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
-use crate::ui::dashboard::view::tail;
 
 /// Where the line with the sessions' nodes stands.
 pub(super) const SPINE_AT: u16 = 4;

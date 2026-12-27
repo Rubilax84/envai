@@ -69,5 +69,5 @@ l 255 on 234 BOLD
   a78 c20 a2
 |
   a100
-| esc close
-  i1 l3 k6 i90
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc close
+  i1 l2 k7 i3 l9 k5 i3 l8 k5 i3 l7 k6 i3 l3 k6 i29

@@ -32,8 +32,8 @@ k #D8FBFF on #0E2F66 BOLD
   c40
 | ┃ ↑↓  move   ┃ enter  change
   c1 a1 k4 c8 a1 k7 c18
-| ┃ esc  close
-  c1 a1 k5 c33
+| ┃ R L ! ,  pages   ┃ esc  close
+  c1 a1 k9 c9 a1 k5 c14
 == 80x24
 a #4FE3F7 on #06203A
 b #D8FBFF on #06203A BOLD
@@ -92,8 +92,8 @@ k #D8FBFF on #0E2F66 BOLD
   f1 a78 f1
 |
   c80
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  c1 a1 k4 c8 a1 k7 c10 a1 k5 c42
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  c1 a1 k4 c8 a1 k7 c10 a1 k9 c9 a1 k5 c23
 == 100x30
 a #4FE3F7 on #0A2C4C
 b #2A82AF on #0A2C4C
@@ -189,8 +189,8 @@ J #D8FBFF on #0E2F66 BOLD
   I1 w98 I1
 |
   c100
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  c1 w1 J4 c8 w1 J7 c10 w1 J5 c62
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  c1 w1 J4 c8 w1 J7 c10 w1 J9 c9 w1 J5 c43
 == 128x40
 a #4FE3F7 on #0A2C4C
 b #2A82AF on #0A2C4C
@@ -307,5 +307,5 @@ K #D8FBFF on #0E2F66 BOLD
   I128
 |
   c128
-| ┃ ↑↓  move   ┃ enter  change   ┃ esc  close
-  c1 w1 K4 c8 w1 K7 c10 w1 K5 c90
+| ┃ ↑↓  move   ┃ enter  change   ┃ R L ! ,  pages   ┃ esc  close
+  c1 w1 K4 c8 w1 K7 c10 w1 K9 c9 w1 K5 c71

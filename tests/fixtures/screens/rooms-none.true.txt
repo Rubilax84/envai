@@ -66,5 +66,5 @@ i #ECEEF0 on #1A1D21 BOLD
   e100
 |
   a100
-| esc close
-  g1 i3 h6 g90
+| R L ! , pages   esc close
+  g1 i7 h6 g3 i3 h6 g74

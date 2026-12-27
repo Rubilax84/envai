@@ -14,7 +14,6 @@ l #F0716B on #1A1D21 BOLD
 m #8FD3D9 on #1A1D21 ITALIC
 n #E5B04A on #1A1D21 BOLD
 o #86C98A on #1A1D21 BOLD
-p #8A9097 on #1A1D21 BOLD
 |
   a100
 | envai 0.0.0  rooms: 1 open · 1 awaiting summary                                   ~/shop uses work
@@ -67,11 +66,11 @@ p #8A9097 on #1A1D21 BOLD
   f1 h1 i2 h95 f1
 |│                                                                                                  │
   f1 h98 f1
-|│ #7  envai  program  ·  53 min ago                                                                │
-  f1 h1 i4 j5 p9 i15 h64 f1
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   f100
 |
   a100
-| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   esc list
-  h1 j2 i7 h3 j9 i5 h3 j8 i5 h3 j1 i8 h3 j1 i9 h3 j1 i7 h3 j3 i5 h10
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   s summary   d decision   o reopen   R L ! , pages
+  h1 j2 i7 h3 j9 i5 h3 j8 i5 h3 j1 i8 h3 j1 i9 h3 j1 i7 h3 j7 i6 h5
+| esc list
+  h1 j3 i5 h91

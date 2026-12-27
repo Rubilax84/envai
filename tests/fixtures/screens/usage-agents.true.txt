@@ -58,8 +58,8 @@ y #ECEEF0 on #1A1D21 BOLD
   a1 p1 q1 r94 q1 p1 a1
 | │ Gemini 5 h            ━━───────────────────    12%  resets in 2 h                              │
   a1 p1 q1 s19 q5 t19 q4 u3 q2 s42 q1 p1 a1
-| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d                              │
-  a1 p1 q1 s19 q3 v18 t3 q4 w3 q2 s42 q1 p1 a1
+| │ Gemini week           ━━━━━━━━━━━━━━━━━━───    88%  resets in 4 d · faster than the clock      │
+  a1 p1 q1 s19 q3 v18 t3 q4 w3 q2 s13 p24 s5 q1 p1 a1
 | │ Claude and GPT 5 h    ━━━━━━━──────────────    34%  reset unknown                              │
   a1 p1 q1 s19 q10 t14 q4 u3 q2 s42 q1 p1 a1
 | │ Claude and GPT week   ─────────────────────     0%  not used yet                               │
@@ -82,5 +82,5 @@ y #ECEEF0 on #1A1D21 BOLD
   a78 c20 a2
 |
   a100
-| ↑↓ profiles   esc close
-  q1 y2 s9 q3 y3 s6 q76
+| ↑↓ profiles   R L ! , pages   esc close
+  q1 y2 s9 q3 y7 s6 q3 y3 s6 q60

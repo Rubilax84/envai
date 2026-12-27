@@ -8,11 +8,11 @@ use ratatui::layout::Rect;
 use ratatui::style::{Color, Stylize};
 use ratatui::text::{Line, Span};
 
+use super::fit::tail;
 use super::next::{Facts, Next};
 use super::panel::{Panel, bar};
 use super::picker::Picker;
 use super::screen::Screen;
-use super::view::tail;
 use super::{Action, Field, Mode, Question};
 use crate::core::fsutil::tilde;
 use crate::core::groups::{self, Groups, checked_name};
@@ -124,6 +124,7 @@ pub(super) fn draw(
         paint: &screen.look.paint,
         width: super::panel::WIDTH,
         head: off,
+        keeps: 0,
         rows: listed.names.len(),
         selected: listed.selected,
     };

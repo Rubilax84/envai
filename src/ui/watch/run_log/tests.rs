@@ -137,3 +137,41 @@ fn the_log_says_how_a_notice_went_only_where_it_went_wrong() {
     let hidden = shown(true, Some("a\u{202E}b")).unwrap();
     assert!(hidden.ends_with("a\\u{202E}b"), "{hidden}");
 }
+
+#[test]
+fn a_line_is_read_back_as_it_was_logged() {
+    let mut survey = Survey::default();
+    survey.cautions = 241;
+    let done = |failed: &[&str]| Done {
+        moved: vec![("id-1".into(), note("a", 1))],
+        failed: failed.iter().map(|it| (it.into(), "busy".into())).collect(),
+        ..Done::default()
+    };
+    let quiet = line(&survey, &Done::default());
+    let run = |moved, failed, named| Run {
+        moved,
+        told: 0,
+        failed,
+        cautions: 241,
+        named,
+    };
+    assert_eq!(read(&quiet), Some(run(0, 0, None)));
+    let busy = line(&survey, &done(&["/h/x", "/h/y"]));
+    let (_, named) = busy.split_once("; ").unwrap();
+    assert!(named.contains("not moved") && named.contains("id-1"));
+    assert_eq!(read(&busy), Some(run(1, 2, Some(named))));
+}
+
+#[test]
+fn a_line_of_anything_else_is_not_read_as_a_run() {
+    for line in [
+        "",
+        BUSY,
+        "failed, nothing was moved: no list",
+        "moved 1, told of 0, could not move 0, cautions 0",
+        "moved some, told of 0, could not move 0, cautions 0, took 1 s",
+        "moved 1, told of 0, could not move 0, cautions 0, took 1 s, slept 2 s",
+    ] {
+        assert_eq!(read(line), None, "{line}");
+    }
+}

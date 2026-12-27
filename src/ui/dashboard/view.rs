@@ -97,19 +97,6 @@ fn plain(message: &str) -> String {
     crate::core::text::printable_lines(&console::strip_ansi_codes(message))
 }
 
-/// The end of a text says more than its beginning: what is being typed, or
-/// the folder at the end of a path.
-pub(super) fn tail(text: &str, width: usize) -> String {
-    let long = text.chars().count();
-    match long > width {
-        true => std::iter::once('…')
-            .take(width)
-            .chain(text.chars().skip(long + 1 - width.max(1)))
-            .collect(),
-        false => text.into(),
-    }
-}
-
 /// A dialog's place, blank and on the ground again.
 pub(super) fn clear(frame: &mut Frame, area: Rect, paint: &Paint) {
     frame.render_widget(Clear, area);

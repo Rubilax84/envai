@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   c100
 |
   a100
-| esc close
-  c1 d3 c96
+| R L ! , pages   esc close
+  c1 d7 c9 d3 c80

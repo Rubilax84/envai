@@ -15,14 +15,14 @@ b Reset on Reset BOLD
   a40
 |  5 h    ━━━━━━●─────────────    30%
   a33 b3 a4
-|  week   ━━━━━━━━━━━━●───────    65%
-  a33 b3 a4
-|                     pgdn 52 more lines
+|                     pgdn 53 more lines
   a40
 |
   a40
 | ┃ ↑↓  scroll   ┃ PgUp/PgDn  page
   a2 b4 a11 b11 a12
+| ┃ Home/End  jump   ┃ R L ! ,  pages
+  a2 b10 a9 b9 a10
 | ┃ esc  back
   a2 b5 a33
 == 80x24
@@ -68,14 +68,14 @@ b Reset on Reset BOLD
   a80
 |
   a80
-|  ━━ codeglance ───
-  a5 b10 a65
-|                                                             pgdn 25 more lines
+|                                                             pgdn 26 more lines
   a80
 |
   a80
-| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
-  a2 b4 a11 b11 a9 b5 a38
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ Home/End  jump   ┃ R L ! ,  pages
+  a2 b4 a11 b11 a9 b10 a9 b9 a15
+| ┃ esc  back
+  a2 b5 a73
 == 100x30
 a Reset on Reset
 b Reset on Reset REVERSED
@@ -138,8 +138,8 @@ c Reset on Reset BOLD
   a100
 |
   a100
-| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
-  a2 c4 a11 c11 a9 c5 a58
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ Home/End  jump   ┃ R L ! ,  pages   ┃ esc  back
+  a2 c4 a11 c11 a9 c10 a9 c9 a10 c5 a20
 == 128x40
 a Reset on Reset
 b Reset on Reset REVERSED
@@ -222,5 +222,5 @@ c Reset on Reset BOLD
   a128
 |
   a128
-| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ esc  back
-  a2 c4 a11 c11 a9 c5 a86
+| ┃ ↑↓  scroll   ┃ PgUp/PgDn  page   ┃ Home/End  jump   ┃ R L ! ,  pages   ┃ esc  back
+  a2 c4 a11 c11 a9 c10 a9 c9 a10 c5 a48

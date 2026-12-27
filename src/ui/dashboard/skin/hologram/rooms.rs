@@ -9,11 +9,11 @@ use ratatui::text::{Line, Span};
 use super::ornament::OFF;
 use super::panel;
 use crate::core::room::list::RoomSummary;
+use crate::ui::dashboard::fit::head;
 use crate::ui::dashboard::rooms_row::fitted;
 use crate::ui::dashboard::screen::Screen;
 use crate::ui::dashboard::skin::room_said::{Kind, RoomSaid, TITLE};
 use crate::ui::dashboard::skin::shapes::spot;
-use crate::ui::dashboard::talks::head;
 use crate::ui::dashboard::tones::Role;
 
 /// With a line of air over the names, and without.

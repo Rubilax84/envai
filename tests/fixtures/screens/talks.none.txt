@@ -31,15 +31,15 @@ d Reset on Reset BOLD
   a1 c98 a1
 | │                                                                                                │
   a1 c98 a1
-| │   5 min  Sort the orders by day                                                     shop       │
+| │   5 min  Sort the orders by day                                                    shop        │
   a1 c98 a1
 | │                                                                                                │
   a1 c98 a1
-| │▌    1 h  Tune the cache of the API                                                  api   open │
-  a1 c11 d73 c14 a1
+| │▌    1 h  Tune the cache of the API                                                 api   open  │
+  a1 c11 d72 c15 a1
 | │                                                                                                │
   a1 c98 a1
-| │     9 d  Try the new layout                                                         gone  gone │
+| │     9 d  Try the new layout                                                        gone  gone  │
   a1 c98 a1
 | │                                                                                                │
   a1 c98 a1
@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   a100
 |
   a100
-| enter resume   esc close
-  c1 d5 c10 d3 c81
+| ↑↓ move   PgUp/PgDn page   / find   enter resume   esc close
+  c1 d2 c8 d9 c8 d1 c8 d5 c10 d3 c45

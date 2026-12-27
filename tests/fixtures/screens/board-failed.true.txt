@@ -83,5 +83,5 @@ z #8A9097 on #1A1D21
   a78 c20 a2
 |
   a100
-| esc close
-  t1 y3 z6 t90
+| ↑↓ scroll   PgUp/PgDn page   Home/End jump   R L ! , pages   esc close
+  t1 y2 z7 t3 y9 z5 t3 y8 z5 t3 y7 z6 t3 y3 z6 t29

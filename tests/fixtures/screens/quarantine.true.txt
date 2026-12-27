@@ -24,8 +24,8 @@ q #ECEEF0 on #1A1D21 BOLD
   a80
 | ╭ Quarantine ────────────────────────────────────────────────────────────────╮
   a1 f1 g12 f65 a1
-|▌│ The watch is on   turn it on or off in the settings: esc, then ,           │
-  h1 f1 i14 j2 k49 i11 f1 l1
+|▌│ The watch is on   turn it on or off in the settings: ,                     │
+  h1 f1 i14 j2 k39 i21 f1 l1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                               │
   a1 f1 i1 k10 i65 f1 a1
 | │ The quarantine: 2 in it                                                    │
@@ -56,14 +56,14 @@ q #ECEEF0 on #1A1D21 BOLD
   a1 f1 i1 o12 i63 f1 a1
 | │   deploy.md:3  rule-three                                                  │
   a1 f1 i16 m10 i50 f1 a1
-| │     the text of line three                                                 │
-  a1 f1 i1 k26 i49 f1 a1
-| ╰────────────────────────────────────────────────────────────────────────────╯
-  a1 f78 a1
+| ╰────────────────────────────────────────────────────────── pgdn 1 more line ╯
+  a1 f59 k18 f1 a1
 |
   a80
-| ↑↓ move   r put back   x delete   o show in folder   esc close
-  i1 q2 k5 i3 q1 k9 i3 q1 k7 i3 q1 k15 i3 q3 k6 i17
+| ↑↓ move   PgUp/PgDn scroll   r put back   x delete   o show in folder
+  i1 q2 k5 i3 q9 k7 i3 q1 k9 i3 q1 k7 i3 q1 k15 i10
+| R L ! , pages   esc close
+  i1 q7 k6 i3 q3 k6 i54
 == 100x30
 a #3B3D3F on #101215
 b #444648 on #101215 BOLD
@@ -104,8 +104,8 @@ w #ECEEF0 on #1A1D21 BOLD
   i1 j3 k4 l13 m8 l1 a70
 |▌╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   i1 n1 o12 n85 a1
-| │ The watch is on   turn it on or off in the settings: esc, then ,                               │
-  l1 n1 p14 q2 r49 p31 n1 a1
+| │ The watch is on   turn it on or off in the settings: ,                                         │
+  l1 n1 p14 q2 r39 p41 n1 a1
 | │ Last run: 2027-01-10 13:00:04 +02:00 moved 1                                                   │
   a1 n1 p1 r10 p85 n1 a1
 | │ The quarantine: 2 in it                                                                        │
@@ -146,5 +146,5 @@ w #ECEEF0 on #1A1D21 BOLD
   a78 c20 a2
 |
   a100
-| ↑↓ move   r put back   x delete   o show in folder   esc close
-  p1 w2 r5 p3 w1 r9 p3 w1 r7 p3 w1 r15 p3 w3 r6 p37
+| ↑↓ move   PgUp/PgDn scroll   r put back   x delete   o show in folder   R L ! , pages   esc close
+  p1 w2 r5 p3 w9 r7 p3 w1 r9 p3 w1 r7 p3 w1 r15 p3 w7 r6 p3 w3 r6 p2

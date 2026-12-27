@@ -28,8 +28,12 @@ e Reset on Reset BOLD | DIM
   a4 b6 a70
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
   a80
-|│   ▸ this week (1)                                                            │
+|│   ▾ this week (1)                                                            │
   a4 b15 a61
+|│   index  Indexing Markdown                                           3 d ago │
+  a4 b5 a71
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                   │
+  a80
 |│ unreadable                                                                   │
   a2 b76 a2
 |│   broken  Could not read the room setup                                      │
@@ -40,18 +44,14 @@ e Reset on Reset BOLD | DIM
   a80
 |│                                                                              │
   a80
-|│                                                                              │
-  a80
-|│                                                                              │
-  a80
-|│                                                                              │
-  a80
 |╰──────────────────────────────────────────────────────────────────────────────╯
   a80
 |
   a80
-|  ↑↓  move    enter  read    d  decision    o  reopen    esc  close
-  a1 c4 a8 c7 a8 c3 a12 c3 a10 c5 a19
+|  ↑↓  move    enter  read    d  decision    o  reopen    R L ! ,  pages
+  a1 c4 a8 c7 a8 c3 a12 c3 a10 c9 a15
+|  esc  close
+  a1 c5 a74
 == 100x30
 a Reset on Reset
 b Reset on Reset BOLD
@@ -60,7 +60,7 @@ d Reset on Reset DIM
 e Reset on Reset BOLD | DIM
 |
   a100
-|  envai       Profiles     Rooms 2     Limits     Quarantine          ~/shop  starts  work   10:00
+|  envai       Profiles     Rooms 2   L Limits   ! Quarantine          ~/shop  starts  work   10:00
   a2 b5 a18 c11 a50 b4 a10
 |
   a100
@@ -84,8 +84,12 @@ e Reset on Reset BOLD | DIM
   a4 b6 a90
 |│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
   a100
-|│   ▸ this week (1)                                                                                │
+|│   ▾ this week (1)                                                                                │
   a4 b15 a81
+|│   index  Indexing Markdown                                                               3 d ago │
+  a4 b5 a91
+|│   everyone agreed · 12 min a turn  Ada, Lin, Sam (dropped)                                       │
+  a100
 |│ unreadable                                                                                       │
   a2 b96 a2
 |│   broken  Could not read the room setup                                                          │
@@ -108,13 +112,9 @@ e Reset on Reset BOLD | DIM
   a100
 |│                                                                                                  │
   a100
-|│                                                                                                  │
-  a100
-|│                                                                                                  │
-  a100
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   a100
 |
   a100
-|  ↑↓  move    enter  read    d  decision    o  reopen    esc  close
-  a1 c4 a8 c7 a8 c3 a12 c3 a10 c5 a39
+|  ↑↓  move    enter  read    d  decision    o  reopen    R L ! ,  pages    esc  close
+  a1 c4 a8 c7 a8 c3 a12 c3 a10 c9 a9 c5 a21

@@ -24,16 +24,16 @@ k 255 on 234 BOLD
   a1 e1 h35 j1 e1 a1
 | │▌ skin                  classic    ║│
   a1 e2 h1 k20 h13 j1 e1 a1
-| │▌   how this screen looks          ║│
+| │▌   how this screen looks          ↓│
   a1 e2 h3 j21 h10 j1 e1 a1
-| │                                   ↓│
-  a1 e1 h35 j1 e1 a1
 | ╰────────────────────────────────────╯
   c1 e38 c1
 |
   a40
-| ↑↓ move   enter change   esc close
-  h1 k2 j5 h3 k5 j7 h3 k3 j6 h5
+| ↑↓ move   enter change   R L ! , pages
+  h1 k2 j5 h3 k5 j7 h3 k7 j6 h1
+| esc close
+  h1 k3 j6 h30
 == 80x24
 a 237 on 233
 b 238 on 233 BOLD
@@ -92,8 +92,8 @@ k 255 on 234 BOLD
   a1 e78 a1
 |
   a80
-| ↑↓ move   enter change   esc close
-  h1 k2 j5 h3 k5 j7 h3 k3 j6 h45
+| ↑↓ move   enter change   R L ! , pages   esc close
+  h1 k2 j5 h3 k5 j7 h3 k7 j6 h3 k3 j6 h29
 == 100x30
 a 237 on 233
 b 238 on 233 BOLD
@@ -164,8 +164,8 @@ k 255 on 234 BOLD
   a1 e98 a1
 |
   a100
-| ↑↓ move   enter change   esc close
-  h1 k2 j5 h3 k5 j7 h3 k3 j6 h65
+| ↑↓ move   enter change   R L ! , pages   esc close
+  h1 k2 j5 h3 k5 j7 h3 k7 j6 h3 k3 j6 h49
 == 128x40
 a 237 on 233
 b 238 on 233 BOLD
@@ -257,5 +257,5 @@ l 246 on 234
   a107 c19 a2
 |
   a128
-| ↑↓ move   enter change   esc close
-  i1 k2 l5 i3 k5 l7 i3 k3 l6 i93
+| ↑↓ move   enter change   R L ! , pages   esc close
+  i1 k2 l5 i3 k5 l7 i3 k7 l6 i3 k3 l6 i77

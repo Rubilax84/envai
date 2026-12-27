@@ -7,7 +7,7 @@ d Reset on Reset BOLD
   a1 b5 a22 b4 a8
 | ╭ Settings ──────────────────────────╮
   a1 c1 d10 c27 a1
-|▌│envai                              ↑│
+| │envai                              ↑│
   a1 c1 d5 c32 a1
 | │                                   █│
   a1 c38 a1
@@ -15,18 +15,18 @@ d Reset on Reset BOLD
   a1 c3 d20 c15 a1
 | │▌   how this screen looks          ║│
   a1 c38 a1
-| │  quarantine watch      off        ║│
+| │                                   ║│
   a1 c38 a1
-| │    moves dangerous instructions   ║│
-  a1 c38 a1
-| │    away before an agent reads them↓│
+| │                                   ↓│
   a1 c38 a1
 | ╰────────────────────────────────────╯
   a1 c38 a1
 |
   a40
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c11
+| ↑↓ move   enter change   R L ! , pages
+  c1 d2 c8 d5 c10 d7 c7
+| esc close
+  c1 d3 c36
 == 80x24
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -78,8 +78,8 @@ d Reset on Reset BOLD
   a1 c78 a1
 |
   a80
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c51
+| ↑↓ move   enter change   R L ! , pages   esc close
+  c1 d2 c8 d5 c10 d7 c9 d3 c35
 == 100x30
 a Reset on Reset DIM
 b Reset on Reset BOLD | DIM
@@ -141,8 +141,8 @@ d Reset on Reset BOLD
   a100
 |
   c100
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c71
+| ↑↓ move   enter change   R L ! , pages   esc close
+  c1 d2 c8 d5 c10 d7 c9 d3 c55
 |
   c100
 == 128x40
@@ -226,7 +226,7 @@ d Reset on Reset BOLD
   a128
 |
   c128
-| ↑↓ move   enter change   esc close
-  c1 d2 c8 d5 c10 d3 c99
+| ↑↓ move   enter change   R L ! , pages   esc close
+  c1 d2 c8 d5 c10 d7 c9 d3 c83
 |
   c128

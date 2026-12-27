@@ -29,7 +29,7 @@ d Reset on Reset BOLD
   a32 b8 a60
 | ╭ Quarantine ────────────────────────────────────────────────────────────────────────────────────╮
   a1 c1 d12 c85 a1
-| │ The watch is off   turn it on or off in the settings: esc, then ,                              │
+| │ The watch is off   turn it on or off in the settings: ,                                        │
   a1 c15 d3 c80 a1
 | │ Last run: none yet                                                                             │
   a1 c98 a1
@@ -61,5 +61,5 @@ d Reset on Reset BOLD
   a100
 |
   a100
-| esc close
-  c1 d3 c96
+| R L ! , pages   esc close
+  c1 d7 c9 d3 c80
