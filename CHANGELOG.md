@@ -17,6 +17,9 @@
 
 ### Fixes
 
+- A room whose agents ended without finishing it is "left unfinished" after a day
+  in which nothing moved, and no longer counted as open for ever.
+- `envai scan` no longer says the same words twice for a skipped folder.
 - A room with no message yet opens at its topic, not past it.
 - The conversations of an envai room's members no longer stand among your own in
   the list of conversations, also where Claude's own app started the room.

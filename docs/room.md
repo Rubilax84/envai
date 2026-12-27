@@ -139,6 +139,11 @@ before that. **Older** starts collapsed. Each row shows the turn
 limit and members in speaking order, with `(dropped)` beside anyone who
 left. A dimmed row explains why a room could not be read.
 
+A room that is not over but where nothing moved for a day is "left unfinished":
+its agents ended with their terminal, and nobody is there to close it. It stands
+among the closed ones by its age and is not counted as open. A message, or
+`envai room start` in it, makes it open again.
+
 A finished room says on a second line what it decided: the first line of its
 summary that is not a heading. A line that ends with a colon, or is all in bold
 or in capitals and ends no sentence, counts as a heading too. On a low screen
