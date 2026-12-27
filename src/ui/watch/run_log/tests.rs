@@ -140,8 +140,10 @@ fn the_log_says_how_a_notice_went_only_where_it_went_wrong() {
 
 #[test]
 fn a_line_is_read_back_as_it_was_logged() {
-    let mut survey = Survey::default();
-    survey.cautions = 241;
+    let survey = Survey {
+        cautions: 241,
+        ..Survey::default()
+    };
     let done = |failed: &[&str]| Done {
         moved: vec![("id-1".into(), note("a", 1))],
         failed: failed.iter().map(|it| (it.into(), "busy".into())).collect(),

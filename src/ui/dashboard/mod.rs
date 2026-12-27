@@ -59,6 +59,7 @@ mod skin;
 mod skin_picker;
 mod switch;
 mod talks;
+mod talks_view;
 mod tones;
 mod usage;
 mod view;

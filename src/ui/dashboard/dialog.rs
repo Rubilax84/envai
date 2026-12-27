@@ -14,7 +14,7 @@ use super::panel::centred;
 use super::screen::Screen;
 use super::{
     Field, Mode, Question, all_keys, board, groups, offer, options, picker_view, quarantine_view,
-    settings_view, talks, usage,
+    settings_view, talks_view, usage,
 };
 use crate::core::fsutil::tilde;
 use crate::core::profile::{Kind, Profile};
@@ -43,7 +43,7 @@ pub(super) fn draw(screen: &Screen, frame: &mut Frame, body: Rect) {
             return picker_view::draw(picker, &around, frame, body);
         }
         Mode::Talk(list) => {
-            let around = talks::Around {
+            let around = talks_view::Around {
                 name: &name,
                 colour: screen.colour(),
                 look: screen.look,
