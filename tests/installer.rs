@@ -391,6 +391,25 @@ fn another_version_than_the_one_asked_for_is_refused() {
     }
 }
 
+/// The page may lead to any number, also to one from before the signatures.
+#[test]
+fn the_newest_is_signed_whatever_its_number() {
+    let old = "v0.16.99";
+    for asked in ["latest", ""] {
+        let mac = Mac::new().set("ENVAI_VERSION", asked);
+        mac.with_gpg();
+        mac.publish(old, "#!/bin/sh\necho envai 0.16.99\n");
+        mac.newest(old);
+        mac.ok();
+        let sign = format!("releases/{old}/downloads/envai-macos.sha256.asc");
+        fs::remove_file(mac.world.home.join(sign)).unwrap();
+        mac.refuses("the download has no signature; nothing was installed");
+        mac.without_gpg();
+        let said = String::from_utf8(mac.run().stderr).unwrap();
+        assert!(said.contains("signature was not"), "{said}");
+    }
+}
+
 /// The number is asked for first, and everything is fetched under it.
 #[test]
 fn the_newest_has_to_be_told_by_its_number() {

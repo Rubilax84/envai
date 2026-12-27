@@ -7,8 +7,11 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
+use envai::core::agent::AgentKind;
 use envai::core::folders::Folders;
 use envai::core::registry::{Record, RegistryStore};
+use envai::core::room::entry::{Member, Setup};
+use envai::core::room::store::Rooms;
 use envai::core::shell::Shell;
 use support::*;
 
@@ -37,6 +40,28 @@ fn world() -> World {
     // A Claude envai keeps, and a file there that is no version.
     world.write(&world.cache("2.1.330"), "claude");
     world.write(&world.cache("2.1.330.partial"), "");
+    let rooms = Rooms::at(world.paths.rooms_dir());
+    for name in ["plan", "talk"] {
+        let members = ["a", "b"].map(|name| Member {
+            name: name.into(),
+            agent: AgentKind::Claude,
+        });
+        let setup = Setup {
+            topic: "t".into(),
+            members: members.into(),
+            rounds: 1,
+            turn_limit: 5,
+            review: None,
+        };
+        rooms.open_new(name, setup).unwrap();
+    }
+    let moved = r#"{"original": "/x", "time": "t", "files": {}, "findings": []}"#;
+    let quarantine = world
+        .paths
+        .config_dir
+        .join("scan/quarantine/20260101-000000-1");
+    fs::create_dir_all(&quarantine).unwrap();
+    fs::write(quarantine.join("manifest.json"), moved).unwrap();
     world
 }
 
@@ -146,6 +171,23 @@ fn every_place_of_a_line_has_its_own_offer() {
         ("run --profile hand -- --", ""),
         ("ide --", "--undo"),
         ("nope ", ""),
+        ("room ", "list open start show say reopen decision"),
+        ("room s", "start show say"),
+        ("room show ", "plan talk"),
+        ("room show p", "plan"),
+        ("room show plan ", ""),
+        ("room open ", ""),
+        ("room open x --t", "--topic --turn-limit"),
+        ("room nope ", ""),
+        ("copy ", "start open list diff take drop"),
+        ("copy start --agent c", "claude codex"),
+        ("copy start --profile h", "hand"),
+        ("copy open ", ""),
+        ("copy diff --only ", ":files"),
+        ("copy start -- ", ""),
+        ("watch ", "on off restore forget"),
+        ("watch --d", ""),
+        ("watch restore ", "20260101-000000-1"),
         ("--version", ""),
     ] {
         assert_eq!(offered(&world, line), expected, "{line:?}");

@@ -7,7 +7,8 @@
 # ENVAI_INSTALL_DIR  where to put it, ~/.local/bin by default
 # ENVAI_VERSION      a version such as 0.1.0, the newest by default
 #
-# It needs no sudo and changes nothing but that one file. Everything is inside
+# It needs no sudo and changes nothing but that one file; on a Mac with Homebrew
+# it also installs terminal-notifier, where that is missing. Everything is inside
 # functions, so a download of this script that was cut off runs nothing.
 set -eu
 
@@ -133,8 +134,9 @@ check_signature() {
 
 # The checksum in $2/sum vouched for by the maintainer's signature fetched
 # from $1.sha256.asc, where release $3 is signed and gpg is here to check it.
+# The newest ($4 is latest) always is: the page may lead to an older number.
 vouch() {
-  if expects_signature "$3"; then
+  if [ "$4" = latest ] || expects_signature "$3"; then
     if has_gpg; then
       fetch "$1.sha256.asc" "$2/sum.asc" \
         "the download has no signature; nothing was installed"
@@ -206,12 +208,13 @@ main() {
   work=$(mktemp -d "${TMPDIR:-/tmp}/envai.XXXXXX") || fail "cannot make a temporary folder"
   trap 'rm -rf "$work"' EXIT
   trap 'exit 1' HUP INT TERM
-  version=$(wanted "${ENVAI_VERSION:-latest}")
+  asked=${ENVAI_VERSION:-latest}
+  version=$(wanted "$asked")
   address="$RELEASES/v$version/downloads"
   fetch "$address/$file" "$work/$NAME"
   fetch "$address/$file.sha256" "$work/sum"
   check_sum "$work/$NAME" "$work/sum"
-  vouch "$address/$file" "$work" "$version"
+  vouch "$address/$file" "$work" "$version" "$asked"
   chmod 755 "$work/$NAME"
   said=$("$work/$NAME" --version) || fail "$(computer) cannot run the download; nothing was installed"
   [ "$said" = "$NAME $version" ] || fail "the download is not $NAME $version; nothing was installed"

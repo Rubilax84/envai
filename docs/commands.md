@@ -134,7 +134,8 @@ line says so.
 Typing `claude` works by itself: the first command that needs it adds one line
 to `~/.zshrc` (bash and fish work too). `ENVAI_KEEP_SHELL=1` keeps envai from
 it; `envai run` works without the line. The same line makes Tab finish the
-commands, the profiles, the groups, the programs and the folders you type to envai.
+commands, the profiles, the groups, the programs, the folders, the rooms, the copies
+and what is in quarantine as you type to envai.
 
 An IDE gets the Claude of the folder it has open. The JetBrains plugin types
 `claude` into the terminal, so there is nothing to do. For VS Code, VSCodium,

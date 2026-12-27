@@ -20,7 +20,7 @@ use envai::core::fsutil::{read_or_empty, rewrite};
 use envai::core::identity::Identity;
 use envai::core::profile::{Kind, Profile};
 use envai::core::scan::Managed;
-use envai::core::{claude, confine, direnv, git, servers, skill};
+use envai::core::{base, claude, confine, direnv, git, servers, skill};
 use support::World;
 use support::cli::{Cli, said};
 
@@ -213,6 +213,19 @@ fn what_a_project_names_or_ignores_is_passed_over() {
             git::ignored_by_person(&world.root(), env)
         },
         |ignored| ignored.trim().is_empty(),
+    );
+}
+
+#[test]
+fn the_settings_of_the_base_are_an_error_where_they_are_no_file() {
+    with_other(
+        "base/settings.json",
+        |world| {
+            base::settings(&world.home.join("base"))
+                .unwrap_err()
+                .to_string()
+        },
+        |error| error.contains("cannot read"),
     );
 }
 

@@ -1,21 +1,20 @@
 //! What Tab offers for a command line that is not finished. The shells ask,
 //! so it says nothing but that and never fails.
 
+mod kept;
+
 use crate::core::agent::AgentKind;
 use clap::{Arg, Command, CommandFactory};
 
 use super::Cli;
 use super::app::App;
-use super::show;
 use crate::core::asking;
 use crate::core::config::Key;
-use crate::core::fsutil::tilde;
 use crate::core::program::{CLAUDE, NAMES as PROGRAM_NAMES};
 use crate::core::scan::only::Only;
 use crate::core::strictness::Strictness;
 use crate::core::text::printable;
 use crate::ui::dashboard::SKINS;
-use crate::ui::report;
 
 /// Told to a shell instead of names: these it knows better.
 const DIRS: &str = ":dirs";
@@ -39,8 +38,20 @@ fn offered(app: &App, words: &[String]) -> Option<Offer> {
     let Some((verb, before)) = before.split_first() else {
         return Some(starting(verbs(&envai), typed));
     };
-    let verb = envai.find_subcommand(verb)?;
-    let line = Line::read(verb, before);
+    let mut verb = envai.find_subcommand(verb)?;
+    let mut before = before;
+    let mut group = None;
+    if verb.has_subcommands() {
+        match before.split_first() {
+            None if !typed.starts_with('-') => return Some(starting(verbs(verb), typed)),
+            Some((word, rest)) if let Some(inner) = verb.find_subcommand(word) => {
+                group = Some(verb.get_name());
+                (verb, before) = (inner, rest);
+            }
+            _ => {}
+        }
+    }
+    let line = Line::read(group, verb, before);
     if line.is_over {
         return None;
     }
@@ -92,6 +103,9 @@ enum Wanted<'a> {
 
 /// What was typed so far. Only a long flag takes a value.
 struct Line<'a> {
+    /// The command that `verb` is one of, as `room` of `show`.
+    group: Option<&'a str>,
+    verb: &'a str,
     wanted: Wanted<'a>,
     /// Behind `--`, where everything is Claude's.
     is_over: bool,
@@ -100,8 +114,10 @@ struct Line<'a> {
 }
 
 impl<'a> Line<'a> {
-    fn read(verb: &'a Command, words: &'a [String]) -> Self {
+    fn read(group: Option<&'a str>, verb: &'a Command, words: &'a [String]) -> Self {
         let mut line = Self {
+            group,
+            verb: verb.get_name(),
             wanted: Wanted::Any(None),
             is_over: false,
             profile: None,
@@ -146,10 +162,20 @@ fn next(verb: &Command, given: usize) -> Option<&Arg> {
 }
 
 fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
-    match arg.get_id().as_str() {
-        "profile" | "old" => profiles(app),
+    match (line.group, arg.get_id().as_str()) {
+        (Some("room"), "name") if line.verb != "open" => kept::rooms(app),
+        (Some("copy"), "name") => kept::copies(app),
+        (Some("watch"), "id") => kept::moved(app),
+        (_, id) => of_any(app, line, id),
+    }
+}
+
+/// What an argument called `id` takes, whichever command has it.
+fn of_any(app: &App, line: &Line, id: &str) -> Offer {
+    match id {
+        "profile" | "old" => kept::profiles(app),
         "folder" | "folders" | "base" | "read" => one(DIRS),
-        "path" | "trust" => one(FILES),
+        "path" | "trust" | "only" => one(FILES),
         "key" => Key::ALL
             .map(|key| (key.name().to_owned(), key.help().to_owned()))
             .into(),
@@ -161,7 +187,7 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
             .iter()
             .map(|skin| (skin.name.to_owned(), skin.about.to_owned()))
             .collect(),
-        "group" => groups(app, line.profile),
+        "group" => kept::groups(app, line.profile),
         "program" => {
             let lines = ["stable", "latest"].map(|line| format!("{CLAUDE}@{line}"));
             let names = PROGRAM_NAMES.iter().map(ToString::to_string);
@@ -170,7 +196,7 @@ fn values(app: &App, line: &Line, arg: &Arg) -> Offer {
                 .map(|name| (name, String::new()))
                 .collect()
         }
-        "installed" => installed(app),
+        "installed" => kept::installed(app),
         "names" => several(&PROGRAM_NAMES),
         "agent" => AgentKind::ALL
             .map(|kind| (kind.agent().command().to_owned(), String::new()))
@@ -204,36 +230,5 @@ fn several(names: &[&str]) -> Offer {
     let names = names.iter();
     names
         .map(|name| (name.to_string(), String::new()))
-        .collect()
-}
-
-/// The programs there are to take away, Claude by each version envai keeps.
-fn installed(app: &App) -> Offer {
-    let kept = show::names_in(&app.paths.cache_dir).into_iter();
-    let claudes = kept.map(|version| (format!("{CLAUDE}@{version}"), String::new()));
-    let tools = PROGRAM_NAMES.iter().filter(|name| **name != CLAUDE);
-    claudes
-        .chain(tools.map(|name| (name.to_string(), String::new())))
-        .collect()
-}
-
-fn profiles(app: &App) -> Offer {
-    let found = app.profiles().map(|found| found.list).unwrap_or_default();
-    let home = app.home();
-    found
-        .into_iter()
-        .map(|profile| (profile.name, tilde(&profile.home, home)))
-        .collect()
-}
-
-fn groups(app: &App, profile: Option<&str>) -> Offer {
-    let nest = app.target(profile);
-    let record = nest.and_then(|nest| app.record(&nest));
-    let groups = record.map(|record| record.config.groups);
-    let groups = groups.unwrap_or_default();
-    let about = |folders| report::group_folders(folders, app.home());
-    groups
-        .iter()
-        .map(|(name, folders)| (name.clone(), about(folders)))
         .collect()
 }

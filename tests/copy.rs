@@ -294,6 +294,10 @@ fn an_agent_that_fails_is_told_by_the_same_code_and_its_work_is_kept() {
 fn a_copy_is_opened_again_and_refuses_what_would_let_its_agent_out() {
     let here = Here::new();
     here.worked("");
+    for verb in ["open", "diff", "take", "drop"] {
+        let offered = here.ok(&["complete", "--", "copy", verb, "a"]);
+        assert_eq!(offered.trim(), "app", "{verb}");
+    }
     here.calls();
     here.ok(&["copy", "open", "--", "resume"]);
     let calls = here.calls();

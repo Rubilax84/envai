@@ -8,8 +8,12 @@ use std::time::Duration;
 
 use crate::core::fsutil::{pasteable, tilde};
 use crate::core::scan::{
-    Finding, README_COMMAND, Report, Severity, Update, Uses, escaped, plugin_of, shown,
+    Finding, README_COMMAND, Report, Severity, Uses, escaped, plugin_of, shown,
 };
+
+mod updated;
+
+pub use updated::{covered, updated};
 
 use super::ago;
 use super::theme::{accent, bad, dim, good};
@@ -250,50 +254,6 @@ pub fn used(uses: &Uses, home: &Path) -> Option<String> {
     let by = uses.by.iter().map(|it| escaped(&tilde(it, home)));
     let by: Vec<String> = by.collect();
     (!by.is_empty()).then(|| format!("  {} used by {}", accent("→"), by.join(", ")))
-}
-
-/// How many changed files of an update are named.
-const NAMED: usize = 8;
-
-/// What is new in the version of a plugin at `root` since another was
-/// trusted. The files that are as they were are only counted.
-pub fn updated(root: &Path, update: &Update, home: &Path) -> String {
-    let since = escaped(&update.since);
-    let same = match update.same.len() {
-        1 => "1 trusted file is as it was".into(),
-        files => format!("{files} trusted files are as they were"),
-    };
-    let place = accent(escaped(&tilde(root, home)));
-    let mut lines = vec![format!("{place}: {same} in {since}")];
-    let inside = |file: &Path| escaped(&file.strip_prefix(root).unwrap_or(file).to_string_lossy());
-    for (file, by) in &update.used {
-        let by: Vec<String> = by.iter().map(|it| escaped(it)).collect();
-        let (file, by) = (inside(file), by.join(", "));
-        lines.push(format!("  {} {file} is now used by {by}", accent("!")));
-    }
-    let changed: Vec<String> = update
-        .changed
-        .iter()
-        .take(NAMED)
-        .map(|it| inside(it))
-        .collect();
-    if !changed.is_empty() {
-        let more = update.changed.len() - changed.len();
-        let more = if more > 0 {
-            format!(" and {more} more")
-        } else {
-            String::new()
-        };
-        lines.push(format!(
-            "  {} changed, new or gone, and may tell an agent to use them: {}{more}",
-            accent("!"),
-            changed.join(", ")
-        ));
-    }
-    if update.is_unsure {
-        lines.push(format!("  {} not all of it could be compared", accent("!")));
-    }
-    lines.join("\n")
 }
 
 /// A folder with nothing in it to trust, and whether an agent reads it at

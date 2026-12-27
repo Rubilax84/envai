@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
 use super::nest::Nest;
+use super::plain_file;
 use super::text::printable;
 
 /// The parts of a base a profile can take. Everything else in the folder,
@@ -109,7 +110,7 @@ pub fn unlink(nest: &Nest, base: &Path) -> Result<()> {
 
 pub fn settings(base: &Path) -> Result<Value> {
     let file = base.join(SETTINGS);
-    match fs::read(&file) {
+    match plain_file::bytes(&file) {
         Ok(bytes) => {
             let value: Value = serde_json::from_slice(&bytes)
                 .with_context(|| format!("{} is not valid JSON", file.display()))?;

@@ -14,6 +14,8 @@
 - `q` closes the limits, the board and the quarantine too.
 - The quarantine says in words when the watch last ran and what it did.
 - The rooms of this week are open in the list of rooms from the start.
+- Tab finishes the commands of `envai room`, `copy` and `watch` too, and the names
+  of rooms, copies and what is in quarantine.
 
 ### Fixes
 
@@ -26,7 +28,11 @@
 - On a narrow screen the list of conversations no longer cuts off how long ago
   one was and whether it is open.
 - `install.sh` installs the version asked for, or the newest by its number, and
-  nothing where the download says it is another one.
+  nothing where the download says it is another one. The newest has to be signed,
+  whatever its number.
+- The question about a plugin's update names what an agent takes up (skills,
+  commands, hooks, manifests) before anything else, and every file a yes trusts.
+- The base's `settings.json` is read only where it is a file.
 
 ## 0.49.0
 

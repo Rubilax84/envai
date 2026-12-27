@@ -44,8 +44,9 @@ pub fn trust_folder(app: &App, folder: &Path) -> Result<()> {
     for (root, update) in &updates {
         println!("{}", said::updated(root, update, home));
     }
+    let mut covered = Vec::new();
     for (file, found) in &files {
-        // Told of by their number, where all that is in them was shown before:
+        // Told of by their name, where all that is in them was shown before:
         // not what they lead to, nor what a judge may have said since.
         let is_known = |it: &Finding| {
             let of_judge = [&opinion::JUDGE_MALICIOUS, &opinion::JUDGE_SUSPICIOUS];
@@ -53,6 +54,7 @@ pub fn trust_folder(app: &App, folder: &Path) -> Result<()> {
         };
         let is_same = updates.values().any(|update| update.same.contains(file));
         if is_same && found.iter().all(is_known) {
+            covered.push(file);
             continue;
         }
         let found: Vec<&Finding> = found.iter().collect();
@@ -60,6 +62,9 @@ pub fn trust_folder(app: &App, folder: &Path) -> Result<()> {
         // Under its name: what uses it matters before what is in it.
         lines.splice(1..1, uses.get(file).and_then(|uses| said::used(uses, home)));
         println!("{}", lines.join("\n"));
+    }
+    if !covered.is_empty() {
+        println!("{}", said::covered(covered, home));
     }
     if !unread.is_empty() {
         println!("{}", said::not_trustable(&unread, home));
