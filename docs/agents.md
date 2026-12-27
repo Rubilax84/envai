@@ -34,7 +34,7 @@ each current window and how old the local report is. A dash means the share
 is unknown. No request goes to Codex for these numbers.
 
 Press `h` for up to 50 recent conversations and Enter to run `codex resume`
-in the original folder under that profile. Titles come from the profile's
+in the original folder under that profile; `/` finds one by its title or folder. Titles come from the profile's
 session index, then the first user message near the start of the rollout,
 then the folder and a short session ID. Until they are found the dashboard
 says that it still looks for them.

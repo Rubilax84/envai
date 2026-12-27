@@ -47,14 +47,15 @@ Its list goes with the selection as the table of `cyberpunk` does.
 The tabs `Profiles`, `Rooms`, `Limits` and `Quarantine` show which page is open,
 how many rooms wait for somebody (`?` where that is not known yet) and what is in
 the quarantine. They are no new way to move: the key that opens a page stands
-before its word on the main screen, the only place where it works. Where the line
+before its word wherever that key works. Where the line
 is short the time goes first, then the keys, what is new, the pages with nothing
 to say and the other tabs; the folder stays. An entry of the panel has a name with
 its tightest limit, a gauge of it in the profile's colour (amber from 60%, red from
 85%) and the plan. Entries give up the air between them before the list
 scrolls, as the other two do.
 
-The clock's mark is in `panel` alone: in the gauge of a limit a white cell stands
+The clock's mark is in `panel` alone (the others say "faster than the clock" on
+the page of limits, `L`): in the gauge of a limit a white cell stands
 where the time that has passed since the window began ends, and under the gauge is
 whether the limit is used slower or faster than the clock. Within 5 points either
 way it is in step. A window whose length or reset is not known has no mark. On a
@@ -144,6 +145,11 @@ them.
   back. The details keep how far they are scrolled only while the main screen
   is all there is, so a preview does not move them. The picker is a row of
   `settings.rs`, which hides its page while the skins are over it.
+- What the pages share is in a file of its own: `sheet.rs` a framed text that
+  scrolls and says how many lines are below, `scroll.rs` how far, `finding.rs`
+  what is typed to find something, `fit.rs` a text cut to so many cells, and
+  `switch.rs` which keys lead from a page to another and from where. A `Panel`
+  keeps as many lines as `keeps` says, so a list being narrowed does not jump.
 - A heading is a `Heading::Title`, in envai's own words, or a `Heading::Name`:
   a profile, an agent, envai, codeglance. The part that draws it says which. A
   skin may give a title a capital, a name never: `main` is not `Main`. `classic`

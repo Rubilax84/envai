@@ -39,8 +39,8 @@ impl<'a> Panel<'a> {
         row: impl Fn(usize, usize) -> Vec<Line<'a>>,
     ) -> Rect {
         let head = self.head.len() as u16;
-        let width = within(body, self.width).saturating_sub(BORDERS);
-        let rows: Vec<_> = (0..self.rows).map(|n| row(n, width.into())).collect();
+        let width = inner_width(body, self.width);
+        let rows: Vec<_> = (0..self.rows).map(|n| row(n, width)).collect();
         let lines: usize = rows.iter().map(Vec::len).sum();
         let lines = u16::try_from(lines).unwrap_or(u16::MAX);
         let wanted = lines.max(self.keeps).saturating_add(head + BORDERS);
@@ -63,6 +63,11 @@ impl<'a> Panel<'a> {
         }
         area
     }
+}
+
+/// How wide a line may be in a panel that asks for `width`.
+pub(super) fn inner_width(body: Rect, width: u16) -> usize {
+    within(body, width).saturating_sub(BORDERS).into()
 }
 
 /// As wide as `width`, with the screen's edges left free.

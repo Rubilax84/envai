@@ -2,8 +2,24 @@
 
 ## Unreleased
 
+### New
+
+- In the dashboard's list of conversations (`h`) `/` finds one by words of its
+  title or folder, the page keys, Home and End move along the list, and a long
+  one shows more of them at once.
+- `R`, `L`, `!` and `,` lead from one page of the dashboard straight to another.
+- The page of limits (`L`) says which limit is used faster than the clock.
+- The board (`t`) and a thing in quarantine (`!`) scroll where they are longer
+  than the screen, and the board says how many lines are below.
+- `q` closes the limits, the board and the quarantine too.
+- The quarantine says in words when the watch last ran and what it did.
+- The rooms of this week are open in the list of rooms from the start.
+
 ### Fixes
 
+- A room with no message yet opens at its topic, not past it.
+- On a narrow screen the list of conversations no longer cuts off how long ago
+  one was and whether it is open.
 - `install.sh` installs the version asked for, or the newest by its number, and
   nothing where the download says it is another one.
 

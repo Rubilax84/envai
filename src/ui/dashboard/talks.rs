@@ -13,7 +13,7 @@ use ratatui::text::{Line, Span};
 use super::finding::{self, Finding};
 use super::fit::{cells, head, padded, tail};
 use super::next::{Facts, Next};
-use super::panel::{Panel, bar};
+use super::panel::{Panel, bar, inner_width};
 use super::skin::Look;
 use super::{Action, Mode};
 use crate::core::fsutil::tilde;
@@ -156,7 +156,8 @@ impl Talks {
     pub(super) fn draw(&self, around: &Around, frame: &mut Frame, body: Rect) {
         let found = self.found(around.home);
         let at = found.iter().position(|n| *n == self.selected);
-        let head = self.heading(around, at, found.len());
+        let width = inner_width(body, WIDTH);
+        let head = self.heading(around, at, found.len(), width);
         // By all of them, so that nothing moves while one types.
         let room = usize::from(body.height).saturating_sub(BORDERS + head.len());
         let each = if self.list.len() * APART <= room {
@@ -194,10 +195,16 @@ impl Talks {
     /// Where the selected one was, when, and whether it can be gone on with:
     /// said once, above the list, and not on every row. Under that, what is
     /// typed to find one.
-    fn heading(&self, around: &Around, at: Option<usize>, found: usize) -> Vec<Line<'static>> {
+    fn heading(
+        &self,
+        around: &Around,
+        at: Option<usize>,
+        found: usize,
+        width: usize,
+    ) -> Vec<Line<'static>> {
         let paint = &around.look.paint;
         let typed = self.finding.as_ref().map_or_else(Line::default, |finding| {
-            let room = usize::from(WIDTH).saturating_sub(BORDERS + FIND.len() + 1);
+            let room = width.saturating_sub(FIND.len() + 1);
             Line::from(vec![
                 FIND.fg(paint.label()),
                 tail(&printable(finding.text()), room).bold(),
@@ -217,8 +224,8 @@ impl Talks {
         };
         let at = format!(" {} of {found}  ", at + 1);
         let when = format!("  {} ago", since(talk.when, around.now));
-        let room = usize::from(WIDTH).saturating_sub(at.chars().count() + when.chars().count());
-        let place = tail(&place, room.saturating_sub(BORDERS + state.width()));
+        let taken = cells(&at) + cells(&when) + state.width();
+        let place = tail(&place, width.saturating_sub(taken));
         vec![
             Line::from(vec![
                 at.fg(paint.label()),
@@ -487,6 +494,34 @@ mod tests {
         let ages = ["2\u{a0}h  Try", "3\u{a0}h  Try"];
         let [first, second] = row_of("talks-long", (100, 24), ages);
         assert_eq!(second - first, 1);
+    }
+
+    /// On a narrow screen the folder gives way, and what is said after it stays.
+    #[test]
+    fn the_heading_fits_the_panel_as_it_is_drawn() {
+        let folder = format!("/gone/{}orders", "long-name/".repeat(12));
+        let when = std::time::SystemTime::now();
+        let mut board = opened("talks");
+        for (width, at_least) in [(80, 20), (110, 40)] {
+            let talk = crate::core::talks::Talk {
+                id: "c9".into(),
+                folder: folder.clone().into(),
+                title: "Sort".into(),
+                when,
+            };
+            board.mode = Mode::Talk(super::Talks::of(vec![talk], &[]).unwrap());
+            let shown = shown(&board, (width, 24)).join("\n");
+            let head = shown.lines().find(|row| row.contains("1 of 1")).unwrap();
+            assert!(head.contains("name/orders  "), "{head}");
+            assert!(head.contains(" ago  the folder is gone"), "{head}");
+            let place = head.split("…").nth(1).unwrap();
+            let place = place.split("  ").next().unwrap();
+            assert!(place.len() >= at_least, "no room is wasted: {head}");
+
+            typed(&mut board, &format!("/{}end", "x".repeat(120)));
+            let shown = rows(&draw(&board, (width, 24))).join("\n");
+            assert!(shown.contains("xend▏"), "{shown}");
+        }
     }
 
     #[test]

@@ -135,7 +135,7 @@ message. Next come rooms waiting for a named member to write the summary.
 Within each group the most recent activity comes first. Closed rooms are
 grouped by age of the last message. **Today** covers the last 24 hours,
 **this week** the rest of the last seven days, and **older** everything
-before that. The last two groups start collapsed. Each row shows the turn
+before that. **Older** starts collapsed. Each row shows the turn
 limit and members in speaking order, with `(dropped)` beside anyone who
 left. A dimmed row explains why a room could not be read.
 

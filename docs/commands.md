@@ -9,7 +9,11 @@ which agents are at work, where and for how long. On a Claude or Codex
 profile, `h` lists recent conversations, one a line: how long ago, the
 title and the folder's name. Above the list stand the selected one's whole
 folder, its time and whether it is open elsewhere or its folder is gone.
-Enter resumes one in its folder with the selected profile.
+Enter resumes one in its folder with the selected profile. `/` finds one:
+type words of its title or folder, in any order and in any case, and only those
+that have all of them stay. Esc shows all again, and a second Esc closes the
+list. Up, Down, the page keys, Home and End move along it, and where not all of
+them have room for a blank line between them the list goes without.
 
 A conversation with no title of its own is called by the start of the first
 message you wrote in it, in this list and among the profile's sessions. A key,
@@ -23,15 +27,18 @@ say which conversation is whose.
 The bottom line has the keys used most, and what is offered now: a newer
 envai or codeglance. **?** opens the page of all keys: the selected profile's,
 envai's, and the screens. Each is named by what it would do now, and one that
-would do nothing is left out. Up, Down and the page keys scroll it on a small
-terminal; Esc, `q` or **?** closes it. **i** opens the selected profile's details
+would do nothing is left out. Up, Down, the page keys, Home and End scroll it on
+a small terminal; Esc, `q` or **?** closes it. **i** opens the selected profile's details
 as a page of their own, scrolled the same way; Esc, `q` or **i** closes it.
 Where the terminal is too low for the list of profiles, a line at its place says
 how many others there are, how many of them have a limit used up, and the
 selected one's tightest limit. **R** opens [discussion rooms](room.md#rooms-in-the-dashboard).
 **,** opens [the settings](settings.md#in-the-dashboard), with [the
-skins](skins.md), how the dashboard looks, among them. Left and Right move through the profiles as Up and Down do.
-Esc closes the current view. Press `q` on the main screen to leave envai. Opened in your home folder, it
+skins](skins.md), how the dashboard looks, among them. **R**, **L**, **!** and
+**,** also lead from one page straight to another, from the details and the board
+too, while the page asks you nothing. Left and Right move through the profiles as Up and Down do.
+Esc closes the current view, and so does `q` where nothing is typed or asked.
+Press `q` on the main screen to leave envai. Opened in your home folder, it
 offers the profile's own folders to start Claude in: Claude asks to trust the
 home folder at every start, and any other folder once. A confined profile does
 not start in the home folder, which holds everything else, nor where it could
@@ -248,7 +255,7 @@ was writing it, is left as it is; its permissions and a link to it stay.
 the server, so a settings file it cannot use leaves codeglance wholly off.
 `off` takes all of it out and leaves the rest as it was, the hook groups and
 events you left empty included. `t` in the dashboard shows the board of the folder
-you are in.
+you are in; the arrows, the page keys, Home and End scroll a long one.
 
 The details of a Claude profile whose agent has codeglance say what it looked
 up through it this week and how many files it still read whole, counted by

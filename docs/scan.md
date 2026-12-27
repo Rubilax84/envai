@@ -919,7 +919,7 @@ cargo's `~/.cargo/bin/envai`. A build of envai's own source (under
 ### In the dashboard
 
 Press `!` to open the quarantine. Its header says whether the watch is on,
-off or turned off outside envai, the last run in your local time with what
+off or turned off outside envai, how long ago the last run was with what
 it did, and how many things are in it. Both this screen and `envai watch`
 list “Left in place last run” separately. Each run replaces that list in
 `~/.config/envai/scan/watch-left.json`, clearing it on a clean run. Only
@@ -939,7 +939,8 @@ rows around the selected one are shown, and how many are above and below.
 | `r` | put it back and trust it, after a yes; asks again if its files changed |
 | `x` | delete it for good, after a yes; this cannot be undone |
 | `o` | show it in the Finder (its folder on Linux) |
-| `esc` | back |
+| `PgUp` `PgDn` | scroll what is said of it, or a question that is longer than the screen |
+| `esc` `q` | back |
 
 The watch is turned on and off in the dashboard's
 [settings](settings.md#in-the-dashboard), under `quarantine watch`: both are
