@@ -42,13 +42,14 @@ fn offered(app: &App, words: &[String]) -> Option<Offer> {
     let mut before = before;
     let mut group = None;
     if verb.has_subcommands() {
-        match before.split_first() {
-            None if !typed.starts_with('-') => return Some(starting(verbs(verb), typed)),
-            Some((word, rest)) if let Some(inner) = verb.find_subcommand(word) => {
-                group = Some(verb.get_name());
-                (verb, before) = (inner, rest);
-            }
-            _ => {}
+        if before.is_empty() && !typed.starts_with('-') {
+            return Some(starting(verbs(verb), typed));
+        }
+        if let Some((word, rest)) = before.split_first()
+            && let Some(inner) = verb.find_subcommand(word)
+        {
+            group = Some(verb.get_name());
+            (verb, before) = (inner, rest);
         }
     }
     let line = Line::read(group, verb, before);
