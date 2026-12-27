@@ -113,6 +113,9 @@ impl Quarantine {
         let Some(ask) = self.asking.clone() else {
             return Next::default();
         };
+        if self.turns_a_page(key) {
+            return Next::to(Mode::Watch(self));
+        }
         let next = self.answer(ask, key);
         let mode = match next.mode {
             Mode::Quarantine(open) if open.asking.is_some() => Mode::Watch(open),
@@ -128,8 +131,7 @@ impl Quarantine {
     }
 
     pub(super) fn press(self, facts: &Facts, key: KeyCode) -> Next {
-        if matches!(key, KeyCode::PageUp | KeyCode::PageDown) {
-            self.scroll.press(key);
+        if self.turns_a_page(key) {
             return Next::to(Mode::Quarantine(self));
         }
         let shelf = &facts.seen.quarantine;
@@ -137,6 +139,16 @@ impl Quarantine {
             Some(ask) => self.answer(ask, key),
             None => self.browse(shelf, key),
         }
+    }
+
+    /// Scrolls what stands in front, where `key` is for that: it is no answer
+    /// to a question.
+    fn turns_a_page(&self, key: KeyCode) -> bool {
+        let turns = matches!(key, KeyCode::PageUp | KeyCode::PageDown);
+        if turns {
+            self.scroll.press(key);
+        }
+        turns
     }
 
     fn browse(mut self, shelf: &Shelf, key: KeyCode) -> Next {

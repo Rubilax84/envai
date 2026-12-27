@@ -334,6 +334,29 @@ fn the_watch_is_turned_on_once_the_first_run_is_known() {
     }
 }
 
+/// Its frame offers the page keys where it is longer than the screen.
+#[test]
+fn a_page_key_scrolls_the_watch_question_and_is_no_answer_to_it() {
+    let mut board = board(Watching::Off, Vec::new());
+    turning(&mut board);
+    let why = format!("{} the end", "no such folder ".repeat(120));
+    opened(&mut board).show_first_run(Err(why));
+    assert!(screen(&board, 80, 24).contains("more lines"));
+    for _ in 0..20 {
+        assert_eq!(board.press(PageDown), None);
+    }
+    let shown = screen(&board, 80, 24);
+    assert!(
+        shown.contains("the end") && shown.contains("pgup back"),
+        "{shown}"
+    );
+    board.press(PageUp);
+    assert!(asking(&board).is_some());
+    assert!(!screen(&board, 80, 24).contains("pgup back"));
+    board.press(Down);
+    assert!(is_back(&board), "any other key says no");
+}
+
 #[test]
 fn the_watch_is_turned_off_on_a_yes_and_on_nothing_else() {
     for key in [Char('n'), Esc, Enter] {

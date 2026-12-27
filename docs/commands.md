@@ -19,10 +19,11 @@ A conversation with no title of its own is called by the start of the first
 message you wrote in it, in this list and among the profile's sessions. A key,
 token or password `envai recall` would mask is masked there too, before the
 message is cut to the line. What an agent or a program put there for you is
-passed over, and so is the conversation of a member of an envai room. Only the screen shows it: it goes to no log and no file of
-envai's, and not to `--json`. `untitled` stands where there is no message yet,
-where the conversation of a running session is not found, or where two Antigravity windows are open in one folder: Antigravity does not
-say which conversation is whose.
+passed over, and so is the conversation of a member of an envai room. Only the
+screen shows it: it goes to no log and no file of envai's, and not to `--json`.
+`untitled` stands where there is no message yet, where the conversation of a
+running session is not found, or where two Antigravity windows are open in one
+folder: Antigravity does not say which conversation is whose.
 
 The bottom line has the keys used most, and what is offered now: a newer
 envai or codeglance. **?** opens the page of all keys: the selected profile's,
