@@ -18,6 +18,8 @@
 ### Fixes
 
 - A room with no message yet opens at its topic, not past it.
+- The conversations of an envai room's members no longer stand among your own in
+  the list of conversations, also where Claude's own app started the room.
 - On a narrow screen the list of conversations no longer cuts off how long ago
   one was and whether it is open.
 - `install.sh` installs the version asked for, or the newest by its number, and

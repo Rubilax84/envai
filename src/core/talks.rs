@@ -13,6 +13,7 @@ use super::plain_file;
 use super::recall::entry::{Entry, EntryKind};
 use super::recall::mask::mask;
 use super::recall::transcript;
+use super::room::guests;
 use super::sessions::Session;
 use super::text::printable;
 
@@ -153,6 +154,7 @@ fn told(path: &Path) -> Option<Told> {
     }
     // The last prompt stands in where the first is past what is read. Both
     // are masked while they are whole: a cut secret is known no more.
+    let of_a_room = read.first.as_deref().is_some_and(guests::is_a_prompt);
     let last = read.last.filter(|last| !last.starts_with('<'));
     let said = || read.first.or_else(|| last.map(|last| mask(&last)));
     let title = read.custom.or(read.own).or_else(said)?;
@@ -161,7 +163,7 @@ fn told(path: &Path) -> Option<Told> {
         id: id.into(),
         folder: read.folder.or(read.any_folder)?,
         title: clean(&title),
-        is_a_persons: ![read.by_agent, read.by_program].contains(&Some(true)),
+        is_a_persons: ![read.by_agent, read.by_program, Some(of_a_room)].contains(&Some(true)),
     })
 }
 

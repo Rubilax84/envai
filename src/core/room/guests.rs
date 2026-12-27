@@ -65,14 +65,28 @@ pub fn of(kind: AgentKind) -> &'static dyn RoomGuest {
 pub fn prompt(room: &str, name: &str, minutes: u32) -> String {
     let unit = if minutes == 1 { "minute" } else { "minutes" };
     format!(
-        "You are {name}, a member of the discussion room \"{room}\". Use the {SERVER} tools: \
-         call room_join with room \"{room}\" and name \"{name}\", then do exactly what each \
+        "{BEGINS}{name}{MEMBER} \"{room}\". Use the {SERVER} tools: \
+         {JOIN} \"{room}\" and name \"{name}\", then do exactly what each \
          answer says next (room_wait for your turn, room_post on it) until an answer says you \
          are done. Do not stop before that. Write nothing outside the tool calls. Do not change \
          any file. Where this folder has an AGENTS.md or a CLAUDE.md you were not given, read it \
          for what the project is. You have {minutes} {unit} per turn; answer from what you already know or \
          read quickly; do not run builds or long jobs."
     )
+}
+
+const BEGINS: &str = "You are ";
+const MEMBER: &str = ", a member of the discussion room";
+const JOIN: &str = "call room_join with room";
+
+/// Whether a conversation that begins with `text` is a member's, and so no
+/// person's own. The agent does not always say it: one started from a room
+/// that an agent opened is written down as that agent's.
+pub fn is_a_prompt(text: &str) -> bool {
+    let line = text.lines().next().unwrap_or_default();
+    let named = line.strip_prefix(BEGINS);
+    let asked = named.and_then(|named| named.split_once(MEMBER));
+    asked.is_some_and(|(_, asked)| asked.contains(JOIN))
 }
 
 struct ClaudeGuest;
@@ -467,6 +481,23 @@ mod tests {
         let denied = settings["permissions"]["deny"].to_string();
         assert!(denied.contains("command(*)") && denied.contains("write_file(*)"));
         assert!(of(AgentKind::Claude).brings_server() && of(AgentKind::Codex).brings_server());
+    }
+
+    #[test]
+    fn a_member_s_conversation_is_known_by_what_it_was_asked() {
+        for (room, name) in [("plan", "Кодекс"), ("a b", "Claude 2")] {
+            assert!(is_a_prompt(&prompt(room, name, 4)), "{room} {name}");
+        }
+        let asked = prompt("plan", "Lin", 4);
+        for a_persons in [
+            "",
+            "You are Lin",
+            "You are Lin, a member of the discussion room \"plan\"?",
+            &format!("Why does it say this: {asked}"),
+            &format!("You are right.\n{asked}"),
+        ] {
+            assert!(!is_a_prompt(a_persons), "{a_persons}");
+        }
     }
 
     #[test]

@@ -166,6 +166,18 @@ fn only_a_persons_own_are_there() {
         3,
         &[HELLO, r#"{"type":"continued-in"}"#],
     );
+    let asked = envai::core::room::guests::prompt("plan", "Claude", 4);
+    let member = serde_json::json!({
+        "type": "user", "cwd": "/w/app", "entrypoint": "claude-desktop",
+        "message": {"content": asked},
+    });
+    let named = r#"{"type":"ai-title","aiTitle":"Discuss the plan"}"#;
+    write(
+        &world,
+        "-w-app/member.jsonl",
+        2,
+        &[&member.to_string(), named],
+    );
     write(&world, "-w-app/bad id.jsonl", 4, &[HELLO]);
     write(&world, "-w-app/--help.jsonl", 4, &[HELLO]);
     write(&world, "-w-app/notes.txt", 5, &[HELLO]);
