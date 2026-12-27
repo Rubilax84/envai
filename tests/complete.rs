@@ -55,6 +55,10 @@ fn world() -> World {
         };
         rooms.open_new(name, setup).unwrap();
     }
+    // The other way round than by name.
+    let setup = world.paths.rooms_dir().join("plan/room.json");
+    let plan = fs::File::options().append(true).open(setup).unwrap();
+    plan.set_modified(std::time::UNIX_EPOCH).unwrap();
     let moved = r#"{"original": "/x", "time": "t", "files": {}, "findings": []}"#;
     let quarantine = world
         .paths
@@ -173,7 +177,7 @@ fn every_place_of_a_line_has_its_own_offer() {
         ("nope ", ""),
         ("room ", "list open start show say reopen decision"),
         ("room s", "start show say"),
-        ("room show ", "plan talk"),
+        ("room show ", "talk plan"),
         ("room show p", "plan"),
         ("room show plan ", ""),
         ("room open ", ""),
@@ -325,6 +329,113 @@ eval "$(envai shell zsh)""#;
     let expected = "[main][touch-ran-][hand][$(touch ran)][back]:dirs 0\ncompctl -K _envai_older + -f envai\ncompdef _envai envai\n";
     assert_eq!(said, expected);
     assert!(!world.root().join("ran").exists());
+}
+
+/// What zsh says to `script`, where there is one.
+fn zsh(world: &World, script: &str) -> Option<String> {
+    let there = Path::new("/bin/zsh").exists();
+    there.then(|| shell(world, "/bin/zsh", "zsh", script))
+}
+
+/// The list as zsh is given it: whole names in envai's order, each on a line
+/// of its own that fits.
+#[test]
+fn zsh_lists_whole_names_in_lines_that_fit() {
+    let script = r#"
+compadd() { print -r -- "$*"; print -rl -- $shown }
+_files() { echo files $* }
+list() { words=(envai "$@") CURRENT=$(( $# + 1 )) PREFIX=$argv[-1]; _envai }
+COLUMNS=60
+list scan --judge
+COLUMNS=0
+list room s
+list copy diff --only ''
+list use hand ''"#;
+    let Some(said) = zsh(&world(), script) else {
+        return;
+    };
+    let lines: Vec<&str> = said.lines().collect();
+    assert_eq!(lines[0], "-l -V envai -d shown -a names");
+    assert!(
+        lines[1].starts_with("--judge          Ask a small"),
+        "{said}"
+    );
+    assert!(lines[2].starts_with("--judge-preview  Show what"), "{said}");
+    for line in &lines[1..3] {
+        assert!(line.len() == 59 && line.ends_with("..."), "{line:?}");
+    }
+    assert!(lines[4].starts_with("start  Start each remaining"));
+    assert!(
+        lines[4].ends_with("until it closes"),
+        "no width, nothing cut"
+    );
+    assert_eq!(lines[5], "show   Show what was said in a room");
+    assert_eq!(lines[7..], ["files", "files -/"]);
+}
+
+/// The hint only ever adds to what was typed, and is not run by being shown.
+#[test]
+fn zsh_hints_the_rest_of_one_call_of_envai() {
+    let world = world();
+    let hints = [
+        ("envai ro", "envai room"),
+        ("envai ", "envai list"),
+        ("envai room sh", "envai room show"),
+        ("envai room show ", "envai room show talk"),
+        ("envai room show p", "envai room show plan"),
+        ("envai  use  ha", "envai  use  hand"),
+        ("envai group ", "envai group '$(touch ran)'"),
+        ("envai group '$(to", ""),
+        ("envai group \\$", ""),
+        ("envai use \"ha", ""),
+        ("envai group 'x ", ""),
+        ("envai scan --profile x ", "envai scan --profile x claude"),
+        ("envai scan --profile x\\ ", ""),
+        ("envai use hand ", ""),
+        ("envai nope", ""),
+        ("envai", ""),
+        ("envaix ro", ""),
+        ("git ro", ""),
+        ("envai scan --judge-p", "envai scan --judge-preview"),
+        ("envai scan; --judge-p", ""),
+        ("envai scan && --judge-p", ""),
+        ("envai scan || --judge-p", ""),
+        ("envai scan | --judge-p", ""),
+        ("envai scan & --judge-p", ""),
+        ("envai scan > --judge-p", ""),
+        ("envai scan\n--judge-p", ""),
+    ];
+    let quoted = |line: &str| line.replace('\'', r"'\''");
+    let asked = hints.map(|(line, _)| {
+        format!(
+            "suggestion=old; _zsh_autosuggest_strategy_envai '{}'; print -r -- \"[$suggestion]\"",
+            quoted(line)
+        )
+    });
+    let Some(said) = zsh(&world, &asked.join("\n")) else {
+        return;
+    };
+    let said: Vec<&str> = said.lines().collect();
+    assert_eq!(said.len(), hints.len());
+    for ((line, hint), said) in hints.iter().zip(said) {
+        assert_eq!(said, format!("[{hint}]"), "{line:?}");
+    }
+    assert!(!world.root().join("ran").exists());
+}
+
+/// Added after what the person chose, once, and only to a plugin that is there.
+#[test]
+fn zsh_adds_the_hint_to_the_plugin_that_shows_it() {
+    let script = r#"
+echo "[$ZSH_AUTOSUGGEST_STRATEGY]"
+_zsh_autosuggest_start() { }
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+eval "$(envai shell zsh)"
+eval "$(envai shell zsh)"
+echo "[$ZSH_AUTOSUGGEST_STRATEGY]""#;
+    if let Some(said) = zsh(&world(), script) {
+        assert_eq!(said, "[]\n[history completion envai]\n");
+    }
 }
 
 #[test]

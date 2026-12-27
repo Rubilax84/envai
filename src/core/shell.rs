@@ -62,41 +62,7 @@ end
 
 /// Without its own completion set up zsh has the older one, which knows
 /// nothing of what a name means.
-const ZSH_TAB: &str = r#"
-function _envai_ask {
-  names=() shown=() kind=
-  local name about
-  while IFS=$'\t' read -r name about; do
-    case $name in
-      :*) kind=$name ;;
-      *) names+=("$name") shown+=("${(r:14:)name}  $about") ;;
-    esac
-  done < <(command envai complete -- "$@" 2>/dev/null)
-}
-function _envai {
-  local -a names shown
-  local kind
-  _envai_ask "${(@Q)words[2,CURRENT-1]}" "${(Q)PREFIX}"
-  case $kind in
-    :dirs) _files -/ ;;
-    :files) _files ;;
-    *) compadd -l -d shown -a names ;;
-  esac
-}
-function _envai_older {
-  local -a names shown words
-  local kind at
-  read -cA words
-  read -cn at
-  _envai_ask "${(@Q)words[2,at]}"
-  reply=("${names[@]}")
-}
-if (( $+functions[compdef] )); then
-  compdef _envai envai
-else
-  compctl -K _envai_older + -f envai
-fi
-"#;
+const ZSH_TAB: &str = include_str!("shell/tab.zsh");
 
 /// Where it offers nothing, bash goes on with the files.
 const BASH_TAB: &str = r#"

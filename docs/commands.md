@@ -137,6 +137,15 @@ it; `envai run` works without the line. The same line makes Tab finish the
 commands, the profiles, the groups, the programs, the folders, the rooms, the copies
 and what is in quarantine as you type to envai.
 
+In zsh the list shows whole names in the order of their use, the rooms by when
+something was last said in them, each with what it is on one line. Where the
+plugin [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions)
+is loaded before envai's line, it also shows the rest of a command in grey as
+you type, for commands of envai only and after what your history has: the right
+arrow takes it. To go without, put
+`ZSH_AUTOSUGGEST_STRATEGY=(${ZSH_AUTOSUGGEST_STRATEGY:#envai})` after envai's
+line.
+
 An IDE gets the Claude of the folder it has open. The JetBrains plugin types
 `claude` into the terminal, so there is nothing to do. For VS Code, VSCodium,
 Cursor and Windsurf run `envai ide` once, or press Enter on `IDE setup` in the

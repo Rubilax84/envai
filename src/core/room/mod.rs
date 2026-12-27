@@ -13,6 +13,7 @@ pub mod list;
 pub mod mcp;
 pub mod quote;
 pub mod reach;
+pub mod recent;
 pub mod review;
 pub mod spent;
 pub mod store;

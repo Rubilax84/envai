@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- In zsh the plugin zsh-autosuggestions shows the rest of an envai command in
+  grey as you type, after what your history has.
+- Tab in zsh lists whole names, each with what it is on one line, in the order
+  envai gives them and not by the alphabet.
+- Tab offers the room last spoken in first.
+
 ## 0.50.0
 
 ### New
