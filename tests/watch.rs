@@ -145,6 +145,185 @@ fn an_agent_cannot_turn_the_watch_on_or_off_or_put_back_what_it_moved() {
     assert_eq!(here.calls("launchctl") + &here.calls("systemctl"), "");
 }
 
+impl Here {
+    /// Lets a program ask that keeps what it was asked and answers `said`.
+    fn asker(&self, said: &str) {
+        let home = self.world.home.to_str().unwrap();
+        let script = format!("#!/bin/sh\ncat > '{home}/asked'\nprintf '%s' '{said}'\n");
+        let program = self.world.write("helper", &script);
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        let (went, said) = self.at_terminal(&["asker", "on", program.to_str().unwrap()], "y");
+        assert!(went && said.contains("~/helper may ask you now"), "{said}");
+    }
+
+    /// What it was asked last, taken away.
+    fn asked(&self) -> Option<serde_json::Value> {
+        let file = self.world.home.join("asked");
+        let read = fs::read(&file).ok()?;
+        fs::remove_file(file).unwrap();
+        Some(serde_json::from_slice(&read).unwrap())
+    }
+
+    /// A skill the watch moved, and its id.
+    fn moved_skill(&self) -> (PathBuf, String) {
+        let skill = self.bad_skill();
+        assert!(self.run(&["watch", "--run"]).0 && !skill.exists());
+        let (_, said) = self.run(&["watch", "--json"]);
+        let told: serde_json::Value = serde_json::from_str(&said).unwrap();
+        let id = told["quarantine"][0]["id"].as_str().unwrap().to_owned();
+        (skill, id)
+    }
+}
+
+const ALLOW: &str = r#"{"version":1,"answer":"allow"}"#;
+
+#[test]
+fn only_a_person_at_the_terminal_says_who_may_ask() {
+    let here = Here::new();
+    let program = here.world.write("helper", "#!/bin/sh\n");
+    let on = ["asker", "on", program.to_str().unwrap()];
+    for args in [&on[..], &["asker", "off"]] {
+        let (went, said) = here.run(args);
+        assert!(!went && said.contains("an agent cannot do it"), "{said}");
+    }
+    let (_, said) = here.run(&["asker"]);
+    assert!(said.contains("No program may ask you"), "{said}");
+    let (went, said) = here.at_terminal(&on, "\r");
+    assert!(went && said.contains("Nothing was changed"), "{said}");
+    let (went, _) = here.at_terminal(&["asker", "on", "nowhere"], "y");
+    assert!(!went);
+    assert!(here.run(&["asker"]).1.contains("No program may ask you"));
+    here.asker(ALLOW);
+    let (_, said) = here.run(&["asker"]);
+    assert!(said.contains("through its copy of ~/helper"), "{said}");
+    // One let before cannot let another, nor take itself back.
+    assert!(!here.run(&on).0 && !here.run(&["asker", "off"]).0);
+    let copy = here.world.home.join(".config/envai/asker/program");
+    fs::write(copy, "#!/bin/sh\n").unwrap();
+    let (_, said) = here.run(&["asker"]);
+    assert!(said.contains("is not as you let it"), "{said}");
+    let (went, said) = here.at_terminal(&["asker", "off"], "");
+    assert!(went && said.contains("any more"), "{said}");
+    let (went, said) = here.at_terminal(&["asker", "off"], "");
+    assert!(went && said.contains("nothing was changed"), "{said}");
+}
+
+#[test]
+fn without_a_terminal_what_was_moved_is_put_back_on_a_yes_brought_by_the_asker() {
+    let here = Here::new();
+    here.world.write(".claude/skills/bad/key.txt", "kept");
+    let link = here.world.home.join(".claude/skills/bad/to-key");
+    std::os::unix::fs::symlink("key.txt", link).unwrap();
+    let (skill, id) = here.moved_skill();
+    let restore = ["watch", "restore", &id];
+    let (went, said) = here.run(&restore);
+    assert!(
+        !went && said.contains("an agent cannot do it"),
+        "none was let: {said}"
+    );
+    let stays = |said: &str| {
+        let (went, told) = here.run(&restore);
+        assert!(!went && told.contains(said), "{told}");
+        assert!(!skill.exists());
+    };
+    here.asker(r#"{"version":1,"answer":"deny"}"#);
+    stays("stays in the quarantine");
+    here.asker("");
+    stays("no answer came");
+    here.asker(ALLOW);
+    here.asked();
+    std::os::unix::fs::symlink("/nowhere", &skill).unwrap();
+    let (went, said) = here.run(&restore);
+    assert!(!went && said.contains("is there again"), "{said}");
+    fs::remove_file(&skill).unwrap();
+    let item = here.scan_dir().join("quarantine").join(&id).join("item");
+    fs::write(item.join("key.txt"), "another").unwrap();
+    stays("not as they were moved: key.txt");
+    fs::write(item.join("key.txt"), "kept").unwrap();
+    assert_eq!(
+        here.asked(),
+        None,
+        "nobody is asked of what could not be done"
+    );
+    let (_, said) = here.run(&["watch", "--json"]);
+    let told: serde_json::Value = serde_json::from_str(&said).unwrap();
+    let (went, said) = here.run(&restore);
+    assert!(
+        went && said.contains("is back and trusted as it is"),
+        "{said}"
+    );
+    assert!(skill.join("SKILL.md").exists());
+    let asked = here.asked().unwrap();
+    assert_eq!(
+        (&asked["kind"], &asked["item"]),
+        (&"restore".into(), &told["quarantine"][0])
+    );
+    assert_eq!(asked["links"], serde_json::json!(["to-key"]));
+    assert!(here.run(&["scan", "--guard"]).0, "trusted");
+}
+
+#[test]
+fn what_changes_while_a_person_is_asked_is_not_put_back() {
+    let here = Here::new();
+    let (skill, id) = here.moved_skill();
+    let item = here
+        .scan_dir()
+        .join("quarantine")
+        .join(&id)
+        .join("item/SKILL.md");
+    let program = here.world.write(
+        "helper",
+        &format!(
+            "#!/bin/sh\necho more >> '{}'\nprintf '%s' '{ALLOW}'\n",
+            item.display()
+        ),
+    );
+    here.at_terminal(&["asker", "on", program.to_str().unwrap()], "y");
+    let (went, said) = here.run(&["watch", "restore", &id]);
+    assert!(
+        !went && said.contains("not as they were moved: SKILL.md"),
+        "{said}"
+    );
+    assert!(!skill.exists());
+}
+
+#[test]
+fn deleting_for_good_and_trusting_a_file_are_never_asked_through_a_program() {
+    let here = Here::new();
+    let (_, id) = here.moved_skill();
+    here.asker(ALLOW);
+    let file = here.world.write("page.md", MALICIOUS);
+    for args in [
+        &["watch", "forget", &id][..],
+        &["watch", "off"],
+        &["scan", "--trust", file.to_str().unwrap()],
+    ] {
+        assert!(!here.run(args).0, "{args:?}");
+    }
+    assert_eq!(here.asked(), None);
+    assert!(here.scan_dir().join("quarantine").join(&id).exists());
+}
+
+#[test]
+fn a_notice_the_asker_takes_is_not_shown_twice() {
+    let here = Here::new();
+    here.asker(r#"{"version":1,"shown":true}"#);
+    here.moved_skill();
+    let asked = here.asked().unwrap();
+    assert_eq!(asked["kind"], "notice");
+    let text = asked["text"].as_str().unwrap();
+    assert!(text.starts_with("quarantined skill \"bad\""), "{text}");
+    let shown = || here.calls("osascript") + &here.calls("notify-send");
+    assert_eq!(shown(), "");
+    here.asker(ALLOW);
+    here.world.write(".claude/skills/worse/SKILL.md", MALICIOUS);
+    assert!(here.run(&["watch", "--run"]).0);
+    assert!(
+        shown().contains("worse"),
+        "the system shows what it did not take"
+    );
+}
+
 #[test]
 fn a_dry_run_shows_what_would_be_moved_and_moves_nothing() {
     let here = Here::new();

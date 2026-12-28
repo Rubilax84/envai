@@ -66,6 +66,16 @@ pub struct Shown {
     pub refused: Option<String>,
 }
 
+impl Shown {
+    /// By another program, so the system's were not needed.
+    pub fn elsewhere() -> Self {
+        Self {
+            shown: true,
+            refused: None,
+        }
+    }
+}
+
 /// Shown where the system has the command. On macOS through
 /// `terminal-notifier` where it is installed, and else, or where it fails,
 /// through `osascript`.

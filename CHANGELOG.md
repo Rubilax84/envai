@@ -10,6 +10,9 @@
   envai gives them and not by the alphabet.
 - Tab offers the room last spoken in first.
 - `envai watch --json` prints the watch and its quarantine for another program.
+- `envai asker on <program>` lets a program you trust ask you where envai has no
+  terminal: it shows the watch's notices, and brings your answer when something
+  is put back from the quarantine.
 
 ### Changed
 

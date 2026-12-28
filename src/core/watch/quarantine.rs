@@ -114,6 +114,22 @@ impl Manifest {
         }
     }
 
+    /// Each file it was moved with, by its path inside.
+    pub fn file_names(&self) -> impl Iterator<Item = String> {
+        self.files.keys().map(|name| self.named(name))
+    }
+
+    /// What `files` calls `name`, as a person reads it: the name it had where
+    /// it is one file.
+    fn named(&self, name: &str) -> String {
+        let read = match name.is_empty() {
+            true => self.original.file_name().map(PathBuf::from),
+            false => path_of(name),
+        };
+        let read = read.unwrap_or_else(|| PathBuf::from(name));
+        read.to_string_lossy().into()
+    }
+
     /// Tells this note from any other, one of the same thing too.
     pub fn digest(&self) -> String {
         // It was read from JSON or is written as it: it can be.
@@ -148,7 +164,7 @@ pub fn put(
     let id = new_id(config_dir, unit, now);
     let dir = root(config_dir).join(&id);
     private_dir(&dir)?;
-    let Inside { files, unread } = look_into(unit);
+    let Inside { files, unread, .. } = look_into(unit);
     let repeats = match unread.is_empty() {
         true => earlier.times(unit, &files),
         // What cannot be read may be what differs.
@@ -228,17 +244,22 @@ pub fn forget(config_dir: &Path, id: &str) -> Result<()> {
 /// new, and whatever cannot be read, which may be any of these. By their
 /// path in what was moved, or the name it had where it is one file.
 pub fn changed(config_dir: &Path, id: &str, manifest: &Manifest) -> Vec<String> {
-    let now = look_into(&root(config_dir).join(id).join(ITEM));
+    differing(&root(config_dir).join(id).join(ITEM), manifest)
+}
+
+fn differing(item: &Path, manifest: &Manifest) -> Vec<String> {
+    let now = look_into(item);
     let differ = |name: &&String| now.files.get(*name) != manifest.files.get(*name);
     let known = now.files.keys().chain(manifest.files.keys());
     let names: BTreeSet<&String> = known.filter(differ).chain(&now.unread).collect();
-    let shown = |name: &String| match name.is_empty() {
-        true => manifest.original.file_name().map(PathBuf::from),
-        false => path_of(name),
-    };
-    let shown = |name| shown(name).unwrap_or_else(|| PathBuf::from(name));
-    let names = names.into_iter().map(shown);
-    names.map(|name| name.to_string_lossy().into()).collect()
+    names.into_iter().map(|name| manifest.named(name)).collect()
+}
+
+/// What of it is no file of its own, a link above all: where it leads is not
+/// looked into, noted or trusted. By the names `changed` gives.
+pub fn links(config_dir: &Path, id: &str, manifest: &Manifest) -> Vec<String> {
+    let now = look_into(&root(config_dir).join(id).join(ITEM));
+    now.others.iter().map(|name| manifest.named(name)).collect()
 }
 
 /// What was put back, and what was found in it that is not trusted all the
@@ -265,6 +286,34 @@ pub fn is_taken(original: &Path) -> bool {
 /// taken back where it cannot be moved. A run holds the lock from its first
 /// look to its last move, so none is under way meanwhile.
 pub fn restore(config_dir: &Path, id: &str, shown: &Manifest) -> Result<Back> {
+    put_back(config_dir, id, shown, |_| Ok(()))
+}
+
+/// The same, and refused where a file is not as it was moved or cannot be
+/// read: for a yes given where nobody could be asked of that once more.
+pub fn restore_unchanged(config_dir: &Path, id: &str, shown: &Manifest) -> Result<Back> {
+    put_back(config_dir, id, shown, |item| {
+        match differing(item, shown).as_slice() {
+            [] => Ok(()),
+            [first, more @ ..] => bail!(
+                "nothing was moved back, as its files are not as they were moved: {}{}",
+                scan::escaped(first),
+                match more.len() {
+                    0 => String::new(),
+                    more => format!(" and {more} more"),
+                }
+            ),
+        }
+    })
+}
+
+/// `allows` is asked of what is there once no run can change it.
+fn put_back(
+    config_dir: &Path,
+    id: &str,
+    shown: &Manifest,
+    allows: impl FnOnce(&Path) -> Result<()>,
+) -> Result<Back> {
     let _held = lock::wait(config_dir, LOCK_WAIT)?;
     let manifest = load(config_dir, id)?;
     if manifest != *shown {
@@ -280,8 +329,9 @@ pub fn restore(config_dir: &Path, id: &str, shown: &Manifest) -> Result<Back> {
     let (Some(parent), Some(name)) = (original.parent(), original.file_name()) else {
         bail!("{} cannot be moved back to", original.display())
     };
-    fs::create_dir_all(parent)?;
     let item = root(config_dir).join(id).join(ITEM);
+    allows(&item)?;
+    fs::create_dir_all(parent)?;
     let back = parent.canonicalize()?.join(name);
     let files = approved(&item, &back, &manifest.files);
     // Asked of once they are back, by the names their plugin is known by
@@ -375,6 +425,8 @@ struct Inside {
     files: BTreeMap<String, String>,
     /// What is there and cannot be read, a folder or a file.
     unread: BTreeSet<String>,
+    /// What is neither a folder nor a file: a link, a socket and the like.
+    others: BTreeSet<String>,
 }
 
 /// However deep, never through a link: a link is no file of its own, so
@@ -387,7 +439,7 @@ fn look_into(root: &Path) -> Inside {
         match look_at(&path) {
             Ok(Found::Folder(entries)) => ahead.extend(entries),
             Ok(Found::File(sha)) => drop(inside.files.insert(name, sha)),
-            Ok(Found::Other) => {}
+            Ok(Found::Other) => drop(inside.others.insert(name)),
             Err(_) => drop(inside.unread.insert(name)),
         }
     }

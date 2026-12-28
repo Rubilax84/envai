@@ -42,7 +42,7 @@ pub const SECTIONS: &[(&str, &[&str])] = &[
     (
         "Protection",
         &[
-            "scan", "guard", "review", "copy", "watch", "why", "approval",
+            "scan", "guard", "review", "copy", "watch", "asker", "why", "approval",
         ],
     ),
 ];

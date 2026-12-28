@@ -824,6 +824,9 @@ envai watch on                     what a first run would move, then on after a 
 envai watch off                    off, and init leaves it off from then on
 envai watch restore <id>           put one back and trust it, after a yes
 envai watch forget <id>            delete one for good, after a yes
+envai asker                        which program may ask you where there is no terminal
+envai asker on <program>           let one, after a yes; envai keeps its own copy of it
+envai asker off                    let none
 ```
 
 `on`, `off`, `restore` and `forget` need a person at the terminal; `init`

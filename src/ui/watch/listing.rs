@@ -6,6 +6,8 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
+use crate::core::asker;
+use crate::core::scan::shown as safe;
 use crate::core::watch::quarantine::{self, Manifest, Noted};
 use crate::core::watch::sweep::Left;
 
@@ -25,6 +27,23 @@ pub fn json(is_on: bool, last: Option<&str>, kept: &[(String, Manifest)], left: 
     })
 }
 
+/// What a person is asked where envai has no terminal: whether to put `id`
+/// back and trust it. `links` in it are neither read nor trusted.
+pub fn restore_asked(id: &str, manifest: &Manifest, links: &[String]) -> Value {
+    json!({
+        "version": asker::VERSION,
+        "kind": "restore",
+        "item": item(id, manifest),
+        "links": links,
+    })
+}
+
+/// What a run tells of, for a program that shows it in the system's place.
+/// `notice` is made safe to show and short, as the system gets it.
+pub fn told(notice: &str) -> Value {
+    json!({ "version": asker::VERSION, "kind": "notice", "text": safe(notice) })
+}
+
 fn item(id: &str, manifest: &Manifest) -> Value {
     json!({
         "id": id,
@@ -36,7 +55,7 @@ fn item(id: &str, manifest: &Manifest) -> Value {
         "profile": manifest.profile.as_deref().map(text),
         "envai": manifest.envai,
         "timesBefore": manifest.repeats,
-        "files": manifest.files.len(),
+        "files": manifest.file_names().collect::<Vec<_>>(),
         "findings": manifest.findings.iter().map(|noted| finding(manifest, noted)).collect::<Vec<_>>(),
     })
 }
@@ -99,7 +118,7 @@ mod tests {
             "profile": "/h/.claude",
             "envai": "1.2.3",
             "timesBefore": 2,
-            "files": 1,
+            "files": ["SKILL.md"],
             "findings": [
                 { "file": original.join("SKILL.md").to_str().unwrap(), "inside": "SKILL.md", "line": 3, "rule": "fetch-run", "says": "downloads code and runs it", "text": "a \u{202e} b" },
                 { "file": "/elsewhere/run.sh", "inside": null, "line": null, "rule": "fetch-run", "says": "downloads code and runs it", "text": "a \u{202e} b" },
@@ -113,6 +132,35 @@ mod tests {
         std::fs::create_dir_all(&original).unwrap();
         let told = json(true, None, &kept, &Left::default());
         assert_eq!(told["quarantine"][0]["isTaken"], true, "something is there");
+    }
+
+    #[test]
+    fn a_question_holds_the_thing_as_it_is_listed_and_a_notice_its_words() {
+        let manifest = Manifest {
+            original: "/h/go.md".into(),
+            time: "2026-12-28T10:00:00".into(),
+            files: BTreeMap::from([(String::new(), "aa".into())]),
+            findings: vec![],
+            profile: None,
+            envai: None,
+            repeats: 0,
+        };
+        let asked = restore_asked("x", &manifest, &["to-key".into()]);
+        assert_eq!(
+            (&asked["version"], &asked["kind"]),
+            (&1.into(), &"restore".into())
+        );
+        assert_eq!(asked["links"], json!(["to-key"]));
+        let kept = [("x".to_owned(), manifest)];
+        let listed = json(true, None, &kept, &Left::default());
+        assert_eq!(asked["item"], listed["quarantine"][0]);
+        assert_eq!(
+            asked["item"]["files"],
+            json!(["go.md"]),
+            "one file by the name it had"
+        );
+        let notice = json!({ "version": 1, "kind": "notice", "text": "a\\u{001B}b" });
+        assert_eq!(told("a\u{1b}b"), notice);
     }
 
     #[test]

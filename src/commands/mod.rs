@@ -1,6 +1,7 @@
 mod app;
 mod approval;
 mod ask;
+mod asker;
 mod autorun;
 mod before;
 pub mod closed_pipe;
@@ -307,6 +308,17 @@ enum Verb {
         #[arg(long, hide = true, requires = "run")]
         dry: bool,
     },
+    /// Let another program ask you in envai's place where there is no
+    /// terminal, or show which one may
+    ///
+    /// Such a program shows you what `envai watch restore` asks and brings
+    /// your answer back, and shows the watch's notices. envai runs a copy of
+    /// its own of it, made as you say yes. An answer it gives counts as
+    /// yours, so let only one that you trust with that.
+    Asker {
+        #[command(subcommand)]
+        what: Option<asker::AskerVerb>,
+    },
     /// Let an agent work in a copy of the project, then look at what it changed
     /// and take it or drop it
     Copy {
@@ -553,6 +565,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         }) => scan::run(&app, agent, profile.as_deref(), &trust, judge),
         Some(Verb::Watch { json: true, .. }) => watch::print_json(&app),
         Some(Verb::Watch { what, run, dry, .. }) => watch::run(&app, what, run, dry),
+        Some(Verb::Asker { what }) => asker::run(&app, what),
         Some(Verb::Copy { verb }) => copy::run(&app, verb),
         Some(Verb::Room { verb }) => room::run(&app, verb),
         Some(Verb::Recall(args)) => recall::run(&app, args),

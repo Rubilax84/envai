@@ -745,7 +745,8 @@ loaded. envai does not need to be running.
 | `envai watch forget <id>` | deletes one for good, after you say yes; this cannot be undone |
 
 `on`, `off`, `restore` and `forget` are for a person at the terminal; an agent
-that runs them is refused. `restore` and `forget` wait up to 15 seconds for a
+that runs them is refused. `restore` alone can also be asked through a program
+you let (see [Asked by another program](#asked-by-another-program)). `restore` and `forget` wait up to 15 seconds for a
 run of the watch to end, and never change the quarantine while one runs. In the dashboard, `!` opens the same (see below).
 
 **What is moved.** A run reads every profile of every agent. Only an untrusted
@@ -968,12 +969,53 @@ cargo's `~/.cargo/bin/envai`. A build of envai's own source (under
 so it needs no terminal: `version` (1), `isOn`, `lastRun`, `left`, and
 `quarantine`, oldest first. Each thing in it has its `id`, where it was
 (`original`, and `isTaken` where something is there again), `movedAt` in UTC,
-`profile`, `envai`, `timesBefore`, how many `files` it has, and its `findings`:
+`profile`, `envai`, `timesBefore`, the names of its `files`, and its `findings`:
 the `file`, its path `inside` what was moved (`null` for one a link led to),
 the `line`, the `rule`, what it `says`, and the `text`. `digest` changes when
 anything of this does but `isTaken`, or a file's noted SHA-256. Paths and `text`
 stand as they were found: make them safe before you show them. More may be
 added within a version.
+
+### Asked by another program
+
+A program that shows you things on the screen can ask you in envai's place
+where envai has no terminal. You let one at a terminal, and one at a time:
+
+| Command | What it does |
+| --- | --- |
+| `envai asker` | shows which program may ask, and whether envai's copy of it is as you let it |
+| `envai asker on <program>` | lets one, after you say yes |
+| `envai asker off` | lets none |
+
+What it answers counts as your word, so let only one you trust with that. envai
+keeps a copy of its own, made from the bytes it read before you said yes, with
+their SHA-256, in `~/.config/envai/asker`. Only that copy is started, and only
+while it is those bytes: what is put in the program's place later is never asked,
+and a new version has to be let again. `on` and `off` are never asked through it.
+
+envai starts the copy with no arguments, an empty environment and `/` as its
+folder, gives it one JSON on stdin and reads one from stdout:
+
+| `kind` | envai asks | It answers | Time |
+| --- | --- | --- | --- |
+| `restore` | `item`, as in `quarantine` above, and `links`: what in it is no file of its own, which is neither read nor trusted | `{"version":1,"answer":"allow"}` or `"deny"` | 90 s |
+| `notice` | `text`: what a run of the watch tells, already safe to show | `{"version":1,"shown":true}` | 1 s |
+
+- **Only an answer is a yes.** Silence, another word, a field more, an exit with
+  an error: nothing is moved back. A notice it does not take is shown by the
+  system.
+- **At a terminal** the terminal asks, as ever.
+- **Only what is as it was moved** is put back so. Where a file has changed or
+  cannot be read it is not asked at all, and it is looked at once more after the
+  yes, when no run of the watch can change it. Put such a thing back at the
+  terminal.
+- **It should ask only what you have just asked it for.** An agent can run
+  `envai watch restore` too, and then the question reaches the program. A good
+  one refuses a question you did not start there.
+- `forget` and `scan --trust` are never asked through it.
+
+It gives an agent no more than it had: whoever can write into envai's folder, or
+fake a terminal, could trust a file before.
 
 ### In the dashboard
 
