@@ -1,8 +1,8 @@
 class Envai < Formula
   desc "Right Claude or Codex account in every folder, checked before it starts"
   homepage "https://github.com/Rubilax84/envai"
-  url "https://gitlab.com/dryaglin.andrei/envai/-/releases/v0.50.0/downloads/envai-macos"
-  sha256 "62be77d6d92498d3f94b8380eed12ada31b3670da06ce1e36e7d881d87e83c85"
+  url "https://gitlab.com/dryaglin.andrei/envai/-/releases/v0.51.0/downloads/envai-macos"
+  sha256 "aa4f8f15580db8296e5732fe0fa605cbb8a3ebf1065fc99c277a95d61731eb5c"
   license "MIT"
 
   depends_on :macos
