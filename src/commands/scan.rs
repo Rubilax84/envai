@@ -18,7 +18,7 @@ use crate::core::git;
 use crate::core::scan::opinion::{self, Budget};
 use crate::core::scan::readme::Readmes;
 use crate::core::scan::settings::{Choice, Key, Settings};
-use crate::core::scan::{self, Bases, Finding, Report, Trusted};
+use crate::core::scan::{self, Bases, Finding, Report, Severity, Trusted};
 use crate::core::watch::at_start;
 use crate::ui::checking::Checking;
 use crate::ui::scan as said;
@@ -56,14 +56,17 @@ enum Checked {
 }
 
 struct Stopped {
-    report: Report,
+    found: Vec<Finding>,
     /// How many files only the rules read.
     unjudged: usize,
 }
 
 impl Stopped {
     fn error(&self, title: &str, home: &Path) -> anyhow::Error {
-        let dangers: Vec<&Finding> = self.report.dangers().collect();
+        let dangers = self.found.iter();
+        let dangers: Vec<_> = dangers
+            .filter(|it| it.rule.severity == Severity::Danger)
+            .collect();
         anyhow!(said::stopped(title, &dangers, home, self.unjudged))
     }
 }
@@ -85,7 +88,7 @@ pub fn guard(
     let passed = match checked(app, asked, agent, profile, cwd, args)? {
         Checked::Passed(passed) => passed,
         Checked::Stopped(stopped) => {
-            if !at_a_start::is_trusted(app, title, cwd, &stopped.report.findings) {
+            if !at_a_start::is_trusted(app, title, cwd, &stopped.found) {
                 return Err(stopped.error(title, app.home()));
             }
             // Read anew, as it is now; what stops it still is not asked of again.
@@ -181,7 +184,10 @@ fn checked(
     }
     let unjudged = missed.map_or_else(|| unjudged(app, &report), |(all, _)| all);
     if report.dangers().next().is_some() {
-        return Ok(Checked::Stopped(Stopped { report, unjudged }));
+        return Ok(Checked::Stopped(Stopped {
+            found: report.findings,
+            unjudged,
+        }));
     }
     let unread: Vec<&Finding> = report.unread().collect();
     if asked.is_strict() && !unread.is_empty() {
