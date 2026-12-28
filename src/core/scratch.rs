@@ -1,6 +1,7 @@
 //! A folder of envai's own, made empty for a program it asks something and
-//! gone after it: only its owner can enter it. It is among the places nobody
-//! works in (`sessions::passing_places`).
+//! gone after it, also where envai ends first (`caretaker`): only its owner
+//! can enter it. It is among the places nobody works in
+//! (`sessions::passing_places`).
 
 use std::fs::DirBuilder;
 use std::os::unix::fs::DirBuilderExt;
@@ -8,31 +9,38 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
+use super::caretaker::{self, Kept};
 use super::scan::judge::nonce;
 
-pub struct Scratch(PathBuf);
+pub struct Scratch {
+    path: PathBuf,
+    /// Let go of once the folder is gone.
+    _kept: Kept,
+}
 
 impl Scratch {
     /// `what` says in the folder's name what it was made for.
     pub fn new(what: &str) -> Result<Self> {
-        let path = std::env::temp_dir().join(format!("envai-{what}-{}", nonce()));
+        // Its real path: a program started in it may resolve it so.
+        let place = std::env::temp_dir();
+        let place = place.canonicalize().unwrap_or(place);
+        let path = place.join(format!("envai-{what}-{}", nonce()));
+        let kept = caretaker::folder(&path);
         DirBuilder::new()
             .mode(0o700)
             .create(&path)
             .with_context(|| format!("cannot make {}", path.display()))?;
-        // Its real path: a program started in it may resolve it so.
-        let path = path.canonicalize().unwrap_or(path);
-        Ok(Self(path))
+        Ok(Self { path, _kept: kept })
     }
 
     pub fn path(&self) -> &Path {
-        &self.0
+        &self.path
     }
 }
 
 impl Drop for Scratch {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+        let _ = std::fs::remove_dir_all(&self.path);
     }
 }
 

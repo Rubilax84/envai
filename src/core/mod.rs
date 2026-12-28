@@ -8,6 +8,7 @@ pub mod aside;
 pub mod asking;
 pub mod base;
 pub mod bounded;
+mod caretaker;
 pub mod claude;
 pub mod codeglance;
 pub mod codex;

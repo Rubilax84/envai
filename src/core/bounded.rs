@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use rustix::process::{Pid, Signal, kill_process_group};
 
+use super::caretaker::{self, Kept};
 use super::fsutil::when_not_busy;
 
 /// How long between two looks at whether a program has ended. Most answer
@@ -38,13 +39,12 @@ pub fn output_from(
     limit: Duration,
     most: usize,
 ) -> io::Result<Output> {
-    run(command, input, limit, most, |child| {
-        let _ = child.kill();
-    })
+    run(command, input, limit, most, Reach::Itself)
 }
 
 /// The same, started in a process group of its own: whatever it started
-/// is killed with it, past its time and once it has ended.
+/// is killed with it, past its time, once it has ended and where envai ends
+/// first, however that comes.
 pub fn output_grouped(
     command: &mut Command,
     input: Stdio,
@@ -52,7 +52,7 @@ pub fn output_grouped(
     most: usize,
 ) -> io::Result<Output> {
     command.process_group(0);
-    run(command, input, limit, most, kill_group)
+    run(command, input, limit, most, Reach::Group)
 }
 
 /// How `command` ended, if it ended within `limit`. It is given nothing to
@@ -63,13 +63,32 @@ pub fn status(command: &mut Command, limit: Duration) -> io::Result<ExitStatus> 
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let mut child = when_not_busy(|| command.spawn())?;
-    in_time(&mut child, Instant::now() + limit, |child| {
-        let _ = child.kill();
-    })
+    in_time(&mut child, Instant::now() + limit, Reach::Itself)
 }
 
-fn kill_group(child: &mut Child) {
-    signal_group(child, Signal::KILL);
+/// What is ended with a program.
+#[derive(Clone, Copy)]
+enum Reach {
+    Itself,
+    /// All of the process group it leads.
+    Group,
+}
+
+impl Reach {
+    fn kill(self, child: &mut Child) {
+        match self {
+            Reach::Itself => {
+                let _ = child.kill();
+            }
+            Reach::Group => signal_group(child, Signal::KILL),
+        }
+    }
+
+    /// A group is out of the terminal's reach: it is looked after until this
+    /// is dropped.
+    fn kept(self, child: &Child) -> Option<Kept> {
+        matches!(self, Reach::Group).then(|| caretaker::group(child))
+    }
 }
 
 /// `signal` to every process of the group `child` was started to lead.
@@ -82,19 +101,20 @@ fn run(
     input: Stdio,
     limit: Duration,
     most: usize,
-    kill: fn(&mut Child),
+    reach: Reach,
 ) -> io::Result<Output> {
     command
         .stdin(input)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = when_not_busy(|| command.spawn())?;
+    let _kept = reach.kept(&child);
     let deadline = Instant::now() + limit;
     let stdout = reading(child.stdout.take(), most);
     let stderr = reading(child.stderr.take(), most);
-    let status = in_time(&mut child, deadline, kill)?;
+    let status = in_time(&mut child, deadline, reach)?;
     // What it left running would hold the pipes past the time.
-    kill(&mut child);
+    reach.kill(&mut child);
     let left = || deadline.saturating_duration_since(Instant::now());
     let stdout = stdout.within(left());
     let stderr = stderr.within(left());
@@ -106,9 +126,9 @@ fn run(
 }
 
 /// How `child` ended by `deadline`; killed past it.
-fn in_time(child: &mut Child, deadline: Instant, kill: fn(&mut Child)) -> io::Result<ExitStatus> {
+fn in_time(child: &mut Child, deadline: Instant, reach: Reach) -> io::Result<ExitStatus> {
     ended(child, deadline, thread::sleep).ok_or_else(|| {
-        kill(child);
+        reach.kill(child);
         let _ = child.wait();
         io::Error::new(ErrorKind::TimedOut, "it did not answer in time")
     })
