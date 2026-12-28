@@ -293,7 +293,11 @@ enum Verb {
     },
     /// Read what the agents load by themselves whenever it changes, and move
     /// away what could make them harm you
+    #[command(args_conflicts_with_subcommands = true)]
     Watch {
+        /// Print the watch and its quarantine as JSON, for another program
+        #[arg(long, conflicts_with = "run")]
+        json: bool,
         #[command(subcommand)]
         what: Option<watch::WatchVerb>,
         /// One run, as the system starts it
@@ -547,7 +551,8 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             judge,
             ..
         }) => scan::run(&app, agent, profile.as_deref(), &trust, judge),
-        Some(Verb::Watch { what, run, dry }) => watch::run(&app, what, run, dry),
+        Some(Verb::Watch { json: true, .. }) => watch::print_json(&app),
+        Some(Verb::Watch { what, run, dry, .. }) => watch::run(&app, what, run, dry),
         Some(Verb::Copy { verb }) => copy::run(&app, verb),
         Some(Verb::Room { verb }) => room::run(&app, verb),
         Some(Verb::Recall(args)) => recall::run(&app, args),

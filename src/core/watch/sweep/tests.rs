@@ -925,7 +925,8 @@ fn what_is_put_back_is_moved_by_no_run_not_even_one_that_looked_before() {
         )
     };
     let id = moving().moved[0].0.clone();
-    quarantine::restore(&here.config(), &id).unwrap();
+    let shown = quarantine::load(&here.config(), &id).unwrap();
+    quarantine::restore(&here.config(), &id, &shown).unwrap();
     let late = moving();
     assert_eq!(late.harmless, std::slice::from_ref(&unit), "{late:?}");
     assert!(unit.exists());

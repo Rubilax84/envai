@@ -18,6 +18,7 @@ use crate::core::watch::sweep::Survey;
 use super::theme::{bad, dim, good};
 
 mod kept;
+mod listing;
 mod names;
 mod notice;
 mod reasons;
@@ -25,6 +26,7 @@ mod run_log;
 mod start;
 
 pub use kept::{again, listed_place, manifest, provenance, restore_with, rules, why};
+pub use listing::json;
 pub use notice::notice;
 pub use run_log::{BUSY, failed, how_shown, logged, not_kept, read};
 pub use start::at_start;

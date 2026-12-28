@@ -208,6 +208,21 @@ fn a_run_moves_a_dangerous_skill_tells_of_it_once_and_it_can_be_put_back() {
     assert!(status.contains(&told), "{status}");
     let (went, said) = here.run(&["scan", "--guard"]);
     assert!(went, "nothing dangerous is left: {said}");
+    let (went, said) = here.run(&["watch", "--json"]);
+    let told: serde_json::Value = serde_json::from_str(&said).unwrap();
+    assert!(went && told["isOn"] == false, "{said}");
+    assert!(
+        told["lastRun"].as_str().unwrap().contains("moved 1"),
+        "{said}"
+    );
+    let moved = &told["quarantine"][0];
+    assert_eq!(
+        (moved["id"].as_str(), &moved["isTaken"]),
+        (Some(&*id), &false.into())
+    );
+    assert_eq!(moved["findings"][0]["inside"], "SKILL.md");
+    let (went, _) = here.run(&["watch", "--json", "restore", &id]);
+    assert!(!went && !skill.exists(), "it only reads");
     let (went, said) = here.at_terminal(&["watch", "restore", &id], "\r");
     assert!(went && said.contains("stays in the quarantine"), "{said}");
     // Told before anything is asked, whatever stands there.

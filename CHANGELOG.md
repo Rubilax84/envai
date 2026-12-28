@@ -9,6 +9,12 @@
 - Tab in zsh lists whole names, each with what it is on one line, in the order
   envai gives them and not by the alphabet.
 - Tab offers the room last spoken in first.
+- `envai watch --json` prints the watch and its quarantine for another program.
+
+### Changed
+
+- What is put back from the quarantine is what the question showed: where its
+  note has changed since, nothing is moved.
 
 ## 0.50.0
 

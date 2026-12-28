@@ -114,6 +114,12 @@ impl Manifest {
         }
     }
 
+    /// Tells this note from any other, one of the same thing too.
+    pub fn digest(&self) -> String {
+        // It was read from JSON or is written as it: it can be.
+        scan::sha256(&serde_json::to_vec(self).unwrap_or_default())
+    }
+
     /// When it was moved, on the person's clock; as written where that
     /// cannot be read.
     pub fn moved_at(&self) -> String {
@@ -250,16 +256,20 @@ pub fn is_taken(original: &Path) -> bool {
     fs::symlink_metadata(original).is_ok()
 }
 
-/// Put back where it was, refused where something is there now; each of
+/// Put back where it was, refused where something is there now, or where the
+/// note is not the one `shown` to the person who said yes; each of
 /// its files trusted as it was when moved, which is what the person was
 /// shown and said yes to: a file changed since is not trusted, and nothing
 /// through a link, in it or out of it, is. The trust is kept before it is
 /// moved back, so the check before a start never sees it untrusted, and
 /// taken back where it cannot be moved. A run holds the lock from its first
 /// look to its last move, so none is under way meanwhile.
-pub fn restore(config_dir: &Path, id: &str) -> Result<Back> {
+pub fn restore(config_dir: &Path, id: &str, shown: &Manifest) -> Result<Back> {
     let _held = lock::wait(config_dir, LOCK_WAIT)?;
     let manifest = load(config_dir, id)?;
+    if manifest != *shown {
+        bail!("its note is not as it was shown: nothing was moved back. Look at it again")
+    }
     let original = &manifest.original;
     if is_taken(original) {
         bail!(

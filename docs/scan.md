@@ -738,6 +738,7 @@ loaded. envai does not need to be running.
 | Command | What it does |
 | --- | --- |
 | `envai watch` | whether it is on, its last run, and what is in the quarantine |
+| `envai watch --json` | the same for another program (see [For another program](#for-another-program)) |
 | `envai watch on` | shows the plan, then turns it on if you say yes |
 | `envai watch off` | turns it off |
 | `envai watch restore <id>` | puts one back and trusts it as it is |
@@ -814,7 +815,8 @@ is moved as before.
 thing moved, with a note of where it was, when, what was found (each with
 its rule), the profile it was read in, the version of envai that moved it,
 and the SHA-256 of each of its files, however deep. A restore names what
-differs from it, and what it cannot read, and asks once more. A note an older envai wrote has no
+differs from it, and what it cannot read, and asks once more. Only what was
+shown is put back: where the note has changed since, nothing is moved. A note an older envai wrote has no
 profile or version and still reads. `envai watch` lists each with where in it
 the danger is, what the rule says, and the command that puts it back:
 
@@ -959,6 +961,19 @@ cargo's `~/.cargo/bin/envai`. A build of envai's own source (under
 `target/`) is started as it is, and the line `init` prints says so.
 `envai upgrade` points the unit at the new envai where its path changed.
 `envai watch` says when the unit starts another envai than this one.
+
+### For another program
+
+`envai watch --json` prints the watch and the quarantine and changes nothing,
+so it needs no terminal: `version` (1), `isOn`, `lastRun`, `left`, and
+`quarantine`, oldest first. Each thing in it has its `id`, where it was
+(`original`, and `isTaken` where something is there again), `movedAt` in UTC,
+`profile`, `envai`, `timesBefore`, how many `files` it has, and its `findings`:
+the `file`, its path `inside` what was moved (`null` for one a link led to),
+the `line`, the `rule`, what it `says`, and the `text`. `digest` changes when
+anything of this does but `isTaken`, or a file's noted SHA-256. Paths and `text`
+stand as they were found: make them safe before you show them. More may be
+added within a version.
 
 ### In the dashboard
 

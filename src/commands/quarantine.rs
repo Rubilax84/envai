@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use super::app::App;
 use super::watch;
@@ -76,8 +76,12 @@ fn changed(config_dir: &Path, id: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-pub fn restore(config_dir: &Path, home: &Path, id: &str) -> Result<String> {
-    let back = quarantine::restore(config_dir, id)?;
+/// As the person was shown it, on `shelf`.
+pub fn restore(config_dir: &Path, home: &Path, id: &str, shelf: &Shelf) -> Result<String> {
+    let shown = shelf
+        .item(id)
+        .context("it is no longer in the quarantine")?;
+    let back = quarantine::restore(config_dir, id, &shown.manifest)?;
     Ok(said::restored(&back, home))
 }
 
@@ -207,10 +211,14 @@ mod tests {
         let here = moved();
         assert_eq!(changed(&here.config, &here.id), Vec::<String>::new());
         assert_eq!(changed(&here.config, "gone"), Vec::<String>::new());
-        let said = restore(&here.config, &here.home, &here.id).unwrap();
+        let empty = restore(&here.config, &here.home, &here.id, &Shelf::default());
+        assert!(empty.is_err() && !here.original.exists(), "never shown");
+        let seen = shelf(&here.config, &Shelf::default());
+        let said = restore(&here.config, &here.home, &here.id, &seen).unwrap();
         assert!(said.contains("~/.claude/commands/go.md is back"), "{said}");
         assert!(here.original.exists());
         let here = moved();
+        let seen = shelf(&here.config, &Shelf::default());
         let said = forget(&here.config, &here.home, &here.id).unwrap();
         assert!(
             said.contains("~/.claude/commands/go.md is deleted for good"),
@@ -218,7 +226,7 @@ mod tests {
         );
         assert!(!here.original.exists());
         assert!(forget(&here.config, &here.home, &here.id).is_err());
-        assert!(restore(&here.config, &here.home, &here.id).is_err());
+        assert!(restore(&here.config, &here.home, &here.id, &seen).is_err());
         let shown = std::cell::RefCell::new(Vec::new());
         let show = |item: &Path| {
             shown.borrow_mut().push(item.to_owned());

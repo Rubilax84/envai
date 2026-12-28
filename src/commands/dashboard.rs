@@ -210,9 +210,9 @@ fn session(
             return Ok(());
         }
         let outcome = if takes_terminal(&action) {
-            outside(terminal, || carry_out(app, &action))?
+            outside(terminal, || carry_out(app, &action, &board.seen))?
         } else {
-            carry_out(app, &action)
+            carry_out(app, &action, &board.seen)
         };
         let (profiles, here) = look(app)?;
         if takes_terminal(&action) {
@@ -367,7 +367,8 @@ fn can_be_env(value: &str, home: &Path) -> bool {
     NestConfig::default().set(Key::Env, value, home).is_ok()
 }
 
-fn carry_out(app: &App, action: &Action) -> Result<String> {
+/// `seen`: what the person had before them as they asked for it.
+fn carry_out(app: &App, action: &Action, seen: &Seen) -> Result<String> {
     match action {
         Action::Quit => Ok(String::new()),
         Action::Open(home) => seen_through(starts::open(app, home)),
@@ -454,7 +455,9 @@ fn carry_out(app: &App, action: &Action) -> Result<String> {
             }
         }
         Action::UpgradeCodeglance => seen_through(codeglance::upgrade(app)),
-        Action::Restore(id) => quarantine::restore(&app.paths.config_dir, app.home(), id),
+        Action::Restore(id) => {
+            quarantine::restore(&app.paths.config_dir, app.home(), id, &seen.quarantine)
+        }
         Action::Forget(id) => quarantine::forget(&app.paths.config_dir, app.home(), id),
         Action::Reveal(id) => quarantine::reveal(&app.paths.config_dir, id, reveal::show),
         Action::Watch(on) => quarantine::switch(app, *on),

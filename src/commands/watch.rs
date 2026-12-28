@@ -226,6 +226,19 @@ fn status(app: &App) -> Result<()> {
     Ok(())
 }
 
+/// Reads only, so an agent may too: it is what `status` says.
+pub fn print_json(app: &App) -> Result<()> {
+    let config_dir = &app.paths.config_dir;
+    let told = said::json(
+        State::load(config_dir).is_some(),
+        log::last(config_dir).as_deref(),
+        &quarantine::list(config_dir),
+        &sweep::left(config_dir),
+    );
+    println!("{}", serde_json::to_string_pretty(&told)?);
+    Ok(())
+}
+
 fn restore(app: &App, id: &str) -> Result<()> {
     a_person(said::NOT_A_PERSON)?;
     let config_dir = &app.paths.config_dir;
@@ -251,7 +264,7 @@ fn restore(app: &App, id: &str) -> Result<()> {
         println!("{}", said::untouched(home, &manifest.original));
         return Ok(());
     }
-    let back = quarantine::restore(config_dir, id)?;
+    let back = quarantine::restore(config_dir, id, &manifest)?;
     println!("{}", said::restored(&back, home));
     Ok(())
 }

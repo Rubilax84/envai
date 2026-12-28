@@ -818,6 +818,7 @@ for its exact bytes: change it and it is read again.
 
 ```
 envai watch                        on or off, its last run, the quarantine
+envai watch --json                 the same for another program; reads only
 envai watch on                     what a first run would move, then on after a yes
                                    (envai init turns it on by itself)
 envai watch off                    off, and init leaves it off from then on
