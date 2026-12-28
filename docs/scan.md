@@ -973,7 +973,8 @@ so it needs no terminal: `version` (1), `asker` (who may ask in envai's place,
 `profile`, `envai`, `timesBefore`, the names of its `files`, its `links` (what in it is no file of its
 own, which is neither read nor trusted), and its `findings`:
 the `file`, its path `inside` what was moved (`null` for one a link led to),
-the `line`, the `rule`, what it `says`, and the `text`. `digest` changes when
+the `line`, the `rule`, what it `says` in a few words, what that `means` for
+you (`null` for a rule this envai does not know), and the `text`. `digest` changes when
 anything of this does but `isTaken`, or a file's noted SHA-256. Paths and `text`
 stand as they were found: make them safe before you show them. More may be
 added within a version.

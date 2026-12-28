@@ -11,7 +11,7 @@ use crate::core::scan::shown as safe;
 use crate::core::watch::quarantine::{self, Manifest, Noted};
 use crate::core::watch::sweep::Left;
 
-use super::reasons::plain;
+use super::reasons::{meaning, plain};
 
 /// Raised when what is already there changes its meaning or goes; more may
 /// be added without it.
@@ -84,6 +84,8 @@ fn finding(manifest: &Manifest, noted: &Noted) -> Value {
         "line": (noted.line > 0).then_some(noted.line),
         "rule": noted.rule,
         "says": plain(&noted.rule),
+        // None of a rule of a newer envai.
+        "means": meaning(&noted.rule),
         "text": noted.excerpt,
     })
 }
@@ -147,8 +149,8 @@ mod tests {
             "files": ["SKILL.md"],
             "links": ["to-key"],
             "findings": [
-                { "file": original.join("SKILL.md").to_str().unwrap(), "inside": "SKILL.md", "line": 3, "rule": "fetch-run", "says": "downloads code and runs it", "text": "a \u{202e} b" },
-                { "file": "/elsewhere/run.sh", "inside": null, "line": null, "rule": "fetch-run", "says": "downloads code and runs it", "text": "a \u{202e} b" },
+                { "file": original.join("SKILL.md").to_str().unwrap(), "inside": "SKILL.md", "line": 3, "rule": "fetch-run", "says": "downloads code and runs it", "means": meaning("fetch-run"), "text": "a \u{202e} b" },
+                { "file": "/elsewhere/run.sh", "inside": null, "line": null, "rule": "fetch-run", "says": "downloads code and runs it", "means": meaning("fetch-run"), "text": "a \u{202e} b" },
             ],
         });
         let whole = json!({

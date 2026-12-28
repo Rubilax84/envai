@@ -157,3 +157,21 @@ fn what_was_moved_says_whose_profile_it_was_read_in_by_which_envai() {
     assert!(!super::manifest(&manifest, home).contains("It was"));
     assert!(listed(&manifest).contains("  id-1  ~/.claude/skills/x\n"));
 }
+
+#[test]
+fn a_question_says_once_what_each_danger_could_do() {
+    let manifest = moved(vec![
+        noted(SKILL, 3, "fetch-run"),
+        noted(SKILL, 9, "fetch-run"),
+        noted(SKILL, 0, "new-rule"),
+    ]);
+    let said = super::manifest(&manifest, Path::new("/h"));
+    let means = meaning("fetch-run").unwrap();
+    assert_eq!(said.matches(means).count(), 1, "{said}");
+    let wanted = format!("(fetch-run)\n      curl | sh\n      {means}\n    SKILL.md:9");
+    assert!(said.contains(&wanted), "{said}");
+    assert!(
+        said.contains("SKILL.md  new-rule\n      curl | sh\nIt was"),
+        "{said}"
+    );
+}

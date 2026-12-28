@@ -16,6 +16,8 @@
 
 ### Changed
 
+- Before something is put back or deleted, envai also says in plain words what
+  each danger could do to you.
 - What is put back from the quarantine is what the question showed: where its
   note has changed since, nothing is moved.
 
