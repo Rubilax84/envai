@@ -1,6 +1,7 @@
 mod app;
 mod approval;
 mod ask;
+mod asker;
 mod autorun;
 mod before;
 pub mod closed_pipe;
@@ -293,7 +294,11 @@ enum Verb {
     },
     /// Read what the agents load by themselves whenever it changes, and move
     /// away what could make them harm you
+    #[command(args_conflicts_with_subcommands = true)]
     Watch {
+        /// Print the watch and its quarantine as JSON, for another program
+        #[arg(long, conflicts_with = "run")]
+        json: bool,
         #[command(subcommand)]
         what: Option<watch::WatchVerb>,
         /// One run, as the system starts it
@@ -302,6 +307,17 @@ enum Verb {
         /// With --run: say what it would do, and do nothing
         #[arg(long, hide = true, requires = "run")]
         dry: bool,
+    },
+    /// Let another program ask you in envai's place where there is no
+    /// terminal, or show which one may
+    ///
+    /// Such a program shows you what `envai watch restore` asks and brings
+    /// your answer back, and shows the watch's notices. envai runs a copy of
+    /// its own of it, made as you say yes. An answer it gives counts as
+    /// yours, so let only one that you trust with that.
+    Asker {
+        #[command(subcommand)]
+        what: Option<asker::AskerVerb>,
     },
     /// Let an agent work in a copy of the project, then look at what it changed
     /// and take it or drop it
@@ -547,7 +563,9 @@ pub fn dispatch(cli: Cli) -> Result<()> {
             judge,
             ..
         }) => scan::run(&app, agent, profile.as_deref(), &trust, judge),
-        Some(Verb::Watch { what, run, dry }) => watch::run(&app, what, run, dry),
+        Some(Verb::Watch { json: true, .. }) => watch::print_json(&app),
+        Some(Verb::Watch { what, run, dry, .. }) => watch::run(&app, what, run, dry),
+        Some(Verb::Asker { what }) => asker::run(&app, what),
         Some(Verb::Copy { verb }) => copy::run(&app, verb),
         Some(Verb::Room { verb }) => room::run(&app, verb),
         Some(Verb::Recall(args)) => recall::run(&app, args),

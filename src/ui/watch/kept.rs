@@ -2,6 +2,7 @@
 //! dashboard: what was found where, whether it came back, and how it is put
 //! back. All of it but envai's own words is made safe and short here.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use crate::core::fsutil::tilde;
@@ -9,7 +10,7 @@ use crate::core::scan::{escaped, shown as safe};
 use crate::core::watch::quarantine::{Manifest, Noted};
 
 use super::names::{self, end_of};
-use super::reasons::plain;
+use super::reasons::{meaning, plain};
 use super::shown;
 
 /// The most characters of a file's path beside its line.
@@ -108,11 +109,15 @@ pub fn manifest(manifest: &Manifest, home: &Path) -> String {
         shown(&manifest.original, home),
         escaped(&manifest.moved_at())
     )];
-    let findings = manifest.findings.iter();
-    lines.extend(findings.flat_map(|noted| {
-        let excerpt = format!("      {}", safe(&noted.excerpt));
-        [found(manifest, noted, home), excerpt]
-    }));
+    let mut explained = BTreeSet::new();
+    for noted in &manifest.findings {
+        lines.push(found(manifest, noted, home));
+        lines.push(format!("      {}", safe(&noted.excerpt)));
+        // Once is enough for all that one rule found.
+        if explained.insert(&noted.rule) {
+            lines.extend(meaning(&noted.rule).map(|it| format!("      {it}")));
+        }
+    }
     lines.extend(again(manifest).map(|again| format!("It is {again}")));
     lines.extend(provenance(manifest, home).map(|from| format!("It was {from}")));
     lines.join("\n")

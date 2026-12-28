@@ -2,19 +2,22 @@
 //! itself changes, and moves eligible items flagged by rules. Turning it on and
 //! off, and putting back what it moved, is for a person at the terminal.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 
 use super::app::App;
-use super::ask::a_person;
+use super::ask::{a_person, at_terminal};
 use super::scan;
+use crate::core::asker::{self, Asker, Said};
 use crate::core::identity::SystemLogins;
 use crate::core::judge_rules::JudgeRules;
 use crate::core::scan::choose;
 use crate::core::scan::settings::{Choice, Settings};
+use crate::core::watch::notify::Shown;
+use crate::core::watch::quarantine::Manifest;
 use crate::core::watch::readers::Readers;
 use crate::core::watch::shares::Shares;
 use crate::core::watch::state::State;
@@ -148,6 +151,10 @@ fn checked(app: &App) -> Result<(String, Result<()>)> {
     let (before, now) = (told::before(config_dir), told::of(&survey, &done));
     let new = |unit: &std::path::Path| told::is_new(&before, &now, unit);
     let shown = said::notice(&survey, &done, app.home(), new).map(|notice| {
+        let asker = Asker::load(config_dir);
+        if asker.is_some_and(|asker| asker.takes(&said::told(&notice), asker::TO_TAKE)) {
+            return Shown::elsewhere();
+        }
         let click = on_click(config_dir);
         notify::tell(&notice, click.as_deref())
     });
@@ -226,8 +233,36 @@ fn status(app: &App) -> Result<()> {
     Ok(())
 }
 
+/// Reads only, so an agent may too: it is what `status` says.
+pub fn print_json(app: &App) -> Result<()> {
+    let config_dir = &app.paths.config_dir;
+    let told = said::json(
+        State::load(config_dir).is_some(),
+        log::last(config_dir).as_deref(),
+        &quarantine::list(config_dir)
+            .into_iter()
+            .map(|(id, manifest)| kept(config_dir, id, manifest))
+            .collect::<Vec<_>>(),
+        &sweep::left(config_dir),
+        Asker::load(config_dir).as_ref(),
+    );
+    println!("{}", serde_json::to_string_pretty(&told)?);
+    Ok(())
+}
+
+fn kept(config_dir: &Path, id: String, manifest: Manifest) -> said::Kept {
+    let links = quarantine::links(config_dir, &id, &manifest);
+    said::Kept {
+        id,
+        manifest,
+        links,
+    }
+}
+
 fn restore(app: &App, id: &str) -> Result<()> {
-    a_person(said::NOT_A_PERSON)?;
+    if !at_terminal() {
+        return restore_from_afar(app, id);
+    }
     let config_dir = &app.paths.config_dir;
     let home = app.home();
     let manifest = quarantine::load(config_dir, id)?;
@@ -251,9 +286,36 @@ fn restore(app: &App, id: &str) -> Result<()> {
         println!("{}", said::untouched(home, &manifest.original));
         return Ok(());
     }
-    let back = quarantine::restore(config_dir, id)?;
+    let back = quarantine::restore(config_dir, id, &manifest)?;
     println!("{}", said::restored(&back, home));
     Ok(())
+}
+
+/// Where no person is at a terminal: whoever the person let ask in envai's
+/// place asks them. Only what is as it was moved can be put back so.
+fn restore_from_afar(app: &App, id: &str) -> Result<()> {
+    let config_dir = &app.paths.config_dir;
+    let home = app.home();
+    let asker = Asker::load(config_dir).context(said::NOT_A_PERSON)?;
+    let manifest = quarantine::load(config_dir, id)?;
+    if quarantine::is_taken(&manifest.original) {
+        bail!(said::taken(&manifest.original, home))
+    }
+    let changed = quarantine::changed(config_dir, id, &manifest);
+    if !changed.is_empty() {
+        bail!(said::changed(&changed))
+    }
+    let kept = kept(config_dir, id.to_owned(), manifest);
+    let answer = asker.ask(&said::restore_asked(&kept), asker::TO_ANSWER);
+    let manifest = kept.manifest;
+    match answer.context("no answer came, so nothing was moved back")? {
+        Said::Deny => bail!(said::untouched(home, &manifest.original)),
+        Said::Allow => {
+            let back = quarantine::restore_unchanged(config_dir, id, &manifest)?;
+            println!("{}", said::restored(&back, home));
+            Ok(())
+        }
+    }
 }
 
 fn forget(app: &App, id: &str) -> Result<()> {

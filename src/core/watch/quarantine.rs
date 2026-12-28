@@ -114,6 +114,28 @@ impl Manifest {
         }
     }
 
+    /// Each file it was moved with, by its path inside.
+    pub fn file_names(&self) -> impl Iterator<Item = String> {
+        self.files.keys().map(|name| self.named(name))
+    }
+
+    /// What `files` calls `name`, as a person reads it: the name it had where
+    /// it is one file.
+    fn named(&self, name: &str) -> String {
+        let read = match name.is_empty() {
+            true => self.original.file_name().map(PathBuf::from),
+            false => path_of(name),
+        };
+        let read = read.unwrap_or_else(|| PathBuf::from(name));
+        read.to_string_lossy().into()
+    }
+
+    /// Tells this note from any other, one of the same thing too.
+    pub fn digest(&self) -> String {
+        // It was read from JSON or is written as it: it can be.
+        scan::sha256(&serde_json::to_vec(self).unwrap_or_default())
+    }
+
     /// When it was moved, on the person's clock; as written where that
     /// cannot be read.
     pub fn moved_at(&self) -> String {
@@ -222,17 +244,36 @@ pub fn forget(config_dir: &Path, id: &str) -> Result<()> {
 /// new, and whatever cannot be read, which may be any of these. By their
 /// path in what was moved, or the name it had where it is one file.
 pub fn changed(config_dir: &Path, id: &str, manifest: &Manifest) -> Vec<String> {
-    let now = look_into(&root(config_dir).join(id).join(ITEM));
+    differing(&root(config_dir).join(id).join(ITEM), manifest)
+}
+
+fn differing(item: &Path, manifest: &Manifest) -> Vec<String> {
+    let now = look_into(item);
     let differ = |name: &&String| now.files.get(*name) != manifest.files.get(*name);
     let known = now.files.keys().chain(manifest.files.keys());
     let names: BTreeSet<&String> = known.filter(differ).chain(&now.unread).collect();
-    let shown = |name: &String| match name.is_empty() {
-        true => manifest.original.file_name().map(PathBuf::from),
-        false => path_of(name),
-    };
-    let shown = |name| shown(name).unwrap_or_else(|| PathBuf::from(name));
-    let names = names.into_iter().map(shown);
-    names.map(|name| name.to_string_lossy().into()).collect()
+    names.into_iter().map(|name| manifest.named(name)).collect()
+}
+
+/// What of it is no file of its own, a link above all: where it leads is not
+/// looked into, noted or trusted. By the names `changed` gives.
+pub fn links(config_dir: &Path, id: &str, manifest: &Manifest) -> Vec<String> {
+    let item = root(config_dir).join(id).join(ITEM);
+    let mut found = BTreeSet::new();
+    let mut ahead = vec![item.clone()];
+    while let Some(path) = ahead.pop() {
+        let Ok(kind) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if kind.is_dir() {
+            let entries = fs::read_dir(&path).into_iter().flatten().flatten();
+            ahead.extend(entries.map(|entry| entry.path()));
+        } else if !kind.is_file() {
+            let name = path_key(path.strip_prefix(&item).unwrap_or(&path)).into_owned();
+            found.insert(manifest.named(&name));
+        }
+    }
+    found.into_iter().collect()
 }
 
 /// What was put back, and what was found in it that is not trusted all the
@@ -250,16 +291,48 @@ pub fn is_taken(original: &Path) -> bool {
     fs::symlink_metadata(original).is_ok()
 }
 
-/// Put back where it was, refused where something is there now; each of
+/// Put back where it was, refused where something is there now, or where the
+/// note is not the one `shown` to the person who said yes; each of
 /// its files trusted as it was when moved, which is what the person was
 /// shown and said yes to: a file changed since is not trusted, and nothing
 /// through a link, in it or out of it, is. The trust is kept before it is
 /// moved back, so the check before a start never sees it untrusted, and
 /// taken back where it cannot be moved. A run holds the lock from its first
 /// look to its last move, so none is under way meanwhile.
-pub fn restore(config_dir: &Path, id: &str) -> Result<Back> {
+pub fn restore(config_dir: &Path, id: &str, shown: &Manifest) -> Result<Back> {
+    put_back(config_dir, id, shown, |_| Ok(()))
+}
+
+/// The same, and refused where a file is not as it was moved or cannot be
+/// read: for a yes given where nobody could be asked of that once more.
+pub fn restore_unchanged(config_dir: &Path, id: &str, shown: &Manifest) -> Result<Back> {
+    put_back(config_dir, id, shown, |item| {
+        match differing(item, shown).as_slice() {
+            [] => Ok(()),
+            [first, more @ ..] => bail!(
+                "nothing was moved back, as its files are not as they were moved: {}{}",
+                scan::escaped(first),
+                match more.len() {
+                    0 => String::new(),
+                    more => format!(" and {more} more"),
+                }
+            ),
+        }
+    })
+}
+
+/// `allows` is asked of what is there once no run can change it.
+fn put_back(
+    config_dir: &Path,
+    id: &str,
+    shown: &Manifest,
+    allows: impl FnOnce(&Path) -> Result<()>,
+) -> Result<Back> {
     let _held = lock::wait(config_dir, LOCK_WAIT)?;
     let manifest = load(config_dir, id)?;
+    if manifest != *shown {
+        bail!("its note is not as it was shown: nothing was moved back. Look at it again")
+    }
     let original = &manifest.original;
     if is_taken(original) {
         bail!(
@@ -270,8 +343,9 @@ pub fn restore(config_dir: &Path, id: &str) -> Result<Back> {
     let (Some(parent), Some(name)) = (original.parent(), original.file_name()) else {
         bail!("{} cannot be moved back to", original.display())
     };
-    fs::create_dir_all(parent)?;
     let item = root(config_dir).join(id).join(ITEM);
+    allows(&item)?;
+    fs::create_dir_all(parent)?;
     let back = parent.canonicalize()?.join(name);
     let files = approved(&item, &back, &manifest.files);
     // Asked of once they are back, by the names their plugin is known by

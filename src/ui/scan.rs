@@ -11,8 +11,10 @@ use crate::core::scan::{
     Finding, README_COMMAND, Report, Severity, Uses, escaped, plugin_of, shown,
 };
 
+mod start_asked;
 mod updated;
 
+pub use start_asked::{StoppedFile, asked_at_a_start, start_asked};
 pub use updated::{covered, updated};
 
 use super::ago;

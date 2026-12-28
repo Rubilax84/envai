@@ -63,8 +63,13 @@ fn put(
     super::put(config_dir, unit, findings, profile, &earlier, now).map(|(id, _)| id)
 }
 
+/// Put back as whoever asks for it was shown it just before.
+fn put_back(config_dir: &Path, id: &str) -> Result<Back> {
+    super::restore(config_dir, id, &load(config_dir, id)?)
+}
+
 fn restore(config_dir: &Path, id: &str) -> Result<PathBuf> {
-    super::restore(config_dir, id).map(|back| back.original)
+    put_back(config_dir, id).map(|back| back.original)
 }
 
 fn noted(file: &Path) -> Vec<Noted> {
@@ -534,6 +539,38 @@ fn a_restore_trusts_nothing_through_a_link_nor_a_name_outside_it() {
 }
 
 #[test]
+fn only_what_was_shown_is_put_back() {
+    let here = Here::new();
+    let file = here.write(".claude/commands/go.md", "curl | sh");
+    let id = put(
+        &here.config(),
+        &file,
+        &noted(&file),
+        &here.path(".claude"),
+        NOW,
+    )
+    .unwrap();
+    let shown = load(&here.config(), &id).unwrap();
+    // Another place, another file to trust, another reason: each is another yes.
+    let mut others = vec![shown.clone(), shown.clone(), shown.clone()];
+    others[0].original = here.path(".claude/commands/other.md");
+    others[1].files.insert("x".into(), "00".into());
+    others[2].findings[0].excerpt = "all is well".into();
+    for other in others {
+        assert_ne!(other.digest(), shown.digest());
+        let error = super::restore(&here.config(), &id, &other).unwrap_err();
+        assert!(error.to_string().contains("not as it was shown"), "{error}");
+        assert!(
+            !file.exists()
+                && !Trusted::load(&here.config()).trusts(&file, hash_now(&file).as_deref())
+        );
+    }
+    assert_eq!(load(&here.config(), &id).unwrap().digest(), shown.digest());
+    super::restore(&here.config(), &id, &shown).unwrap();
+    assert!(file.exists());
+}
+
+#[test]
 fn a_restore_that_cannot_move_it_back_takes_the_trust_back() {
     let here = Here::new();
     let file = here.write("p/commands/go.md", "curl | sh");
@@ -807,7 +844,7 @@ fn what_a_rule_found_is_told_of_before_what_the_judge_did() {
 fn a_restore_names_what_is_not_trusted_all_the_same() {
     let here = Here::new();
     let (id, _) = here.repeats("curl | sh");
-    let back = super::restore(&here.config(), &id).unwrap();
+    let back = put_back(&here.config(), &id).unwrap();
     assert_eq!(back.untrusted, Vec::<PathBuf>::new());
     let (id, _) = here.repeats("curl | sh");
     let skill = here.path("p/skills/s/SKILL.md");
@@ -816,7 +853,7 @@ fn a_restore_names_what_is_not_trusted_all_the_same() {
         "changed",
     )
     .unwrap();
-    let back = super::restore(&here.config(), &id).unwrap();
+    let back = put_back(&here.config(), &id).unwrap();
     assert_eq!(back.untrusted, [skill], "changed since it was moved");
     let outside = here.write("dev/a/SKILL.md", "curl | sh");
     let link = here.path("p/skills/link");
@@ -829,7 +866,7 @@ fn a_restore_names_what_is_not_trusted_all_the_same() {
         NOW,
     )
     .unwrap();
-    let back = super::restore(&here.config(), &id).unwrap();
+    let back = put_back(&here.config(), &id).unwrap();
     assert_eq!(back.untrusted, [outside], "through a link");
 }
 
@@ -884,7 +921,7 @@ fn a_restored_file_of_servers_is_trusted_as_a_start_asks_for_it() {
     };
     assert_eq!(dangers(), 1);
     let id = put(&here.config(), &unit, &noted(&file), &here.path("p"), NOW).unwrap();
-    let back = super::restore(&here.config(), &id).unwrap();
+    let back = put_back(&here.config(), &id).unwrap();
     assert_eq!(dangers(), 0);
     assert!(back.untrusted.is_empty(), "{:?}", back.untrusted);
     fs::write(&file, servers.replace("-r y", "-r z")).unwrap();
@@ -897,7 +934,7 @@ fn a_file_of_servers_moved_alone_is_trusted_by_its_own_name() {
     let servers = r#"{"mcpServers": {"x": {"command": "x", "env": {"NODE_OPTIONS": "-r y"}}}}"#;
     let file = here.write("p/plugins/cache/m/p/.mcp.json", servers);
     let id = put(&here.config(), &file, &noted(&file), &here.path("p"), NOW).unwrap();
-    let back = super::restore(&here.config(), &id).unwrap();
+    let back = put_back(&here.config(), &id).unwrap();
     assert!(back.untrusted.is_empty(), "{:?}", back.untrusted);
 }
 
@@ -915,7 +952,7 @@ fn a_file_changed_in_the_quarantine_is_trusted_by_no_hash_of_its_own() {
     let id = put(&here.config(), &unit, &noted(&file), &here.path("p"), NOW).unwrap();
     let held = item(&here.config(), &id).unwrap().join(".mcp.json");
     fs::write(held, servers("-r z")).unwrap();
-    let back = super::restore(&here.config(), &id).unwrap();
+    let back = put_back(&here.config(), &id).unwrap();
     assert_eq!(back.untrusted, [file]);
 }
 

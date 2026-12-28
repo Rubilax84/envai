@@ -55,7 +55,7 @@ impl Shelf {
         }
     }
 
-    pub(super) fn item(&self, id: &str) -> Option<&Item> {
+    pub fn item(&self, id: &str) -> Option<&Item> {
         self.items.iter().find(|item| item.id == id)
     }
 }

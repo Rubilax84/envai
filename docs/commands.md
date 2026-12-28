@@ -137,6 +137,15 @@ it; `envai run` works without the line. The same line makes Tab finish the
 commands, the profiles, the groups, the programs, the folders, the rooms, the copies
 and what is in quarantine as you type to envai.
 
+In zsh the list shows whole names in the order of their use, the rooms by when
+something was last said in them, each with what it is on one line. Where the
+plugin [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions)
+is loaded before envai's line, it also shows the rest of a command in grey as
+you type, for commands of envai only and after what your history has: the right
+arrow takes it. To go without, put
+`ZSH_AUTOSUGGEST_STRATEGY=(${ZSH_AUTOSUGGEST_STRATEGY:#envai})` after envai's
+line.
+
 An IDE gets the Claude of the folder it has open. The JetBrains plugin types
 `claude` into the terminal, so there is nothing to do. For VS Code, VSCodium,
 Cursor and Windsurf run `envai ide` once, or press Enter on `IDE setup` in the
@@ -741,7 +750,7 @@ started
 
 It takes two to ten seconds, most of them spent on what it also says of your
 habits, which envai passes over. It is stopped after thirty, with all it
-started. At most three profiles are asked at once.
+started, and also where envai is closed or killed meanwhile. At most three profiles are asked at once.
 
 An answer is kept, and asked for again
 
@@ -845,11 +854,15 @@ for its exact bytes: change it and it is read again.
 
 ```
 envai watch                        on or off, its last run, the quarantine
+envai watch --json                 the same for another program; reads only
 envai watch on                     what a first run would move, then on after a yes
                                    (envai init turns it on by itself)
 envai watch off                    off, and init leaves it off from then on
 envai watch restore <id>           put one back and trust it, after a yes
 envai watch forget <id>            delete one for good, after a yes
+envai asker                        which program may ask you on the screen
+envai asker on <program>           let one, after a yes; envai keeps its own copy of it
+envai asker off                    let none
 ```
 
 `on`, `off`, `restore` and `forget` need a person at the terminal; `init`

@@ -7,7 +7,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 
 use super::app::App;
 use super::ask::a_person;
@@ -18,11 +18,12 @@ use crate::core::git;
 use crate::core::scan::opinion::{self, Budget};
 use crate::core::scan::readme::Readmes;
 use crate::core::scan::settings::{Choice, Key, Settings};
-use crate::core::scan::{self, Bases, Finding, Report, Trusted};
+use crate::core::scan::{self, Bases, Finding, Report, Severity, Trusted};
 use crate::core::watch::at_start;
 use crate::ui::checking::Checking;
 use crate::ui::scan as said;
 
+mod at_a_start;
 mod judging;
 mod trust_folder;
 mod trust_one;
@@ -47,9 +48,33 @@ pub struct Passed {
     pub kept_back: Option<String>,
 }
 
+/// What the check before a start came to.
+enum Checked {
+    Passed(Passed),
+    /// Dangers nobody trusted, with all that was found beside them.
+    Stopped(Stopped),
+}
+
+struct Stopped {
+    found: Vec<Finding>,
+    /// How many files only the rules read.
+    unjudged: usize,
+}
+
+impl Stopped {
+    fn error(&self, title: &str, home: &Path) -> anyhow::Error {
+        let dangers = self.found.iter();
+        let dangers: Vec<_> = dangers
+            .filter(|it| it.rule.severity == Severity::Danger)
+            .collect();
+        anyhow!(said::stopped(title, &dangers, home, self.unjudged))
+    }
+}
+
 /// Stops before `agent` starts in `cwd` with `profile` and `args` while
 /// what it would read holds a danger nobody trusted; tells of what only
-/// needs a look.
+/// needs a look. A person at the terminal is asked first, where they let a
+/// program ask them.
 /// In a strict folder, what could not be read through stops it as well.
 pub fn guard(
     app: &App,
@@ -59,8 +84,17 @@ pub fn guard(
     cwd: &Path,
     args: &[OsString],
 ) -> Result<()> {
-    let passed = passed(app, asked, agent, profile, cwd, args)?;
     let title = agent.agent().title();
+    let passed = match checked(app, asked, agent, profile, cwd, args)? {
+        Checked::Passed(passed) => passed,
+        Checked::Stopped(stopped) => {
+            if !at_a_start::is_trusted(app, title, cwd, &stopped.found) {
+                return Err(stopped.error(title, app.home()));
+            }
+            // Read anew, as it is now; what stops it still is not asked of again.
+            passed(app, asked, agent, profile, cwd, args)?
+        }
+    };
     let cautions = passed.cautions.len();
     if cautions > 0 {
         let command = &passed.shown_by;
@@ -78,7 +112,8 @@ pub fn guard(
     Ok(())
 }
 
-/// The check of `guard`, with what it lets pass given back, not told.
+/// The check of `guard`, with what it lets pass given back, not told, and
+/// nobody asked.
 fn passed(
     app: &App,
     asked: &Asked,
@@ -87,6 +122,20 @@ fn passed(
     cwd: &Path,
     args: &[OsString],
 ) -> Result<Passed> {
+    match checked(app, asked, agent, profile, cwd, args)? {
+        Checked::Passed(passed) => Ok(passed),
+        Checked::Stopped(stopped) => Err(stopped.error(agent.agent().title(), app.home())),
+    }
+}
+
+fn checked(
+    app: &App,
+    asked: &Asked,
+    agent: AgentKind,
+    profile: &Path,
+    cwd: &Path,
+    args: &[OsString],
+) -> Result<Checked> {
     watch::check(app);
     let title = agent.agent().title();
     let checking = Checking::start(title);
@@ -125,31 +174,33 @@ fn passed(
     };
     let unjudged_new = missed.map_or(0, |(_, new)| new);
     if report.findings.is_empty() {
-        return Ok(Passed {
+        return Ok(Checked::Passed(Passed {
             cautions: Vec::new(),
             shown_by: String::new(),
             unjudged: 0,
             unjudged_new,
             kept_back,
-        });
+        }));
     }
     let unjudged = missed.map_or_else(|| unjudged(app, &report), |(all, _)| all);
-    let dangers: Vec<&Finding> = report.dangers().collect();
-    if !dangers.is_empty() {
-        bail!(said::stopped(title, &dangers, app.home(), unjudged))
+    if report.dangers().next().is_some() {
+        return Ok(Checked::Stopped(Stopped {
+            found: report.findings,
+            unjudged,
+        }));
     }
     let unread: Vec<&Finding> = report.unread().collect();
     if asked.is_strict() && !unread.is_empty() {
         bail!(said::unread(title, &unread, app.home()))
     }
     // No danger is left, so the rest are cautions.
-    Ok(Passed {
+    Ok(Checked::Passed(Passed {
         cautions: report.findings,
         shown_by: command(app, agent, profile),
         unjudged,
         unjudged_new,
         kept_back,
-    })
+    }))
 }
 
 /// `envai scan --guard`, asked by the shell before it starts an agent where

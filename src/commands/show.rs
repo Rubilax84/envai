@@ -227,9 +227,11 @@ pub fn claudes(app: &App) -> Result<BTreeMap<Version, Vec<String>>> {
 /// The versions kept in `dir`, one file each.
 pub fn names_in(dir: &PathBuf) -> Vec<Version> {
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
-    entries
+    let mut versions: Vec<_> = entries
         .filter_map(|entry| entry.file_name().to_str()?.parse().ok())
-        .collect()
+        .collect();
+    versions.sort();
+    versions
 }
 
 /// The terminal asks this on every `claude`, so it only reads the registry.

@@ -13,6 +13,30 @@
 - The dashboard shows the limits Claude told last at once, until it answers.
 - A Claude too old for `--safe-mode` tells no limits: they are estimated from the
   transcripts. `claude update` or `envai update` brings a newer one.
+- Where envai is closed or killed while an agent answers it, that agent and the
+  folder made for the question are gone too, and not left running.
+
+## 0.51.0
+
+### New
+
+- In zsh the plugin zsh-autosuggestions shows the rest of an envai command in
+  grey as you type, after what your history has.
+- Tab in zsh lists whole names, each with what it is on one line, in the order
+  envai gives them and not by the alphabet.
+- Tab offers the room last spoken in first.
+- `envai watch --json` prints the watch and its quarantine for another program.
+- `envai asker on <program>` lets a program you trust ask you where envai has no
+  terminal: it shows the watch's notices, and brings your answer when something
+  is put back from the quarantine. When a danger stops an agent you start at a
+  terminal, it asks whether you trust the files, and on a yes the agent starts.
+
+### Changed
+
+- Before something is put back or deleted, envai also says in plain words what
+  each danger could do to you.
+- What is put back from the quarantine is what the question showed: where its
+  note has changed since, nothing is moved.
 
 ## 0.50.0
 

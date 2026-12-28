@@ -7,6 +7,7 @@ use crate::commands::{room, show};
 use crate::core::copies::Copies;
 use crate::core::fsutil::tilde;
 use crate::core::program::{CLAUDE, NAMES as PROGRAM_NAMES};
+use crate::core::room::recent::newest_first;
 use crate::core::watch::quarantine;
 use crate::ui::report;
 
@@ -42,7 +43,7 @@ pub(super) fn groups(app: &App, profile: Option<&str>) -> Offer {
 }
 
 pub(super) fn rooms(app: &App) -> Offer {
-    bare(room::rooms_of(&app.paths).names().unwrap_or_default())
+    bare(newest_first(&room::rooms_of(&app.paths)).unwrap_or_default())
 }
 
 pub(super) fn copies(app: &App) -> Offer {
