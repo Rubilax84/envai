@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::core::asker;
+use crate::core::asker::{self, Asker};
 use crate::core::scan::shown as safe;
 use crate::core::watch::quarantine::{self, Manifest, Noted};
 use crate::core::watch::sweep::Left;
@@ -17,25 +17,35 @@ use super::reasons::plain;
 /// be added without it.
 const VERSION: u32 = 1;
 
-pub fn json(is_on: bool, last: Option<&str>, kept: &[(String, Manifest)], left: &Left) -> Value {
+/// One thing in the quarantine, with what of it is no file of its own.
+pub struct Kept {
+    pub id: String,
+    pub manifest: Manifest,
+    pub links: Vec<String>,
+}
+
+pub fn json(
+    is_on: bool,
+    last: Option<&str>,
+    kept: &[Kept],
+    left: &Left,
+    asker: Option<&Asker>,
+) -> Value {
     json!({
         "version": VERSION,
+        // Who may ask in envai's place, and whether it is as it was let.
+        "asker": asker.map(|it| json!({ "from": text(it.from()), "isAsLet": it.is_as_let() })),
         "isOn": is_on,
         "lastRun": last,
-        "quarantine": kept.iter().map(|(id, manifest)| item(id, manifest)).collect::<Vec<_>>(),
+        "quarantine": kept.iter().map(item).collect::<Vec<_>>(),
         "left": left.iter().map(|(path, why)| json!({ "path": text(path), "why": why })).collect::<Vec<_>>(),
     })
 }
 
-/// What a person is asked where envai has no terminal: whether to put `id`
-/// back and trust it. `links` in it are neither read nor trusted.
-pub fn restore_asked(id: &str, manifest: &Manifest, links: &[String]) -> Value {
-    json!({
-        "version": asker::VERSION,
-        "kind": "restore",
-        "item": item(id, manifest),
-        "links": links,
-    })
+/// What a person is asked where envai has no terminal: whether to put `kept`
+/// back and trust it. Its links are neither read nor trusted.
+pub fn restore_asked(kept: &Kept) -> Value {
+    json!({ "version": asker::VERSION, "kind": "restore", "item": item(kept) })
 }
 
 /// What a run tells of, for a program that shows it in the system's place.
@@ -44,7 +54,12 @@ pub fn told(notice: &str) -> Value {
     json!({ "version": asker::VERSION, "kind": "notice", "text": safe(notice) })
 }
 
-fn item(id: &str, manifest: &Manifest) -> Value {
+fn item(kept: &Kept) -> Value {
+    let Kept {
+        id,
+        manifest,
+        links,
+    } = kept;
     json!({
         "id": id,
         // What is shown to a person and what is put back are the same by it.
@@ -56,6 +71,7 @@ fn item(id: &str, manifest: &Manifest) -> Value {
         "envai": manifest.envai,
         "timesBefore": manifest.repeats,
         "files": manifest.file_names().collect::<Vec<_>>(),
+        "links": links,
         "findings": manifest.findings.iter().map(|noted| finding(manifest, noted)).collect::<Vec<_>>(),
     })
 }
@@ -106,9 +122,19 @@ mod tests {
             envai: Some("1.2.3".into()),
             repeats: 2,
         };
-        let kept = [("20261228-100000-demo".to_owned(), manifest.clone())];
+        let kept = [Kept {
+            id: "20261228-100000-demo".into(),
+            manifest: manifest.clone(),
+            links: vec!["to-key".into()],
+        }];
         let left = vec![(PathBuf::from("/h/CLAUDE.md"), "why".to_owned())];
-        let told = json(true, Some("a run"), &kept, &left.into_iter().collect());
+        let told = json(
+            true,
+            Some("a run"),
+            &kept,
+            &left.into_iter().collect(),
+            None,
+        );
         let item = json!({
             "id": "20261228-100000-demo",
             "digest": manifest.digest(),
@@ -119,18 +145,19 @@ mod tests {
             "envai": "1.2.3",
             "timesBefore": 2,
             "files": ["SKILL.md"],
+            "links": ["to-key"],
             "findings": [
                 { "file": original.join("SKILL.md").to_str().unwrap(), "inside": "SKILL.md", "line": 3, "rule": "fetch-run", "says": "downloads code and runs it", "text": "a \u{202e} b" },
                 { "file": "/elsewhere/run.sh", "inside": null, "line": null, "rule": "fetch-run", "says": "downloads code and runs it", "text": "a \u{202e} b" },
             ],
         });
         let whole = json!({
-            "version": 1, "isOn": true, "lastRun": "a run", "quarantine": [item],
+            "version": 1, "asker": null, "isOn": true, "lastRun": "a run", "quarantine": [item],
             "left": [{ "path": "/h/CLAUDE.md", "why": "why" }],
         });
         assert_eq!(told, whole);
         std::fs::create_dir_all(&original).unwrap();
-        let told = json(true, None, &kept, &Left::default());
+        let told = json(true, None, &kept, &Left::default(), None);
         assert_eq!(told["quarantine"][0]["isTaken"], true, "something is there");
     }
 
@@ -145,29 +172,28 @@ mod tests {
             envai: None,
             repeats: 0,
         };
-        let asked = restore_asked("x", &manifest, &["to-key".into()]);
+        let kept = [Kept {
+            id: "x".into(),
+            manifest,
+            links: vec![],
+        }];
+        let asked = restore_asked(&kept[0]);
         assert_eq!(
             (&asked["version"], &asked["kind"]),
             (&1.into(), &"restore".into())
         );
-        assert_eq!(asked["links"], json!(["to-key"]));
-        let kept = [("x".to_owned(), manifest)];
-        let listed = json(true, None, &kept, &Left::default());
+        let listed = json(true, None, &kept, &Left::default(), None);
         assert_eq!(asked["item"], listed["quarantine"][0]);
-        assert_eq!(
-            asked["item"]["files"],
-            json!(["go.md"]),
-            "one file by the name it had"
-        );
+        let names = json!(["go.md"]);
+        assert_eq!(asked["item"]["files"], names, "one file by the name it had");
         let notice = json!({ "version": 1, "kind": "notice", "text": "a\\u{001B}b" });
         assert_eq!(told("a\u{1b}b"), notice);
     }
 
     #[test]
     fn with_nothing_there_it_is_still_whole() {
-        let told = json(false, None, &[], &Left::default());
-        let whole =
-            json!({ "version": 1, "isOn": false, "lastRun": null, "quarantine": [], "left": [] });
+        let told = json(false, None, &[], &Left::default(), None);
+        let whole = json!({ "version": 1, "asker": null, "isOn": false, "lastRun": null, "quarantine": [], "left": [] });
         assert_eq!(told, whole);
     }
 }

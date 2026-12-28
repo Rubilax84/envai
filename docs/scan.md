@@ -966,10 +966,12 @@ cargo's `~/.cargo/bin/envai`. A build of envai's own source (under
 ### For another program
 
 `envai watch --json` prints the watch and the quarantine and changes nothing,
-so it needs no terminal: `version` (1), `isOn`, `lastRun`, `left`, and
+so it needs no terminal: `version` (1), `asker` (who may ask in envai's place,
+`null` or `from` and `isAsLet`, see below), `isOn`, `lastRun`, `left`, and
 `quarantine`, oldest first. Each thing in it has its `id`, where it was
 (`original`, and `isTaken` where something is there again), `movedAt` in UTC,
-`profile`, `envai`, `timesBefore`, the names of its `files`, and its `findings`:
+`profile`, `envai`, `timesBefore`, the names of its `files`, its `links` (what in it is no file of its
+own, which is neither read nor trusted), and its `findings`:
 the `file`, its path `inside` what was moved (`null` for one a link led to),
 the `line`, the `rule`, what it `says`, and the `text`. `digest` changes when
 anything of this does but `isTaken`, or a file's noted SHA-256. Paths and `text`
@@ -998,7 +1000,7 @@ folder, gives it one JSON on stdin and reads one from stdout:
 
 | `kind` | envai asks | It answers | Time |
 | --- | --- | --- | --- |
-| `restore` | `item`, as in `quarantine` above, and `links`: what in it is no file of its own, which is neither read nor trusted | `{"version":1,"answer":"allow"}` or `"deny"` | 90 s |
+| `restore` | `item`, as in `quarantine` above | `{"version":1,"answer":"allow"}` or `"deny"` | 90 s |
 | `notice` | `text`: what a run of the watch tells, already safe to show | `{"version":1,"shown":true}` | 1 s |
 
 - **Only an answer is a yes.** Silence, another word, a field more, an exit with

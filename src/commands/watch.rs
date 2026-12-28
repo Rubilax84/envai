@@ -2,7 +2,7 @@
 //! itself changes, and moves eligible items flagged by rules. Turning it on and
 //! off, and putting back what it moved, is for a person at the terminal.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result, bail};
@@ -17,6 +17,7 @@ use crate::core::judge_rules::JudgeRules;
 use crate::core::scan::choose;
 use crate::core::scan::settings::{Choice, Settings};
 use crate::core::watch::notify::Shown;
+use crate::core::watch::quarantine::Manifest;
 use crate::core::watch::readers::Readers;
 use crate::core::watch::shares::Shares;
 use crate::core::watch::state::State;
@@ -238,11 +239,24 @@ pub fn print_json(app: &App) -> Result<()> {
     let told = said::json(
         State::load(config_dir).is_some(),
         log::last(config_dir).as_deref(),
-        &quarantine::list(config_dir),
+        &quarantine::list(config_dir)
+            .into_iter()
+            .map(|(id, manifest)| kept(config_dir, id, manifest))
+            .collect::<Vec<_>>(),
         &sweep::left(config_dir),
+        Asker::load(config_dir).as_ref(),
     );
     println!("{}", serde_json::to_string_pretty(&told)?);
     Ok(())
+}
+
+fn kept(config_dir: &Path, id: String, manifest: Manifest) -> said::Kept {
+    let links = quarantine::links(config_dir, &id, &manifest);
+    said::Kept {
+        id,
+        manifest,
+        links,
+    }
 }
 
 fn restore(app: &App, id: &str) -> Result<()> {
@@ -291,9 +305,9 @@ fn restore_from_afar(app: &App, id: &str) -> Result<()> {
     if !changed.is_empty() {
         bail!(said::changed(&changed))
     }
-    let links = quarantine::links(config_dir, id, &manifest);
-    let question = said::restore_asked(id, &manifest, &links);
-    let answer = asker.ask(&question, asker::TO_ANSWER);
+    let kept = kept(config_dir, id.to_owned(), manifest);
+    let answer = asker.ask(&said::restore_asked(&kept), asker::TO_ANSWER);
+    let manifest = kept.manifest;
     match answer.context("no answer came, so nothing was moved back")? {
         Said::Deny => bail!(said::untouched(home, &manifest.original)),
         Said::Allow => {

@@ -258,7 +258,9 @@ fn without_a_terminal_what_was_moved_is_put_back_on_a_yes_brought_by_the_asker()
         (&asked["kind"], &asked["item"]),
         (&"restore".into(), &told["quarantine"][0])
     );
-    assert_eq!(asked["links"], serde_json::json!(["to-key"]));
+    assert_eq!(asked["item"]["links"], serde_json::json!(["to-key"]));
+    assert_eq!(told["asker"]["isAsLet"], true);
+    assert!(told["asker"]["from"].as_str().unwrap().ends_with("/helper"));
     assert!(here.run(&["scan", "--guard"]).0, "trusted");
 }
 

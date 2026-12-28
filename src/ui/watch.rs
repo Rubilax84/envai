@@ -26,7 +26,7 @@ mod run_log;
 mod start;
 
 pub use kept::{again, listed_place, manifest, provenance, restore_with, rules, why};
-pub use listing::{json, restore_asked, told};
+pub use listing::{Kept, json, restore_asked, told};
 pub use notice::notice;
 pub use run_log::{BUSY, failed, how_shown, logged, not_kept, read};
 pub use start::at_start;

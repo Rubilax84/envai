@@ -164,7 +164,7 @@ pub fn put(
     let id = new_id(config_dir, unit, now);
     let dir = root(config_dir).join(&id);
     private_dir(&dir)?;
-    let Inside { files, unread, .. } = look_into(unit);
+    let Inside { files, unread } = look_into(unit);
     let repeats = match unread.is_empty() {
         true => earlier.times(unit, &files),
         // What cannot be read may be what differs.
@@ -258,8 +258,22 @@ fn differing(item: &Path, manifest: &Manifest) -> Vec<String> {
 /// What of it is no file of its own, a link above all: where it leads is not
 /// looked into, noted or trusted. By the names `changed` gives.
 pub fn links(config_dir: &Path, id: &str, manifest: &Manifest) -> Vec<String> {
-    let now = look_into(&root(config_dir).join(id).join(ITEM));
-    now.others.iter().map(|name| manifest.named(name)).collect()
+    let item = root(config_dir).join(id).join(ITEM);
+    let mut found = BTreeSet::new();
+    let mut ahead = vec![item.clone()];
+    while let Some(path) = ahead.pop() {
+        let Ok(kind) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if kind.is_dir() {
+            let entries = fs::read_dir(&path).into_iter().flatten().flatten();
+            ahead.extend(entries.map(|entry| entry.path()));
+        } else if !kind.is_file() {
+            let name = path_key(path.strip_prefix(&item).unwrap_or(&path)).into_owned();
+            found.insert(manifest.named(&name));
+        }
+    }
+    found.into_iter().collect()
 }
 
 /// What was put back, and what was found in it that is not trusted all the
@@ -425,8 +439,6 @@ struct Inside {
     files: BTreeMap<String, String>,
     /// What is there and cannot be read, a folder or a file.
     unread: BTreeSet<String>,
-    /// What is neither a folder nor a file: a link, a socket and the like.
-    others: BTreeSet<String>,
 }
 
 /// However deep, never through a link: a link is no file of its own, so
@@ -439,7 +451,7 @@ fn look_into(root: &Path) -> Inside {
         match look_at(&path) {
             Ok(Found::Folder(entries)) => ahead.extend(entries),
             Ok(Found::File(sha)) => drop(inside.files.insert(name, sha)),
-            Ok(Found::Other) => drop(inside.others.insert(name)),
+            Ok(Found::Other) => {}
             Err(_) => drop(inside.unread.insert(name)),
         }
     }
