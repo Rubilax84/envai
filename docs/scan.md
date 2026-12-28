@@ -485,6 +485,8 @@ what it found in them, what a judge said of them before included, and asks
 at the terminal; where nothing was found it says so and still asks. A file
 envai cannot read is not trusted. A file is trusted by its real
 path and the exact bytes it has now: change one byte and it is read again.
+A program you let ask you can bring the question to the screen when you start an
+agent (Asked by another program, below).
 Trusting is asked of a person at a terminal: an agent that runs `envai scan
 --trust` is refused, unless it goes out of its way to get past that (Known
 gaps, below).
@@ -981,8 +983,8 @@ added within a version.
 
 ### Asked by another program
 
-A program that shows you things on the screen can ask you in envai's place
-where envai has no terminal. You let one at a terminal, and one at a time:
+A program that shows you things on the screen can ask you in envai's place:
+where envai has no terminal, and when a danger stops a start. You let one at a terminal, and one at a time:
 
 | Command | What it does |
 | --- | --- |
@@ -1002,12 +1004,19 @@ folder, gives it one JSON on stdin and reads one from stdout:
 | `kind` | envai asks | It answers | Time |
 | --- | --- | --- | --- |
 | `restore` | `item`, as in `quarantine` above | `{"version":1,"answer":"allow"}` or `"deny"` | 90 s |
+| `start` | `start`: the `agent`, its `folder`, and `files`, each with its `path`, its `digest` (SHA-256) and all `findings` in it, as above but `inside` | the same | 90 s |
 | `notice` | `text`: what a run of the watch tells, already safe to show | `{"version":1,"shown":true}` | 1 s |
 
 - **Only an answer is a yes.** Silence, another word, a field more, an exit with
   an error: nothing is moved back. A notice it does not take is shown by the
   system.
-- **At a terminal** the terminal asks, as ever.
+- **At a terminal** the terminal asks, as ever, but for a start.
+- **A start** is asked of only when a person starts the agent at a terminal:
+  never for one that a script, a room or another agent starts. On a yes every
+  file shown is trusted as it was read, and all is read once more: a file that
+  has changed meanwhile, or another danger, stops the start, and nothing is asked
+  a second time. Without a yes, and where one of the files could not be read, the
+  start is stopped as it is without such a program.
 - **Only what is as it was moved** is put back so. Where a file has changed or
   cannot be read it is not asked at all, and it is looked at once more after the
   yes, when no run of the watch can change it. Put such a thing back at the

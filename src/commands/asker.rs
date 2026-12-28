@@ -42,8 +42,8 @@ fn on(app: &App, program: &Path) -> Result<()> {
     let offered = Offered::read(program)?;
     let name = shown(offered.from(), app.home());
     println!(
-        "{name}\n  would show you what envai asks where it has no terminal, and what it answers counts as \
-         your word: it can put back what the watch moved, and have it trusted"
+        "{name}\n  would show you what envai asks, and what it answers counts as your word: it can put back \
+         what the watch moved, and have a file trusted that keeps an agent from starting"
     );
     let yes = cliclack::confirm(format!("Let {name} ask you in envai's place?"))
         .initial_value(false)

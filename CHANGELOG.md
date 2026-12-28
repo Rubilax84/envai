@@ -12,7 +12,8 @@
 - `envai watch --json` prints the watch and its quarantine for another program.
 - `envai asker on <program>` lets a program you trust ask you where envai has no
   terminal: it shows the watch's notices, and brings your answer when something
-  is put back from the quarantine.
+  is put back from the quarantine. When a danger stops an agent you start at a
+  terminal, it asks whether you trust the files, and on a yes the agent starts.
 
 ### Changed
 
