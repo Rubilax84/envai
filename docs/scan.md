@@ -1227,7 +1227,7 @@ zstd, or unreadable content gives the danger `unreadable`.
 - The same text weighs the same wherever in a plugin it stands (what only a
   page can hide, in any page): a skill, a
   page it links to, a page nothing refers to, a script's module, a folder the
-  manifest names. `tests/scan_corpus.rs` holds every text rule to it, and to
+  manifest names. `tests/scan/corpus.rs` holds every text rule to it, and to
   a harmless text on its line or above it hiding nothing.
 - What excuses a line is asked of the text as the file has it, of each place
   by itself, before the places are told by lines and before only the first five

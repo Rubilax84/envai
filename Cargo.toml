@@ -53,9 +53,9 @@ harness = false
 name = "closed_pipe"
 harness = false
 
-# Tests keep line numbers in a panic, not full debug information: the
-# 90-odd test programs each carry the whole crate, and full debug
-# information made one test build take tens of ГБ.
+# Tests keep line numbers in a panic, not full debug information: each
+# test program carries the whole crate, and full debug information made
+# one test build take tens of ГБ when there were 90-odd of them.
 [profile.dev]
 debug = "line-tables-only"
 

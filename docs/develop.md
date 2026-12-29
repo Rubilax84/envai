@@ -35,7 +35,7 @@ both kinds of Mac links Core ML, so it is built on a Mac with the same script.
 `scripts/release.sh` puts a version out from there in one go, once GitLab and
 the Mac have both passed it: see [RELEASING.md](../RELEASING.md).
 
-Cargo keeps every earlier build of envai and of its hundred test programs in
+Cargo keeps every earlier build of envai and of its test programs in
 `target`, which grows to tens of gigabytes. `cargo clean -p envai` removes them
 and leaves what envai depends on built, so only envai itself is compiled again.
 
@@ -52,7 +52,7 @@ traits (`ReleaseSource`, `SignatureCheck`, `Logins`, `Processes`), so the tests
 download nothing and ask no Keychain. What a command can send out of
 Claude's real sandbox is asked by `cargo test --test egress -- --ignored`: it
 needs a Claude signed in and the network, and no gate runs it. A new `doctor` check is one function in the list.
-On a Mac, `tests/dashboard_actions.rs` drives the dashboard itself in a terminal
+On a Mac, `tests/dashboard/actions.rs` drives the dashboard itself in a terminal
 of its own through `/usr/bin/expect`, with fake installers and agents in a home
 of its own; elsewhere those tests are left out.
 
@@ -63,9 +63,11 @@ processor, the version of macOS and whether Rosetta translated the program.
 `scripts/smoke-mac.sh <envai> x86_64` runs the Intel half of the program on
 Apple silicon, where Rosetta is installed; that is not a run on an Intel Mac.
 
-`tests/recall` is one test program of many files, since each program carries
-the whole crate. A new test of recall is a file there. One that changes its own
-process (its signals, its environment, its folder) stays a program of its own.
+Each folder of `tests` with a `main.rs` is one test program of many files, since
+each program carries the whole crate and is linked again after every change. A
+new test is a file in the folder of its subject: `cargo test --test recall
+session::` runs one file. A test that changes its own process (its signals, its
+environment, its folder) or measures it is a program of its own, in `tests`.
 
 `tests/goldens` holds every screen of the dashboard to the pictures in
 `tests/fixtures/screens`, cell for cell: the text, both colours and the
