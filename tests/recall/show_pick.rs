@@ -2,17 +2,12 @@
 //! exists is printed under the line that says what was searched, what does
 //! not is a warning on stderr, and only an output with nothing in it fails.
 //! Synthetic only.
-#[allow(dead_code)]
-mod codex_rollouts;
-#[allow(dead_code)]
-mod commit_fixture;
-mod support;
 
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
-use commit_fixture::*;
-use support::*;
+use crate::commit_fixture::*;
+use crate::support::*;
 
 const SESSION: &str = "5a0e0001-0000-4000-8000-00000000aaaa";
 const ENTRIES: u32 = 12;

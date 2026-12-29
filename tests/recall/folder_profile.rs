@@ -3,19 +3,14 @@
 //! search, `--show` and `--everywhere`; the default in a folder that uses
 //! none; and the one `CLAUDE_CONFIG_DIR` names wherever it is set. Never
 //! another account's. Synthetic only.
-#[allow(dead_code)]
-mod codex_rollouts;
-#[allow(dead_code)]
-mod commit_fixture;
-mod support;
 
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use commit_fixture::{said, stdout_of, write};
+use crate::commit_fixture::{said, stdout_of, write};
+use crate::support::*;
 use envai::core::registry::RegistryStore;
-use support::*;
 
 const PERSONAL: &str = "9e250001-0000-4000-8000-00000000aaaa";
 const WORK: &str = "3a4b0001-0000-4000-8000-00000000bbbb";

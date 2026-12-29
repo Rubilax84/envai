@@ -1,17 +1,14 @@
 //! `envai recall --session` for Codex: a hit shows a rollout under the last
 //! eight characters of its id, and that address finds the session too; a
 //! session not found says how far Codex was searched. Fixtures are synthetic.
-#[allow(dead_code)]
-mod codex_rollouts;
-mod support;
 
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use codex_rollouts::write_rollout;
+use crate::codex_rollouts::write_rollout;
+use crate::support::*;
 use envai::core::recall::codex_scope::ROLLOUTS_WALKED;
 use serde_json::json;
-use support::*;
 
 const CODEX_ID: &str = "01a24308-8695-7471-b694-ec0bcafe0001";
 

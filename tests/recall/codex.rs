@@ -1,18 +1,16 @@
 //! `envai recall` over Codex rollouts end to end: mixed Claude and Codex
 //! hits, `--show` of a Codex address, masking in output and cache, and the
 //! account boundary as the command applies it. Fixtures are synthetic.
-mod codex_rollouts;
-mod support;
 
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use codex_rollouts::{age, write_rollout};
+use crate::codex_rollouts::{age, write_rollout};
+use crate::support::*;
 use envai::core::recall::Cache;
 use envai::core::talks;
 use serde_json::json;
-use support::*;
 
 const SECRET: &str = concat!("sk-ant-", "0123456789abcdef9999");
 

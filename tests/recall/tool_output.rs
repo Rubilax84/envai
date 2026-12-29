@@ -5,15 +5,10 @@
 //! by its address, prints a shell call's command and the head of its
 //! output, masked; a token there is masked, a word that has no secret's
 //! shape is not. Synthetic only.
-#[allow(dead_code)]
-mod codex_rollouts;
-#[allow(dead_code)]
-mod commit_fixture;
-mod support;
 
-use commit_fixture::*;
+use crate::commit_fixture::*;
+use crate::support::*;
 use serde_json::json;
-use support::*;
 
 const SESSION: &str = "c0de0009-0000-4000-8000-00000000eeee";
 const LEAKS: [&str; 4] = ["hunter2", "bob", "1764583200", "20261201"];

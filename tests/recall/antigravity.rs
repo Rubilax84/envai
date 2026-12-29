@@ -4,14 +4,12 @@
 //! and `envai handoff`, and no Antigravity home for a profile that is not
 //! the usual one. Fixtures are synthetic; the folder is written to
 //! the conversation's database the way Antigravity keeps it.
-#![cfg(target_os = "macos")]
-mod support;
 
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
+use crate::support::*;
 use serde_json::{Value, json};
-use support::*;
 
 const SECRET: &str = concat!("ghp_", "0123456789abcdefABCDEF0123456789abcd");
 const HOME: &str = ".gemini/antigravity-cli";

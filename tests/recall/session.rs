@@ -2,18 +2,16 @@
 //! prefix, its subagents under it, masked, addressed for `--show`, within
 //! the account boundary and reading the session's own files only.
 //! Fixtures are synthetic.
-mod codex_rollouts;
-mod support;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use codex_rollouts::{age, write_rollout};
+use crate::codex_rollouts::{age, write_rollout};
+use crate::support::*;
 use envai::core::recall::session::{self, Homes, Lookup, PREFIX_MIN};
 use envai::core::talks;
 use serde_json::json;
-use support::*;
 
 const SECRET: &str = concat!("sk-ant-", "0123456789abcdef9999");
 const MAIN: &str = "5e55a0b1-0000-4000-8000-00000000aaaa";

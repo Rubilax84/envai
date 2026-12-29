@@ -2,16 +2,15 @@
 //! task's closest past entries of this folder, never the parent's own
 //! transcript nor another account's, nothing for an unrelated task or a
 //! transcript outside the Claude profiles, and the entry `--set on` writes.
-mod support;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use crate::support::*;
 use envai::core::recall::earlier::{VAR, place};
 use envai::core::talks;
 use serde_json::{Value, json};
-use support::*;
 
 const OLD: &str = "2026-11-02T09:30:00Z";
 const TASK: &str = "Wire the relay daemon to deploy_port_7419 behind the gateway beacon";

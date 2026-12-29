@@ -1,14 +1,13 @@
 //! `envai recall --stats` end to end: the lookups each Claude profile of
 //! the account made, in this folder or every one, over synthetic transcripts.
-mod support;
 
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, SystemTime};
 
+use crate::support::*;
 use envai::core::{talks, utc};
 use serde_json::json;
-use support::*;
 
 fn run_envai(world: &World, cwd: &Path, args: &[&str]) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_envai"));

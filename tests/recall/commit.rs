@@ -1,16 +1,11 @@
 //! `envai recall --commit <sha>`: the session that made a commit, the entries
 //! before it that say why, and the other mentions, within the account
 //! boundary. Fixtures are synthetic.
-#[allow(dead_code)]
-mod codex_rollouts;
-#[allow(dead_code)]
-mod commit_fixture;
-mod support;
 
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use commit_fixture::*;
+use crate::commit_fixture::*;
 
 #[test]
 fn a_hash_that_is_not_seven_to_sixty_four_hex_digits_is_refused_in_one_line() {

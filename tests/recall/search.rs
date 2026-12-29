@@ -1,19 +1,18 @@
 //! Integration tests for `envai recall`: account boundary, slug and
 //! worktree scoping, subagent addresses, `--show`, secret masking in output
 //! and cache files, cache invalidation, time budget, and CLI error cases.
-mod support;
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, SystemTime};
 
+use crate::support::*;
 use envai::core::recall::{
     self, Cache, SearchOptions, render, scoped_profiles, transcripts_in_scope,
 };
 use envai::core::registry::{Registry, RegistryStore};
 use envai::core::talks;
-use support::*;
 
 fn run_envai(world: &World, cwd: &Path, args: &[&str], extra_env: &[(&str, &str)]) -> Output {
     let home = world.home.to_str().unwrap();

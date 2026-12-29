@@ -54,7 +54,7 @@ When the flag ships, add the following guidance to both `envai recall --help` an
 
 Run the same fixed queries against the same transcript snapshot in both modes for each agent. Record the model and token counter. Count the entire lookup, including scope information, hints and every follow-up `--show`. Report total tokens and correct answers separately for each agent. Score against an answer key prepared in advance. Agreement between two outputs alone cannot establish correctness.
 
-The room exercise checks comprehension of one example. Token savings remain unmeasured. The full query set, answer key and minimum worthwhile savings remain open.
+The room exercise checks comprehension of one example. Token savings remain unmeasured. `tests/recall/compact_size.rs` holds the bytes of one compact search under a share of the plain one's, for the same hits of synthetic sessions. It counts neither tokens nor the `--show` calls that follow. The full query set, answer key and minimum worthwhile savings remain open.
 
 ### Suggested regression cases for implementation
 

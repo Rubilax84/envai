@@ -56,6 +56,17 @@ On a Mac, `tests/dashboard_actions.rs` drives the dashboard itself in a terminal
 of its own through `/usr/bin/expect`, with fake installers and agents in a home
 of its own; elsewhere those tests are left out.
 
+`scripts/smoke-mac.sh` tries on the Mac it runs on what the tests cannot say of
+another processor: `envai run` starts an agent, a stub, and `envai memory` ranks
+by meaning with the model. It works in a home of its own and prints the
+processor, the version of macOS and whether Rosetta translated the program.
+`scripts/smoke-mac.sh <envai> x86_64` runs the Intel half of the program on
+Apple silicon, where Rosetta is installed; that is not a run on an Intel Mac.
+
+`tests/recall` is one test program of many files, since each program carries
+the whole crate. A new test of recall is a file there. One that changes its own
+process (its signals, its environment, its folder) stays a program of its own.
+
 `tests/goldens` holds every screen of the dashboard to the pictures in
 `tests/fixtures/screens`, cell for cell: the text, both colours and the
 modifiers, in 24-bit colour, in 256 and in none. A change that means to leave

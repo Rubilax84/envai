@@ -14,7 +14,7 @@ use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use serde::Deserialize;
 
-const CORPUS: &str = include_str!("fixtures/mask/corpus.json");
+const CORPUS: &str = include_str!("../fixtures/mask/corpus.json");
 const SEED: u64 = 0x5eed_c0de;
 const PLACE: &str = "{secret}";
 /// The readable lines the masker changes today; any other change is a false

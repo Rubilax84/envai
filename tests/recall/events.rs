@@ -2,18 +2,17 @@
 //! compaction events, secret masking and permissions, path confinement,
 //! settings.json updates with comments/other hooks, Codex refusal, and
 //! coexistence with codeglance's entries.
-mod support;
 
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use crate::support::*;
 use envai::core::codeglance::hooks as codeglance_hooks;
 use envai::core::recall::events::HOOKED;
 use envai::core::talks;
 use serde_json::{Value, json};
-use support::*;
 
 fn run_envai(world: &World, cwd: &Path, args: &[&str], stdin_body: Option<&str>) -> Output {
     let home = world.home.to_str().unwrap();

@@ -1,11 +1,10 @@
 //! `envai recall --tune` and `--untune` from the command line: the flags'
 //! rules and the refusals before anything is downloaded or read.
-mod support;
 
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use support::World;
+use crate::support::World;
 
 fn run_envai(world: &World, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_envai"))

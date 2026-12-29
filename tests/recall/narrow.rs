@@ -1,16 +1,13 @@
 //! `envai recall --since`, `--agent` and `--per-session` end to end, over
 //! synthetic Claude transcripts and Codex rollouts.
-#[allow(dead_code)]
-mod codex_rollouts;
-mod support;
 
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use codex_rollouts::write_rollout;
+use crate::codex_rollouts::write_rollout;
+use crate::support::*;
 use envai::core::talks;
 use serde_json::json;
-use support::*;
 
 fn run_envai(world: &World, cwd: &Path, args: &[&str]) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_envai"));

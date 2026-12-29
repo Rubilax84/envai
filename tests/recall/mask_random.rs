@@ -39,8 +39,8 @@ const KEYS: &[(&str, &str, usize, usize)] = &[
     ("password", PASSWORD, 24, 10),
 ];
 
-const IDENTIFIERS: &str = include_str!("fixtures/mask/identifiers.txt");
-const PATHS: &str = include_str!("fixtures/mask/paths.txt");
+const IDENTIFIERS: &str = include_str!("../fixtures/mask/identifiers.txt");
+const PATHS: &str = include_str!("../fixtures/mask/paths.txt");
 /// The ordinary tokens the backstop may mask, in tenths of a percent: names
 /// made of abbreviations and digits (`LPFN_WSARECVMSG`, `lcg64xsh32.rs`).
 const MAX_FALSE_PER_MILLE: usize = 3;

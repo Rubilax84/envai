@@ -1,21 +1,16 @@
 //! `envai recall --commit <sha>` and git: a prefix resolved in a repository
 //! or taken as given outside one, Codex rollouts, the oldest commit line, and
 //! the second pass over the account's other folders. Fixtures are synthetic.
-#[allow(dead_code)]
-mod codex_rollouts;
-#[allow(dead_code)]
-mod commit_fixture;
-mod support;
 
 use std::fs;
 use std::path::Path;
 
-use codex_rollouts::age;
-use commit_fixture::git;
-use commit_fixture::*;
+use crate::codex_rollouts::age;
+use crate::commit_fixture::git;
+use crate::commit_fixture::*;
+use crate::support::*;
 use envai::core::talks;
 use serde_json::json;
-use support::*;
 
 #[test]
 fn inside_a_repository_a_prefix_is_resolved_outside_it_names_every_hash_it_starts() {

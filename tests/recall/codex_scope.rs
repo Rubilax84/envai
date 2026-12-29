@@ -1,18 +1,16 @@
 //! Which Codex homes and rollouts a recall may read: the account boundary,
 //! the folder scope and the walk of the newest date folders. Fixtures are
 //! synthetic.
-mod codex_rollouts;
-mod support;
 
 use std::fs::{self, File};
 use std::path::Path;
 
-use codex_rollouts::{age, write_rollout};
+use crate::codex_rollouts::{age, write_rollout};
+use crate::support::*;
 use envai::core::agent::AgentKind;
 use envai::core::recall::codex_scope::ROLLOUTS_WALKED;
 use envai::core::recall::{Format, codex_homes_in_scope, rollouts_in_scope};
 use envai::core::registry::Registry;
-use support::*;
 
 #[test]
 fn only_the_usual_codex_home_of_the_usual_claude_profile_is_in_scope() {

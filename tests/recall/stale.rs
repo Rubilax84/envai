@@ -1,13 +1,12 @@
 //! A recall run deletes the caches an older mask made before it reads any:
 //! term bags and passage vectors built under `MASK_VERSION` - 1 may hold a
 //! secret the current mask hides. Fixtures are synthetic.
-mod support;
 
 use std::fs;
 use std::process::{Command, Stdio};
 
+use crate::support::*;
 use envai::core::recall::mask::MASK_VERSION;
-use support::*;
 
 #[test]
 fn a_search_deletes_what_an_older_mask_cached_and_keeps_the_current() {
