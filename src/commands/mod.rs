@@ -37,6 +37,7 @@ mod look;
 mod outside;
 mod profile;
 mod quarantine;
+mod quoted_words;
 mod recall;
 mod recall_args;
 mod recall_tune;
@@ -95,10 +96,13 @@ pub struct Cli {
 }
 
 /// The command line, read as `Cli::parse` reads it, with the top-level
-/// help listing the commands in sections.
+/// help listing the commands in sections and a quoted search kept as words.
 pub fn parse() -> Cli {
     let mut cmd = help::grouped(Cli::command(), help::SECTIONS);
-    let mut matches = cmd.get_matches_mut();
+    let args = quoted_words::kept_as_words(std::env::args_os().collect());
+    let mut matches = cmd
+        .try_get_matches_from_mut(args)
+        .unwrap_or_else(|error| error.exit());
     Cli::from_arg_matches_mut(&mut matches).unwrap_or_else(|error| error.format(&mut cmd).exit())
 }
 

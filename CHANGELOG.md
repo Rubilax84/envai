@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- What a Claude session is told at its start and after a compaction names
+  `envai recall --compact`, whose answers are shorter.
+
+### Fixes
+
+- A search quoted whole that begins with a dash, `envai recall "--show cuts the
+  output"`, is searched for and no longer refused as an unknown option. The same
+  in `envai memory`.
+
 ## 0.52.0
 
 ### Changes

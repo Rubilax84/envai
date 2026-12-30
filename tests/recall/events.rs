@@ -122,7 +122,10 @@ fn event_session_start_compact_and_other_sources() {
         .as_str()
         .unwrap();
     assert!(ctx.contains(&transcript.display().to_string()), "{ctx}");
-    assert!(ctx.contains("envai recall"), "{ctx}");
+    assert!(
+        ctx.contains("envai recall --compact \"<what you need>\""),
+        "{ctx}"
+    );
     assert!(ctx.contains("envai recall --show"), "{ctx}");
     // The transcript's path is the folder's, which may say "hook" itself.
     let words = ctx.replace(&transcript.display().to_string(), "");
@@ -174,7 +177,8 @@ fn event_session_start_compact_and_other_sources() {
 
 /// What a fresh session is told, word for word: a change to it is on purpose.
 const START_HINT: &str = "Earlier sessions of this account are searchable: \
-    envai recall \"<words>\" lists matching entries (--everywhere for every folder); \
+    envai recall --compact \"<words>\" lists matching entries, one a line, cut where … stands \
+    (--everywhere for every folder); \
     envai recall --show <address> prints one whole. Do not grep transcripts.";
 
 #[test]

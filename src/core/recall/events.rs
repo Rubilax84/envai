@@ -37,9 +37,10 @@ const SOURCE_COMPACT: &str = "compact";
 /// The sources of a session that starts with nothing of its own yet.
 const SOURCES_FRESH: [&str; 2] = ["startup", "resume"];
 
-/// What a fresh session is told, about 40 tokens.
+/// What a fresh session is told, about 50 tokens.
 const START_HINT: &str = "Earlier sessions of this account are searchable: \
-    envai recall \"<words>\" lists matching entries (--everywhere for every folder); \
+    envai recall --compact \"<words>\" lists matching entries, one a line, cut where … stands \
+    (--everywhere for every folder); \
     envai recall --show <address> prints one whole. Do not grep transcripts.";
 const AGENT_ID: &str = "agent_id";
 /// How far a session's own compaction may lie before the moment a hook
@@ -137,7 +138,8 @@ fn after_compact(event: &Value, claude_profiles: &[PathBuf]) -> Option<String> {
     Some(format!(
         "Nothing from before the compaction is lost: the whole session is in {}. \
          Before working out again a command, a path, a number or a decision, look it up: \
-         envai recall \"<what you need>\" lists the entries that match, \
+         envai recall --compact \"<what you need>\" lists the entries that match, one a line, \
+         cut where … stands, \
          envai recall --show <address>#<n> prints one whole.",
         path.display()
     ))

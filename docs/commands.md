@@ -363,6 +363,10 @@ line breaks to spaces, and mark omitted sides with `…`.
 Copy the address intact into `envai recall --show <address>` to inspect the
 full entry, and verify truncated excerpts before acting.
 
+A search quoted whole may begin with a dash: `envai recall "--show cuts the
+output"` looks for those words, and so does `envai memory`. A single word that
+begins with a dash is an option; put `--` before it to search for it.
+
 Only the first three whitespace-separated fields are safe to parse.
 The agent is `claude`, `codex` or `agy`. The date is
 the entry’s UTC day, or `?` if unavailable or malformed. Tool labels and
@@ -605,12 +609,13 @@ gives nothing, and the hook always exits 0. To add it by hand, put this under
 ```
 
 What an agent is told, then, comes at four moments. A session that starts
-or resumes gets one constant line (about 40 tokens, no model call, nothing
-read): earlier sessions are searchable with `envai recall "<words>"`
+or resumes gets one constant line (about 50 tokens, no model call, nothing
+read): earlier sessions are searchable with `envai recall --compact "<words>"`
 (`--everywhere` for every folder) and `envai recall --show <address>`, and
 transcripts are not to be grepped. After a compaction the same
 `SessionStart` entry instead names the session's own transcript and how to
-look things up in it, so the two never come together. Every prompt
+look things up in it, with the same two commands, so the two never come
+together. Every prompt
 after a compaction gets the earlier entries its words match back, and a subagent
 starts with the entries closest to its task. Any failure says nothing and
 exits 0. A hook reads only the transcripts of the profile it runs under (the

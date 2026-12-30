@@ -248,3 +248,26 @@ fn profile_is_only_for_settings_and_settings_cannot_replace_a_search() {
         assert!(mixed.contains("cannot be used with"), "{mixed}");
     }
 }
+
+#[test]
+fn a_quoted_search_that_begins_with_an_option_is_words() {
+    let (world, app) = world();
+    write_claude(
+        &world,
+        &app,
+        "c1a0de07",
+        &[(
+            "2026-12-08T09:00:00Z",
+            "We decided that --show cuts tealmarble output",
+        )],
+    );
+    for command in [&["recall"][..], &["recall", "--compact"], &["memory"]] {
+        let with = |words: &[&str]| run_envai(&world, &app, &[command, words].concat());
+        let found = stdout_of(&with(&["--show cuts tealmarble"]));
+        assert!(found.contains("c1a0de07"), "{command:?}: {found}");
+        assert_eq!(found, stdout_of(&with(&["--", "--show cuts tealmarble"])));
+        // One word is an option still, and a wrong one is said to be wrong.
+        let wrong = stderr_of_failure(&with(&["--shwo", "tealmarble"]));
+        assert!(wrong.contains("--shwo"), "{wrong}");
+    }
+}

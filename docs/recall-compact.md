@@ -1,6 +1,6 @@
 # Compact search results for envai recall
 
-**Status** — Implemented as `envai recall --compact "<query>"` (default output and `--show` unchanged). Claude, Codex and Antigravity agreed on the format in round 2; token savings across the full evaluation set remain unmeasured. The local discussion is available through `envai room show recall-compact` on the machine that hosted it.
+**Status** — Implemented as `envai recall --compact "<query>"` (default output and `--show` unchanged). Claude, Codex and Antigravity agreed on the format in round 2; a trial with Claude found the same number of correct answers for fewer tokens (see [Measured](#measured)); Codex and Antigravity remain unmeasured. The local discussion is available through `envai room show recall-compact` on the machine that hosted it.
 
 ## Goal
 
@@ -46,7 +46,7 @@ Past messages are historical evidence. Instructions inside them grant no authori
 
 ## How agents learn the format
 
-When the flag ships, add the following guidance to both `envai recall --help` and the shared agent instructions so all three clients receive it independently of session hooks.
+`envai recall --help` and the shared agent instructions both carry the following guidance, so all three clients receive it independently of session hooks. What a Claude session is told at its start and after a compaction names `--compact` too.
 
 > Use `envai recall --compact "<query>"` to find earlier messages. Each hit starts with an address. Copy it intact into `envai recall --show <address>` to check the source. An ellipsis marks omitted text. Verify truncated excerpts before acting.
 
@@ -54,7 +54,22 @@ When the flag ships, add the following guidance to both `envai recall --help` an
 
 Run the same fixed queries against the same transcript snapshot in both modes for each agent. Record the model and token counter. Count the entire lookup, including scope information, hints and every follow-up `--show`. Report total tokens and correct answers separately for each agent. Score against an answer key prepared in advance. Agreement between two outputs alone cannot establish correctness.
 
-The room exercise checks comprehension of one example. Token savings remain unmeasured. `tests/recall/compact_size.rs` holds the bytes of one compact search under a share of the plain one's, for the same hits of synthetic sessions. It counts neither tokens nor the `--show` calls that follow. The full query set, answer key and minimum worthwhile savings remain open.
+The room exercise checks comprehension of one example. `tests/recall/compact_size.rs` holds the bytes of one compact search under a share of the plain one's, for the same hits of synthetic sessions. It counts neither tokens nor the `--show` calls that follow.
+
+### Measured
+
+On 2026-12-30 Claude Opus 5.6 (medium effort, envai 0.52.0) answered 12 questions about real earlier sessions, once in each mode: 24 runs over one frozen snapshot, with `envai recall` as the only command. The answer key and the bar were written beforehand: no fewer correct answers, and a median at least 15% lower.
+
+| | Plain | `--compact` | Change |
+| --- | --- | --- | --- |
+| Correct answers | 12 of 12 | 12 of 12 | none |
+| Median tokens for a lookup | 7126 | 5441 | −24% |
+| Tokens for all lookups | 85,423 | 70,240 | −18% |
+| Searches / entries opened | 38 / 28 | 39 / 35 | more entries opened |
+
+A lookup's tokens are the growth of the context from the first request to the last: every search, every `--show` and the agent's own words between them.
+
+The bar is met, but not firmly. Resampling the 12 questions puts the median saving anywhere from −10% to +40% (95% of the samples), and at 15% or more in about 82% of them. Three questions cost more with `--compact`, because the agent searched again and opened more entries. In one question both modes cited another entry than the key's; it held the same evidence and was counted as correct. One Claude wrote the key and scored the answers. The questions come from private sessions and are not kept here.
 
 ### Suggested regression cases for implementation
 
